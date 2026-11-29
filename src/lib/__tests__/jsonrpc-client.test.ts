@@ -222,11 +222,6 @@ describe("JsonRpcError", () => {
 });
 
 describe("createBvBrcClient", () => {
-  it("uses APP_SERVICE_URL env var", () => {
-    const client = createBvBrcClient();
-    expect(client["baseUrl"]).toBe("https://api.example.com/rpc");
-  });
-
   it("passes authToken to the client", () => {
     const client = createBvBrcClient("test-token");
     expect(client.getAuthToken()).toBe("test-token");

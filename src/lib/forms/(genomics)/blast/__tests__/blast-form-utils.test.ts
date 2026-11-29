@@ -144,84 +144,73 @@ describe("transformBlastParams", () => {
     expect(result.blast_evalue_cutoff).toBe("0.001");
   });
 
-  it("includes input_fasta_data when input_source is fasta_data", () => {
-    const result = transformBlastParams(baseData);
-    expect(result.input_fasta_data).toBe(">seq\nACGT");
-    expect(result).not.toHaveProperty("input_fasta_file");
-    expect(result).not.toHaveProperty("input_feature_group");
-  });
+  it.each([
+    {
+      inputSource: "fasta_data",
+      field: "input_fasta_data",
+      value: ">seq\nACGT",
+      absent: ["input_fasta_file", "input_feature_group"],
+    },
+    {
+      inputSource: "fasta_file",
+      field: "input_fasta_file",
+      value: "/path/to/file.fasta",
+      absent: ["input_fasta_data"],
+    },
+    {
+      inputSource: "feature_group",
+      field: "input_feature_group",
+      value: "/my/feature/group",
+      absent: ["input_fasta_data"],
+    },
+  ])(
+    "includes $field when input_source is $inputSource",
+    ({ inputSource, field, value, absent }) => {
+      const result = transformBlastParams({
+        ...baseData,
+        input_source: inputSource,
+        [field]: value,
+      });
+      expect(result[field]).toBe(value);
+      for (const property of absent) {
+        expect(result).not.toHaveProperty(property);
+      }
+    },
+  );
 
-  it("includes input_fasta_file when input_source is fasta_file", () => {
-    const data = {
-      ...baseData,
-      input_source: "fasta_file",
-      input_fasta_file: "/path/to/file.fasta",
-    };
-    const result = transformBlastParams(data);
-    expect(result.input_fasta_file).toBe("/path/to/file.fasta");
-    expect(result).not.toHaveProperty("input_fasta_data");
-  });
-
-  it("includes input_feature_group when input_source is feature_group", () => {
-    const data = {
-      ...baseData,
-      input_source: "feature_group",
-      input_feature_group: "/my/feature/group",
-    };
-    const result = transformBlastParams(data);
-    expect(result.input_feature_group).toBe("/my/feature/group");
-    expect(result).not.toHaveProperty("input_fasta_data");
-  });
-
-  it("includes db_genome_list when db_precomputed_database is selGenome", () => {
-    const data = {
-      ...baseData,
-      db_precomputed_database: "selGenome",
-      db_genome_list: ["genome1", "genome2"],
-    };
-    const result = transformBlastParams(data);
-    expect(result.db_genome_list).toEqual(["genome1", "genome2"]);
-  });
-
-  it("includes db_genome_group when db_precomputed_database is selGroup", () => {
-    const data = {
-      ...baseData,
-      db_precomputed_database: "selGroup",
-      db_genome_group: "/my/genome/group",
-    };
-    const result = transformBlastParams(data);
-    expect(result.db_genome_group).toBe("/my/genome/group");
-  });
-
-  it("includes db_feature_group when db_precomputed_database is selFeatureGroup", () => {
-    const data = {
-      ...baseData,
-      db_precomputed_database: "selFeatureGroup",
-      db_feature_group: "/my/feature/group",
-    };
-    const result = transformBlastParams(data);
-    expect(result.db_feature_group).toBe("/my/feature/group");
-  });
-
-  it("includes db_taxon_list when db_precomputed_database is selTaxon", () => {
-    const data = {
-      ...baseData,
-      db_precomputed_database: "selTaxon",
-      db_taxon_list: ["234", "10239"],
-    };
-    const result = transformBlastParams(data);
-    expect(result.db_taxon_list).toEqual(["234", "10239"]);
-  });
-
-  it("includes db_fasta_file when db_precomputed_database is selFasta", () => {
-    const data = {
-      ...baseData,
-      db_precomputed_database: "selFasta",
-      db_fasta_file: "/path/to/db.fasta",
-    };
-    const result = transformBlastParams(data);
-    expect(result.db_fasta_file).toBe("/path/to/db.fasta");
-  });
+  it.each([
+    {
+      database: "selGenome",
+      field: "db_genome_list",
+      value: ["genome1", "genome2"],
+    },
+    {
+      database: "selGroup",
+      field: "db_genome_group",
+      value: "/my/genome/group",
+    },
+    {
+      database: "selFeatureGroup",
+      field: "db_feature_group",
+      value: "/my/feature/group",
+    },
+    { database: "selTaxon", field: "db_taxon_list", value: ["234", "10239"] },
+    {
+      database: "selFasta",
+      field: "db_fasta_file",
+      value: "/path/to/db.fasta",
+    },
+  ])(
+    "includes $field when db_precomputed_database is $database",
+    ({ database, field, value }) => {
+      const result = transformBlastParams({
+        ...baseData,
+        db_precomputed_database: database,
+        [field]: value,
+      });
+      expect(result[field]).toEqual(value);
+    },
+  );
 
   it("does not include conditional db fields for precomputed databases", () => {
     const result = transformBlastParams(baseData);
@@ -234,32 +223,16 @@ describe("transformBlastParams", () => {
 });
 
 describe("resolveDbSource", () => {
-  it("returns precomputed_database for bacteria-archaea", () => {
-    expect(resolveDbSource("bacteria-archaea")).toBe("precomputed_database");
-  });
-
-  it("returns precomputed_database for viral-reference", () => {
-    expect(resolveDbSource("viral-reference")).toBe("precomputed_database");
-  });
-
-  it("returns genome_list for selGenome", () => {
-    expect(resolveDbSource("selGenome")).toBe("genome_list");
-  });
-
-  it("returns genome_group for selGroup", () => {
-    expect(resolveDbSource("selGroup")).toBe("genome_group");
-  });
-
-  it("returns feature_group for selFeatureGroup", () => {
-    expect(resolveDbSource("selFeatureGroup")).toBe("feature_group");
-  });
-
-  it("returns taxon_list for selTaxon", () => {
-    expect(resolveDbSource("selTaxon")).toBe("taxon_list");
-  });
-
-  it("returns fasta_file for selFasta", () => {
-    expect(resolveDbSource("selFasta")).toBe("fasta_file");
+  it.each([
+    { database: "bacteria-archaea", source: "precomputed_database" },
+    { database: "viral-reference", source: "precomputed_database" },
+    { database: "selGenome", source: "genome_list" },
+    { database: "selGroup", source: "genome_group" },
+    { database: "selFeatureGroup", source: "feature_group" },
+    { database: "selTaxon", source: "taxon_list" },
+    { database: "selFasta", source: "fasta_file" },
+  ] as const)("returns $source for $database", ({ database, source }) => {
+    expect(resolveDbSource(database)).toBe(source);
   });
 
   it("defaults to precomputed_database when undefined", () => {

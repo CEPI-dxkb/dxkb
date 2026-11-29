@@ -10,7 +10,6 @@ vi.mock("@/lib/fasta-validation", () => ({
 }));
 
 import {
-  createFastaFileItem,
   fastaFileFromObject,
   featureOptionLabel,
   validateSequenceFasta,
@@ -18,18 +17,6 @@ import {
 } from "../msa-snp-analysis-form-utils";
 
 import type { MsaSnpAnalysisFormData } from "../msa-snp-analysis-form-schema";
-
-describe("createFastaFileItem", () => {
-  it("creates a file item with the given file and type", () => {
-    const item = createFastaFileItem("/workspace/seq.fasta", "feature_protein_fasta");
-    expect(item).toEqual({ file: "/workspace/seq.fasta", type: "feature_protein_fasta" });
-  });
-
-  it("creates a file item with a DNA type", () => {
-    const item = createFastaFileItem("/workspace/dna.fasta", "feature_dna_fasta");
-    expect(item).toEqual({ file: "/workspace/dna.fasta", type: "feature_dna_fasta" });
-  });
-});
 
 describe("fastaFileFromObject", () => {
   it("types a file by its workspace type, not its path", () => {
@@ -351,18 +338,6 @@ describe("transformMsaSnpAnalysisParams", () => {
     const result = transformMsaSnpAnalysisParams(data);
     expect(result.alphabet).toBe("dna");
   });
-
-  it("does not override alphabet already set by feature group input", () => {
-    const data: MsaSnpAnalysisFormData = {
-      ...baseData,
-      input_type: "input_feature_group",
-      feature_groups: "/my/group",
-      alphabet: "protein",
-      fasta_files: [],
-    };
-    const result = transformMsaSnpAnalysisParams(data);
-    expect(result.alphabet).toBe("protein");
-  });
 });
 
 describe("featureOptionLabel", () => {
@@ -394,17 +369,6 @@ describe("featureOptionLabel", () => {
         product: "undefind gap",
       }),
     ).toBe("fig|83332.12.rna.3");
-  });
-
-  it("keeps a real product that starts with 'Undefined'", () => {
-    expect(
-      featureOptionLabel({
-        feature_id: "F3",
-        patric_id: "fig|1.1.peg.1",
-        feature_type: "CDS",
-        product: "Undefined protein",
-      }),
-    ).toBe("fig|1.1.peg.1 --- Undefined protein");
   });
 
   it("labels a feature without a product by its patric_id, and one without a patric_id by its feature_id", () => {

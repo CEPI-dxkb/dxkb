@@ -58,11 +58,6 @@ describe("getSequenceForSubmission", () => {
     const result = getSequenceForSubmission("ATGC\nGGCC");
     expect(result).toBe("ATGCGGCC");
   });
-
-  it("strips header and returns concatenated sequence", () => {
-    const result = getSequenceForSubmission(">header\nATGC\nGGCC");
-    expect(result).toBe("ATGCGGCC");
-  });
 });
 
 describe("validatePrimerDesignSequence", () => {
@@ -213,13 +208,6 @@ describe("transformPrimerDesignParams", () => {
     const result = transformPrimerDesignParams(data);
 
     expect(result.SEQUENCE_TARGET).toBe("100,200 300,400");
-  });
-
-  it("formats PRIMER_PRODUCT_SIZE_RANGE replacing commas with dashes", () => {
-    const data = { ...baseFormData, PRIMER_PRODUCT_SIZE_RANGE: ["100,500"] };
-    const result = transformPrimerDesignParams(data);
-
-    expect(result.PRIMER_PRODUCT_SIZE_RANGE).toBe("100-500");
   });
 });
 

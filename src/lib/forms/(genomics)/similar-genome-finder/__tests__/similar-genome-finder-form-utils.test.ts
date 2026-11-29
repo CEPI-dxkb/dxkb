@@ -122,16 +122,13 @@ describe("transformSimilarGenomeFinderParams", () => {
     );
   });
 
-  it("converts include_bacterial boolean to 1", () => {
+  it.each([
+    ["include_bacterial", 1],
+    ["include_viral", 0],
+  ] as const)("converts %s boolean to %s", (field, expected) => {
     const result = transformSimilarGenomeFinderParams(baseFormData);
 
-    expect(result.include_bacterial).toBe(1);
-  });
-
-  it("converts include_viral boolean to 0", () => {
-    const result = transformSimilarGenomeFinderParams(baseFormData);
-
-    expect(result.include_viral).toBe(0);
+    expect(result[field]).toBe(expected);
   });
 
   it("sets include_reference and include_representative to 1 for reference scope", () => {
@@ -150,55 +147,25 @@ describe("transformSimilarGenomeFinderParams", () => {
     expect(result.include_representative).toBe(0);
   });
 
-  it("includes selectedGenomeId when it is non-empty", () => {
-    const result = transformSimilarGenomeFinderParams(baseFormData);
+  it.each([
+    ["selectedGenomeId", "83332.12"],
+    ["fasta_file", "/path/to/file.fasta"],
+    ["output_path", "/my/output"],
+    ["output_file", "results"],
+  ] as const)(
+    "includes %s when it is non-empty and excludes it when it is empty",
+    (field, value) => {
+      const filled = transformSimilarGenomeFinderParams({
+        ...baseFormData,
+        [field]: value,
+      });
+      const empty = transformSimilarGenomeFinderParams({
+        ...baseFormData,
+        [field]: "",
+      });
 
-    expect(result.selectedGenomeId).toBe("83332.12");
-  });
-
-  it("excludes selectedGenomeId when it is empty", () => {
-    const data = { ...baseFormData, selectedGenomeId: "" };
-    const result = transformSimilarGenomeFinderParams(data);
-
-    expect(result).not.toHaveProperty("selectedGenomeId");
-  });
-
-  it("includes fasta_file when it is non-empty", () => {
-    const data = { ...baseFormData, fasta_file: "/path/to/file.fasta" };
-    const result = transformSimilarGenomeFinderParams(data);
-
-    expect(result.fasta_file).toBe("/path/to/file.fasta");
-  });
-
-  it("excludes fasta_file when it is empty", () => {
-    const result = transformSimilarGenomeFinderParams(baseFormData);
-
-    expect(result).not.toHaveProperty("fasta_file");
-  });
-
-  it("includes output_path when it is non-empty", () => {
-    const result = transformSimilarGenomeFinderParams(baseFormData);
-
-    expect(result.output_path).toBe("/my/output");
-  });
-
-  it("excludes output_path when it is empty", () => {
-    const data = { ...baseFormData, output_path: "" };
-    const result = transformSimilarGenomeFinderParams(data);
-
-    expect(result).not.toHaveProperty("output_path");
-  });
-
-  it("includes output_file when it is non-empty", () => {
-    const result = transformSimilarGenomeFinderParams(baseFormData);
-
-    expect(result.output_file).toBe("results");
-  });
-
-  it("excludes output_file when it is empty", () => {
-    const data = { ...baseFormData, output_file: "" };
-    const result = transformSimilarGenomeFinderParams(data);
-
-    expect(result).not.toHaveProperty("output_file");
-  });
+      expect(filled[field]).toBe(value);
+      expect(empty).not.toHaveProperty(field);
+    },
+  );
 });

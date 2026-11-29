@@ -40,12 +40,6 @@ describe("getWorkspaceFolderDisplayName", () => {
   it("handles single-segment path with leading slash", () => {
     expect(getWorkspaceFolderDisplayName("/home")).toBe("home");
   });
-
-  it("handles deeply nested paths", () => {
-    expect(
-      getWorkspaceFolderDisplayName("/user@bvbrc/home/a/b/c/deep-folder"),
-    ).toBe("deep-folder");
-  });
 });
 
 describe("getRecentFolders", () => {

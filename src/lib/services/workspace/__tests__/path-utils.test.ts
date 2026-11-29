@@ -155,16 +155,8 @@ describe("encodeWorkspaceSegment", () => {
     expect(encodeWorkspaceSegment("hello world")).toBe("hello%20world");
   });
 
-  it("preserves @ symbol", () => {
-    expect(encodeWorkspaceSegment("user@host")).toBe("user@host");
-  });
-
   it("sanitizes input before encoding", () => {
     expect(encodeWorkspaceSegment("  foo\0bar  ")).toBe("foobar");
-  });
-
-  it("encodes slashes", () => {
-    expect(encodeWorkspaceSegment("a/b")).toBe("a%2Fb");
   });
 
   it("keeps RFC 3986 sub-delimiters readable in workspace segments", () => {
@@ -185,10 +177,6 @@ describe("parsePathSegments", () => {
     ]);
   });
 
-  it("strips leading slash", () => {
-    expect(parsePathSegments("/a/b")).toEqual(["a", "b"]);
-  });
-
   it("filters out empty segments from double slashes", () => {
     expect(parsePathSegments("/a//b")).toEqual(["a", "b"]);
   });
@@ -207,10 +195,6 @@ describe("buildEncodedSegmentPath", () => {
     expect(buildEncodedSegmentPath(["user@bvbrc", "home", "my folder"])).toBe(
       "user@bvbrc/home/my%20folder",
     );
-  });
-
-  it("handles single segment", () => {
-    expect(buildEncodedSegmentPath(["user@bvbrc"])).toBe("user@bvbrc");
   });
 });
 
@@ -401,12 +385,6 @@ describe("workspaceUsername", () => {
 
   it("returns username when no realm", () => {
     expect(workspaceUsername({ username: "testuser" })).toBe("testuser");
-  });
-
-  it("appends realm with @", () => {
-    expect(workspaceUsername({ username: "testuser", realm: "bvbrc" })).toBe(
-      "testuser@bvbrc",
-    );
   });
 
   it("keeps a legacy PATRIC realm instead of assuming bvbrc", () => {

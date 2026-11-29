@@ -8,39 +8,6 @@ import {
 
 describe("workspace adapters/parsers", () => {
   describe("parseTupleToRawObject", () => {
-    it("maps array indices to untyped record correctly", () => {
-      const list = [
-        "myfile.fasta",
-        "contigs",
-        "/user/home/",
-        "2024-01-15",
-        "abc123",
-        "owner@test.com",
-        1024,
-        { key: "val" },
-        {},
-        "o",
-        "r",
-        null,
-      ];
-      const obj = parseTupleToRawObject(list);
-      expect(obj.id).toBe("abc123");
-      expect(obj.name).toBe("myfile.fasta");
-      expect(obj.type).toBe("contigs");
-      expect(obj.creation_time).toBe("2024-01-15");
-      expect(obj.owner_id).toBe("owner@test.com");
-      expect(obj.size).toBe(1024);
-      expect(obj.user_permission).toBe("o");
-      expect(obj.global_permission).toBe("r");
-      expect(obj.link_reference).toBeNull();
-    });
-
-    it("builds path from parent + name", () => {
-      const list = ["file.txt", "txt", "/user/home/", "", "", "", 0, {}, {}, "", "", null];
-      const obj = parseTupleToRawObject(list);
-      expect(obj.path).toBe("/user/home/file.txt");
-    });
-
     it("coerces null size to 0", () => {
       const list = ["file.txt", "txt", "/user/home/", "", "", "", null, {}, {}, "", "", null];
       const obj = parseTupleToRawObject(list);

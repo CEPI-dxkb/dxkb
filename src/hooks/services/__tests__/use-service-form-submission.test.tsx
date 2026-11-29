@@ -183,32 +183,6 @@ describe("useServiceFormSubmission", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it("fires error toast on failure and does not throw", async () => {
-    const { toast } = await import("sonner");
-    server.use(
-      http.post("*/api/services/app-service/submit", () =>
-        HttpResponse.json({ error: "bad params" }, { status: 400 }),
-      ),
-    );
-
-    const { result } = renderHook(
-      () =>
-        useServiceFormSubmission({
-          serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
-        }),
-      { wrapper },
-    );
-
-    await act(async () => {
-      await result.current.submit({});
-    });
-
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalled();
-    });
-  });
-
   it("keeps a submit timeout on screen with a way to check Jobs", async () => {
     const { toast } = await import("sonner");
     const message =

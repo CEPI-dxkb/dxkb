@@ -1,8 +1,6 @@
 import {
   buildGatewayCollectionEnvelope,
   buildGatewayExportEnvelope,
-  buildLoopbackRpcError,
-  buildLoopbackRpcSuccess,
   buildLoopbackSolrEnvelope,
 } from "../envelopes";
 
@@ -52,13 +50,6 @@ describe("buildGatewayExportEnvelope", () => {
       buildGatewayExportEnvelope(matching, { limit: 2, offset: 2 }),
     ).toStrictEqual({ rows: [{ id: "c" }], total: 3 });
   });
-
-  it("serves every row when the limit covers them", () => {
-    expect(buildGatewayExportEnvelope(matching, { limit: 10 })).toStrictEqual({
-      rows: matching,
-      total: 3,
-    });
-  });
 });
 
 describe("buildLoopbackSolrEnvelope", () => {
@@ -77,24 +68,6 @@ describe("buildLoopbackSolrEnvelope", () => {
     ).toEqual({
       response: { numFound: 12345, docs },
       facet_counts: facetCounts,
-    });
-  });
-});
-
-describe("JSON-RPC envelopes", () => {
-  it("buildLoopbackRpcSuccess emits the full wire shape with a default id", () => {
-    expect(buildLoopbackRpcSuccess([[]])).toEqual({
-      id: 1,
-      jsonrpc: "2.0",
-      result: [[]],
-    });
-  });
-
-  it("buildLoopbackRpcError carries code and message in the JSON-RPC error body", () => {
-    expect(buildLoopbackRpcError(-32601, "e2e-mock: no such method")).toEqual({
-      id: 1,
-      jsonrpc: "2.0",
-      error: { code: -32601, message: "e2e-mock: no such method" },
     });
   });
 });

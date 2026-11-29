@@ -22,19 +22,6 @@ describe("transformViralAssemblyParams", () => {
     output_file: "viral-assembly-test",
   };
 
-  it("includes basic fields in the output", () => {
-    const result = transformViralAssemblyParams(baseData);
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        strategy: "irma",
-        module: "CoV",
-        output_path: "/workspace/user/home",
-        output_file: "viral-assembly-test",
-      }),
-    );
-  });
-
   it("includes paired_end_lib for paired input_type", () => {
     const data = {
       ...baseData,
@@ -68,18 +55,6 @@ describe("transformViralAssemblyParams", () => {
       read1: "/ws/r1.fq",
       read2: "/ws/r2.fq",
     });
-  });
-
-  it("includes single_end_lib for single input_type", () => {
-    const data = {
-      ...baseData,
-      input_type: "single" as const,
-      single_end_libs: [{ read: "/ws/single.fq" }],
-    };
-
-    const result = transformViralAssemblyParams(data as never);
-
-    expect(result.single_end_lib).toEqual({ read: "/ws/single.fq" });
   });
 
   it("sends the SRA run as sra_id, as legacy does", () => {

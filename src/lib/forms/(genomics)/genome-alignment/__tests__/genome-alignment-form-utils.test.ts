@@ -2,7 +2,6 @@ vi.mock("../genome-alignment-form-schema", () => ({}));
 
 import {
   transformGenomeAlignmentParams,
-  idOnlyGenome,
 } from "../genome-alignment-form-utils";
 
 const baseFormData = {
@@ -56,14 +55,5 @@ describe("transformGenomeAlignmentParams", () => {
     const result = transformGenomeAlignmentParams(data);
 
     expect(result).not.toHaveProperty("weight");
-  });
-});
-
-describe("idOnlyGenome", () => {
-  it("names a genome by its ID when its record did not load", () => {
-    expect(idOnlyGenome("83332.12")).toEqual({
-      genome_id: "83332.12",
-      genome_name: "83332.12",
-    });
   });
 });

@@ -83,14 +83,11 @@ describe("validateMyLabel", () => {
     });
   });
 
-  it("returns invalid when label contains a forward slash", () => {
-    const result = validateMyLabel("bad/label");
-    expect(result.isValid).toBe(false);
-    expect(result.message).toBeTruthy();
-  });
-
-  it("returns invalid when label contains a backslash", () => {
-    const result = validateMyLabel("bad\\label");
+  it.each([
+    ["a forward slash", "bad/label"],
+    ["a backslash", "bad\\label"],
+  ])("returns invalid when label contains %s", (_name, label) => {
+    const result = validateMyLabel(label);
     expect(result.isValid).toBe(false);
     expect(result.message).toBeTruthy();
   });

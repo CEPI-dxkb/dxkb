@@ -1,0 +1,27 @@
+src/hooks/services/jobs/__tests__/use-job-detail.test.tsx
+  s_964a45271ba463::t_be14a41250bc80 2-3,8-21,83,98
+  s_964a45271ba463::t_21f22f30c1f816 59-79
+  s_964a45271ba463::t_de4d3f6f9bfaf7 22-56
+src/hooks/services/__tests__/use-service-form-submission.test.tsx
+  s_964a45271ba463::t_a3f49aa108ecb5 225
+src/hooks/services/jobs/use-job-detail.ts
+  s_964a45271ba463::t_54362d59ef7782 3-19
+src/lib/jsonrpc-client.ts
+  s_964a45271ba463::t_19fe763f97e3d1 21-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d5d979addfcae4033be339bc982410b1f909ec2",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+src/components/organisms/shared/__tests__/default-nav-items.test.tsx
+  s_964a45271ba463::t_5659309fc1ab75 1,3-5
+src/components/organisms/shared/default-nav-items.tsx
+  s_964a45271ba463::t_4ae9d71f1d0e11 1,4
+src/components/workspace/file-viewer/__tests__/file-viewer-registry.test.ts
+  s_964a45271ba463::t_ee0f7d7690b1c7 52-53
+src/lib/e2e-fixtures/envelopes.ts
+  s_964a45271ba463::t_652b3211b272f7 97
+src/lib/forms/(genomics)/primer-design/primer-design-form-utils.ts
+  s_964a45271ba463::t_c584190b8bd64e 1
+src/lib/forms/(genomics)/similar-genome-finder/similar-genome-finder-form-utils.ts
+  s_964a45271ba463::t_add5edc82c691a 1
+src/lib/recent-workspace-folders.ts
+  s_964a45271ba463::t_4a87eeb2b80f93 10,49
+src/lib/services/workspace/domain.ts
+  s_964a45271ba463::t_1ac13f2c4954bb 7
+src/lib/views/__tests__/compound-sample-page.test.ts
+  s_964a45271ba463::t_6d998b1e0c1567 25,98,103,111-112
+src/lib/views/compound-sample-page.ts
+  s_964a45271ba463::t_1784b57ab72d63 28
+src/lib/forms/(genomics)/blast/__tests__/blast-form-utils.test.ts
+  s_964a45271ba463::t_50d74d4439cd64 147-179,181-213,226-235
+src/lib/forms/(genomics)/genome-annotation/__tests__/genome-annotation-form-utils.test.ts
+  s_964a45271ba463::t_17a65745dab068 86-90
+src/lib/forms/(genomics)/similar-genome-finder/__tests__/similar-genome-finder-form-utils.test.ts
+  s_964a45271ba463::t_ceb25ee0e4ad01 125-128,131,150-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b0cbe8278a702397a7261d07f349eaeda07dcd6",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

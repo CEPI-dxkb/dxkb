@@ -1,0 +1,19 @@
+src/lib/__tests__/rerun-utility.test.ts
+  s_07f14ee4f44b7e::t_727795415463e5 24-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1ab9c655bef0fe980a57b152ddc669ea642664f",
+  "prompts": {},
+  "sessions": {
+    "s_07f14ee4f44b7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a593861930ab7bde4",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

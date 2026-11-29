@@ -1,0 +1,21 @@
+e2e/tests/a11y/keyboard.spec.ts
+  s_964a45271ba463::t_c100d894808a83 114-143,145-146,148-176,179-181,183
+e2e/tests/workspace.spec.ts
+  s_964a45271ba463::t_235260f36aca8e 3,18-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "68666fe9f94882eb153a82eb0a049b13ba71430b",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

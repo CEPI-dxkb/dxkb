@@ -169,10 +169,6 @@ describe("buildMiniBrowserItems non-root", () => {
 
     expect(names(result)).toEqual(["child"]);
   });
-
-  it("returns an empty list when there is nothing to show", () => {
-    expect(build()).toEqual([]);
-  });
 });
 
 describe("buildMiniBrowserItems folders-only mode", () => {

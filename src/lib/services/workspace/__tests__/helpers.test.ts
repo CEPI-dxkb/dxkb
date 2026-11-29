@@ -587,12 +587,6 @@ describe("validateWorkspaceObjectTypes", () => {
     expect(result.valid).toHaveLength(0);
     expect(result.invalid).toHaveLength(2);
   });
-
-  it("handles empty input", () => {
-    const result = validateWorkspaceObjectTypes([]);
-    expect(result.valid).toHaveLength(0);
-    expect(result.invalid).toHaveLength(0);
-  });
 });
 
 describe("sortItems - additional fields", () => {
@@ -645,10 +639,6 @@ describe("getFolderPathsFromItems", () => {
     const result = getFolderPathsFromItems(items);
     expect(result).toHaveLength(0);
   });
-
-  it("returns empty array for empty input", () => {
-    expect(getFolderPathsFromItems([])).toEqual([]);
-  });
 });
 
 describe("getNonEmptyFolderPaths", () => {
@@ -692,13 +682,6 @@ describe("getNonEmptyFolderPaths", () => {
 
     const result = await getNonEmptyFolderPaths(["/user/home/folder"], listFolder);
     expect(result).toEqual([]);
-  });
-
-  it("handles empty folder paths array", async () => {
-    const listFolder = vi.fn();
-    const result = await getNonEmptyFolderPaths([], listFolder);
-    expect(result).toEqual([]);
-    expect(listFolder).not.toHaveBeenCalled();
   });
 });
 

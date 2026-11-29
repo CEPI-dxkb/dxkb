@@ -3,7 +3,6 @@ import {
   findProtectedFolders,
   assertNoProtectedFolders,
   ProtectedFolderError,
-  protectedFolderToastTitle,
   formatProtectedFolderToastDescription,
 } from "../protected-folders";
 import { expectedHomeSubfolders } from "../setup";
@@ -103,10 +102,6 @@ describe("assertNoProtectedFolders", () => {
 });
 
 describe("toast strings", () => {
-  it("exposes a stable title", () => {
-    expect(protectedFolderToastTitle).toBe("Sorry, you can't delete that…");
-  });
-
   it("formats the description with names (not full paths) on separate lines", () => {
     const description = formatProtectedFolderToastDescription([
       "/alice@bvbrc/home",

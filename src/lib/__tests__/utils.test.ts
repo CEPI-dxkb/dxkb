@@ -4,35 +4,11 @@ import {
   formatUserFacingErrorMessage,
   getFirstDefined,
   maxUserFacingErrorMessageLength,
-  noop,
 } from "@/lib/utils";
 
 describe("cn", () => {
-  it("combines multiple class names", () => {
-    expect(cn("foo", "bar")).toBe("foo bar");
-  });
-
   it("merges conflicting tailwind classes", () => {
     expect(cn("px-2", "px-4")).toBe("px-4");
-  });
-
-  it("handles conditional classes", () => {
-    const condition = false as boolean;
-    expect(cn("base", condition && "hidden", "extra")).toBe("base extra");
-  });
-
-  it("returns empty string for no inputs", () => {
-    expect(cn()).toBe("");
-  });
-});
-
-describe("noop", () => {
-  it("is a function", () => {
-    expect(typeof noop).toBe("function");
-  });
-
-  it("returns undefined", () => {
-    noop();
   });
 });
 

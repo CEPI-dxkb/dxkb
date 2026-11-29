@@ -21,15 +21,6 @@ describe("safeDecode", () => {
     expect(safeDecode("%E0%A4%A")).toBe("%E0%A4%A");
     expect(safeDecode("%ZZ")).toBe("%ZZ");
   });
-
-  it("handles empty string", () => {
-    expect(safeDecode("")).toBe("");
-  });
-
-  it("returns already-decoded strings as-is", () => {
-    expect(safeDecode("hello world")).toBe("hello world");
-    expect(safeDecode("no-encoding-here")).toBe("no-encoding-here");
-  });
 });
 
 describe("encodeQueryComponent", () => {

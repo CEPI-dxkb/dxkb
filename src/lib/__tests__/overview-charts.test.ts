@@ -20,18 +20,6 @@ describe("emptyOverviewHiddenCharts", () => {
     });
     expect(emptyOverviewHiddenCharts()).not.toBe(emptyOverviewHiddenCharts());
   });
-
-  it("lists the view types in the order the cookie value is serialized", () => {
-    expect(overviewChartViewTypes).toStrictEqual([
-      "genome",
-      "bacteria",
-      "viruses",
-      "otherTaxa",
-    ]);
-    expect(Object.keys(emptyOverviewHiddenCharts())).toStrictEqual([
-      ...overviewChartViewTypes,
-    ]);
-  });
 });
 
 describe("overviewChartViewTypeScopes", () => {

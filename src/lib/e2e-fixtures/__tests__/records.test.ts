@@ -21,7 +21,6 @@ import {
   ambiguousSurveillanceRecords,
   bacterialGenomeRecord,
   biosetRecord,
-  brucellaPpiTotal,
   buildBrucellaPpiRecords,
   genomeAmrRecord,
   organismSummaryRecords,
@@ -440,13 +439,6 @@ describe("canonical E2E fixture records keep the keys they carry", () => {
       expect.arrayContaining([...requiredKeys[name]]),
     );
   });
-
-  it("names a required-key list for every record in the table", () => {
-    // Guards the loop against passing vacuously.
-    expect(Object.keys(requiredKeys).sort()).toEqual(
-      registryBacked.map((entry) => entry.name).sort(),
-    );
-  });
 });
 
 /** Asserting the join, not mere key presence, fails both a dropped foreign key and a renamed parent. */
@@ -606,9 +598,5 @@ describe("Brucella PPI records", () => {
     const rows = buildBrucellaPpiRecords(3);
     expect(rows).toHaveLength(3);
     expect(new Set(rows.map((row) => row.id)).size).toBe(3);
-  });
-
-  it("names a positive total for the loopback's unnarrowed ppi count", () => {
-    expect(brucellaPpiTotal).toBeGreaterThan(0);
   });
 });

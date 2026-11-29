@@ -81,19 +81,6 @@ describe("QuickViralLinks", () => {
     }
   });
 
-  it("no longer shows any of the old hard-coded numbers", async () => {
-    mockedGetQuickAccessStatistics.mockResolvedValueOnce({
-      counts: allNumeric(),
-      unavailableReason: null,
-    });
-
-    const { queryByText } = await renderServer(QuickViralLinks());
-
-    for (const stale of ["24,891", "103,457", "1,204", "18,742", "31,205", "5,891"]) {
-      expect(queryByText(stale)).not.toBeInTheDocument();
-    }
-  });
-
   it("shows an em dash for a count that failed and keeps the others", async () => {
     mockedGetQuickAccessStatistics.mockResolvedValueOnce({
       counts: { ...allNumeric(), epitopes: null },

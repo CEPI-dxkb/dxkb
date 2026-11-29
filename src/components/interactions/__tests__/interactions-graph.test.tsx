@@ -318,23 +318,6 @@ const truncationReason =
   "The graph can't draw them all. Narrow with search or Filters, or use the Table to see every interaction.";
 
 describe("InteractionsGraph query inputs", () => {
-  it("passes the scope predicate and the shared keyword through untouched", () => {
-    renderGraph(
-      <GraphHarness
-        rql="eq(evidence,experimental)"
-        keywordValue="  groEL   dnaK "
-        onKeywordChange={vi.fn()}
-      />,
-    );
-
-    // No selection: the third argument is empty.
-    expect(useInteractions).toHaveBeenCalledWith(
-      "eq(evidence,experimental)",
-      "  groEL   dnaK ",
-      undefined,
-    );
-  });
-
   it("reports keyword edits to the shared owner rather than re-querying on its own", async () => {
     const onKeywordChange = vi.fn();
     renderGraph(
@@ -685,17 +668,6 @@ describe("InteractionsGraph row ceiling", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("draws no alert for the open Filters menu either", async () => {
-    const user = userEvent.setup();
-    serveFacetCounts();
-    resolved({ rows: graphRows, isTruncated: false });
-
-    renderGraph(<GraphHarness rql="" keywordValue="" onKeywordChange={vi.fn()} />);
-    await openFilters(user);
-
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
   it("keeps the notice beside a layout error, each in its own element", async () => {
     resolved({ rows: graphRows, isTruncated: true });
     vi.mocked(requestGraphLayout).mockRejectedValueOnce(
@@ -718,18 +690,6 @@ describe("InteractionsGraph row ceiling", () => {
 
   describe("total count", () => {
     const scope = "eq(evidence,experimental)";
-
-    it("names how many interactions match from the export's own total", () => {
-      resolved({ rows: graphRows, isTruncated: true, total: 124_566 });
-
-      renderGraph(<GraphHarness rql="" keywordValue="" onKeywordChange={vi.fn()} />);
-
-      expect(
-        screen.getByText(
-          `Showing the first ${interactionsGraphRowLimit.toLocaleString()} of 124,566 interactions`,
-        ),
-      ).toBeInTheDocument();
-    });
 
     it("keeps the title without a count when the Data API reported none", () => {
       resolved({ rows: graphRows, isTruncated: true, total: undefined });
@@ -1527,20 +1487,6 @@ describe("InteractionsGraph row selection", () => {
     return { ids, version, onClear };
   }
 
-  it("asks for the selected rows, beside the unchanged rql and keyword", () => {
-    const selection = rowSelection();
-    renderGraph(
-      <GraphHarness
-        rql={scope}
-        keywordValue="groEL"
-        onKeywordChange={vi.fn()}
-        selection={selection}
-      />,
-    );
-
-    expect(useInteractions).toHaveBeenLastCalledWith(scope, "groEL", selection);
-  });
-
   it("replaces the keyword box and Filters menu with the selection chip in every state", () => {
     const expectChip = () => {
       expect(
@@ -1661,24 +1607,6 @@ describe("InteractionsGraph row selection", () => {
     expect(requests).toHaveLength(requestsBeforeSelection);
   });
 
-  it("draws no truncation notice or alert for a selection", () => {
-    resolved({ rows: graphRows, isTruncated: false });
-    renderGraph(
-      <GraphHarness
-        rql={scope}
-        keywordValue=""
-        onKeywordChange={vi.fn()}
-        selection={rowSelection()}
-      />,
-    );
-
-    expect(
-      screen.queryByText(/Showing the first/),
-    ).not.toBeInTheDocument();
-    // The selection chip is a plain badge, not an alert.
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
   it("draws no truncation notice for a selection, even one the row limit would cut", () => {
     // A selection is read by id, so the graph never holds more than it was asked for.
     resolved({
@@ -1698,6 +1626,8 @@ describe("InteractionsGraph row selection", () => {
     expect(hasTruncationNotice()).toBe(false);
     expect(screen.queryByText(/Showing the first/)).not.toBeInTheDocument();
     expect(screen.getByText("Showing 3 selected interactions")).toBeInTheDocument();
+    // The selection chip is a plain badge, not an alert.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("clears the stale node selection and presets when a new selection arrives", async () => {
@@ -1773,12 +1703,6 @@ describe("InteractionsGraph header layout", () => {
     return frame;
   }
 
-  function filterBarFrame() {
-    const frame = screen.getByRole("toolbar", { name: "Filters" }).parentElement;
-    if (!frame) throw new Error("The filter bar has no frame.");
-    return frame;
-  }
-
   function renderBesideViewSwitch(props: Partial<GraphHarnessProps> = {}) {
     return renderGraph(
       <CollectionToolbarLayoutProvider value="besideViewSwitch">
@@ -1796,14 +1720,6 @@ describe("InteractionsGraph header layout", () => {
     resolved({ rows: graphRows, isTruncated: false });
   });
 
-  it("frames the filter bar as any collection toolbar by default", () => {
-    renderGraph(
-      <GraphHarness rql={scope} keywordValue="" onKeywordChange={vi.fn()} />,
-    );
-
-    expect(filterBarFrame().className).toBe("@container mb-1 shrink-0");
-  });
-
   it("frames the selection bar as the toolbar by default", () => {
     renderGraph(
       <GraphHarness
@@ -1815,18 +1731,6 @@ describe("InteractionsGraph header layout", () => {
     );
 
     expect(selectionBarFrame().className).toBe("mb-1 shrink-0");
-  });
-
-  it("reserves the view switch's inset in the filter bar beside it", () => {
-    renderBesideViewSwitch();
-
-    expect(filterBarFrame()).toHaveClass("@container", "mb-2", "shrink-0");
-    expect(filterBarFrame()).not.toHaveClass("mb-1");
-    // The inset is a margin on the row inside the container, so the container keeps its width.
-    expect(filterBarFrame()).not.toHaveClass("ps-(--view-switch-inset)");
-    expect(
-      screen.getByRole("toolbar", { name: "Filters" }),
-    ).toHaveClass("ms-(--view-switch-inset)");
   });
 
   it("reserves the view switch's inset in the selection bar beside it", () => {

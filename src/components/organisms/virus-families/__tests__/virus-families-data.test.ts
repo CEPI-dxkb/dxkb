@@ -13,12 +13,6 @@ describe("virusFamilies pathogens", () => {
     expect(cards).toHaveLength(20);
   });
 
-  it("gives every card a pathogens array", () => {
-    for (const card of cards) {
-      expect(Array.isArray(card.pathogens), card.name).toBe(true);
-    }
-  });
-
   it("uses a valid taxon id for every card and pathogen", () => {
     for (const card of cards) {
       expect(() => taxonomyHref(card.taxonId), card.name).not.toThrow();

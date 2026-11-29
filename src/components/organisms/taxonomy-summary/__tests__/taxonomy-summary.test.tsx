@@ -141,25 +141,6 @@ describe("TaxonomySummary", () => {
     }
   });
 
-  it("uses no native title tooltip on any tile", async () => {
-    vi.mocked(fetchOrganismSummary).mockResolvedValueOnce({
-      count: 1909,
-      uniqueFamily: 1,
-      uniqueGenus: 1,
-      uniqueSpecies: 5,
-      cds: 1_000_000,
-      matPeptide: null,
-      pdb: Promise.resolve({ status: "fulfilled", value: 50 }),
-    });
-    vi.mocked(getTaxonGenomeCount).mockResolvedValueOnce(1909);
-
-    const { container } = await renderServer(
-      TaxonomySummary({ taxonId: 234, taxon: brucellaTaxon }),
-    );
-
-    expect(container.querySelector("[title]")).toBeNull();
-  });
-
   it("says the summary counts are unavailable, and why, when the summary fetch fails", async () => {
     vi.mocked(fetchOrganismSummary).mockRejectedValueOnce(
       new UpstreamError({

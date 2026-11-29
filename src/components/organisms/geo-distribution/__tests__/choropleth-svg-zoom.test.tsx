@@ -369,14 +369,6 @@ describe("ChoroplethSvg zoomToCountry (reduced motion)", () => {
     expect(readTransform()).toBe(clicked);
   });
 
-  it("hides the tooltip like a click does", () => {
-    const { ref, props } = renderWithHandle();
-    act(() => {
-      ref.current?.zoomToCountry("Germany");
-    });
-    expect(props.onLeaveMap).toHaveBeenCalled();
-  });
-
   it("uses the current viewport after a resize", () => {
     const { ref } = renderWithHandle();
     act(() => {

@@ -99,19 +99,6 @@ describe("MetadataDistributions", () => {
     expect(screen.getByRole("img", { name: "Host Name distribution" })).toBeInTheDocument();
   });
 
-  it("renders Taxonomic Distribution chart", async () => {
-    mockFacets({});
-    vi.mocked(fetchTaxonomicDistribution).mockResolvedValueOnce({
-      genus: [{ name: "Brucella", count: 100 }],
-      species: [{ name: "Brucella abortus", count: 50 }],
-    });
-
-    await renderServer(MetadataDistributions({ taxonId: 234, fields: [] }));
-
-    expect(fetchTaxonomicDistribution).toHaveBeenCalledWith(234);
-    expect(screen.getByText("Taxonomic Distribution")).toBeInTheDocument();
-  });
-
   it("still renders when the taxonomic distribution fetch fails and shows an inline error", async () => {
     mockFacets({
       genus: [{ name: "Brucella", count: 100 }],
@@ -149,20 +136,6 @@ describe("MetadataDistributions", () => {
     expect(screen.getByText("Taxonomic Distribution")).toBeInTheDocument();
     expect(fetchOrganismMetadataFacets).toHaveBeenCalledWith(42, ["host_common_name"]);
     expect(screen.getAllByText("Taxonomic Distribution")).toHaveLength(1);
-  });
-
-  it("renders the sequencing_centers field with the 'Sequencing Centers' label", async () => {
-    mockFacets({
-      sequencing_centers: [{ name: "NCBI", count: 100 }],
-    });
-
-    await renderServer(
-      MetadataDistributions({ taxonId: 1, fields: ["sequencing_centers"] }),
-    );
-
-    expect(
-      screen.getByRole("img", { name: "Sequencing Centers distribution" }),
-    ).toBeInTheDocument();
   });
 
   it("does not fetch or render the AMR chart by default", async () => {

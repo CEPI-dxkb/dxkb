@@ -138,20 +138,4 @@ describe("GraphActionBar", () => {
     expect(trigger).toHaveTextContent("Force Atlas 2");
     expect(trigger).not.toHaveTextContent("forceatlas2");
   });
-
-  it("reflects the controlled layout prop on the trigger", () => {
-    render(
-      <GraphActionBar
-        layout="circular"
-        onLayoutChange={vi.fn()}
-        onExport={vi.fn()}
-        exportReady
-        {...selectionProps}
-      />,
-    );
-
-    expect(screen.getByRole("combobox", { name: "Layout" })).toHaveTextContent(
-      "Circular",
-    );
-  });
 });

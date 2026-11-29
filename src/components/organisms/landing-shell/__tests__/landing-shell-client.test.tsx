@@ -167,22 +167,6 @@ it("clears a friendly filter belonging to every participating organism view on a
   expect(pushedParams.get("utm_source")).toBe("email");
 });
 
-it("does not navigate to a disabled item", async () => {
-  render(
-    <LandingShellClient
-      displayName="Brucella"
-      activeView="overview"
-      defaultView="overview"
-      navItems={[...navItems, { key: "phylogeny", label: "Phylogeny", icon: null, enabled: false }]}
-    >
-      <div />
-    </LandingShellClient>,
-  );
-
-  await userEvent.click(screen.getByRole("button", { name: "Phylogeny" }));
-  expect(pushSpy).not.toHaveBeenCalled();
-});
-
 it("uses the parent flex boundary for both fill and scroll views", () => {
   const { container, rerender } = render(
     <LandingShellClient

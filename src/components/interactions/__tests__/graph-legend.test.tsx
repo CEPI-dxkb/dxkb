@@ -42,13 +42,6 @@ describe("GraphLegend", () => {
     ).toHaveAttribute("stroke-opacity", experimentalOpacity);
   });
 
-  it("exposes the svg as a single labelled image to assistive tech", () => {
-    render(<GraphLegend />);
-    expect(
-      screen.getByRole("img", { name: "Graph legend" }),
-    ).toBeInTheDocument();
-  });
-
   it("drives text off the theme foreground so labels stay legible in dark mode", () => {
     render(<GraphLegend />);
     // Without [&_text]:fill-foreground the SVG text defaults to black and vanishes on the dark

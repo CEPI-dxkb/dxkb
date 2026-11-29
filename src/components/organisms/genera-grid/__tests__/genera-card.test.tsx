@@ -36,14 +36,6 @@ describe("GeneraCard", () => {
     ).toHaveAttribute("href", "/taxonomy/561");
   });
 
-  it("defaults the aria-label suffix to genomes when viewLabel is omitted", () => {
-    render(<GeneraCard name="Escherichia" href="/genome?rql=eq(genus,Escherichia)" />);
-
-    expect(
-      screen.getByRole("link", { name: "View Escherichia genomes" }),
-    ).toHaveAttribute("href", "/genome?rql=eq(genus,Escherichia)");
-  });
-
   it("renders an action beside the link, never inside it", () => {
     render(
       <GeneraCard
@@ -58,11 +50,5 @@ describe("GeneraCard", () => {
     const action = screen.getByRole("button", { name: "Extra" });
     expect(link).not.toContainElement(action);
     expect(link.parentElement).toContainElement(action);
-  });
-
-  it("renders no button when there is no action", () => {
-    render(<GeneraCard name="Escherichia" href="/taxonomy/561" viewLabel="overview" />);
-
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

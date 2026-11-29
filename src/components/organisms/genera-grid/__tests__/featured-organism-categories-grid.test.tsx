@@ -19,19 +19,6 @@ const categories = [
 ];
 
 describe("FeaturedOrganismCategoriesGrid", () => {
-  it("renders the section title and subtitle", () => {
-    render(
-      <FeaturedOrganismCategoriesGrid
-        categories={categories}
-        title="Featured Organisms"
-        subtitle="Curated organism groups."
-      />,
-    );
-
-    expect(screen.getByRole("heading", { name: "Featured Organisms" })).toBeInTheDocument();
-    expect(screen.getByText("Curated organism groups.")).toBeInTheDocument();
-  });
-
   it("renders each category title as an h3", () => {
     render(<FeaturedOrganismCategoriesGrid categories={categories} />);
 

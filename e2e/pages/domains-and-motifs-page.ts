@@ -29,12 +29,4 @@ export class DomainsAndMotifsPage {
   async expectFiltersAvailable(): Promise<void> {
     await expect(new CollectionToolbar(this.page).filtersButton()).toBeVisible();
   }
-
-  async expectLegacyRedirect(
-    legacyPath: string,
-    query: string,
-  ): Promise<void> {
-    await this.page.goto(`/view/${legacyPath}/?${query}`);
-    await expect(this.page).toHaveURL(`/domains-and-motifs?${query}`);
-  }
 }

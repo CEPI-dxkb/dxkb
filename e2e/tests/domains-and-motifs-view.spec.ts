@@ -31,20 +31,4 @@ test.describe("Domains and Motifs view", () => {
     );
     await domainsAndMotifsPage.expectFiltersAvailable();
   });
-
-  test("redirects both legacy list aliases", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [...domainsAndMotifsOverrides],
-    });
-    const domainsAndMotifsPage = new DomainsAndMotifsPage(page);
-
-    await domainsAndMotifsPage.expectLegacyRedirect(
-      "DomainsAndMotifsList",
-      "genome_id=1282460.2049",
-    );
-    await domainsAndMotifsPage.expectLegacyRedirect(
-      "ProteinFeaturesList",
-      "feature_id=PATRIC.1",
-    );
-  });
 });

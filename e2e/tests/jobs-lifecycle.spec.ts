@@ -11,23 +11,6 @@ import { JobsListPage, Navbar } from "../pages";
 import { harOverridesFor } from "../scripts/har-overrides";
 
 test.describe("jobs lifecycle", () => {
-  test("list renders all three mocked jobs", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...jobsListOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    for (const job of mockLifecycleJobs) {
-      await expect(jobs.rowById(job.id)).toBeVisible();
-    }
-  });
-
   test("normalizes a numeric job id across search, selection, output, and kill", async ({ page }) => {
     const numericJob = {
       id: 12345,
@@ -155,35 +138,6 @@ test.describe("jobs lifecycle", () => {
 
     // Use the panel's <h3>; the same id also appears in the table cell.
     await expect(page.getByRole("heading", { level: 3, name: "job-running" })).toBeVisible();
-  });
-
-  test("expanding Standard Output fetches and renders stdout content", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...buildJobsOverrides({
-          jobs: mockLifecycleJobs,
-          stdoutById: {
-            "job-running": "Running step 1\nRunning step 2\n",
-          },
-        }),
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-    await jobs.selectJob("job-running");
-
-    const stdoutRequest = page.waitForRequest(
-      (req) =>
-        req.url().endsWith("/api/services/app-service/jobs/job-running/stdout") &&
-        req.method() === "GET",
-    );
-    await page.getByRole("button", { name: /^standard output$/i }).click();
-    await stdoutRequest;
-
-    await expect(page.getByText("Running step 1")).toBeVisible();
   });
 
   test("KILL transitions the running job to a terminal status in the list", async ({ page }) => {

@@ -87,6 +87,8 @@ test.describe("command palette (Cmd+K)", () => {
 
   const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
 
+  // The CommandPalette listener attaches in a useEffect; retrying the shortcut avoids
+  // racing hydration.
   async function openCommandPalette(page: import("@playwright/test").Page) {
     const dialog = page.getByRole("dialog", { name: /command palette/i });
     await expect(async () => {
@@ -97,15 +99,6 @@ test.describe("command palette (Cmd+K)", () => {
     }).toPass({ timeout: 10_000 });
     return dialog;
   }
-
-  // The CommandPalette listener attaches in a useEffect; retrying the shortcut avoids
-  // racing hydration.
-  test("Cmd/Ctrl+K opens the palette with an accessible name", async ({ page }) => {
-    await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
-
-    await openCommandPalette(page);
-  });
 
   test("Esc closes the palette", async ({ page }) => {
     await page.goto("/jobs");

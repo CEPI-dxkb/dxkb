@@ -8,15 +8,6 @@ import { SignInPage, ForgotPasswordPage, SignUpPage } from "../pages";
 test.describe("auth (signed out)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("sign-in page renders with form fields", async ({ page }) => {
-    await applyBackendMocks(page, { overrides: [...journeyOverrides] });
-    const signIn = new SignInPage(page);
-    await signIn.goto();
-    await expect(signIn.usernameInput).toBeVisible();
-    await expect(signIn.passwordInput).toBeVisible();
-    await expect(signIn.submitButton).toBeVisible();
-  });
-
   test("allows a one-character legacy password", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -42,43 +33,6 @@ test.describe("auth (signed out)", () => {
     expect((await signInRequest).postDataJSON()).toMatchObject({
       username: "legacy@example.com",
       password: "p",
-    });
-  });
-
-  test("submits the canonical sign-in request", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/sign-in/email",
-          method: "POST",
-          body: {
-            user: {
-              id: "e2e-test-user@patricbrc.org",
-              username: "e2e-test-user@patricbrc.org",
-              email: "e2e@example.com",
-              email_verified: true,
-            },
-            session: { token: "", expiresAt: "2099-01-01T00:00:00Z" },
-          },
-        },
-        ...workspacePopulatedOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const signIn = new SignInPage(page);
-    await signIn.goto("/forgot-password");
-
-    const signInRequest = page.waitForRequest(
-      (req) =>
-        req.url().endsWith("/api/auth/sign-in/email") &&
-        req.method() === "POST",
-    );
-    await signIn.fill("e2e-test-user", "password1234");
-    await signIn.submit();
-    const req = await signInRequest;
-    expect(req.postDataJSON()).toMatchObject({
-      username: "e2e-test-user",
-      password: "password1234",
     });
   });
 

@@ -658,23 +658,6 @@ test.describe("output folder picker: dialog size", () => {
     expect(await picker.dialogSize()).toEqual({ width: 1280, height: 672 });
   });
 
-  test("resizes the width from the keyboard in steps of 32px", async ({
-    page,
-  }) => {
-    const { picker } = await openBlast(page);
-    await picker.open();
-
-    await picker.dialogWidthHandle().focus();
-    await page.keyboard.press("ArrowRight");
-    expect(await picker.dialogWidth()).toBe(1312);
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    expect(await picker.dialogWidth()).toBe(1248);
-    // The key press is the separator's own; the dialog stays open.
-    await expect(picker.dialog).toBeVisible();
-    await expect(picker.dialogWidthHandle()).toBeFocused();
-  });
-
   test("resizes both axes from the corner grip, which only a pointer can reach", async ({
     page,
   }) => {

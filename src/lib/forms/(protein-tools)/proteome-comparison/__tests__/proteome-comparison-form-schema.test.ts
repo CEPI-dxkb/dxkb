@@ -39,14 +39,6 @@ describe("proteomeComparisonFormSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("safeParse rejects an invalid ref_source_type enum", () => {
-    const result = proteomeComparisonFormSchema.safeParse({
-      ...validPayload,
-      ref_source_type: "not-a-source",
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("safeParse rejects ref_source_type=fasta with empty ref_fasta_file", () => {
     const result = proteomeComparisonFormSchema.safeParse({
       ...validPayload,

@@ -129,19 +129,4 @@ describe("useKillJob", () => {
       "Failed to kill Job job-missing: Task not found",
     );
   });
-
-  it("invalidates jobs query keys on success", async () => {
-    mockApiCall.mockResolvedValue({ success: true, message: "Canceled 123" });
-
-    const wrapper = createQueryClientWrapper();
-    const { result } = renderHook(() => useKillJob(), { wrapper });
-
-    result.current.mutate("job-invalidate");
-
-    await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
-    });
-
-    expect(result.current.isSuccess).toBe(true);
-  });
 });

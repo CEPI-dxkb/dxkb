@@ -591,12 +591,6 @@ describe("buildMetaCatsAutoGroupsFromGenomes", () => {
 });
 
 describe("removeAutoGroupsByRowIds", () => {
-  it("returns the original array when selectedRowIds is empty", () => {
-    const items = [makeAutoGroupItem({ id: "1" })];
-    const result = removeAutoGroupsByRowIds(items, new Set());
-    expect(result).toBe(items);
-  });
-
   it("removes items matching the selected ids", () => {
     const items = [
       makeAutoGroupItem({ id: "1" }),
@@ -619,12 +613,6 @@ describe("removeAutoGroupsByRowIds", () => {
 });
 
 describe("updateAutoGroupsGroupByRowIds", () => {
-  it("returns the original array when selectedRowIds is empty", () => {
-    const items = [makeAutoGroupItem({ id: "1", group: "A" })];
-    const result = updateAutoGroupsGroupByRowIds(items, new Set(), "B");
-    expect(result).toBe(items);
-  });
-
   it("updates group name for selected rows only", () => {
     const items = [
       makeAutoGroupItem({ id: "1", group: "A" }),

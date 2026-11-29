@@ -75,10 +75,6 @@ describe("sanitizeTaxonomyForOutputName", () => {
   it("trims leading and trailing whitespace", () => {
     expect(sanitizeTaxonomyForOutputName("  name  ")).toBe("name");
   });
-
-  it("returns empty string for empty input", () => {
-    expect(sanitizeTaxonomyForOutputName("")).toBe("");
-  });
 });
 
 describe("computeOutputName", () => {

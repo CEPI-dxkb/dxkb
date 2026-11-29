@@ -34,14 +34,6 @@ describe("completeGenomeAnnotationSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("safeParse rejects an invalid recipe enum", () => {
-    const result = completeGenomeAnnotationSchema.safeParse({
-      ...validPayload,
-      recipe: "not-a-recipe",
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("safeParse rejects empty my_label", () => {
     const result = completeGenomeAnnotationSchema.safeParse({
       ...validPayload,

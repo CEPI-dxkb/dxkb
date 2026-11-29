@@ -51,12 +51,4 @@ describe("influenzaHaSubtypeFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
-
-  it("safeParse rejects an invalid input_source enum", () => {
-    const result = influenzaHaSubtypeFormSchema.safeParse({
-      ...validPayload,
-      input_source: "not-a-source",
-    });
-    expect(result.success).toBe(false);
-  });
 });

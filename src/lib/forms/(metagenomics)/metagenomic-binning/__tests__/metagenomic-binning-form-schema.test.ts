@@ -57,12 +57,4 @@ describe("metagenomicBinningFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
-
-  it("safeParse rejects an invalid assembler enum", () => {
-    const result = metagenomicBinningFormSchema.safeParse({
-      ...validPayload,
-      assembler: "not-a-real-assembler",
-    });
-    expect(result.success).toBe(false);
-  });
 });

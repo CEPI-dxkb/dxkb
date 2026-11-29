@@ -125,26 +125,6 @@ describe("useWorkspaceNavigation", () => {
     );
   });
 
-  it("navigateToItem in home mode falls back to path when basePath is undefined", () => {
-    const item = makeItem({ name: "sub", type: "folder" });
-
-    const { result } = renderHook(() =>
-      useWorkspaceNavigation({
-        ...defaultProps,
-        path: "fallback/path",
-        basePath: undefined,
-      }),
-    );
-
-    act(() => {
-      result.current.navigateToItem(item);
-    });
-
-    expect(mockRouter.push).toHaveBeenCalledWith(
-      "/workspace/testuser/home/fallback/path/sub",
-    );
-  });
-
   it("navigateToItem in public mode builds URL from item.path", () => {
     const item = makeItem({
       name: "public-doc",

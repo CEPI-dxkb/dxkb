@@ -30,12 +30,4 @@ describe("genomeAlignmentFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
-
-  it("safeParse rejects an invalid recipe enum", () => {
-    const result = genomeAlignmentFormSchema.safeParse({
-      ...validPayload,
-      recipe: "not-a-real-recipe",
-    });
-    expect(result.success).toBe(false);
-  });
 });

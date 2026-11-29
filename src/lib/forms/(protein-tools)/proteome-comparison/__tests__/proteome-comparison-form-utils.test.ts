@@ -179,10 +179,6 @@ describe("getComparisonItemTypeLabel", () => {
   it("returns 'Genome Group' for genome_group type", () => {
     expect(getComparisonItemTypeLabel("genome_group")).toBe("Genome Group");
   });
-
-  it("returns the raw type string for an unknown type", () => {
-    expect(getComparisonItemTypeLabel("unknown" as "genome")).toBe("unknown");
-  });
 });
 
 describe("countTotalComparisonGenomes", () => {

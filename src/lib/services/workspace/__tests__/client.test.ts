@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
 import { WorkspaceApiClient } from "@/lib/services/workspace/client";
+import type { WorkspaceMethod } from "@/lib/services/workspace/types";
 
 describe("WorkspaceApiClient", () => {
   let client: WorkspaceApiClient;
@@ -31,66 +32,33 @@ describe("WorkspaceApiClient", () => {
       );
     });
 
-    it("returns raw result for rawResultMethods (Workspace.get)", async () => {
-      const rawResult = [
-        [["file.txt", "txt", "/user/home/", "2026-01-01", "id1"]],
-      ];
+    it.each<[WorkspaceMethod, unknown[], unknown]>([
+      [
+        "Workspace.get",
+        [{ objects: ["/user/home/file.txt"] }],
+        [[["file.txt", "txt", "/user/home/", "2026-01-01", "id1"]]],
+      ],
+      [
+        "Workspace.create",
+        [{ objects: [["/user/home/newFolder", "folder", {}]] }],
+        [[["newFolder", "folder", "/user/home/", "2026-01-01", "id2"]]],
+      ],
+      ["Workspace.delete", [{ objects: ["/path"] }], [["deleted"]]],
+      [
+        "Workspace.get_download_url",
+        [{ objects: ["/path"] }],
+        ["https://download.url"],
+      ],
+    ])("returns raw result for %s", async (method, params, rawResult) => {
       server.use(
         http.post("/api/services/workspace", () => {
           return HttpResponse.json({ result: rawResult });
         }),
       );
 
-      const result = await client.makeRequest("Workspace.get", [
-        { objects: ["/user/home/file.txt"] },
-      ]);
+      const result = await client.makeRequest(method, params);
 
       expect(result).toEqual(rawResult);
-    });
-
-    it("returns raw result for Workspace.create", async () => {
-      const rawResult = [
-        [["newFolder", "folder", "/user/home/", "2026-01-01", "id2"]],
-      ];
-      server.use(
-        http.post("/api/services/workspace", () => {
-          return HttpResponse.json({ result: rawResult });
-        }),
-      );
-
-      const result = await client.makeRequest("Workspace.create", [
-        { objects: [["/user/home/newFolder", "folder", {}]] },
-      ]);
-
-      expect(result).toEqual(rawResult);
-    });
-
-    it("returns raw result for Workspace.delete", async () => {
-      server.use(
-        http.post("/api/services/workspace", () => {
-          return HttpResponse.json({ result: [["deleted"]] });
-        }),
-      );
-
-      const result = await client.makeRequest("Workspace.delete", [
-        { objects: ["/path"] },
-      ]);
-
-      expect(result).toEqual([["deleted"]]);
-    });
-
-    it("returns raw result for Workspace.get_download_url", async () => {
-      server.use(
-        http.post("/api/services/workspace", () => {
-          return HttpResponse.json({ result: ["https://download.url"] });
-        }),
-      );
-
-      const result = await client.makeRequest("Workspace.get_download_url", [
-        { objects: ["/path"] },
-      ]);
-
-      expect(result).toEqual(["https://download.url"]);
     });
 
     it("returns empty array when result is null for rawResultMethods", async () => {

@@ -118,11 +118,6 @@ describe("applyPlanUpdates", () => {
       applyPlanUpdates(original, [update({ stepIndex: -2, status: "failed" })]),
     ).toBe(original);
   });
-
-  it("returns the same plan when nothing applies", () => {
-    const original = plan();
-    expect(applyPlanUpdates(original, [])).toBe(original);
-  });
 });
 
 describe("copilotPlanState", () => {

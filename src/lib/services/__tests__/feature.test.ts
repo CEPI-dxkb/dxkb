@@ -5,13 +5,11 @@ import { server } from "@/test-helpers/msw-server";
 import { fetchFeaturesFromGroup } from "../feature";
 
 describe("fetchFeaturesFromGroup", () => {
-  it("returns [] for an empty path", async () => {
-    const result = await fetchFeaturesFromGroup("");
-    expect(result).toEqual([]);
-  });
-
-  it("returns [] for a whitespace-only path", async () => {
-    const result = await fetchFeaturesFromGroup("   ");
+  it.each([
+    ["an empty path", ""],
+    ["a whitespace-only path", "   "],
+  ])("returns [] for %s", async (_label, path) => {
+    const result = await fetchFeaturesFromGroup(path);
     expect(result).toEqual([]);
   });
 

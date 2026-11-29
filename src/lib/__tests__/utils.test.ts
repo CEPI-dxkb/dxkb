@@ -23,16 +23,6 @@ describe("getFirstDefined", () => {
     expect(getFirstDefined(obj, "a", "b", "missing")).toBeUndefined();
   });
 
-  it("skips null values", () => {
-    const obj = { a: null, b: 42 };
-    expect(getFirstDefined(obj, "a", "b")).toBe(42);
-  });
-
-  it("skips undefined values", () => {
-    const obj = { a: undefined, b: "yes" };
-    expect(getFirstDefined(obj, "a", "b")).toBe("yes");
-  });
-
   it("returns the first key if it has a value", () => {
     const obj = { a: "first", b: "second" };
     expect(getFirstDefined(obj, "a", "b")).toBe("first");

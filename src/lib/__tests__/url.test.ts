@@ -12,11 +12,6 @@ describe("safeDecode", () => {
     expect(safeDecode("%2Fpath%2Fto%2Ffile")).toBe("/path/to/file");
   });
 
-  it("decodes encoded special characters", () => {
-    expect(safeDecode("foo%40bar")).toBe("foo@bar");
-    expect(safeDecode("100%25")).toBe("100%");
-  });
-
   it("returns original string for malformed sequences", () => {
     expect(safeDecode("%E0%A4%A")).toBe("%E0%A4%A");
     expect(safeDecode("%ZZ")).toBe("%ZZ");

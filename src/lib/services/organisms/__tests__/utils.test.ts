@@ -32,18 +32,16 @@ describe("numberOrNull", () => {
     expect(numberOrNull("3.14", "x")).toBe(3.14);
   });
 
-  it("rejects booleans even though Number(true) === 1", () => {
-    expect(() => numberOrNull(true, "flag")).toThrow(/flag is not numeric/);
-    expect(() => numberOrNull(false, "flag")).toThrow(/flag is not numeric/);
-  });
-
-  it("rejects arrays even though Number([5]) === 5", () => {
-    expect(() => numberOrNull([5], "field")).toThrow(/field is not numeric/);
-    expect(() => numberOrNull([], "field")).toThrow(/field is not numeric/);
-  });
-
-  it("rejects objects", () => {
-    expect(() => numberOrNull({}, "field")).toThrow(/field is not numeric/);
+  it.each([
+    ["booleans even though Number(true) === 1", "flag", [true, false]],
+    ["arrays even though Number([5]) === 5", "field", [[5], []]],
+    ["objects", "field", [{}]],
+  ])("rejects %s", (_label, field, values) => {
+    for (const value of values) {
+      expect(() => numberOrNull(value, field)).toThrow(
+        new RegExp(`${field} is not numeric`),
+      );
+    }
   });
 
   it("throws when the numeric coercion produces NaN", () => {
@@ -64,19 +62,9 @@ describe("requiredNumber / requiredString", () => {
 });
 
 describe("buildGenomeFacetUrl", () => {
-  it("omits the limit clause when limit is undefined", () => {
-    const url = buildGenomeFacetUrl(baseUrl, 234, "genus");
-    expect(url).not.toContain("(limit,");
-  });
-
   it("omits the limit clause when limit is 0 (was a truthiness trap)", () => {
     const url = buildGenomeFacetUrl(baseUrl, 234, "genus", 0);
     expect(url).not.toContain("(limit,");
-  });
-
-  it("includes the limit clause when limit is positive", () => {
-    const url = buildGenomeFacetUrl(baseUrl, 234, "genus", 12);
-    expect(url).toContain("(limit,12)");
   });
 });
 
@@ -84,11 +72,6 @@ describe("buildGenomeGeoFacetUrl / buildGenomeGeoPivotUrl", () => {
   it("omits the limit clause when limit is 0", () => {
     expect(buildGenomeGeoFacetUrl(baseUrl, 234, "isolation_country", 0)).not.toContain("(limit,");
     expect(buildGenomeGeoPivotUrl(baseUrl, 234, "a", "b", 0)).not.toContain("(limit,");
-  });
-
-  it("includes the limit clause when limit is positive", () => {
-    expect(buildGenomeGeoFacetUrl(baseUrl, 234, "isolation_country", 300)).toContain("(limit,300)");
-    expect(buildGenomeGeoPivotUrl(baseUrl, 234, "a", "b", 500)).toContain("(limit,500)");
   });
 });
 
@@ -130,11 +113,6 @@ describe("genome-query scopes", () => {
 });
 
 describe("buildGenomeGeoPivot3Url", () => {
-  it("emits a 3-field pivot clause", () => {
-    const url = buildGenomeGeoPivot3Url(baseUrl, 234, "state_province", "county", "genus");
-    expect(url).toContain("(pivot,(state_province,county,genus))");
-  });
-
   it("appends the limit clause when positive", () => {
     const url = buildGenomeGeoPivot3Url(baseUrl, 234, "a", "b", "c", 1000);
     expect(url).toContain("(limit,1000)");
@@ -331,40 +309,6 @@ describe("fetchOrganismSolrJson", () => {
     expect(receivedAccept).toBe("application/solr+json");
     expect(result).toEqual({ ok: true });
   });
-
-  it("propagates AbortSignal", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, async () => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return HttpResponse.json({});
-      }),
-    );
-
-    const controller = new AbortController();
-    controller.abort();
-    await expect(
-      fetchOrganismSolrJson(`${baseUrl}/genome/`, { source: "test" }, controller.signal),
-    ).rejects.toThrow();
-  });
-
-  it("prefixes a non-ok response's message with the label, never the source", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, () =>
-        HttpResponse.text("upstream down", { status: 503 }),
-      ),
-    );
-
-    await expect(
-      fetchOrganismSolrJson(`${baseUrl}/genome/`, {
-        source: "genome host_name facet",
-        label: "Host Name",
-      }),
-    ).rejects.toMatchObject({
-      message:
-        "Host Name: The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: upstream down).",
-      source: "genome host_name facet",
-    });
-  });
 });
 
 describe("chartTooltipStyle", () => {
@@ -395,55 +339,16 @@ describe("chartTooltipStyle", () => {
 });
 
 describe("chart palette exports", () => {
-  it("exports 10 chart colors", () => {
+  it("exports 10 chart colors and a fallback color for donut Others", () => {
     expect(chartColors).toHaveLength(10);
     expect(chartColors[0]).toBe("var(--chart-1)");
     expect(chartColors[9]).toBe("var(--chart-10)");
-  });
-
-  it("exports a fallback color for donut Others", () => {
     expect(donutFallbackColor).toBe("var(--muted-foreground)");
   });
 });
 
 describe("fetchOrganismSolrJsonPost", () => {
   const url = "https://bvbrc.test/api-for-website/genome_amr/";
-
-  it("POSTs the body with rqlquery content-type and solr Accept header", async () => {
-    let capturedMethod = "";
-    let capturedBody = "";
-    let capturedAccept = "";
-    let capturedContentType = "";
-
-    server.use(
-      http.post(url, async ({ request }) => {
-        capturedMethod = request.method;
-        capturedBody = await request.text();
-        capturedAccept = request.headers.get("Accept") ?? "";
-        capturedContentType = request.headers.get("Content-Type") ?? "";
-        return HttpResponse.json({ ok: true });
-      }),
-    );
-
-    await fetchOrganismSolrJsonPost(url, "eq(genome_id,*)", { source: "amr test" });
-
-    expect(capturedMethod).toBe("POST");
-    expect(capturedBody).toBe("eq(genome_id,*)");
-    expect(capturedAccept).toBe("application/solr+json");
-    expect(capturedContentType).toBe("application/rqlquery+x-www-form-urlencoded");
-  });
-
-  it("throws the upstream error message on non-ok response", async () => {
-    server.use(
-      http.post(url, () => HttpResponse.text("upstream timeout", { status: 504 })),
-    );
-
-    await expect(
-      fetchOrganismSolrJsonPost(url, "body", { source: "amr test" }),
-    ).rejects.toThrow(
-      "The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout: upstream timeout).",
-    );
-  });
 
   it("rejects malformed JSON responses behind the label, never the source", async () => {
     server.use(

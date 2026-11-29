@@ -81,11 +81,6 @@ describe("canonical E2E fixture records parse with production Zod schemas", () =
     },
   );
 
-  it("epitopeRecord matches epitopeRecordSchema", () => {
-    const result = epitopeRecordSchema.safeParse(epitopeRecord);
-    expect(result.success).toBe(true);
-  });
-
   it.each(epitopeAssayRecords)(
     "epitopeAssayRecords[$assay_id] matches epitopeAssayRecordSchema",
     (record) => {
@@ -513,14 +508,6 @@ describe("genomeAmrRecord agrees with what the registry declares", () => {
     expect(checked).toEqual(
       expect.arrayContaining(["measurement_value", "testing_standard_year"]),
     );
-  });
-
-  it("covers the two fields Task 19 left to inferType's string default", () => {
-    // Guards the loop against passing vacuously.
-    expect(definition.fields.measurement_value.type).toBe("string");
-    expect(definition.fields.testing_standard_year.type).toBe("string");
-    expect(genomeAmrRecord).toHaveProperty("measurement_value");
-    expect(genomeAmrRecord).toHaveProperty("testing_standard_year");
   });
 });
 

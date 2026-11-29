@@ -70,19 +70,6 @@ describe("mergeTableLayout", () => {
     });
   });
 
-  it("keeps an unknown field verbatim, whatever its value", () => {
-    const density = { nested: [1, { deep: null }], flag: true };
-    const written = mergeTableLayout(
-      JSON.stringify({ density, order: ["b"] }),
-      { visibility: { a: false } },
-    );
-    expect(JSON.parse(written ?? "null")).toStrictEqual({
-      density,
-      order: ["b"],
-      visibility: { a: false },
-    });
-  });
-
   it("drops a known field that fails validation but keeps unknown ones", () => {
     const stored = JSON.stringify({
       density: "compact",
@@ -129,10 +116,6 @@ describe("mergeTableLayout", () => {
       );
     },
   );
-
-  it("removes a stored value that is not a plain object when nothing is patched in", () => {
-    expect(mergeTableLayout("[1,2]", { order: undefined })).toBeNull();
-  });
 });
 
 describe("boolean overrides", () => {

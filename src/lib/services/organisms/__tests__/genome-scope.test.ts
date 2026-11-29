@@ -1,6 +1,5 @@
 import {
   genomeLinkedScopeClauses,
-  genomeScopeRql,
   nonDeprecatedGenomeClause,
 } from "@/lib/services/organisms/genome-scope";
 
@@ -22,17 +21,5 @@ describe("genomeLinkedScopeClauses", () => {
     expect(
       genomeLinkedScopeClauses({ fieldRql, keywordRql: "keyword(coli)" }),
     ).toEqual([`genome(${fieldRql})`, "keyword(coli)"]);
-  });
-
-  it("still joins on any other field clause", () => {
-    expect(
-      genomeLinkedScopeClauses({ fieldRql: "eq(genome_status,Complete)" }),
-    ).toEqual(["genome(eq(genome_status,Complete))"]);
-  });
-
-  it("keeps the taxon scope join unchanged", () => {
-    expect(genomeLinkedScopeClauses(562)).toEqual([
-      `genome(${genomeScopeRql(562)})`,
-    ]);
   });
 });

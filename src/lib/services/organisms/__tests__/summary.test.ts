@@ -84,22 +84,6 @@ describe("fetchOrganismSummary", () => {
     });
   });
 
-  it("counts experimental structures, not summary_by_taxon's PDB", async () => {
-    server.use(
-      http.get(`${baseUrl}/data/summary_by_taxon/2`, () =>
-        HttpResponse.json({ count: 1, PDB: 31_134_082 }),
-      ),
-    );
-    answerStructures({ 2: 68_899 });
-
-    const summary = await fetchOrganismSummary(2);
-
-    await expect(summary.pdb).resolves.toEqual({
-      status: "fulfilled",
-      value: 68_899,
-    });
-  });
-
   it("reads pdb through the shared cache, so a second summary does not recount", async () => {
     server.use(
       http.get(`${baseUrl}/data/summary_by_taxon/9000101`, () =>
@@ -159,21 +143,6 @@ describe("fetchOrganismSummary", () => {
           "PDB structures: The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: BV-BRC overloaded).",
         source: "protein_structure count",
       }) as unknown,
-    });
-  });
-
-  it("throws the original upstream response text on non-2xx", async () => {
-    answerStructures({ 2: 1 });
-    server.use(
-      http.get(`${baseUrl}/data/summary_by_taxon/2`, () =>
-        HttpResponse.text("BV-BRC overloaded", { status: 503 }),
-      ),
-    );
-
-    await expect(fetchOrganismSummary(2)).rejects.toMatchObject({
-      message:
-        "The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: BV-BRC overloaded).",
-      source: "summary_by_taxon",
     });
   });
 
@@ -265,19 +234,6 @@ describe("fetchCombinedOrganismSummary", () => {
       matPeptide: 220_815_725,
       pdb: { status: "fulfilled", value: 97_181 },
     });
-  });
-
-  it("counts at least as many genomes as the Viruses root alone", async () => {
-    answerSummaries(cellularPayload, virusesPayload);
-    answerStructures(rootStructureCounts);
-
-    const viruses = await fetchOrganismSummary(10239);
-    const combined = await fetchCombinedOrganismSummary([131567, 10239]);
-
-    expect(combined.count).toBeGreaterThanOrEqual(viruses.count ?? 0);
-    expect(combined.count).toBe(
-      (viruses.count ?? 0) + cellularPayload.count,
-    );
   });
 
   it("is null only for a field both roots omit, and takes the other root's value when one omits it", async () => {

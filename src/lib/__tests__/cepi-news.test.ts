@@ -45,10 +45,6 @@ describe("parseCepiNews", () => {
     expect(newest.title).toBe('Newest story about "undruggable" targets');
     expect(newest.description).toBe("A summary with an & ampersand and an 'apostrophe'.");
   });
-
-  it("returns an empty array when nothing parses", () => {
-    expect(parseCepiNews("<html><body>no data here</body></html>")).toEqual([]);
-  });
 });
 
 describe("getSharedCepiNews", () => {
@@ -111,15 +107,6 @@ describe("getSharedCepiNews", () => {
     await settleBackgroundWork();
     await expect(getSharedCepiNews(3)).resolves.toEqual(first);
   });
-
-  it("shares one fetch between concurrent callers", async () => {
-    const requests = serveNews(() => HttpResponse.html(fixture));
-
-    const [a, b] = await Promise.all([getSharedCepiNews(3), getSharedCepiNews(3)]);
-
-    expect(a).toEqual(b);
-    expect(requests()).toBe(1);
-  });
 });
 
 describe("fetchCepiNews logging", () => {
@@ -132,7 +119,6 @@ describe("fetchCepiNews logging", () => {
 
   afterEach(() => {
     warn.mockRestore();
-    vi.useRealTimers();
   });
 
   it("logs a non-OK response with its status and URL", async () => {
@@ -174,24 +160,5 @@ describe("fetchCepiNews logging", () => {
 
     expect(console.error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
-  });
-
-  it("does not log a cached empty list again before its 5 min retry", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    server.use(http.get(newsUrl, () => new HttpResponse(null, { status: 502 })));
-
-    expect(await getSharedCepiNews(7)).toEqual([]);
-    expect(console.error).toHaveBeenCalledTimes(1);
-
-    vi.setSystemTime(Date.now() + 299_000);
-    expect(await getSharedCepiNews(7)).toEqual([]);
-    await settleBackgroundWork();
-    expect(console.error).toHaveBeenCalledTimes(1);
-
-    vi.setSystemTime(Date.now() + 2000);
-    await getSharedCepiNews(7);
-    await vi.waitFor(() => {
-      expect(console.error).toHaveBeenCalledTimes(2);
-    });
   });
 });

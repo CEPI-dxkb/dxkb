@@ -234,22 +234,29 @@ describe("fetchOrganismGeoDistribution", () => {
     expect(result.countyMeta["Maryland|Washington"].genera).toEqual({ Salmonella: 2 });
   });
 
-  it("throws when a required field facet fails", async () => {
-    server.use(defaultGenomeRouter({ stateStatus: 500 }));
-    await expect(fetchOrganismGeoDistribution(234)).rejects.toMatchObject({
-      status: 502,
+  it.each([
+    {
+      name: "a required field facet",
+      router: { stateStatus: 500 },
+      status: { status: 502 },
       message:
         "The BV-BRC data service is unavailable (HTTP 500 Internal Server Error: state failed).",
       source: "genome state_province facet",
-    });
-  });
-
-  it("throws when the country facet fails", async () => {
-    server.use(defaultGenomeRouter({ countryStatus: 502 }));
-    await expect(fetchOrganismGeoDistribution(234)).rejects.toMatchObject({
+    },
+    {
+      name: "the country facet",
+      router: { countryStatus: 502 },
+      status: {},
       message:
         "The BV-BRC data service is unavailable (HTTP 502 Bad Gateway: country failed).",
       source: "genome isolation_country facet",
+    },
+  ])("throws when $name fails", async ({ router, status, message, source }) => {
+    server.use(defaultGenomeRouter(router));
+    await expect(fetchOrganismGeoDistribution(234)).rejects.toMatchObject({
+      ...status,
+      message,
+      source,
     });
   });
 
@@ -293,7 +300,11 @@ describe("fetchOrganismGeoDistribution", () => {
         }),
       ),
     );
-    expect((await fetchOrganismGeoDistribution(234)).countyError).toBeUndefined();
+    const empty = await fetchOrganismGeoDistribution(234);
+    expect(empty.countyError).toBeUndefined();
+    expect(empty.countryData).toEqual({});
+    expect(empty.stateData).toEqual({});
+    expect(empty.countyData).toEqual({});
   });
 
   it("does not raise countyError when only an enrichment pivot fails", async () => {
@@ -341,21 +352,5 @@ describe("fetchOrganismGeoDistribution", () => {
     const promise = fetchOrganismGeoDistribution(234, { signal: controller.signal });
     queueMicrotask(() => { controller.abort(); });
     await expect(promise).rejects.toThrow();
-  });
-
-  it("returns empty maps when the taxon has no geographic data", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, () =>
-        HttpResponse.json({
-          response: { numFound: 0 },
-          facet_counts: { facet_fields: { isolation_country: [], state_province: [] }, facet_pivot: { "state_province,county": [] } },
-        }),
-      ),
-    );
-
-    const result = await fetchOrganismGeoDistribution(234);
-    expect(result.countryData).toEqual({});
-    expect(result.stateData).toEqual({});
-    expect(result.countyData).toEqual({});
   });
 });

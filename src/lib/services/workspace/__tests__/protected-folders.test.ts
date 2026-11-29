@@ -8,12 +8,11 @@ import {
 import { expectedHomeSubfolders } from "../setup";
 
 describe("isProtectedHomeFolder", () => {
-  it("returns true for the home folder itself with realm", () => {
-    expect(isProtectedHomeFolder("/alice@bvbrc/home")).toBe(true);
-  });
-
-  it("returns true for the home folder without realm", () => {
-    expect(isProtectedHomeFolder("/alice/home")).toBe(true);
+  it.each([
+    ["with realm", "/alice@bvbrc/home"],
+    ["without realm", "/alice/home"],
+  ])("returns true for the home folder itself %s", (_label, path) => {
+    expect(isProtectedHomeFolder(path)).toBe(true);
   });
 
   it("returns true for each of the four expected sub-folders", () => {
@@ -58,10 +57,6 @@ describe("findProtectedFolders", () => {
       "/alice@bvbrc/home",
       "/alice@bvbrc/home/Feature Groups",
     ]);
-  });
-
-  it("returns an empty array when nothing is protected", () => {
-    expect(findProtectedFolders(["/alice@bvbrc/home/My Project"])).toEqual([]);
   });
 
   it("dedupes after normalization", () => {

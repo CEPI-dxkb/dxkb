@@ -1,0 +1,19 @@
+src/hooks/services/jobs/__tests__/use-job-detail.test.tsx
+  s_964a45271ba463::t_21f22f30c1f816 25-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "57708ac2415bbb13b57c78f37a4c8f376fa9b831",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

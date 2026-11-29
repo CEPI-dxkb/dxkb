@@ -81,20 +81,17 @@ describe("transformMetagenomicReadMappingParams", () => {
   });
 
   describe("gene set type: predefined_list", () => {
-    it("includes gene_set_name for predefined_list", () => {
-      const result = transformMetagenomicReadMappingParams(baseData);
+    it.each(["CARD", "VFDB"] as const)(
+      "includes %s as gene_set_name for predefined_list",
+      (geneSetName) => {
+        const data = { ...baseData, gene_set_name: geneSetName };
+        const result = transformMetagenomicReadMappingParams(data);
 
-      expect(result.gene_set_name).toBe("CARD");
-      expect(result).not.toHaveProperty("gene_set_fasta");
-      expect(result).not.toHaveProperty("gene_set_feature_group");
-    });
-
-    it("includes VFDB as gene_set_name", () => {
-      const data = { ...baseData, gene_set_name: "VFDB" as const };
-      const result = transformMetagenomicReadMappingParams(data);
-
-      expect(result.gene_set_name).toBe("VFDB");
-    });
+        expect(result.gene_set_name).toBe(geneSetName);
+        expect(result).not.toHaveProperty("gene_set_fasta");
+        expect(result).not.toHaveProperty("gene_set_feature_group");
+      },
+    );
   });
 
   describe("gene set type: fasta_file", () => {

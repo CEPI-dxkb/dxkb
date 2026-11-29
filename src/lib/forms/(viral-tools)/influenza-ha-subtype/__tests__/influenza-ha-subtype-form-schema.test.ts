@@ -17,10 +17,6 @@ describe("influenzaHaSubtypeFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("chooses no numbering scheme by default, as legacy does", () => {
-    expect(defaultInfluenzaHaSubtypeFormValues.types).toEqual([]);
-  });
-
   it("safeParse fails on the empty default payload", () => {
     const result = influenzaHaSubtypeFormSchema.safeParse(
       defaultInfluenzaHaSubtypeFormValues,

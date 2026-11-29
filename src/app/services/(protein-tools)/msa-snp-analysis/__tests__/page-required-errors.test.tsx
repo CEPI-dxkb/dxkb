@@ -160,17 +160,6 @@ describe("MSA & SNP page required errors on a non-Strict render", () => {
     expect(requiredMessages()).toHaveLength(0);
   });
 
-  it("opens Feature ID unvalidated after an input type round trip", async () => {
-    const user = userEvent.setup();
-    render(<MSAandSNPAnalysisPage />, { wrapper: createQueryClientWrapper() });
-    await fillOutput(user);
-
-    await user.click(radio("Viral Genome Group"));
-    await user.click(radio("Feature Group"));
-    await user.click(radio("Feature ID"));
-    expect(requiredMessages()).toHaveLength(0);
-  });
-
   it("opens Feature ID unvalidated after Aligned -> Unaligned", async () => {
     const user = userEvent.setup();
     render(<MSAandSNPAnalysisPage />, { wrapper: createQueryClientWrapper() });

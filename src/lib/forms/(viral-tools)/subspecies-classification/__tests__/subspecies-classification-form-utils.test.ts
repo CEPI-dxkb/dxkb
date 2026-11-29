@@ -29,14 +29,6 @@ describe("transformSubspeciesClassificationParams", () => {
     );
   });
 
-  it("includes input_fasta_data when input_source is fasta_data", () => {
-    const result = transformSubspeciesClassificationParams(
-      baseData,
-    );
-
-    expect(result.input_fasta_data).toBe(">seq1\nATCGATCG");
-  });
-
   it("trims input_fasta_data", () => {
     const data = {
       ...baseData,

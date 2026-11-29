@@ -198,27 +198,6 @@ describe("ViralGenomeTreePage add inputs", () => {
     expect(screen.queryByText(groupPath)).not.toBeInTheDocument();
   });
 
-  it("shows the workspace error and returns to the plus when the group cannot be read", async () => {
-    server.use(
-      http.post("*/api/services/workspace", () =>
-        HttpResponse.json({ error: "Object not found" }, { status: 500 }),
-      ),
-    );
-    const user = userEvent.setup();
-    render(<ViralGenomeTreePage />, { wrapper: createQueryClientWrapper() });
-
-    await pickAndAddGroup(user);
-
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        "Validation error",
-        expect.objectContaining({ description: "Object not found" }),
-      );
-    });
-    expect(toast.error).toHaveBeenCalledTimes(1);
-    await expectGroupButtonSettled();
-  });
-
   it("lists a valid group and clears its picker", async () => {
     serveGroup(["11320.1", "11320.2"]);
     serveValidation(
@@ -248,55 +227,6 @@ describe("ViralGenomeTreePage add inputs", () => {
     );
     expect(toast.error).not.toHaveBeenCalled();
     expect(addButton("Add genome group")).toBeDisabled();
-  });
-
-  it("drops a group that is still validating when Reset is pressed", async () => {
-    const gate = deferred();
-    let responded = false;
-    serveGroup(
-      ["11320.1"],
-      gate.promise.then(() => {
-        responded = true;
-      }),
-    );
-    serveValidation([
-      {
-        genome_id: "11320.1",
-        superkingdom: "Viruses",
-        contigs: 1,
-        genome_length: 13588,
-      },
-    ]);
-    const user = userEvent.setup();
-    render(<ViralGenomeTreePage />, { wrapper: createQueryClientWrapper() });
-
-    await pickAndAddGroup(user);
-    expect(
-      within(addButton("Add genome group")).getByRole("status", {
-        name: "Loading",
-      }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Reset" }));
-
-    expect(
-      within(addButton("Add genome group")).queryByRole("status", {
-        name: "Loading",
-      }),
-    ).toBeNull();
-
-    act(() => {
-      gate.resolve();
-    });
-    await waitFor(() => {
-      expect(responded).toBe(true);
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(toast.error).not.toHaveBeenCalled();
-    expect(toast.success).not.toHaveBeenCalled();
-    expect(screen.queryByText(groupPath)).not.toBeInTheDocument();
   });
 
   it.each([

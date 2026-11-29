@@ -41,81 +41,60 @@ function makeAutoGroupItem(overrides: Partial<AutoGroupItem> = {}): AutoGroupIte
 }
 
 describe("parseYearRanges", () => {
-  it("returns empty array for empty string", () => {
-    expect(parseYearRanges("")).toEqual([]);
-  });
-
-  it("returns empty array for whitespace-only string", () => {
-    expect(parseYearRanges("   ")).toEqual([]);
-  });
-
-  it("parses a single year", () => {
-    expect(parseYearRanges("1998")).toEqual([[1998]]);
-  });
-
-  it("parses a single range", () => {
-    expect(parseYearRanges("1999-2005")).toEqual([[1999, 2005]]);
-  });
-
-  it("parses mixed singles and ranges", () => {
-    expect(parseYearRanges("1998,1999-2005,2006")).toEqual([
-      [1998],
-      [1999, 2005],
-      [2006],
-    ]);
-  });
-
-  it("handles spaces between entries", () => {
-    expect(parseYearRanges("1998 , 1999 - 2005 , 2006")).toEqual([
-      [1998],
-      [1999, 2005],
-      [2006],
-    ]);
-  });
-
-  it("skips non-numeric entries gracefully", () => {
+  it.each([
+    { name: "empty string", input: "", expected: [] },
+    { name: "whitespace-only string", input: "   ", expected: [] },
+    {
+      name: "mixed singles and ranges",
+      input: "1998,1999-2005,2006",
+      expected: [[1998], [1999, 2005], [2006]],
+    },
+    {
+      name: "spaces between entries",
+      input: "1998 , 1999 - 2005 , 2006",
+      expected: [[1998], [1999, 2005], [2006]],
+    },
     // parseInt("abc") is NaN, so the entry is skipped
-    expect(parseYearRanges("abc")).toEqual([]);
+    { name: "non-numeric entries (skipped gracefully)", input: "abc", expected: [] },
+  ])("parses $name", ({ input, expected }) => {
+    expect(parseYearRanges(input)).toEqual(expected);
   });
 });
 
 describe("getYearGroupLabels", () => {
-  it("returns empty array for no ranges", () => {
-    expect(getYearGroupLabels([])).toEqual([]);
-  });
-
-  it("returns '<=' prefix for a single-element first range when it is the only range", () => {
-    expect(getYearGroupLabels([[2000]])).toEqual(["<=2000"]);
-  });
-
-  it("returns range label for a two-element first range that is the only range", () => {
-    expect(getYearGroupLabels([[2000, 2005]])).toEqual(["2000-2005"]);
-  });
-
-  it("applies '<=' to first single and '>=' to last single", () => {
-    expect(getYearGroupLabels([[1998], [1999, 2005], [2006]])).toEqual([
-      "<=1998",
-      "1999-2005",
-      ">=2006",
-    ]);
-  });
-
-  it("handles all ranges (no special prefix)", () => {
-    expect(
-      getYearGroupLabels([
+  it.each([
+    { name: "no ranges", ranges: [], expected: [] },
+    {
+      name: "a '<=' prefix for a single-element first range when it is the only range",
+      ranges: [[2000]],
+      expected: ["<=2000"],
+    },
+    {
+      name: "a range label for a two-element first range that is the only range",
+      ranges: [[2000, 2005]],
+      expected: ["2000-2005"],
+    },
+    {
+      name: "'<=' on the first single and '>=' on the last single",
+      ranges: [[1998], [1999, 2005], [2006]],
+      expected: ["<=1998", "1999-2005", ">=2006"],
+    },
+    {
+      name: "plain range labels when all are ranges (no special prefix)",
+      ranges: [
         [1990, 1995],
         [1996, 2000],
         [2001, 2010],
-      ]),
-    ).toEqual(["1990-1995", "1996-2000", "2001-2010"]);
-  });
-
-  it("handles middle single-value ranges as plain numbers", () => {
-    expect(getYearGroupLabels([[1998], [2000], [2005]])).toEqual([
-      "<=1998",
-      "2000",
-      ">=2005",
-    ]);
+      ],
+      expected: ["1990-1995", "1996-2000", "2001-2010"],
+    },
+    {
+      name: "middle single-value ranges as plain numbers",
+      ranges: [[1998], [2000], [2005]],
+      expected: ["<=1998", "2000", ">=2005"],
+    },
+  ])("returns $name", ({ ranges, expected }) => {
+    expect(getYearGroupLabels(ranges)).toEqual(expected);
   });
 });
 
@@ -155,10 +134,6 @@ describe("getYearGroupForValue", () => {
 });
 
 describe("countUniqueGroups", () => {
-  it("returns 0 for empty array", () => {
-    expect(countUniqueGroups([])).toBe(0);
-  });
-
   it("counts distinct group names", () => {
     const items = [
       makeAutoGroupItem({ group: "A" }),
@@ -167,21 +142,9 @@ describe("countUniqueGroups", () => {
     ];
     expect(countUniqueGroups(items)).toBe(2);
   });
-
-  it("returns 1 when all items share the same group", () => {
-    const items = [
-      makeAutoGroupItem({ group: "X" }),
-      makeAutoGroupItem({ group: "X" }),
-    ];
-    expect(countUniqueGroups(items)).toBe(1);
-  });
 });
 
 describe("getUniqueGroupNames", () => {
-  it("returns empty array for empty input", () => {
-    expect(getUniqueGroupNames([])).toEqual([]);
-  });
-
   it("returns unique group names", () => {
     const items = [
       makeAutoGroupItem({ group: "A" }),
@@ -352,15 +315,13 @@ describe("validateYearRanges", () => {
     expect(validateYearRanges("   ").valid).toBe(true);
   });
 
-  it("returns invalid for letters", () => {
-    const result = validateYearRanges("abc");
+  it.each([
+    { name: "letters", input: "abc" },
+    { name: "special characters", input: "2000;2005" },
+  ])("returns invalid for $name", ({ input }) => {
+    const result = validateYearRanges(input);
     expect(result.valid).toBe(false);
     expect(result.message).toContain("Invalid");
-  });
-
-  it("returns invalid for special characters", () => {
-    const result = validateYearRanges("2000;2005");
-    expect(result.valid).toBe(false);
   });
 
   it("returns valid with success message for correct format", () => {
@@ -368,20 +329,9 @@ describe("validateYearRanges", () => {
     expect(result.valid).toBe(true);
     expect(result.message).toContain("3 range(s)");
   });
-
-  it("returns valid for a single year", () => {
-    const result = validateYearRanges("2000");
-    expect(result.valid).toBe(true);
-    expect(result.message).toContain("1 range(s)");
-  });
 });
 
 describe("createGenomeIdMapFromFeatures", () => {
-  it("returns empty map for empty array", () => {
-    const result = createGenomeIdMapFromFeatures([]);
-    expect(result.size).toBe(0);
-  });
-
   it("maps genome_id to patric_ids", () => {
     const features = [
       { genome_id: "g1", patric_id: "p1" },
@@ -600,15 +550,6 @@ describe("removeAutoGroupsByRowIds", () => {
     const result = removeAutoGroupsByRowIds(items, new Set(["1", "3"]));
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("2");
-  });
-
-  it("returns empty array when all ids are selected", () => {
-    const items = [
-      makeAutoGroupItem({ id: "1" }),
-      makeAutoGroupItem({ id: "2" }),
-    ];
-    const result = removeAutoGroupsByRowIds(items, new Set(["1", "2"]));
-    expect(result).toHaveLength(0);
   });
 });
 

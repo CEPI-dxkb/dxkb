@@ -171,41 +171,37 @@ describe("transformTaxonomicClassificationParams", () => {
 });
 
 describe("getDefaultAnalysisType", () => {
-  it("returns microbiome for wgs", () => {
-    expect(getDefaultAnalysisType("wgs")).toBe("microbiome");
-  });
-
-  it("returns default for 16s", () => {
-    expect(getDefaultAnalysisType("16s")).toBe("default");
+  it.each([
+    ["wgs", "microbiome"],
+    ["16s", "default"],
+  ] as const)("returns the default analysis type for %s", (type, expected) => {
+    expect(getDefaultAnalysisType(type)).toBe(expected);
   });
 });
 
 describe("getDefaultDatabase", () => {
-  it("returns bvbrc for wgs", () => {
-    expect(getDefaultDatabase("wgs")).toBe("bvbrc");
-  });
-
-  it("returns SILVA for 16s", () => {
-    expect(getDefaultDatabase("16s")).toBe("SILVA");
+  it.each([
+    ["wgs", "bvbrc"],
+    ["16s", "SILVA"],
+  ] as const)("returns the default database for %s", (type, expected) => {
+    expect(getDefaultDatabase(type)).toBe(expected);
   });
 });
 
 describe("isHostFilteringAvailable", () => {
-  it("returns true for wgs", () => {
-    expect(isHostFilteringAvailable("wgs")).toBe(true);
-  });
-
-  it("returns false for 16s", () => {
-    expect(isHostFilteringAvailable("16s")).toBe(false);
+  it.each([
+    ["wgs", true],
+    ["16s", false],
+  ] as const)("returns the availability for %s", (type, expected) => {
+    expect(isHostFilteringAvailable(type)).toBe(expected);
   });
 });
 
 describe("isAnalysisTypeSelectable", () => {
-  it("returns true for wgs", () => {
-    expect(isAnalysisTypeSelectable("wgs")).toBe(true);
-  });
-
-  it("returns false for 16s", () => {
-    expect(isAnalysisTypeSelectable("16s")).toBe(false);
+  it.each([
+    ["wgs", true],
+    ["16s", false],
+  ] as const)("returns the selectability for %s", (type, expected) => {
+    expect(isAnalysisTypeSelectable(type)).toBe(expected);
   });
 });

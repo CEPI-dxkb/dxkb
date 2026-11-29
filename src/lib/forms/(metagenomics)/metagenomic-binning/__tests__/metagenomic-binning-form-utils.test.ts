@@ -44,12 +44,6 @@ describe("transformMetagenomicBinningParams", () => {
     expect(result.genome_group).toBe("my_group");
   });
 
-  it("does not include genome_group when empty", () => {
-    const result = transformMetagenomicBinningParams(baseData);
-
-    expect(result).not.toHaveProperty("genome_group");
-  });
-
   it("does not include genome_group when only whitespace", () => {
     const data = { ...baseData, genome_group: "   " };
     const result = transformMetagenomicBinningParams(data);

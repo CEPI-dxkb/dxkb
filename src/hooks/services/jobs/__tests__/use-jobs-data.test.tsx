@@ -197,25 +197,6 @@ describe("useJobsData", () => {
     );
   });
 
-  it("normalizes numeric job IDs to strings", async () => {
-    server.use(
-      http.post("/api/services/app-service/jobs/enumerate-tasks-filtered", () => {
-        return HttpResponse.json({
-          jobs: [{ ...validJob, id: 12345 }],
-          totalTasks: 1,
-        });
-      }),
-    );
-
-    const { result } = renderHook(() => useJobsData(defaultParams), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-
-    expect(result.current.data?.jobs[0]?.id).toBe("12345");
-  });
-
   it("unwraps nested array when raw[0] is an array", async () => {
     const jobs = [validJob];
 

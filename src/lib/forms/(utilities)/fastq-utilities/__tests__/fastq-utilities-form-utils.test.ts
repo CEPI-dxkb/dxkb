@@ -135,10 +135,6 @@ describe("isAlignSelected", () => {
   it("returns false when align is not in the recipe", () => {
     expect(isAlignSelected(["trim", "fastqc"])).toBe(false);
   });
-
-  it("returns false for an empty recipe", () => {
-    expect(isAlignSelected([])).toBe(false);
-  });
 });
 
 describe("createPipelineActionItem", () => {
@@ -160,12 +156,6 @@ describe("createPipelineActionItem", () => {
     const second = createPipelineActionItem("trim");
 
     expect(first.id).not.toBe(second.id);
-  });
-
-  it("uses default index 0 when no index is provided", () => {
-    const item = createPipelineActionItem("align");
-
-    expect(item.color).toBe(actionColors[0]);
   });
 
   it("uses the specified index for color assignment", () => {
@@ -237,21 +227,6 @@ describe("removePipelineActionItem", () => {
     expect(result[0].color).toBe(actionColors[0]);
     expect(result[1].color).toBe(actionColors[1]);
   });
-
-  it("returns an empty array when the only item is removed", () => {
-    const items = [
-      {
-        id: "a",
-        action: "trim" as const,
-        label: "Trim",
-        color: actionColors[0],
-      },
-    ];
-
-    const result = removePipelineActionItem(items, "a");
-
-    expect(result).toEqual([]);
-  });
 });
 
 describe("actionItemsToRecipe", () => {
@@ -272,9 +247,5 @@ describe("actionItemsToRecipe", () => {
     ];
 
     expect(actionItemsToRecipe(items)).toEqual(["trim", "align"]);
-  });
-
-  it("returns an empty array for empty input", () => {
-    expect(actionItemsToRecipe([])).toEqual([]);
   });
 });

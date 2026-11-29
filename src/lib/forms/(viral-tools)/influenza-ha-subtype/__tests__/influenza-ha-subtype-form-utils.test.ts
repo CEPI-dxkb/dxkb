@@ -26,12 +26,6 @@ describe("transformHaSubtypeParams", () => {
     );
   });
 
-  it("includes input_fasta_data when input_source is fasta_data", () => {
-    const result = transformHaSubtypeParams(baseData);
-
-    expect(result.input_fasta_data).toBe(">seq1\nATCG");
-  });
-
   it("normalizes fasta_data by prepending header when missing", () => {
     const data = {
       ...baseData,

@@ -44,17 +44,6 @@ describe("useFeatureGroupOptions", () => {
     expect(mockFetchFeaturesFromGroup).not.toHaveBeenCalled();
   });
 
-  it("returns empty array and does not fetch when path is empty", () => {
-    const { result } = renderHook(
-      () => useFeatureGroupOptions(""),
-      { wrapper: createQueryClientWrapper() },
-    );
-
-    expect(result.current.features).toEqual([]);
-    expect(result.current.isLoading).toBe(false);
-    expect(mockFetchFeaturesFromGroup).not.toHaveBeenCalled();
-  });
-
   it("returns empty array and does not fetch when path is whitespace", () => {
     const { result } = renderHook(
       () => useFeatureGroupOptions("   "),

@@ -25,19 +25,14 @@ describe("viralGenomeTreeFormSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("safeParse rejects empty output_path", () => {
-    const result = viralGenomeTreeFormSchema.safeParse({
-      ...validPayload,
-      output_path: "",
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("safeParse rejects empty output_file", () => {
-    const result = viralGenomeTreeFormSchema.safeParse({
-      ...validPayload,
-      output_file: "",
-    });
-    expect(result.success).toBe(false);
-  });
+  it.each(["output_path", "output_file"] as const)(
+    "safeParse rejects empty %s",
+    (field) => {
+      const result = viralGenomeTreeFormSchema.safeParse({
+        ...validPayload,
+        [field]: "",
+      });
+      expect(result.success).toBe(false);
+    },
+  );
 });

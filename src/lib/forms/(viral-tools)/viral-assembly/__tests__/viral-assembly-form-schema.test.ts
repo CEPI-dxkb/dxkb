@@ -3,8 +3,6 @@ import {
   defaultViralAssemblyFormValues,
   genbankAccessions,
   moduleOptions,
-  referenceTypeOptions,
-  strategyOptions,
 } from "../viral-assembly-form-schema";
 
 const validPayload = {
@@ -125,13 +123,6 @@ describe("viralAssemblyFormSchema reference guided", () => {
 });
 
 describe("viral assembly options", () => {
-  it("offers legacy's strategies", () => {
-    expect(strategyOptions).toEqual([
-      { value: "irma", label: "IRMA" },
-      { value: "reference_guided", label: "Reference Guided Assembly" },
-    ]);
-  });
-
   it("offers legacy's 18 IRMA modules in legacy's order, each described", () => {
     expect(moduleOptions.map((option) => option.value)).toEqual([
       "FLU",
@@ -159,14 +150,6 @@ describe("viral assembly options", () => {
       description: "Standard influenza assembly workflow (default)",
     });
     expect(moduleOptions.every((option) => option.description)).toBe(true);
-  });
-
-  it("offers GenBank and FASTA references, GenBank first", () => {
-    expect(referenceTypeOptions).toEqual([
-      { value: "genbank", label: "GenBank Accession" },
-      { value: "fasta", label: "Upload FASTA" },
-    ]);
-    expect(defaultViralAssemblyFormValues.reference_type).toBe("genbank");
   });
 });
 

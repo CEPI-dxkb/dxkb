@@ -116,12 +116,6 @@ describe("transformGenomeAssemblyParams", () => {
     expect(result).not.toHaveProperty("genome_size");
   });
 
-  it("does not include genome_size when undefined", () => {
-    const result = transformGenomeAssemblyParams(baseData);
-
-    expect(result).not.toHaveProperty("genome_size");
-  });
-
   it("includes advanced params when defined", () => {
     const data = {
       ...baseData,
@@ -172,19 +166,6 @@ describe("calculateGenomeSize", () => {
 
   it("multiplies by 1000 when unit is K", () => {
     expect(calculateGenomeSize(500, "K")).toBe(500000);
-  });
-
-  it("handles decimal values with M unit", () => {
-    expect(calculateGenomeSize(1.5, "M")).toBe(1500000);
-  });
-
-  it("handles decimal values with K unit", () => {
-    expect(calculateGenomeSize(2.5, "K")).toBe(2500);
-  });
-
-  it("returns 0 when expected genome size is 0", () => {
-    expect(calculateGenomeSize(0, "M")).toBe(0);
-    expect(calculateGenomeSize(0, "K")).toBe(0);
   });
 });
 

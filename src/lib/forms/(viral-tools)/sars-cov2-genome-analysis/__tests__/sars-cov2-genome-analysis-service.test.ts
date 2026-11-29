@@ -138,7 +138,7 @@ describe("sarsCov2GenomeAnalysisService rerun of a job it submitted", () => {
     );
   });
 
-  it("keeps My Label for another taxon when the taxonomy lookup fails", async () => {
+  it("keeps My Label and restores the name for another taxon when the taxonomy lookup fails", async () => {
     const { form, values } = fakeForm();
 
     applyRerun(submitted, form);
@@ -148,17 +148,6 @@ describe("sarsCov2GenomeAnalysisService rerun of a job it submitted", () => {
     });
 
     expect(values).toMatchObject({ taxonomy_id: "694009", my_label: "lab7" });
-  });
-
-  it("restores another taxon's name from the job when the taxonomy lookup fails", async () => {
-    const { form, values } = fakeForm();
-
-    applyRerun(submitted, form);
-    const failure = renderHook(() => useTaxonomyLookupFailure(form));
-    await waitFor(() => {
-      expect(failure.result.current).not.toBeNull();
-    });
-
     expect(values.scientific_name).toBe(
       "Severe acute respiratory syndrome-related coronavirus",
     );

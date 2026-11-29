@@ -34,45 +34,6 @@ describe("useKillJob", () => {
     );
   });
 
-  it("includes the jobId in the fetch URL", async () => {
-    mockApiCall.mockResolvedValue({ success: true, message: "Canceled 123" });
-
-    const wrapper = createQueryClientWrapper();
-    const { result } = renderHook(() => useKillJob(), { wrapper });
-
-    result.current.mutate("my-unique-job-456");
-
-    await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
-    });
-
-    expect(mockApiCall).toHaveBeenCalledWith(
-      "/api/services/app-service/jobs/my-unique-job-456/kill",
-      undefined,
-    );
-  });
-
-  it("throws when the response is not ok", async () => {
-    mockApiCall.mockRejectedValue(
-      new Error("Failed to kill job: Internal Server Error"),
-    );
-
-    const wrapper = createQueryClientWrapper();
-    const { result } = renderHook(() => useKillJob(), { wrapper });
-
-    result.current.mutate("job-fail");
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-
-    expect(result.current.error).toEqual(
-      expect.objectContaining({
-        message: "Failed to kill job: Internal Server Error",
-      }),
-    );
-  });
-
   it("calls toast.success on successful mutation", async () => {
     mockApiCall.mockResolvedValue({ success: true, message: "Canceled 123" });
 

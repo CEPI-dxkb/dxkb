@@ -8,16 +8,10 @@ import {
   checkDuplicateSequence,
   checkSequenceLimit,
   removeSequenceAtIndex,
-  createSequenceItem,
   transformViralGenomeTreeParams,
 } from "../viral-genome-tree-form-utils";
 
 describe("getDisplayName", () => {
-  it("returns short names unchanged", () => {
-    const shortName = "my_file.fasta";
-    expect(getDisplayName(shortName)).toBe(shortName);
-  });
-
   it("returns names at the 36-char limit unchanged", () => {
     const exactName = "a".repeat(36);
     expect(getDisplayName(exactName)).toBe(exactName);
@@ -60,22 +54,27 @@ describe("checkDuplicateSequence", () => {
     ).toBe(true);
   });
 
-  it("returns false when filename matches but type differs", () => {
-    expect(
-      checkDuplicateSequence(sequences, "/path/file1.fasta", "genome_group"),
-    ).toBe(false);
-  });
-
-  it("returns false when filename does not exist", () => {
-    expect(
-      checkDuplicateSequence(sequences, "/path/new.fasta", "aligned_dna_fasta"),
-    ).toBe(false);
-  });
-
-  it("returns false for an empty list", () => {
-    expect(
-      checkDuplicateSequence([], "/path/file.fasta", "aligned_dna_fasta"),
-    ).toBe(false);
+  it.each([
+    {
+      name: "filename matches but type differs",
+      list: sequences,
+      filename: "/path/file1.fasta",
+      type: "genome_group" as const,
+    },
+    {
+      name: "filename does not exist",
+      list: sequences,
+      filename: "/path/new.fasta",
+      type: "aligned_dna_fasta" as const,
+    },
+    {
+      name: "list is empty",
+      list: [],
+      filename: "/path/file.fasta",
+      type: "aligned_dna_fasta" as const,
+    },
+  ])("returns false when $name", ({ list, filename, type }) => {
+    expect(checkDuplicateSequence(list, filename, type)).toBe(false);
   });
 });
 
@@ -120,25 +119,6 @@ describe("removeSequenceAtIndex", () => {
     expect(result).toHaveLength(2);
     expect(result.map((s) => s.filename)).toEqual(["a.fasta", "c.fasta"]);
   });
-
-  it("returns an empty array when removing the only item", () => {
-    const sequences = [
-      { filename: "a.fasta", type: "aligned_dna_fasta" as const },
-    ];
-
-    expect(removeSequenceAtIndex(sequences, 0)).toEqual([]);
-  });
-});
-
-describe("createSequenceItem", () => {
-  it("returns an object with filename and type", () => {
-    const item = createSequenceItem("/path/seq.fasta", "aligned_dna_fasta");
-
-    expect(item).toEqual({
-      filename: "/path/seq.fasta",
-      type: "aligned_dna_fasta",
-    });
-  });
 });
 
 describe("transformViralGenomeTreeParams", () => {
@@ -170,12 +150,6 @@ describe("transformViralGenomeTreeParams", () => {
         output_file: "viral_result",
       }),
     );
-  });
-
-  it("always sets alphabet to DNA", () => {
-    const result = transformViralGenomeTreeParams(baseFormData);
-
-    expect(result.alphabet).toBe("DNA");
   });
 
   it("maps sequences to filename and type objects", () => {

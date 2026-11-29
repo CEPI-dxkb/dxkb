@@ -1,0 +1,45 @@
+e2e/scripts/__tests__/ppi-overrides.test.ts
+  s_964a45271ba463::t_b3024715f846da 87-88
+scripts/auspice-shell.test.ts
+  s_964a45271ba463::t_05961cc5d1fd97 59-72,76
+src/__tests__/proxy.test.ts
+  s_964a45271ba463::t_4e0497f4716eba 83-84
+src/app/(views)/__tests__/scaffold-routes.test.tsx
+  s_964a45271ba463::t_221d47a51809d6 4,13,15-16,18,32-42,45-49,52-54,56-60,62-64,66-152
+src/app/(views)/epitope/[epitopeId]/__tests__/epitope-overview.test.tsx
+  s_964a45271ba463::t_5b1df8ebffbec5 54-57,60
+src/app/(views)/serology/[sampleId]/__tests__/serology-overview.test.tsx
+  s_964a45271ba463::t_c443be7bd658d0 1
+src/app/(views)/surveillance/[sampleId]/__tests__/surveillance-overview.test.tsx
+  s_964a45271ba463::t_d7dce945449b96 1
+src/app/(views)/taxonomy/[taxonId]/__tests__/page.test.tsx
+  s_964a45271ba463::t_02bffaa5fe02a2 140-144,148
+src/app/api/e2e-mock/[...path]/__tests__/route.test.ts
+  s_964a45271ba463::t_f2efdddb52ba0d 330-346,348-351,1220,1224
+src/app/api/services/__tests__/upstream-failures.test.ts
+  s_964a45271ba463::t_ec91b11881f159 1
+src/app/api/services/app-service/jobs/enumerate-tasks-filtered/__tests__/route.test.ts
+  s_964a45271ba463::t_6408fad31682ec 103,115-116,129-130
+src/app/viewer/structure/[[...path]]/__tests__/page.test.tsx
+  s_964a45271ba463::t_eeda84cb51d46b 56-60
+src/constants/search-info.test.ts
+  s_964a45271ba463::t_bebc4255203c7f 37-71
+src/lib/phylogeny/__tests__/dataset-store.test.ts
+  s_964a45271ba463::t_15bdbee13b527b 106-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19cc55096617d79241de30f929ce1d914f6b5a44",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

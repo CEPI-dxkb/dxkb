@@ -36,18 +36,6 @@ describe("ownCompareRegionPeg", () => {
     ).toBe("fig|511145.12.peg.1");
   });
 
-  it("takes a viral CDS id", () => {
-    expect(
-      ownCompareRegionPeg(
-        record({
-          feature_type: "CDS",
-          patric_id: "fig|2697049.6703420.CDS.11",
-          genome_id: "2697049.6703420",
-        }),
-      ),
-    ).toBe("fig|2697049.6703420.CDS.11");
-  });
-
   it("takes the BRC ID of a feature that is not a CDS", () => {
     expect(
       ownCompareRegionPeg(

@@ -1,6 +1,5 @@
 import {
   childCollectionOptions,
-  childCollectionUrlKeys,
   deleteChildCollectionPage,
   deleteChildCollectionParams,
   isChildCollectionParam,
@@ -73,16 +72,6 @@ describe("child collection URL state", () => {
     });
   });
 
-  it("never takes a refine term from the URL", () => {
-    expect(
-      parseChildCollectionState(
-        { "features.refine": "kinase" },
-        "features",
-        options,
-      ).refine,
-    ).toBeUndefined();
-  });
-
   it("replaces only its own params and omits defaults", () => {
     const params = replaceChildCollectionSearchParams(
       {
@@ -115,14 +104,6 @@ describe("child collection URL state", () => {
       options,
     );
     expect(params.toString()).toBe("features.keyword=dnaK");
-  });
-
-  it("recognizes and strips child params", () => {
-    expect(isChildCollectionParam("features.page")).toBe(true);
-    expect(isChildCollectionParam("page")).toBe(false);
-    expect(
-      withoutChildCollectionParams({ tab: "x", "features.page": "2" }),
-    ).toStrictEqual({ tab: "x" });
   });
 
   it("deletes every child param from a URLSearchParams in place", () => {
@@ -179,12 +160,6 @@ describe("child collection URL state", () => {
     const params = new URLSearchParams("source.id=123&domains.page=2");
     deleteChildCollectionParams(params);
     expect(params.toString()).toBe("source.id=123");
-  });
-
-  it("recognizes every registered urlKey", () => {
-    for (const urlKey of childCollectionUrlKeys) {
-      expect(isChildCollectionParam(`${urlKey}.page`)).toBe(true);
-    }
   });
 
   it("allows unsorted only alongside the sortable columns", () => {

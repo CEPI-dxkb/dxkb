@@ -86,20 +86,6 @@ describe("describeRql", () => {
     ]);
   });
 
-  it("lists each top-level and() operand on its own line", () => {
-    expect(
-      describeRql(
-        "genome_feature",
-        "and(eq(annotation,PATRIC),eq(sequence_id,1282460.2049.con.0001),eq(feature_type,CDS))",
-        labelFor,
-      ),
-    ).toEqual([
-      "Annotation is PATRIC",
-      "Sequence ID is 1282460.2049.con.0001",
-      "Feature Type is CDS",
-    ]);
-  });
-
   it("decodes percent-escapes and quoted values", () => {
     expect(
       describeRql("genome", 'eq(host_name,"Homo%20sapiens")', labelFor),

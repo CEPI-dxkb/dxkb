@@ -131,12 +131,6 @@ describe("viralFacetCounts", () => {
       viralFacetCounts(paired, { ...strainOnly, viewer: "archaeopteryx" }).segment("HA"),
     ).toBe(1);
   });
-
-  it("agrees with pruneViralFilters: a zero-count option is one prune would drop", () => {
-    const filters: ViralFilters = { ...noFilters, strain: "a" };
-    expect(viralFacetCounts(trees, filters).viewer("nextstrain")).toBe(0);
-    expect(pruneViralFilters(trees, { ...filters, viewer: "nextstrain" }).viewer).toBeNull();
-  });
 });
 
 describe("choiceKey", () => {

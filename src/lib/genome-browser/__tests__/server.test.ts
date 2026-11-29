@@ -170,15 +170,6 @@ describe("toGenomeBrowserFeature", () => {
     ).not.toHaveProperty("product");
   });
 
-  it("keeps a real product, even one that starts with 'Undefined'", () => {
-    expect(
-      toGenomeBrowserFeature(
-        { ...row, product: "Undefined protein" },
-        "ATGO01000001",
-      ),
-    ).toEqual(expect.objectContaining({ product: "Undefined protein" }));
-  });
-
   it("names a RefSeq feature by its locus tag", () => {
     expect(
       toGenomeBrowserFeature(

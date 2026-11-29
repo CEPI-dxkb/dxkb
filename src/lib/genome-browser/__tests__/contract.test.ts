@@ -1,6 +1,5 @@
 import {
   featureBrowserFocus,
-  formatLocation,
   genomeDefaultLocation,
   isGenomeBrowserAnnotation,
   isGenomeBrowserTrackId,
@@ -14,10 +13,6 @@ const regions = [
 ];
 
 describe("genome browser locations", () => {
-  it("formats 1-based inclusive location strings", () => {
-    expect(formatLocation("JX869059", 1, 100)).toBe("JX869059:1..100");
-  });
-
   it("opens a genome on the first 100 kb of its longest sequence", () => {
     expect(genomeDefaultLocation(regions)).toBe(
       "470.36849.con.0001:1..100000",

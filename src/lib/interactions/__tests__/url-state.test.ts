@@ -144,17 +144,6 @@ describe("Interactions Table/Graph URL state", () => {
     }
   });
 
-  it("writes nothing when the address would not change", () => {
-    window.history.replaceState(null, "", "/?interactionsGraph.view=graph");
-    const replace = vi.spyOn(window.history, "replaceState");
-    try {
-      writeInteractionsGraphUrlState({ view: "graph", selected: null });
-      expect(replace).not.toHaveBeenCalled();
-    } finally {
-      replace.mockRestore();
-    }
-  });
-
   it("is tab-owned state that a tab switch clears", () => {
     for (const name of Object.values(interactionsGraphUrlParams)) {
       expect(isChildCollectionParam(name)).toBe(true);

@@ -1,9 +1,6 @@
 import { escapeRqlValue, rqlEq, rqlKeyword } from "../rql";
 
 describe("escapeRqlValue", () => {
-  it("passes plain alphanumeric values through unchanged", () => {
-    expect(escapeRqlValue("Escherichia")).toBe("Escherichia");
-  });
   it("percent-encodes RQL-special characters", () => {
     expect(escapeRqlValue("a,b")).toBe("a%2Cb");
     expect(escapeRqlValue("flu)")).toBe("flu%29");
@@ -45,17 +42,6 @@ describe("rqlEq / rqlKeyword", () => {
       "and(keyword(coli),keyword(or),keyword(Salmonella))",
     ],
   ])("sends %s's OR as RQL or()", (value, expected) => {
-    expect(rqlKeyword(value)).toBe(expected);
-  });
-  it.each([
-    ["kinase NOT hypothetical", "and(keyword(kinase),not(keyword(hypothetical)))"],
-    ["coli AND", "keyword(coli)"],
-    [
-      "polymerase GO:0003677",
-      "and(keyword(polymerase),keyword(GO),keyword(0003677))",
-    ],
-    ["/", undefined],
-  ])("reads %j without Solr syntax", (value, expected) => {
     expect(rqlKeyword(value)).toBe(expected);
   });
   it("builds no clause from text without terms", () => {

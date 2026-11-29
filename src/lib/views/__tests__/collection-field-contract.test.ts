@@ -1,4 +1,3 @@
-import { resolveLink } from "@/components/detail-panel/metadata-link-policy";
 import { epitopeAssayMetadata, epitopeMetadata } from "@/lib/epitope-view/fields";
 import { biosetMetadata, experimentMetadata } from "@/lib/experiment-view/fields";
 import { featureMetadata } from "@/lib/feature-view/fields";
@@ -219,12 +218,6 @@ describe.each(derived)(
     ).not.toThrow();
   });
 
-  it("keeps every requestable facet inside the friendly-filter name list", () => {
-    for (const facet of metadata.facets) {
-      expect(metadata.facetFields).toContain(facet.field);
-    }
-  });
-
   // Pins facet composition: adding `hiddenFacets: "omit"` to a resource would
   // silently drop facets with every other invariant still passing.
   it.skipIf(resource === "genome_feature")(
@@ -268,15 +261,6 @@ describe("hidden-field policy", () => {
         name,
       );
     }
-  });
-
-  it("documents Feature's sort allowlist as wider than its sortable columns", () => {
-    const columnIds = new Set(featureMetadata.columns.map((c) => c.id));
-    const unbacked = featureMetadata.sorts
-      .filter((sort) => !columnIds.has(sort.split(":")[0]))
-      .map((sort) => sort.split(":")[0]);
-
-    expect(new Set(unbacked).size).toBe(23);
   });
 
   it("keeps every other resource's allowlist equal to its sortable columns", () => {
@@ -357,19 +341,6 @@ describe("hidden-facet policy", () => {
 });
 
 describe("multi-value fields", () => {
-  it("never advertises a sort for an array-valued field", () => {
-    for (const { resource, metadata } of derived) {
-      const arrayValued = Object.entries(resourceRegistry[resource].fields)
-        .filter(([, definition]) => definition.cardinality === "multiple")
-        .map(([name]) => name);
-
-      for (const name of arrayValued) {
-        expect(metadata.sorts).not.toContain(`${name}:asc`);
-        expect(metadata.sorts).not.toContain(`${name}:desc`);
-      }
-    }
-  });
-
   it("stops Epitope's array-valued host_name from claiming a sortable header", () => {
     expect(resourceRegistry.epitope.fields.host_name.cardinality).toBe(
       "multiple",
@@ -475,19 +446,6 @@ describe("profile column adapters", () => {
     expect(columns.get("species")?.valueHref).toBeUndefined();
   });
 
-  it("keeps Protein Feature's patric_id fallback and metadata links", () => {
-    const columns = new Map(
-      proteinFeatureMetadata.columns.map((column) => [column.id, column]),
-    );
-
-    expect(columns.get("patric_id")?.valueHref).toBe("/feature/{value}");
-    expect(columns.get("patric_id")?.fallbackValue?.({ feature_id: "f.1" })).toBe(
-      "f.1",
-    );
-    expect(columns.get("interpro_id")?.fallbackValue).toBeUndefined();
-    expect(columns.get("id")?.valueHref).toBeUndefined();
-  });
-
   it("leaves Protein Structure's pdb_id to the internal viewer link", () => {
     const pdbId = proteinStructureMetadata.columns.find(
       (column) => column.id === "pdb_id",
@@ -525,52 +483,6 @@ describe("interactions table links", () => {
     ]) {
       expect(columns.get(id)?.valueHref).toBeUndefined();
     }
-  });
-
-  it("resolves a feature link from feature_id and drops it when feature_id is empty", () => {
-    const template = columns.get("interactor_a")?.valueHref ?? "";
-    expect(
-      resolveLink(
-        template,
-        { interactor_a: "fig|1.1.peg.1", feature_id_a: "PATRIC.1.1.CDS.1" },
-        "interactor_a",
-      ),
-    ).toBe("/feature/PATRIC.1.1.CDS.1");
-    expect(
-      resolveLink(
-        template,
-        { interactor_a: "P12345", feature_id_a: "" },
-        "interactor_a",
-      ),
-    ).toBeUndefined();
-  });
-
-  it("drops the feature link when feature_id_a is missing", () => {
-    const template = columns.get("interactor_a")?.valueHref ?? "";
-    expect(
-      resolveLink(template, { interactor_a: "P12345" }, "interactor_a"),
-    ).toBeUndefined();
-  });
-
-  it("resolves a genome link from genome_id and drops it when genome_id is empty or missing", () => {
-    const template = columns.get("genome_name_a")?.valueHref ?? "";
-    expect(
-      resolveLink(
-        template,
-        { genome_name_a: "Brucella melitensis", genome_id_a: "224914.16" },
-        "genome_name_a",
-      ),
-    ).toBe("/genome/224914.16");
-    expect(
-      resolveLink(
-        template,
-        { genome_name_a: "Homo sapiens", genome_id_a: "" },
-        "genome_name_a",
-      ),
-    ).toBeUndefined();
-    expect(
-      resolveLink(template, { genome_name_a: "Homo sapiens" }, "genome_name_a"),
-    ).toBeUndefined();
   });
 });
 

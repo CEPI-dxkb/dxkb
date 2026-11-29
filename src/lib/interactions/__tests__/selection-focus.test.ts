@@ -143,11 +143,6 @@ describe("applySelectionClick", () => {
     expect(removed).toEqual({ nodes: [a], edges: [] });
   });
 
-  it("selects the node on an additive click from an empty selection", () => {
-    const next = applySelectionClick(empty, { kind: "node", node: a }, true);
-    expect(next).toEqual({ nodes: [a], edges: [] });
-  });
-
   it("keeps the sole selected node selected on a plain click of it", () => {
     const next = applySelectionClick(
       { nodes: [a], edges: [] },

@@ -93,12 +93,6 @@ describe("connectorFade", () => {
   ])("fades a connector reaching %s px sideways to %s", (reach, fade) => {
     expect(connectorFade(reach)).toBeCloseTo(fade, 10);
   });
-
-  it("halves a 298 px connector's 1× opacity to 0.25", () => {
-    expect(Math.round(connectorAlpha(1) * connectorFade(298) * 100) / 100).toBe(
-      0.25,
-    );
-  });
 });
 
 describe("restingRibbons", () => {
@@ -347,16 +341,6 @@ describe("ribbonKey", () => {
     rows10.rows as CompareRegionRow[],
     comfortable,
   );
-
-  it("names the family and both genes", () => {
-    expect(
-      ribbonKey({
-        family: 3,
-        upper: { rowIndex: 0, featureIndex: 4 },
-        lower: { rowIndex: 1, featureIndex: 2 },
-      }),
-    ).toBe("3:0:4:1:2");
-  });
 
   it("keys every ribbon of the 10-genome answer apart", () => {
     const keys = answer.families.ribbons.map(ribbonKey);

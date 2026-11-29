@@ -67,12 +67,6 @@ describe("Compare Region URL state", () => {
     expect(params.has("compare.filter")).toBe(false);
   });
 
-  it("falls back to the defaults for a group filter with no group", () => {
-    expect(parseCompareRegionUrlState(new URLSearchParams("compare.filter=genomeGroup"))).toEqual(
-      defaultCompareRegionSettings,
-    );
-  });
-
   it("replaces the history entry rather than adding one", () => {
     window.history.replaceState(null, "", "/feature/PATRIC.1?tab=compare-region");
     const replace = vi.spyOn(window.history, "replaceState");

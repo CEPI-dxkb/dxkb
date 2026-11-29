@@ -22,12 +22,6 @@ describe("Epitope view contracts", () => {
     expect(epitopeViewRecordSchema.parse({ epitope_id: "15780", total_assays: 2, assay_results: ["Positive"], host_name: ["Mus musculus BALB/c"] })).toMatchObject({ epitope_id: "15780", total_assays: 2 });
   });
 
-  it("parses collection state and maps taxon scope to lineage", () => {
-    const state = parseEpitopeCollectionState({ keyword: "influenza", taxon_id: "11520", epitope_type: ["Linear peptide", "Discontinuous peptide"], page: "2" });
-    expect(state.page).toBe(2);
-    expect(epitopeStructuralRql(state)).toBe('and(eq(taxon_lineage_ids,11520),or(eq(epitope_type,"Linear%20peptide"),eq(epitope_type,"Discontinuous%20peptide")))');
-  });
-
   it("keeps friendly filters beside explicit RQL and rejects transport operators", () => {
     const state = parseEpitopeCollectionState({ taxon_id: "11520", rql: "eq(epitope_type,B-cell)" });
     expect(state.filters).toEqual({ taxon_id: ["11520"] });

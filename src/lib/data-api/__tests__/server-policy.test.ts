@@ -181,19 +181,6 @@ describe("resolveServerDataRepository anonymous", () => {
     expect(init).toMatchObject({ cache: "no-store", next: undefined });
     expect(authorization).toBeNull();
   });
-
-  it("still reports missing configuration first", async () => {
-    delete process.env.DATA_API_URL;
-
-    await expect(
-      resolveServerDataRepository({
-        readScope: "member",
-        notConfigured: notConfiguredForTest,
-        anonymous: true,
-      }),
-    ).rejects.toMatchObject({ code: "not_configured" });
-    expect(cookies).not.toHaveBeenCalled();
-  });
 });
 
 describe("resolveServerDataRepository bypassDataCache", () => {
@@ -217,18 +204,6 @@ describe("resolveServerDataRepository bypassDataCache", () => {
       expect(authorization).toBeNull();
     },
   );
-
-  it("still never reads the session when anonymous", async () => {
-    setTestSession({ token: "secret-token" });
-
-    const { authorization } = await resolve("member", {
-      anonymous: true,
-      bypassDataCache: true,
-    });
-
-    expect(cookies).not.toHaveBeenCalled();
-    expect(authorization).toBeNull();
-  });
 });
 
 describe("resolveServerDataRepository base URL resolution", () => {

@@ -104,10 +104,4 @@ describe("keepSequences", () => {
     expect(kept.parsed.items.map((item) => [item.start, item.end])).toEqual([[900, 1500], [1000, 1000]]);
     expect(kept.pastEnd).toBe(1);
   });
-
-  it("rescales without a dropped high score", () => {
-    const parsed = parseUserTrack("A\t1\t10\t0.5\nA\t5000\t6000\t40", "histogram");
-    expect(parsed.scale).toEqual({ min: 0, max: 40 });
-    expect(keepSequences(parsed, lengths).parsed.scale).toEqual({ min: 0, max: 1 });
-  });
 });

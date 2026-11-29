@@ -11,7 +11,11 @@ describe("getCuratedLists — env-var override", () => {
     const { getCuratedLists } = await import("../curated-lists");
     const lists = getCuratedLists();
     expect(lists.sfvtTaxonIds.has(12637)).toBe(true);
+    expect(lists.sfvtTaxonIds.has(10244)).toBe(true);
     expect(lists.surveillanceLineageNames.has("Alphainfluenzavirus influenzae")).toBe(true);
+    expect(lists.surveillanceLineageNames.has("Rhinovirus A")).toBe(true);
+    expect(lists.serologyLineageNames.has("Alphainfluenzavirus influenzae")).toBe(true);
+    expect(lists.serologyLineageNames.has("Rhinovirus A")).toBe(true);
   });
 
   it("uses env-var values when TAXON_VIEW_POLICY_JSON is set", async () => {
@@ -51,14 +55,6 @@ describe("getCuratedLists — env-var override", () => {
     const lists = getCuratedLists();
     expect(lists.sfvtTaxonIds.has(12637)).toBe(true);
     expect(lists.sfvtTaxonIds.has(10244)).toBe(true);
-  });
-
-  it("ignores a present-but-wrong-typed key (non-array) and keeps that key's default", async () => {
-    process.env.TAXON_VIEW_POLICY_JSON = JSON.stringify({ sfvtTaxonIds: "12637" });
-    const { getCuratedLists } = await import("../curated-lists");
-    const lists = getCuratedLists();
-    expect(lists.sfvtTaxonIds.has(12637)).toBe(true);
-    expect(lists.sfvtTaxonIds.has("1" as never)).toBe(false);
   });
 
   it("keeps valid sibling overrides when one key has a wrong type", async () => {

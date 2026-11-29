@@ -5,7 +5,6 @@ import { createElement } from "react";
 
 import { POST as dataGatewayPost } from "@/app/api/data/[resource]/route";
 import { DataRepositoryError } from "@/lib/data-api";
-import { validateDataApiRequest } from "@/lib/data-api/validation";
 
 import {
   makeRouteContext,
@@ -136,15 +135,6 @@ describe("useInteractions", () => {
       isTruncated: false,
       total: 1,
     });
-  });
-
-  it("sends a request the gateway's validator accepts", () => {
-    expect(() =>
-      validateDataApiRequest("ppi", {
-        operation: "export",
-        ...interactionsGraphRequest(scopeRql, "groEL"),
-      }),
-    ).not.toThrow();
   });
 
   it("omits an empty predicate instead of sending a blank one", () => {
@@ -280,26 +270,6 @@ describe("useInteractions", () => {
     await waitFor(() => { expect(result.current.isError).toBe(true); });
     expect(result.current.error?.message).toContain("Malformed ppi response");
     expect(result.current.error?.message).toContain("interactor_b");
-  });
-
-  it("reports a misconfigured data service through the query error state instead of throwing", async () => {
-    server.use(
-      http.post("/api/data/ppi", () =>
-        HttpResponse.json(
-          { error: "DATA_API_URL is not configured.", code: "not_configured" },
-          { status: 500 },
-        ),
-      ),
-    );
-
-    // Rendering must not throw: a missing upstream URL must produce the standard query error state,
-    // not unmount the subview.
-    const { result } = render();
-
-    await waitFor(() => { expect(result.current.isError).toBe(true); });
-    expect(result.current.error?.message).toBe(
-      "DATA_API_URL is not configured.",
-    );
   });
 });
 

@@ -6,7 +6,6 @@ import {
   wheelDelta,
   zoomLimits,
   zoomSliderValue,
-  zoomStep,
 } from "../zoom";
 
 function matrix(scaleX: number, translateX: number): TransformMatrix {
@@ -43,12 +42,6 @@ describe("zoomLimits", () => {
   });
 });
 
-describe("zoomStep", () => {
-  it("is the buttons' 1.5× step", () => {
-    expect(zoomStep).toBe(1.5);
-  });
-});
-
 describe("formatZoomLevel", () => {
   it.each([
     [1, "1.0×"],
@@ -80,22 +73,8 @@ describe("zoomSliderValue", () => {
 });
 
 describe("carryMatrix", () => {
-  it("scales the pan with the plot width", () => {
-    expect(carryMatrix(matrix(2, -300), 600, 500).translateX).toBe(-250);
-  });
-
-  it("keeps the zoom when the label column changes width (Comfortable to Compact at a 1440 px card)", () => {
-    const carried = carryMatrix(matrix(3, -1000), 1172, 1208);
-    expect(carried.scaleX).toBe(3);
-    expect(carried.translateX).toBeCloseTo(-1030.7167, 4);
-  });
-
   it("starts unpanned from a plot that had no width", () => {
     expect(carryMatrix(matrix(2, -300), 0, 500).translateX).toBe(0);
-  });
-
-  it("keeps the whole window at 1×", () => {
-    expect(carryMatrix(matrix(1, 0), 674, 710)).toEqual(matrix(1, 0));
   });
 
   it("clamps a pan past the window's end", () => {

@@ -2,7 +2,6 @@ vi.mock("@/lib/forms/tanstack-library-selection", () => ({
   getPairedLibraryName: vi.fn((r1: string, r2: string) => r1 + " & " + r2),
   getSingleLibraryName: vi.fn((r: string) => r),
 }));
-vi.mock("@/types/services", () => ({}));
 
 import {
   getPairedLibraryBuildFn,

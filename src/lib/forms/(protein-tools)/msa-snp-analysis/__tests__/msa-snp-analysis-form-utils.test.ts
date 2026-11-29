@@ -1,10 +1,5 @@
 import { validateFasta } from "@/lib/fasta-validation";
 
-vi.mock("./msa-snp-analysis-form-schema", () => ({
-  minSequences: 2,
-  minSequencesWithRef: 1,
-}));
-
 vi.mock("@/lib/fasta-validation", () => ({
   validateFasta: vi.fn(() => ({ valid: true, numseq: 3, message: "", status: "valid_protein" })),
 }));

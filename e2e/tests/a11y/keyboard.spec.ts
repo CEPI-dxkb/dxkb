@@ -111,82 +111,76 @@ test.describe("keyboard: sign-in page", () => {
 });
 
 test.describe("keyboard: workspace dialogs (WCAG 2.1.2 — no trap)", () => {
-  test("new-folder dialog: Escape closes and returns focus to trigger", async ({
-    page,
-    browserName,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspacePopulatedOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    const wp = new WorkspacePage(page);
-    await wp.goto();
-    await page.waitForLoadState("networkidle");
+  const dialogs = [
+    {
+      name: "new-folder",
+      heading: /create folder/i,
+      trigger: (wp: WorkspacePage) => wp.newFolderButton,
+      open: (wp: WorkspacePage) => wp.openNewFolder(),
+    },
+    {
+      name: "upload",
+      heading: /^upload$/i,
+      trigger: (wp: WorkspacePage) => wp.uploadButton,
+      open: (wp: WorkspacePage) => wp.openUpload(),
+    },
+  ];
 
-    await wp.newFolderButton.focus();
-    await wp.openNewFolder();
+  for (const { name, heading, trigger, open } of dialogs) {
+    test(`${name} dialog: Escape closes without a keyboard trap and returns focus to trigger`, async ({
+      page,
+      browserName,
+    }) => {
+      await applyBackendMocks(page, {
+        overrides: [
+          ...authSessionOverrides,
+          ...workspacePopulatedOverrides,
+          ...a11yBackendOverrides,
+        ],
+      });
+      const wp = new WorkspacePage(page);
+      await wp.goto();
+      await page.waitForLoadState("networkidle");
 
-    const dialog = page.getByRole("dialog").filter({
-      has: page.getByRole("heading", { name: /create folder/i }),
-    });
-    await expect(dialog).toBeVisible();
+      await trigger(wp).focus();
+      await open(wp);
 
-    // In Playwright's WebKit the blur has relatedTarget=null, so base-ui's
-    // FloatingFocusManager never redirects focus back; the Escape check below still
-    // covers WCAG 2.1.2.
-    if (browserName !== "webkit") {
-      for (let i = 0; i < 5; i++) {
-        await page.keyboard.press("Tab");
-        // The focus guard is a transient stop; FloatingFocusManager moves focus back
-        // inside on the next frame.
-        const focusInsideDialog = await page
-          .waitForFunction(
-            () => {
-              const dialogEl = document.querySelector("[role='dialog']");
-              return dialogEl?.contains(document.activeElement) ?? false;
-            },
-            undefined,
-            { timeout: 1000 },
-          )
-          .then(() => true)
-          .catch(() => false);
-        expect(
-          focusInsideDialog,
-          `Tab ${String(i + 1)}: focus escaped the dialog (WCAG 2.1.2 violation)`,
-        ).toBe(true);
+      const dialog = page.getByRole("dialog").filter({
+        has: page.getByRole("heading", { name: heading }),
+      });
+      await expect(dialog).toBeVisible();
+
+      // In Playwright's WebKit the blur has relatedTarget=null, so base-ui's
+      // FloatingFocusManager never redirects focus back; the Escape check below still
+      // covers WCAG 2.1.2.
+      if (browserName !== "webkit") {
+        for (let i = 0; i < 5; i++) {
+          await page.keyboard.press("Tab");
+          // The focus guard is a transient stop; FloatingFocusManager moves focus back
+          // inside on the next frame.
+          const focusInsideDialog = await page
+            .waitForFunction(
+              () => {
+                const dialogEl = document.querySelector("[role='dialog']");
+                return dialogEl?.contains(document.activeElement) ?? false;
+              },
+              undefined,
+              { timeout: 1000 },
+            )
+            .then(() => true)
+            .catch(() => false);
+          expect(
+            focusInsideDialog,
+            `Tab ${String(i + 1)}: focus escaped the dialog (WCAG 2.1.2 violation)`,
+          ).toBe(true);
+        }
       }
-    }
 
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
-  });
-
-  test("upload dialog: Escape closes without keyboard trap", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspacePopulatedOverrides,
-        ...a11yBackendOverrides,
-      ],
+      await page.keyboard.press("Escape");
+      await expect(dialog).not.toBeVisible();
+      await expect(trigger(wp)).toBeFocused();
     });
-    const wp = new WorkspacePage(page);
-    await wp.goto();
-    await page.waitForLoadState("networkidle");
-
-    await wp.openUpload();
-    const dialog = page
-      .getByRole("dialog")
-      .filter({ has: page.getByRole("heading", { name: /^upload$/i }) });
-    await expect(dialog).toBeVisible();
-
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
-  });
+  }
 });
 
 test.describe("keyboard: jobs kill dialog (WCAG 2.1.2)", () => {

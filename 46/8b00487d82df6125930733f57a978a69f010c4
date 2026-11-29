@@ -1,0 +1,25 @@
+src/app/(views)/epitope/[epitopeId]/__tests__/epitope-overview.test.tsx
+  s_964a45271ba463::t_2da90e619cbdc4 9,104-109
+src/app/(views)/experiment/[experimentId]/__tests__/experiment-overview.test.tsx
+  s_964a45271ba463::t_3d80a6366f88a8 9,165-172
+src/app/(views)/serology/[sampleId]/__tests__/serology-overview.test.tsx
+  s_964a45271ba463::t_487b6088453312 7,65-71
+src/app/(views)/surveillance/[sampleId]/__tests__/surveillance-overview.test.tsx
+  s_964a45271ba463::t_d2a36ef7d8eac2 7,97-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "468b00487d82df6125930733f57a978a69f010c4",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

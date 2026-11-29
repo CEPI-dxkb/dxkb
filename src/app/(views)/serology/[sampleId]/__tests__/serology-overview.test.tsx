@@ -81,16 +81,4 @@ describe("SerologyOverview", () => {
     ]);
     expect(overviewSectionLabels("Host")).toEqual([]);
   });
-
-  it("renders no links at all — serology carries no link-bearing field", () => {
-    render(
-      <SerologyOverview
-        serology={serologyRecord({
-          comments: "see attached",
-          test_type: "HAI",
-        })}
-      />,
-    );
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-  });
 });

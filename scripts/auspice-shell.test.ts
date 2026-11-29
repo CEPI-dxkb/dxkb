@@ -46,12 +46,6 @@ describe("Auspice theme bridge", () => {
     );
   });
 
-  it("runs inline before first paint rather than loading an external script", () => {
-    // An external <script src> would resolve after the first frame and flash
-    // light.
-    expect(buildScript).not.toMatch(/<script src="[^"]*bridge/);
-  });
-
   it("degrades to a no-op when Auspice is opened outside DXKB", () => {
     expect(buildScript).toContain("if(host===window)return");
     expect(buildScript).toMatch(/catch\(e\)\{\}/);

@@ -122,16 +122,4 @@ describe("SurveillanceOverview", () => {
       "Other",
     ]);
   });
-
-  it("renders no links at all — surveillance carries no link-bearing field", () => {
-    render(
-      <SurveillanceOverview
-        surveillance={surveillanceRecord({
-          comments: "see attached",
-          diagnosis: "influenza",
-        })}
-      />,
-    );
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-  });
 });

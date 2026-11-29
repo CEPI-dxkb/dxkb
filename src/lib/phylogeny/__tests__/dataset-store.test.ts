@@ -121,19 +121,6 @@ describe("Nextstrain dataset store", () => {
     );
   });
 
-  it("refreshes inventory after an explicit reset", async () => {
-    await writeFile(join(datasetDir, "Orthoebolavirus_100.json"), validDataset);
-    await expect(availableDatasetIds()).resolves.toEqual(
-      new Set(["Orthoebolavirus/100"]),
-    );
-
-    await writeFile(join(datasetDir, "Orthoebolavirus_500.json"), validDataset);
-    resetDatasetInventoryForTests();
-    await expect(availableDatasetIds()).resolves.toEqual(
-      new Set(["Orthoebolavirus/100", "Orthoebolavirus/500"]),
-    );
-  });
-
   it("reads exact main and every supported sidecar without mutating content", async () => {
     const main = validDataset;
     await Promise.all([

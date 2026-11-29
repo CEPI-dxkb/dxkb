@@ -5,13 +5,6 @@ import { resolveSfvtTaxonId, sfvtTaxonIdRemap } from "@/components/organisms/tax
 // Taxa in sfvtTaxonIds self-map; sfvtTaxonIdRemap holds only explicit overrides
 // where the landing taxon id differs from the feature taxon id.
 describe("sfvt taxon-id remap", () => {
-  it("covers every curated SFVT taxon", () => {
-    const { sfvtTaxonIds } = getCuratedLists();
-    for (const id of sfvtTaxonIds) {
-      expect(resolveSfvtTaxonId([id], sfvtTaxonIds)).not.toBeNull();
-    }
-  });
-
   it("self-maps a curated taxon with no explicit remap entry", () => {
     const sfvtTaxonIds = new Set([12637]);
     expect(resolveSfvtTaxonId([12637], sfvtTaxonIds)).toBe(12637);

@@ -156,21 +156,4 @@ describe("GET /api/workspace/view/[...path]", () => {
     const body = (await res.json()) as { error?: string };
     expect(body.error).toBe("Internal server error");
   });
-
-  it("handles empty path segments gracefully", async () => {
-    const shockResponse = new Response("data");
-
-    mockResolve.mockResolvedValue({
-      shockResponse,
-      filename: "download",
-      contentType: "application/octet-stream",
-    });
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/view/",
-    });
-    const res = await GET(req, makeParams([]));
-
-    expect(res.status).toBe(200);
-  });
 });

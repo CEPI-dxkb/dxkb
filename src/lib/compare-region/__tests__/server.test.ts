@@ -1,5 +1,3 @@
-vi.mock("server-only", () => ({}));
-
 import { delay, http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import type { CompareRegionQuery } from "../contract";

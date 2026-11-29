@@ -1,0 +1,47 @@
+src/contexts/__tests__/service-debugging-context.test.tsx
+  s_964a45271ba463::t_346f393c9c5d73 1-2
+src/hooks/services/workspace/__tests__/use-job-result-data.test.tsx
+  s_964a45271ba463::t_bba06d0820e749 52,62-63
+src/hooks/services/workspace/__tests__/use-workspace-action-dispatch.test.tsx
+  s_964a45271ba463::t_91fb9e07e2c185 105-155,164,167
+src/hooks/services/workspace/__tests__/use-workspace-dialog-handlers.test.tsx
+  s_964a45271ba463::t_d8eba8c3bb70bd 134-141
+src/hooks/services/workspace/__tests__/use-workspace-navigation.test.tsx
+  s_964a45271ba463::t_809914b74ba838 48-69,73,81
+src/lib/forms/(genomics)/similar-genome-finder/__tests__/similar-genome-finder-result-utils.test.ts
+  s_964a45271ba463::t_116d7248baad3d 151-182,185
+src/lib/forms/(metagenomics)/metagenomic-read-mapping/__tests__/metagenomic-read-mapping-form-utils.test.ts
+  s_964a45271ba463::t_fbf96e6823f600 84-94
+src/lib/forms/(metagenomics)/taxonomic-classification/__tests__/taxonomic-classification-form-utils.test.ts
+  s_964a45271ba463::t_c9ee513d9e97be 174-178,183-187,192-196,201-205
+src/lib/forms/(phylogenomics)/viral-genome-tree/__tests__/viral-genome-tree-form-schema.test.ts
+  s_964a45271ba463::t_0e043184006224 28-37
+src/lib/forms/(phylogenomics)/viral-genome-tree/__tests__/viral-genome-tree-form-utils.test.ts
+  s_964a45271ba463::t_cf1c349a1c7b35 57-77
+src/lib/forms/(protein-tools)/gene-protein-tree/__tests__/gene-protein-tree-form-utils.test.ts
+  s_964a45271ba463::t_9882f14ab6141d 35-61
+src/lib/forms/(protein-tools)/meta-cats/__tests__/meta-cats-form-utils.test.ts
+  s_964a45271ba463::t_554a3394b94f1e 44-56,58-60,65-84,88-97,318-322
+src/lib/forms/(protein-tools)/proteome-comparison/__tests__/proteome-comparison-form-utils.test.ts
+  s_964a45271ba463::t_c7f7df58760f82 131-137
+src/lib/forms/(viral-tools)/sars-cov2-genome-analysis/__tests__/sars-cov2-genome-analysis-service.test.ts
+  s_964a45271ba463::t_ed03e74dde7d8e 141
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/__tests__/sars-cov2-wastewater-analysis-form-utils.test.ts
+  s_964a45271ba463::t_672973f48ba9de 21-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d37899ab76ae5e765eca95a96ba79a3a93ab3b3",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

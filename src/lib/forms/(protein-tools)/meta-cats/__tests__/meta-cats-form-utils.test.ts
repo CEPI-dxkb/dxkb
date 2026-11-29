@@ -1,5 +1,3 @@
-vi.mock("./meta-cats-form-schema", () => ({}));
-
 import {
   parseYearRanges,
   getYearGroupLabels,

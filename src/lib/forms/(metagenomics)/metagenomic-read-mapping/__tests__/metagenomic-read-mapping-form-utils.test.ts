@@ -1,5 +1,3 @@
-vi.mock("./metagenomic-read-mapping-form-schema", () => ({}));
-
 import { transformMetagenomicReadMappingParams } from "@/lib/forms/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-form-utils";
 
 describe("transformMetagenomicReadMappingParams", () => {

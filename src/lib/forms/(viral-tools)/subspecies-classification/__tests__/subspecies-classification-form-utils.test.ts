@@ -1,5 +1,3 @@
-vi.mock("./subspecies-classification-form-schema", () => ({}));
-
 import {
   transformSubspeciesClassificationParams,
 } from "../subspecies-classification-form-utils";

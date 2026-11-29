@@ -1,5 +1,3 @@
-vi.mock("./genome-assembly-form-schema", () => ({}));
-
 import {
   transformGenomeAssemblyParams,
   calculateGenomeSize,

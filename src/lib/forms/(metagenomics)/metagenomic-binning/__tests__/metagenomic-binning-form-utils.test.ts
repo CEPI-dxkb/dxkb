@@ -1,5 +1,3 @@
-vi.mock("./metagenomic-binning-form-schema", () => ({}));
-
 import { transformMetagenomicBinningParams } from "@/lib/forms/(metagenomics)/metagenomic-binning/metagenomic-binning-form-utils";
 
 describe("transformMetagenomicBinningParams", () => {

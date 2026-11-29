@@ -1,5 +1,3 @@
-vi.mock("./influenza-ha-subtype-form-schema", () => ({}));
-
 import { transformHaSubtypeParams } from "../influenza-ha-subtype-form-utils";
 
 describe("transformHaSubtypeParams", () => {

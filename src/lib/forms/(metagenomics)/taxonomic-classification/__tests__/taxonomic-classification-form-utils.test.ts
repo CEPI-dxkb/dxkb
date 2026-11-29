@@ -1,5 +1,3 @@
-vi.mock("./taxonomic-classification-form-schema", () => ({}));
-
 import {
   transformTaxonomicClassificationParams,
   getDefaultAnalysisType,

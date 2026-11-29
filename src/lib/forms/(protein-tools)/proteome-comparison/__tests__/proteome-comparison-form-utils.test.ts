@@ -1,5 +1,3 @@
-vi.mock("./proteome-comparison-form-schema", () => ({}));
-
 import {
   getProteomeComparisonDisplayName,
   createGenomeComparisonItem,

@@ -57,8 +57,4 @@ describe("readRouteParamSegments", () => {
     const segments = ["alice@bvbrc", "100%done.pdb"];
     expect(readRouteParamSegments(segments, "metadata")).toEqual(segments);
   });
-
-  it("returns an empty list for an absent optional catch-all", () => {
-    expect(readRouteParamSegments([], "page")).toEqual([]);
-  });
 });

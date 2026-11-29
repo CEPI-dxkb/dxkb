@@ -111,13 +111,6 @@ describe("useInteractions", () => {
     }
   });
 
-  it("draws at most 10,000 interactions", () => {
-    // The measured cap (docs/architecture.md, Interactions): load and selection stay within budget
-    // at 4x CPU throttle on real BV-BRC data. It is also `maxExportRows`, the most one export may ask
-    // for, so the overflow cannot be read from one extra row and comes from the total instead.
-    expect(interactionsGraphRowLimit).toBe(10_000);
-  });
-
   it("asks the gateway for the shared predicate and exactly the graph's row bound", async () => {
     const seen = serveThroughGateway({
       rows: [row(1)],

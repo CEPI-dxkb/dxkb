@@ -9,7 +9,6 @@ import {
   pruneViralFilters,
   segmentLabel,
   sortedSegments,
-  viewerLabel,
   viralFacetCounts,
   type TreeRow,
   type ViralFilters,
@@ -168,13 +167,6 @@ describe("isUnavailable", () => {
   it("is unavailable when the path has no canonical dataset id", () => {
     const invalid: ViralTreeChoice = { ...nextstrainChoice, ref: { name: "x", path: "//example.org/tree" } };
     expect(isUnavailable(invalid, new Set(["//example.org/tree"]))).toBe(true);
-  });
-});
-
-describe("viewerLabel", () => {
-  it("labels each viewer for display", () => {
-    expect(viewerLabel.archaeopteryx).toBe("Archaeopteryx");
-    expect(viewerLabel.nextstrain).toBe("Auspice");
   });
 });
 

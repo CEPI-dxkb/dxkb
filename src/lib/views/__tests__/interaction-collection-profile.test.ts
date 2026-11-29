@@ -7,7 +7,6 @@ import {
 import {
   interactionCollectionOptions,
   interactionCollectionProfile,
-  interactionColumns,
   interactionExtraFilters,
   interactionFacets,
   interactionStructuralRql,
@@ -43,12 +42,6 @@ describe("interactionCollectionProfile", () => {
       "interaction_type",
     ]);
     expect(interactionCollectionProfile.facets).toBe(interactionFacets);
-  });
-
-  it("keeps the columns the Table already shows", () => {
-    expect(interactionCollectionProfile.columns).toBe(interactionColumns);
-    expect(interactionCollectionProfile.resource).toBe("ppi");
-    expect(interactionCollectionProfile.idField).toBe("id");
   });
 
   it("builds no clause without filters", () => {

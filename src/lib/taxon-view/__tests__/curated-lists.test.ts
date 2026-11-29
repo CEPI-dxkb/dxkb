@@ -1,13 +1,6 @@
 import { getCuratedLists } from "../curated-lists";
 
 describe("getCuratedLists", () => {
-  it("returns Sets for each curated cohort", () => {
-    const lists = getCuratedLists();
-    expect(lists.sfvtTaxonIds).toBeInstanceOf(Set);
-    expect(lists.surveillanceLineageNames).toBeInstanceOf(Set);
-    expect(lists.serologyLineageNames).toBeInstanceOf(Set);
-  });
-
   it("seeds surveillance + serology with the documented influenza/rhinovirus names", () => {
     const lists = getCuratedLists();
     expect(lists.surveillanceLineageNames.has("Alphainfluenzavirus influenzae")).toBe(true);

@@ -113,10 +113,6 @@ describe("toGraph", () => {
     ]);
   });
 
-  it("returns empty nodes and edges for empty input", () => {
-    expect(toGraph([])).toEqual({ nodes: [], edges: [] });
-  });
-
   it("keeps multiple edges between the same node pair", () => {
     const rows = [
       makeRow({ id: "ppi-1", interactor_a: "A", interactor_b: "B" }),

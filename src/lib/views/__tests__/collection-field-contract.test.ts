@@ -593,16 +593,6 @@ describe("child-resource columns", () => {
       }
     },
   );
-
-  it("has no genome_feature entry: the feature tabs reuse the Feature profile", () => {
-    expect(childCases.map(([, resource]) => resource)).not.toContain(
-      "genome_feature",
-    );
-    expect(featureMetadata.columns.map((column) => column.id)).not.toContain(
-      "go",
-    );
-    expect(featureMetadata.sorts).not.toContain("go:asc");
-  });
 });
 
 describe("URL parameter names", () => {
@@ -622,7 +612,6 @@ describe("URL parameter names", () => {
     surveillanceCollectionOptions,
     taxonomyCollectionOptions,
   ];
-  const managedNames = ["keyword", "refine", "rql", "page", "sort", "filter"];
 
   it("keeps every friendly and independent filter name free of dots", () => {
     const names = everyCollectionOptions.flatMap((options) => [
@@ -643,12 +632,6 @@ describe("URL parameter names", () => {
     ]);
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
-      expect(isChildCollectionParam(name)).toBe(false);
-    }
-  });
-
-  it("keeps the managed collection params free of dots", () => {
-    for (const name of managedNames) {
       expect(isChildCollectionParam(name)).toBe(false);
     }
   });

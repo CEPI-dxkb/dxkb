@@ -2,7 +2,6 @@ import {
   parseDuResult,
   parseListPermissions,
   parseLsResult,
-  parseLsResultLoose,
   parseTupleToRawObject,
   parseUploadNode,
 } from "@/lib/services/workspace/adapters/parsers";
@@ -98,12 +97,6 @@ describe("workspace adapters/parsers", () => {
       expect(parseLsResult(null, "/user")).toEqual([]);
       expect(parseLsResult([], "/user")).toEqual([]);
       expect(parseLsResult([{}], "/user")).toEqual([]);
-    });
-
-    it("parseLsResultLoose falls back to first key", () => {
-      const raw = [{ "/some/path": [lsTuple] }];
-      expect(parseLsResultLoose(raw)).toHaveLength(1);
-      expect(parseLsResultLoose([{}])).toEqual([]);
     });
   });
 

@@ -2,7 +2,6 @@ import {
   getWorkspaceFolderDisplayName,
   getRecentFolders,
   addRecentFolder,
-  clearRecentFolders,
 } from "@/lib/recent-workspace-folders";
 
 // Node 25+ exposes `globalThis.localStorage` as undefined without --localstorage-file, which blocks jsdom's override; stub an in-memory store.
@@ -135,13 +134,6 @@ describe("addRecentFolder", () => {
     expect(result[0].path).toBe("/user@bvbrc/home/folder9");
   });
 
-  it("respects custom maxItems", () => {
-    for (let i = 0; i < 5; i++) {
-      addRecentFolder(`/user@bvbrc/home/folder${String(i)}`, "/user@bvbrc", 3);
-    }
-    expect(getRecentFolders()).toHaveLength(3);
-  });
-
   it("preserves other users' entries when trimming", () => {
     addRecentFolder("/other@bvbrc/home/their-folder", "/other@bvbrc");
     for (let i = 0; i < 6; i++) {
@@ -152,19 +144,5 @@ describe("addRecentFolder", () => {
       true,
     );
     expect(getRecentFolders("/user@bvbrc")).toHaveLength(5);
-  });
-});
-
-describe("clearRecentFolders", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it("removes all entries from localStorage", () => {
-    addRecentFolder("/user@bvbrc/home/folder1", "/user@bvbrc");
-    addRecentFolder("/user@bvbrc/home/folder2", "/user@bvbrc");
-    expect(getRecentFolders()).toHaveLength(2);
-    clearRecentFolders();
-    expect(getRecentFolders()).toEqual([]);
   });
 });

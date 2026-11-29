@@ -4,7 +4,7 @@
  */
 
 import type { ResolvedPathObject, WorkspaceObject } from "./types";
-import { isFolder, isFolderType, normalizeWorkspaceObjectType } from "./utils";
+import { isFolderType } from "./utils";
 
 /**
  * Canonical object type; a string because the backend returns arbitrary types,
@@ -127,20 +127,6 @@ export class WorkspaceApiError extends Error {
     }
     return undefined;
   }
-}
-
-export function isWorkspaceFolder(item: Pick<WorkspaceItem, "type">): boolean {
-  return isFolder(item.type);
-}
-
-export function isWorkspaceFolderLike(
-  item: Pick<WorkspaceItem, "type">,
-): boolean {
-  return isFolderType(item.type);
-}
-
-export function normalizeWorkspaceType(type: string): string {
-  return normalizeWorkspaceObjectType(type);
 }
 
 /**

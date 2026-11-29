@@ -1,22 +1,6 @@
-vi.mock("../similar-genome-finder-form-schema", () => ({
-  defaultSimilarGenomeFinderFormValues: {
-    selectedGenomeId: "",
-    fasta_file: "",
-    scope: "all",
-    max_pvalue: 0.01,
-    max_distance: 0.01,
-    max_hits: 50,
-    include_bacterial: true,
-    include_viral: false,
-    output_path: "",
-    output_file: "",
-  },
-}));
-
 import {
   buildMinhashServicePayload,
   transformSimilarGenomeFinderParams,
-  resetSimilarGenomeFinderValues,
 } from "../similar-genome-finder-form-utils";
 
 const baseFormData = {
@@ -216,32 +200,5 @@ describe("transformSimilarGenomeFinderParams", () => {
     const result = transformSimilarGenomeFinderParams(data);
 
     expect(result).not.toHaveProperty("output_file");
-  });
-});
-
-describe("resetSimilarGenomeFinderValues", () => {
-  it("returns a copy of the default values", () => {
-    const result = resetSimilarGenomeFinderValues();
-
-    expect(result).toEqual({
-      selectedGenomeId: "",
-      fasta_file: "",
-      scope: "all",
-      max_pvalue: 0.01,
-      max_distance: 0.01,
-      max_hits: 50,
-      include_bacterial: true,
-      include_viral: false,
-      output_path: "",
-      output_file: "",
-    });
-  });
-
-  it("returns a new object each time (not the same reference)", () => {
-    const first = resetSimilarGenomeFinderValues();
-    const second = resetSimilarGenomeFinderValues();
-
-    expect(first).not.toBe(second);
-    expect(first).toEqual(second);
   });
 });

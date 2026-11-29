@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import React from "react";
-import { useApiQuery, useApiMutation } from "../hooks";
-import { apiCall, apiGet } from "../client";
+import { useApiQuery } from "../hooks";
+import { apiGet } from "../client";
 import { ApiCallError } from "../types";
 
 function createWrapper() {
@@ -60,30 +60,5 @@ describe("useApiQuery", () => {
     await waitFor(() => { expect(result.current.isError).toBe(true); });
     expect(result.current.error).toBeInstanceOf(ApiCallError);
     expect((result.current.error as ApiCallError).code).toBe("forbidden");
-  });
-});
-
-describe("useApiMutation", () => {
-  it("calls mutationFn and returns data", async () => {
-    server.use(
-      http.post("/api/submit", async ({ request }) => {
-        const body = (await request.json()) as { name: string };
-        return HttpResponse.json({ id: 1, name: body.name });
-      }),
-    );
-
-    const { result } = renderHook(
-      () =>
-        useApiMutation({
-          mutationFn: (vars: { name: string }) =>
-            apiCall<{ id: number; name: string }>("/api/submit", vars),
-        }),
-      { wrapper: createWrapper() },
-    );
-
-    result.current.mutate({ name: "test" });
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-    expect(result.current.data).toEqual({ id: 1, name: "test" });
   });
 });

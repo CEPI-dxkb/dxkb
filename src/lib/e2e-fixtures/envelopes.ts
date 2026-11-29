@@ -93,9 +93,8 @@ export interface JsonRpcErrorEnvelope {
 
 export function buildLoopbackRpcSuccess<T>(
   result: T,
-  id = 1,
 ): JsonRpcSuccessEnvelope<T> {
-  return { id, jsonrpc: "2.0", result };
+  return { id: 1, jsonrpc: "2.0", result };
 }
 
 export function buildLoopbackRpcError(

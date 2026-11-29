@@ -2,7 +2,6 @@ vi.mock("../genome-alignment-form-schema", () => ({}));
 
 import {
   transformGenomeAlignmentParams,
-  createGenomeAlignmentFormValues,
   idOnlyGenome,
 } from "../genome-alignment-form-utils";
 
@@ -57,23 +56,6 @@ describe("transformGenomeAlignmentParams", () => {
     const result = transformGenomeAlignmentParams(data);
 
     expect(result).not.toHaveProperty("weight");
-  });
-});
-
-describe("createGenomeAlignmentFormValues", () => {
-  it("merges overrides onto current values", () => {
-    const overrides = {
-      output_file: "new_output",
-      genome_ids: ["genome3"],
-    };
-
-    const result = createGenomeAlignmentFormValues(baseFormData, overrides);
-
-    expect(result).toEqual({
-      ...baseFormData,
-      output_file: "new_output",
-      genome_ids: ["genome3"],
-    });
   });
 });
 

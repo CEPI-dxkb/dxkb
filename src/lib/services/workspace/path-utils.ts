@@ -123,16 +123,6 @@ export function hasWorkspaceWritePermission(
 }
 
 /**
- * Whether a `WorkspaceItem` grants write access by its own permissions tuple.
- */
-export function itemHasWriteAccess(item: WorkspaceItem): boolean {
-  return hasWorkspaceWritePermission(
-    item.permissions?.user,
-    item.permissions?.global,
-  );
-}
-
-/**
  * Matches C0 control characters and DEL; built via the `RegExp` constructor so
  * `no-control-regex` cannot statically analyze it.
  */

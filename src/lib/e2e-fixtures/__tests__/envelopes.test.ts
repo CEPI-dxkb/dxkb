@@ -1,9 +1,6 @@
 import {
-  buildBrowserRpcError,
-  buildBrowserRpcSuccess,
   buildGatewayCollectionEnvelope,
   buildGatewayExportEnvelope,
-  buildGatewayRowsEnvelope,
   buildLoopbackRpcError,
   buildLoopbackRpcSuccess,
   buildLoopbackSolrEnvelope,
@@ -37,13 +34,6 @@ describe("buildGatewayCollectionEnvelope", () => {
       page: 2,
       pageSize: 50,
     });
-  });
-});
-
-describe("buildGatewayRowsEnvelope", () => {
-  it("wraps rows with no other fields", () => {
-    const rows = [{ id: "a" }];
-    expect(buildGatewayRowsEnvelope(rows)).toEqual({ rows });
   });
 });
 
@@ -100,26 +90,11 @@ describe("JSON-RPC envelopes", () => {
     });
   });
 
-  it("buildLoopbackRpcSuccess echoes an explicit request id", () => {
-    expect(buildLoopbackRpcSuccess(true, 42)).toEqual({
-      id: 42,
-      jsonrpc: "2.0",
-      result: true,
-    });
-  });
-
   it("buildLoopbackRpcError carries code and message in the JSON-RPC error body", () => {
     expect(buildLoopbackRpcError(-32601, "e2e-mock: no such method")).toEqual({
       id: 1,
       jsonrpc: "2.0",
       error: { code: -32601, message: "e2e-mock: no such method" },
-    });
-  });
-
-  it("browser builders omit id/jsonrpc, which page.route() consumers ignore", () => {
-    expect(buildBrowserRpcSuccess([[]])).toEqual({ result: [[]] });
-    expect(buildBrowserRpcError(-32000, "Object not found")).toEqual({
-      error: { code: -32000, message: "Object not found" },
     });
   });
 });

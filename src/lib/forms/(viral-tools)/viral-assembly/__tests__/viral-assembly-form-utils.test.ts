@@ -5,66 +5,12 @@ vi.mock("@/lib/forms/tanstack-library-selection", () => ({
 vi.mock("@/types/services", () => ({}));
 
 import {
-  handleLibraryError,
   getPairedLibraryBuildFn,
   getSingleLibraryBuildFn,
-  singleLibraryDuplicateMatcher,
   transformViralAssemblyParams,
   viralAssemblyRerunValues,
 } from "../viral-assembly-form-utils";
 import { defaultViralAssemblyFormValues } from "../viral-assembly-form-schema";
-
-describe("handleLibraryError", () => {
-  it("shows duplicate library toast for paired duplicate message", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError(
-      "This paired library has already been added",
-      toast,
-    );
-    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
-      description: "This paired library has already been added",
-    });
-  });
-
-  it("shows duplicate library toast for single duplicate message", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError(
-      "This single library has already been added",
-      toast,
-    );
-    expect(toast.error).toHaveBeenCalledWith("Duplicate library", {
-      description: "This single library has already been added",
-    });
-  });
-
-  it("shows generic error toast for other messages", () => {
-    const toast = { error: vi.fn() };
-    handleLibraryError("Unknown error occurred", toast);
-    expect(toast.error).toHaveBeenCalledWith("Unknown error occurred");
-  });
-});
-
-describe("singleLibraryDuplicateMatcher", () => {
-  it("returns true when id and type match", () => {
-    const library = { id: "/ws/reads.fq", type: "single" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(true);
-  });
-
-  it("returns false when id matches but type is not single", () => {
-    const library = { id: "/ws/reads.fq", type: "paired" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
-  });
-
-  it("returns false when type matches but id differs", () => {
-    const library = { id: "/ws/other.fq", type: "single" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
-  });
-
-  it("returns false when neither id nor type match", () => {
-    const library = { id: "/ws/other.fq", type: "paired" } as never;
-    expect(singleLibraryDuplicateMatcher(library, "/ws/reads.fq")).toBe(false);
-  });
-});
 
 describe("transformViralAssemblyParams", () => {
   const baseData = {

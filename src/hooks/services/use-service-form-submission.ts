@@ -43,7 +43,6 @@ export function useServiceFormSubmission(
 ): {
   submit: (params: Record<string, unknown>) => Promise<void>;
   isSubmitting: boolean;
-  submitError: ServiceSubmitError | null;
 } {
   const { serviceName, displayName, onSuccess } = options;
   const router = useRouter();
@@ -98,8 +97,5 @@ export function useServiceFormSubmission(
   return {
     submit,
     isSubmitting: submitMutation.isPending,
-    submitError: submitMutation.isError
-      ? describeServiceSubmitError(submitMutation.error)
-      : null,
   };
 }

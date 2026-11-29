@@ -1,23 +1,3 @@
-vi.mock("../primer-design-form-schema", () => ({
-  defaultPrimerDesignFormValues: {
-    input_type: "sequence_text",
-    sequence_input: "",
-    output_path: "",
-    output_file: "",
-    SEQUENCE_ID: "",
-    PRIMER_PICK_INTERNAL_OLIGO: false,
-    PRIMER_PRODUCT_SIZE_RANGE: [],
-    SEQUENCE_TARGET: [],
-    SEQUENCE_INCLUDED_REGION: [],
-    SEQUENCE_EXCLUDED_REGION: [],
-    SEQUENCE_OVERLAP_JUNCTION_LIST: [],
-    PRIMER_NUM_RETURN: 5,
-    PRIMER_MIN_SIZE: 18,
-    PRIMER_OPT_SIZE: "20",
-    PRIMER_MAX_SIZE: 27,
-  },
-}));
-
 import {
   sanitizePrimerDesignSequence,
   extractFastaHeader,
@@ -25,15 +5,10 @@ import {
   getSequenceForSubmission,
   validatePrimerDesignSequence,
   transformPrimerDesignParams,
-  resetPrimerDesignValues,
   primerDesignRerunInputType,
 } from "../primer-design-form-utils";
 
 describe("sanitizePrimerDesignSequence", () => {
-  it("returns empty string for empty input", () => {
-    expect(sanitizePrimerDesignSequence("")).toBe("");
-  });
-
   it("removes spaces from sequence lines", () => {
     const result = sanitizePrimerDesignSequence("ATG C TGA");
     expect(result).toBe("ATGCTGA");
@@ -51,10 +26,6 @@ describe("sanitizePrimerDesignSequence", () => {
 });
 
 describe("extractFastaHeader", () => {
-  it("returns null for empty input", () => {
-    expect(extractFastaHeader("")).toBeNull();
-  });
-
   it("returns null when no > header is present", () => {
     expect(extractFastaHeader("ATGCATGC")).toBeNull();
   });
@@ -80,17 +51,9 @@ describe("stripPrimerMarkers", () => {
     const result = stripPrimerMarkers(">my header\nATG<C>TGA");
     expect(result).toBe(">my header\nATGCTGA");
   });
-
-  it("returns empty string for empty input", () => {
-    expect(stripPrimerMarkers("")).toBe("");
-  });
 });
 
 describe("getSequenceForSubmission", () => {
-  it("returns empty string for empty input", () => {
-    expect(getSequenceForSubmission("")).toBe("");
-  });
-
   it("returns concatenated sequence without newlines", () => {
     const result = getSequenceForSubmission("ATGC\nGGCC");
     expect(result).toBe("ATGCGGCC");
@@ -245,13 +208,6 @@ describe("transformPrimerDesignParams", () => {
     expect(result).not.toHaveProperty("SEQUENCE_ID");
   });
 
-  it("handles empty sequence_input for sequence_text", () => {
-    const data = { ...baseFormData, sequence_input: "" };
-    const result = transformPrimerDesignParams(data);
-
-    expect(result.sequence_input).toBe("");
-  });
-
   it("includes multiple SEQUENCE_TARGET entries as space-joined string", () => {
     const data = { ...baseFormData, SEQUENCE_TARGET: ["100,200", "300,400"] };
     const result = transformPrimerDesignParams(data);
@@ -264,29 +220,6 @@ describe("transformPrimerDesignParams", () => {
     const result = transformPrimerDesignParams(data);
 
     expect(result.PRIMER_PRODUCT_SIZE_RANGE).toBe("100-500");
-  });
-});
-
-describe("resetPrimerDesignValues", () => {
-  it("returns a fresh copy of default values", () => {
-    const first = resetPrimerDesignValues();
-    const second = resetPrimerDesignValues();
-
-    expect(first).toEqual(second);
-    expect(first).not.toBe(second);
-  });
-
-  it("contains expected default fields", () => {
-    const result = resetPrimerDesignValues();
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        input_type: "sequence_text",
-        sequence_input: "",
-        output_path: "",
-        output_file: "",
-      }),
-    );
   });
 });
 

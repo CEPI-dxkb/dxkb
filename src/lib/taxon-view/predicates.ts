@@ -11,13 +11,6 @@ export const isBacteria = (c: TabContext): boolean =>
   c.taxonomy.scopeLineageNames.includes("Bacteria") ||
   scopeIncludes(c, CELLULAR_ORGANISMS_TAXON_ID);
 
-// Building blocks for future per-kingdom tab gates; not yet wired into gatesByKey.
-export const isFungi = (c: TabContext): boolean =>
-  c.taxonomy.lineageNames.includes("Fungi");
-
-export const isArchaea = (c: TabContext): boolean =>
-  c.taxonomy.lineageNames.includes("Archaea");
-
 /** Segmented-genome viruses get a Strains tab; bunyaviruses key on the class Bunyaviricetes, not the order Bunyavirales (predicates.test.ts pins this). */
 export const hasStrains = (c: TabContext): boolean =>
   c.taxonomy.scopeLineageNames.includes("Orthomyxoviridae") ||

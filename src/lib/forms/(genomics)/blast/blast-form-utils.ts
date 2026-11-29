@@ -4,7 +4,6 @@ import { useSelector } from "@tanstack/react-store";
 
 import type { BlastFormData } from "./blast-form-schema";
 import {
-  blastPrecomputedDatabases,
   blastDatabaseTypes,
   blastDatabaseTypeMap,
 } from "@/types/services";
@@ -175,153 +174,10 @@ const dbSourceMap: Record<
   selFasta: "fasta_file",
 };
 
-function resolveInputType(
-  program: BlastFormData["blast_program"] | undefined,
-  fallback: BlastFormData["input_type"] | undefined,
-): BlastFormData["input_type"] {
-  if (!program) return fallback || "dna";
-  return program === "blastp" || program === "tblastn" ? "aa" : "dna";
-}
-
 export function resolveDbSource(
   database: BlastFormData["db_precomputed_database"] | undefined,
 ): BlastFormData["db_source"] {
   return dbSourceMap[database ?? "bacteria-archaea"];
-}
-
-export function createBlastFormValues(
-  currentValues: Partial<BlastFormData>,
-  overrides: Partial<BlastFormData>,
-): BlastFormData {
-  const blastProgram =
-    overrides.blast_program || currentValues.blast_program || "blastn";
-  const dbPrecomputedDatabase =
-    overrides.db_precomputed_database ||
-    currentValues.db_precomputed_database ||
-    "bacteria-archaea";
-  const derivedDbSource =
-    overrides.db_source ||
-    resolveDbSource(
-      overrides.db_precomputed_database ||
-        currentValues.db_precomputed_database,
-    );
-  const derivedDbType =
-    overrides.db_type ||
-    currentValues.db_type ||
-    (getDefaultBlastDatabaseType(
-      blastProgram,
-      dbPrecomputedDatabase,
-    ) as BlastFormData["db_type"]);
-
-  return {
-    input_type: resolveInputType(
-      overrides.blast_program || currentValues.blast_program,
-      currentValues.input_type,
-    ),
-    input_source: currentValues.input_source || "fasta_data",
-    db_type: derivedDbType,
-    db_source: derivedDbSource,
-    blast_program: blastProgram,
-    output_file: currentValues.output_file || "",
-    output_path: currentValues.output_path || "",
-    blast_max_hits: currentValues.blast_max_hits || 10,
-    blast_evalue_cutoff: currentValues.blast_evalue_cutoff || 0.0001,
-    db_precomputed_database: dbPrecomputedDatabase,
-
-    input_fasta_data:
-      ((currentValues as Record<string, unknown>).input_fasta_data as
-        string | undefined) ?? "",
-    input_fasta_file:
-      ((currentValues as Record<string, unknown>).input_fasta_file as
-        string | undefined) ?? "",
-    input_feature_group:
-      ((currentValues as Record<string, unknown>).input_feature_group as
-        string | undefined) ?? "",
-
-    db_genome_list: currentValues.db_genome_list || [],
-    db_genome_group: currentValues.db_genome_group || "",
-    db_feature_group: currentValues.db_feature_group || "",
-    db_taxon_list: currentValues.db_taxon_list || [],
-    db_fasta_file: currentValues.db_fasta_file || "",
-
-    ...overrides,
-  };
-}
-
-export function createInputSourceOverrides(
-  newSource: BlastFormData["input_source"],
-  preservedFastaData = "",
-): BlastFormDataPartial {
-  const baseOverrides: BlastFormDataPartial = {
-    input_source: newSource,
-  };
-
-  switch (newSource) {
-    case "fasta_data":
-      return { ...baseOverrides, input_fasta_data: preservedFastaData };
-    case "fasta_file":
-      return { ...baseOverrides, input_fasta_file: "" };
-    case "feature_group":
-      return { ...baseOverrides, input_feature_group: "" };
-    default:
-      return baseOverrides;
-  }
-}
-
-export function createDatabaseSourceOverrides(
-  newDBPrecomputedDatabase: BlastFormData["db_precomputed_database"],
-  preservedInputFields: BlastFormDataPartial,
-): BlastFormDataPartial {
-  const selectedDb = blastPrecomputedDatabases.find(
-    (db) => db.value === newDBPrecomputedDatabase,
-  );
-
-  if (!selectedDb) {
-    throw new Error(`Invalid database source: ${newDBPrecomputedDatabase}`);
-  }
-
-  const baseOverrides: BlastFormDataPartial = {
-    ...preservedInputFields,
-    db_source: resolveDbSource(newDBPrecomputedDatabase),
-    db_precomputed_database: newDBPrecomputedDatabase,
-    db_genome_list: [],
-    db_genome_group: "",
-    db_feature_group: "",
-    db_taxon_list: [],
-    db_fasta_file: "",
-  };
-
-  switch (newDBPrecomputedDatabase) {
-    case "selGenome":
-      return { ...baseOverrides, db_genome_list: [] };
-    case "selGroup":
-      return { ...baseOverrides, db_genome_group: "" };
-    case "selFeatureGroup":
-      return { ...baseOverrides, db_feature_group: "" };
-    case "selTaxon":
-      return { ...baseOverrides, db_taxon_list: [] };
-    case "selFasta":
-      return { ...baseOverrides, db_fasta_file: "" };
-    default:
-      return baseOverrides;
-  }
-}
-
-export function extractInputFields(
-  values: BlastFormDataPartial,
-): BlastFormDataPartial {
-  return {
-    input_source: values.input_source,
-    input_fasta_data:
-      ((values as Record<string, unknown>).input_fasta_data as
-        string | undefined) ?? "",
-    input_fasta_file:
-      ((values as Record<string, unknown>).input_fasta_file as
-        string | undefined) ?? "",
-    input_feature_group:
-      ((values as Record<string, unknown>).input_feature_group as
-        string | undefined) ?? "",
-  };
 }
 
 export function useBlastDatabaseTypes(form: AnyFormApi) {

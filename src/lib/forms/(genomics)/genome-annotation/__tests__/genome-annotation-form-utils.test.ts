@@ -2,7 +2,6 @@ vi.mock("./genome-annotation-form-schema", () => ({}));
 
 import {
   transformGenomeAnnotationParams,
-  createGenomeAnnotationFormValues,
   generateOutputFileName,
   validateMyLabel,
 } from "../genome-annotation-form-utils";
@@ -51,40 +50,6 @@ describe("transformGenomeAnnotationParams", () => {
         taxonomy_id: "",
       }),
     );
-  });
-});
-
-describe("createGenomeAnnotationFormValues", () => {
-  it("merges overrides into current values", () => {
-    const current = {
-      contigs: "/old/contigs.fa",
-      recipe: "default",
-      scientific_name: "Old name",
-      taxonomy_id: "1",
-      my_label: "old-label",
-      output_file: "old.genome",
-      output_path: "/old/path",
-    };
-
-    const overrides = {
-      recipe: "viral" as const,
-      my_label: "new-label",
-    };
-
-    const result = createGenomeAnnotationFormValues(
-      current as never,
-      overrides,
-    );
-
-    expect(result).toEqual({
-      contigs: "/old/contigs.fa",
-      recipe: "viral",
-      scientific_name: "Old name",
-      taxonomy_id: "1",
-      my_label: "new-label",
-      output_file: "old.genome",
-      output_path: "/old/path",
-    });
   });
 });
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { SurveillanceViewRecord } from "@/lib/surveillance-view";
 import {
   emptyOverviewSectionTitles,
@@ -15,22 +15,6 @@ function surveillanceRecord(
 }
 
 describe("SurveillanceOverview", () => {
-  it("renders its ten sections in the order the overview declares", () => {
-    render(<SurveillanceOverview surveillance={surveillanceRecord()} />);
-    expect(overviewSectionTitles()).toEqual([
-      "Sample Info",
-      "Collection",
-      "Tests",
-      "Host",
-      "Environmental Exposure",
-      "Clinical Data",
-      "Symptoms/Diagnosis",
-      "Treatment",
-      "Vaccination",
-      "Other",
-    ]);
-  });
-
   it("orders fields by the surveillance field map, not by the row's key order", () => {
     render(
       <SurveillanceOverview
@@ -110,6 +94,18 @@ describe("SurveillanceOverview", () => {
 
   it("applies the empty-section policy to every section with no populated field", () => {
     render(<SurveillanceOverview surveillance={surveillanceRecord()} />);
+    expect(overviewSectionTitles()).toEqual([
+      "Sample Info",
+      "Collection",
+      "Tests",
+      "Host",
+      "Environmental Exposure",
+      "Clinical Data",
+      "Symptoms/Diagnosis",
+      "Treatment",
+      "Vaccination",
+      "Other",
+    ]);
     expect(emptyOverviewSectionTitles()).toEqual([
       "Collection",
       "Tests",

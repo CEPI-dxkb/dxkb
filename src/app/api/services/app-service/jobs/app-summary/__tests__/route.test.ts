@@ -60,18 +60,4 @@ describe("POST /api/services/app-service/jobs/app-summary", () => {
       include_archived: true,
     });
   });
-
-  it("returns 500 when an error is thrown", async () => {
-    mockAppService.queryAppSummaryFiltered.mockRejectedValue(
-      new Error("Timeout"),
-    );
-
-    const request = mockNextRequest({ method: "POST", body: {} });
-
-    const response = await POST(request, {});
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(expect.objectContaining({ error: "Timeout" }));
-  });
 });

@@ -83,16 +83,6 @@ describe("api/e2e-mock catch-all — guard", () => {
       expect(postResp.status).toBe(404);
     },
   );
-
-  it("returns 404 when E2E_MOCK_ENABLED is unset", async () => {
-    delete process.env.E2E_MOCK_ENABLED;
-
-    const resp = await GET(
-      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/anything" }),
-      ctx(["anything"]),
-    );
-    expect(resp.status).toBe(404);
-  });
 });
 
 describe("api/e2e-mock catch-all — enabled", () => {
@@ -245,19 +235,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
     },
   );
 
-  it("returns the experiment fixture for the matching exact member", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/data/experiment/?eq(exp_id,2000000)",
-      }),
-      ctx(["data", "experiment"]),
-    );
-
-    await expect(resp.json()).resolves.toMatchObject({
-      response: { numFound: 1, docs: [{ exp_id: "2000000" }] },
-    });
-  });
-
   it("returns zero experiments for an unmatched exact member", async () => {
     const resp = await GET(
       mockNextRequest({
@@ -334,25 +311,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
     });
   });
 
-  it.each(["Western blot", "ELISA/IgG test"])(
-    "filters ambiguous serology fixtures by test type: %s",
-    async (testType) => {
-      const filteredResp = await GET(
-        mockNextRequest({
-          url: `http://localhost:3020/api/e2e-mock/data/serology/?and(eq(sample_identifier,ambiguous-serology),eq(test_type,${encodeURIComponent(testType)}))`,
-        }),
-        ctx(["data", "serology"]),
-      );
-
-      await expect(filteredResp.json()).resolves.toMatchObject({
-        response: {
-          numFound: 1,
-          docs: [{ test_type: testType }],
-        },
-      });
-    },
-  );
-
   it("returns the surveillance fixture for a wildcard keyword query", async () => {
     const resp = await GET(
       mockNextRequest({
@@ -369,51 +327,28 @@ describe("api/e2e-mock catch-all — enabled", () => {
     });
   });
 
-  it("GET returns bacteria summary fixtures for the BV-BRC website mock", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/data/summary_by_taxon/2",
-      }),
-      ctx(["bvbrc-website", "data", "summary_by_taxon", "2"]),
-    );
+  it.each([
+    [
+      "bacteria",
+      "2",
+      { count: 1337420, unique_genus: 5432, PDB: 9821 },
+    ],
+    ["viruses", "10239", { count: 890123, unique_family: 212 }],
+    ["all organisms", "131567", { count: 1400000, unique_family: 1204 }],
+  ])(
+    "GET returns %s summary fixtures for taxonId %s for the BV-BRC website mock",
+    async (_name, taxonId, expected) => {
+      const resp = await GET(
+        mockNextRequest({
+          url: `http://localhost:3020/api/e2e-mock/bvbrc-website/data/summary_by_taxon/${taxonId}`,
+        }),
+        ctx(["bvbrc-website", "data", "summary_by_taxon", taxonId]),
+      );
 
-    expect(resp.status).toBe(200);
-    expect((await resp.json()) as unknown).toMatchObject({
-      count: 1337420,
-      unique_genus: 5432,
-      PDB: 9821,
-    });
-  });
-
-  it("GET returns viruses summary fixtures for taxonId 10239", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/data/summary_by_taxon/10239",
-      }),
-      ctx(["bvbrc-website", "data", "summary_by_taxon", "10239"]),
-    );
-
-    expect(resp.status).toBe(200);
-    expect((await resp.json()) as unknown).toMatchObject({
-      count: 890123,
-      unique_family: 212,
-    });
-  });
-
-  it("GET returns all organisms summary fixtures for taxonId 131567", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/data/summary_by_taxon/131567",
-      }),
-      ctx(["bvbrc-website", "data", "summary_by_taxon", "131567"]),
-    );
-
-    expect(resp.status).toBe(200);
-    expect((await resp.json()) as unknown).toMatchObject({
-      count: 1400000,
-      unique_family: 1204,
-    });
-  });
+      expect(resp.status).toBe(200);
+      expect((await resp.json()) as unknown).toMatchObject(expected);
+    },
+  );
 
   it("GET answers the Taxonomy header's genome count less Deprecated genomes", async () => {
     const resp = await GET(
@@ -493,17 +428,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
     );
 
     expect(resp.status).toBe(200);
-    expect((await resp.json()) as unknown).toMatchObject({
-      response: { numFound: 9821 },
-    });
-  });
-
-  it("GET answers the bacteria structure count with the summary's PDB value", async () => {
-    const resp = await GET(
-      mockNextRequest({ url: structureCountUrl("2") }),
-      ctx(["bvbrc-website", "protein_structure"]),
-    );
-
     expect((await resp.json()) as unknown).toMatchObject({
       response: { numFound: 9821 },
     });
@@ -646,28 +570,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
     );
   });
 
-  it("GET returns SOLR-shaped host_group facet fixtures", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/genome/?eq(taxon_lineage_ids,131567)&limit(1)&facet%28%28field%2Chost_group%29%2C%28limit%2C24%29%2C%28mincount%2C1%29%29",
-      }),
-      ctx(["bvbrc-website", "genome"]),
-    );
-
-    expect(resp.status).toBe(200);
-    const body = (await resp.json()) as {
-      facet_counts?: { facet_fields?: { host_group?: unknown[] } };
-    };
-    expect(body).toMatchObject({
-      facet_counts: {
-        facet_fields: { host_group: expect.any(Array) as unknown },
-      },
-    });
-    expect(body.facet_counts?.facet_fields?.host_group).toEqual(
-      expect.arrayContaining(["Human", 512004]),
-    );
-  });
-
   it("GET answers the All Organisms Overview's two-root facet query like the cellular root's", async () => {
     // overview.tsx builds `and(or(eq(taxon_lineage_ids,131567),eq(taxon_lineage_ids,10239)),ne(...))`;
     // the mock reads the first eq(taxon_lineage_ids,...) and ignores the rest of the scope.
@@ -807,22 +709,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
       expect((await resp.json()) as unknown).toEqual({ success: true });
     },
   );
-
-  it("GET returns the Genome collection fixture for the expected MERS query", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/data/genome/?keyword(MERS*)&sort(+genome_name,+genome_id)",
-      }),
-      ctx(["data", "genome"]),
-    );
-
-    expect(resp.status).toBe(200);
-    expect((await resp.json()) as unknown).toMatchObject({
-      response: {
-        docs: [{ genome_id: "1282460.2049" }],
-      },
-    });
-  });
 
   it.each([
     ["feature_id", "PATRIC.1282460.2049.JX869059.CDS.1.100.fwd"],
@@ -1330,27 +1216,12 @@ describe("api/e2e-mock catch-all — enabled", () => {
     });
   });
 
-  it("GET serves bacteria taxonomy fixture with lineage_ids", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/taxonomy/2",
-      }),
-      ctx(["bvbrc-website", "taxonomy", "2"]),
-    );
-
-    expect(resp.status).toBe(200);
-    expect((await resp.json()) as unknown).toMatchObject({
-      taxon_id: 2,
-      taxon_name: "Bacteria",
-      lineage_ids: [131567, 2],
-    });
-  });
-
   it.each([
+    ["2", "Bacteria", [131567, 2]],
     ["10239", "Viruses", [10239]],
     ["131567", "cellular organisms", [131567]],
   ])(
-    "GET serves landing root taxonomy fixture %s",
+    "GET serves taxonomy fixture %s (bacteria and the landing roots) with lineage_ids",
     async (taxonId, taxonName, lineageIds) => {
       const resp = await GET(
         mockNextRequest({

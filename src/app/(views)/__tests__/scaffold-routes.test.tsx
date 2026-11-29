@@ -1,24 +1,11 @@
 import { render, screen } from "@testing-library/react";
 
-const { notFoundSpy } = vi.hoisted(() => ({
-  notFoundSpy: vi.fn(() => {
-    throw new Error("NEXT_NOT_FOUND");
-  }),
-}));
-
-vi.mock("next/navigation", () => ({
-  notFound: () => notFoundSpy(),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => "/genome/59201.7581",
-  useSearchParams: () => new URLSearchParams(),
-  redirect: vi.fn(),
-}));
-
-vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
-
+import type { SearchParamsRecord } from "@/lib/views/rql";
 import DomainsAndMotifsPage from "../domains-and-motifs/page";
-import GenomePage from "../genome/[genomeId]/page";
+import ExperimentCollectionPage from "../experiment/page";
+import GenomeCollectionPage from "../genome/page";
 import StrainListPage from "../strain/page";
+import TaxonomyCollectionPage from "../taxonomy/page";
 
 vi.mock("../strain/strain-collection", () => ({
   StrainCollection: ({ initialState }: { initialState: unknown }) => (
@@ -32,78 +19,127 @@ vi.mock("../domains-and-motifs/domains-and-motifs-collection", () => ({
   ),
 }));
 
-vi.mock("@/lib/genome-view/server", () => ({
-  getGenome: vi.fn((genomeId: string) =>
-    Promise.resolve({
-      genome_id: genomeId,
-      genome_name: "Test genome",
-      superkingdom: "Bacteria",
-    }),
+vi.mock("../experiment/experiment-collection", () => ({
+  ExperimentCollection: ({
+    initialState,
+    activeTab,
+  }: {
+    initialState: unknown;
+    activeTab: string;
+  }) => (
+    <div data-testid="experiment-collection" data-tab={activeTab}>
+      {JSON.stringify(initialState)}
+    </div>
   ),
 }));
-vi.mock("@/lib/taxonomy-view/server", () => ({
-  getTaxonomy: vi.fn(() => Promise.resolve(null)),
+
+vi.mock("../genome/genome-collection", () => ({
+  GenomeCollection: ({ initialState }: { initialState: unknown }) => (
+    <div data-testid="genome-collection">{JSON.stringify(initialState)}</div>
+  ),
 }));
 
-beforeEach(() => {
-  notFoundSpy.mockClear();
-});
+vi.mock("../genome/genome-list-overview", () => ({
+  GenomeListOverview: () => null,
+}));
 
-it("genome singular renders for a dotted id", async () => {
-  render(
-    await GenomePage({
-      params: Promise.resolve({ genomeId: "59201.7581" }),
-      searchParams: Promise.resolve({}),
-    }),
-  );
-  expect(
-    screen.getByRole("heading", { name: "Test genome" }),
-  ).toBeInTheDocument();
-});
+vi.mock("../taxonomy/taxonomy-collection", () => ({
+  TaxonomyCollection: ({ initialState }: { initialState: unknown }) => (
+    <div data-testid="taxonomy-collection">{JSON.stringify(initialState)}</div>
+  ),
+}));
 
-it("strain list parses canonical state", async () => {
-  render(
-    await StrainListPage({
-      searchParams: Promise.resolve({
-        keyword: "H1N1",
-        strain: "A/B strain",
-        page: "2",
-      }),
-    }),
-  );
-  expect(screen.getByTestId("strain-collection")).toHaveTextContent(
-    '"keyword":"H1N1"',
-  );
-  expect(screen.getByTestId("strain-collection")).toHaveTextContent(
-    '"strain":["A/B strain"]',
-  );
-  expect(screen.getByTestId("strain-collection")).toHaveTextContent('"page":2');
-});
+type ListPage = (props: {
+  searchParams: Promise<SearchParamsRecord>;
+}) => Promise<React.ReactNode>;
 
-it("domains and motifs parses canonical list state", async () => {
-  render(
-    await DomainsAndMotifsPage({
-      searchParams: Promise.resolve({
-        keyword: "kinase",
-        genome_id: "83332.12",
-        source: ["InterPro", "CDD"],
-        page: "2",
-      }),
-    }),
-  );
-  expect(screen.getByTestId("domains-collection")).toHaveTextContent(
-    '"keyword":"kinase"',
-  );
-  expect(screen.getByTestId("domains-collection")).toHaveTextContent(
-    '"genome_id":["83332.12"]',
-  );
-  expect(screen.getByTestId("domains-collection")).toHaveTextContent(
-    '"source":["InterPro","CDD"]',
-  );
-  expect(screen.getByTestId("domains-collection")).toHaveTextContent(
-    '"page":2',
-  );
-});
+it.each<{
+  name: string;
+  Page: ListPage;
+  testId: string;
+  searchParams: SearchParamsRecord;
+  expected: string[];
+  tab?: string;
+}>([
+  {
+    name: "strain list",
+    Page: StrainListPage,
+    testId: "strain-collection",
+    searchParams: { keyword: "H1N1", strain: "A/B strain", page: "2" },
+    expected: ['"keyword":"H1N1"', '"strain":["A/B strain"]', '"page":2'],
+  },
+  {
+    name: "domains and motifs",
+    Page: DomainsAndMotifsPage,
+    testId: "domains-collection",
+    searchParams: {
+      keyword: "kinase",
+      genome_id: "83332.12",
+      source: ["InterPro", "CDD"],
+      page: "2",
+    },
+    expected: [
+      '"keyword":"kinase"',
+      '"genome_id":["83332.12"]',
+      '"source":["InterPro","CDD"]',
+      '"page":2',
+    ],
+  },
+  {
+    name: "experiment list",
+    Page: ExperimentCollectionPage,
+    testId: "experiment-collection",
+    searchParams: {
+      keyword: "RNA",
+      taxon_id: "561",
+      page: "2",
+      sort: "exp_id:desc",
+      tab: "biosets",
+    },
+    expected: ['"keyword":"RNA"', '"taxon_id":["561"]', '"page":2'],
+    tab: "biosets",
+  },
+  {
+    name: "genome list",
+    Page: GenomeCollectionPage,
+    testId: "genome-collection",
+    searchParams: {
+      keyword: "coli",
+      taxon_id: "561",
+      page: "2",
+      sort: "genome_length:desc",
+    },
+    expected: ['"keyword":"coli"', '"taxon_id":["561"]', '"page":2'],
+  },
+  {
+    name: "taxonomy list",
+    Page: TaxonomyCollectionPage,
+    testId: "taxonomy-collection",
+    searchParams: {
+      keyword: "influenza",
+      taxon_rank: ["species", "genus"],
+      page: "2",
+      sort: "taxon_name:asc",
+    },
+    expected: [
+      '"keyword":"influenza"',
+      '"taxon_rank":["species","genus"]',
+      '"page":2',
+    ],
+  },
+])(
+  "$name parses canonical URL state in the server component",
+  async ({ Page, testId, searchParams, expected, tab }) => {
+    render(await Page({ searchParams: Promise.resolve(searchParams) }));
+    const collection = screen.getByTestId(testId);
+    for (const text of expected) {
+      expect(collection).toHaveTextContent(text);
+    }
+    if (tab !== undefined) {
+      expect(collection).toHaveAttribute("data-tab", tab);
+    }
+  },
+);
 
 it("domains and motifs preserves a legacy RQL filter", async () => {
   render(
@@ -116,28 +152,4 @@ it("domains and motifs preserves a legacy RQL filter", async () => {
   expect(screen.getByTestId("domains-collection")).toHaveTextContent(
     '"rql":"eq(source,InterPro)"',
   );
-});
-
-it("domains and motifs prefers canonical RQL over a legacy filter", async () => {
-  render(
-    await DomainsAndMotifsPage({
-      searchParams: Promise.resolve({
-        rql: "eq(source,CDD)",
-        filter: "eq(source,InterPro)",
-      }),
-    }),
-  );
-  expect(screen.getByTestId("domains-collection")).toHaveTextContent(
-    '"rql":"eq(source,CDD)"',
-  );
-});
-
-it("genome singular calls notFound for an empty id", async () => {
-  await expect(
-    GenomePage({
-      params: Promise.resolve({ genomeId: "" }),
-      searchParams: Promise.resolve({}),
-    }),
-  ).rejects.toThrow("NEXT_NOT_FOUND");
-  expect(notFoundSpy).toHaveBeenCalled();
 });

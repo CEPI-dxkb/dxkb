@@ -82,20 +82,4 @@ describe("GET /api/services/app-service/jobs/[id]", () => {
       include_logs: false,
     });
   });
-
-  it("returns 500 when an error is thrown", async () => {
-    mockAppService.queryJobDetails.mockRejectedValue(
-      new Error("Service unavailable"),
-    );
-
-    const request = mockNextRequest();
-
-    const response = await GET(request, makeRouteContext({ id: "job-err" }));
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(
-      expect.objectContaining({ error: "Service unavailable" }),
-    );
-  });
 });

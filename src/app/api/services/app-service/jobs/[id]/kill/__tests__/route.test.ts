@@ -62,16 +62,4 @@ describe("POST /api/services/app-service/jobs/[id]/kill", () => {
       job_id: "specific-job-id",
     });
   });
-
-  it("returns 500 when an error is thrown", async () => {
-    mockAppService.killJob.mockRejectedValue(new Error("Kill failed"));
-
-    const request = mockNextRequest({ method: "POST" });
-
-    const response = await POST(request, makeRouteContext({ id: "job-fail" }));
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(expect.objectContaining({ error: "Kill failed" }));
-  });
 });

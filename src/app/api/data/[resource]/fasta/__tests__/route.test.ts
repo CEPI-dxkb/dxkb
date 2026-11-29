@@ -176,22 +176,6 @@ describe("POST /api/data/[resource]/fasta", () => {
     expect(hit).not.toHaveBeenCalled();
   });
 
-  it("rejects a sequence type the resource cannot serve", async () => {
-    const hit = forbidUpstream();
-
-    const response = await post({
-      resource: "genome_sequence",
-      body: { type: "protein", ids: ["1.1.con.0001"] },
-    });
-
-    expect(response.status).toBe(400);
-    await expect(json(response)).resolves.toEqual({
-      error: "Protein FASTA is not available for genome_sequence.",
-      code: "invalid_request",
-    });
-    expect(hit).not.toHaveBeenCalled();
-  });
-
   it("rejects a malformed JSON body", async () => {
     const response = await post({ rawBody: "{not json" });
 

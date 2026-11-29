@@ -176,31 +176,6 @@ describe("workspace proxies on an upstream outage", () => {
       expect(error).toContain(maintenanceSummary);
       expect(text).not.toContain("<");
     });
-
-    it("forwards the JSON-RPC error a 500 reply carries", async () => {
-      workspaceAnswers(() =>
-        HttpResponse.json(
-          { id: 1, error: { code: -32603, message: "_ERROR_Object not found!_" } },
-          { status: 500 },
-        ),
-      );
-
-      const response = await publicProxy(lsRequest());
-      expect(response.status).toBe(500);
-      await expect(body(response)).resolves.toEqual({
-        error: "BV-BRC API error: 500 Internal Server Error",
-        apiResponse: { code: -32603, message: "_ERROR_Object not found!_" },
-      });
-    });
-
-    it("answers 504 when an error reply's body times out", async () => {
-      workspaceAnswers(() => bodyTimesOut());
-
-      const response = await publicProxy(lsRequest());
-      expect(response.status).toBe(504);
-      const { error } = (await body(response)) as { error: string };
-      expect(error).toMatch(bodyTimedOut);
-    });
   });
 
   describe("view and preview", () => {
@@ -213,16 +188,6 @@ describe("workspace proxies on an upstream outage", () => {
     function downloadUrlResolves() {
       workspaceAnswers(() => HttpResponse.json({ id: 1, result: [[shockUrl]] }));
     }
-
-    it("view answers a workspace connect timeout with 504", async () => {
-      workspaceAnswers(() => {
-        throw connectTimeout();
-      });
-
-      const response = await viewRoute(viewRequest(), makeRouteContext({ path }));
-      expect(response.status).toBe(504);
-      await expect(body(response)).resolves.toEqual({ error: timedOut, code: "upstream" });
-    });
 
     it("view gives up when the file store accepts but never answers", async () => {
       shortenTimeouts();

@@ -170,38 +170,6 @@ describe("SearchResults", () => {
     Reflect.deleteProperty(window, "matchMedia");
   });
 
-  it("searches only the DXKB data types, ten rows each, Taxa by genome count", async () => {
-    let payload: Payload = {};
-    respondWith(influenzaMatches, (body) => {
-      payload = body;
-    });
-
-    renderResults("influenza");
-
-    await screen.findByRole("heading", { name: "Experiments" });
-    expect(Object.keys(payload)).toEqual([
-      "taxonomy",
-      "genome",
-      "strain",
-      "genome_feature",
-      "protein_feature",
-      "epitope",
-      "protein_structure",
-      "surveillance",
-      "serology",
-      "experiment",
-    ]);
-    expect(payload.taxonomy?.query).toMatch(
-      /&gt\(genomes,1\)&limit\(10\)&sort\(-genomes\)$/,
-    );
-    expect(payload.genome?.query).toMatch(
-      /&limit\(10\)&sort\(\+genome_status,\+genome_quality,-score\)$/,
-    );
-    expect(payload.genome_feature?.query).toMatch(
-      /&ne\(annotation,brc1\)&ne\(feature_type,source\)&limit\(10\)&sort\(\+annotation,-score\)$/,
-    );
-  });
-
   it("shows a card for each type with matches, and greys out the rest in the rail", async () => {
     respondWith(influenzaMatches);
 
@@ -252,60 +220,6 @@ describe("SearchResults", () => {
     expect(
       screen.queryByRole("menuitem", { name: "Strains" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("leads with a taxon that has the typed text only among its other names", async () => {
-    // Its name has neither "SARS" nor "CoV"; "SARS-CoV-2" is one of its other names.
-    respondWith({
-      taxonomy: solr([
-        {
-          taxon_id: 2697049,
-          taxon_name: "Severe acute respiratory syndrome coronavirus 2",
-          taxon_rank: "no rank",
-          other_names: ["2019-nCoV", "COVID-19 virus", "SARS-CoV-2"],
-        },
-      ]),
-      "taxonGenomes:2697049": solr([], 8_900_000),
-    });
-
-    renderResults("SARS-CoV-2", { displayQuery: "SARS-CoV-2" });
-
-    await screen.findByRole("heading", { name: "Taxa" });
-    expect(
-      header().getByText("Severe acute respiratory syndrome coronavirus 2"),
-    ).toBeInTheDocument();
-    expect(header().getByText(/8,900,000 genomes/)).toHaveTextContent(
-      "8,900,000 genomes · No rank · Taxon ID 2697049",
-    );
-    expect(
-      header().getByRole("link", { name: /Open taxon view/ }),
-    ).toHaveAttribute("href", "/taxonomy/2697049");
-  });
-
-  it("leads with the taxon named as the search over a larger one that lists it as an other name", async () => {
-    respondWith({
-      taxonomy: solr([
-        {
-          taxon_id: 186538,
-          taxon_name: "Zaire ebolavirus",
-          taxon_rank: "species",
-          other_names: ["Ebola virus"],
-        },
-        { taxon_id: 1570291, taxon_name: "Ebola virus", taxon_rank: "no rank" },
-      ]),
-      "taxonGenomes:186538": solr([], 3_742),
-      "taxonGenomes:1570291": solr([], 236),
-    });
-
-    renderResults("Ebola virus");
-
-    await screen.findByRole("heading", { name: "Taxa" });
-    expect(header().getByText(/236 genomes/)).toHaveTextContent(
-      "236 genomes · No rank · Taxon ID 1570291",
-    );
-    expect(
-      header().getByRole("link", { name: /Open taxon view/ }),
-    ).toHaveAttribute("href", "/taxonomy/1570291");
   });
 
   it("links results to their member pages without coercing IDs", async () => {

@@ -17,24 +17,6 @@ vi.mock("../taxonomy-collection", async () => {
 import TaxonomyCollectionPage from "../page";
 
 describe("Taxonomy collection route", () => {
-  it("parses canonical URL state in the server component", async () => {
-    render(
-      await TaxonomyCollectionPage({
-        searchParams: Promise.resolve({
-          keyword: "influenza",
-          taxon_rank: ["species", "genus"],
-          page: "2",
-          sort: "taxon_name:asc",
-        }),
-      }),
-    );
-    expect(screen.getByTestId("state")).toHaveTextContent('"keyword":"influenza"');
-    expect(screen.getByTestId("state")).toHaveTextContent(
-      '"taxon_rank":["species","genus"]',
-    );
-    expect(screen.getByTestId("state")).toHaveTextContent('"page":2');
-  });
-
   it("keeps the collection mounted across queries, so its open menus survive a pick", async () => {
     const { rerender } = render(
       await TaxonomyCollectionPage({

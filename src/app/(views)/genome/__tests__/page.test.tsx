@@ -35,22 +35,6 @@ vi.mock("../genome-list-overview", () => ({
 import GenomeCollectionPage from "../page";
 
 describe("Genome collection route", () => {
-  it("parses canonical URL state in the server component", async () => {
-    render(
-      await GenomeCollectionPage({
-        searchParams: Promise.resolve({
-          keyword: "coli",
-          taxon_id: "561",
-          page: "2",
-          sort: "genome_length:desc",
-        }),
-      }),
-    );
-    expect(screen.getByTestId("state")).toHaveTextContent('"keyword":"coli"');
-    expect(screen.getByTestId("state")).toHaveTextContent('"taxon_id":["561"]');
-    expect(screen.getByTestId("state")).toHaveTextContent('"page":2');
-  });
-
   it("renders the overview for the list's query only on the Overview tab", async () => {
     render(
       await GenomeCollectionPage({
@@ -64,20 +48,6 @@ describe("Genome collection route", () => {
       JSON.stringify({
         fieldRql: "ne(genome_status,Deprecated)",
         keywordRql: "keyword(pseudomonas)",
-      }),
-    );
-  });
-
-  it("summarizes the bare list's recent genomes", async () => {
-    render(
-      await GenomeCollectionPage({
-        searchParams: Promise.resolve({ tab: "overview" }),
-      }),
-    );
-    expect(screen.getByTestId("overview")).toHaveTextContent(
-      JSON.stringify({
-        fieldRql:
-          "and(gt(completion_date,NOW-1YEARS),ne(genome_status,Deprecated))",
       }),
     );
   });

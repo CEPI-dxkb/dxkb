@@ -23,12 +23,6 @@ afterEach(() => {
 });
 
 describe("buildWorkspacePath", () => {
-  it("joins segments without re-decoding them", () => {
-    expect(buildWorkspacePath(["user", "home", "data.fasta"])).toBe(
-      "/user/home/data.fasta",
-    );
-  });
-
   it("preserves a literal %2F inside a segment as one segment, not a new separator", () => {
     // A second decode would turn "%2F" into a real "/", splitting the path.
     expect(

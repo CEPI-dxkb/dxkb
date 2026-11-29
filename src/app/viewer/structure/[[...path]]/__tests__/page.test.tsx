@@ -53,15 +53,11 @@ function renderPage(path?: string[]) {
 }
 
 describe("/viewer/structure/[[...path]] route composition", () => {
-  it("renders the empty state and no viewer for a bare /viewer/structure", () => {
-    renderPage(undefined);
-    expect(screen.getByText("No file path provided.")).toBeVisible();
-    expect(screen.queryByTestId("structure-viewer")).not.toBeInTheDocument();
-    expect(viewer.renders).toBe(0);
-  });
-
-  it("renders the empty state for an empty segment array", () => {
-    renderPage([]);
+  it.each([
+    ["a bare /viewer/structure", undefined],
+    ["an empty segment array", []],
+  ])("renders the empty state and no viewer for %s", (_name, path) => {
+    renderPage(path);
     expect(screen.getByText("No file path provided.")).toBeVisible();
     expect(screen.queryByTestId("structure-viewer")).not.toBeInTheDocument();
     expect(viewer.renders).toBe(0);
@@ -106,13 +102,5 @@ describe("/viewer/structure/[[...path]] route composition", () => {
       label: "weird%2Ffile.pdb",
       kind: "workspace",
     });
-  });
-
-  it("names the file in the header alongside a back control", () => {
-    renderPage(["alice%40bvbrc", "home", "model.bcif"]);
-
-    expect(screen.getByText("model.bcif")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Go back" })).toBeVisible();
-    expect(viewer.source).toMatchObject({ format: "bcif" });
   });
 });

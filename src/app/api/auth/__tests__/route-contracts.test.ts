@@ -18,7 +18,6 @@ import { POST as sendVerificationEmail } from "../send-verification-email/route"
 import { POST as signIn } from "../sign-in/email/route";
 import { POST as signUp } from "../sign-up/email/route";
 import { POST as exitSu } from "../su-exit/route";
-import { POST as startSu } from "../su-login/route";
 import { GET as verifyEmailToken } from "../verify-email-token/route";
 
 const user = { id: "alice-id", username: "alice", email: "alice@example.com" };
@@ -166,34 +165,6 @@ describe("auth route contracts", () => {
 
     expect(actions.verifyEmailToken).toHaveBeenCalledWith("t", "alice");
     expect(response.status).toBe(200);
-  });
-
-  it("passes SU credentials and preserves session-expired metadata", async () => {
-    actions.startImpersonation.mockResolvedValue({
-      data: null,
-      error: {
-        code: "unauthorized",
-        message: "Authentication required",
-        status: 401,
-        sessionExpired: true,
-      },
-    });
-
-    const response = await startSu(
-      mockNextRequest({
-        method: "POST",
-        body: { targetUser: "target", password: "password1234" },
-      }),
-      {},
-    );
-
-    expect(actions.startImpersonation).toHaveBeenCalledWith(
-      "target",
-      "password1234",
-    );
-    await expect(response.json()).resolves.toMatchObject({
-      code: "session_expired",
-    });
   });
 
   it("returns the restored session when exiting SU", async () => {

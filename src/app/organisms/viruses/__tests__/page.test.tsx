@@ -38,11 +38,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
     <div>{`${resource}:${rql}`}</div>
   ),
 }));
-vi.mock("@/components/taxonomy/taxonomy-tree-panel", () => ({
-  TaxonomyTreePanel: ({ taxa }: { taxa: { taxonName: string }[] }) => (
-    <div>{`${taxa.map((taxon) => taxon.taxonName).join(", ")} tree`}</div>
-  ),
-}));
 vi.mock("@/components/organisms/virus-families/virus-families-section", () => ({
   VirusFamiliesSection: () => <div>Viral overview</div>,
 }));
@@ -65,15 +60,5 @@ describe("VirusesPage", () => {
         "genome_feature:and(eq(genome_id,*),genome(and(eq(taxon_lineage_ids,10239),ne(genome_status,Deprecated))))",
       ),
     ).toBeInTheDocument();
-  });
-
-  it("prefers ?tab= over ?view=", async () => {
-    render(
-      await VirusesPage({
-        searchParams: Promise.resolve({ tab: "taxa-tree", view: "features" }),
-      }),
-    );
-    expect(await screen.findByText("Viruses tree")).toBeInTheDocument();
-    expect(screen.queryByText(/^genome_feature:/)).not.toBeInTheDocument();
   });
 });

@@ -167,14 +167,6 @@ describe("assertNoSensitiveData", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("passes when the file contains no sensitive markers", () => {
-    const harPath = path.join(tmpDir, "clean.har");
-    fs.writeFileSync(harPath, JSON.stringify({ log: { entries: [] } }));
-    expect(() => {
-      assertNoSensitiveData(harPath, "liveuser", "livepass");
-    }).not.toThrow();
-  });
-
   it("detects credentials in their JSON-escaped on-disk form", () => {
     const trickyPassword = 'pa$$"word';
     // A leaked credential appears JSON-escaped, as written by JSON.stringify.

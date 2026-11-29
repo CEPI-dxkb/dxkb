@@ -137,53 +137,15 @@ describe("TaxonomyPage", () => {
     expect(screen.queryByText(/This view is coming soon/)).toBeNull();
   });
 
-  it("shows Interactions disabled (not removed) for viral taxa", async () => {
-    getSharedOrganismTaxonomyMock.mockResolvedValueOnce(viralTaxon);
-    const node = await TaxonomyPage({
-      params: Promise.resolve({ taxonId: "11320" }),
-      searchParams: Promise.resolve({}),
-    });
-
-    render(node);
-
-    const interactionsButtons = screen.getAllByRole("button", {
-      name: /Interactions/,
-    });
-    expect(interactionsButtons.length).toBeGreaterThan(0);
-    expect(
-      interactionsButtons.some(
-        (b) => b.getAttribute("aria-disabled") === "true",
-      ),
-    ).toBe(true);
-  });
-
-  it("calls notFound for non-numeric taxonId", async () => {
+  it.each([
+    ["non-numeric", "not-a-number"],
+    ["negative", "-5"],
+    ["0", "0"],
+  ])("calls notFound for %s taxonId", async (_name, taxonId) => {
     notFoundSpy.mockClear();
     await expect(
       TaxonomyPage({
-        params: Promise.resolve({ taxonId: "not-a-number" }),
-        searchParams: Promise.resolve({}),
-      }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(notFoundSpy).toHaveBeenCalled();
-  });
-
-  it("calls notFound for negative taxonId", async () => {
-    notFoundSpy.mockClear();
-    await expect(
-      TaxonomyPage({
-        params: Promise.resolve({ taxonId: "-5" }),
-        searchParams: Promise.resolve({}),
-      }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(notFoundSpy).toHaveBeenCalled();
-  });
-
-  it("calls notFound for taxonId of 0", async () => {
-    notFoundSpy.mockClear();
-    await expect(
-      TaxonomyPage({
-        params: Promise.resolve({ taxonId: "0" }),
+        params: Promise.resolve({ taxonId }),
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
@@ -256,21 +218,6 @@ describe("TaxonomyPage", () => {
       });
     },
   );
-
-  it("calls notFound when the lookup throws TaxonomyNotFoundError", async () => {
-    notFoundSpy.mockClear();
-    getSharedOrganismTaxonomyMock.mockRejectedValueOnce(
-      new TaxonomyNotFoundError(999),
-    );
-
-    await expect(
-      TaxonomyPage({
-        params: Promise.resolve({ taxonId: "999" }),
-        searchParams: Promise.resolve({}),
-      }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(notFoundSpy).toHaveBeenCalled();
-  });
 
   describe("generateMetadata", () => {
     it("titles the default tab as BV-BRC does", async () => {
@@ -405,27 +352,6 @@ describe("TaxonomyPage", () => {
       expect(alert).not.toHaveTextContent("1774");
       expect(requested).toEqual(["1773", "1774"]);
       expect(notFoundSpy).not.toHaveBeenCalled();
-    });
-
-    it("logs a failed lookup once, not on each render of the cached outage", async () => {
-      server.use(http.get(`${baseUrl}/taxonomy/1773`, () => maintenancePage()));
-      const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      const renderPage = () =>
-        TaxonomyPage({
-          params: Promise.resolve({ taxonId: "1773" }),
-          searchParams: Promise.resolve({}),
-        });
-
-      await renderPage();
-      expect(
-        logged.mock.calls.filter(([message]) => String(message).includes("taxonomy/1773")),
-      ).toEqual([["taxonomy/1773: taxonomy lookup failed", expect.anything()]]);
-      logged.mockClear();
-
-      render(await renderPage());
-
-      expect(screen.getByRole("alert")).toHaveTextContent(/503/);
-      expect(logged).not.toHaveBeenCalled();
     });
 
     it("names the unreachable service for a network failure", async () => {

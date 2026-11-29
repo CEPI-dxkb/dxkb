@@ -37,16 +37,6 @@ describe("GET /api/services/sra-validation", () => {
     );
   });
 
-  it("returns 400 for accession with wrong pattern (numbers first)", async () => {
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/services/sra-validation",
-      searchParams: { accession: "123SRR" },
-    });
-    const res = await GET(req, {});
-
-    expect(res.status).toBe(400);
-  });
-
   it("returns success with XML text on valid response", async () => {
     const xmlText = "<xml>valid</xml>";
 

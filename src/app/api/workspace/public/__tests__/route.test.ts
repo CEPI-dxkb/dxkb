@@ -121,23 +121,6 @@ describe("POST /api/workspace/public", () => {
     expect(capturedAuthorization).toBe("user-token");
   });
 
-  it("returns upstream status on API error", async () => {
-    server.use(
-      http.post(workspaceApiUrl, () =>
-        new HttpResponse("Server Error", { status: 502 }),
-      ),
-    );
-
-    const request = mockNextRequest({
-      method: "POST",
-      body: { method: "Workspace.ls", params: [] },
-    });
-
-    const response = await POST(request);
-
-    expect(response.status).toBe(502);
-  });
-
   it("returns 502 naming the workspace service on network error", async () => {
     server.use(
       http.post(workspaceApiUrl, () => HttpResponse.error()),

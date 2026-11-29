@@ -104,6 +104,10 @@ describe("Nextstrain dataset store", () => {
         '{"version":"v1","meta":{},"tree":{}}',
       ),
       writeFile(
+        join(datasetDir, "Missing_Meta.json"),
+        '{"version":"v2","tree":{}}',
+      ),
+      writeFile(
         join(datasetDir, "Missing_Tree.json"),
         '{"version":"v2","meta":{}}',
       ),

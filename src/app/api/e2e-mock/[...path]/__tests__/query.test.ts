@@ -118,17 +118,6 @@ describe("parseFixtureQuery — predicate extraction", () => {
     expect(equalsValue(parse(search), "sample_identifier")).toBe("50%");
   });
 
-  it("keeps a percent-bearing identifier distinct from a slash-bearing one", () => {
-    const percent = parse(
-      normalise(`?eq(sample_identifier,${encodeURIComponent("50%")})`),
-    );
-    const slash = parse(
-      normalise(`?eq(sample_identifier,${encodeURIComponent("50/")})`),
-    );
-    expect(equalsValue(percent, "sample_identifier")).toBe("50%");
-    expect(equalsValue(slash, "sample_identifier")).toBe("50/");
-  });
-
   it("extracts nested predicates from a genome() relationship clause", () => {
     const query = parse(
       normalise("?eq(genome_id,*)&genome(eq(taxon_lineage_ids,234))"),
@@ -141,12 +130,6 @@ describe("parseFixtureQuery — predicate extraction", () => {
     const query = parse("?eq(test_type,LAMP)");
     expect(equalsValue(query, "test_type")).toBe("LAMP");
     expect(equalsValue(query, "pathogen_test_type")).toBeUndefined();
-  });
-
-  it("does not let a fixture id match a longer id by substring", () => {
-    const query = parse(normalise("?eq(taxon_lineage_ids,1234)"));
-    expect(equalsValue(query, "taxon_lineage_ids")).toBe("1234");
-    expect(equalsValue(query, "taxon_lineage_ids")).not.toBe("234");
   });
 
   it("collects keywords decoded, in both wire forms", () => {

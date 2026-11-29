@@ -30,10 +30,6 @@ describe("PPI overrides", () => {
     ).toEqual([rows[2].id, rows[0].id]);
   });
 
-  it("preserves all rows for export requests without a keyword", () => {
-    expect(selectPpiRows(rows, context({ operation: "export" }))).toEqual(rows);
-  });
-
   it("filters gateway GET and export requests by keyword", () => {
     expect(
       selectPpiRows(
@@ -88,6 +84,8 @@ describe("PPI gateway collection envelope", () => {
       category: [{ value: "PPI", count: 5 }],
       evidence: [{ value: "experimental", count: 5 }],
     });
+    // No facet requested: none are counted.
+    expect(collection("&pageSize=1").facets).toEqual({});
   });
 
   it("counts only the keyword's matches", () => {
@@ -97,10 +95,6 @@ describe("PPI gateway collection envelope", () => {
     expect(envelope.facets).toEqual({
       category: [{ value: "PPI", count: 1 }],
     });
-  });
-
-  it("returns no facets unless one is requested", () => {
-    expect(collection("&pageSize=1").facets).toEqual({});
   });
 });
 

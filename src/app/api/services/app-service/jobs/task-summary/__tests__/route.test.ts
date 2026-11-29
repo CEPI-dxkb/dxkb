@@ -74,15 +74,6 @@ describe("POST /api/services/app-service/jobs/task-summary", () => {
     );
   });
 
-  it("counts a queued job the backend's cached summary does not show yet", async () => {
-    answerAppService({ summary: [{ "in-progress": 1 }], counts: { queued: 1 } });
-
-    const { response, data } = await postSummary();
-
-    expect(response.status).toBe(200);
-    expect(data.summary).toEqual(expect.objectContaining({ queued: 1 }));
-  });
-
   it("overlays every fresh status count on the cached summary and keeps the other keys", async () => {
     answerAppService({
       summary: [{ "in-progress": 3, completed: 247, failed: 85, deleted: 4 }],

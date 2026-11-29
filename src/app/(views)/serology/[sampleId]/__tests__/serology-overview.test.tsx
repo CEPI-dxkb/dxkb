@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { SerologyViewRecord } from "@/lib/serology-view";
 import {
   emptyOverviewSectionTitles,
@@ -15,17 +15,6 @@ function serologyRecord(
 }
 
 describe("SerologyOverview", () => {
-  it("renders its five sections in the order the overview declares", () => {
-    render(<SerologyOverview serology={serologyRecord()} />);
-    expect(overviewSectionTitles()).toEqual([
-      "Sample Info",
-      "Host",
-      "Collection",
-      "Tests",
-      "Other",
-    ]);
-  });
-
   it("orders fields by the serology field map, not by the row's key order", () => {
     render(
       <SerologyOverview
@@ -73,6 +62,13 @@ describe("SerologyOverview", () => {
 
   it("applies the empty-section policy to every section with no populated field", () => {
     render(<SerologyOverview serology={serologyRecord()} />);
+    expect(overviewSectionTitles()).toEqual([
+      "Sample Info",
+      "Host",
+      "Collection",
+      "Tests",
+      "Other",
+    ]);
     expect(emptyOverviewSectionTitles()).toEqual([
       "Host",
       "Collection",

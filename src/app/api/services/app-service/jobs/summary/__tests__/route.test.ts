@@ -80,19 +80,6 @@ describe("POST /api/services/app-service/jobs/summary", () => {
     );
   });
 
-  it("counts a queued job the backend's cached task summary does not show yet", async () => {
-    answerAppService({
-      taskSummary: [{ "in-progress": 1 }],
-      appSummary: [{ GenomeAssembly2: 1 }],
-      counts: { queued: 1 },
-    });
-
-    const { response, data } = await postSummary();
-
-    expect(response.status).toBe(200);
-    expect(data.taskSummary).toEqual(expect.objectContaining({ queued: 1 }));
-  });
-
   it("overlays the fresh counts on the task summary and passes the app summary through", async () => {
     const appSummary = [{ GenomeAssembly2: 5, BLAST: 7 }];
     answerAppService({

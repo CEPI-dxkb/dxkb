@@ -56,26 +56,25 @@ describe("Auspice theme bridge", () => {
     expect(buildScript).toContain('attributeFilter:["data-theme","class","style"]');
   });
 
-  it("bridges every token the stylesheet consumes", () => {
+  it.each([
+    {
+      name: "the stylesheet",
+      consumedTokens: () =>
+        [...sheet.matchAll(/var\(--dxkb-([\w-]+)/g)].map((m) => m[1]),
+    },
+    {
+      name: "auspice/config.json",
+      consumedTokens: () => {
+        const config = readFileSync(resolve(root, "auspice/config.json"), "utf8");
+        return [...config.matchAll(/var\(--dxkb-([\w-]+)/g)].map((m) => m[1]);
+      },
+    },
+  ])("bridges every token $name consumes", ({ consumedTokens }) => {
     const bridged = new Set(
       bridgedTokens().map((name) => (name === "font-geist-sans" ? "font" : name)),
     );
-    const consumed = new Set(
-      [...sheet.matchAll(/var\(--dxkb-([\w-]+)/g)].map((m) => m[1]),
-    );
+    const consumed = new Set(consumedTokens());
     const missing = [...consumed].filter(
-      (name) => !bridged.has(name) && !locallyDefined.has(name),
-    );
-    expect(missing).toEqual([]);
-  });
-
-  it("bridges every token auspice/config.json references", () => {
-    const config = readFileSync(resolve(root, "auspice/config.json"), "utf8");
-    const bridged = new Set(
-      bridgedTokens().map((name) => (name === "font-geist-sans" ? "font" : name)),
-    );
-    const consumed = [...config.matchAll(/var\(--dxkb-([\w-]+)/g)].map((m) => m[1]);
-    const missing = consumed.filter(
       (name) => !bridged.has(name) && !locallyDefined.has(name),
     );
     expect(missing).toEqual([]);

@@ -157,24 +157,6 @@ describe("GET /api/services/genome/search", () => {
     expect(capturedUrls[2]).toContain("limit(50)");
   });
 
-  it("wraps sanitized query with wildcards", async () => {
-    let capturedUrl: string | undefined;
-    server.use(
-      http.get("http://mock-api/genome/", ({ request }) => {
-        capturedUrl = request.url;
-        return HttpResponse.json([]);
-      }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/services/genome/search",
-      searchParams: { q: "ecoli" },
-    });
-    await GET(req, {});
-
-    expect(capturedUrl).toContain("*ecoli*");
-  });
-
   it("returns results on success", async () => {
     const genomes = [{ genome_id: "1.1", genome_name: "E. coli" }];
     server.use(

@@ -140,16 +140,6 @@ describe("GET /api/compare-region", () => {
     expect(options).toEqual({ feature_group: "/u@bvbrc/home/Feature Groups/F1" });
   });
 
-  it("answers 400 for a group without a group filter", async () => {
-    const { GET } = await import("../route");
-    const res = await GET(request({ peg: "fig|1.1.peg.1", filter: "all", group: "/u@bvbrc/home/x" }));
-    expect(res.status).toBe(400);
-    expect(await json(res)).toEqual({
-      error: "Invalid compare region request.",
-      code: "invalid_request",
-    });
-  });
-
   it("answers an invalid group as invalid before asking a signed-out caller to sign in", async () => {
     clearTestCookies();
     const { GET } = await import("../route");

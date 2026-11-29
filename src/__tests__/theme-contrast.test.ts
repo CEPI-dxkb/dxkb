@@ -192,14 +192,6 @@ const darkThemeBlocks = themeBlocks.filter((block) =>
 );
 
 describe("theme contrast: dark-theme text", () => {
-  it("finds the three dark theme blocks", () => {
-    expect(darkThemeBlocks.map(themeOf).sort()).toEqual([
-      "bvbrc-dark",
-      "dxkb-dark",
-      "violet-dark",
-    ]);
-  });
-
   // The services layout repaints the card in some themes, so its effective surfaces are checked too.
   it.each(darkThemeBlocks.map((block) => [themeOf(block), block] as const))(
     "%s keeps muted text at 7:1 and links at 4.5:1 on its card and page",

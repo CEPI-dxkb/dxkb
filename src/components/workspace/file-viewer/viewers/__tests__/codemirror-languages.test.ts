@@ -1,34 +1,16 @@
 import { getLanguageExtension } from "../codemirror-languages";
 
 describe("getLanguageExtension", () => {
-  it("returns a LanguageSupport for .json", async () => {
-    const ext = await getLanguageExtension("data.json");
+  it.each([
+    [".json", "data.json"],
+    [".py", "script.py"],
+    [".ts", "index.ts"],
+    [".html", "page.html"],
+    [".md", "readme.md"],
+    [".xml", "config.xml"],
+  ])("returns a LanguageSupport for %s", async (_extension, fileName) => {
+    const ext = await getLanguageExtension(fileName);
     expect(ext).not.toBeNull();
-  });
-
-  it("returns a LanguageSupport for .py", async () => {
-    const ext = await getLanguageExtension("script.py");
-    expect(ext).not.toBeNull();
-  });
-
-  it("returns a LanguageSupport for .ts", async () => {
-    const ext = await getLanguageExtension("index.ts");
-    expect(ext).not.toBeNull();
-  });
-
-  it("returns a LanguageSupport for .html", async () => {
-    const ext = await getLanguageExtension("page.html");
-    expect(ext).not.toBeNull();
-  });
-
-  it("returns a LanguageSupport for .md", async () => {
-    const ext = await getLanguageExtension("readme.md");
-    expect(ext).not.toBeNull();
-  });
-
-  it("returns a LanguageSupport for .xml", async () => {
-    const xml = await getLanguageExtension("config.xml");
-    expect(xml).not.toBeNull();
   });
 
   it("returns null for .gff and .vcf (tab-delimited, not XML)", async () => {

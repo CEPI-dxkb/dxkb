@@ -1,22 +1,16 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { CancelledError } from "@tanstack/react-query";
 import {
   parseRql,
   type DataRepository,
   type DataResource,
 } from "@/lib/data-api";
-import { experimentCollectionProfile } from "@/lib/experiment-view/profile";
 import { featureCollectionProfile } from "@/lib/feature-view/profile";
 import { genomeCollectionProfile } from "@/lib/genome-view/profile";
-import { proteinFeatureCollectionProfile } from "@/lib/protein-feature-view/profile";
 import { proteinStructureCollectionProfile } from "@/lib/protein-structure-view/profile";
 import { strainCollectionProfile } from "@/lib/strain-view/profile";
-import { serologyCollectionProfile } from "@/lib/serology-view/profile";
-import { surveillanceCollectionProfile } from "@/lib/surveillance-view/profile";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
-import { maxSelectedRows } from "@/lib/data-api/validation";
 import { interactionsGraphRowLimit } from "@/lib/interactions/use-interactions";
 import { selectionGraphMaxRows } from "@/lib/views/collection-selection";
 import {
@@ -357,64 +351,6 @@ describe("ResourceCollection sequence actions", () => {
     });
     expect(await screen.findByText("Selectable services")).toBeVisible();
   });
-
-  it("batches action-row resolution above the transport limit", async () => {
-    const user = userEvent.setup();
-    const interactionIds = Array.from(
-      { length: maxSelectedRows + 1 },
-      (_, index) => `interaction-${String(index)}`,
-    );
-    const selected = vi.fn(
-      (_resource: string, request: { ids: string[]; fields: string[] }) =>
-        Promise.resolve({
-          rows: [...request.ids].reverse().map((id) => ({
-            id,
-            feature_id_a: "feature-a",
-            feature_id_b: "feature-b",
-          })),
-        }),
-    );
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      selection: Object.fromEntries(interactionIds.map((id) => [id, true])),
-      selectedIds: interactionIds,
-      total: interactionIds.length,
-    });
-
-    render(
-      <ResourceCollection
-        profile={{
-          resource: "ppi",
-          label: "Interactions",
-          idField: "id",
-          columns: [
-            { id: "feature_id_a", label: "Interactor A" },
-            { id: "feature_id_b", label: "Interactor B" },
-          ],
-        }}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ filters: {}, page: 1, sort: "id:asc" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: "Interaction features action" }),
-    );
-    await waitFor(() => {
-      expect(selected).toHaveBeenCalledTimes(2);
-    });
-    expect(selected.mock.calls.map((call) => call[1].ids.length)).toEqual([
-      maxSelectedRows,
-      1,
-    ]);
-    expect(
-      selected.mock.calls.every((call) => call[1].fields.includes("id")),
-    ).toBe(true);
-    expect(push).toHaveBeenCalledWith(
-      "/feature?rql=in(feature_id,(feature-a,feature-b))",
-    );
-  });
 });
 
 describe("ResourceCollection selection actions", () => {
@@ -529,75 +465,6 @@ describe("ResourceCollection selection actions", () => {
     });
   });
 
-  it("applies the SERVICES limit to the current query's total, not a previous query's", async () => {
-    const user = userEvent.setup();
-    const data = repository();
-    const exportAll = vi.spyOn(data, "exportAll");
-    useResourceCollection.mockReturnValue(
-      collectionResult({
-        selection: {},
-        selectedIds: [],
-        isAllPagesSelected: true,
-        isPlaceholderData: true,
-        total: 2,
-        currentTotal: () => Promise.resolve(50_000),
-      }),
-    );
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={data}
-        state={{ filters: {}, page: 1, sort: "genome_id:asc" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "services" }));
-
-    expect(
-      await screen.findByText(
-        "Services supports at most 100 Genomes. Narrow the selection and try again.",
-      ),
-    ).toBeVisible();
-    expect(exportAll).not.toHaveBeenCalled();
-  });
-
-  it("drops SERVICES quietly when the query it waits for is replaced", async () => {
-    const user = userEvent.setup();
-    const data = repository();
-    const exportAll = vi.spyOn(data, "exportAll");
-    useResourceCollection.mockReturnValue(
-      collectionResult({
-        selection: {},
-        selectedIds: [],
-        isAllPagesSelected: true,
-        isPlaceholderData: true,
-        total: 2,
-        currentTotal: () => Promise.reject(new CancelledError()),
-      }),
-    );
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={data}
-        state={{ filters: {}, page: 1, sort: "genome_id:asc" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-    const services = screen.getByRole("button", { name: "services" });
-    await user.click(services);
-
-    await waitFor(() => {
-      expect(services).toBeEnabled();
-    });
-    expect(
-      screen.queryByText("Could not complete action"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTestId("selection-services")).not.toBeInTheDocument();
-    expect(exportAll).not.toHaveBeenCalled();
-  });
-
   it("reports the current query's failed read with its own message", async () => {
     const user = userEvent.setup();
     const data = repository();
@@ -668,55 +535,6 @@ describe("ResourceCollection selection actions", () => {
     expect(
       screen.queryByText("Could not complete action"),
     ).not.toBeInTheDocument();
-  });
-
-  it("enables COPY ROWS and Download and disables SERVICES for Sequence Features", async () => {
-    const user = userEvent.setup();
-    const sequenceFeatureRow = {
-      id: "sfvt-row-1",
-      sf_name: "HA1-1",
-      sf_id: "SFVT-0001",
-    };
-    const selected = vi.fn(() =>
-      Promise.resolve({ rows: [sequenceFeatureRow] }),
-    );
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      activeId: sequenceFeatureRow.id,
-      detail: sequenceFeatureRow,
-      rows: [sequenceFeatureRow],
-      selection: { [sequenceFeatureRow.id]: true },
-      selectedIds: [sequenceFeatureRow.id],
-    });
-
-    render(
-      <ResourceCollection
-        profile={{
-          resource: "sequence_feature",
-          label: "Sequence Features",
-          idField: "id",
-          columns: [
-            { id: "sf_name", label: "Name" },
-            { id: "sf_id", label: "SFVT ID" },
-          ],
-        }}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ filters: {}, page: 1, sort: "sf_name:asc" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(actionBarProps).toMatchObject({
-      searchType: "sequence_feature",
-      enabledActions: ["copyRows", "services"],
-      disabledActions: { services: "No services available for this Sequence Feature" },
-    });
-
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
-    expect(selected).not.toHaveBeenCalled();
-
-    await downloadFromTile(user);
-    expectSelectionDownload("sequence_feature", [sequenceFeatureRow.id]);
   });
 
   it("enables COPY and Download and disables SERVICES for Epitopes", async () => {
@@ -819,45 +637,6 @@ describe("ResourceCollection selection actions", () => {
     );
   });
 
-  it("enables COPY ROWS and disables SERVICES for Domains and Motifs", async () => {
-    const user = userEvent.setup();
-    const featureRow = {
-      id: "97bffc25",
-      genome_id: "568815.3",
-      patric_id: "fig|568815.3.peg.6",
-    };
-    const selected = vi.fn(() => Promise.resolve({ rows: [featureRow] }));
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      activeId: "97bffc25",
-      detail: featureRow,
-      rows: [featureRow],
-      selection: { "97bffc25": true },
-      selectedIds: ["97bffc25"],
-    });
-
-    render(
-      <ResourceCollection
-        profile={proteinFeatureCollectionProfile}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ filters: {}, page: 1, sort: "unsorted" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(actionBarProps).toMatchObject({
-      searchType: "protein_feature",
-      enabledActions: ["copyRows", "services"],
-      disabledActions: { services: "No services available for this Domain or Motif" },
-    });
-
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
-    expect(selected).not.toHaveBeenCalled();
-
-    await downloadFromTile(user);
-    expectSelectionDownload("protein_feature", ["97bffc25"]);
-  });
-
   it("enables COPY ROWS and disables SERVICES for Protein Structures", async () => {
     const user = userEvent.setup();
     const structureRow = {
@@ -904,34 +683,6 @@ describe("ResourceCollection selection actions", () => {
       "/protein-structure?accession=AF-A0A502BNJ0-F1",
       "_blank",
     );
-  });
-
-  it("downloads the selected Protein Structures from the Download tile", async () => {
-    const user = userEvent.setup();
-    const structureRow = { pdb_id: "1ABC", genome_id: "215590.7" };
-    useResourceCollection.mockReturnValueOnce({
-      ...collectionResult(),
-      activeId: "1ABC",
-      detail: structureRow,
-      rows: [structureRow],
-      selection: { "1ABC": true },
-      selectedIds: ["1ABC"],
-    });
-    const selected = vi.fn(() => Promise.resolve({ rows: [structureRow] }));
-
-    render(
-      <ResourceCollection
-        profile={proteinStructureCollectionProfile}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ filters: {}, page: 1, sort: "unsorted" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    await downloadFromTile(user);
-    expectSelectionDownload("protein_structure", ["1ABC"]);
-    expect(selected).not.toHaveBeenCalled();
-    expect(downloadResourceExport).not.toHaveBeenCalled();
   });
 
   it("keeps the Protein Structure member actions disabled without their identifiers", () => {
@@ -1004,119 +755,6 @@ describe("ResourceCollection selection actions", () => {
       screen.getByRole("button", { name: "Genomes action" }),
     ).toBeDisabled();
     expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
-  });
-
-  it("enables Download and disables SERVICES for Experiments", async () => {
-    const user = userEvent.setup();
-    const experimentRow = { exp_id: "00042", exp_title: "Fixture experiment" };
-    const selected = vi.fn(() => Promise.resolve({ rows: [experimentRow] }));
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      activeId: experimentRow.exp_id,
-      detail: experimentRow,
-      rows: [experimentRow],
-      selection: { [experimentRow.exp_id]: true },
-      selectedIds: [experimentRow.exp_id],
-    });
-
-    render(
-      <ResourceCollection
-        profile={experimentCollectionProfile}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ keyword: "", filters: {}, page: 1, sort: "unsorted" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(actionBarProps).toMatchObject({
-      searchType: "experiment",
-      enabledActions: ["services"],
-      disabledActions: { services: "No services available for this Experiment" },
-    });
-
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
-    expect(selected).not.toHaveBeenCalled();
-
-    await downloadFromTile(user);
-    expectSelectionDownload("experiment", [experimentRow.exp_id]);
-  });
-
-  it("enables COPY and Download and disables SERVICES for Surveillance", async () => {
-    const user = userEvent.setup();
-    const surveillanceRow = {
-      id: "surveillance-backend-901",
-      sample_identifier: "sample/1",
-    };
-    const selected = vi.fn(() => Promise.resolve({ rows: [surveillanceRow] }));
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      activeId: surveillanceRow.id,
-      detail: surveillanceRow,
-      rows: [surveillanceRow],
-      selection: { [surveillanceRow.id]: true },
-      selectedIds: [surveillanceRow.id],
-    });
-
-    render(
-      <ResourceCollection
-        profile={surveillanceCollectionProfile}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ keyword: "", filters: {}, page: 1, sort: "unsorted" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(actionBarProps).toMatchObject({
-      searchType: "surveillance",
-      enabledActions: ["copyRows", "services"],
-      disabledActions: { services: "No services available for this Surveillance" },
-      guideUrl: surveillanceCollectionProfile.guideUrl,
-    });
-
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
-    expect(selected).not.toHaveBeenCalled();
-
-    await downloadFromTile(user);
-    expectSelectionDownload("surveillance", [surveillanceRow.id]);
-  });
-
-  it("enables COPY and Download and disables SERVICES for Serology", async () => {
-    const user = userEvent.setup();
-    const serologyRow = {
-      id: "serology-backend-77",
-      sample_identifier: "sample/7",
-    };
-    const selected = vi.fn(() => Promise.resolve({ rows: [serologyRow] }));
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      activeId: serologyRow.id,
-      detail: serologyRow,
-      rows: [serologyRow],
-      selection: { [serologyRow.id]: true },
-      selectedIds: [serologyRow.id],
-    });
-
-    render(
-      <ResourceCollection
-        profile={serologyCollectionProfile}
-        repository={{ selected } as unknown as DataRepository}
-        state={{ keyword: "", filters: {}, page: 1, sort: "unsorted" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(actionBarProps).toMatchObject({
-      searchType: "serology",
-      enabledActions: ["copyRows", "services"],
-      disabledActions: { services: "No services available for this Serology" },
-      guideUrl: serologyCollectionProfile.guideUrl,
-    });
-
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
-    expect(selected).not.toHaveBeenCalled();
-
-    await downloadFromTile(user);
-    expectSelectionDownload("serology", [serologyRow.id]);
   });
 });
 

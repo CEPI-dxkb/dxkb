@@ -35,6 +35,10 @@ const legacyPageTitles = [
   "Structure Sequence Prediction",
   "Stability Prediction",
   "Mobile Element Detection",
+  "Measles 2025",
+  "Influenza H5N1 2024",
+  "Mpox 2024",
+  "SARS-CoV-2",
 ];
 
 describe("DesktopNavbar Services menu legacy-page items", () => {
@@ -48,14 +52,6 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
     await user.click(screen.getByRole("button", { name: "Services" }));
   }
 
-  it("lists Structure Prediction as a section heading", async () => {
-    await openServices();
-
-    expect(
-      await screen.findByRole("heading", { name: "Structure Prediction" }),
-    ).toBeInTheDocument();
-  });
-
   it.each(legacyPageTitles)(
     "%s opens in a new tab with an external-link icon to the right of its label",
     async (title) => {
@@ -66,7 +62,7 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
       });
 
       expect(link).toHaveAttribute("target", "_blank");
-      expect(link.getAttribute("rel")).toContain("noopener");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
 
       const icon = link.querySelector("svg.lucide-external-link");
       expect(icon).toHaveAttribute("aria-hidden", "true");

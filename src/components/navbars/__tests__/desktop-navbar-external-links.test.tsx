@@ -28,13 +28,6 @@ vi.mock("@/components/jobs/job-status-pill", () => ({
 
 import DesktopNavbar from "../desktop-navbar";
 
-const outbreakTitles = [
-  "Measles 2025",
-  "Influenza H5N1 2024",
-  "Mpox 2024",
-  "SARS-CoV-2",
-];
-
 describe("DesktopNavbar Services menu external links", () => {
   async function openServices() {
     const user = userEvent.setup();
@@ -45,24 +38,6 @@ describe("DesktopNavbar Services menu external links", () => {
     );
     await user.click(screen.getByRole("button", { name: "Services" }));
   }
-
-  it.each(outbreakTitles)(
-    "%s opens in a new tab and shows an external-link icon",
-    async (title) => {
-      await openServices();
-
-      const link = await screen.findByRole("link", {
-        name: `${title} (opens in a new tab)`,
-      });
-
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      expect(link.querySelector("svg.lucide-external-link")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-    },
-  );
 
   it("leaves in-app service links without an icon or new-tab target", async () => {
     await openServices();

@@ -134,20 +134,6 @@ describe("JobStatusPill", () => {
     expect(pill).toHaveAccessibleName("0 queued, 0 running, 2 failed, view job status");
   });
 
-  it("names a completed-only and a failed-only pill differently", async () => {
-    mockSummary({ completed: 2 });
-    const first = renderPill();
-    expect(
-      await screen.findByRole("button", { name: /view job status/i }),
-    ).toHaveAccessibleName("0 queued, 0 running, 2 completed, view job status");
-    first.unmount();
-    mockSummary({ failed: 2 });
-    renderPill();
-    expect(
-      await screen.findByRole("button", { name: /view job status/i }),
-    ).toHaveAccessibleName("0 queued, 0 running, 2 failed, view job status");
-  });
-
   // axe's label-content-name-mismatch holds an aria-label to the bare visible counts ("0 0 2"), which cannot name the groups.
   it("names the pill from its content, not an aria-label", async () => {
     mockSummary({ completed: 2 });
@@ -165,8 +151,12 @@ describe("JobStatusPill", () => {
     expect(pill).toHaveAccessibleName("0 queued, 0 running, 4 completed, view job status");
   });
 
-  it("renders the pill with completed count", async () => {
-    mockSummary({ completed: 5 });
+  it.each([
+    ["renders running count aggregating running and in-progress statuses", { running: 2, "in-progress": 1 }, "3"],
+    ["renders queued count aggregating queued and pending statuses", { queued: 1, pending: 2 }, "3"],
+    ["counts an init job as queued", { init: 1 }, "1"],
+  ])("%s", async (_name, summary, count) => {
+    mockSummary(summary);
     mockJobsList([]);
     renderPill();
     await waitFor(() =>
@@ -174,43 +164,7 @@ describe("JobStatusPill", () => {
         screen.getByRole("button", { name: /view job status/i }),
       ).toBeInTheDocument(),
     );
-    expect(screen.getByText("5")).toBeInTheDocument();
-  });
-
-  it("renders running count aggregating running and in-progress statuses", async () => {
-    mockSummary({ running: 2, "in-progress": 1 });
-    mockJobsList([]);
-    renderPill();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.getByText("3")).toBeInTheDocument();
-  });
-
-  it("renders queued count aggregating queued and pending statuses", async () => {
-    mockSummary({ queued: 1, pending: 2 });
-    mockJobsList([]);
-    renderPill();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.getByText("3")).toBeInTheDocument();
-  });
-
-  it("counts an init job as queued", async () => {
-    mockSummary({ init: 1 });
-    mockJobsList([]);
-    renderPill();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText(count)).toBeInTheDocument();
   });
 
   it("renders multiple status groups without index-based keys causing stale order", async () => {

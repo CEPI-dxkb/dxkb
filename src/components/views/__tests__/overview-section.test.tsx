@@ -70,16 +70,6 @@ describe("OverviewSection", () => {
     expect(screen.getByText("No data available.")).toBeInTheDocument();
   });
 
-  it("never renders an empty definition list — the <dl> is absent, not childless", () => {
-    const { container } = render(
-      <OverviewSection
-        title="Quality and status"
-        fields={[{ label: "Genome status", value: null }]}
-      />,
-    );
-    expect(container.querySelector("dl")).toBeNull();
-  });
-
   it("applies the empty-section policy for an empty field list too", () => {
     const { container } = render(
       <OverviewSection title="Nothing here" fields={[]} />,

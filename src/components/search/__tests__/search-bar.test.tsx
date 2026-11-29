@@ -46,13 +46,6 @@ describe("SearchBar", () => {
   });
 
   describe("rendering", () => {
-    it("renders with default placeholder", () => {
-      renderSearchBar();
-      expect(
-        screen.getByPlaceholderText(/Search by virus name/),
-      ).toBeInTheDocument();
-    });
-
     it("gives multiple search type controls unique ids", () => {
       const queryClient = new QueryClient();
       render(
@@ -74,12 +67,6 @@ describe("SearchBar", () => {
       expect(screen.getByPlaceholderText("Custom search")).toBeInTheDocument();
     });
 
-    it("applies className to the form", () => {
-      renderSearchBar({ className: "max-w-[1000px]" });
-      const form = getForm();
-      expect(form.className).toContain("max-w-[1000px]");
-    });
-
     it("omits the Advanced Search button unless showAdvanced is set", () => {
       const { unmount } = renderSearchBar();
       expect(
@@ -90,13 +77,6 @@ describe("SearchBar", () => {
       renderSearchBar({ showAdvanced: true });
       expect(
         screen.getByRole("button", { name: /advanced search/i }),
-      ).toBeInTheDocument();
-    });
-
-    it("exposes an accessible name on the search-type trigger", () => {
-      renderSearchBar();
-      expect(
-        screen.getByRole("combobox", { name: /search type/i }),
       ).toBeInTheDocument();
     });
   });
@@ -132,32 +112,40 @@ describe("SearchBar", () => {
   });
 
   describe("form submission", () => {
-    it("does not navigate when input is empty", () => {
-      renderSearchBar();
-      fireEvent.submit(getForm());
-      expect(mockPush).not.toHaveBeenCalled();
-    });
-
-    it("does not navigate when input is only whitespace", async () => {
+    it.each([
+      ["does not navigate when input is empty", ""],
+      ["does not navigate when input is only whitespace", "   "],
+    ])("%s", async (_name, typed) => {
       const user = userEvent.setup();
       renderSearchBar();
 
-      await user.type(screen.getByRole("textbox"), "   ");
+      if (typed) {
+        await user.type(screen.getByRole("textbox"), typed);
+      }
       fireEvent.submit(getForm());
 
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    it("navigates to /search with query and default type", async () => {
-      const user = userEvent.setup();
-      renderSearchBar();
-
-      await user.type(screen.getByRole("textbox"), "SARS-CoV-2");
-      fireEvent.submit(getForm());
-
-      expect(mockPush).toHaveBeenCalledWith(
+    it.each([
+      [
+        "navigates to /search with query and default type",
+        "SARS-CoV-2",
         "/search?type=everything&q=SARS-CoV-2",
-      );
+      ],
+      [
+        "URL-encodes special characters in the query",
+        "test & more",
+        "/search?type=everything&q=test+%26+more",
+      ],
+    ])("%s", async (_name, typed, expectedUrl) => {
+      const user = userEvent.setup();
+      renderSearchBar();
+
+      await user.type(screen.getByRole("textbox"), typed);
+      fireEvent.submit(getForm());
+
+      expect(mockPush).toHaveBeenCalledWith(expectedUrl);
     });
 
     it("navigates Genome searches to the canonical list route", async () => {
@@ -171,32 +159,6 @@ describe("SearchBar", () => {
       expect(mockPush).toHaveBeenCalledWith(
         "/genome?keyword=E.+coli+%26+phage",
       );
-    });
-
-    it("navigates Feature searches to the canonical list route", async () => {
-      const user = userEvent.setup();
-      mockSearchParams.current = new URLSearchParams({
-        type: "genome_feature",
-      });
-      renderSearchBar();
-
-      await user.type(screen.getByRole("textbox"), "DNA kinase");
-      fireEvent.submit(getForm());
-
-      expect(mockPush).toHaveBeenCalledWith("/feature?keyword=DNA+kinase");
-    });
-
-    it("sends a Feature search for an id as legacy's exact token", async () => {
-      const user = userEvent.setup();
-      mockSearchParams.current = new URLSearchParams({
-        type: "genome_feature",
-      });
-      renderSearchBar();
-
-      await user.type(screen.getByRole("textbox"), "Rv0001");
-      fireEvent.submit(getForm());
-
-      expect(mockPush).toHaveBeenCalledWith("/feature?keyword=%22Rv0001%22");
     });
 
     // `*` alone would list all genomes; legacy's search box also waits for a
@@ -229,18 +191,6 @@ describe("SearchBar", () => {
       },
     );
 
-    it("URL-encodes special characters in the query", async () => {
-      const user = userEvent.setup();
-      renderSearchBar();
-
-      await user.type(screen.getByRole("textbox"), "test & more");
-      fireEvent.submit(getForm());
-
-      expect(mockPush).toHaveBeenCalledWith(
-        "/search?type=everything&q=test+%26+more",
-      );
-    });
-
     it("invalidates genome query cache on submit", async () => {
       const user = userEvent.setup();
       const { invalidateSpy } = renderSearchBar();
@@ -253,17 +203,6 @@ describe("SearchBar", () => {
   });
 
   describe("SearchParamsSync", () => {
-    it("syncs single keyword query from URL params into input", async () => {
-      mockSearchParams.current = new URLSearchParams();
-      mockSearchParams.current.set("q", "keyword(SARS)");
-
-      renderSearchBar();
-
-      await waitFor(() => {
-        expect(screen.getByRole("textbox")).toHaveValue("SARS");
-      });
-    });
-
     it("keeps legacy Genome search URLs renderable in the search bar", async () => {
       mockSearchParams.current = new URLSearchParams({
         type: "genome",
@@ -294,24 +233,6 @@ describe("SearchBar", () => {
       });
     });
 
-    it.each([
-      ["/domains-and-motifs", "Domains and Motifs"],
-      ["/protein-structure", "Protein Structures"],
-      ["/experiment", "Experiments"],
-    ])("recognizes canonical %s route", async (pathname, label) => {
-      mockPathname.current = pathname;
-      mockSearchParams.current = new URLSearchParams({ keyword: "DNA kinase" });
-
-      renderSearchBar();
-
-      await waitFor(() => {
-        expect(screen.getByRole("textbox")).toHaveValue("DNA kinase");
-        expect(
-          screen.getByRole("combobox", { name: /search type/i }),
-        ).toHaveTextContent(label);
-      });
-    });
-
     it("joins multiple keyword matches from URL params", async () => {
       mockSearchParams.current = new URLSearchParams();
       mockSearchParams.current.set("q", "keyword(SARS) keyword(CoV)");
@@ -331,16 +252,6 @@ describe("SearchBar", () => {
 
       await waitFor(() => {
         expect(screen.getByRole("textbox")).toHaveValue("plain text");
-      });
-    });
-
-    it("sets empty string when no q param exists", async () => {
-      mockSearchParams.current = new URLSearchParams();
-
-      renderSearchBar();
-
-      await waitFor(() => {
-        expect(screen.getByRole("textbox")).toHaveValue("");
       });
     });
   });

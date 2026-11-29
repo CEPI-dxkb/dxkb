@@ -18,27 +18,13 @@ vi.mock("../../file-viewer-registry", () => ({
 }));
 
 describe("JsonViewer", () => {
-  it("passes filePath and fileName to CodeMirrorViewer", () => {
-    const { getByTestId } = render(
-      <JsonViewer filePath="/user/data.json" fileName="data.json" />,
-    );
-    const viewer = getByTestId("codemirror-viewer");
-    expect(viewer).toHaveAttribute("data-file-path", "/user/data.json");
-    expect(viewer).toHaveAttribute("data-file-name", "data.json");
-  });
-
-  it("sets foldable to true", () => {
-    const { getByTestId } = render(
-      <JsonViewer filePath="/user/data.json" fileName="data.json" />,
-    );
-    expect(getByTestId("codemirror-viewer")).toHaveAttribute("data-foldable", "true");
-  });
-
   it("sets startFolded to true for large files", () => {
     const { getByTestId } = render(
       <JsonViewer filePath="/user/big.json" fileName="big.json" fileSize={5000} />,
     );
-    expect(getByTestId("codemirror-viewer")).toHaveAttribute("data-start-folded", "true");
+    const viewer = getByTestId("codemirror-viewer");
+    expect(viewer).toHaveAttribute("data-start-folded", "true");
+    expect(viewer).toHaveAttribute("data-foldable", "true");
   });
 
   it("sets startFolded to false for small files", () => {

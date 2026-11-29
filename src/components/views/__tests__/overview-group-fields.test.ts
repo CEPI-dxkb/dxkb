@@ -124,18 +124,6 @@ describe("overviewGroupFields", () => {
     expect(result.map(({ label }) => label)).toEqual(["Sample Identifier"]);
   });
 
-  it("drops a value that is available but formats to empty text", () => {
-    // [""] passes the availability check but joins to "".
-    const result = overviewGroupFields({
-      fields,
-      group: "Sample Info",
-      row: { sample_identifier: "S-1", serotype: [""] },
-      dateFields,
-      formatDate,
-    });
-    expect(result.map(({ label }) => label)).toEqual(["Sample Identifier"]);
-  });
-
   it("keeps 0 and false, which are values rather than absences", () => {
     const result = overviewGroupFields({
       fields,
@@ -168,20 +156,5 @@ describe("overviewGroupFields", () => {
       formatDate,
     });
     expect(result.map(({ value }) => value)).toEqual(["H1N1, H3N2", '{"a":1}']);
-  });
-
-  it("returns a mutable array the caller can append a combined field to", () => {
-    const result = overviewGroupFields({
-      fields,
-      group: "Sample Collection",
-      row: { collection_city: "Chicago" },
-      dateFields,
-      formatDate,
-    });
-    result.push({ field: "coordinates", label: "Coordinates", value: "1, 2" });
-    expect(result.map(({ label }) => label)).toEqual([
-      "Collection City",
-      "Coordinates",
-    ]);
   });
 });

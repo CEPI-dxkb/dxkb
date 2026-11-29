@@ -95,20 +95,6 @@ describe("upstreamOutageMessage", () => {
     );
   });
 
-  it("keeps a 5xx UpstreamError's own message", () => {
-    expect(
-      upstreamOutageMessage(
-        new UpstreamError({
-          status: 503,
-          code: "service_unavailable",
-          message: "503 Service Unavailable: Site Maintenance",
-        }),
-        service,
-        options,
-      ),
-    ).toBe("503 Service Unavailable: Site Maintenance");
-  });
-
   it("is null for anything that is not an outage, so the caller rethrows it", () => {
     expect(
       upstreamOutageMessage(

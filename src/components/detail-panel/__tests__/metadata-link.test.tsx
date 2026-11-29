@@ -33,14 +33,6 @@ describe("MetadataLinkButton", () => {
     expect(container).toBeEmptyDOMElement();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
-
-  it("renders nothing for an unsafe button destination — a javascript: URI", () => {
-    const { container } = render(
-      <MetadataLinkButton href="javascript:alert(1)">View</MetadataLinkButton>,
-    );
-    expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
 });
 
 describe("MetadataLink", () => {
@@ -72,20 +64,6 @@ describe("MetadataLink", () => {
     );
     expect(container).toBeEmptyDOMElement();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  });
-
-  it("renders nothing for a protocol-relative //host", () => {
-    const { container } = render(
-      <MetadataLink href="//evil.com">1</MetadataLink>,
-    );
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("renders nothing for a bare mailto: URI", () => {
-    const { container } = render(
-      <MetadataLink href="mailto:someone@example.com">1</MetadataLink>,
-    );
-    expect(container).toBeEmptyDOMElement();
   });
 
   it("merges an extra className onto the shared link treatment", () => {

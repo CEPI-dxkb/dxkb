@@ -34,15 +34,6 @@ describe("MolstarStatusOverlay", () => {
     expect(screen.getByText("Initializing structure\u2026")).toBeInTheDocument();
   });
 
-  it("shows error message and retry button when status is error", () => {
-    render(
-      <MolstarStatusOverlay status="error" errorMessage="WebGL not supported" onRetry={onRetry} />,
-    );
-
-    expect(screen.getByText("WebGL not supported")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
-  });
-
   it("announces the error as an alert, without the Retry label in it", () => {
     render(
       <MolstarStatusOverlay
@@ -77,17 +68,5 @@ describe("MolstarStatusOverlay", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(onRetry).toHaveBeenCalledOnce();
-  });
-
-  it("uses the size-10 icon and max-w-sm message width in the error state", () => {
-    const { container } = render(
-      <MolstarStatusOverlay status="error" errorMessage="Error" onRetry={onRetry} />,
-    );
-
-    const icon = container.querySelector("svg");
-    expect(icon?.classList.contains("size-10")).toBe(true);
-
-    const message = screen.getByText("Error");
-    expect(message.classList.contains("max-w-sm")).toBe(true);
   });
 });

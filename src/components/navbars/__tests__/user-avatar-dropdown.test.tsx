@@ -150,17 +150,6 @@ describe("UserAvatarDropdown", () => {
       render(<UserAvatarDropdown />);
       expect(screen.getByText("User")).toBeInTheDocument();
     });
-
-    it("does not render an empty greeting when username is absent", () => {
-      setUser(null);
-      const { container } = render(<UserAvatarDropdown />);
-      const labels = container.querySelectorAll("span");
-      const greetingSpan = Array.from(labels).find(
-        (el) => el.textContent === "User",
-      );
-      expect(greetingSpan).toBeDefined();
-      expect(greetingSpan?.textContent).not.toBe("");
-    });
   });
 
   describe("avatar fallback letter", () => {

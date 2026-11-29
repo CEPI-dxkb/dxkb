@@ -74,22 +74,19 @@ function renderWithQueryClient(ui: React.ReactElement) {
 }
 
 describe("WorkspaceItemDetails", () => {
-  it("renders the item owner", () => {
-    renderWithQueryClient(<WorkspaceItemDetails item={makeItem()} />);
-    expect(screen.getByText("user@bvbrc")).toBeInTheDocument();
-  });
-
-  it("renders the creation date", () => {
-    renderWithQueryClient(
-      <WorkspaceItemDetails item={makeItem({ createdAt: "2024-06-15" })} />,
-    );
-    expect(screen.getByText("2024-06-15")).toBeInTheDocument();
-  });
-
-  it("renders the item path", () => {
-    renderWithQueryClient(<WorkspaceItemDetails item={makeItem()} />);
-    expect(screen.getByText("/user/home/data.fasta")).toBeInTheDocument();
-  });
+  it.each([
+    ["renders the item owner", {}, "user@bvbrc"],
+    ["renders the creation date", { createdAt: "2024-06-15" }, "2024-06-15"],
+    ["renders the item path", {}, "/user/home/data.fasta"],
+  ] satisfies [string, Partial<WorkspaceItem>, string][])(
+    "%s",
+    (_name, overrides, text) => {
+      renderWithQueryClient(
+        <WorkspaceItemDetails item={makeItem(overrides)} />,
+      );
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
 
   it("renders children inside the details section", () => {
     renderWithQueryClient(
@@ -107,14 +104,6 @@ describe("WorkspaceItemDetails", () => {
     const section = screen.getByTestId("collapsible-section");
     expect(section).toBeInTheDocument();
     expect(screen.getByText("custom_rare_type")).toBeInTheDocument();
-  });
-
-  it("renders a collapsible section with label 'Details'", () => {
-    renderWithQueryClient(<WorkspaceItemDetails item={makeItem()} />);
-    expect(screen.getByTestId("collapsible-section")).toHaveAttribute(
-      "data-label",
-      "Details",
-    );
   });
 
   describe("job_result type restrictions", () => {

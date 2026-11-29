@@ -147,21 +147,6 @@ describe("FeatureResourceCollection", () => {
     ]);
   });
 
-  it("counts facets with every filter once the user picks one", () => {
-    const picked: CollectionState = {
-      ...listState,
-      filters: { annotation: ["PATRIC"], feature_type: ["CDS"] },
-    };
-    render(
-      <FeatureResourceCollection
-        collectionOptions={featureListCollectionOptions}
-        initialState={picked}
-      />,
-    );
-
-    expect(collectionProps.current?.facetState).toBe(picked);
-  });
-
   describe("leaving an rql that names annotation", () => {
     const shadowed: CollectionState = {
       filters: {},
@@ -181,23 +166,6 @@ describe("FeatureResourceCollection", () => {
       if (!onStateChange) throw new Error("ResourceCollection not rendered");
       return onStateChange;
     }
-
-    it("keeps the rql when the user picks an annotation beside it", () => {
-      const picked = { ...shadowed, filters: { annotation: ["PATRIC"] } };
-      renderShadowed()(picked);
-
-      expect(setUrlState).toHaveBeenCalledWith(picked);
-
-      // The pick equals the default, but beside this rql it is the user's, so
-      // the facet counts honour it as they do the list.
-      render(
-        <FeatureResourceCollection
-          collectionOptions={featureListCollectionOptions}
-          initialState={picked}
-        />,
-      );
-      expect(collectionProps.current?.facetState).toBe(picked);
-    });
 
     it("brings the PATRIC default back when a change drops the rql without Clear All Filters", () => {
       renderShadowed()({

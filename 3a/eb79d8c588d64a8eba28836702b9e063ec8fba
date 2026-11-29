@@ -1,0 +1,25 @@
+e2e/README.md
+  s_964a45271ba463::t_519b9236976f71 45,53,314
+e2e/tests/jobs.spec.ts
+  s_964a45271ba463::t_89f07427931714 6
+e2e/tests/search-keyboard.spec.ts
+  s_964a45271ba463::t_84e500d18959e5 90-91
+e2e/tests/workspace-actions.spec.ts
+  s_964a45271ba463::t_87109fa8890160 123-227,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3aeb79d8c588d64a8eba28836702b9e063ec8fba",
+  "prompts": {},
+  "sessions": {
+    "s_964a45271ba463": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6b50793-a1b1-4fbd-99c7-34f92ca2b973",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

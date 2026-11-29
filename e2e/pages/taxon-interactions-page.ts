@@ -148,14 +148,6 @@ export class TaxonInteractionsPage {
     );
   }
 
-  async expectEmptyGraphWorkspace(): Promise<void> {
-    const graphPanel = this.page.getByRole("tabpanel", { name: "Graph" });
-    await expect(graphPanel.getByText("No Interactions", { exact: true })).toBeVisible();
-    await expect(graphPanel.getByRole("combobox", { name: "Layout" })).toBeVisible();
-    await expect(graphPanel.getByRole("button", { name: "Export" })).toBeDisabled();
-    await expect(graphPanel.getByLabel("Selection details", { exact: true })).toBeVisible();
-  }
-
   async filterByKeyword(text: string): Promise<void> {
     await this.page
       .getByRole("tabpanel", { name: "Table" })
@@ -180,19 +172,6 @@ export class TaxonInteractionsPage {
     await expect(
       this.page.getByRole("tabpanel", { name: "Graph" }).getByPlaceholder("Search interaction results..."),
     ).toHaveValue(text);
-  }
-
-  private layoutTrigger() {
-    return this.page.getByRole("tabpanel", { name: "Graph" }).getByRole("combobox", { name: "Layout" });
-  }
-
-  async expectLayoutLabel(text: string): Promise<void> {
-    await expect(this.layoutTrigger()).toContainText(text);
-  }
-
-  async selectLayout(label: string): Promise<void> {
-    await this.layoutTrigger().click();
-    await this.page.getByRole("option", { name: label }).click();
   }
 
   /**

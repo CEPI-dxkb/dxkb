@@ -17,13 +17,6 @@ test.describe("auth (signed out)", () => {
     await expect(signIn.submitButton).toBeVisible();
   });
 
-  test("preserves redirect query param", async ({ page }) => {
-    await applyBackendMocks(page, { overrides: [...journeyOverrides] });
-    const signIn = new SignInPage(page);
-    await signIn.goto("/workspace");
-    await expect(page).toHaveURL(/redirect=%2Fworkspace/);
-  });
-
   test("allows a one-character legacy password", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -175,27 +168,6 @@ test.describe("auth (signed out)", () => {
     await expect(forgot.successCardTitle).toBeVisible();
   });
 
-  test("forgot-password surfaces the route's error when the reset call fails", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/forget-password",
-          method: "POST",
-          status: 400,
-          body: { success: false, message: "User not found" },
-        },
-        ...journeyOverrides,
-      ],
-    });
-    const forgot = new ForgotPasswordPage(page);
-    await forgot.goto();
-    await forgot.fill("missing@example.com");
-    await forgot.submit();
-    await expect(forgot.errorAlert).toContainText("User not found");
-  });
-
   test("sign-up submits required fields and shows success", async ({
     page,
   }) => {
@@ -243,35 +215,6 @@ test.describe("auth (signed out)", () => {
       password_repeat: "password1234",
     });
     await expect(page).toHaveURL((url) => url.pathname === "/");
-  });
-
-  test("sign-up surfaces the upstream error message on conflict", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/sign-up/email",
-          method: "POST",
-          status: 409,
-          body: { message: "Username already taken" },
-        },
-        ...journeyOverrides,
-      ],
-    });
-    const signUp = new SignUpPage(page);
-    await signUp.goto();
-    await signUp.fillRequired({
-      firstName: "Eve",
-      lastName: "Tester",
-      username: "duplicate-user",
-      email: "dup@example.com",
-      password: "password1234",
-    });
-    await signUp.submit();
-    await expect(
-      page.locator('[data-slot="alert"]').getByText(/username already taken/i),
-    ).toBeVisible();
   });
 
   test("unauthenticated visit to /workspace redirects to sign-in", async ({

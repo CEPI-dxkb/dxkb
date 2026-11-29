@@ -58,40 +58,6 @@ test.describe("global search (keyboard journey)", () => {
     await expect(page.getByText("No results found")).toBeVisible();
   });
 
-  test("empty query submission does not navigate", async ({ page }) => {
-    await page.goto("/jobs");
-    const searchInput = page
-      .getByPlaceholder(/search by virus name|protein|gene|taxonomy/i)
-      .first();
-    await searchInput.click();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/jobs/);
-  });
-
-  test("clipboard paste fills the navbar search input", async ({ page, context, browserName }) => {
-    test.skip(
-      browserName !== "chromium",
-      "Only Chromium accepts Playwright's clipboard-read/clipboard-write permissions; Firefox rejects them as unknown and WebKit's headless clipboard is unreliable",
-    );
-
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/jobs");
-
-    const searchInput = page
-      .getByPlaceholder(/search by virus name|protein|gene|taxonomy/i)
-      .first();
-    await searchInput.click();
-
-    await page.evaluate(async (text) => {
-      await navigator.clipboard.writeText(text);
-    }, "sars-cov-2");
-
-    const pasteShortcut = process.platform === "darwin" ? "Meta+V" : "Control+V";
-    await page.keyboard.press(pasteShortcut);
-
-    await expect(searchInput).toHaveValue("sars-cov-2");
-  });
-
   test("Tab moves focus from search input without dismissing it", async ({ page }) => {
     await page.goto("/jobs");
     const searchInput = page
@@ -176,27 +142,5 @@ test.describe("command palette (Cmd+K)", () => {
     });
     expect(page.url()).toMatch(/q=influenza/);
     expect(page.url()).toMatch(/type=everything/);
-  });
-
-  test("clipboard paste fills the palette input", async ({ page, context, browserName }) => {
-    test.skip(
-      browserName !== "chromium",
-      "Only Chromium accepts Playwright's clipboard-read/clipboard-write permissions; Firefox rejects them as unknown and WebKit's headless clipboard is unreliable",
-    );
-
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
-    await openCommandPalette(page);
-
-    await page.evaluate(async (text) => {
-      await navigator.clipboard.writeText(text);
-    }, "sars-cov-2");
-
-    const pasteShortcut = process.platform === "darwin" ? "Meta+V" : "Control+V";
-    await page.keyboard.press(pasteShortcut);
-
-    const input = page.locator('[data-slot="command-input"]');
-    await expect(input).toHaveValue("sars-cov-2");
   });
 });

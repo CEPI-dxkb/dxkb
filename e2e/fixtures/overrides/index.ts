@@ -6,7 +6,6 @@ export {
   buildWorkspaceOverrides,
   workspacePopulatedOverrides,
   workspaceEmptyOverrides,
-  workspaceErrorOverrides,
   workspaceTuple,
   workspaceRpcOverride,
   mockWorkspaceLsResult,
@@ -60,7 +59,6 @@ export {
   type SessionOutages,
 } from "./outage";
 export {
-  downloadErrorOverride,
   downloadFeatureCollectionOverride,
   downloadFeatureRows,
   downloadGatewayOverrides,

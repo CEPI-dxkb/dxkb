@@ -65,14 +65,6 @@ export class ProteinStructurePage {
     return this.main().getByLabel("Structure accession selector");
   }
 
-  async expectInvalid(message: string): Promise<void> {
-    const alert = this.page.getByRole("alert").filter({
-      hasText: "Invalid protein structure request",
-    });
-    await expect(alert).toContainText(message);
-    await expect(this.page.getByTestId("molstar-container")).toHaveCount(0);
-  }
-
   async expectLegacyListRedirect(query: string): Promise<void> {
     await this.page.goto(`/view/ProteinStructureList/?${query}`);
     await expect(this.page).toHaveURL(`/protein-structure?${query}`);

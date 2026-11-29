@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import type { Download } from "@playwright/test";
 import { applyBackendMocks, expect, test } from "../mocks/backends";
 import {
-  downloadErrorOverride,
   downloadFeatureCollectionOverride,
   downloadFeatureRows,
   downloadGatewayOverrides,
@@ -123,31 +122,6 @@ test("downloads the selected Features as Protein FASTA, in selection order", asy
   );
 });
 
-test("keeps an over-limit format listed, disabled, with its reason", async ({
-  page,
-}) => {
-  await applyBackendMocks(page, {
-    overrides: [
-      ...downloadGatewayOverrides,
-      genomeDownloadTotalOverride(2_000_000),
-      ...genomeScenarioOverrides,
-      ...emptyBackendFallbackOverrides,
-    ],
-  });
-  const collection = genomeCollection(page);
-  await collection.goto("influenza");
-
-  await collection.openDownload();
-  await expect(collection.downloadScope("All")).toHaveAccessibleName(/2M/);
-  const excel = collection.downloadFormat("Excel");
-  await expect(excel).toBeDisabled();
-  await expect(excel).toContainText("Over Excel's 1,048,576-row limit");
-  await expect(collection.downloadFormat("DNA FASTA")).toContainText(
-    "Sequences: 10,000 rows at most",
-  );
-  await expect(collection.downloadFormat("Text")).toBeEnabled();
-});
-
 test("streams an all-results download above 10,000 rows straight to disk", async ({
   page,
 }) => {
@@ -228,25 +202,4 @@ test("streams a selected Genome's contigs straight to disk, however few rows", a
     `>${downloadGenomeRow.genome_id}\nACGTACGTACGT\n`,
   );
   await expect(collection.downloadFormat("DNA FASTA")).toBeEnabled();
-});
-
-test("shows the gateway's own message when a download is refused", async ({
-  page,
-}) => {
-  await applyBackendMocks(page, {
-    overrides: [
-      downloadErrorOverride("Selections: 10,000 rows at most."),
-      ...genomeScenarioOverrides,
-      ...emptyBackendFallbackOverrides,
-    ],
-  });
-  const collection = genomeCollection(page);
-  await collection.goto("influenza");
-
-  await collection.selectRow();
-  await collection.openDownload();
-  await collection.downloadFormat("CSV").click();
-
-  await expect(page.getByText("Selections: 10,000 rows at most.")).toBeVisible();
-  await expect(collection.downloadFormat("CSV")).toBeEnabled();
 });

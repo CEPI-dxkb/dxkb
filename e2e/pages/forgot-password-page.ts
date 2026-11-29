@@ -5,7 +5,6 @@ export class ForgotPasswordPage {
   readonly usernameOrEmailInput: Locator;
   readonly submitButton: Locator;
   readonly successCardTitle: Locator;
-  readonly errorAlert: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -19,8 +18,6 @@ export class ForgotPasswordPage {
     this.successCardTitle = page.locator('[data-slot="card-title"]', {
       hasText: /check your email/i,
     });
-    // getByRole("alert") also matches Next's hidden #__next-route-announcer__.
-    this.errorAlert = page.locator('[role="alert"][data-slot="alert"]');
   }
 
   async goto(): Promise<void> {

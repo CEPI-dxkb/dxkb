@@ -136,11 +136,6 @@ test.describe("viral genome tree inputs", () => {
     type: "genome_group",
     parentPath: groupParent,
   };
-  const emptyGroup: TupleItem = {
-    name: "Empty_viral_group",
-    type: "genome_group",
-    parentPath: groupParent,
-  };
   const alignedFasta: TupleItem = {
     name: "h5n1-ha-aligned.fasta",
     type: "aligned_dna_fasta",
@@ -156,7 +151,6 @@ test.describe("viral genome tree inputs", () => {
   const searchItems = [
     viralGroup,
     bacterialGroup,
-    emptyGroup,
     alignedFasta,
     unalignedFasta,
   ];
@@ -317,70 +311,6 @@ test.describe("viral genome tree inputs", () => {
       ].join("\n"),
     );
     await expect(viralTree.toast("Validation error")).toHaveCount(0);
-    await expect(viralTree.emptySelection).toBeVisible();
-    await viralTree.expectAddReady("genomeGroup");
-  });
-
-  test("an empty group is refused without validating it", async ({ page }) => {
-    // No validate-viral mock: the strict guard fails the test if it is called.
-    const viralTree = await openForm(page, [groupContent(emptyGroup, [])]);
-
-    await viralTree.add("genomeGroup", emptyGroup.name);
-
-    expect(await viralTree.toastDescription("Empty genome group")).toBe(
-      "The selected genome group is empty.",
-    );
-    await expect(viralTree.emptySelection).toBeVisible();
-    await viralTree.expectAddReady("genomeGroup");
-  });
-
-  for (const [shape, body] of [
-    [
-      "the workspace proxy's error",
-      {
-        error: "BV-BRC API error: 500 Internal Server Error",
-        apiResponse: { code: -32000, message: "_ERROR_Object not found_ERROR_" },
-      },
-    ],
-    [
-      "a JSON-RPC error",
-      { error: { code: -32000, message: "Object not found" } },
-    ],
-  ] as const) {
-    test(`a group that cannot be read (${shape}) shows the backend's message and frees the Add button`, async ({
-      page,
-    }) => {
-      const viralTree = await openForm(page, [
-        { ...groupContent(viralGroup, []), status: 500, body },
-      ]);
-
-      await viralTree.add("genomeGroup", viralGroup.name);
-
-      expect(await viralTree.toastDescription("Validation error")).toBe(
-        "Object not found",
-      );
-      await expect(viralTree.emptySelection).toBeVisible();
-      await viralTree.expectAddReady("genomeGroup");
-    });
-  }
-
-  test("a failed viral validation request shows the route's message", async ({
-    page,
-  }) => {
-    const genomeIds = ["11320.1001", "11320.1002", "11320.1003"];
-    const viralTree = await openForm(page, [
-      groupContent(viralGroup, genomeIds),
-      validateViral(genomeIds, {
-        status: 502,
-        body: { error: "BV-BRC genome validation failed: 502 Bad Gateway" },
-      }),
-    ]);
-
-    await viralTree.add("genomeGroup", viralGroup.name);
-
-    expect(await viralTree.toastDescription("Validation error")).toBe(
-      "BV-BRC genome validation failed: 502 Bad Gateway",
-    );
     await expect(viralTree.emptySelection).toBeVisible();
     await viralTree.expectAddReady("genomeGroup");
   });

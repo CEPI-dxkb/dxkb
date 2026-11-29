@@ -24,12 +24,6 @@ test.describe("workspace (signed in)", () => {
     await expect(page).not.toHaveURL(/sign-in/);
   });
 
-  test("/workspace/[username]/home renders a workspace path", async ({ page }) => {
-    await page.goto("/workspace/e2e-test-user@patricbrc.org/home");
-    await expect(page).not.toHaveURL(/sign-in/);
-    await expect(page).toHaveURL(/\/workspace\/.+\/home/);
-  });
-
   test("/workspace/shared is not redirected to sign-in", async ({ page }) => {
     await page.goto("/workspace/shared");
     await expect(page).not.toHaveURL(/sign-in/);

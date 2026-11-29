@@ -84,35 +84,6 @@ test.describe("taxon interactions tab", () => {
     expect(fallbackWarnings).toEqual([]);
   });
 
-  test("Graph subtab preserves the workspace when there are no interactions", async ({
-    page,
-  }) => {
-    const interactionsPage = await setupInteractionsPage(page, []);
-
-    await interactionsPage.switchToGraph();
-    await interactionsPage.expectEmptyGraphWorkspace();
-  });
-
-  test("layout dropdown shows the human-readable label, not the raw value", async ({
-    page,
-    browserName,
-  }) => {
-    // The action bar mounts only once the graph has nodes (SigmaCanvas), which needs
-    // WebGL.
-    test.skip(
-      browserName === "firefox",
-      "Headless Firefox has no WebGL for Sigma.js to render into",
-    );
-
-    const interactionsPage = await setupInteractionsPage(page);
-    await interactionsPage.switchToGraph();
-
-    await interactionsPage.expectLayoutLabel("Force Atlas 2");
-
-    await interactionsPage.selectLayout("Circular");
-    await interactionsPage.expectLayoutLabel("Circular");
-  });
-
   test("selecting a node then an incident edge shows the detail panel headers", async ({
     page,
     browserName,

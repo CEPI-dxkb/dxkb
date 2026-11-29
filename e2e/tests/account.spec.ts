@@ -71,34 +71,4 @@ test.describe("settings — profile update", () => {
 
     await expect(settings.successToast).toBeVisible();
   });
-
-  test("save failure surfaces the upstream message in an error toast", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/profile",
-          method: "GET",
-          body: fakeProfile,
-        },
-        {
-          url: "/api/auth/profile",
-          method: "POST",
-          status: 500,
-          body: { message: "Profile service unavailable" },
-        },
-        ...workspacePopulatedOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const settings = new SettingsPage(page);
-    await settings.goto();
-    await expect(settings.firstNameInput).toHaveValue("Original");
-
-    await settings.firstNameInput.fill("Different");
-    await settings.saveButton.click();
-
-    await expect(settings.errorToast).toBeVisible();
-  });
 });

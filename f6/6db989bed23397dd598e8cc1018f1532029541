@@ -1,0 +1,19 @@
+src/lib/genome-view/__tests__/genome-view.test.ts
+  s_1bd55c7c474560::t_9bfef35e5d298a 725-773
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f66db989bed23397dd598e8cc1018f1532029541",
+  "prompts": {},
+  "sessions": {
+    "s_1bd55c7c474560": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28dfc5e3-139a-40dc-b715-4dd24cf79dc5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

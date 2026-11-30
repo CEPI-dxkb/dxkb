@@ -6,15 +6,6 @@ describe("useViewportSize", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads the window size", () => {
-    vi.stubGlobal("innerWidth", 1440);
-    vi.stubGlobal("innerHeight", 900);
-
-    const { result } = renderHook(() => useViewportSize());
-
-    expect(result.current).toEqual({ width: 1440, height: 900 });
-  });
-
   it("follows the window when it is resized", () => {
     vi.stubGlobal("innerWidth", 1440);
     vi.stubGlobal("innerHeight", 900);

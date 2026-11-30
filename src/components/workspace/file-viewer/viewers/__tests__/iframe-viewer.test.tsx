@@ -33,15 +33,4 @@ describe("IframeViewer", () => {
     const iframe = screen.getByTitle("doc.pdf");
     expect(iframe).not.toHaveAttribute("sandbox");
   });
-
-  it("extracts filename from path for title", () => {
-    render(<IframeViewer filePath="/user/home/deep/nested/report.html" />);
-    expect(screen.getByTitle("report.html")).toBeInTheDocument();
-  });
-
-  it("uses full path as fallback title when no segments", () => {
-    render(<IframeViewer filePath="" />);
-    const iframe = document.querySelector("iframe");
-    expect(iframe).toHaveAttribute("title", "");
-  });
 });

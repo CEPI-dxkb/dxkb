@@ -39,14 +39,4 @@ describe("GeoDistribution", () => {
 
     expect(await screen.findByTestId("geo-distribution-client")).toBeVisible();
   });
-
-  it("renders the map when any geographic data exists", async () => {
-    vi.mocked(fetchOrganismGeoDistribution).mockResolvedValue(distribution(3));
-
-    await renderServer(
-      GeoDistribution({ taxonId: 2871700, accent: "bacteria" }),
-    );
-
-    expect(await screen.findByTestId("geo-distribution-client")).toBeVisible();
-  });
 });

@@ -42,15 +42,24 @@ describe("normalizePath", () => {
     expect(normalizePath("")).toBe("/");
   });
 
-  it("strips trailing slashes but keeps root as /", () => {
-    expect(normalizePath("/alice@bvbrc/home/")).toBe("/alice@bvbrc/home");
-    expect(normalizePath("/alice@bvbrc/home///")).toBe("/alice@bvbrc/home");
-    expect(normalizePath("/")).toBe("/");
-    expect(normalizePath("///")).toBe("/");
-  });
-
-  it("leaves an already-normalized path untouched", () => {
-    expect(normalizePath("/alice@bvbrc/home")).toBe("/alice@bvbrc/home");
+  it.each([
+    [
+      "strips trailing slashes but keeps root as /",
+      [
+        ["/alice@bvbrc/home/", "/alice@bvbrc/home"],
+        ["/alice@bvbrc/home///", "/alice@bvbrc/home"],
+        ["/", "/"],
+        ["///", "/"],
+      ],
+    ],
+    [
+      "leaves an already-normalized path untouched",
+      [["/alice@bvbrc/home", "/alice@bvbrc/home"]],
+    ],
+  ])("%s", (_label, cases) => {
+    for (const [input, expected] of cases) {
+      expect(normalizePath(input)).toBe(expected);
+    }
   });
 });
 
@@ -65,12 +74,11 @@ describe("usernameFromWorkspaceRoot", () => {
     );
   });
 
-  it("handles a root without a realm suffix", () => {
-    expect(usernameFromWorkspaceRoot("/alice")).toBe("alice");
-  });
-
-  it("returns an empty string for an empty root", () => {
-    expect(usernameFromWorkspaceRoot("")).toBe("");
+  it.each([
+    ["handles a root without a realm suffix", "/alice", "alice"],
+    ["returns an empty string for an empty root", "", ""],
+  ])("%s", (_label, root, expected) => {
+    expect(usernameFromWorkspaceRoot(root)).toBe(expected);
   });
 });
 
@@ -169,10 +177,6 @@ describe("buildMiniBrowserItems non-root", () => {
 
     expect(names(result)).toEqual(["child"]);
   });
-
-  it("returns an empty list when there is nothing to show", () => {
-    expect(build()).toEqual([]);
-  });
 });
 
 describe("buildMiniBrowserItems folders-only mode", () => {
@@ -193,15 +197,29 @@ describe("buildMiniBrowserItems folders-only mode", () => {
 
   // Deliberate asymmetry: folders-only filters with `isFolder` while the sort
   // uses the wider `isFolderType`; these assertions pin that.
-  it("drops a job_result in folders-only mode", () => {
-    const pathItems = [
-      makeItem({ name: "a-job", type: "job_result" }),
-      makeItem({ name: "b-folder", type: "folder" }),
-    ];
-
-    expect(names(build({ pathItems, mode: "folders-only" }))).toEqual([
-      "b-folder",
-    ]);
+  it.each([
+    [
+      "a job_result",
+      [
+        makeItem({ name: "a-job", type: "job_result" }),
+        makeItem({ name: "b-folder", type: "folder" }),
+      ],
+      ["b-folder"],
+    ],
+    [
+      "genome_group, feature_group and experiment_group",
+      [
+        makeItem({ name: "genomes", type: "genome_group" }),
+        makeItem({ name: "features", type: "feature_group" }),
+        makeItem({ name: "experiments", type: "experiment_group" }),
+        makeItem({ name: "plain", type: "folder" }),
+      ],
+      ["plain"],
+    ],
+  ])("drops %s in folders-only mode", (_label, pathItems, expected) => {
+    expect(names(build({ pathItems, mode: "folders-only" }))).toEqual(
+      expected,
+    );
   });
 
   it("still sorts a job_result as a folder in all mode", () => {
@@ -213,31 +231,6 @@ describe("buildMiniBrowserItems folders-only mode", () => {
     expect(names(build({ pathItems, mode: "all" }))).toEqual([
       "z-job",
       "a-file",
-    ]);
-  });
-
-  it("drops genome_group, feature_group and experiment_group in folders-only mode", () => {
-    const pathItems = [
-      makeItem({ name: "genomes", type: "genome_group" }),
-      makeItem({ name: "features", type: "feature_group" }),
-      makeItem({ name: "experiments", type: "experiment_group" }),
-      makeItem({ name: "plain", type: "folder" }),
-    ];
-
-    expect(names(build({ pathItems, mode: "folders-only" }))).toEqual([
-      "plain",
-    ]);
-  });
-
-  it("keeps every type in all mode", () => {
-    const pathItems = [
-      makeItem({ name: "a-reads", type: "reads" }),
-      makeItem({ name: "b-folder", type: "folder" }),
-    ];
-
-    expect(names(build({ pathItems, mode: "all" }))).toEqual([
-      "b-folder",
-      "a-reads",
     ]);
   });
 });

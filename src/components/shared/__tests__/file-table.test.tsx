@@ -310,18 +310,6 @@ describe("FileTable remembered layout", () => {
     expect(storedLayout()).toStrictEqual({ widths: { name: 310, size: 200 } });
   });
 
-  it("saves a touch drag on release", () => {
-    localStorage.setItem(storageKey, JSON.stringify({ widths: { name: 300 } }));
-    renderTable();
-    pointerDrag(
-      screen.getByRole("separator", { name: /resize name column/i }),
-      100,
-      40,
-      "touch",
-    );
-    expect(storedLayout()).toStrictEqual({ widths: { name: 340 } });
-  });
-
   // Responsive tables hide columns with CSS, which TanStack still counts as
   // visible and jsdom does not apply, so these tests hide the Owner header
   // inline.

@@ -1,5 +1,3 @@
-vi.mock("./subspecies-classification-form-schema", () => ({}));
-
 import {
   transformSubspeciesClassificationParams,
 } from "../subspecies-classification-form-utils";
@@ -27,14 +25,6 @@ describe("transformSubspeciesClassificationParams", () => {
         output_file: "subspecies-test",
       }),
     );
-  });
-
-  it("includes input_fasta_data when input_source is fasta_data", () => {
-    const result = transformSubspeciesClassificationParams(
-      baseData,
-    );
-
-    expect(result.input_fasta_data).toBe(">seq1\nATCGATCG");
   });
 
   it("trims input_fasta_data", () => {

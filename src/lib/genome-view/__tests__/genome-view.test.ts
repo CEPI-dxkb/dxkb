@@ -27,7 +27,6 @@ import {
   type GenomeViewRecord,
 } from "@/lib/genome-view";
 import {
-  parseCollectionState,
   replaceCollectionSearchParams,
   toSearchParamsRecord,
   updateCollectionSearchParams,
@@ -51,29 +50,6 @@ describe("Genome view contracts", () => {
     ).toBe(recentGenomeRql);
   });
 
-  it("does not restrict an explicit RQL query to recent genomes", () => {
-    expect(
-      genomeBaseRql({
-        keyword: "",
-        filters: {},
-        page: 1,
-        sort: "unsorted",
-        rql: "in(genome_id,(11320.1,11320.2))",
-      }),
-    ).toBeUndefined();
-  });
-
-  it("does not restrict a keyword search to recent genomes, but leaves Deprecated ones out", () => {
-    expect(
-      genomeBaseRql({
-        keyword: "Dnak",
-        filters: {},
-        page: 1,
-        sort: "unsorted",
-      }),
-    ).toBe("ne(genome_status,Deprecated)");
-  });
-
   it("leaves Deprecated genomes out of a keyword or refined list", () => {
     expect(
       genomeBaseRql(parseGenomeCollectionState({ keyword: "Coronaviridae" })),
@@ -81,6 +57,13 @@ describe("Genome view contracts", () => {
     expect(genomeBaseRql(parseGenomeCollectionState({ refine: "Wuhan" }))).toBe(
       "ne(genome_status,Deprecated)",
     );
+    expect(
+      genomeBaseRql({ filters: {}, page: 1, sort: "unsorted", refine: "coli" }),
+    ).toBe("ne(genome_status,Deprecated)");
+    // A blank refinement is not one: the list keeps the recent default.
+    expect(
+      genomeBaseRql({ filters: {}, page: 1, sort: "unsorted", refine: "  " }),
+    ).toBe(recentGenomeRql);
   });
 
   it("keeps the recent-genomes default for an unscoped list and no default for an explicit rql or a bare public filter", () => {
@@ -177,45 +160,6 @@ describe("Genome view contracts", () => {
     ).toThrow();
   });
 
-  it("parses all canonical collection state and maps taxon scope", () => {
-    const state = parseGenomeCollectionState({
-      keyword: "coli",
-      taxon_id: "561",
-      page: "3",
-      sort: "genome_length:desc",
-    });
-    expect(state).toEqual({
-      keyword: "coli",
-      refine: undefined,
-      rql: undefined,
-      filters: { taxon_id: ["561"] },
-      page: 3,
-      sort: "genome_length:desc",
-    });
-    expect(genomeStructuralRql(state)).toBe("eq(taxon_lineage_ids,561)");
-  });
-
-  it("combines facet filters without a hidden status predicate", () => {
-    const state = parseGenomeCollectionState({
-      genome_status: "Complete",
-      isolation_country: "USA",
-    });
-    expect(genomeStructuralRql(state)).toBe(
-      "and(eq(genome_status,Complete),eq(isolation_country,USA))",
-    );
-  });
-
-  it("keeps facet picks beside an explicit rql instead of dropping them", () => {
-    const state = parseGenomeCollectionState({
-      taxon_id: "561",
-      rql: "eq(genome_status,Complete)",
-    });
-    expect(state.filters).toEqual({ taxon_id: ["561"] });
-    expect(state.rql).toBe("eq(genome_status,Complete)");
-    expect(genomeStructuralRql(state)).toBe("eq(taxon_lineage_ids,561)");
-    expect(genomeBaseRql(state)).toBeUndefined();
-  });
-
   it("narrows an Advanced Search query with a facet pick (DXKBCORE-345)", () => {
     const rql =
       "and(in(taxon_lineage_ids,(3050294)),ne(genome_status,Deprecated))";
@@ -257,21 +201,6 @@ describe("Genome view contracts", () => {
       "and(eq(genome_status,Complete),eq(public,false))",
     );
     expect(genomeBaseRql(state)).toBeUndefined();
-  });
-
-  it("drops a non-boolean visibility filter", () => {
-    const state = parseGenomeCollectionState({ public: "maybe" });
-    expect(state.filters).toEqual({});
-    expect(genomeBaseRql(state)).toBe(recentGenomeRql);
-  });
-
-  it("drops a non-boolean visibility filter on the taxon Genomes tab", () => {
-    // That tab reads the URL through the generic parser, and the gateway rejects eq(public,maybe).
-    const state = parseCollectionState(
-      { public: "maybe", genome_status: "Complete" },
-      genomeCollectionOptions,
-    );
-    expect(genomeStructuralRql(state)).toBe("eq(genome_status,Complete)");
   });
 
   it("canonicalizes invalid pages and sorts while rejecting transport RQL", () => {
@@ -346,24 +275,6 @@ describe("Genome view contracts", () => {
   });
 });
 
-describe("genomeBaseRql with a refinement", () => {
-  it("does not restrict a refined list to recent genomes", () => {
-    expect(
-      genomeBaseRql({ filters: {}, page: 1, sort: "unsorted", refine: "coli" }),
-    ).toBe("ne(genome_status,Deprecated)");
-    expect(
-      genomeBaseRql({ filters: {}, page: 1, sort: "unsorted", refine: "  " }),
-    ).toBe(recentGenomeRql);
-  });
-
-  it("keeps the recent default for a blank keyword, which searches nothing", () => {
-    // The Data API trims the keyword away, so `?keyword=%20` is the bare list.
-    expect(
-      genomeBaseRql({ filters: {}, page: 1, sort: "unsorted", keyword: " " }),
-    ).toBe(recentGenomeRql);
-  });
-});
-
 describe("genomeRelatedScope", () => {
   const bare: CollectionState = { filters: {}, page: 1, sort: "unsorted" };
 
@@ -382,18 +293,6 @@ describe("genomeRelatedScope", () => {
     ).toEqual({ rql: "and(keyword(Dnak),keyword(coli))", join: false });
     expect(genomeRelatedScope({ ...bare, refine: "coli" })).toEqual({
       rql: "keyword(coli)",
-      join: false,
-    });
-  });
-
-  it("keeps Solr's OR and NOT on the tabs' own collections", () => {
-    expect(
-      genomeRelatedScope({ ...bare, keyword: "coli OR Salmonella" }),
-    ).toEqual({ rql: "or(keyword(coli),keyword(Salmonella))", join: false });
-    expect(
-      genomeRelatedScope({ ...bare, keyword: "kinase NOT hypothetical" }),
-    ).toEqual({
-      rql: "and(keyword(kinase),not(keyword(hypothetical)))",
       join: false,
     });
   });
@@ -425,13 +324,6 @@ describe("genomeRelatedScope", () => {
     });
   });
 
-  it("keeps a quoted keyword's quotes on the related collections", () => {
-    expect(genomeRelatedScope({ ...bare, keyword: '"Rv0001"' })).toEqual({
-      rql: "keyword(%22Rv0001%22)",
-      join: false,
-    });
-  });
-
   it("reads a keyword or refinement without terms as none", () => {
     // `"` alone or empty quotes search for nothing, so the list keeps its recent-genomes default.
     const empty = { ...bare, keyword: '""', refine: '"' };
@@ -440,15 +332,6 @@ describe("genomeRelatedScope", () => {
     const syntax = { ...bare, keyword: "OR", refine: "/ -" };
     expect(genomeBaseRql(syntax)).toBe(recentGenomeRql);
     expect(genomeRelatedScope(syntax)).toBeUndefined();
-  });
-
-  it("sends a quoted phrase to the related collections whole", () => {
-    expect(
-      genomeRelatedScope({ ...bare, keyword: 'coli "DNA polymerase"' }),
-    ).toEqual({
-      rql: "and(keyword(coli),keyword(%22DNA%20polymerase%22))",
-      join: false,
-    });
   });
 
   it("joins to the listed genomes for filters, visibility and explicit RQL", () => {

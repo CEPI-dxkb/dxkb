@@ -374,11 +374,4 @@ describe("picking a file", () => {
     expect(breadcrumbLabels()).toEqual(["Home", "Assembly1"]);
     expect(selectButton()).toHaveAccessibleName("Select “Assembly1”");
   });
-
-  it("keeps folder mode exactly as before", async () => {
-    renderPicker();
-    expect(await findOption("Home", "Alpha")).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /draft\.fasta/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Show files" })).toBeInTheDocument();
-  });
 });

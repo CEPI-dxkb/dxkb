@@ -15,16 +15,6 @@ describe("computeShiftRangeIds", () => {
     expect(computeShiftRangeIds(rows, "c", "c")).toEqual(["c"]);
   });
 
-  it("spans the full list from first to last", () => {
-    expect(computeShiftRangeIds(rows, "a", "e")).toEqual([
-      "a",
-      "b",
-      "c",
-      "d",
-      "e",
-    ]);
-  });
-
   it("returns empty when the anchor id is not present", () => {
     expect(computeShiftRangeIds(rows, "z", "c")).toEqual([]);
   });
@@ -35,13 +25,6 @@ describe("computeShiftRangeIds", () => {
 });
 
 describe("estimateHeaderWidth", () => {
-  it("is deterministic and SSR-safe (pure string math, no canvas/document)", () => {
-    expect(estimateHeaderWidth("Genome Name")).toBe(
-      estimateHeaderWidth("Genome Name"),
-    );
-    expect(typeof estimateHeaderWidth("Genome Name")).toBe("number");
-  });
-
   it("sizes by the longest word (headers wrap), not the whole label", () => {
     expect(estimateHeaderWidth("Collection Year")).toBeGreaterThan(
       estimateHeaderWidth("Genome Name"),

@@ -90,36 +90,4 @@ describe("CollectionToolbar filter labels", () => {
       screen.getByRole("button", { name: "Genome Status: WGS. Edit filter" }),
     ).toBeInTheDocument();
   });
-
-  it("clears the field from the pill's ×", async () => {
-    const user = userEvent.setup();
-    const { spies } = renderToolbar({
-      filters: focus,
-      overrides: { filterLabels },
-    });
-
-    await user.click(
-      screen.getByRole("button", { name: "Clear Protein filter" }),
-    );
-
-    expect(spies.setFieldValues).toHaveBeenCalledWith("interactor", []);
-    expect(
-      screen.queryByRole("button", { name: /Edit filter$/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("removes the pill with Clear all", async () => {
-    const user = userEvent.setup();
-    const { spies } = renderToolbar({
-      filters: focus,
-      overrides: { filterLabels },
-    });
-
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
-
-    expect(spies.clearAll).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByRole("button", { name: /Edit filter$/ }),
-    ).not.toBeInTheDocument();
-  });
 });

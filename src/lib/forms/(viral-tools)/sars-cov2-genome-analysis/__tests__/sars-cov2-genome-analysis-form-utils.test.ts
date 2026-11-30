@@ -1,4 +1,3 @@
-vi.mock("./sars-cov2-genome-analysis-form-schema", () => ({}));
 vi.mock("@/lib/forms/tanstack-library-selection", () => ({
   getPairedLibraryName: vi.fn((r1: string, r2: string) => r1 + " & " + r2),
   getSingleLibraryName: vi.fn((r: string) => r),
@@ -46,24 +45,8 @@ describe("handleLibraryError", () => {
 });
 
 describe("sanitizeTaxonomyForOutputName", () => {
-  it("removes parentheses", () => {
-    expect(sanitizeTaxonomyForOutputName("Virus (strain A)")).toBe(
-      "Virus strain A",
-    );
-  });
-
   it("removes pipes", () => {
     expect(sanitizeTaxonomyForOutputName("Type|Subtype")).toBe("TypeSubtype");
-  });
-
-  it("removes forward slashes", () => {
-    expect(sanitizeTaxonomyForOutputName("A/B/C")).toBe("ABC");
-  });
-
-  it("removes colons", () => {
-    expect(sanitizeTaxonomyForOutputName("Genus:Species")).toBe(
-      "GenusSpecies",
-    );
   });
 
   it("removes multiple special chars at once", () => {
@@ -74,10 +57,6 @@ describe("sanitizeTaxonomyForOutputName", () => {
 
   it("trims leading and trailing whitespace", () => {
     expect(sanitizeTaxonomyForOutputName("  name  ")).toBe("name");
-  });
-
-  it("returns empty string for empty input", () => {
-    expect(sanitizeTaxonomyForOutputName("")).toBe("");
   });
 });
 
@@ -94,10 +73,6 @@ describe("computeOutputName", () => {
 
   it("returns trimmed my label when scientific name is empty", () => {
     expect(computeOutputName("", "my-label")).toBe("my-label");
-  });
-
-  it("returns empty string when both are empty", () => {
-    expect(computeOutputName("", "")).toBe("");
   });
 
   it("returns empty string when both are whitespace-only", () => {

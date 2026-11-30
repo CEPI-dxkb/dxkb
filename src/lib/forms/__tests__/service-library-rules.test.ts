@@ -1,6 +1,5 @@
 import {
   assignSampleIdToNewSraLibraries,
-  deriveSampleIdFromLibrary,
   extractSampleIdFromPath,
   mapLibraryToSampleIdItem,
   mapSraLibraryToSampleIdItem,
@@ -13,17 +12,6 @@ describe("service-library-rules", () => {
       "sample_R1",
     );
     expect(extractSampleIdFromPath("", "fallback")).toBe("fallback");
-  });
-
-  it("derives sample IDs from the first library file", () => {
-    const library: Library = {
-      id: "lib-1",
-      name: "reads",
-      type: "single",
-      files: ["/ws/user/S1.fq"],
-    };
-
-    expect(deriveSampleIdFromLibrary(library)).toBe("S1");
   });
 
   it("maps paired and single libraries to form items with sample IDs", () => {

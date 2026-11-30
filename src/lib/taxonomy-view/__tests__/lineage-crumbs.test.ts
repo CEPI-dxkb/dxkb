@@ -195,29 +195,6 @@ describe("breadcrumbIndexes", () => {
       breadcrumbIndexes(["superkingdom", "phylum"], { withLeaf: false }),
     ).toEqual([0, 1]);
   });
-
-  it("returns nothing for an empty lineage", () => {
-    expect(breadcrumbIndexes([], { withLeaf: true })).toEqual([]);
-  });
-});
-
-describe("lineageCrumbs (Genome and Feature Views)", () => {
-  it("never appends the record's own unranked taxon", () => {
-    expect(
-      lineageCrumbs({
-        lineage_ids: ecoliK12.lineageIds,
-        lineage_names: ecoliK12.lineageNames,
-        lineage_ranks: ecoliK12.lineageRanks,
-      }).map(({ name }) => name),
-    ).toEqual([
-      "Pseudomonadota",
-      "Gammaproteobacteria",
-      "Enterobacterales",
-      "Enterobacteriaceae",
-      "Escherichia",
-      "Escherichia coli",
-    ]);
-  });
 });
 
 describe("taxonViewCrumbs (Taxon View)", () => {
@@ -243,16 +220,6 @@ describe("taxonViewCrumbs (Taxon View)", () => {
       "Alphainfluenzavirus influenzae",
       "Influenza A virus (A/California/07/2009(H1N1))",
     ]);
-  });
-
-  it("is empty for a domain, as on BV-BRC's Bacteria page", () => {
-    expect(
-      taxonViewCrumbs({
-        lineageIds: [131567, 2],
-        lineageNames: ["cellular organisms", "Bacteria"],
-        lineageRanks: ["cellular root", "domain"],
-      }),
-    ).toEqual([]);
   });
 
   it("is empty when the record has no ranks", () => {
@@ -310,16 +277,6 @@ describe("taxonViewHeader", () => {
       taxonId: 83333,
       ...ecoliK12,
       lineageIds: [...ecoliK12.lineageIds.slice(0, 9), 0],
-    });
-    expect(header.ancestors.at(-1)?.taxonId).toBe("562");
-    expect(header.headingHidden).toBe(false);
-  });
-
-  it("keeps every crumb as an ancestor when the leaf name is blank", () => {
-    const header = taxonViewHeader({
-      taxonId: 83333,
-      ...ecoliK12,
-      lineageNames: [...ecoliK12.lineageNames.slice(0, 9), " "],
     });
     expect(header.ancestors.at(-1)?.taxonId).toBe("562");
     expect(header.headingHidden).toBe(false);

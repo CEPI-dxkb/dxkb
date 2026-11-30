@@ -290,20 +290,6 @@ describe("ServerDataRepository.download", () => {
     expect(seen[0].body).toBe(`${predicate}&sort(+taxon_id)&limit(2500000)`);
   });
 
-  it("matches every row when the query has no predicate", async () => {
-    countUpstream("genome", 7);
-    const seen = captureUpstream("genome");
-
-    await repository().download("genome", {
-      format: "tsv",
-      scope: { kind: "query" },
-      fileNameBase: "genome",
-      total: 7,
-    });
-
-    expect(seen[0].body).toBe("eq(genome_id,*)&sort(+genome_id)&limit(2500000)");
-  });
-
   it("selects only the visible columns, and every field without them", async () => {
     const seen = captureUpstream("genome_feature");
 

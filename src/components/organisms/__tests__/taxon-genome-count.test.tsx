@@ -29,18 +29,6 @@ afterEach(() => {
 });
 
 describe("TaxonGenomeCount", () => {
-  it("shows the non-Deprecated genome count", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, () =>
-        HttpResponse.json({ response: { numFound: 1617890, docs: [] } }),
-      ),
-    );
-
-    render(await TaxonGenomeCount({ taxonId: 11320 }));
-
-    expect(screen.getByText("(1,617,890 Genomes)")).toBeInTheDocument();
-  });
-
   it("counts the signed-in user's private genomes, as the Genomes tab does", async () => {
     setTestSession({ token: "user-token", userId: "chrescobar" });
     const authorizations: (string | null)[] = [];

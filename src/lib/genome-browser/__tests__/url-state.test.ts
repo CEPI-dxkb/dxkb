@@ -159,14 +159,6 @@ describe("writeGenomeBrowserUrlState", () => {
     vi.restoreAllMocks();
   });
 
-  it("writes nothing when the URL already shows the view", () => {
-    const replaceState = vi.spyOn(window.history, "replaceState");
-    const pushState = vi.spyOn(window.history, "pushState");
-    writeGenomeBrowserUrlState({ location: "A:1..100", tracks: allTracks });
-    expect(replaceState).not.toHaveBeenCalled();
-    expect(pushState).not.toHaveBeenCalled();
-  });
-
   it("replaces the entry, keeping the other params and the hash readable", () => {
     const pushState = vi.spyOn(window.history, "pushState");
     const replaceState = vi.spyOn(window.history, "replaceState");

@@ -5,6 +5,7 @@ describe("metadataFieldLabel", () => {
     ["isolation_country", "Isolation Country"],
     ["host_common_name", "Host Distribution"],
     ["collection_year", "Collection Year"],
+    ["sequencing_centers", "Sequencing Centers"],
   ])("calls %s by its chart title, %s", (field, label) => {
     expect(metadataFieldLabel(field)).toBe(label);
   });

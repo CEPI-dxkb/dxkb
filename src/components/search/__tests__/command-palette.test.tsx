@@ -75,19 +75,6 @@ describe("CommandPalette", () => {
     setAuth(false);
   });
 
-  describe("rendering", () => {
-    it("renders without crashing when unauthenticated", () => {
-      renderPalette();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    it("renders without crashing when authenticated", () => {
-      setAuth(true, { username: "alice", realm: "bvbrc" });
-      renderPalette();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
-
   describe("keyboard shortcut", () => {
     it("opens with Cmd+K", async () => {
       renderPalette();
@@ -228,51 +215,77 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/services/blast");
     });
 
-    it("outbreak-tracker external item calls window.open instead of router.push", async () => {
+    it.each([
+      {
+        name: "outbreak-tracker external item calls window.open instead of router.push",
+        label: "Measles 2025",
+        url: "https://www.bv-brc.org/outbreaks/Measles/#view_tab=overview",
+      },
+      {
+        name: "legacy-page items open in a new tab instead of router.push",
+        label: "Protein Structure Prediction",
+        url: "https://www.dxkb.org/app/PredictStructure",
+      },
+    ])("$name", async ({ label, url }) => {
       const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
       renderPalette();
       await openPalette();
 
-      const measles = screen.getByRole("option", { name: /Measles 2025/ });
-      expect(measles).toHaveAccessibleName(
-        /Measles 2025 \(opens in a new tab\)/,
-      );
-      expect(measles.querySelector("svg.lucide-external-link")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
       const user = userEvent.setup();
-      await user.click(measles);
-
-      expect(openSpy).toHaveBeenCalledWith(
-        "https://www.bv-brc.org/outbreaks/Measles/#view_tab=overview",
-        "_blank",
-        "noopener,noreferrer",
+      const option = screen.getByRole("option", {
+        name: new RegExp(label),
+      });
+      expect(option).toHaveAccessibleName(`${label} (opens in a new tab)`);
+      const icon = option.querySelector("svg.lucide-external-link");
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+      const children = Array.from(option.childNodes);
+      const labelIndex = children.findIndex(
+        (node) => node.textContent === label,
       );
+      expect(labelIndex).toBeGreaterThanOrEqual(0);
+      expect(children.findIndex((node) => node === icon)).toBeGreaterThan(
+        labelIndex,
+      );
+      await user.click(option);
+
+      expect(openSpy).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
       expect(mockPush).not.toHaveBeenCalled();
 
       openSpy.mockRestore();
     });
 
-    it("typing 'struct' lists the five structure prediction services", async () => {
+    it.each([
+      {
+        name: "typing 'struct' lists the five structure prediction services",
+        query: "struct",
+        shown: [
+          /Protein Structure Prediction/,
+          /StabiliNNator/,
+          /FrustraMPNN/,
+          /Structure Sequence Prediction/,
+          /^Stability Prediction\b/,
+        ],
+        hidden: [/BLAST/],
+      },
+      {
+        name: "typing 'mobile' finds Mobile Element Detection",
+        query: "mobile",
+        shown: [/Mobile Element Detection/],
+        hidden: [],
+      },
+    ])("$name", async ({ query, shown, hidden }) => {
       renderPalette();
       await openPalette();
 
       const user = userEvent.setup();
-      await user.type(screen.getByRole("combobox"), "struct");
+      await user.type(screen.getByRole("combobox"), query);
 
-      for (const name of [
-        /Protein Structure Prediction/,
-        /StabiliNNator/,
-        /FrustraMPNN/,
-        /Structure Sequence Prediction/,
-        /^Stability Prediction\b/,
-      ]) {
+      for (const name of shown) {
         expect(screen.getByRole("option", { name })).toBeInTheDocument();
       }
-      expect(
-        screen.queryByRole("option", { name: /BLAST/ }),
-      ).not.toBeInTheDocument();
+      for (const name of hidden) {
+        expect(screen.queryByRole("option", { name })).not.toBeInTheDocument();
+      }
     });
 
     it("typing 'data types' lists the ten data types", async () => {
@@ -301,52 +314,6 @@ describe("CommandPalette", () => {
       await user.click(screen.getByRole("option", { name: /Epitopes/ }));
 
       expect(mockPush).toHaveBeenCalledWith("/epitope");
-    });
-
-    it("typing 'mobile' finds Mobile Element Detection", async () => {
-      renderPalette();
-      await openPalette();
-
-      const user = userEvent.setup();
-      await user.type(screen.getByRole("combobox"), "mobile");
-
-      expect(
-        screen.getByRole("option", { name: /Mobile Element Detection/ }),
-      ).toBeInTheDocument();
-    });
-
-    it("legacy-page items open in a new tab instead of router.push", async () => {
-      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-      renderPalette();
-      await openPalette();
-
-      const user = userEvent.setup();
-      const option = screen.getByRole("option", {
-        name: /Protein Structure Prediction/,
-      });
-      expect(option).toHaveAccessibleName(
-        "Protein Structure Prediction (opens in a new tab)",
-      );
-      const icon = option.querySelector("svg.lucide-external-link");
-      expect(icon).toHaveAttribute("aria-hidden", "true");
-      const children = Array.from(option.childNodes);
-      const labelIndex = children.findIndex(
-        (node) => node.textContent === "Protein Structure Prediction",
-      );
-      expect(labelIndex).toBeGreaterThanOrEqual(0);
-      expect(children.findIndex((node) => node === icon)).toBeGreaterThan(
-        labelIndex,
-      );
-      await user.click(option);
-
-      expect(openSpy).toHaveBeenCalledWith(
-        "https://www.dxkb.org/app/PredictStructure",
-        "_blank",
-        "noopener,noreferrer",
-      );
-      expect(mockPush).not.toHaveBeenCalled();
-
-      openSpy.mockRestore();
     });
   });
 
@@ -459,21 +426,6 @@ describe("CommandPalette", () => {
         expect(screen.getByRole("dialog")).toBeInTheDocument();
       });
     }
-
-    it("submits the redirecting sign-out action", async () => {
-      setAuth(true, { username: "alice", realm: "bvbrc" });
-
-      renderPalette();
-      await openPalette();
-
-      const signOut = screen.getByRole("option", { name: /sign out/i });
-      const user = userEvent.setup();
-      await user.click(signOut);
-
-      await waitFor(() => {
-        expect(mockSignOut).toHaveBeenCalled();
-      });
-    });
 
     it("drops the account caches, which outlive the query cache", async () => {
       setAuth(true, { username: "alice", realm: "bvbrc" });

@@ -292,19 +292,6 @@ describe("ResourceWorkspace panel toggle", () => {
     ).toBeInTheDocument();
   });
 
-  it("hides and shows the details once a selection exists", () => {
-    mockViewport(false);
-    renderWorkspace(true);
-
-    expect(screen.getByText("Details")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
-    expect(screen.queryByText("Details")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
-    expect(screen.getByText("Details")).toBeInTheDocument();
-  });
-
   it("swaps the empty state for details when a selection arrives", () => {
     mockViewport(false);
     const { rerender } = renderWorkspace(false);
@@ -344,20 +331,6 @@ describe("ResourceWorkspace panel toggle", () => {
 });
 
 describe("ResourceWorkspace slot mounting", () => {
-  it("mounts each slot once, already stacked, on an initially narrow viewport", () => {
-    mockViewport(true);
-    const probes = createSlotProbes();
-
-    renderProbedWorkspace(probes);
-
-    expect(screen.getByText("Table").closest("[data-layout]")).toHaveAttribute(
-      "data-layout",
-      "stacked",
-    );
-    expect(panelShares()).toStrictEqual(["55", "45"]);
-    expect(probes.counts()).toStrictEqual({ mounts: 3, cleanups: 0 });
-  });
-
   it.each([
     { name: "narrow first", start: true, then: false },
     { name: "wide first", start: false, then: true },

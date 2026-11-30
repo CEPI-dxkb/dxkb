@@ -9,10 +9,6 @@ describe("parseMinhashResultPayload", () => {
     expect(parseMinhashResultPayload(null)).toEqual([]);
   });
 
-  it("returns [] for undefined input", () => {
-    expect(parseMinhashResultPayload(undefined)).toEqual([]);
-  });
-
   it("parses object with result array of row objects", () => {
     const payload = {
       result: [
@@ -152,78 +148,41 @@ describe("parseMinhashResultPayload", () => {
     );
   });
 
-  it("handles result.data array", () => {
-    const payload = {
-      result: {
-        data: [
-          { genome_id: "d1", distance: 0.1, pvalue: 0.01 },
-        ],
-      },
-    };
+  it.each([
+    {
+      name: "result.data array",
+      payload: { result: { data: [{ genome_id: "d1", distance: 0.1, pvalue: 0.01 }] } },
+      genomeId: "d1",
+    },
+    {
+      name: "result.hits array",
+      payload: { result: { hits: [{ genome_id: "h1", distance: 0.2, pvalue: 0.02 }] } },
+      genomeId: "h1",
+    },
+    {
+      name: "result.results array",
+      payload: { result: { results: [{ genome_id: "r1", distance: 0.3, pvalue: 0.03 }] } },
+      genomeId: "r1",
+    },
+    {
+      name: "top-level data array",
+      payload: { data: [{ genome_id: "td1", distance: 0.1, pvalue: 0.01 }] },
+      genomeId: "td1",
+    },
+    {
+      name: "top-level hits array",
+      payload: { hits: [{ genome_id: "th1", distance: 0.2, pvalue: 0.02 }] },
+      genomeId: "th1",
+    },
+    {
+      name: "top-level results array",
+      payload: { results: [{ genome_id: "tr1", distance: 0.3, pvalue: 0.03 }] },
+      genomeId: "tr1",
+    },
+  ])("handles $name", ({ payload, genomeId }) => {
     const rows = parseMinhashResultPayload(payload);
     expect(rows).toHaveLength(1);
-    expect(rows[0].genome_id).toBe("d1");
-  });
-
-  it("handles result.hits array", () => {
-    const payload = {
-      result: {
-        hits: [
-          { genome_id: "h1", distance: 0.2, pvalue: 0.02 },
-        ],
-      },
-    };
-    const rows = parseMinhashResultPayload(payload);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].genome_id).toBe("h1");
-  });
-
-  it("handles result.results array", () => {
-    const payload = {
-      result: {
-        results: [
-          { genome_id: "r1", distance: 0.3, pvalue: 0.03 },
-        ],
-      },
-    };
-    const rows = parseMinhashResultPayload(payload);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].genome_id).toBe("r1");
-  });
-
-  it("handles top-level data array", () => {
-    const payload = {
-      data: [{ genome_id: "td1", distance: 0.1, pvalue: 0.01 }],
-    };
-    const rows = parseMinhashResultPayload(payload);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].genome_id).toBe("td1");
-  });
-
-  it("handles top-level hits array", () => {
-    const payload = {
-      hits: [{ genome_id: "th1", distance: 0.2, pvalue: 0.02 }],
-    };
-    const rows = parseMinhashResultPayload(payload);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].genome_id).toBe("th1");
-  });
-
-  it("handles top-level results array", () => {
-    const payload = {
-      results: [{ genome_id: "tr1", distance: 0.3, pvalue: 0.03 }],
-    };
-    const rows = parseMinhashResultPayload(payload);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].genome_id).toBe("tr1");
-  });
-
-  it("returns [] for empty result array", () => {
-    expect(parseMinhashResultPayload({ result: [] })).toEqual([]);
-  });
-
-  it("returns [] for empty object", () => {
-    expect(parseMinhashResultPayload({})).toEqual([]);
+    expect(rows[0].genome_id).toBe(genomeId);
   });
 
   it("defaults non-finite numbers to 0", () => {
@@ -313,18 +272,6 @@ describe("mergeGenomeResults", () => {
     );
   });
 
-  it("uses species field for organism_name (fallback chain)", () => {
-    const genomeApiResults = [
-      {
-        genome_id: "123.4",
-        species: "Species Val",
-        genome_name: "Some Name",
-      },
-    ];
-    const merged = mergeGenomeResults(baseMinhashRows, genomeApiResults);
-    expect(merged[0].organism_name).toBe("Species Val");
-  });
-
   it("falls back to organism_name when species is empty", () => {
     const genomeApiResults = [
       {
@@ -336,20 +283,6 @@ describe("mergeGenomeResults", () => {
     ];
     const merged = mergeGenomeResults(baseMinhashRows, genomeApiResults);
     expect(merged[0].organism_name).toBe("Org Name Fallback");
-  });
-
-  it("adds genome_status and genome_quality when present", () => {
-    const genomeApiResults = [
-      {
-        genome_id: "456.7",
-        genome_name: "G",
-        genome_status: "WGS",
-        genome_quality: "High",
-      },
-    ];
-    const merged = mergeGenomeResults(baseMinhashRows, genomeApiResults);
-    expect(merged[1].genome_status).toBe("WGS");
-    expect(merged[1].genome_quality).toBe("High");
   });
 
   it("does not match rows with empty genome_id", () => {

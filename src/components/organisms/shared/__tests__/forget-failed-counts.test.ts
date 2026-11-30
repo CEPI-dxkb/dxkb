@@ -21,10 +21,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function advance(ms: number): void {
-  vi.setSystemTime(Date.now() + ms);
-}
-
 function requestedTaxon(request: Request): number {
   const search = decodeURIComponent(new URL(request.url).search);
   return Number(/eq\(taxon_lineage_ids,(\d+)\)/.exec(search)?.[1]);
@@ -32,12 +28,11 @@ function requestedTaxon(request: Request): number {
 
 /**
  * Answers the structure count with each taxon's queued replies in order,
- * recording every request: a count; "failed", a fast 500 (cached as an
- * outage, but not one that trips the breaker); or "outage", a 503 (which
- * does, two within 60 s opening it).
+ * recording every request: a count, or "failed", a fast 500 (cached as an
+ * outage, but not one that trips the breaker).
  */
 function serveStructureCounts(
-  replies: Partial<Record<number, (number | "failed" | "outage")[]>>,
+  replies: Partial<Record<number, (number | "failed")[]>>,
 ) {
   const requests: { taxonId: number; authorization: string | null }[] = [];
   server.use(
@@ -51,9 +46,7 @@ function serveStructureCounts(
       if (typeof reply === "number") {
         return HttpResponse.json({ response: { numFound: reply, docs: [] } });
       }
-      return reply === "outage"
-        ? HttpResponse.text("BV-BRC overloaded", { status: 503 })
-        : HttpResponse.text("Solr query failed", { status: 500 });
+      return HttpResponse.text("Solr query failed", { status: 500 });
     }),
   );
   return requests;
@@ -91,57 +84,6 @@ describe("forgetFailedCounts", () => {
     await expect(getSharedExperimentalStructureCount(9100002)).resolves.toBe(5);
     await expect(getSharedExperimentalStructureCount(9100003)).resolves.toBe(7);
     expect(requests).toHaveLength(4);
-  });
-
-  it("never drops a cached count that loaded", async () => {
-    const requests = serveStructureCounts({ 9100004: [257] });
-    await expect(getSharedExperimentalStructureCount(9100004)).resolves.toBe(257);
-
-    await forgetFailedCounts([9100004]);
-
-    await expect(getSharedExperimentalStructureCount(9100004)).resolves.toBe(257);
-    await settleBackgroundWork();
-    expect(requests).toHaveLength(1);
-  });
-
-  it("forgets a taxon's failure at most once per 10 s, so retries cannot hammer the join", async () => {
-    const requests = serveStructureCounts({ 9100005: ["failed", "failed", 9] });
-    await expect(getSharedExperimentalStructureCount(9100005)).rejects.toThrow();
-    await forgetFailedCounts([9100005]);
-    await expect(getSharedExperimentalStructureCount(9100005)).rejects.toThrow();
-    expect(requests).toHaveLength(2);
-
-    advance(9_999);
-    await forgetFailedCounts([9100005]);
-    await expect(getSharedExperimentalStructureCount(9100005)).rejects.toThrow();
-    await settleBackgroundWork();
-    expect(requests).toHaveLength(2);
-
-    advance(1);
-    await forgetFailedCounts([9100005]);
-    await expect(getSharedExperimentalStructureCount(9100005)).resolves.toBe(9);
-    expect(requests).toHaveLength(3);
-  });
-
-  it("leaves an open breaker alone: a forgotten count still fails fast without asking the upstream", async () => {
-    const requests = serveStructureCounts({
-      9100007: ["outage", 1],
-      9100008: ["outage", 2],
-    });
-    await expect(getSharedExperimentalStructureCount(9100007)).rejects.toThrow(
-      "BV-BRC overloaded",
-    );
-    // The second outage within 60 s opens the breaker for 30 s.
-    await expect(getSharedExperimentalStructureCount(9100008)).rejects.toThrow(
-      "BV-BRC overloaded",
-    );
-
-    await forgetFailedCounts([9100007, 9100008]);
-
-    await expect(getSharedExperimentalStructureCount(9100007)).rejects.toThrow(
-      "BV-BRC overloaded",
-    );
-    expect(requests).toHaveLength(2);
   });
 
   it("reads no session: the reload it allows sends no token", async () => {

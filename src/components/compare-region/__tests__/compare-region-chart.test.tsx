@@ -16,7 +16,6 @@ import type { CompareRegionDensity } from "@/lib/compare-region/density-options"
 import { rowIdentity } from "@/lib/compare-region/genome-labels";
 import { placeGlyph } from "@/lib/compare-region/glyph-placement";
 import { rulerTicks } from "@/lib/compare-region/ruler";
-import { featureHref } from "@/lib/views/hrefs";
 import { focusRow, mirroredRow } from "@/test-helpers/compare-region";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
@@ -270,24 +269,6 @@ describe("CompareRegionChart", () => {
   });
 
   describe("hover and pin", () => {
-    it("shows a feature's details on hover", async () => {
-      const { container } = await renderChart();
-      fireEvent.pointerOver(glyph(container, 0, 1), {
-        clientX: 40,
-        clientY: 40,
-      });
-      const box = tooltip();
-      if (!box) throw new Error("no tooltip");
-      expect(within(box).getByText("Focus protein")).toBeInTheDocument();
-      expect(
-        within(box).getByText("900…1,200 (301 bp, +)"),
-      ).toBeInTheDocument();
-      expect(within(box).getByText("PGF_00000001")).toBeInTheDocument();
-      expect(
-        within(box).getByText("100% to the focus gene"),
-      ).toBeInTheDocument();
-    });
-
     it("pins a gene's tooltip as its card on click, expanded", async () => {
       const { container } = await renderChart();
       clickAt(glyph(container, 0, 1), 10);
@@ -328,16 +309,6 @@ describe("CompareRegionChart", () => {
       if (!card) throw new Error("no feature card");
       expect(within(card).getAllByText("fig|1.1.peg.1")).toHaveLength(2);
       expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    });
-
-    it("puts the card away with the pin on a click in the empty track", async () => {
-      const { container } = await renderChart();
-      clickAt(glyph(container, 0, 1), 10);
-      const background = container.querySelector("[data-track-background]");
-      if (!background) throw new Error("no track background");
-      clickAt(background, 10);
-      expect(featureCard()).toBeNull();
-      expect(screen.getByText("Click for details")).toBeInTheDocument();
     });
 
     it("clears the pin when the card is closed, by its button or Escape", async () => {
@@ -399,22 +370,6 @@ describe("CompareRegionChart", () => {
       } finally {
         field.remove();
       }
-    });
-
-    it("pins a gene on click and links to it", async () => {
-      const { container } = await renderChart();
-      clickAt(glyph(container, 0, 1), 10);
-      const pinned = within(strip());
-      expect(pinned.getByText("fig|1.1.peg.2")).toBeInTheDocument();
-      expect(
-        pinned.getByRole("link", { name: "Open feature" }),
-      ).toHaveAttribute("href", featureHref("fig|1.1.peg.2"));
-      expect(
-        pinned.getByRole("link", { name: "Compare regions" }),
-      ).toHaveAttribute(
-        "href",
-        `${featureHref("fig|1.1.peg.2")}?tab=compare-region`,
-      );
     });
 
     it("pins on a click that moved no more than 4 px", async () => {

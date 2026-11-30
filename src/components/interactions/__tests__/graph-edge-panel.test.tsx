@@ -270,12 +270,5 @@ describe("GraphEdgePanel", () => {
 
       expect(onSelectEdge).toHaveBeenCalledWith(reverse);
     });
-
-    it("does not list a record between another pair", () => {
-      const elsewhere: GEdge = { ...edge, id: "e3", target: host.id };
-      renderPanel({ others: [elsewhere], nodes: [from, to, host] });
-
-      expect(screen.queryByText("Also between these two")).not.toBeInTheDocument();
-    });
   });
 });

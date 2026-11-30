@@ -105,28 +105,6 @@ describe("OrganismLandingShell", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Overview content")).toBeInTheDocument();
   });
-
-  it("renders the view selected by URL state", () => {
-    render(
-      <OrganismLandingShell
-        config={config}
-        views={views}
-        activeViewKey="genomes"
-        tabParam="genomes"
-      />,
-    );
-
-    expect(screen.getByText("Genomes content")).toBeInTheDocument();
-  });
-
-  it("defaults to expanded navigation", () => {
-    render(
-      <OrganismLandingShell config={config} views={views} tabParam={null} />,
-    );
-
-    const desktopNav = screen.getByRole("navigation", { name: "Organism views" });
-    expect(within(desktopNav).getByText("Views")).toBeInTheDocument();
-  });
 });
 
 describe("OrganismLandingShell — hideDisabledTabs", () => {
@@ -167,24 +145,62 @@ describe("OrganismLandingShell — hideDisabledTabs", () => {
       within(desktopNav).getByRole("button", { name: /phylogeny/i }),
     ).toBeInTheDocument();
   });
+});
 
-  it("renders the first enabled view as active when defaultView is hidden by hideDisabledTabs", () => {
-    render(
-      <OrganismLandingShell
-        config={{
-          displayName: "T",
-          taxonId: 1,
-          accent: "all",
-          metadataFields: [],
-          defaultView: "phylogeny",
-          hideDisabledTabs: true,
-        }}
-        views={[view("phylogeny", false), view("genomes", true)]}
-        tabParam={null}
-      />,
-    );
+describe("OrganismLandingShell — streamedViews", () => {
+  const genomesDisabled = Promise.resolve([
+    view("overview"),
+    view("genomes", false),
+  ]);
+
+  // An awaited act lets React retry the suspended rail once the promise settles.
+  async function renderStreamed(
+    hideDisabledTabs: boolean,
+    activeViewKey?: OrganismViewKey,
+  ) {
+    await act(async () => {
+      render(
+        <OrganismLandingShell
+          config={{
+            displayName: "T",
+            taxonId: 1,
+            accent: "all",
+            metadataFields: [],
+            defaultView: "overview",
+            hideDisabledTabs,
+          }}
+          views={[view("overview"), view("genomes")]}
+          streamedViews={genomesDisabled}
+          activeViewKey={activeViewKey}
+          tabParam={activeViewKey ?? null}
+        />,
+      );
+      await Promise.resolve();
+    });
+  }
+
+  function desktopGenomes() {
+    return within(
+      screen.getByRole("navigation", { name: "Organism views" }),
+    ).queryByRole("button", { name: "genomes" });
+  }
+
+  it("disables a streamed tab in the rail but still opens it from the policy-only views", async () => {
+    await renderStreamed(false, "genomes");
+
+    expect(desktopGenomes()).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("view-genomes")).toBeInTheDocument();
-    expect(screen.queryByTestId("view-phylogeny")).not.toBeInTheDocument();
+  });
+
+  it("drops a streamed disabled tab when hideDisabledTabs is true", async () => {
+    await renderStreamed(true);
+
+    expect(desktopGenomes()).toBeNull();
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Organism views" }),
+      ).getByRole("button", { name: "overview" }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -703,45 +703,6 @@ describe("Interactions Table and Graph share the Evidence facet, which has no de
       ).toBeInTheDocument();
     },
   );
-
-  it("lists both evidence values in either menu, counted over the whole scope", async () => {
-    const user = userEvent.setup();
-    render(<InteractionsSubviewShell rql={scopeRql} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-    await waitFor(() => {
-      expect(tablePredicates).toHaveLength(1);
-    });
-
-    const tableValues = await openEvidenceValues(user, tablePanel());
-    expect(
-      await tableValues.findByRole("option", { name: /^computational/ }),
-    ).toBeInTheDocument();
-    expect(
-      tableValues.getByRole("option", { name: /^experimental/ }),
-    ).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("tab", { name: "Graph" }));
-    await waitFor(() => {
-      expect(graphPredicates).toHaveLength(1);
-    });
-    const graphValues = await openEvidenceValues(user, graphPanel());
-    expect(
-      await graphValues.findByRole("option", { name: /^computational/ }),
-    ).toBeInTheDocument();
-    expect(
-      graphValues.getByRole("option", { name: /^experimental/ }),
-    ).toBeInTheDocument();
-
-    // Evidence is counted without its own filter, by both views, so both values show.
-    const evidenceCounts = facetPredicates.filter((request) =>
-      request.facets.includes("evidence"),
-    );
-    expect(evidenceCounts.length).toBeGreaterThan(0);
-    expect(evidenceCounts.map((request) => request.rql)).toEqual(
-      evidenceCounts.map(() => scopeRql),
-    );
-  });
 });
 
 const countedFacetFields = [

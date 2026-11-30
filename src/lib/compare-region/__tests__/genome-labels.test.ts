@@ -4,10 +4,8 @@ import { measureFigure } from "../figure-frame";
 import {
   capHeight,
   centeredBaseline,
-  formatBp,
   formatLocation,
   genomeLabelLines,
-  noProduct,
   rowIdentity,
   rowTagText,
   splitGenomeName,
@@ -132,18 +130,9 @@ describe("formatLocation", () => {
 });
 
 describe("small labels", () => {
-  it("formats base pairs with thousands separators", () => {
-    expect(formatBp(1200)).toBe("1,200");
-    expect(formatBp(5)).toBe("5");
-  });
-
   it("numbers rows from 01", () => {
     expect(rowTagText(0)).toBe("01");
     expect(rowTagText(9)).toBe("10");
     expect(rowTagText(99)).toBe("100");
-  });
-
-  it("names a feature with no product", () => {
-    expect(noProduct).toBe("No product");
   });
 });

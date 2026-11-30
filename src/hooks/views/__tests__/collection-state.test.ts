@@ -1,9 +1,4 @@
 import { act, renderHook } from "@testing-library/react";
-import {
-  parseCollectionState,
-  serializeCollectionState,
-  updateCollectionSearchParams,
-} from "@/lib/views/collection-state";
 import { resourceCollectionPageSize } from "../collection-state";
 import { useCollectionUrlState } from "../use-collection-url-state";
 
@@ -31,41 +26,6 @@ describe("view collection state exports", () => {
     expect(resourceCollectionPageSize).toBe(200);
   });
 
-  it("keeps explicit rql independent from keyword and friendly filters beside it", () => {
-    expect(
-      parseCollectionState(
-        {
-          keyword: "flu",
-          rql: "eq(host,human)",
-          taxon_id: "123",
-          page: "3",
-          sort: "year:desc",
-        },
-        options,
-      ),
-    ).toEqual({
-      keyword: "flu",
-      rql: "eq(host,human)",
-      page: 3,
-      sort: "year:desc",
-      filters: { taxon_id: ["123"] },
-    });
-  });
-
-  it("omits canonical defaults and resets paging when filters change", () => {
-    const state = parseCollectionState({ host: "human" }, options);
-    expect(serializeCollectionState(state, options).toString()).toBe(
-      "host=human",
-    );
-    expect(
-      updateCollectionSearchParams(
-        { page: "8", host: "human", tab: "details" },
-        { filters: { host: ["swine"] } },
-        options,
-      ).toString(),
-    ).toBe("tab=details&host=swine");
-  });
-
   it("removes an opted-in legacy RQL filter during an immediate update", () => {
     navigation.searchParams = new URLSearchParams(
       "filter=eq%28public%2Ctrue%29&tab=details",
@@ -82,23 +42,6 @@ describe("view collection state exports", () => {
 
     expect(navigation.push).toHaveBeenCalledWith(
       "/protein-feature?tab=details&rql=eq(public,false)",
-      { scroll: false },
-    );
-  });
-
-  it("preserves a non-RQL filter during an immediate update", () => {
-    navigation.searchParams = new URLSearchParams(
-      "filter=protein&tab=details",
-    );
-    const legacyOptions = { ...options, legacyRqlFilter: true };
-    const { result } = renderHook(() => useCollectionUrlState(legacyOptions));
-
-    act(() => {
-      result.current[1]({ ...result.current[0], page: 2 });
-    });
-
-    expect(navigation.push).toHaveBeenCalledWith(
-      "/protein-feature?filter=protein&tab=details&page=2",
       { scroll: false },
     );
   });

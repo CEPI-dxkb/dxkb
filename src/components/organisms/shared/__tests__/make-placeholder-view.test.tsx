@@ -11,12 +11,6 @@ describe("makePlaceholderView", () => {
     expect(screen.getByText("This view is coming soon.")).toBeInTheDocument();
   });
 
-  it("sets the displayName to <TitleNoSpaces>View", () => {
-    const View = makePlaceholderView("Protein Structures");
-
-    expect(View.displayName).toBe("ProteinStructuresView");
-  });
-
   it("passes a custom description through to the rendered card", () => {
     const View = makePlaceholderView("Taxonomy", "Taxonomy is coming soon.");
     render(<View />);

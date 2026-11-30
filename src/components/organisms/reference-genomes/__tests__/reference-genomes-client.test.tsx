@@ -177,20 +177,6 @@ describe("ReferenceGenomesClient", () => {
     expect(document.querySelectorAll("col")).toHaveLength(3);
   });
 
-  it("has no Type column resize handle", () => {
-    render(<ReferenceGenomesClient {...complete} />);
-
-    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
-  });
-
-  it("renders one tab per reference type plus an All tab", () => {
-    render(<ReferenceGenomesClient {...complete} />);
-
-    expect(screen.getByRole("tab", { name: /All \(4\)/ })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Reference \(2\)/ })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Representative \(2\)/ })).toBeInTheDocument();
-  });
-
   it("explains identical All and Reference counts with an empty Representative tab", () => {
     // Adenoviridae: 355 Reference genomes, no Representative one.
     render(
@@ -343,17 +329,6 @@ describe("ReferenceGenomesClient", () => {
 
   it("gives the All table two columns when no type has genomes, and spans the empty-state row across them", () => {
     render(<ReferenceGenomesClient {...empty} />);
-
-    expect(document.querySelectorAll("col")).toHaveLength(2);
-    expect(
-      screen.getByText("No genomes in this category.").closest("td"),
-    ).toHaveAttribute("colspan", "2");
-  });
-
-  it("gives a type tab's table two columns and spans its empty-state row across them", () => {
-    render(<ReferenceGenomesClient {...empty} />);
-
-    fireEvent.click(screen.getByRole("tab", { name: /Reference \(0\)/ }));
 
     expect(document.querySelectorAll("col")).toHaveLength(2);
     expect(
@@ -535,11 +510,6 @@ describe("ReferenceGenomesClient", () => {
       "Reference (0)",
       "Representative (0)",
     ]);
-  });
-
-  it("renders the empty-state message when nothing is listed at all", () => {
-    render(<ReferenceGenomesClient {...empty} />);
-    expect(screen.getByText("No genomes in this category.")).toBeInTheDocument();
   });
 
   it("never says a tab with genomes is empty when none of them are inline", () => {

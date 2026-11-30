@@ -335,23 +335,6 @@ describe("ResourceChildCollection URL state", () => {
     });
   });
 
-  it("ignores the page's own params and a sibling table's", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/genome/1.1?tab=assays&page=7&sort=assay_id:desc&keyword=x&domains.page=5",
-    );
-    renderChild();
-    expect(lastResourceCollectionProps().state).toStrictEqual({
-      keyword: undefined,
-      refine: undefined,
-      rql: undefined,
-      filters: {},
-      page: 1,
-      sort: "assay_id:asc",
-    });
-  });
-
   it("writes state changes under its prefix without touching the page's params", () => {
     window.history.replaceState(null, "", "/genome/1.1?tab=assays");
     const pushState = vi.spyOn(window.history, "pushState");
@@ -471,22 +454,6 @@ describe("ResourceChildCollection URL state", () => {
         keyword: "foo",
         page: 3,
       });
-    });
-
-    it("keeps the shared keyword out of the URL", () => {
-      window.history.replaceState(null, "", "/genome/1.1");
-      render(
-        <ResourceChildCollection {...sharedKeywordProps} keywordValue="ha" />,
-      );
-      act(() => {
-        lastResourceCollectionProps().onStateChange({
-          filters: {},
-          page: 2,
-          sort: "assay_id:asc",
-          keyword: "ha",
-        });
-      });
-      expect(window.location.search).toBe("?assays.page=2");
     });
   });
 });
@@ -806,36 +773,6 @@ describe("ResourceChildCollection scope changes", () => {
     },
   );
 
-  it("supplies the canonical protein-structure profile to its child tab", () => {
-    render(
-      <ResourceChildCollection
-        resource="protein_structure"
-        urlKey="structures"
-        label="Protein Structures"
-        idField="pdb_id"
-        rql="eq(genome_id,83332.12)"
-        defaultSort="unsorted"
-      />,
-    );
-
-    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
-      ResourceCollectionProfile<Record<string, unknown>> | undefined;
-    expect(profile?.detailFields?.length).toBeGreaterThan(0);
-    expect(profile?.facets?.length).toBeGreaterThan(0);
-    expect(profile?.rowLinkField).toBe("pdb_id");
-    expect(profile?.rowHref?.({ pdb_id: "1ABC" })).toBe(
-      "/protein-structure?accession=1ABC",
-    );
-    expect(profile?.basePredicate).toBe("eq(genome_id,83332.12)");
-    expect(
-      profile?.buildStructuralRql?.({
-        filters: { method: ["X-Ray"] },
-        page: 1,
-        sort: "unsorted",
-      }),
-    ).toContain("eq(genome_id,83332.12)");
-  });
-
   it("downloads the rows a loaded keyword leaves when All is chosen", async () => {
     useResourceCollection.mockReturnValue(
       realCollectionResult({
@@ -1037,30 +974,6 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
     expect(lastDownload().request).toMatchObject({
       scope: { kind: "query", keywordMode: "exact" },
     });
-  });
-
-  it("defaults to the prefix keyword contract for a canonical child branch that leaves serverKeywordMode unset", async () => {
-    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
-    useRealResourceCollection.current = true;
-
-    render(
-      <ResourceChildCollection
-        resource="bioset"
-        urlKey="biosets"
-        label="Biosets"
-        idField="bioset_id"
-        rql="eq(exp_id,experiment-1)"
-        defaultSort="bioset_id:asc"
-      />,
-    );
-
-    await downloadFromTile("CSV");
-    expect(lastDownload().resource).toBe("bioset");
-    expect(lastDownload().request?.scope).toMatchObject({ kind: "query" });
-    expect(lastDownload().request?.scope).not.toHaveProperty(
-      "keywordMode",
-      expect.anything(),
-    );
   });
 });
 

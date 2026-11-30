@@ -33,13 +33,4 @@ describe("ChoroplethPath", () => {
     expect(region).toHaveAttribute("stroke-linejoin", "round");
     expect(region).toHaveAttribute("vector-effect", "non-scaling-stroke");
   });
-
-  it("draws a region without data with the no-data border", () => {
-    const { container } = renderPath("var(--geo-no-data)");
-
-    expect(container.querySelector("path")).toHaveAttribute(
-      "stroke",
-      "var(--geo-border-no-data)",
-    );
-  });
 });

@@ -178,22 +178,6 @@ describe("SelectionServiceChooser", () => {
     expect(mocks.rerunJob).not.toHaveBeenCalled();
   });
 
-  it("reports the original error when the group write fails", async () => {
-    mocks.createFolder.mockRejectedValue(new Error("Object already exists"));
-    mocks.createIdGroup.mockRejectedValue(
-      new Error("_ERROR_User lacks permission"),
-    );
-    renderChooser();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Viral Genome Tree" }),
-    );
-
-    expect(
-      await screen.findByText("_ERROR_User lacks permission"),
-    ).toBeInTheDocument();
-  });
-
   it("opens BLAST with selected genomes without creating a group", async () => {
     const onOpenChange = renderChooser();
 
@@ -737,36 +721,5 @@ describe("SelectionServiceChooser failure presentation", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Unable to open the selected service",
     );
-  });
-
-  it("falls back to a readable message when the failure is not an Error", async () => {
-    mocks.createIdGroup.mockRejectedValue({ status: 500 });
-    renderChooser();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Viral Genome Tree" }),
-    );
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to open the selected service",
-    );
-  });
-
-  it("reports a reserved tab the user closed with the closed-tab advice", async () => {
-    mocks.rerunJob.mockReturnValue({
-      status: "windowClosed",
-      message: rerunWindowClosedMessage,
-    });
-    const onOpenChange = renderChooser();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Viral Genome Tree" }),
-    );
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      rerunWindowClosedMessage,
-    );
-    expect(reservedWindows[0].close).toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

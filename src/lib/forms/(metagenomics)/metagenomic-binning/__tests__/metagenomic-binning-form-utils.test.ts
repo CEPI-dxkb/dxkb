@@ -1,5 +1,3 @@
-vi.mock("./metagenomic-binning-form-schema", () => ({}));
-
 import { transformMetagenomicBinningParams } from "@/lib/forms/(metagenomics)/metagenomic-binning/metagenomic-binning-form-utils";
 
 describe("transformMetagenomicBinningParams", () => {
@@ -42,12 +40,6 @@ describe("transformMetagenomicBinningParams", () => {
     const result = transformMetagenomicBinningParams(data);
 
     expect(result.genome_group).toBe("my_group");
-  });
-
-  it("does not include genome_group when empty", () => {
-    const result = transformMetagenomicBinningParams(baseData);
-
-    expect(result).not.toHaveProperty("genome_group");
   });
 
   it("does not include genome_group when only whitespace", () => {

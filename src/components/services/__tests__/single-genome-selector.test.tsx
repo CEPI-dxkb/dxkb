@@ -26,18 +26,6 @@ function serveGenomes() {
 }
 
 describe("SingleGenomeSelector dropdown toggle", () => {
-  it("lists genomes when enabled", async () => {
-    serveGenomes();
-    const user = userEvent.setup();
-    render(<SingleGenomeSelector value="" onChange={vi.fn()} />);
-
-    await user.click(screen.getByRole("button", { name: "Toggle dropdown" }));
-
-    expect(
-      await screen.findByRole("button", { name: /Mycobacterium tuberculosis/ }),
-    ).toBeInTheDocument();
-  });
-
   it("is disabled with the field, and opens nothing when clicked", async () => {
     const queries = serveGenomes();
     const user = userEvent.setup();

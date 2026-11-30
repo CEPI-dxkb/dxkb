@@ -3,16 +3,11 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
 import {
-  genomeSearchErrorMessage,
   shouldSearch,
   useGenomeTypeahead,
 } from "../use-genome-typeahead";
 
 describe("shouldSearch", () => {
-  it("returns false for empty string", () => {
-    expect(shouldSearch("", 0)).toBe(false);
-  });
-
   it("returns false for whitespace-only", () => {
     expect(shouldSearch("   ", 0)).toBe(false);
   });
@@ -23,10 +18,6 @@ describe("shouldSearch", () => {
 
   it("returns false when trimmed length is below minLength", () => {
     expect(shouldSearch("ab", 3)).toBe(false);
-  });
-
-  it("allows 0 minLength for non-numeric strings", () => {
-    expect(shouldSearch("x", 0)).toBe(true);
   });
 
   it("requires >= 2 chars for numeric genome IDs regardless of minLength", () => {
@@ -123,12 +114,5 @@ describe("useGenomeTypeahead failed search", () => {
       expect(result.current.isLoading).toBe(false);
     });
     expect(queries).toEqual(["", ""]);
-  });
-
-  it("names a network failure as the genome search's", () => {
-    expect(genomeSearchErrorMessage(new TypeError("Failed to fetch"))).toBe(
-      "Genome search unavailable: Failed to fetch",
-    );
-    expect(genomeSearchErrorMessage({})).toBe("Genome search unavailable.");
   });
 });

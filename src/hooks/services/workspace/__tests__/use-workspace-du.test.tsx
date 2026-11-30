@@ -40,21 +40,6 @@ describe("useWorkspaceDu", () => {
     });
   });
 
-  it("returns zeros when the repository has no entry", async () => {
-    const repo = new InMemoryWorkspaceRepository();
-    const { result } = renderHook(
-      () => useWorkspaceDu("/user@bvbrc/home"),
-      { wrapper: makeWrapper(repo) },
-    );
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-    expect(result.current.data).toEqual({
-      sizeBytes: 0,
-      files: 0,
-      folders: 0,
-    });
-  });
-
   it("is disabled when path is null", () => {
     const repo = new InMemoryWorkspaceRepository();
     const { result } = renderHook(() => useWorkspaceDu(null), {

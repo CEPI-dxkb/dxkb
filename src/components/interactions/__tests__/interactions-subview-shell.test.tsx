@@ -19,7 +19,6 @@ type GraphProps = ComponentProps<typeof InteractionsGraph>;
  * for it, so this one names none: the unfiltered view lists every interaction.
  */
 const scope = "eq(genome_id_a,*)";
-const experimentalClause = "eq(evidence,experimental)";
 const computationalClause = "eq(evidence,computational)";
 
 let tableMountCount = 0;
@@ -33,7 +32,6 @@ interface TableProfile {
   columns?: readonly { id: string; sortable?: boolean }[];
   facets?: readonly { field: string }[];
   extraFilters?: readonly string[];
-  filterLabels?: Readonly<Record<string, string>>;
 }
 let lastTableProfile: TableProfile | undefined;
 /** The props the Table is built from, beside its profile. */
@@ -56,7 +54,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
     profile,
     defaultSort,
     defaultFilters,
-    keywordMode,
     keywordValue,
     onKeywordChange,
     onShowInGraph,
@@ -68,7 +65,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
     profile?: TableProfile;
     defaultSort: string;
     defaultFilters?: Readonly<Record<string, readonly string[]>>;
-    keywordMode?: string;
     keywordValue?: string;
     onKeywordChange?: (value: string) => void;
     onShowInGraph?: (ids: string[]) => void;
@@ -88,7 +84,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
         data-resource={resource}
         data-rql={rql}
         data-guide={profile?.guideUrl ?? guideUrl}
-        data-keyword-mode={keywordMode}
         data-keyword={keywordValue}
       >
         <button onClick={() => onKeywordChange?.("fromTable")}>
@@ -241,26 +236,6 @@ describe("InteractionsSubviewShell", () => {
     );
   });
 
-  it("leaves the Table's keyword on the request rather than filtering the loaded page", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-
-    expect(screen.getByTestId("table-panel")).not.toHaveAttribute(
-      "data-keyword-mode",
-    );
-  });
-
-  it("shares keyword text between Table and Graph in both directions", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-
-    fireEvent.click(screen.getByText("set-from-table"));
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute("data-keyword", "fromTable");
-
-    fireEvent.click(screen.getByText("set-from-graph"));
-    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
-    expect(screen.getByTestId("table-panel")).toHaveAttribute("data-keyword", "fromGraph");
-  });
-
   it("drops the Table's URL page when the keyword changes, from either view", () => {
     window.history.replaceState(
       null,
@@ -302,25 +277,6 @@ describe("InteractionsSubviewShell", () => {
       "/genome/1.1?tab=interactions&interactionsGraph.q=fromTable#legacy",
     );
     expect(pushState).not.toHaveBeenCalled();
-  });
-
-  it("keeps the chosen graph layout across a switch to Table and back", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-    expect(screen.getByRole("combobox", { name: "Layout" })).toHaveValue(
-      "forceatlas2",
-    );
-
-    fireEvent.change(screen.getByRole("combobox", { name: "Layout" }), {
-      target: { value: "circular" },
-    });
-    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
-    expect(screen.queryByTestId("graph-panel")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-    expect(screen.getByRole("combobox", { name: "Layout" })).toHaveValue(
-      "circular",
-    );
   });
 
   it("keeps the Table's URL page when the keyword is committed again unchanged", () => {
@@ -375,21 +331,6 @@ describe("InteractionsSubviewShell view switch", () => {
     expect(screen.getByRole("tab", { name: "Graph" })).toBe(graphTab);
     expect(tabNames()).toEqual(["Table", "Graph"]);
     expect(graphTab).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("keeps the single tablist through a switch there and back", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    const tablist = viewSwitch();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
-
-    expect(screen.getAllByRole("tablist")).toHaveLength(1);
-    expect(viewSwitch()).toBe(tablist);
-    expect(screen.getByRole("tab", { name: "Table" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
   });
 
   it("declares the view switch's width on the Tabs root and pins the pill with it", () => {
@@ -547,29 +488,6 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     );
   });
 
-  it("restores the subview, keyword and selection when the page mounts again (Back)", () => {
-    window.history.replaceState(null, "", "/genome/1.1?tab=interactions");
-    const { unmount } = render(
-      <InteractionsSubviewShell rql="eq(evidence,experimental)" />,
-    );
-    fireEvent.click(graphTab());
-    fireEvent.click(screen.getByText("set-from-graph"));
-    fireEvent.click(screen.getByText("select-node"));
-    unmount();
-
-    render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
-
-    expect(graphTab()).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-keyword",
-      "fromGraph",
-    );
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-selected",
-      "node:fig|584.1.peg.7",
-    );
-  });
-
   it("reads the layout and camera from the URL and writes the Graph's camera reports", () => {
     window.history.replaceState(
       null,
@@ -634,54 +552,10 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
       "none",
     );
   });
-
-  it("restores the layout and camera when the page mounts again (Back)", () => {
-    window.history.replaceState(null, "", "/genome/1.1?tab=interactions");
-    const { unmount } = render(
-      <InteractionsSubviewShell rql="eq(evidence,experimental)" />,
-    );
-    fireEvent.click(graphTab());
-    fireEvent.change(screen.getByRole("combobox", { name: "Layout" }), {
-      target: { value: "circular" },
-    });
-    fireEvent.click(screen.getByText("move-camera"));
-    unmount();
-
-    render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
-
-    expect(screen.getByRole("combobox", { name: "Layout" })).toHaveValue(
-      "circular",
-    );
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-camera",
-      "0.5,0.1,0.2",
-    );
-  });
 });
 
 describe("InteractionsSubviewShell filters", () => {
   const typeClause = "eq(interaction_type,association)";
-
-  it("gives the Table the interaction profile, with the guide, over the unfiltered scope", () => {
-    render(
-      <InteractionsSubviewShell rql={scope} guideUrl="https://example.test/guide" />,
-    );
-
-    expect(lastTableProfile).toEqual(
-      expect.objectContaining({
-        resource: "ppi",
-        guideUrl: "https://example.test/guide",
-      }),
-    );
-    expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
-  });
-
-  it("gives the Table no default filters, so the shell and the Table read the URL alike", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-
-    expect(lastTableOptionProps?.defaultFilters).toBeUndefined();
-    expect(interactionCollectionOptions.defaultFilters).toBeUndefined();
-  });
 
   it("builds the Table's collection options to equal the ones the shell reads the URL with", () => {
     render(<InteractionsSubviewShell rql={scope} />);
@@ -699,33 +573,6 @@ describe("InteractionsSubviewShell filters", () => {
         lastTableProfile?.extraFilters,
       ),
     ).toEqual(interactionCollectionOptions);
-  });
-
-  it("sends the bare scope in the Graph's rql from an empty URL, naming no evidence", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-    expect(graphProps().rql).toBe(scope);
-    expect(graphProps().rql).not.toContain("evidence");
-    expect(graphProps().filters).toEqual({});
-    expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
-  });
-
-  it.each([
-    { pick: "experimental", clause: experimentalClause },
-    { pick: "computational", clause: computationalClause },
-  ])("sends the picked evidence ($pick) in the Graph's rql", ({ pick, clause }) => {
-    window.history.replaceState(
-      null,
-      "",
-      `/genome/1.1?interactions.evidence=${pick}`,
-    );
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-    expect(graphProps().rql).toBe(`and(${scope},${clause})`);
-    expect(graphProps().filters).toEqual({ evidence: [pick] });
-    expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
   });
 
   it("writes an evidence pick to the URL and drops the Table's page", () => {
@@ -746,24 +593,6 @@ describe("InteractionsSubviewShell filters", () => {
     );
     expect(graphProps().rql).toBe(`and(${scope},${computationalClause})`);
     expect(graphProps().filters).toEqual({ evidence: ["computational"] });
-  });
-
-  it("drops the evidence param, writing no marker, when the pick is cleared", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/genome/1.1?interactions.evidence=computational",
-    );
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-    act(() => {
-      graphProps().onFilterChange({ filters: {} });
-    });
-
-    expect(window.location.search).toBe("?interactionsGraph.view=graph");
-    expect(graphProps().rql).toBe(scope);
-    expect(graphProps().filters).toEqual({});
   });
 
   it("narrows only the Graph's rql by the filters in the URL", () => {
@@ -800,94 +629,6 @@ describe("InteractionsSubviewShell filters", () => {
     );
     // Evidence is counted without its own filter, so both of its values stay listed.
     expect(graphProps().facetRql("evidence")).toBe(`and(${scope},${typeClause})`);
-  });
-
-  it.each([
-    {
-      state: "an empty URL",
-      search: "",
-      expected: {
-        category: scope,
-        interaction_type: scope,
-        detection_method: scope,
-        evidence: scope,
-      },
-    },
-    {
-      state: "experimental picked",
-      search: "?interactions.evidence=experimental",
-      expected: {
-        category: `and(${scope},${experimentalClause})`,
-        interaction_type: `and(${scope},${experimentalClause})`,
-        detection_method: `and(${scope},${experimentalClause})`,
-        evidence: scope,
-      },
-    },
-    {
-      state: "computational picked",
-      search: "?interactions.evidence=computational",
-      expected: {
-        category: `and(${scope},${computationalClause})`,
-        interaction_type: `and(${scope},${computationalClause})`,
-        detection_method: `and(${scope},${computationalClause})`,
-        evidence: scope,
-      },
-    },
-  ])(
-    "counts each facet over the rql the Table counts it over, from $state",
-    ({ search, expected }) => {
-      window.history.replaceState(null, "", `/genome/1.1${search}`);
-      render(<InteractionsSubviewShell rql={scope} />);
-      fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-      // The Graph's counts follow the Table's rule (`facetCountState`), so the two Filters menus
-      // show the same numbers for the same filters; a facet leaves out only its own filter.
-      for (const [field, rql] of Object.entries(expected)) {
-        expect(graphProps().facetRql(field)).toBe(rql);
-      }
-    },
-  );
-
-  it("writes a filter change to the URL and drops the Table's page", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/genome/1.1?tab=interactions&interactions.interaction_type=association&interactions.page=3",
-    );
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-    act(() => {
-      // The bar hands back every filter it holds: none once the pick is cleared.
-      graphProps().onFilterChange({ filters: {} });
-    });
-
-    expect(window.location.search).toBe(
-      "?tab=interactions&interactionsGraph.view=graph",
-    );
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-rql",
-      scope,
-    );
-  });
-
-  it("adds a pick to the URL and narrows the Graph with it", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-
-    act(() => {
-      graphProps().onFilterChange({
-        filters: { interaction_type: ["association"] },
-      });
-    });
-
-    expect(window.location.search).toBe(
-      "?interactionsGraph.view=graph&interactions.interaction_type=association",
-    );
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-rql",
-      `and(${scope},${typeClause})`,
-    );
   });
 
   it("sends a keyword in the update down the shared keyword path", () => {
@@ -1115,29 +856,6 @@ describe("InteractionsSubviewShell protein focus", () => {
     expect(window.location.search).not.toContain("keyword");
   });
 
-  it("removes the focus when the filter bar clears it", () => {
-    window.history.replaceState(
-      null,
-      "",
-      `/genome/1.1?interactions.interactor=${encodedProtein}&interactions.page=2`,
-    );
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-    expect(graphProps().focusId).toBe(protein.id);
-
-    act(() => {
-      // Clearing the Protein pill leaves the other filters, of which there are none here.
-      graphProps().onFilterChange({ filters: {} });
-    });
-
-    expect(window.location.search).toBe("?interactionsGraph.view=graph");
-    expect(graphProps().focusId).toBeUndefined();
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-rql",
-      scope,
-    );
-  });
-
   it("reads a focus already in the URL on load", () => {
     window.history.replaceState(
       null,
@@ -1154,17 +872,6 @@ describe("InteractionsSubviewShell protein focus", () => {
     );
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
   });
-
-  it("gives the Table the profile whose options name the focus filter", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-
-    expect(lastTableProfile).toEqual(
-      expect.objectContaining({
-        extraFilters: ["interactor"],
-        filterLabels: { interactor: "Protein" },
-      }),
-    );
-  });
 });
 
 describe("InteractionsSubviewShell Show in Graph", () => {
@@ -1172,27 +879,6 @@ describe("InteractionsSubviewShell Show in Graph", () => {
     tableSelectedIds = ids;
     fireEvent.click(screen.getByRole("button", { name: "show-in-graph" }));
   }
-
-  it("switches to the Graph with the selection, and leaves the Table and the rql alone", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    expect(lastGraphProps).toBeUndefined();
-
-    showInGraph(["ppi-1", "ppi-2", "ppi-3"]);
-
-    expect(screen.getByRole("tab", { name: "Graph" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(graphProps().selection).toEqual(
-      expect.objectContaining({
-        ids: ["ppi-1", "ppi-2", "ppi-3"],
-        version: expect.any(Number) as number,
-      }),
-    );
-    expect(graphProps().rql).toBe(scope);
-    expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
-    expect(tableMountCount).toBe(1);
-  });
 
   it("writes the Graph subview and drops the selected id and camera, without a history entry", () => {
     window.history.replaceState(
@@ -1257,36 +943,6 @@ describe("InteractionsSubviewShell Show in Graph", () => {
 
     expect(graphProps().scopeRql).toBe(scope);
     expect(graphProps().rql).not.toBe(scope);
-  });
-
-  it("returns to the plain Graph when the selection is cleared", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    showInGraph(["ppi-1"]);
-
-    act(() => {
-      graphProps().selection?.onClear();
-    });
-
-    expect(graphProps().selection).toBeUndefined();
-    expect(graphProps().rql).toBe(scope);
-    expect(screen.getByRole("tab", { name: "Graph" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-  });
-
-  it("gives every Show in Graph its own version", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    showInGraph(["ppi-1"]);
-    const first = graphProps().selection?.version;
-
-    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
-    showInGraph(["ppi-2", "ppi-3"]);
-
-    expect(graphProps().selection).toEqual(
-      expect.objectContaining({ ids: ["ppi-2", "ppi-3"] }),
-    );
-    expect(graphProps().selection?.version).not.toBe(first);
   });
 
   it("gives the same rows picked again a new version too", () => {

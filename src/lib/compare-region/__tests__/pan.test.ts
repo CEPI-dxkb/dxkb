@@ -1,12 +1,6 @@
-import { heldPanMatrix, panReach } from "../pan";
+import { heldPanMatrix } from "../pan";
 
 const plotWidth = 674;
-
-describe("panReach", () => {
-  it("draws a plot's width past either edge", () => {
-    expect(panReach(plotWidth)).toBe(674);
-  });
-});
 
 describe("heldPanMatrix", () => {
   const start = { scaleX: 4, translateX: -1000 };

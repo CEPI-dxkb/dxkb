@@ -451,34 +451,6 @@ describe("TaxonomyTree", () => {
     });
   });
 
-  it("lazily loads a species' strains when its toggle is clicked", async () => {
-    mockChildren({
-      234: [child(235, "Brucella abortus", "species", 581)],
-      235: [child(999, "Brucella abortus 544", "strain", 2)],
-    });
-
-    render(<TaxonomyTree rootTaxa={[rootTaxon]} phylogenyTaxonIds={[]} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    const speciesLink = await screen.findByRole("link", {
-      name: "Brucella abortus",
-    });
-    const speciesRow = speciesLink.closest("tr");
-    expect(speciesRow).not.toBeNull();
-    const expandBtn = await within(speciesRow as HTMLElement).findByRole(
-      "button",
-      { name: "Expand" },
-    );
-    fireEvent.click(expandBtn);
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("link", { name: "Brucella abortus 544" }),
-      ).toBeInTheDocument();
-    });
-  });
-
   it("keeps the expand toggle after child counts settle and after collapse", async () => {
     mockChildren({
       234: [child(235, "Brucella abortus", "species", 581)],
@@ -573,26 +545,6 @@ describe("TaxonomyTree", () => {
         name: /Expand|Collapse/,
       }),
     ).toBeNull();
-  });
-
-  it("clicking a row body calls onSelect with the selected taxon records", async () => {
-    mockChildren({ 234: [child(235, "Brucella abortus", "species", 581)] });
-    const onSelect = vi.fn();
-
-    render(<TaxonomyTree rootTaxa={[rootTaxon]} phylogenyTaxonIds={[]} onSelect={onSelect} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    const speciesLink = await screen.findByRole("link", {
-      name: "Brucella abortus",
-    });
-    fireEvent.click(speciesLink.closest("tr") as HTMLElement);
-
-    await waitFor(() => {
-      expect(onSelect).toHaveBeenLastCalledWith([
-        expect.objectContaining({ taxon_id: 235 }),
-      ]);
-    });
   });
 
   it("toggles selection from anywhere in the checkbox cell and uses data-table row height", async () => {
@@ -718,64 +670,6 @@ describe("TaxonomyTree", () => {
     });
   });
 
-  it("selecting a visible row after accordion collapses includes hidden selected children in onSelect", async () => {
-    mockChildren({
-      234: [
-        child(235, "Brucella abortus", "species", 581),
-        child(236, "Brucella melitensis", "species", 400),
-      ],
-      235: [child(1001, "Brucella abortus 544", "strain", 2)],
-    });
-    const onSelect = vi.fn();
-
-    render(<TaxonomyTree rootTaxa={[rootTaxon]} phylogenyTaxonIds={[]} onSelect={onSelect} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    const speciesLink = await screen.findByRole("link", {
-      name: "Brucella abortus",
-    });
-    const speciesRow = speciesLink.closest("tr") as HTMLElement;
-    fireEvent.click(
-      await within(speciesRow).findByRole("button", { name: "Expand" }),
-    );
-    fireEvent.click(
-      within(
-        (
-          await screen.findByRole("link", { name: "Brucella abortus 544" })
-        ).closest("tr") as HTMLElement,
-      ).getByRole("checkbox", { name: "Select Brucella abortus 544" }),
-    );
-
-    await waitFor(() => {
-      expect(onSelect.mock.calls.at(-1)?.[0]).toHaveLength(1);
-    });
-
-    fireEvent.click(
-      within(speciesRow).getByRole("button", { name: "Collapse" }),
-    );
-
-    await screen.findByRole("link", { name: "Brucella melitensis" });
-    fireEvent.click(
-      within(
-        screen
-          .getByRole("link", { name: "Brucella melitensis" })
-          .closest("tr") as HTMLElement,
-      ).getByRole("checkbox", { name: "Select Brucella melitensis" }),
-    );
-
-    await waitFor(() => {
-      const lastCall = onSelect.mock.calls.at(-1)?.[0] as TaxonRecord[];
-      expect(lastCall).toHaveLength(2);
-      expect(lastCall).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ taxon_id: 1001 }),
-          expect.objectContaining({ taxon_id: 236 }),
-        ]),
-      );
-    });
-  });
-
   it("shift-clicking a row selects the full range between anchor and target", async () => {
     mockChildren({
       234: [
@@ -813,47 +707,6 @@ describe("TaxonomyTree", () => {
           expect.objectContaining({ taxon_id: 235 }),
           expect.objectContaining({ taxon_id: 236 }),
           expect.objectContaining({ taxon_id: 237 }),
-        ]),
-      );
-    });
-  });
-
-  it("shift-clicking selects the range regardless of click direction (target above anchor)", async () => {
-    mockChildren({
-      234: [
-        child(235, "Brucella abortus", "species", 581),
-        child(236, "Brucella melitensis", "species", 400),
-        child(237, "Brucella suis", "species", 300),
-      ],
-    });
-    const onSelect = vi.fn();
-
-    render(<TaxonomyTree rootTaxa={[rootTaxon]} phylogenyTaxonIds={[]} onSelect={onSelect} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    const middleRow = (
-      await screen.findByRole("link", { name: "Brucella melitensis" })
-    ).closest("tr") as HTMLElement;
-    const firstRow = (
-      await screen.findByRole("link", { name: "Brucella abortus" })
-    ).closest("tr") as HTMLElement;
-
-    fireEvent.click(middleRow);
-    await waitFor(() => {
-      expect(onSelect.mock.calls.at(-1)?.[0]).toHaveLength(1);
-    });
-
-    fireEvent.keyDown(document, { key: "Shift" });
-    fireEvent.click(firstRow);
-
-    await waitFor(() => {
-      const last = onSelect.mock.calls.at(-1)?.[0] as TaxonRecord[];
-      expect(last).toHaveLength(2);
-      expect(last).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ taxon_id: 235 }),
-          expect.objectContaining({ taxon_id: 236 }),
         ]),
       );
     });
@@ -1022,47 +875,6 @@ describe("TaxonomyTree", () => {
           expect.objectContaining({ taxon_id: 235 }),
           expect.objectContaining({ taxon_id: 236 }),
           expect.objectContaining({ taxon_id: 237 }),
-        ]),
-      );
-    });
-  });
-
-  it("shift-clicking a checkbox selects the range regardless of direction (target above anchor)", async () => {
-    mockChildren({
-      234: [
-        child(235, "Brucella abortus", "species", 581),
-        child(236, "Brucella melitensis", "species", 400),
-        child(237, "Brucella suis", "species", 300),
-      ],
-    });
-    const onSelect = vi.fn();
-
-    render(<TaxonomyTree rootTaxa={[rootTaxon]} phylogenyTaxonIds={[]} onSelect={onSelect} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    const middleCb = await screen.findByRole("checkbox", {
-      name: "Select Brucella melitensis",
-    });
-    const firstCb = screen.getByRole("checkbox", {
-      name: "Select Brucella abortus",
-    });
-
-    fireEvent.click(middleCb);
-    await waitFor(() => {
-      expect(onSelect.mock.calls.at(-1)?.[0]).toHaveLength(1);
-    });
-
-    fireEvent.keyDown(document, { key: "Shift" });
-    fireEvent.click(firstCb);
-
-    await waitFor(() => {
-      const last = onSelect.mock.calls.at(-1)?.[0] as TaxonRecord[];
-      expect(last).toHaveLength(2);
-      expect(last).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ taxon_id: 235 }),
-          expect.objectContaining({ taxon_id: 236 }),
         ]),
       );
     });

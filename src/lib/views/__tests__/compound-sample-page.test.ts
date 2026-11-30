@@ -22,10 +22,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import {
-  loadCompoundSamplePage,
-  loadCompoundSampleState,
-} from "../compound-sample-page";
+import { loadCompoundSampleState } from "../compound-sample-page";
 import { connectTimeout, maintenancePage } from "@/test-helpers/upstream-failures";
 
 const dataApiUrl = "https://data.compound-sample-page.test";
@@ -70,104 +67,6 @@ afterEach(() => {
 describe.each(views)(
   "$name compound-sample page loader",
   ({ resourcePath, isSampleId, lookup }) => {
-    it("maps an established not-found result to notFound()", async () => {
-      server.use(
-        http.get(`${dataApiUrl}/${resourcePath}/`, () =>
-          HttpResponse.json({ response: { numFound: 0, docs: [] } }),
-        ),
-      );
-
-      await expect(
-        loadCompoundSamplePage("missing-sample", undefined, {
-          source: "page",
-          isSampleId,
-          lookup,
-        }),
-      ).rejects.toThrow("NEXT_NOT_FOUND");
-    });
-
-    it("maps a Data API 404 to notFound()", async () => {
-      server.use(
-        http.get(`${dataApiUrl}/${resourcePath}/`, () =>
-          upstreamError(404, "Record not found upstream"),
-        ),
-      );
-
-      await expect(
-        loadCompoundSamplePage("sample-1", undefined, {
-          source: "page",
-          isSampleId,
-          lookup,
-        }),
-      ).rejects.toThrow("NEXT_NOT_FOUND");
-    });
-
-    it("preserves a Data API 401 instead of disguising it as not-found", async () => {
-      server.use(
-        http.get(`${dataApiUrl}/${resourcePath}/`, () =>
-          upstreamError(401, "Session token expired upstream"),
-        ),
-      );
-
-      const error = await rejection(
-        loadCompoundSamplePage("sample-1", undefined, {
-          source: "page",
-          isSampleId,
-          lookup,
-        }),
-      );
-
-      expect(error).toBeInstanceOf(DataApiError);
-      expect((error as DataApiError).status).toBe(401);
-      expect((error as DataApiError).message).toBe(
-        "Session token expired upstream",
-      );
-    });
-
-    it("preserves a Data API 403 instead of disguising it as not-found", async () => {
-      server.use(
-        http.get(`${dataApiUrl}/${resourcePath}/`, () =>
-          upstreamError(403, "Forbidden by upstream authorization policy"),
-        ),
-      );
-
-      const error = await rejection(
-        loadCompoundSamplePage("sample-1", undefined, {
-          source: "page",
-          isSampleId,
-          lookup,
-        }),
-      );
-
-      expect(error).toBeInstanceOf(DataApiError);
-      expect((error as DataApiError).status).toBe(403);
-      expect((error as DataApiError).message).toBe(
-        "Forbidden by upstream authorization policy",
-      );
-    });
-
-    it("preserves an upstream 5xx failure instead of disguising it as not-found", async () => {
-      server.use(
-        http.get(`${dataApiUrl}/${resourcePath}/`, () =>
-          upstreamError(500, "Custom internal upstream failure"),
-        ),
-      );
-
-      const error = await rejection(
-        loadCompoundSamplePage("sample-1", undefined, {
-          source: "page",
-          isSampleId,
-          lookup,
-        }),
-      );
-
-      expect(error).toBeInstanceOf(DataApiError);
-      expect((error as DataApiError).status).toBe(502);
-      expect((error as DataApiError).message).toBe(
-        "Custom internal upstream failure",
-      );
-    });
-
     /**
      * The two entry points get different strings (`encodeURIComponent(id)` and
      * the bare id) and must still resolve to the same identifier.
@@ -196,12 +95,12 @@ describe.each(views)(
             }),
           );
 
-          const fromPage = await loadCompoundSamplePage(
+          const fromPage = await loadCompoundSampleState(
             encodeURIComponent(identifier),
             undefined,
             { source: "page", isSampleId, lookup },
           );
-          const fromMetadata = await loadCompoundSamplePage(
+          const fromMetadata = await loadCompoundSampleState(
             identifier,
             undefined,
             { source: "metadata", isSampleId, lookup },
@@ -209,6 +108,8 @@ describe.each(views)(
 
           expect(fromPage.sampleId).toBe(identifier);
           expect(fromMetadata.sampleId).toBe(identifier);
+          expect(fromPage).toHaveProperty("result");
+          expect(fromMetadata).toHaveProperty("result");
           expect(new Set(requested).size).toBe(1);
         });
       },

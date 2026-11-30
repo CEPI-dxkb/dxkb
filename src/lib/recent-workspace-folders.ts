@@ -7,7 +7,7 @@ export interface RecentFolder {
 
 export const recentWorkspaceFoldersStorageKey =
   "dxkb-recent-workspace-folders:v1";
-const defaultMaxItems = 5;
+const maxItems = 5;
 
 export function getWorkspaceFolderDisplayName(path: string): string {
   const trimmed = path.replace(/\/+$/, "");
@@ -46,11 +46,7 @@ export function getRecentFolders(userPrefix?: string): RecentFolder[] {
 }
 
 /** Deduplicates and trims to maxItems per user, preserving other users' entries on shared browsers. */
-export function addRecentFolder(
-  path: string,
-  userPrefix: string,
-  maxItems: number = defaultMaxItems,
-): void {
+export function addRecentFolder(path: string, userPrefix: string): void {
   const existing = getRecentFolders();
   const prefix = userPrefix.startsWith("/") ? userPrefix : `/${userPrefix}`;
 
@@ -69,8 +65,4 @@ export function addRecentFolder(
     recentWorkspaceFoldersStorageKey,
     JSON.stringify([...updatedUser, ...otherEntries]),
   );
-}
-
-export function clearRecentFolders(): void {
-  writeStorageItem(recentWorkspaceFoldersStorageKey, null);
 }

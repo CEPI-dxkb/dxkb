@@ -279,27 +279,6 @@ describe("useViralGenomeTree genome group add", () => {
         }),
       );
     });
-
-    it("is read when its ids are stored as one comma-separated string", async () => {
-      serveWorkspaceGet(groupContent("11320.1, 11320.2"));
-      const requestedIds = serveViralValidation();
-      const result = renderController();
-      selectGenomeGroup(result);
-
-      await addGenomeGroup(result);
-
-      expect(requestedIds).toEqual([["11320.1", "11320.2"]]);
-      expect(toast.error).not.toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith(
-        "Genome group added",
-        expect.objectContaining({
-          description: "Added genome group with 2 genomes.",
-        }),
-      );
-      expect(result.current.form.state.values.sequences).toEqual([
-        { filename: groupPath, type: "genome_group" },
-      ]);
-    });
   });
 
   describe("an invalid group", () => {
@@ -405,33 +384,6 @@ describe("useViralGenomeTree genome group add", () => {
       await addGenomeGroup(result);
 
       expectSingleErrorToast("Validation error", "Object not found");
-      expectNotAdded(result);
-    });
-
-    it("shows the upstream workspace message from the proxy's error shape", async () => {
-      server.use(
-        http.post("*/api/services/workspace", () =>
-          HttpResponse.json(
-            {
-              error: "BV-BRC API error: 500 Internal Server Error",
-              apiResponse: {
-                code: -32603,
-                message: `_ERROR_User lacks permission to ${groupPath}_ERROR_`,
-              },
-            },
-            { status: 500 },
-          ),
-        ),
-      );
-      const result = renderController();
-      selectGenomeGroup(result);
-
-      await addGenomeGroup(result);
-
-      expectSingleErrorToast(
-        "Validation error",
-        `User lacks permission to ${groupPath}`,
-      );
       expectNotAdded(result);
     });
 

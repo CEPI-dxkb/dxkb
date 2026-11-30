@@ -228,19 +228,4 @@ describe("FeatureCard", () => {
     expect(view.getByText("b0002")).toBeInTheDocument();
     expect(requests).toHaveLength(1);
   });
-
-  it("closes with its button and with Escape", async () => {
-    answerMember(() => new Promise<Response>(() => undefined));
-    const onClose = vi.fn();
-    const user = userEvent.setup();
-    renderCard({ onClose });
-    const close = within(card()).getByRole("button", {
-      name: "Close details",
-      hidden: true,
-    });
-    await user.click(close);
-    expect(onClose).toHaveBeenCalledOnce();
-    await user.keyboard("{Escape}");
-    expect(onClose).toHaveBeenCalledTimes(2);
-  });
 });

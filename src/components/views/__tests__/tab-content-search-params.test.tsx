@@ -74,33 +74,45 @@ it("keeps the last matching search while the URL names another tab", () => {
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
-it("matches a URL without a tab param to null", () => {
-  setUrl("collection_year=2025");
-  const { rerender } = render(tabContent(null));
-  expect(screen.getByRole("status")).toHaveTextContent("collection_year=2025");
+it.each([
+  {
+    name: "matches a URL without a tab param to null",
+    steps: [
+      { url: "collection_year=2025", tab: null, shows: "collection_year=2025" },
+      { url: "tab=genomes", tab: null, shows: "collection_year=2025" },
+    ],
+  },
+  {
+    name: "follows a legacy ?view= URL once its content is rendered for no tab",
+    steps: [
+      {
+        url: "tab=genomes&collection_year=2025",
+        tab: "genomes",
+        shows: "tab=genomes&collection_year=2025",
+      },
+      {
+        url: "view=genomes",
+        tab: "genomes",
+        shows: "tab=genomes&collection_year=2025",
+      },
+      { url: "view=genomes", tab: null, shows: "view=genomes" },
+      {
+        url: "view=genomes&collection_year=2024",
+        tab: null,
+        shows: "view=genomes&collection_year=2024",
+      },
+    ],
+  },
+])("$name", ({ steps }) => {
+  setUrl(steps[0].url);
+  const { rerender } = render(tabContent(steps[0].tab));
+  expect(screen.getByRole("status")).toHaveTextContent(steps[0].shows);
 
-  setUrl("tab=genomes");
-  rerender(tabContent(null));
-  expect(screen.getByRole("status")).toHaveTextContent("collection_year=2025");
-});
-
-it("follows a legacy ?view= URL once its content is rendered for no tab", () => {
-  setUrl("tab=genomes&collection_year=2025");
-  const { rerender } = render(tabContent("genomes"));
-
-  setUrl("view=genomes");
-  rerender(tabContent("genomes"));
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "tab=genomes&collection_year=2025",
-  );
-
-  rerender(tabContent(null));
-  expect(screen.getByRole("status")).toHaveTextContent("view=genomes");
-  setUrl("view=genomes&collection_year=2024");
-  rerender(tabContent(null));
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "view=genomes&collection_year=2024",
-  );
+  for (const step of steps.slice(1)) {
+    setUrl(step.url);
+    rerender(tabContent(step.tab));
+    expect(screen.getByRole("status")).toHaveTextContent(step.shows);
+  }
 });
 
 it("falls back to the URL when the content never matched it", () => {

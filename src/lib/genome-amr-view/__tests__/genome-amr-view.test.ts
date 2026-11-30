@@ -1,8 +1,5 @@
 import { validateRql } from "@/lib/data-api";
-import {
-  genomeAmrCollectionProfile,
-  genomeAmrStructuralRql,
-} from "@/lib/genome-amr-view";
+import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view";
 import { genomesChildRql } from "@/lib/views/child-resources";
 
 describe("AMR Phenotypes collection profile", () => {
@@ -84,16 +81,6 @@ describe("AMR Phenotypes collection profile", () => {
     expect(
       columns.find((column) => column.id === "genome_name")?.valueHref,
     ).toBe("/genome/{genome_id}");
-  });
-
-  it("turns facet selections into genome_amr filters", () => {
-    expect(
-      genomeAmrStructuralRql({
-        filters: { resistant_phenotype: ["Resistant"] },
-        page: 1,
-        sort: "unsorted",
-      }),
-    ).toBe("eq(resistant_phenotype,Resistant)");
   });
 
   it("scopes a taxon through a genome join the Data API accepts", () => {

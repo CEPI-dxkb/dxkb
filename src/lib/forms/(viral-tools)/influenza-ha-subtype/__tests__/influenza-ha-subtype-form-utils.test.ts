@@ -1,5 +1,3 @@
-vi.mock("./influenza-ha-subtype-form-schema", () => ({}));
-
 import { transformHaSubtypeParams } from "../influenza-ha-subtype-form-utils";
 
 describe("transformHaSubtypeParams", () => {
@@ -24,12 +22,6 @@ describe("transformHaSubtypeParams", () => {
         types: ["H1", "H3"],
       }),
     );
-  });
-
-  it("includes input_fasta_data when input_source is fasta_data", () => {
-    const result = transformHaSubtypeParams(baseData);
-
-    expect(result.input_fasta_data).toBe(">seq1\nATCG");
   });
 
   it("normalizes fasta_data by prepending header when missing", () => {

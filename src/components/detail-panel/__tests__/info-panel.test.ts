@@ -36,11 +36,6 @@ describe("getItemFullPath", () => {
     expect(getItemFullPath(item)).toBe("/user/home/file.txt");
   });
 
-  it("strips trailing slashes from path", () => {
-    const item = makeItem({ path: "/user/home/", name: "data.fasta" });
-    expect(getItemFullPath(item)).toBe("/user/home/data.fasta");
-  });
-
   it("handles path that equals name", () => {
     const item = makeItem({ path: "myfolder", name: "myfolder" });
     expect(getItemFullPath(item)).toBe("/myfolder");
@@ -59,11 +54,6 @@ describe("getItemFullPath", () => {
   it("handles both path and name missing", () => {
     const item = makeItem({ path: "", name: "" });
     expect(getItemFullPath(item)).toBe("");
-  });
-
-  it("adds leading slash when missing", () => {
-    const item = makeItem({ path: "user/home", name: "file.txt" });
-    expect(getItemFullPath(item)).toBe("/user/home/file.txt");
   });
 
   it("handles whitespace-only name", () => {

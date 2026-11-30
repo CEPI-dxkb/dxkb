@@ -157,15 +157,6 @@ describe("useJobsUrlState", () => {
     expect(window.location.hash).toBe("#results");
   });
 
-  it("keeps an unrelated param when every list param is cleared", () => {
-    window.history.replaceState(null, "", "/jobs?utm_source=x&status=failed");
-    const { result } = renderHook(() => useJobsUrlState());
-    result.current[1]({ status: "all" });
-    expect(window.location.pathname + window.location.search).toBe(
-      "/jobs?utm_source=x",
-    );
-  });
-
   it("keeps both of two writes made in one tick", () => {
     // The hook's render still holds the URL from before either write, as while Next applies a write in a transition.
     const { result } = renderHook(() => useJobsUrlState());

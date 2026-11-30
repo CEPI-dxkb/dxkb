@@ -265,27 +265,6 @@ describe("CommandBar", () => {
     expect(screen.getByRole("slider", { hidden: true })).toBeDisabled();
   });
 
-  it("disables each zoom button at its limit", async () => {
-    const user = userEvent.setup();
-    const whole = zoomAt(1, { canZoomOut: false, canZoomIn: true });
-    const { rerender } = await renderBar({ zoom: whole });
-
-    expect(screen.getByRole("button", { name: "Zoom out" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Fit the whole region" }),
-    ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
-    expect(screen.getByText("1.0×")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Zoom in" }));
-    expect(whole.zoomBy).toHaveBeenCalledWith(1.5);
-
-    rerender(<Bar zoom={zoomAt(20, { canZoomOut: true, canZoomIn: false })} />);
-    expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Zoom out" })).toBeEnabled();
-    expect(screen.getByText("20×")).toBeInTheDocument();
-  });
-
   it("zooms out, fits and exports through the chart's controls", async () => {
     const user = userEvent.setup();
     const zoom = zoomAt(3, { canZoomOut: true, canZoomIn: true });

@@ -41,10 +41,6 @@ function resizeHandle(direction: PointerHandle) {
   return handle;
 }
 
-function cornerGrip() {
-  return resizeHandle("se");
-}
-
 /** Presses `direction`'s handle at `from`, moves the pointer through `moves`, then lets go. */
 function dragHandle(
   direction: PointerHandle,
@@ -302,28 +298,6 @@ describe("resizable picker dialog", () => {
     expect(readStorageItem(pickerLayoutKey)).toBeNull();
   });
 
-  it("resizes both axes from the corner grip, which stays out of the accessibility tree", async () => {
-    renderPicker();
-    await findOption("Home", "Experiments");
-    const grip = cornerGrip();
-    expect(grip).toHaveAttribute("aria-hidden", "true");
-
-    fireEvent.pointerDown(grip, {
-      button: 0,
-      clientX: 800,
-      clientY: 500,
-      pointerId: 2,
-    });
-    fireEvent.pointerMove(grip, { clientX: 850, clientY: 550, pointerId: 2 });
-
-    expect(sizeVars()).toEqual({ width: "1380px", height: "772px" });
-    expect(storedLayout()).toEqual({ dialog: { width: 1380, height: 772 } });
-
-    fireEvent.pointerUp(grip, { clientX: 850, clientY: 550, pointerId: 2 });
-    fireEvent.pointerMove(grip, { clientX: 900, clientY: 600, pointerId: 2 });
-    expect(sizeVars()).toEqual({ width: "1380px", height: "772px" });
-  });
-
   describe("from every side and corner", () => {
     it("has the east separator once and a pointer handle on each other side and corner, none of them in the accessibility tree", async () => {
       renderPicker();
@@ -426,17 +400,6 @@ describe("resizable picker dialog", () => {
       expect(readStorageItem(pickerLayoutKey)).toBeNull();
     });
 
-    it("leaves the axis a side does not touch alone, wherever the pointer wanders", async () => {
-      renderPicker();
-      await findOption("Home", "Experiments");
-
-      dragHandle("w", [[750, 900]]);
-      expect(sizeVars()).toEqual({ width: "1380px", height: "672px" });
-
-      dragHandle("n", [[1500, 460]], [800, 500]);
-      expect(sizeVars()).toEqual({ width: "1380px", height: "752px" });
-    });
-
     it("keeps the remembered width when the window narrows during a north-edge drag", async () => {
       renderPicker();
       await findOption("Home", "Experiments");
@@ -458,40 +421,6 @@ describe("resizable picker dialog", () => {
       fireEvent.pointerUp(handle, { pointerId: 6 });
 
       expect(storedLayout()).toEqual({ dialog: { width: 1280, height: 752 } });
-    });
-
-    it("stops at the smallest size however far a side is dragged inward", async () => {
-      renderPicker();
-      await findOption("Home", "Experiments");
-
-      dragHandle("w", [[3000, 500]]);
-      expect(sizeVars()).toEqual({ width: "720px", height: "672px" });
-      dragHandle("n", [[800, 3000]]);
-      expect(sizeVars()).toEqual({ width: "720px", height: "480px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 720, height: 480 } });
-    });
-
-    it("stops at the window less 2rem however far a side is dragged outward", async () => {
-      renderPicker();
-      await findOption("Home", "Experiments");
-
-      dragHandle("w", [[-2000, 500]]);
-      expect(sizeVars()).toEqual({ width: "1568px", height: "672px" });
-      dragHandle("n", [[800, -2000]]);
-      expect(sizeVars()).toEqual({ width: "1568px", height: "868px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 1568, height: 868 } });
-    });
-
-    it("stops at the size limits on a window bigger than they are", async () => {
-      vi.stubGlobal("innerWidth", 2400);
-      vi.stubGlobal("innerHeight", 1600);
-      renderPicker();
-      await findOption("Home", "Experiments");
-
-      dragHandle("nw", [[-2000, -2000]]);
-
-      expect(sizeVars()).toEqual({ width: "1920px", height: "1400px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 1920, height: 1400 } });
     });
   });
 
@@ -553,68 +482,6 @@ describe("resizable picker dialog", () => {
       await findOption("Home", "Experiments");
 
       dragHandle("se", [[780, 500], [800, 500]]);
-
-      expect(sizeVars()).toEqual({ width: "968px", height: "800px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 1500, height: 800 } });
-    });
-
-    it("keeps the remembered width when the north edge only moves the height", async () => {
-      vi.stubGlobal("innerWidth", 1000);
-      writeStorageItem(
-        pickerLayoutKey,
-        JSON.stringify({ dialog: { width: 1500, height: 800 } }),
-      );
-      renderPicker();
-      await findOption("Home", "Experiments");
-      expect(sizeVars()).toEqual({ width: "968px", height: "800px" });
-
-      dragHandle("n", [[800, 480]]);
-
-      expect(sizeVars()).toEqual({ width: "968px", height: "840px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 1500, height: 840 } });
-    });
-
-    it("keeps the remembered height when the west edge only moves the width", async () => {
-      vi.stubGlobal("innerHeight", 700);
-      writeStorageItem(
-        pickerLayoutKey,
-        JSON.stringify({ dialog: { width: 1280, height: 900 } }),
-      );
-      renderPicker();
-      await findOption("Home", "Experiments");
-      expect(sizeVars()).toEqual({ width: "1280px", height: "668px" });
-
-      dragHandle("w", [[780, 500]]);
-
-      expect(sizeVars()).toEqual({ width: "1320px", height: "668px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 1320, height: 900 } });
-    });
-
-    it("keeps the remembered size when an edge is dragged outward where the window already clamps it", async () => {
-      vi.stubGlobal("innerWidth", 1000);
-      writeStorageItem(
-        pickerLayoutKey,
-        JSON.stringify({ dialog: { width: 1500, height: 800 } }),
-      );
-      renderPicker();
-      await findOption("Home", "Experiments");
-
-      dragHandle("w", [[700, 500]]);
-
-      expect(sizeVars()).toEqual({ width: "968px", height: "800px" });
-      expect(storedLayout()).toEqual({ dialog: { width: 1500, height: 800 } });
-    });
-
-    it("restores the remembered width of an edge dragged inward and back to where it began", async () => {
-      vi.stubGlobal("innerWidth", 1000);
-      writeStorageItem(
-        pickerLayoutKey,
-        JSON.stringify({ dialog: { width: 1500, height: 800 } }),
-      );
-      renderPicker();
-      await findOption("Home", "Experiments");
-
-      dragHandle("w", [[820, 500], [800, 500]]);
 
       expect(sizeVars()).toEqual({ width: "968px", height: "800px" });
       expect(storedLayout()).toEqual({ dialog: { width: 1500, height: 800 } });

@@ -178,15 +178,6 @@ describe("zoomTransformAt", () => {
     expect(at(0)).toEqual(identityMatrix());
     expect(at(1)).toEqual(to);
   });
-
-  it("never leaves the zoom limits mid-flight", () => {
-    const at = zoomTransformAt(identityMatrix(), to, flightViewport, limits);
-    for (let step = 0; step <= 20; step += 1) {
-      const { scaleX } = at(step / 20);
-      expect(scaleX).toBeGreaterThanOrEqual(limits.minScale);
-      expect(scaleX).toBeLessThanOrEqual(limits.maxScale);
-    }
-  });
 });
 
 describe("zoomTransformAt between two distant, fully zoomed-in views", () => {

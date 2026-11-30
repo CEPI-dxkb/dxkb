@@ -32,35 +32,6 @@ describe("FolderPickerActions", () => {
     expect(names).toEqual(["New folder here", "Upload here", "Show files"]);
   });
 
-  it("tints all three buttons the same so they stand out", () => {
-    renderActions();
-
-    expect(
-      screen.getByRole("button", { name: "New folder here" }),
-    ).toHaveAttribute("data-variant", "soft");
-    expect(screen.getByRole("button", { name: "Upload here" })).toHaveAttribute(
-      "data-variant",
-      "soft",
-    );
-    expect(screen.getByRole("button", { name: "Show files" })).toHaveAttribute(
-      "data-variant",
-      "soft",
-    );
-  });
-
-  it("fills the pane's width with every button, tooltip wrappers included", () => {
-    renderActions();
-
-    for (const name of ["New folder here", "Upload here"]) {
-      const button = screen.getByRole("button", { name });
-      expect(button).toHaveClass("w-full");
-      expect(button.parentElement).toHaveClass("flex", "w-full");
-    }
-    expect(screen.getByRole("button", { name: "Show files" })).toHaveClass(
-      "w-full",
-    );
-  });
-
   it("lets only the toggle span the row while New folder and Upload share it", () => {
     renderActions();
     expect(

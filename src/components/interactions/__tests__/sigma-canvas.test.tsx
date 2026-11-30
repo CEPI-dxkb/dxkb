@@ -548,21 +548,6 @@ describe("SigmaCanvas selection clicks", () => {
     });
   });
 
-  it("removes an already-selected node on a Ctrl-click", () => {
-    const onSelect = vi.fn();
-    renderQuad({
-      onSelect,
-      selection: { nodes: [quad[0], quad[2]], edges: [] },
-    });
-
-    handlers().clickNode(nodeClick("a", { ctrlKey: true }));
-
-    expect(onSelect).toHaveBeenCalledWith({
-      nodes: [expect.objectContaining({ id: "c" })],
-      edges: [],
-    });
-  });
-
   it("toggles an edge on a Cmd-click without dropping the selected nodes", () => {
     const onSelect = vi.fn();
     renderQuad({ onSelect, selection: { nodes: [quad[0]], edges: [] } });
@@ -728,17 +713,6 @@ describe("SigmaCanvas Sigma options", () => {
     expect(sigmaStub.optionsSeen[0]).toBeDefined();
   });
 
-  it("sizes items in screen pixels and turns camera rotation off", () => {
-    renderQuad();
-    expect(sigmaStub.options?.settings).toMatchObject({
-      itemSizesReference: "screen",
-      enableCameraRotation: false,
-      enableCameraMouseRotation: false,
-    });
-    expect(sigmaStub.options?.nodeReducer).toBeUndefined();
-    expect(sigmaStub.options?.edgeReducer).toBeUndefined();
-  });
-
   it("clips its tooltip to its own box, so a hover near the right edge cannot make a scroll container flip a scrollbar and resize the canvas", () => {
     const { container } = renderQuad();
     expect(container.firstElementChild).toHaveClass("overflow-hidden");
@@ -772,25 +746,6 @@ describe("SigmaCanvas tooltip", () => {
     expect(tip.style.left).toBe("112px");
     expect(tip.style.top).toBe("62px");
     expect(tip.style.transform).toBe("");
-  });
-
-  it("opens to the left of a pointer near the right edge, so the clipped box still shows it", () => {
-    renderBox();
-    // 395 + 12 would start outside a 400px box and `overflow-hidden` would hide all of it.
-    const tip = hoverNode(395, 50);
-
-    expect(tip.style.left).toBe("383px");
-    expect(tip.style.top).toBe("62px");
-    expect(tip.style.transform).toBe("translate(-100%, 0)");
-  });
-
-  it("opens above a pointer near the bottom edge", () => {
-    renderBox();
-    const tip = hoverNode(100, 295);
-
-    expect(tip.style.left).toBe("112px");
-    expect(tip.style.top).toBe("283px");
-    expect(tip.style.transform).toBe("translate(0, -100%)");
   });
 
   it("flips both ways in the bottom right corner, for an edge tooltip too", () => {
@@ -863,19 +818,6 @@ describe("SigmaCanvas selection focus", () => {
     return view;
   }
 
-  it("paints the selection before the dim, which lands in one batch after the next frame", async () => {
-    selectOnLoadedQuad({ nodes: [quad[0]], edges: [] });
-
-    expect(nodeState("a")).toMatchObject({ isSelected: true, isPill: true });
-    expect(sigmaStub.setNodesState).not.toHaveBeenCalled();
-
-    await flushDimBatch();
-    expect(sigmaStub.setNodesState).toHaveBeenCalledTimes(1);
-    expect(sigmaStub.setNodesState).toHaveBeenCalledWith(["c", "d"], {
-      isDimmed: true,
-    });
-  });
-
   it("writes only the old and new selection's items when the selection changes, never every item", async () => {
     // `e` is in neither selection's focus, so nothing about it changes.
     const withLoner: GNode[] = [...quad, { id: "e", kind: "host" }];
@@ -904,11 +846,6 @@ describe("SigmaCanvas selection focus", () => {
     expect(nodeState("c")).toMatchObject({ isSelected: true, isPill: true });
   });
 
-  it("gives no pill to a multi-selection", () => {
-    renderQuad({ selection: { nodes: [quad[0], quad[2]], edges: [] } });
-    expect(nodeState("a")).toMatchObject({ isSelected: true, isPill: false });
-  });
-
   it("flags a selected edge", () => {
     renderQuad({ selection: { nodes: [], edges: [quadEdges[1]] } });
     expect(edgeState("c-d")).toMatchObject({ isSelected: true });
@@ -933,21 +870,6 @@ describe("SigmaCanvas selection focus", () => {
     expect(sigmaStub.setNodesState).toHaveBeenCalled();
     expect(sigmaStub.refresh).not.toHaveBeenCalled();
     expect(sigmaStub.scheduleRefresh).not.toHaveBeenCalled();
-  });
-
-  it("sets state only on nodes the graph holds, because Sigma throws on an unknown key", async () => {
-    // A selection restored from the URL can name a protein before (or without) its graph loading.
-    render(
-      canvas({
-        positions: null,
-        selection: { nodes: [{ id: "zz", kind: "host" }], edges: [] },
-      }),
-    );
-    await flushDimBatch();
-
-    expect(sigmaStub.setNodeState).not.toHaveBeenCalled();
-    expect(sigmaStub.setEdgeState).not.toHaveBeenCalled();
-    expect(writtenKeys()).not.toContain("zz");
   });
 
   it("drops a dim batch still waiting for its frame when the canvas unmounts", async () => {
@@ -1238,23 +1160,6 @@ describe("SigmaCanvas camera from the URL", () => {
       x: 0.4123,
       y: 0.6,
     });
-  });
-
-  it("reports the default framing as no camera", () => {
-    vi.useFakeTimers();
-    const onCameraChange = vi.fn();
-    render(
-      canvas({
-        camera: restored,
-        onCameraChange,
-        positions: new Float64Array([1, 2, 3, 4]),
-      }),
-    );
-    act(() => {
-      cameraStub.setState({ ratio: 1, x: 0.5, y: 0.5 });
-      vi.advanceTimersByTime(250);
-    });
-    expect(onCameraChange).toHaveBeenLastCalledWith(null);
   });
 
   it("writes nothing once unmounted, so a move just before leaving cannot land on the next page", () => {

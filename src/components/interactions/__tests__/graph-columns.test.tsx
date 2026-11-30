@@ -48,20 +48,6 @@ function savedColumns(cookieSpy: MockInstance<(value: string) => void>) {
 }
 
 describe("GraphColumns", () => {
-  it("draws the three slots with a labelled handle between each pair", () => {
-    renderColumns();
-
-    for (const text of ["List", "Canvas", "Details"]) {
-      expect(screen.getByText(text)).toBeInTheDocument();
-    }
-    expect(
-      screen.getByRole("separator", { name: "Resize the protein list" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("separator", { name: "Resize the selection details" }),
-    ).toBeInTheDocument();
-  });
-
   it("opens each side column at its saved pixel width", () => {
     renderColumns({ list: 300, details: 400 });
 

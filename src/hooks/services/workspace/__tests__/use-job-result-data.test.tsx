@@ -49,7 +49,7 @@ describe("useJobResultData", () => {
     expect(result.current.dotPath).toBe("/user@bvbrc/home/.myJob");
   });
 
-  it("returns empty dotPath when resolvedJobMeta is null", () => {
+  it("returns empty dotPath and does not fetch when resolvedJobMeta is null", () => {
     const wrapper = createQueryClientWrapper();
 
     const { result } = renderHook(
@@ -59,6 +59,8 @@ describe("useJobResultData", () => {
 
     expect(getJobResultDotPath).not.toHaveBeenCalled();
     expect(result.current.dotPath).toBe("");
+    expect(result.current.dotMetaQuery.isFetching).toBe(false);
+    expect(result.current.dotMeta).toBeNull();
   });
 
   it("fetches metadata using the computed dotPath", async () => {
@@ -88,18 +90,6 @@ describe("useJobResultData", () => {
     expect(getWorkspaceMetadata).toHaveBeenCalledWith([dotPath]);
     expect(parseWorkspaceGetSingle).toHaveBeenCalledWith(rawResult, 0);
     expect(result.current.dotMeta).toEqual(parsedDotMeta);
-  });
-
-  it("does not fetch when dotPath is empty (resolvedJobMeta null)", () => {
-    const wrapper = createQueryClientWrapper();
-
-    const { result } = renderHook(
-      () => useJobResultData({ resolvedJobMeta: null }),
-      { wrapper },
-    );
-
-    expect(result.current.dotMetaQuery.isFetching).toBe(false);
-    expect(result.current.dotMeta).toBeNull();
   });
 
   it("does not fetch when enabled is false", () => {

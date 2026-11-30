@@ -86,75 +86,55 @@ describe("MobileSheetNavigation", () => {
     expect(docs).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("marks the Services outbreak links as external", async () => {
+  it.each([
+    {
+      name: "marks the Services outbreak links as external",
+      section: "BV-BRC Outbreak Tracker",
+      links: outbreakTitles.map((title) => ({ title, href: undefined })),
+    },
+    {
+      name: "lists the structure prediction services as external links",
+      section: "Structure Prediction",
+      links: [
+        ["Protein Structure Prediction", "PredictStructure"],
+        ["StabiliNNator", "StabiliNNator"],
+        ["FrustraMPNN", "FrustraMPNN"],
+        ["Structure Sequence Prediction", "StructureSequencePrediction"],
+        ["Stability Prediction", "StabilityPrediction"],
+      ].map(([title, appId]) => ({
+        title,
+        href: `https://www.dxkb.org/app/${appId}`,
+      })),
+    },
+    {
+      name: "lists Mobile Element Detection under Metagenomics",
+      section: "Metagenomics",
+      links: [
+        {
+          title: "Mobile Element Detection",
+          href: "https://www.dxkb.org/app/MobileElementDetection",
+        },
+      ],
+    },
+  ])("$name", async ({ section, links }) => {
     const user = userEvent.setup();
     render(<MobileSheetNavigation {...props} />);
 
     await user.click(screen.getByRole("button", { name: /Services\d+/ }));
-    await user.click(
-      screen.getByRole("button", { name: /BV-BRC Outbreak Tracker/ }),
-    );
+    await user.click(screen.getByRole("button", { name: section }));
 
-    for (const title of outbreakTitles) {
+    for (const { title, href } of links) {
       const link = screen.getByRole("link", {
         name: `${title} (opens in a new tab)`,
       });
       expect(link).toHaveAccessibleName(`${title} (opens in a new tab)`);
+      if (href !== undefined) {
+        expect(link).toHaveAttribute("href", href);
+      }
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expectIconAfterLabel(link, title);
     }
-  });
-
-  it("lists the structure prediction services as external links", async () => {
-    const user = userEvent.setup();
-    render(<MobileSheetNavigation {...props} />);
-
-    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
-    await user.click(
-      screen.getByRole("button", { name: "Structure Prediction" }),
-    );
-
-    const links = {
-      "Protein Structure Prediction": "PredictStructure",
-      StabiliNNator: "StabiliNNator",
-      FrustraMPNN: "FrustraMPNN",
-      "Structure Sequence Prediction": "StructureSequencePrediction",
-      "Stability Prediction": "StabilityPrediction",
-    };
-    for (const [name, appId] of Object.entries(links)) {
-      const link = screen.getByRole("link", { name: new RegExp(`^${name}`) });
-      expect(link).toHaveAccessibleName(`${name} (opens in a new tab)`);
-      expect(link).toHaveAttribute(
-        "href",
-        `https://www.dxkb.org/app/${appId}`,
-      );
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      expectIconAfterLabel(link, name);
-    }
-  });
-
-  it("lists Mobile Element Detection under Metagenomics", async () => {
-    const user = userEvent.setup();
-    render(<MobileSheetNavigation {...props} />);
-
-    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
-    await user.click(screen.getByRole("button", { name: "Metagenomics" }));
-
-    const link = screen.getByRole("link", {
-      name: /^Mobile Element Detection/,
-    });
-    expect(link).toHaveAccessibleName(
-      "Mobile Element Detection (opens in a new tab)",
-    );
-    expect(link).toHaveAttribute(
-      "href",
-      "https://www.dxkb.org/app/MobileElementDetection",
-    );
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expectIconAfterLabel(link, "Mobile Element Detection");
   });
 });
 

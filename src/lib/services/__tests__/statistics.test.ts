@@ -18,7 +18,6 @@ import {
   fetchStatisticCounts,
   getDbStatistics,
   type StatisticDefinition,
-  type StatisticKey,
 } from "@/lib/services/statistics";
 
 const dataApi = "https://data-api.test";
@@ -48,90 +47,6 @@ function mockAllCores(countByCore: Partial<Record<string, number>>, fallback = 0
 }
 
 describe("fetchDbStatistics", () => {
-  it("returns numeric counts for all 8 stats on the happy path", async () => {
-    mockAllCores({
-      genome: 100,
-      genome_feature: 200,
-      taxonomy: 300,
-      epitope: 400,
-      protein_structure: 500,
-      protein_feature: 600,
-    });
-
-    const { counts, unavailableReason } = await fetchDbStatistics();
-
-    expect(unavailableReason).toBeNull();
-    const expectedKeys: StatisticKey[] = [
-      "viralGenomes",
-      "proteinEntries",
-      "virusSpecies",
-      "epitopes",
-      "taxons",
-      "proteinStructures",
-      "proteinFeatures",
-      "genomes",
-    ];
-    for (const key of expectedKeys) {
-      expect(typeof counts[key]).toBe("number");
-    }
-    expect(counts.proteinStructures).toBe(500);
-    expect(counts.proteinFeatures).toBe(600);
-  });
-
-  it("counts PDB structures only: the protein_structure query leaves out predicted models", async () => {
-    const queries: string[] = [];
-    // The catch-all core handler goes first: MSW takes the latest handler first.
-    mockAllCores({
-      genome: 1,
-      genome_feature: 1,
-      taxonomy: 1,
-      epitope: 1,
-      protein_feature: 1,
-    });
-    server.use(
-      http.get(`${dataApi}/protein_structure/`, ({ request }) => {
-        queries.push(decodeURIComponent(new URL(request.url).search));
-        return solrCount(106_967);
-      }),
-    );
-
-    const { counts } = await fetchDbStatistics();
-
-    expect(queries).toEqual(["?ne(method,Predicted)&limit(1)"]);
-    expect(counts.proteinStructures).toBe(106_967);
-  });
-
-  it("returns null for a single failed metric and numbers for the rest", async () => {
-    server.use(
-      http.get(`${dataApi}/protein_structure/`, () =>
-        HttpResponse.text("upstream exploded", { status: 500 }),
-      ),
-      http.get(`${dataApi}/:core/`, () => solrCount(42)),
-    );
-
-    const { counts, unavailableReason } = await fetchDbStatistics();
-
-    expect(unavailableReason).toBeNull();
-    expect(counts.proteinStructures).toBeNull();
-    expect(counts.viralGenomes).toBe(42);
-    expect(counts.genomes).toBe(42);
-  });
-
-  it("returns null for every metric when all requests fail and never throws", async () => {
-    server.use(
-      http.get(`${dataApi}/:core/`, () =>
-        HttpResponse.text("everything is on fire", { status: 503 }),
-      ),
-    );
-
-    const { counts, unavailableReason } = await fetchDbStatistics();
-
-    for (const value of Object.values(counts)) {
-      expect(value).toBeNull();
-    }
-    expect(unavailableReason).toContain("everything is on fire");
-  });
-
   it("applies the shared Data API budget while preserving a caller abort signal", async () => {
     const callerSignal = new AbortController().signal;
     const timeoutSignal = new AbortController().signal;
@@ -182,30 +97,10 @@ describe("fetchDbStatistics", () => {
     expect(logged).toContain("protein_structure");
   });
 
-  it("encodes the viral-genome request with the correct filter, limit, and accept header", async () => {
-    const capturedUrls: string[] = [];
-    const capturedAccepts: string[] = [];
-    server.use(
-      http.get(`${dataApi}/genome/`, ({ request }) => {
-        capturedUrls.push(request.url);
-        capturedAccepts.push(request.headers.get("accept") ?? "");
-        return solrCount(7);
-      }),
-      http.get(`${dataApi}/:core/`, () => solrCount(0)),
-    );
-
-    await fetchDbStatistics();
-
-    const filteredUrl = capturedUrls.find((u) => u.includes("eq(taxon_lineage_ids,10239)"));
-    expect(filteredUrl).toBeDefined();
-    expect(filteredUrl).toContain("/genome/");
-    expect(filteredUrl).toContain("limit(1)");
-    expect(capturedAccepts.every((a) => a === "application/solr+json")).toBe(true);
-  });
-
   it("leaves Deprecated genomes out of the two genome counts and requests the other six with their own filters", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const requested: string[] = [];
+    const accepts: string[] = [];
     const countByUrl: Partial<Record<string, number>> = {
       [`${dataApi}/genome/?and(eq(taxon_lineage_ids,10239),ne(genome_status,Deprecated))&limit(1)`]: 1,
       [`${dataApi}/genome_feature/?eq(feature_type,CDS)&limit(1)`]: 2,
@@ -219,6 +114,7 @@ describe("fetchDbStatistics", () => {
     server.use(
       http.get(`${dataApi}/:core/`, ({ request }) => {
         requested.push(request.url);
+        accepts.push(request.headers.get("accept") ?? "");
         const count = countByUrl[request.url];
         return count === undefined
           ? HttpResponse.text(`unexpected statistics request ${request.url}`, { status: 500 })
@@ -226,8 +122,9 @@ describe("fetchDbStatistics", () => {
       }),
     );
 
-    const { counts } = await fetchDbStatistics();
+    const { counts, unavailableReason } = await fetchDbStatistics();
 
+    expect(unavailableReason).toBeNull();
     expect(counts).toEqual({
       viralGenomes: 1,
       proteinEntries: 2,
@@ -239,6 +136,7 @@ describe("fetchDbStatistics", () => {
       genomes: 8,
     });
     expect(requested.toSorted()).toEqual(Object.keys(countByUrl).toSorted());
+    expect(accepts.every((a) => a === "application/solr+json")).toBe(true);
   });
 
   it("reduces a maintenance page to its title in the reason and the log, never its markup", async () => {

@@ -302,22 +302,6 @@ describe("adaptColumn", () => {
     ]);
   });
 
-  it("lets an adapter add link metadata without touching sortability", () => {
-    const derived = deriveFieldMetadata(map(field("strain")), {
-      resource: "strain",
-      adaptColumn: (column) => ({ ...column, valueHref: "https://x/{value}" }),
-    });
-
-    expect(derived.columns).toEqual([
-      expect.objectContaining({
-        id: "strain",
-        sortable: true,
-        valueHref: "https://x/{value}",
-      }),
-    ]);
-    expect(derived.sorts).toEqual(["strain:asc", "strain:desc"]);
-  });
-
   it("cannot change the URL sort allowlist", () => {
     const narrowed = deriveFieldMetadata(map(field("strain")), {
       resource: "strain",

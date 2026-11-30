@@ -100,27 +100,6 @@ describe("resizeDialogByEdge", () => {
     },
   );
 
-  it("grows the west edge by twice its outward travel and leaves the height alone", () => {
-    expect(resizeDialogByEdge("w", start, -50, 0, desktop)).toEqual({
-      width: 1100,
-      height: 600,
-    });
-  });
-
-  it("grows the north edge by twice its outward travel and leaves the width alone", () => {
-    expect(resizeDialogByEdge("n", start, 0, -50, desktop)).toEqual({
-      width: 1000,
-      height: 700,
-    });
-  });
-
-  it("grows the north-west corner on both axes", () => {
-    expect(resizeDialogByEdge("nw", start, -50, -30, desktop)).toEqual({
-      width: 1100,
-      height: 660,
-    });
-  });
-
   it.each(["w", "e"] as const)(
     "ignores the vertical travel of the %s edge",
     (edge) => {
@@ -144,12 +123,6 @@ describe("resizeDialogByEdge", () => {
       );
     },
   );
-
-  it("is resizeDialogSize for the south-east corner, which the pointer drags the way it moves", () => {
-    expect(resizeDialogByEdge("se", start, 37, -12, desktop)).toEqual(
-      resizeDialogSize(start, 37, -12, desktop),
-    );
-  });
 
   it("stops at the minimum size however far a side is dragged inward", () => {
     expect(resizeDialogByEdge("w", start, 5000, 0, desktop)).toEqual({

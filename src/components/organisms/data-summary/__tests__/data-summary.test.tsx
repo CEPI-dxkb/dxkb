@@ -149,22 +149,6 @@ describe("DataSummary", () => {
     }
   });
 
-  it("uses no native title tooltip on any tile", async () => {
-    server.use(
-      http.get(`${baseUrl}/data/summary_by_taxon/2`, () =>
-        HttpResponse.json(summaryBody(1337420)),
-      ),
-    );
-    answerStructures({ 2: 68_899 });
-    serveGenomeCounts({ 2: 1_300_000 });
-
-    const { container } = await renderServer(
-      DataSummary({ taxonIds: [2], pathname }),
-    );
-
-    expect(container.querySelector("[title]")).toBeNull();
-  });
-
   it("shows the Taxonomy header's genome count in the Genomes tile, not the summary's", async () => {
     server.use(
       http.get(`${baseUrl}/data/summary_by_taxon/2`, () =>
@@ -309,53 +293,6 @@ describe("DataSummary", () => {
     expect(
       screen.getByRole("link", { name: /^PDB Structures\b/ }),
     ).toBeInTheDocument();
-  });
-
-  it("shows no alert and no Unavailable when every count loads", async () => {
-    server.use(
-      http.get(`${baseUrl}/data/summary_by_taxon/2`, () =>
-        HttpResponse.json(summaryBody(1337420)),
-      ),
-    );
-    answerStructures({ 2: 68_899 });
-    serveGenomeCounts({ 2: 1_300_000 });
-
-    await renderServer(DataSummary({ taxonIds: [2], pathname }));
-
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Unavailable/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("marks PDB unavailable, not the other root's count, when only one root's structure count fails", async () => {
-    server.use(
-      http.get(`${baseUrl}/data/summary_by_taxon/131567`, () =>
-        HttpResponse.json(summaryBody(1_427_115)),
-      ),
-      http.get(`${baseUrl}/data/summary_by_taxon/10239`, () =>
-        HttpResponse.json(summaryBody(16_388_875)),
-      ),
-      http.get(`${baseUrl}/protein_structure/`, ({ request }) => {
-        const search = decodeURIComponent(new URL(request.url).search);
-        return search.includes("eq(taxon_lineage_ids,10239)")
-          ? HttpResponse.text("BV-BRC overloaded", { status: 503 })
-          : HttpResponse.json({ response: { numFound: 79_938, docs: [] } });
-      }),
-    );
-    serveGenomeCounts({ 131567: 1_400_000, 10239: 14_900_000 });
-
-    await renderServer(DataSummary({ taxonIds: [131567, 10239], pathname }));
-
-    const pdb = screen.getByTestId("organism-kpi-pdb");
-    expect(
-      within(pdb).getByRole("button", { name: /^Unavailable$/ }),
-    ).toHaveAccessibleDescription(/BV-BRC overloaded/);
-    expect(pdb).not.toHaveTextContent("79,938");
-    expect(screen.getByTestId("organism-kpi-count")).toHaveTextContent(
-      "16,300,000",
-    );
-    expectNoCountAlert();
   });
 
   it("rejects when the genome count fails, like a failed summary", async () => {

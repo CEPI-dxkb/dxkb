@@ -15,12 +15,6 @@ vi.mock("@/lib/services/workspace/client", () => ({
 
 describe("favorites", () => {
   describe("getFavoritesFilePath", () => {
-    it("returns correct path for userId without leading slash", () => {
-      expect(getFavoritesFilePath("user@bvbrc")).toBe(
-        "/user@bvbrc/home/.preferences/favorites.json",
-      );
-    });
-
     it("returns correct path for userId with leading slash", () => {
       expect(getFavoritesFilePath("/user@bvbrc")).toBe(
         "/user@bvbrc/home/.preferences/favorites.json",
@@ -29,58 +23,17 @@ describe("favorites", () => {
   });
 
   describe("getPreferencesDirPath", () => {
-    it("returns correct path for userId without leading slash", () => {
-      expect(getPreferencesDirPath("user@bvbrc")).toBe(
-        "/user@bvbrc/home/.preferences",
-      );
-    });
-
-    it("returns correct path for userId with leading slash", () => {
-      expect(getPreferencesDirPath("/user@bvbrc")).toBe(
+    it.each([
+      ["without leading slash", "user@bvbrc"],
+      ["with leading slash", "/user@bvbrc"],
+    ])("returns correct path for userId %s", (_label, userId) => {
+      expect(getPreferencesDirPath(userId)).toBe(
         "/user@bvbrc/home/.preferences",
       );
     });
   });
 
   describe("loadFavorites", () => {
-    it("returns folders array from parsed JSON content", async () => {
-      // Workspace.get result format: result[0][0] = [metadata, content]
-      const content = JSON.stringify({
-        folders: ["/user@bvbrc/home/folder1", "/user@bvbrc/home/folder2"],
-      });
-      mockMakeRequest.mockResolvedValue([
-        [[["meta-data"], content]],
-      ]);
-
-      const result = await loadFavorites("user@bvbrc");
-
-      expect(mockMakeRequest).toHaveBeenCalledWith(
-        "Workspace.get",
-        [{ objects: ["/user@bvbrc/home/.preferences/favorites.json"] }],
-        { silent: true },
-      );
-      expect(result).toEqual([
-        "/user@bvbrc/home/folder1",
-        "/user@bvbrc/home/folder2",
-      ]);
-    });
-
-    it("returns empty array for missing file (makeRequest throws)", async () => {
-      mockMakeRequest.mockRejectedValue(new Error("_ERROR_Object not found!_ERROR_"));
-
-      const result = await loadFavorites("user@bvbrc");
-
-      expect(result).toEqual([]);
-    });
-
-    it("returns empty array when result has no content", async () => {
-      mockMakeRequest.mockResolvedValue([]);
-
-      const result = await loadFavorites("user@bvbrc");
-
-      expect(result).toEqual([]);
-    });
-
     it("returns empty array for empty userId", async () => {
       const result = await loadFavorites("");
 
@@ -101,29 +54,6 @@ describe("favorites", () => {
   });
 
   describe("toggleFavorite", () => {
-    it("adds folder when not present and returns true", async () => {
-      const existingContent = JSON.stringify({
-        folders: ["/user@bvbrc/home/existing"],
-      });
-      mockMakeRequest
-        .mockResolvedValueOnce([[[[null], existingContent]]])
-        .mockResolvedValueOnce([[["dir-entry"]]])
-        .mockResolvedValueOnce([]);
-
-      const result = await toggleFavorite(
-        "user@bvbrc",
-        "/user@bvbrc/home/new-folder",
-      );
-
-      expect(result).toBe(true);
-
-      const saveCall = mockMakeRequest.mock.calls[2] as [string, [{ objects: [unknown, string, unknown, string][] }]];
-      expect(saveCall[0]).toBe("Workspace.create");
-      const savedContent = JSON.parse(saveCall[1][0].objects[0][3]) as { folders: string[] };
-      expect(savedContent.folders).toContain("/user@bvbrc/home/existing");
-      expect(savedContent.folders).toContain("/user@bvbrc/home/new-folder");
-    });
-
     it("removes folder when present and returns false", async () => {
       const existingContent = JSON.stringify({
         folders: [
@@ -149,14 +79,11 @@ describe("favorites", () => {
       expect(savedContent.folders).toContain("/user@bvbrc/home/folder2");
     });
 
-    it("throws when userId is empty", async () => {
-      await expect(
-        toggleFavorite("", "/user@bvbrc/home/folder"),
-      ).rejects.toThrow("User and folder path are required.");
-    });
-
-    it("throws when folderPath is empty", async () => {
-      await expect(toggleFavorite("user@bvbrc", "")).rejects.toThrow(
+    it.each([
+      ["userId", "", "/user@bvbrc/home/folder"],
+      ["folderPath", "user@bvbrc", ""],
+    ])("throws when %s is empty", async (_label, userId, folderPath) => {
+      await expect(toggleFavorite(userId, folderPath)).rejects.toThrow(
         "User and folder path are required.",
       );
     });

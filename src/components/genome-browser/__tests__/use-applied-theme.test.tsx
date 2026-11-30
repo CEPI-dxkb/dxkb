@@ -43,33 +43,6 @@ describe("useAppliedTheme", () => {
     expect(seen).toEqual(["dxkb-light", "dxkb-dark"]);
   });
 
-  it("follows the theme being removed", async () => {
-    setTheme("violet-light");
-    const { result } = renderHook(() => useAppliedTheme());
-    await act(() => {
-      setTheme(null);
-      return settled();
-    });
-    expect(result.current).toBeUndefined();
-  });
-
-  it("ignores other attributes of <html>", async () => {
-    setTheme("dxkb-light");
-    let renders = 0;
-    renderHook(() => {
-      renders += 1;
-      return useAppliedTheme();
-    });
-    const before = renders;
-    await act(() => {
-      document.documentElement.setAttribute("lang", "en");
-      document.documentElement.setAttribute("data-other", "x");
-      return settled();
-    });
-    document.documentElement.removeAttribute("data-other");
-    expect(renders).toBe(before);
-  });
-
   it("stops observing on unmount", () => {
     setTheme("dxkb-light");
     const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");

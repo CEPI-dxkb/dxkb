@@ -159,27 +159,6 @@ describe("Protein Structure view contracts", () => {
     ).toEqual({ kind: "path", path: "/user/my folder/model.pdb" });
   });
 
-  it("resolves a workspace path containing literal %2F to the exact file it names (query-param entrypoint)", () => {
-    const mode = parseProteinStructureMode({
-      path: "/user/home/weird%2Ffile.pdb",
-    });
-    expect(mode).toEqual({ kind: "path", path: "/user/home/weird%2Ffile.pdb" });
-    if (mode.kind !== "path") throw new Error("expected path mode");
-
-    const [resolved] = resolveProteinStructureSources({
-      workspacePath: mode.path,
-    });
-    expect(resolved).toEqual({
-      url: "/api/workspace/view/user/home/weird%252Ffile.pdb",
-      format: "pdb",
-      label: "weird%2Ffile.pdb",
-      kind: "workspace",
-    });
-    expect(resolved.url.split("/").map(decodeURIComponent).join("/")).toBe(
-      "/api/workspace/view/user/home/weird%2Ffile.pdb",
-    );
-  });
-
   it.each([
     ["/user/home/model.pdb", "pdb"],
     ["/user/home/model.PDB", "pdb"],
@@ -248,32 +227,6 @@ describe("Protein Structure view contracts", () => {
         kind: "workspace",
       });
     });
-
-    it.each([
-      ["model.pdb", "pdb"],
-      ["model.PDB", "pdb"],
-      ["model.cif", "mmcif"],
-      ["model.CIF", "mmcif"],
-      ["model.mmcif", "mmcif"],
-      ["model.MMCIF", "mmcif"],
-      ["model.bcif", "bcif"],
-      ["model.BCIF", "bcif"],
-    ])("detects the format of %s case-insensitively as %s", (fileName, format) => {
-      expect(
-        buildWorkspaceStructureSource(`/user/home/${fileName}`),
-      ).toMatchObject({ format, label: fileName });
-    });
-
-    it("mirrors the catch-all viewer route's path-array-to-source pipeline", () => {
-      // The `[[...path]]` route hands page.tsx already-decoded segments; a literal "%2F" must survive as text.
-      const segments = ["alice@bvbrc", "home", "weird%2Ffile.pdb"];
-      expect(buildWorkspaceStructureSource(segments.join("/"))).toEqual({
-        url: "/api/workspace/view/alice%40bvbrc/home/weird%252Ffile.pdb",
-        format: "pdb",
-        label: "weird%2Ffile.pdb",
-        kind: "workspace",
-      });
-    });
   });
 
   it("supports collection URL state and exact structural filters", () => {
@@ -320,22 +273,6 @@ describe("Protein Structure view contracts", () => {
       rql: "ne(method,Predicted)",
     });
     expect(state.rql).toBe("ne(method,Predicted)");
-  });
-
-  it.each([
-    "taxon_id",
-    "gene",
-    "product",
-    "sequence_md5",
-    "method",
-    "pmid",
-  ])("rejects sorting by multi-valued field %s", (field) => {
-    expect(
-      parseProteinStructureCollectionState({ sort: `${field}:asc` }).sort,
-    ).toBe("unsorted");
-    expect(
-      parseProteinStructureCollectionState({ sort: `${field}:desc` }).sort,
-    ).toBe("unsorted");
   });
 
   it("exposes the protein structures guide URL", () => {

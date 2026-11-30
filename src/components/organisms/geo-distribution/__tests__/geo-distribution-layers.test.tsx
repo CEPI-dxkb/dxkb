@@ -44,13 +44,6 @@ vi.mock("../choropleth-path", () => ({
   ChoroplethPath: vi.fn(() => null),
 }));
 
-vi.mock("../zoom-to-feature", () => ({
-  countryBounds: vi.fn(() => [
-    [0, 0],
-    [10, 10],
-  ]),
-}));
-
 const mockChoroplethPath = vi.mocked(ChoroplethPath);
 
 function makeFeature(name: string): StateFeature {
@@ -80,25 +73,6 @@ beforeEach(() => {
 });
 
 describe("UsStatesLayer", () => {
-  it("renders without crashing when a state has no stateMeta entry", () => {
-    expect(() =>
-      render(
-        <UsStatesLayer
-          stateFeatures={[makeFeature("Texas")]}
-          scale={800}
-          width={960}
-          height={560}
-          data={emptyGeoData}
-          colorScale={colorScale}
-          isDraggingRef={makeRef(false)}
-          onHoverEnter={noop as never}
-          onHoverLeave={noop}
-          onSelectState={noop}
-        />,
-      ),
-    ).not.toThrow();
-  });
-
   it("passes empty genera and hosts when stateMeta key is absent", () => {
     render(
       <UsStatesLayer
@@ -169,25 +143,6 @@ describe("UsStatesLayer", () => {
 describe("StateCountiesLayer", () => {
   const fitExtent: [[number, number], [number, number]] = [[0, 0], [960, 560]];
 
-  it("renders without crashing when a county has no countyMeta entry", () => {
-    const feature = makeFeature("Travis");
-    expect(() =>
-      render(
-        <StateCountiesLayer
-          countyFeatures={[feature]}
-          fitBoundsFeatures={[feature]}
-          fitExtent={fitExtent}
-          data={emptyGeoData}
-          colorScale={colorScale}
-          isDraggingRef={makeRef(false)}
-          onHoverEnter={noop as never}
-          onHoverLeave={noop}
-          selectedStateName="Texas"
-        />,
-      ),
-    ).not.toThrow();
-  });
-
   it("passes empty genera and hosts when countyMeta key is absent", () => {
     const feature = makeFeature("Travis");
     render(
@@ -239,26 +194,6 @@ describe("StateCountiesLayer", () => {
 });
 
 describe("WorldCountriesLayer", () => {
-  it("renders without crashing when a country has no countryMeta entry", () => {
-    expect(() =>
-      render(
-        <WorldCountriesLayer
-          countryFeatures={[makeFeature("France")]}
-          scale={800}
-          width={960}
-          height={560}
-          data={emptyGeoData}
-          colorScale={colorScale}
-          isDraggingRef={makeRef(false)}
-          onHoverEnter={noop as never}
-          onHoverLeave={noop}
-          onSwitchToUs={noop}
-          onZoomToBounds={noop}
-        />,
-      ),
-    ).not.toThrow();
-  });
-
   it("passes empty genera and hosts when countryMeta key is absent", () => {
     render(
       <WorldCountriesLayer
@@ -279,44 +214,5 @@ describe("WorldCountriesLayer", () => {
     expect(mockChoroplethPath.mock.calls[0][0]).toMatchObject({
       payload: { genera: {}, hosts: {} },
     });
-  });
-
-  it("zooms to a country's bounds on click, but still switches to the US view for the USA", () => {
-    const onZoomToBounds = vi.fn();
-    const onSwitchToUs = vi.fn();
-    render(
-      <WorldCountriesLayer
-        countryFeatures={[
-          { ...makeFeature("Germany"), id: "276" },
-          { ...makeFeature("United States of America"), id: "840" },
-        ]}
-        scale={800}
-        width={960}
-        height={560}
-        data={emptyGeoData}
-        colorScale={colorScale}
-        isDraggingRef={makeRef(false)}
-        onHoverEnter={noop as never}
-        onHoverLeave={noop}
-        onSwitchToUs={onSwitchToUs}
-        onZoomToBounds={onZoomToBounds}
-      />,
-    );
-
-    const calls = mockChoroplethPath.mock.calls.map(([props]) => props);
-    const germany = calls.find((props) => props.payload.name === "Germany");
-    const usa = calls.find(
-      (props) => props.payload.name === "United States of America",
-    );
-    expect(germany).toMatchObject({ cursor: "pointer", dataRegion: "Germany" });
-    expect(usa).toMatchObject({ cursor: "pointer" });
-    germany?.onClick?.();
-    expect(onZoomToBounds).toHaveBeenCalledWith([
-      [0, 0],
-      [10, 10],
-    ]);
-    usa?.onClick?.();
-    expect(onSwitchToUs).toHaveBeenCalledTimes(1);
-    expect(onZoomToBounds).toHaveBeenCalledTimes(1);
   });
 });

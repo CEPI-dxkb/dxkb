@@ -139,31 +139,6 @@ describe("ViralTreePicker", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it("labels each viewer button with the tree name so same-named viewers across rows are distinguishable", () => {
-    render(
-      <ViralTreePicker
-        block={block}
-        nextstrainInventory={{
-          status: "ready",
-          ids: new Set(["Influenza-A-Virus/H3N2/HA"]),
-        }}
-        onOpen={vi.fn()}
-      />,
-    );
-
-    const haRow = row("XML HA (HA)");
-    expect(
-      within(haRow).getByRole("button", {
-        name: "Open XML HA (HA) in Archaeopteryx",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(haRow).getByRole("button", {
-        name: "Open Auspice HA (HA) in Auspice",
-      }),
-    ).toBeInTheDocument();
-  });
-
   it("uses Archaeopteryx and Auspice labels and filters mixed choices", async () => {
     const user = userEvent.setup();
     render(

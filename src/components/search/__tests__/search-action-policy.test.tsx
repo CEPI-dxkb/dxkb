@@ -102,6 +102,35 @@ describe("visibleSearchActions", () => {
     expect(multiple.filter(byId("group"))).toHaveLength(1);
   });
 
+  it.each([
+    ["epitope", "epitope", ["copyRows", "services"]],
+    ["surveillance", "surveillance", undefined],
+    ["experiment", "experiment", undefined],
+  ] as const)(
+    "drops the single-row %s action for multiple selections",
+    (searchType, actionId, enabledActions) => {
+      const ids = (selectedCount: number) =>
+        visibleSearchActions({
+          searchType,
+          selectedCount,
+          hasGuideUrl: false,
+          enabledActions,
+        }).map((action) => action.id);
+
+      expect(ids(1)).toContain(actionId);
+      expect(ids(2)).not.toContain(actionId);
+      if (enabledActions) {
+        expect(ids(2)).toContain("services");
+        expect(
+          isSearchActionDisabled(
+            searchActionConfig.find(byId("services")) as SearchActionConfig,
+            { enabledActions },
+          ),
+        ).toBe(false);
+      }
+    },
+  );
+
   it("offers the opt-in SHOW IN GRAPH only to a ppi consumer that enables it", () => {
     const ids = (
       searchType: string,

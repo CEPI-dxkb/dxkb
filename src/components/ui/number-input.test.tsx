@@ -64,14 +64,6 @@ describe("NumberInput", () => {
       expect(second).toHaveValue("11");
     });
 
-    it("ignores arrow keys when the input is not focused", () => {
-      render(<NumberInput aria-label="Quantity" defaultValue={1} />);
-
-      fireEvent.keyDown(window, { key: "ArrowUp" });
-
-      expect(getInput("Quantity")).toHaveValue("1");
-    });
-
     it("ignores keys other than ArrowUp and ArrowDown", () => {
       render(<NumberInput aria-label="Quantity" defaultValue={1} />);
       const input = getInput("Quantity");

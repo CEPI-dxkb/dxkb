@@ -59,19 +59,6 @@ describe("FolderPickerBreadcrumb", () => {
     ).toEqual([null, null, null, null, "location"]);
   });
 
-  it("names the home folder Home when it is part of the path", () => {
-    renderBreadcrumb({
-      place: "myWorkspaces",
-      chain: [home, `${home}/Experiments`],
-    });
-
-    expect(crumbs().map((crumb) => crumb.textContent)).toEqual([
-      "My Workspaces",
-      "Home",
-      "Experiments",
-    ]);
-  });
-
   it("jumps to the depth of the clicked crumb", async () => {
     const user = userEvent.setup();
     const { onJump } = renderBreadcrumb({

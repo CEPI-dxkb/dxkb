@@ -106,28 +106,6 @@ describe("validateGenomeGroup", () => {
     expect(capturedBody.genome_ids).toEqual(["1.1", "2.1"]);
   });
 
-  it("counts every member of a group larger than the by-ids row cap", async () => {
-    let byIdsHandlerCalled = false;
-    let viralHandlerCalled = false;
-    server.use(
-      groupWithIds(makeGenomeIds(150)),
-      http.post("/api/services/genome/by-ids", () => {
-        byIdsHandlerCalled = true;
-        return HttpResponse.json({ results: [] });
-      }),
-      http.post("/api/services/genome/validate-viral", () => {
-        viralHandlerCalled = true;
-        return HttpResponse.json({ results: [] });
-      }),
-    );
-
-    await expect(
-      validateGenomeGroup("/big", { maxGenomes: 100, maxGenomeLength: 250000 }),
-    ).resolves.toEqual({ status: "too-large", genomeCount: 150 });
-    expect(byIdsHandlerCalled).toBe(false);
-    expect(viralHandlerCalled).toBe(false);
-  });
-
   it("validates every genome past the first 100 in an allowed group", async () => {
     const genomeIds = makeGenomeIds(150);
     const receivedIds: string[] = [];

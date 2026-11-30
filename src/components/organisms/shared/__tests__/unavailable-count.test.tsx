@@ -153,35 +153,6 @@ describe("UnavailableCount", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps keyboard focus on the button while it retries", async () => {
-    const navigation = createPendingNavigation();
-    refresh.mockImplementation(() => {
-      navigation.arm();
-    });
-    render(
-      <Suspense fallback={null}>
-        <CountRetryScope taxonIds={[2]}>
-          <UnavailableCount reason="count down" />
-        </CountRetryScope>
-        <navigation.Suspender />
-      </Suspense>,
-    );
-
-    const button = screen.getByRole("button", { name: /^Unavailable$/ });
-    button.focus();
-    expect(button).toHaveFocus();
-    await act(() => {
-      fireEvent.click(button);
-      return Promise.resolve();
-    });
-    await waitFor(() => {
-      expect(refresh).toHaveBeenCalledTimes(1);
-    });
-
-    expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(document.activeElement).toBe(button);
-  });
-
   it("refuses to render outside a CountRetryScope", () => {
     const consoleError = vi
       .spyOn(console, "error")

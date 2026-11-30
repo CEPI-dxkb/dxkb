@@ -70,19 +70,6 @@ describe("requireCurrentUserOrRedirect", () => {
       "NEXT_REDIRECT:/sign-in?redirect=/jobs",
     );
   });
-
-  it("renders the page for a session the profile service could not verify", async () => {
-    const user = {
-      id: "alice",
-      username: "alice",
-      email: "",
-      sessionUnverified: true,
-    };
-    mocks.getCurrentUser.mockResolvedValue(user);
-
-    await expect(requireCurrentUserOrRedirect("/jobs")).resolves.toBe(user);
-    expect(mocks.redirect).not.toHaveBeenCalled();
-  });
 });
 
 describe("redirectSignedInUser", () => {

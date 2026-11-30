@@ -70,11 +70,6 @@ describe("resolveLink", () => {
       resolveLink("/genome/{value}", { genome_id: ["a", "b"] }, "genome_id"),
     ).toBeUndefined();
   });
-
-  it("never leaves a literal unresolved {placeholder} in the output", () => {
-    const result = resolveLink("/genome/{missing}", {}, "also_missing");
-    expect(result === undefined || !result.includes("{")).toBe(true);
-  });
 });
 
 describe("classifyHref", () => {

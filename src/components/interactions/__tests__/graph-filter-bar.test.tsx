@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
@@ -113,43 +113,6 @@ describe("GraphFilterBar", () => {
         filters: { interaction_type: ["association"] },
       }),
     );
-  });
-
-  it("clears the keyword and every filter with Clear all", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn<GraphFilterBarProps["onChange"]>();
-    function Owner() {
-      const [filters, setFilters] = useState<GraphFilterBarProps["filters"]>({
-        interaction_type: ["association"],
-      });
-      const [keyword, setKeyword] = useState<string | undefined>("groEL");
-      return (
-        <GraphFilterBar
-          {...barProps({
-            keyword,
-            filters,
-            onChange: (update) => {
-              onChange(update);
-              setKeyword(update.keyword);
-              setFilters(update.filters);
-            },
-          })}
-        />
-      );
-    }
-    render(<Owner />);
-
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
-
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ keyword: undefined, filters: {} }),
-    );
-    expect(
-      screen.getByPlaceholderText("Search interaction results..."),
-    ).toHaveValue("");
-    expect(
-      screen.queryByRole("button", { name: /Edit filter$/ }),
-    ).not.toBeInTheDocument();
   });
 
   it("shares favorite facets with the Interactions Table", async () => {

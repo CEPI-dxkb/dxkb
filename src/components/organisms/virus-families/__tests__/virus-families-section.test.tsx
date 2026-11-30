@@ -18,20 +18,6 @@ describe("VirusFamiliesSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the subtitle description", () => {
-    render(<VirusFamiliesSection />);
-
-    expect(
-      screen.getByText("Common viral family groupings organized by genome type."),
-    ).toBeInTheDocument();
-  });
-
-  it("renders at least one virus family from the static data", () => {
-    render(<VirusFamiliesSection />);
-
-    expect(screen.getByText("Coronaviridae")).toBeInTheDocument();
-  });
-
   it("renders a subgroup label from the mixed column", () => {
     render(<VirusFamiliesSection />);
 

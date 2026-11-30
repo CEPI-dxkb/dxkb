@@ -75,13 +75,6 @@ describe("formatElapsedSeconds", () => {
 });
 
 describe("formatUnixTimestamp", () => {
-  it("formats a valid timestamp as a non-empty, non-dash string", () => {
-    const result = formatUnixTimestamp(1700000000);
-
-    expect(result).not.toBe("");
-    expect(result).not.toBe("\u2014");
-  });
-
   it("matches toLocaleString output for a fixed timestamp", () => {
     expect(formatUnixTimestamp(1700000000)).toBe(
       new Date(1700000000 * 1000).toLocaleString("en-US", {

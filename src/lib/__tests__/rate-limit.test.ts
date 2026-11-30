@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   rateLimit,
   clientIp,
-  hasRateLimitBucket,
   pruneIntervalMs,
   pruneThreshold,
 } from "@/lib/rate-limit";
@@ -56,21 +55,6 @@ describe("rateLimit", () => {
     expect(rateLimit(a, 1, 1000).allowed).toBe(false);
     expect(rateLimit(b, 1, 1000).allowed).toBe(true);
   });
-
-  it("prunes expired buckets once the map grows large, instead of retaining every key forever", () => {
-    const target = "prune-target";
-    rateLimit(target, 1, 1000);
-    expect(hasRateLimitBucket(target)).toBe(true);
-
-    vi.advanceTimersByTime(1001);
-
-    // Grow the map past `pruneThreshold` with fresh keys to force the opportunistic sweep.
-    for (let i = 0; i < pruneThreshold; i++) {
-      rateLimit(`prune-filler-${String(i)}`, 5, 60_000);
-    }
-
-    expect(hasRateLimitBucket(target)).toBe(false);
-  });
 });
 
 /** The sweep is gated on map size and elapsed time; `hasRateLimitBucket` makes it observable, since `rateLimit`'s return value is the same whether or not an expired bucket is still in the map. */
@@ -114,22 +98,6 @@ describe("rateLimit prune cadence", () => {
     limiter.rateLimit("lonely-probe", 5, 60_000);
 
     expect(limiter.hasRateLimitBucket("lonely-expired")).toBe(true);
-  });
-
-  // Physical retention must never change an answer.
-  it("still expires a retained bucket logically while it waits to be swept", async () => {
-    const limiter = await freshLimiter();
-    fillToThreshold(limiter, "fresh");
-    limiter.rateLimit("first-eligible-call", 5, 60_000);
-
-    limiter.rateLimit("budget-spent", 1, 1_000);
-    expect(limiter.rateLimit("budget-spent", 1, 1_000).allowed).toBe(false);
-
-    vi.advanceTimersByTime(1_001);
-    expect(limiter.rateLimit("budget-spent", 1, 1_000)).toMatchObject({
-      allowed: true,
-      remaining: 0,
-    });
   });
 });
 

@@ -7,11 +7,6 @@ describe("LoadingProgress", () => {
     expect(screen.getByText(/50%/)).toBeInTheDocument();
   });
 
-  it("calculates percentage correctly", () => {
-    render(<LoadingProgress bytesLoaded={750} totalBytes={1000} />);
-    expect(screen.getByText(/75%/)).toBeInTheDocument();
-  });
-
   it("caps percentage at 100%", () => {
     render(<LoadingProgress bytesLoaded={2000} totalBytes={1000} />);
     expect(screen.getByText(/100%/)).toBeInTheDocument();

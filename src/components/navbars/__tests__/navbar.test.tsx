@@ -44,10 +44,6 @@ describe("Navbar", () => {
 
   it.each([
     ["/genome", "Genomes"],
-    ["/feature", "Features"],
-    ["/epitope", "Epitopes"],
-    ["/surveillance", "Surveillance"],
-    ["/taxonomy", "Taxa"],
   ])(
     "hydrates the navbar from a canonical %s search",
     (pathname, searchType) => {

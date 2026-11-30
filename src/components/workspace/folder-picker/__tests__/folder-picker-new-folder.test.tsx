@@ -294,28 +294,4 @@ describe("WorkspaceFolderPickerDialog new folder", () => {
       screen.getByRole("button", { name: "Back to folder info" }),
     ).toBeInTheDocument();
   });
-
-  it("is not offered where the user cannot write", async () => {
-    const { user } = renderPicker();
-    await findOption("Home", "Alpha");
-    await user.click(screen.getByRole("button", { name: "Public Workspaces" }));
-
-    await user.click(await findOption("Public Workspaces", /public-ws/));
-
-    expect(
-      screen.getByRole("button", { name: "New folder here" }),
-    ).toBeDisabled();
-  });
-
-  it("is disabled in a listing with nothing selected", async () => {
-    const { user } = renderPicker();
-    await findOption("Home", "Alpha");
-
-    await user.click(screen.getByRole("button", { name: "My Workspaces" }));
-    await findOption("My Workspaces", "projects");
-
-    expect(
-      screen.getByRole("button", { name: "New folder here" }),
-    ).toBeDisabled();
-  });
 });

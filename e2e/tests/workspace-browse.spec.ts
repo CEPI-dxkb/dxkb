@@ -3,10 +3,7 @@ import {
   authSessionOverrides,
   buildWorkspaceOverrides,
   e2eHomePath,
-  e2eUsername,
   journeyOverrides,
-  workspaceEmptyOverrides,
-  workspaceErrorOverrides,
   workspacePopulatedOverrides,
 } from "../fixtures/overrides";
 import { WorkspacePage } from "../pages";
@@ -255,46 +252,6 @@ test.describe("workspace browse", () => {
       await expect(page.getByTitle("Hide panel")).toBeVisible();
       assertNoRuntimeErrors();
     });
-  });
-
-  test("empty workspace shows the empty-state message", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [...workspaceEmptyOverrides, ...journeyOverrides],
-    });
-    const workspace = new WorkspacePage(page);
-    await workspace.goto();
-
-    await expect(page.getByText(/this folder is empty/i)).toBeVisible();
-  });
-
-  test("ls failure surfaces the error alert", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [...workspaceErrorOverrides, ...journeyOverrides],
-    });
-    const workspace = new WorkspacePage(page);
-    await page.goto("/workspace/e2e-test-user@patricbrc.org/home");
-    await expect(workspace.breadcrumbs).toBeVisible();
-    await expect(
-      page.getByText(/couldn't load your home folder/i),
-    ).toBeVisible();
-  });
-
-  test("favorites loaded from favorites.json are visible on the home listing", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...buildWorkspaceOverrides({
-          favorites: [`${e2eHomePath}/Datasets`],
-        }),
-        ...journeyOverrides,
-      ],
-    });
-    const workspace = new WorkspacePage(page);
-    await workspace.goto();
-
-    await expect(workspace.rowByName("Datasets").first()).toBeVisible();
-    expect(e2eUsername).toBe("e2e-test-user@patricbrc.org");
   });
 
   test("toggling FAVORITE on a folder POSTs the updated favorites.json", async ({

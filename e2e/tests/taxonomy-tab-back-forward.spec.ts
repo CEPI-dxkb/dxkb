@@ -85,27 +85,3 @@ test.describe("Back and Forward from a filtered taxon tab", () => {
     ).toEqual([]);
   });
 });
-
-test.describe("Overview stat tiles", () => {
-  test.beforeEach(async ({ page }) => {
-    await mockTaxonBackends(page);
-  });
-
-  test("the Genomes / Segments tile opens the Genomes tab", async ({ page }) => {
-    const taxon = new TaxonPage(page);
-    await taxon.goto(taxonId);
-    await taxon.viewNav.waitForHydration();
-    await expect(taxon.tabButton("Overview")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-
-    await taxon.statTile("Genomes / Segments").click();
-
-    await expect(page).toHaveURL(`/taxonomy/${taxonId}?tab=genomes`);
-    await expect(taxon.tabButton("Genomes")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-});

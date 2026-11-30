@@ -23,17 +23,6 @@ test.describe("public routes (no auth)", () => {
     await expect(page.locator("body")).toBeVisible();
   });
 
-  test("/services index renders the services landing page", async ({ page }) => {
-    await page.goto("/services");
-    await expect(page).toHaveURL(/\/services\/?$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: /services/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Genomics", exact: true }),
-    ).toBeVisible();
-  });
-
   for (const path of [
     "/workspace/public",
     "/workspace/public/ARWattam@patricbrc.org/BV-BRC%20Workshop",

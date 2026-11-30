@@ -42,7 +42,7 @@ e2e/
     record-har.ts               # Manual HAR recorder
   tests/
     auth.spec.ts                # Sign-in redirects, submit payload, sign-out journey
-    public.spec.ts              # /, /services, footer pages, workspace sign-in redirects
+    public.spec.ts              # /, footer pages, workspace sign-in redirects
     workspace.spec.ts           # Signed-in workspace browsing
     services/services-smoke.spec.ts  # Parametrized h1 smoke for all 21 services
     services/output-folder-picker.spec.ts  # Folder picker: layout, drag-resize, dialog size, scroll glide, upload, chosen folder in the job
@@ -50,7 +50,7 @@ e2e/
     jobs.spec.ts                # Jobs list + detail
     a11y/                       # Accessibility suite — own config, see e2e/a11y/README.md
     viewer-3d.spec.ts           # Mol* /viewer/structure container + WebGL canvas paint
-    search-keyboard.spec.ts     # Navbar SearchBar keyboard journey + clipboard paste
+    search-keyboard.spec.ts     # Navbar SearchBar and command palette keyboard journeys
     visual/visual.spec.ts       # Screenshot baselines
   __snapshots__/                # Visual regression baselines (per browser)
 ```
@@ -311,7 +311,7 @@ Two paths, depending on what the agent needs to do.
 
 **`viewer-3d.spec.ts`** — drives `/viewer/structure/<path>`, mocks `/api/workspace/view/...` with a minimal one-atom PDB, and asserts the page chrome + Mol* container render. The full WebGL canvas-paint assertion is gated on Mol*'s own runtime probe — if Mol* surfaces "WebGL does not seem to be available" (e.g. headless Chromium without GPU), the paint test self-skips. Firefox and WebKit are skipped wholesale because their headless WebGL stacks are unreliable.
 
-**`search-keyboard.spec.ts`** — covers two complementary keyboard surfaces. The navbar `SearchBar` journey: type → Enter → routed to `/search?type=everything&q=...` and its results heading renders, empty submission stays put, clipboard paste fills the input (Chromium only; Firefox / WebKit headless clipboard permissions are unreliable). The global `<CommandPalette>` mounted in the root layout: `Cmd/Ctrl+K` opens the dialog, ArrowDown + Enter routes to a navigation item, typing a query + Enter routes to `/search`, Esc closes, and clipboard paste fills the palette input.
+**`search-keyboard.spec.ts`** — covers two complementary keyboard surfaces. The navbar `SearchBar` journey: type → Enter → routed to `/search?type=everything&q=...` and its results heading renders, and Tab leaves the input without dismissing it. The global `<CommandPalette>` mounted in the root layout: `Cmd/Ctrl+K` opens the dialog, ArrowDown + Enter routes to a navigation item, typing a query + Enter routes to `/search`, and Esc closes. An empty submission is covered in Vitest (`search-bar.test.tsx`).
 
 ## When to add a Playwright test vs a Vitest test
 

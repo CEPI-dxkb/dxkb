@@ -35,11 +35,6 @@ export class TaxonPage {
     return new ErrorAlert(this.page, `Taxon ${taxonId} could not be loaded`);
   }
 
-  /** An overview stat tile that links to its tab (Genomes / Segments, CDS, PDB); an unlinked tile is not a link. */
-  statTile(label: string): Locator {
-    return this.page.getByRole("link", { name: label });
-  }
-
   tabButton(name: string): Locator {
     return this.page.getByRole("button", { name });
   }

@@ -21,18 +21,6 @@ export const downloadGatewayOverrides: JsonOverride[] = [
   { url: downloadRoutePattern, method: "POST", passthrough: true },
 ];
 
-export function downloadErrorOverride(
-  message: string,
-  status = 400,
-): JsonOverride {
-  return {
-    url: downloadRoutePattern,
-    method: "POST",
-    status,
-    body: { error: message, code: "invalid_request" },
-  };
-}
-
 export const downloadGenomeRow = {
   genome_id: genomeRecord.genome_id,
   genome_name: genomeRecord.genome_name,

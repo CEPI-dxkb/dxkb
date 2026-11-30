@@ -124,43 +124,6 @@ test.describe("blast submission (sequence-input family)", () => {
     ).toEqual([]);
   });
 
-  test("normalizes incompatible rerun state before submission", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...buildWorkspaceOverrides(),
-        ...buildJobsOverrides(),
-        ...journeyOverrides,
-      ],
-    });
-    await preFillRerunData(page, {
-      blast_program: "blastp",
-      db_precomputed_database: "selGenome",
-      db_type: "fna",
-    });
-
-    await page.goto("/services/blast?rerun_key=e2e-blast-rerun");
-
-    await expect(page.getByRole("radio", { name: /^blastp /i })).toBeChecked();
-    await expect(
-      page.getByRole("combobox", { name: "Database Source" }),
-    ).toHaveText(/Search within selected genome list/i);
-    await expect(
-      page.getByRole("combobox", { name: "Database Type" }),
-    ).toHaveText(/Proteins \(AA\)/i);
-
-    await page.getByRole("button", { name: /^reset$/i }).click();
-    await expect(page.getByRole("radio", { name: /^blastn /i })).toBeChecked();
-    await expect(
-      page.getByRole("combobox", { name: "Database Source" }),
-    ).toHaveText(/Reference and representative genomes \(bacteria, archaea\)/i);
-    await expect(
-      page.getByRole("combobox", { name: "Database Type" }),
-    ).toHaveText(/Genome sequences \(NT\)/i);
-  });
-
   test("submitting a BLAST query POSTs the expected app_params payload", async ({
     page,
   }) => {

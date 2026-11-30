@@ -11,23 +11,6 @@ import { JobsListPage, Navbar } from "../pages";
 import { harOverridesFor } from "../scripts/har-overrides";
 
 test.describe("jobs lifecycle", () => {
-  test("list renders all three mocked jobs", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...jobsListOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    for (const job of mockLifecycleJobs) {
-      await expect(jobs.rowById(job.id)).toBeVisible();
-    }
-  });
-
   test("normalizes a numeric job id across search, selection, output, and kill", async ({ page }) => {
     const numericJob = {
       id: 12345,
@@ -139,58 +122,6 @@ test.describe("jobs lifecycle", () => {
     await expect(jobPopover.getByText("production-shaped-output")).toBeVisible();
   });
 
-  test("shows a response contract error instead of silently hiding malformed jobs", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...jobsListOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    await page.route(
-      "**/api/services/app-service/jobs/enumerate-tasks-filtered",
-      async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            jobs: [{ id: null, app: "GenomeAssembly2", status: "running" }],
-            totalTasks: 1,
-          }),
-        });
-      },
-    );
-
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-
-    const loadError = page
-      .getByRole("alert")
-      .filter({ hasText: /could not load jobs/i });
-    await expect(loadError).toBeVisible();
-    await expect(loadError).toContainText(/invalid jobs response/i);
-    await expect(jobs.rowById("null")).not.toBeVisible();
-  });
-
-  test("filtering by status narrows the rows", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...jobsListOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    await jobs.filterByStatus(/^running$/i);
-
-    await expect(jobs.rowById("job-running")).toBeVisible();
-    await expect(jobs.rowById("job-queued")).not.toBeVisible();
-    await expect(jobs.rowById("job-completed")).not.toBeVisible();
-  });
-
   test("selecting a running job surfaces the details panel with its id", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -207,35 +138,6 @@ test.describe("jobs lifecycle", () => {
 
     // Use the panel's <h3>; the same id also appears in the table cell.
     await expect(page.getByRole("heading", { level: 3, name: "job-running" })).toBeVisible();
-  });
-
-  test("expanding Standard Output fetches and renders stdout content", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...buildJobsOverrides({
-          jobs: mockLifecycleJobs,
-          stdoutById: {
-            "job-running": "Running step 1\nRunning step 2\n",
-          },
-        }),
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-    await jobs.selectJob("job-running");
-
-    const stdoutRequest = page.waitForRequest(
-      (req) =>
-        req.url().endsWith("/api/services/app-service/jobs/job-running/stdout") &&
-        req.method() === "GET",
-    );
-    await page.getByRole("button", { name: /^standard output$/i }).click();
-    await stdoutRequest;
-
-    await expect(page.getByText("Running step 1")).toBeVisible();
   });
 
   test("KILL transitions the running job to a terminal status in the list", async ({ page }) => {

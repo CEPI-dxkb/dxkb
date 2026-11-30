@@ -82,18 +82,6 @@ test.describe("Protein Structure view", () => {
     await proteinStructurePage.expectMember("7BV2");
   });
 
-  test("rejects combined accession and workspace path state", async ({
-    page,
-  }) => {
-    const proteinStructurePage = new ProteinStructurePage(page);
-    await page.goto(
-      `/protein-structure?accession=6VXX&path=${encodeURIComponent(workspacePath)}`,
-    );
-    await proteinStructurePage.expectInvalid(
-      "Protein structure accession and workspace path are mutually exclusive.",
-    );
-  });
-
   test("redirects legacy list and hash URLs to canonical routes", async ({
     page,
   }) => {

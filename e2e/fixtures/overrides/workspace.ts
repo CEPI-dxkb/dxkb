@@ -1,5 +1,4 @@
 import {
-  buildBrowserRpcError,
   buildBrowserRpcSuccess,
 } from "@/lib/e2e-fixtures/envelopes";
 import type { JsonOverride } from "../../mocks/backends";
@@ -440,22 +439,3 @@ export const workspacePopulatedOverrides = buildWorkspaceOverrides();
 export const workspaceEmptyOverrides = buildWorkspaceOverrides({
   pathItems: { [e2eHomePath]: [] },
 });
-
-export const workspaceErrorOverrides: JsonOverride[] = [
-  {
-    url: /\/api\/services\/workspace(?:$|\?)/,
-    method: "POST",
-    matchBody: (parsed) =>
-      (parsed as { method?: string } | null)?.method === "Workspace.ls",
-    body: buildBrowserRpcError(-32000, "Simulated workspace failure"),
-  },
-  workspaceRpcOverride(
-    "Workspace.list_permissions",
-    buildBrowserRpcSuccess(mockListPermissionsResult([e2eHomePath])),
-  ),
-  {
-    url: /\/api\/services\/workspace(?:$|\?)/,
-    method: "POST",
-    body: buildBrowserRpcSuccess([[]]),
-  },
-];

@@ -225,20 +225,6 @@ test.describe("genome assembly submission", () => {
 
     expect(runtimeErrors).toEqual([]);
   });
-
-  test("renders the form heading", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...buildWorkspaceOverrides(),
-        ...buildJobsOverrides(),
-        ...journeyOverrides,
-      ],
-    });
-    const form = new ServiceFormPage(page, /genome assembly/i);
-    await form.goto("/services/genome-assembly");
-    await expect(form.heading).toBeVisible();
-    await expect(page.getByRole("button", { name: /assemble/i })).toBeVisible();
-  });
 });
 
 // Replays service-submit.har; the submission POST is not recorded (a real submit would

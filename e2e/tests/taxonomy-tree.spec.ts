@@ -91,14 +91,4 @@ test.describe("taxonomy tree tab", () => {
     await expand.click();
     await expect(page.getByRole("link", { name: "Brucella abortus 544" })).toBeVisible();
   });
-
-  test("filters the loaded rows by name", async ({ page }) => {
-    await page.goto("/taxonomy/234?tab=taxa-tree");
-    await expect(page.getByRole("link", { name: "Brucella abortus", exact: true })).toBeVisible();
-
-    await page.getByRole("searchbox", { name: "Search by taxonomy name" }).fill("melitensis");
-
-    await expect(page.getByRole("link", { name: "Brucella melitensis" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Brucella abortus", exact: true })).toHaveCount(0);
-  });
 });

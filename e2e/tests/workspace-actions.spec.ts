@@ -120,200 +120,113 @@ test.describe("workspace actions", () => {
     expect(body.params?.[0]?.deleteDirectories).toBe(true);
   });
 
-  test("copying a file: pick a non-default destination via the mini-browser and POST Workspace.copy with move: false", async ({
-    page,
-  }) => {
-    // The realm-qualified root (`@patricbrc.org`) is kept, not replaced with `@bvbrc`,
-    // which would list another user's workspace.
-    const userRoot = `/${e2eUsername}`;
-    await applyBackendMocks(page, {
-      overrides: [
-        ...buildWorkspaceOverrides({
-          pathItems: {
-            "/": [
-              {
-                name: e2eUsername,
-                type: "folder",
-                parentPath: "/",
-                userPermission: "o",
-              },
-            ],
-            [userRoot]: [
-              {
-                name: "Reports",
-                type: "folder",
-                parentPath: userRoot,
-                userPermission: "o",
-              },
-              {
-                name: "Archive",
-                type: "folder",
-                parentPath: userRoot,
-                userPermission: "o",
-              },
-            ],
-            [e2eHomePath]: [
-              {
-                name: "report.txt",
-                type: "txt",
-                parentPath: e2eHomePath,
-                creationTime: "2026-04-01T00:00:00Z",
-                size: 12,
-              },
-            ],
-          },
-          // Pin Workspace.copy so strict mode stays active for unrelated RPCs.
-          extraRpc: [workspaceRpcOverride("Workspace.copy", { result: [[]] })],
-        }),
-        ...journeyOverrides,
-      ],
+  for (const { action, button, move } of [
+    { action: "copying", button: /^copy$/i, move: false },
+    { action: "moving", button: /^move$/i, move: true },
+  ] as const) {
+    test(`${action} a file: pick a non-default destination via the mini-browser and POST Workspace.copy with move: ${String(move)}`, async ({
+      page,
+    }) => {
+      // The realm-qualified root (`@patricbrc.org`) is kept, not replaced with `@bvbrc`,
+      // which would list another user's workspace.
+      const userRoot = `/${e2eUsername}`;
+      await applyBackendMocks(page, {
+        overrides: [
+          ...buildWorkspaceOverrides({
+            pathItems: {
+              "/": [
+                {
+                  name: e2eUsername,
+                  type: "folder",
+                  parentPath: "/",
+                  userPermission: "o",
+                },
+              ],
+              [userRoot]: [
+                {
+                  name: "Reports",
+                  type: "folder",
+                  parentPath: userRoot,
+                  userPermission: "o",
+                },
+                {
+                  name: "Archive",
+                  type: "folder",
+                  parentPath: userRoot,
+                  userPermission: "o",
+                },
+              ],
+              [e2eHomePath]: [
+                {
+                  name: "report.txt",
+                  type: "txt",
+                  parentPath: e2eHomePath,
+                  creationTime: "2026-04-01T00:00:00Z",
+                  size: 12,
+                },
+              ],
+            },
+            // Pin Workspace.copy so strict mode stays active for unrelated RPCs.
+            extraRpc: [workspaceRpcOverride("Workspace.copy", { result: [[]] })],
+          }),
+          ...journeyOverrides,
+        ],
+      });
+      const workspace = new WorkspacePage(page);
+      await workspace.goto();
+
+      await workspace.rowByName("report.txt").first().click();
+      await page.getByRole("button", { name: button }).click();
+
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+
+      // The default destination (root) is incompatible with a file source
+      // (rootWithIncompatibleTypes); a single click on a folder row picks it, a
+      // double-click navigates.
+      const confirmButton = dialog.getByRole("button", { name: button });
+      await expect(confirmButton).toBeDisabled();
+
+      // The row's accessible name combines all cell texts; match the leading folder name
+      // so date/owner drift does not break it.
+      const reportsRow = dialog.getByRole("row", { name: /^Reports\s/ }).first();
+      await reportsRow.click();
+      await expect(confirmButton).toBeEnabled();
+
+      const copyRequestPromise = page.waitForRequest((req) => {
+        if (!req.url().endsWith("/api/services/workspace") || req.method() !== "POST") {
+          return false;
+        }
+        try {
+          const body = JSON.parse(req.postData() ?? "{}") as {
+            method?: string;
+            params?: unknown[];
+          };
+          if (body.method !== "Workspace.copy") return false;
+          const moveFlag = (body.params?.[0] as { move?: boolean } | undefined)?.move;
+          return moveFlag === move;
+        } catch {
+          return false;
+        }
+      });
+
+      await confirmButton.click();
+      const req = await copyRequestPromise;
+      const body = JSON.parse(req.postData() ?? "{}") as {
+        params?: [{
+          objects?: [string, string][];
+          recursive?: boolean;
+          move?: boolean;
+        }];
+      };
+      const pairs = body.params?.[0]?.objects ?? [];
+      expect(pairs.length).toBe(1);
+      expect(pairs[0]?.[0]).toBe(`${e2eHomePath}/report.txt`);
+      expect(pairs[0]?.[1]).toBe(`${userRoot}/Reports/report.txt`);
+      expect(body.params?.[0]?.move).toBe(move);
+      expect(body.params?.[0]?.recursive).toBe(true);
     });
-    const workspace = new WorkspacePage(page);
-    await workspace.goto();
-
-    await workspace.rowByName("report.txt").first().click();
-    await page.getByRole("button", { name: /^copy$/i }).click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-
-    // The default destination (root) is incompatible with a file source
-    // (rootWithIncompatibleTypes); a single click on a folder row picks it, a
-    // double-click navigates.
-    const confirmButton = dialog.getByRole("button", { name: /^copy$/i });
-    await expect(confirmButton).toBeDisabled();
-
-    // The row's accessible name combines all cell texts; match the leading folder name
-    // so date/owner drift does not break it.
-    const reportsRow = dialog.getByRole("row", { name: /^Reports\s/ }).first();
-    await reportsRow.click();
-    await expect(confirmButton).toBeEnabled();
-
-    const copyRequestPromise = page.waitForRequest((req) => {
-      if (!req.url().endsWith("/api/services/workspace") || req.method() !== "POST") {
-        return false;
-      }
-      try {
-        const body = JSON.parse(req.postData() ?? "{}") as { method?: string };
-        return body.method === "Workspace.copy";
-      } catch {
-        return false;
-      }
-    });
-
-    await confirmButton.click();
-    const req = await copyRequestPromise;
-    const body = JSON.parse(req.postData() ?? "{}") as {
-      params?: [{
-        objects?: [string, string][];
-        recursive?: boolean;
-        move?: boolean;
-      }];
-    };
-    const pairs = body.params?.[0]?.objects ?? [];
-    expect(pairs.length).toBe(1);
-    expect(pairs[0]?.[0]).toBe(`${e2eHomePath}/report.txt`);
-    expect(pairs[0]?.[1]).toBe(`${userRoot}/Reports/report.txt`);
-    expect(body.params?.[0]?.move).toBe(false);
-    expect(body.params?.[0]?.recursive).toBe(true);
-  });
-
-  test("moving a file: pick a non-default destination via the mini-browser and POST Workspace.copy with move: true", async ({
-    page,
-  }) => {
-    const userRoot = `/${e2eUsername}`;
-    await applyBackendMocks(page, {
-      overrides: [
-        ...buildWorkspaceOverrides({
-          pathItems: {
-            "/": [
-              {
-                name: e2eUsername,
-                type: "folder",
-                parentPath: "/",
-                userPermission: "o",
-              },
-            ],
-            [userRoot]: [
-              {
-                name: "Reports",
-                type: "folder",
-                parentPath: userRoot,
-                userPermission: "o",
-              },
-              {
-                name: "Archive",
-                type: "folder",
-                parentPath: userRoot,
-                userPermission: "o",
-              },
-            ],
-            [e2eHomePath]: [
-              {
-                name: "report.txt",
-                type: "txt",
-                parentPath: e2eHomePath,
-                creationTime: "2026-04-01T00:00:00Z",
-                size: 12,
-              },
-            ],
-          },
-          extraRpc: [workspaceRpcOverride("Workspace.copy", { result: [[]] })],
-        }),
-        ...journeyOverrides,
-      ],
-    });
-    const workspace = new WorkspacePage(page);
-    await workspace.goto();
-
-    await workspace.rowByName("report.txt").first().click();
-    await page.getByRole("button", { name: /^move$/i }).click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-
-    const confirmButton = dialog.getByRole("button", { name: /^move$/i });
-    await expect(confirmButton).toBeDisabled();
-
-    // The row's accessible name combines all cell texts; match the leading folder name
-    // so date/owner drift does not break it.
-    const reportsRow = dialog.getByRole("row", { name: /^Reports\s/ }).first();
-    await reportsRow.click();
-    await expect(confirmButton).toBeEnabled();
-
-    const moveRequestPromise = page.waitForRequest((req) => {
-      if (!req.url().endsWith("/api/services/workspace") || req.method() !== "POST") {
-        return false;
-      }
-      try {
-        const body = JSON.parse(req.postData() ?? "{}") as {
-          method?: string;
-          params?: unknown[];
-        };
-        if (body.method !== "Workspace.copy") return false;
-        const moveFlag = (body.params?.[0] as { move?: boolean } | undefined)?.move;
-        return moveFlag === true;
-      } catch {
-        return false;
-      }
-    });
-
-    await confirmButton.click();
-    const req = await moveRequestPromise;
-    const body = JSON.parse(req.postData() ?? "{}") as {
-      params?: [{
-        objects?: [string, string][];
-        recursive?: boolean;
-        move?: boolean;
-      }];
-    };
-    const pairs = body.params?.[0]?.objects ?? [];
-    expect(pairs.length).toBe(1);
-    expect(pairs[0]?.[0]).toBe(`${e2eHomePath}/report.txt`);
-    expect(pairs[0]?.[1]).toBe(`${userRoot}/Reports/report.txt`);
-    expect(body.params?.[0]?.move).toBe(true);
-    expect(body.params?.[0]?.recursive).toBe(true);
-  });
+  }
 
   test("editing a file's type POSTs Workspace.update_metadata with the new type", async ({
     page,

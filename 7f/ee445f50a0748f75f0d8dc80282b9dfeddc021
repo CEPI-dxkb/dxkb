@@ -1,0 +1,57 @@
+src/app/all-term-search-results.tsx
+  s_5d7d8c6b2ecd44::t_8ca56b4539ec77 141
+  s_5d7d8c6b2ecd44::t_c0307a4ef0d2a5 158
+src/components/organisms/landing-shell/__tests__/landing-mobile-nav.test.tsx
+  s_5d7d8c6b2ecd44::t_80551f27a95a3a 210
+  s_5d7d8c6b2ecd44::t_e61f7d812d7b5b 293-356
+  s_5d7d8c6b2ecd44::t_67d7a27016fbd8 290,381-382
+  s_5d7d8c6b2ecd44::t_f5e69e34db68b6 234-239,378-379
+  s_5d7d8c6b2ecd44::t_55922d0a76fb56 1
+  s_5d7d8c6b2ecd44::t_3cdffc467057ab 211-233,240-286,289
+  s_5d7d8c6b2ecd44::t_2d32870827ee6c 287-288,291-292,357-377,380
+src/app/__tests__/all-term-search-results.test.tsx
+  s_5d7d8c6b2ecd44::t_f5e69e34db68b6 660-668,671-689
+  s_5d7d8c6b2ecd44::t_cffd5a1b2dde1f 669-670
+  s_5d7d8c6b2ecd44::t_64eea3e8c0ffa4 647-650,653
+docs/architecture.md
+  s_5d7d8c6b2ecd44::t_bda66377c07b9b 248
+  s_5d7d8c6b2ecd44::t_f2368ada6ad39b 300
+AGENTS.md
+  s_5d7d8c6b2ecd44::t_d137f70078ba51 101
+src/components/organisms/landing-shell/landing-nav.tsx
+  s_5d7d8c6b2ecd44::t_1e4b3ea83617a4 29-35
+  s_5d7d8c6b2ecd44::t_ee563709e47a91 47,56-57,66,138,140,171,173
+  s_5d7d8c6b2ecd44::t_f76cff861a3483 58-61
+  s_5d7d8c6b2ecd44::t_2b33b7a755b216 110-116
+src/components/ui/button-variants.ts
+  s_5d7d8c6b2ecd44::t_b2394a7d272006 38-41,44
+  s_5d7d8c6b2ecd44::t_2b33b7a755b216 42-43,45
+src/components/organisms/landing-shell/__tests__/landing-nav.test.tsx
+  s_5d7d8c6b2ecd44::t_0187584fbd6d04 147-168,210-253,257-304
+  s_5d7d8c6b2ecd44::t_0a6c99f4e11928 1
+  s_5d7d8c6b2ecd44::t_1871b12946730c 27
+  s_5d7d8c6b2ecd44::t_f5e69e34db68b6 102-119,169-209
+  s_5d7d8c6b2ecd44::t_f1fcbce3375d4e 254-256
+src/components/organisms/landing-shell/landing-mobile-nav.tsx
+  s_5d7d8c6b2ecd44::t_98b5681107cdca 171-198,200-204,206-217
+  s_5d7d8c6b2ecd44::t_67d7a27016fbd8 199,205
+  s_5d7d8c6b2ecd44::t_2b33b7a755b216 162
+  s_5d7d8c6b2ecd44::t_a51fb2252d2352 33-39,50,125-139,144,148-152,154-158,160-161,163-170,218
+  s_5d7d8c6b2ecd44::t_ed6e0ed13e805a 140-143,145-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7fee445f50a0748f75f0d8dc80282b9dfeddc021",
+  "prompts": {},
+  "sessions": {
+    "s_5d7d8c6b2ecd44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba779137-90b6-4394-9b7a-755e0a4244bb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

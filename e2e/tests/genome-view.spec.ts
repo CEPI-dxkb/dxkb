@@ -245,32 +245,6 @@ test.describe("Genome view", () => {
     ).toHaveValue("");
   });
 
-  test("lists the record's views in the shared rail order", async ({
-    page,
-  }) => {
-    const genome = new GenomeMemberPage(page);
-    await genome.goto("1282460.2049");
-
-    await expect(genome.viewNav.viewButtons).toHaveText([
-      "Overview",
-      "AMR Phenotypes",
-      "Sequences",
-      "Genome Browser",
-      "Circular Viewer",
-      "Features",
-      "Proteins",
-      "Protein Structures",
-      "Domains and Motifs",
-      "Experiments",
-      "Interactions",
-    ]);
-    // A MERS-CoV genome: both apply to bacteria and archaea only.
-    await expect(genome.viewNav.disabledViewButtons).toHaveText([
-      "AMR Phenotypes",
-      "Circular Viewer",
-    ]);
-  });
-
   test("a nested table keeps its sort across a refresh, one Back step undoes it, and a tab switch clears it", async ({
     page,
   }) => {

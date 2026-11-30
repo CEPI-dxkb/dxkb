@@ -26,6 +26,13 @@ interface LandingNavProps<Key extends string = OrganismViewKey> {
   collapsed: boolean;
   onChange: (view: Key) => void;
   onCollapseToggle: () => void;
+  /**
+   * `tabs` (default): each item is a separate view, the active one a filled
+   * pill (`aria-current="page"`). `sections`: each item jumps within one page
+   * and the highlight follows the scroll, shown as a bar beside the item
+   * (`aria-current="location"`).
+   */
+  variant?: "tabs" | "sections";
 }
 
 export function LandingNav<Key extends string>({
@@ -37,6 +44,7 @@ export function LandingNav<Key extends string>({
   collapsed,
   onChange,
   onCollapseToggle,
+  variant = "tabs",
 }: LandingNavProps<Key>) {
   const [isMac] = useState(
     () =>
@@ -45,10 +53,17 @@ export function LandingNav<Key extends string>({
   );
 
   const shortcutKey = isMac ? "⌘B" : "Ctrl+B";
+  const isSections = variant === "sections";
+  const currentToken = isSections ? "location" : "page";
+  const itemVariant = (isActive: boolean) => {
+    if (isSections) return "section";
+    return isActive ? "secondary" : "ghost";
+  };
 
   return (
     <nav
       aria-label={ariaLabel}
+      data-variant={variant}
       className={cn(
         "sticky top-4 h-fit shrink-0 rounded-lg border bg-card text-card-foreground shadow-sm transition-[width] duration-150 ease-out",
         collapsed ? "w-14" : "w-56",
@@ -92,7 +107,13 @@ export function LandingNav<Key extends string>({
               </span>
               {!collapsed && <span className="truncate">{item.label}</span>}
               {!collapsed && item.count !== undefined && (
-                <span className="ml-auto text-xs font-normal tabular-nums opacity-70">
+                <span
+                  className={
+                    isSections
+                      ? "ml-auto text-xs font-normal tabular-nums"
+                      : "ml-auto text-xs font-normal tabular-nums opacity-70"
+                  }
+                >
                   {item.count}
                 </span>
               )}
@@ -114,9 +135,9 @@ export function LandingNav<Key extends string>({
                 <Button
                   type="button"
                   tabIndex={-1}
-                  variant={isActive ? "secondary" : "ghost"}
+                  variant={itemVariant(isActive)}
                   size="nav"
-                  aria-current={isActive ? "page" : undefined}
+                  aria-current={isActive ? currentToken : undefined}
                   aria-disabled
                   title={item.disabledReason}
                   onClick={() => {
@@ -147,9 +168,9 @@ export function LandingNav<Key extends string>({
             <Button
               key={item.key}
               type="button"
-              variant={isActive ? "secondary" : "ghost"}
+              variant={itemVariant(isActive)}
               size="nav"
-              aria-current={isActive ? "page" : undefined}
+              aria-current={isActive ? currentToken : undefined}
               title={
                 collapsed
                   ? item.count === undefined

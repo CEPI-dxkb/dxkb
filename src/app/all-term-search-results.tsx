@@ -138,6 +138,7 @@ export function SearchResults({
           items={navItems}
           activeView={nav.active ?? ""}
           title="Data types"
+          variant="sections"
           onChange={select}
         />
       </div>
@@ -154,6 +155,7 @@ export function SearchResults({
         activeView={nav.active ?? ""}
         ariaLabel="Data types"
         title="Data types"
+        variant="sections"
         toggleLabel="data type navigation"
         collapsed={collapsed}
         onChange={select}

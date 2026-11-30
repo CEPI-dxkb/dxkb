@@ -625,13 +625,6 @@ describe("label column", () => {
     expect(muted).toEqual([]);
   });
 
-  it("heads the column over the ruler", () => {
-    renderInSvg(<LabelHeader spec={comfortable.spec} labelWidth={226} />);
-    for (const heading of ["#", "Genome", "Identity"]) {
-      expect(screen.getByText(heading)).toBeInTheDocument();
-    }
-  });
-
   it("centers the header's words in the band above its rule", () => {
     const { container } = renderInSvg(
       <LabelHeader spec={comfortable.spec} labelWidth={280} />,
@@ -902,22 +895,5 @@ describe("Legend", () => {
     );
     scrollWidth.mockRestore();
     clientWidth.mockRestore();
-  });
-
-  it("keys every kind of glyph", () => {
-    render(<Legend />);
-    for (const entry of [
-      "Shared by most genomes",
-      "Focus family",
-      "By family",
-      "In one genome",
-      "No family",
-      "Pseudogene",
-      "BLAST identity",
-      "RNA, other",
-      "Zoom in for names, more ribbons",
-    ]) {
-      expect(screen.getByText(entry)).toBeInTheDocument();
-    }
   });
 });

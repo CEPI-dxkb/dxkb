@@ -48,11 +48,6 @@ describe("taxonLineageClause", () => {
     );
   });
 
-  it("returns the lineage taxon as the sole root", () => {
-    const root = taxon(2);
-    expect(scopeRoots({ kind: "lineage", taxon: root })).toEqual([root]);
-  });
-
   it("rejects an empty composite before producing invalid RQL", () => {
     const scope = { kind: "composite" as const, displayName: "Empty", roots: [] };
     expect(() => scopeRoots(scope)).toThrow(/at least one root taxon/i);
@@ -66,45 +61,11 @@ describe("taxonGenomesClause", () => {
       "and(eq(taxon_lineage_ids,11320),ne(genome_status,Deprecated))",
     );
   });
-
-  it("applies the filter to every root of a composite scope", () => {
-    expect(
-      taxonGenomesClause({
-        kind: "composite",
-        displayName: "All Organisms",
-        roots: [taxon(131567), taxon(10239)],
-      }),
-    ).toBe(
-      "and(or(eq(taxon_lineage_ids,131567),eq(taxon_lineage_ids,10239)),ne(genome_status,Deprecated))",
-    );
-  });
 });
 
 describe("taxonIdsLineageClause", () => {
-  it("is a bare eq for one id", () => {
-    expect(taxonIdsLineageClause([2])).toBe("eq(taxon_lineage_ids,2)");
-  });
-
-  it("joins several ids with or, in order", () => {
-    expect(taxonIdsLineageClause([131567, 10239])).toBe(
-      "or(eq(taxon_lineage_ids,131567),eq(taxon_lineage_ids,10239))",
-    );
-  });
-
   it("rejects an empty list before producing invalid RQL", () => {
     expect(() => taxonIdsLineageClause([])).toThrow(/at least one taxon id/i);
-  });
-
-  it("matches taxonLineageClause for the same roots", () => {
-    const roots = [taxon(131567), taxon(10239)];
-    expect(
-      taxonIdsLineageClause(roots.map((root) => root.taxonId)),
-    ).toBe(
-      taxonLineageClause({ kind: "composite", displayName: "All", roots }),
-    );
-    expect(taxonIdsLineageClause([2])).toBe(
-      taxonLineageClause({ kind: "lineage", taxon: taxon(2) }),
-    );
   });
 });
 

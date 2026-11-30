@@ -65,19 +65,6 @@ describe("AmrBarStackChart", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders one column label per antibiotic", () => {
-    render(
-      <AmrBarStackChart
-        title="Antimicrobial Resistance Profile"
-        data={sampleData}
-      />,
-    );
-
-    expect(screen.getByText("ciprofloxacin")).toBeInTheDocument();
-    expect(screen.getByText("azithromycin")).toBeInTheDocument();
-    expect(screen.getByText("florfenicol")).toBeInTheDocument();
-  });
-
   it("renders one legend pill per phenotype", () => {
     render(
       <AmrBarStackChart

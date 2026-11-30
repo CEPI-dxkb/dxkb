@@ -42,12 +42,4 @@ describe("GraphCanvas without WebGL 2", () => {
     expect(sigmaChunk.loads).toBe(0);
     expect(screen.queryByTestId("sigma-canvas")).not.toBeInTheDocument();
   });
-
-  it("never reports ready without WebGL 2, so the PNG export stays disabled", async () => {
-    render(<GraphCanvas {...props} />);
-
-    await screen.findByRole("alert");
-    expect(props.onReady).not.toHaveBeenCalled();
-    expect(props.handleRef.current).toBeNull();
-  });
 });

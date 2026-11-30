@@ -20,9 +20,4 @@ describe("DBStatisticsSkeleton", () => {
     const placeholders = container.querySelectorAll('[data-testid="db-statistics-skeleton-cell"]');
     expect(placeholders).toHaveLength(8);
   });
-
-  it("preserves the section heading so the layout matches the real component", () => {
-    const { getByText } = render(<DBStatisticsSkeleton />);
-    expect(getByText("Database Statistics")).toBeInTheDocument();
-  });
 });

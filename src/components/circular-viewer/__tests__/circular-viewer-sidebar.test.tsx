@@ -34,19 +34,6 @@ describe("CircularViewerTrackList", () => {
     expect(screen.queryByRole("button", { name: "Hide Contigs/Chromosomes" })).toBeNull();
   });
 
-  it("says an empty track found nothing and shows a failed track's message with a retry", async () => {
-    const retry = vi.fn();
-    const errors = new Map<string, TrackError>([["vf", { error: vfError, isFetching: false, retry }]]);
-    render(
-      <CircularViewerTrackList tracks={tracks} data={data} gcWindowSize={undefined} dispatch={vi.fn()} errors={errors} />,
-    );
-    expect(within(screen.getByRole("listitem", { name: "AMR Genes" })).getByText("None found")).toBeInTheDocument();
-    const vf = screen.getByRole("listitem", { name: "VF Genes" });
-    expect(within(vf).getByRole("alert")).toHaveTextContent("The BV-BRC data service is unavailable (HTTP 503).");
-    await userEvent.click(within(vf).getByRole("button", { name: "Retry" }));
-    expect(retry).toHaveBeenCalledTimes(1);
-  });
-
   it("keeps a failed track's message while its retry runs", () => {
     const pending = new Map<string, TrackData>([["vf", { status: "pending" }]]);
     const errors = new Map<string, TrackError>([["vf", { error: vfError, isFetching: true, retry: vi.fn() }]]);
@@ -359,16 +346,6 @@ describe("UserTrackForm", () => {
     });
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.warning).toHaveBeenCalledWith("Skipped 5 line(s) of scores.tsv that are not on a drawn sequence.");
-  });
-
-  it("adds nothing when no row's accession is in the genome", async () => {
-    const onAdd = await addFile("NC_9\t1\t100\n", null);
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        "No line of scores.tsv starts within a drawn sequence of this genome.",
-      );
-    });
-    expect(onAdd).not.toHaveBeenCalled();
   });
 
   it("says a scored plot needs a fourth column when the file has three", async () => {

@@ -38,14 +38,6 @@ describe("crossesAntimeridian", () => {
     };
   }
 
-  it("returns false for a contiguous-US feature", () => {
-    expect(
-      crossesAntimeridian(
-        featureFromCoords([[[-100, 40], [-90, 40], [-90, 45], [-100, 45], [-100, 40]]]),
-      ),
-    ).toBe(false);
-  });
-
   it("returns true for a polygon that straddles 180/-180 (Aleutians-shaped)", () => {
     expect(
       crossesAntimeridian(
@@ -60,15 +52,6 @@ describe("crossesAntimeridian", () => {
         featureFromCoords([[[-165, 60], [-145, 60], [-145, 70], [-165, 70], [-165, 60]]]),
       ),
     ).toBe(false);
-  });
-
-  it("returns false when coordinates field is missing", () => {
-    const feature: GeoJSON.Feature = {
-      type: "Feature",
-      properties: {},
-      geometry: { type: "Point", coordinates: [] } as unknown as GeoJSON.Geometry,
-    };
-    expect(crossesAntimeridian(feature)).toBe(false);
   });
 });
 

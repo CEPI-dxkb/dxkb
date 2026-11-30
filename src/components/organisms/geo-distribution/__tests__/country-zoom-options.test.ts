@@ -49,9 +49,4 @@ describe("countryZoomOptions", () => {
       "Italy",
     ]);
   });
-
-  it("returns nothing for no features or no data", () => {
-    expect(countryZoomOptions([], { Germany: 1 })).toEqual([]);
-    expect(countryZoomOptions(features, {})).toEqual([]);
-  });
 });

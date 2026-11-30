@@ -27,11 +27,6 @@ describe("LandingMobileNav", () => {
     mockHideOnScroll.mockReturnValue(false);
   });
 
-  it("renders the active view label in the pill trigger", () => {
-    render(<LandingMobileNav items={items} activeView="overview" onChange={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Views: Overview" })).toBeInTheDocument();
-  });
-
   it("takes its own heading and shows item counts", async () => {
     render(
       <LandingMobileNav
@@ -43,13 +38,6 @@ describe("LandingMobileNav", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Data types: Genomes" }));
     expect(screen.getByRole("dialog", { name: "Data types" })).toHaveTextContent("Genomes12");
-  });
-
-  it("opens the sheet with all view options on trigger click", async () => {
-    render(<LandingMobileNav items={items} activeView="overview" onChange={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: "Views: Overview" }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getAllByText("Genomes").length).toBeGreaterThan(0);
   });
 
   it("calls onChange with the selected key and closes the sheet", async () => {

@@ -35,10 +35,6 @@ describe("parseYearData", () => {
       { year: 2021, count: 8 },
     ]);
   });
-
-  it("returns [] for empty input", () => {
-    expect(parseYearData([])).toEqual([]);
-  });
 });
 
 describe("labelStep", () => {

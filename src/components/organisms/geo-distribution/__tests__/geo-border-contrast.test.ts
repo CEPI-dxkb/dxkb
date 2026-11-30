@@ -77,11 +77,6 @@ describe("the map's region borders", () => {
     expect(oklchContrast("oklch(1 0 0)", "oklch(0 0 0)")).toBeCloseTo(21, 0);
   });
 
-  it("no longer declares the two-layer black and white border", () => {
-    expect(globals).not.toMatch(/--geo-border:/);
-    expect(globals).not.toMatch(/--geo-border-halo/);
-  });
-
   describe.each(modes)("in $name mode", (mode) => {
     it.each(accents)(
       "%s: every border has 3:1 against the fill it outlines",

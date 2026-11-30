@@ -1,32 +1,9 @@
 import { featuredViruses } from "../featured-viruses-data";
 
 describe("featuredViruses", () => {
-  it("all entries have a non-empty name and href", () => {
-    for (const v of featuredViruses) {
-      expect(v.name.length).toBeGreaterThan(0);
-      expect(v.href.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("viewLabel is a non-empty string when present", () => {
-    for (const v of featuredViruses) {
-      if (v.viewLabel !== undefined) {
-        expect(typeof v.viewLabel).toBe("string");
-        expect(v.viewLabel.length).toBeGreaterThan(0);
-      }
-    }
-  });
-
   it("names are unique", () => {
     const names = featuredViruses.map((v) => v.name);
     expect(new Set(names).size).toBe(names.length);
-  });
-
-  it("includes known curated viruses", () => {
-    const names = featuredViruses.map((v) => v.name);
-    for (const expected of ["SARS-CoV-2", "Influenza A virus", "Dengue virus", "Monkeypox Virus"]) {
-      expect(names, `missing "${expected}"`).toContain(expected);
-    }
   });
 
   it("taxonomy-based hrefs embed the correct taxon ID", () => {

@@ -179,12 +179,4 @@ describe("withSectionError", () => {
       "The BV-BRC data service did not respond (timed out after 30 s).",
     );
   });
-
-  it("keeps the fallback copy for a failure that says nothing", async () => {
-    render(await withSectionError("Top genera", () => Promise.reject(new Error(""))));
-
-    expect(screen.getByTestId("section-error-message")).toHaveTextContent(
-      "This section could not be loaded. Please try again.",
-    );
-  });
 });

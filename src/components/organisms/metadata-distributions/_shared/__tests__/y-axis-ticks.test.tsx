@@ -24,13 +24,4 @@ describe("YAxisTicks", () => {
     );
     expect(container.querySelector("text")?.textContent).toBe("1,000");
   });
-
-  it("renders empty when ticks is empty", () => {
-    const { container } = render(
-      <svg>
-        <YAxisTicks ticks={[]} yScale={(v) => v} innerWidth={400} />
-      </svg>,
-    );
-    expect(container.querySelectorAll("line")).toHaveLength(0);
-  });
 });

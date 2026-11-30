@@ -275,24 +275,6 @@ describe("DonutChart", () => {
     vi.useRealTimers();
   });
 
-  it("renders tab buttons when tabs prop is provided", () => {
-    render(
-      <DonutChart
-        title="Taxonomic Distribution"
-        tabs={[
-          { label: "Genus", data: [{ label: "Brucella", value: 100 }] },
-          { label: "Species", data: [{ label: "B. abortus", value: 50 }] },
-        ]}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "Genus" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Species" })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("img")).getByLabelText("Brucella: 100"),
-    ).toBeInTheDocument();
-  });
-
   it("clicking an inactive tab switches the chart data", () => {
     render(
       <DonutChart

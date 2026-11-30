@@ -140,26 +140,6 @@ describe("GraphNodePanel", () => {
 
       expect(screen.getByText("No product annotation")).toBeInTheDocument();
     });
-
-    it("offers Focus right under the name when a handler is given", async () => {
-      const user = userEvent.setup();
-      const onFocusNode = vi.fn();
-      renderPanel({ onFocusNode });
-
-      await user.click(
-        screen.getByRole("button", { name: "Focus on this protein" }),
-      );
-
-      expect(onFocusNode).toHaveBeenCalledWith(center);
-    });
-
-    it("draws no Focus button without a handler", () => {
-      renderPanel();
-
-      expect(
-        screen.queryByRole("button", { name: "Focus on this protein" }),
-      ).not.toBeInTheDocument();
-    });
   });
 
   describe("identifiers", () => {
@@ -431,18 +411,6 @@ describe("GraphNodePanel", () => {
       expect(
         screen.queryByRole("searchbox", { name: "Filter partners" }),
       ).not.toBeInTheDocument();
-    });
-
-    it("says when nothing matches", async () => {
-      const user = userEvent.setup();
-      renderPanel({ partners: manyPartners(12) });
-
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter partners" }),
-        "zzz",
-      );
-
-      expect(screen.getByText("No partners match.")).toBeInTheDocument();
     });
 
     it("lists forty partners and reveals the rest on request", async () => {

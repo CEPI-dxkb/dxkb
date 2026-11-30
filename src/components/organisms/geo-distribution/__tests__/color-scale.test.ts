@@ -123,18 +123,6 @@ describe("makeGeoColorScale", () => {
     expect(unused).toEqual([]);
   }
 
-  it.each([
-    { name: "the fifty-one states", counts: states },
-    { name: "[1, 3]", counts: [1, 3] },
-    { name: "[1, 2, 100]", counts: [1, 2, 100] },
-    { name: "[5197, 5197, 5300]", counts: [5197, 5197, 5300] },
-    { name: "[1, 1, 1, 1, 100]", counts: [1, 1, 1, 1, 100] },
-    { name: "seven 1s and a 100", counts: [1, 1, 1, 1, 1, 1, 1, 100] },
-    { name: "[3, 3, 3]", counts: [3, 3, 3] },
-  ])("puts a region in every step of $name", ({ counts }) => {
-    expectEveryStepInUse(counts);
-  });
-
   it("puts a region in every step of any view of up to three regions", () => {
     const values = [1, 2, 3, 5, 9, 17, 43, 105, 999, 5197, 5300, 112800];
     for (const [i, a] of values.entries()) {

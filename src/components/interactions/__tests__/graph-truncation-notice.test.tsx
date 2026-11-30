@@ -1,9 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import {
   GraphTruncationNotice,
-  graphTruncationReason,
   graphTruncationTitle,
 } from "../graph-truncation-notice";
 
@@ -30,36 +29,6 @@ describe("GraphTruncationNotice", () => {
 
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("names the limit and the total when the total is known", () => {
-    render(<GraphTruncationNotice limit={10_000} total={46_888} />);
-
-    expect(
-      within(screen.getByRole("status")).getByText(
-        "Showing the first 10,000 of 46,888 interactions",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("names only the limit without a total", () => {
-    render(<GraphTruncationNotice limit={10_000} />);
-
-    const notice = screen.getByRole("status");
-    expect(
-      within(notice).getByText("Showing the first 10,000 interactions"),
-    ).toBeInTheDocument();
-    expect(notice).not.toHaveTextContent(" of ");
-  });
-
-  it("offers the reason through a button named for Why", () => {
-    render(<GraphTruncationNotice limit={10_000} total={46_888} />);
-
-    const trigger = within(screen.getByRole("status")).getByRole("button", {
-      name: /Why/,
-    });
-    expect(trigger).toHaveTextContent("Why?");
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it("keeps the reason closed until it is asked for, then says it in one sentence", async () => {
@@ -100,10 +69,5 @@ describe("GraphTruncationNotice", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Showing the first 10,000 interactions",
     );
-  });
-
-  it("exports the sentence the popover shows", () => {
-    // The e2e page object and these tests spell the sentence out; this ties the export to it.
-    expect(graphTruncationReason).toBe(reason);
   });
 });

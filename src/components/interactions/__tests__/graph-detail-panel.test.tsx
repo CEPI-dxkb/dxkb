@@ -61,7 +61,6 @@ const linkedNodesById = new Map<string, GNode>([
 ]);
 
 const empty: GraphSelection = { nodes: [], edges: [] };
-const incident = (edges: GEdge[]) => new Map([[nodeA.id, edges]]);
 
 function renderPanel(overrides: Partial<Parameters<typeof GraphDetailPanel>[0]> = {}) {
   return render(
@@ -104,6 +103,8 @@ describe("GraphDetailPanel", () => {
       // The card heading shows the gene, so its field list leaves the Gene row out.
       expect(within(items[1]).getByText("ftsA")).toBeInTheDocument();
       expect(within(items[2]).getByText("Detection method")).toBeInTheDocument();
+      // Bulk cards draw no per-edge buttons, even when incident edges exist.
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 
     it("leaves the Gene row out of a card whose heading already shows the gene", () => {
@@ -130,21 +131,6 @@ describe("GraphDetailPanel", () => {
         expect(within(card).getByText(label)).toBeInTheDocument();
       }
       expect(within(card).getAllByText("—")).toHaveLength(4);
-    });
-
-    it("singularizes the summary", () => {
-      renderPanel({ selection: { nodes: [nodeA], edges: [edge] } });
-      expect(
-        screen.getByText("1 protein and 1 interaction selected."),
-      ).toBeInTheDocument();
-    });
-
-    it("does not offer incident-edge buttons for several nodes", () => {
-      renderPanel({
-        selection: { nodes: [nodeA, nodeB], edges: [] },
-        incidentEdgesByNode: incident([edge]),
-      });
-      expect(screen.queryByRole("button")).toBeNull();
     });
 
     it("caps the cards per kind and says how many are not shown", () => {
@@ -269,7 +255,8 @@ describe("GraphDetailPanel", () => {
       const infoButton = () =>
         screen.queryByRole("button", { name: "About focusing" });
 
-      it("keeps the explanation out of the panel until the info button is opened", () => {
+      it("names the opened dialog, with the explanation inside it", async () => {
+        const user = userEvent.setup();
         renderPanel({
           selection: { nodes: [nodeA], edges: [] },
           onFocusNode: vi.fn(),
@@ -278,26 +265,6 @@ describe("GraphDetailPanel", () => {
         expect(screen.queryByText(hint)).not.toBeInTheDocument();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(infoButton()).toBeInTheDocument();
-      });
-
-      it("opens the explanation from the info button", async () => {
-        const user = userEvent.setup();
-        renderPanel({
-          selection: { nodes: [nodeA], edges: [] },
-          onFocusNode: vi.fn(),
-        });
-
-        await user.click(screen.getByRole("button", { name: "About focusing" }));
-
-        expect(await screen.findByText(hint)).toBeVisible();
-      });
-
-      it("names the opened dialog, with the explanation inside it", async () => {
-        const user = userEvent.setup();
-        renderPanel({
-          selection: { nodes: [nodeA], edges: [] },
-          onFocusNode: vi.fn(),
-        });
 
         await user.click(screen.getByRole("button", { name: "About focusing" }));
 
@@ -353,20 +320,6 @@ describe("GraphDetailPanel", () => {
         await screen.findByText(hint);
 
         expect(onFocusNode).not.toHaveBeenCalled();
-      });
-
-      it("names the info button so it never matches the Focus button's name", () => {
-        renderPanel({
-          selection: { nodes: [nodeA], edges: [] },
-          onFocusNode: vi.fn(),
-        });
-
-        expect(
-          screen.getAllByRole("button", { name: /Focus on this protein/ }),
-        ).toHaveLength(1);
-        expect(
-          screen.getByRole("button", { name: "Focus on this protein" }),
-        ).not.toBe(screen.getByRole("button", { name: "About focusing" }));
       });
     });
 

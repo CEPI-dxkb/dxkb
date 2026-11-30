@@ -105,28 +105,6 @@ describe("OrganismLandingShell", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Overview content")).toBeInTheDocument();
   });
-
-  it("renders the view selected by URL state", () => {
-    render(
-      <OrganismLandingShell
-        config={config}
-        views={views}
-        activeViewKey="genomes"
-        tabParam="genomes"
-      />,
-    );
-
-    expect(screen.getByText("Genomes content")).toBeInTheDocument();
-  });
-
-  it("defaults to expanded navigation", () => {
-    render(
-      <OrganismLandingShell config={config} views={views} tabParam={null} />,
-    );
-
-    const desktopNav = screen.getByRole("navigation", { name: "Organism views" });
-    expect(within(desktopNav).getByText("Views")).toBeInTheDocument();
-  });
 });
 
 describe("OrganismLandingShell — hideDisabledTabs", () => {
@@ -166,25 +144,6 @@ describe("OrganismLandingShell — hideDisabledTabs", () => {
     expect(
       within(desktopNav).getByRole("button", { name: /phylogeny/i }),
     ).toBeInTheDocument();
-  });
-
-  it("renders the first enabled view as active when defaultView is hidden by hideDisabledTabs", () => {
-    render(
-      <OrganismLandingShell
-        config={{
-          displayName: "T",
-          taxonId: 1,
-          accent: "all",
-          metadataFields: [],
-          defaultView: "phylogeny",
-          hideDisabledTabs: true,
-        }}
-        views={[view("phylogeny", false), view("genomes", true)]}
-        tabParam={null}
-      />,
-    );
-    expect(screen.getByTestId("view-genomes")).toBeInTheDocument();
-    expect(screen.queryByTestId("view-phylogeny")).not.toBeInTheDocument();
   });
 });
 

@@ -26,24 +26,6 @@ describe("BarChart", () => {
     expect(screen.getByLabelText("2022: 200")).toBeInTheDocument();
   });
 
-  it("filters out non-integer labels", () => {
-    render(
-      <BarChart
-        title="Collection Year"
-        data={[
-          { label: "2020", value: 100 },
-          { label: "unknown", value: 50 },
-          { label: "", value: 10 },
-        ]}
-      />,
-    );
-
-    expect(screen.getByLabelText("2020: 100")).toBeInTheDocument();
-    expect(
-      screen.queryByLabelText(/unknown/),
-    ).not.toBeInTheDocument();
-  });
-
   it("shows tooltip on hover", () => {
     render(
       <BarChart

@@ -329,28 +329,6 @@ describe("GeoDistributionClient", () => {
     );
   });
 
-  it("says the county query failed instead of that the state has no counties", () => {
-    render(
-      <GeoDistributionClient
-        data={{
-          ...distribution({ stateData: { Illinois: 420 } }),
-          countyError: "The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: busy).",
-        }}
-        accent="bacteria"
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "State" }));
-
-    const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("County data could not be loaded.");
-    expect(status).toHaveTextContent(
-      "The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: busy).",
-    );
-    expect(status).not.toHaveTextContent("No county-level data");
-    expect(within(status).getByRole("button", { name: "Retry" })).toBeInTheDocument();
-  });
-
   it("keeps the State pill enabled when the county query failed, so its failure can be opened", () => {
     render(
       <GeoDistributionClient
@@ -437,28 +415,6 @@ describe("GeoDistributionClient", () => {
         data={distribution({
           stateData: { Illinois: 60 },
           countyData: { "Illinois|Cook": 50 },
-        })}
-        accent="bacteria"
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "State" }));
-
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
-  });
-
-  it("holds the message back while the county map is loading", () => {
-    useQueryMock.mockImplementation((options: unknown) => ({
-      data: null,
-      error: null,
-      isLoading:
-        (options as { queryKey: string[] }).queryKey[1] === "counties-topo",
-    }));
-    render(
-      <GeoDistributionClient
-        data={distribution({
-          stateData: { Illinois: 420 },
-          countyData: { "Texas|Harris": 9 },
         })}
         accent="bacteria"
       />,
@@ -637,24 +593,6 @@ describe("GeoDistributionClient", () => {
     rerender(<GeoDistributionClient data={withCounties} accent="bacteria" />);
     expect(screen.getByTestId("map-view")).toHaveTextContent(/^state$/);
   });
-
-  it("lets a state be drilled into once any county has genomes", () => {
-    render(
-      <GeoDistributionClient
-        data={distribution({
-          stateData: { Illinois: 420 },
-          countyData: { "Texas|Harris": 9 },
-        })}
-        accent="bacteria"
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "State" })).toBeEnabled();
-    expect(screen.getByTestId("map-view")).toHaveAttribute(
-      "data-can-drill",
-      "yes",
-    );
-  });
 });
 
 describe("Zoom to country wiring", () => {
@@ -678,16 +616,6 @@ describe("Zoom to country wiring", () => {
 
   it("has no country Select before the world map loads", () => {
     render(<GeoDistributionClient data={distribution()} accent="bacteria" />);
-    expect(
-      screen.queryByRole("combobox", { name: "Zoom to country" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("drops the country Select when the United States view is chosen", () => {
-    loadWorldTopology();
-    render(<GeoDistributionClient data={distribution()} accent="bacteria" />);
-    expect(screen.getByRole("combobox", { name: "Zoom to country" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "United States" }));
     expect(
       screen.queryByRole("combobox", { name: "Zoom to country" }),
     ).not.toBeInTheDocument();

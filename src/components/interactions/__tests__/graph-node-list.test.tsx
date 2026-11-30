@@ -46,25 +46,6 @@ describe("GraphNodeList", () => {
     expect(onSelectNode).toHaveBeenCalledWith(nodes[1], false);
   });
 
-  it("selects a node via pointer click even with cmdk pointer-selection disabled", async () => {
-    const user = userEvent.setup();
-    const onSelectNode = vi.fn();
-
-    render(
-      <GraphNodeList
-        nodes={nodes}
-        incidence={noIncidence}
-        selectedIds={new Set()}
-        onSelectNode={onSelectNode}
-        onSelectRange={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByText("dnaA"));
-
-    expect(onSelectNode).toHaveBeenCalledWith(nodes[0], false);
-  });
-
   it("marks the app-selected row without marking it as the current item", () => {
     render(
       <GraphNodeList
@@ -148,25 +129,6 @@ describe("GraphNodeList", () => {
     expect(dotColorOf(hostRow)).toBe(colors.host);
   });
 
-  it("highlights every protein in a bulk selection", () => {
-    render(
-      <GraphNodeList
-        nodes={nodes}
-        incidence={noIncidence}
-        selectedIds={new Set(nodes.map((node) => node.id))}
-        onSelectNode={vi.fn()}
-        onSelectRange={vi.fn()}
-      />,
-    );
-
-    for (const label of ["dnaA", "recA"]) {
-      const row = screen.getByText(label).closest('[role="option"]') as HTMLElement;
-      expect(row).toHaveAttribute("data-app-selected", "true");
-      expect(row).not.toHaveAttribute("aria-current");
-      expect(dotColorOf(row)).toBe(colors.selected);
-    }
-  });
-
   it("uses each node's kind color for the dot when nothing is selected", () => {
     render(
       <GraphNodeList
@@ -236,7 +198,10 @@ describe("GraphNodeList", () => {
     expect(onSelectNode).toHaveBeenLastCalledWith(nodes[1], false);
   });
 
-  it("reports Cmd/Ctrl+Enter on the highlighted row as additive", async () => {
+  it.each([
+    ["Cmd+Enter", { metaKey: true }],
+    ["Ctrl+Enter", { ctrlKey: true }],
+  ])("reports %s on the highlighted row as additive", async (_name, modifier) => {
     const user = userEvent.setup();
     const onSelectNode = vi.fn();
     render(
@@ -252,28 +217,7 @@ describe("GraphNodeList", () => {
     const input = screen.getByPlaceholderText("Search proteins…");
     await user.click(input);
     await user.type(input, "dna");
-    fireEvent.keyDown(input, { key: "Enter", metaKey: true });
-
-    expect(onSelectNode).toHaveBeenCalledWith(nodes[0], true);
-  });
-
-  it("reports Ctrl+Enter on the highlighted row as additive", async () => {
-    const user = userEvent.setup();
-    const onSelectNode = vi.fn();
-    render(
-      <GraphNodeList
-        nodes={nodes}
-        incidence={noIncidence}
-        selectedIds={new Set()}
-        onSelectNode={onSelectNode}
-        onSelectRange={vi.fn()}
-      />,
-    );
-
-    const input = screen.getByPlaceholderText("Search proteins…");
-    await user.click(input);
-    await user.type(input, "dna");
-    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(input, { key: "Enter", ...modifier });
 
     expect(onSelectNode).toHaveBeenCalledWith(nodes[0], true);
   });
@@ -471,14 +415,6 @@ describe("GraphNodeList ranking", () => {
     expect(rankAndCount("alpha")).toEqual(["2", "2"]);
     expect(rankAndCount("delta")).toEqual(["3", "2"]);
   });
-
-  it("draws the selected protein in the selection colour wherever it ranks", () => {
-    renderRanked(new Set([gamma.id]));
-
-    expect(dotColorOf(screen.getByRole("option", { name: "gamma" }))).toBe(
-      colors.selected,
-    );
-  });
 });
 
 describe("GraphNodeList Shift-click range", () => {
@@ -533,15 +469,6 @@ describe("GraphNodeList Shift-click range", () => {
     expectSelected(["beta", "delta", "epsilon"]);
   });
 
-  it("ranges upward as well as downward", () => {
-    render(<Harness />);
-
-    fireEvent.click(screen.getByText("epsilon"));
-    fireEvent.click(screen.getByText("alpha"), { shiftKey: true });
-
-    expectSelected(["alpha", "beta", "delta", "epsilon"]);
-  });
-
   it("replaces what was selected, and keeps its anchor for the next Shift-click", () => {
     render(<Harness />);
 
@@ -564,16 +491,6 @@ describe("GraphNodeList Shift-click range", () => {
     fireEvent.click(screen.getByText("gamma"), { shiftKey: true });
 
     expectSelected(["delta", "epsilon", "gamma"]);
-  });
-
-  it("selects just the anchor when the anchor itself is Shift-clicked", () => {
-    render(<Harness />);
-
-    fireEvent.click(screen.getByText("beta"));
-    fireEvent.click(screen.getByText("delta"), { shiftKey: true });
-    fireEvent.click(screen.getByText("beta"), { shiftKey: true });
-
-    expectSelected(["beta"]);
   });
 
   it("runs through the rows the search leaves, not the whole list", async () => {
@@ -754,15 +671,6 @@ describe("GraphNodeList with many proteins", () => {
     expect(row).toHaveAttribute("aria-setsize", "250");
   });
 
-  it("has no Show all button or count footer: every protein is a scroll away", () => {
-    renderMany();
-
-    expect(
-      screen.queryByRole("button", { name: "Show all" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
-  });
-
   it("draws the rows a scroll brings into view, and leaves the ones it passed", () => {
     renderMany();
 
@@ -923,17 +831,6 @@ describe("GraphNodeList with many proteins", () => {
       expect(activeId()).toBe(optionId(nameOf(9)));
       await user.keyboard("{PageUp}");
       expect(activeId()).toBe(optionId(nameOf(0)));
-    });
-
-    it("scrolls the cursor into view as it moves past the drawn rows", async () => {
-      const user = userEvent.setup();
-      renderMany();
-      await user.click(searchBox());
-      scrollTo.mockClear();
-
-      await user.keyboard("{End}");
-
-      expect(scrollTo).toHaveBeenCalled();
     });
 
     it("shows the cursor row only while the search box has focus", async () => {

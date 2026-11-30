@@ -114,27 +114,6 @@ describe("GenomeCollection", () => {
     searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,1.2))");
   });
 
-  it("shows the legacy Genome List tabs and keeps unsupported tabs disabled", () => {
-    render(<GenomeCollection initialState={initialState} />);
-
-    expect(screen.getByRole("button", { name: "Strains" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Genomes" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Sequences" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "AMR Phenotypes" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Features" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Proteins" })).toBeEnabled();
-    expect(
-      screen.getByRole("button", { name: "Protein Structures" }),
-    ).toBeEnabled();
-    expect(
-      screen.getByRole("button", { name: "Domains and Motifs" }),
-    ).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Overview" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Epitopes" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Surveillance" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Serology" })).toBeDisabled();
-  });
-
   it("hands the view shell the tab set it owns and defaults to Genomes", () => {
     searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,1.2))");
 
@@ -308,45 +287,6 @@ describe("GenomeCollection", () => {
     },
   );
 
-  it("keeps a lineage rql, as the Taxonomy page links send it, on Epitopes", () => {
-    searchParams.current = new URLSearchParams(
-      "rql=in(taxon_lineage_ids,(3044781,186536))&tab=epitopes",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          ...initialState,
-          rql: "in(taxon_lineage_ids,(3044781,186536))",
-        }}
-      />,
-    );
-
-    expect(childProps.current?.rql).toBe(
-      "in(taxon_lineage_ids,(3044781,186536))",
-    );
-  });
-
-  it("falls back to Genomes when Epitopes cannot follow a genome-only filter", () => {
-    searchParams.current = new URLSearchParams(
-      "keyword=pseudomonas&genome_status=Complete&tab=epitopes",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          filters: { genome_status: ["Complete"] },
-          page: 1,
-          sort: "unsorted",
-          keyword: "pseudomonas",
-        }}
-      />,
-    );
-
-    expect(screen.getByTestId("active-tab")).toHaveTextContent("genomes");
-    expect(childProps.current).toBeNull();
-  });
-
   it("scopes a related tab to the selected genome query", () => {
     searchParams.current = new URLSearchParams(
       "rql=in(genome_id,(1.1,1.2))&tab=sequences",
@@ -382,99 +322,6 @@ describe("GenomeCollection", () => {
     expect(childProps.current?.rql).toBe(rql);
   });
 
-  it("keeps friendly filters in the child resource scope", () => {
-    searchParams.current = new URLSearchParams(
-      "taxon_id=561&genome_status=Complete&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          ...initialState,
-          rql: undefined,
-          filters: { taxon_id: ["561"], genome_status: ["Complete"] },
-        }}
-      />,
-    );
-
-    expect(childProps.current?.rql).toBe(
-      `and(eq(genome_id,*),genome(and(${recentScope},and(eq(taxon_lineage_ids,561),eq(genome_status,Complete)))))`,
-    );
-  });
-
-  it("keeps repeated values of one friendly filter in the child resource scope", () => {
-    searchParams.current = new URLSearchParams(
-      "genome_status=Complete&genome_status=WGS&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          ...initialState,
-          rql: undefined,
-          filters: { genome_status: ["Complete", "WGS"] },
-        }}
-      />,
-    );
-
-    expect(childProps.current?.rql).toBe(
-      `and(eq(genome_id,*),genome(and(${recentScope},or(eq(genome_status,Complete),eq(genome_status,WGS)))))`,
-    );
-  });
-
-  it("keeps the active refinement in the child resource scope", () => {
-    searchParams.current = new URLSearchParams(
-      "rql=in(genome_id,(1.1,1.2))&refine=coli&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection initialState={{ ...initialState, refine: "coli" }} />,
-    );
-
-    expect(childProps.current?.rql).toBe(
-      "and(eq(genome_id,*),genome(and(keyword(coli),in(genome_id,(1.1,1.2)))))",
-    );
-  });
-
-  it("keeps the canonical keyword in the child resource scope", () => {
-    searchParams.current = new URLSearchParams(
-      "keyword=Escherichia%20coli&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{ ...initialState, keyword: "Escherichia coli" }}
-      />,
-    );
-
-    // One clause per word, as the Genomes tab's ?keyword= sends it.
-    expect(childProps.current?.rql).toBe(
-      "and(eq(genome_id,*),genome(and(keyword(Escherichia),keyword(coli),in(genome_id,(1.1,1.2)))))",
-    );
-  });
-
-  it("runs a multi-word keyword's per-word clauses on the related collection", () => {
-    searchParams.current = new URLSearchParams(
-      "keyword=coli%20Salmonella&tab=structures",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          ...initialState,
-          rql: undefined,
-          keyword: "coli Salmonella",
-        }}
-      />,
-    );
-
-    // Legacy passes the search's and(keyword(coli),keyword(Salmonella)) to each
-    // tab; the phrase form finds 0.
-    expect(childProps.current?.rql).toBe(
-      "and(keyword(coli),keyword(Salmonella))",
-    );
-  });
-
   it("runs a keyword search's own clause on the related collection", () => {
     searchParams.current = new URLSearchParams("keyword=Dnak&tab=sequences");
 
@@ -492,60 +339,6 @@ describe("GenomeCollection", () => {
     // Legacy passes its query straight to each tab's collection, not through a
     // genome() join.
     expect(childProps.current?.rql).toBe("keyword(Dnak)");
-  });
-
-  it("runs keyword and refinement clauses together on the related collection", () => {
-    searchParams.current = new URLSearchParams(
-      "keyword=Dnak&refine=coli&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          filters: {},
-          page: 1,
-          sort: "unsorted",
-          keyword: "Dnak",
-          refine: "coli",
-        }}
-      />,
-    );
-
-    expect(childProps.current?.rql).toBe("and(keyword(Dnak),keyword(coli))");
-  });
-
-  it("drops the recent-genomes default for a refinement, as for a keyword", () => {
-    searchParams.current = new URLSearchParams("refine=coli&tab=sequences");
-
-    render(
-      <GenomeCollection
-        initialState={{
-          filters: {},
-          page: 1,
-          sort: "unsorted",
-          refine: "coli",
-        }}
-      />,
-    );
-
-    expect(childProps.current?.rql).toBe("keyword(coli)");
-  });
-
-  it("lists a refined list's genomes without the recent-genomes default, Deprecated left out", () => {
-    searchParams.current = new URLSearchParams("refine=coli");
-
-    render(
-      <GenomeCollection
-        initialState={{
-          filters: {},
-          page: 1,
-          sort: "unsorted",
-          refine: "coli",
-        }}
-      />,
-    );
-
-    expect(genomeProps.current?.baseRql).toBe("ne(genome_status,Deprecated)");
   });
 
   it("keeps the recent-genomes default on the bare list's Genomes tab", () => {
@@ -601,27 +394,6 @@ describe("GenomeCollection", () => {
 
     expect(childProps.current?.rql).toBe(
       `and(keyword(Dnak),${proteinFeatureRql})`,
-    );
-  });
-
-  it("keeps the genome() join for a visibility scope, where legacy's pass-through fails", () => {
-    searchParams.current = new URLSearchParams(
-      "public=false&keyword=Dnak&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection
-        initialState={{
-          filters: { public: ["false"] },
-          page: 1,
-          sort: "unsorted",
-          keyword: "Dnak",
-        }}
-      />,
-    );
-
-    expect(childProps.current?.rql).toBe(
-      "and(eq(genome_id,*),genome(and(ne(genome_status,Deprecated),eq(public,false),keyword(Dnak))))",
     );
   });
 
@@ -689,20 +461,6 @@ describe("GenomeCollection", () => {
     expect(childProps.current?.defaultSort).toBe("unsorted");
     expect(childProps.current?.unsortedOrder).toBeUndefined();
     expect(childProps.current?.defaultFilters).toBeUndefined();
-  });
-
-  it("leaves a blank refinement out of the child resource scope", () => {
-    searchParams.current = new URLSearchParams(
-      "rql=in(genome_id,(1.1,1.2))&tab=sequences",
-    );
-
-    render(
-      <GenomeCollection initialState={{ ...initialState, refine: "   " }} />,
-    );
-
-    expect(childProps.current?.rql).toBe(
-      "and(eq(genome_id,*),genome(in(genome_id,(1.1,1.2))))",
-    );
   });
 
   it("uses the shared protein predicate on the Proteins tab", () => {

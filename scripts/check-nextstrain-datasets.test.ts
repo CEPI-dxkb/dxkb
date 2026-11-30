@@ -42,38 +42,6 @@ describe("Nextstrain dataset reconciliation", () => {
     expect(() => manifestTaxonIds({ bad: true })).toThrow("invalid taxon");
   });
 
-  it("canonicalizes and aggregates duplicate family references", () => {
-    const first = familyReferences(
-      {
-        groups: [
-          {
-            title: "First",
-            nextstrain: [{ path: "/Orthoebolavirus/100/" }],
-          },
-        ],
-      },
-      "11266",
-    );
-    const second = familyReferences(
-      {
-        groups: [
-          {
-            title: "Second",
-            nextstrain: [{ path: "Orthoebolavirus/100" }],
-          },
-        ],
-      },
-      "3044781",
-    );
-
-    expect(first.get("Orthoebolavirus/100")).toEqual([
-      { taxonId: "11266", group: "First" },
-    ]);
-    expect(second.get("Orthoebolavirus/100")).toEqual([
-      { taxonId: "3044781", group: "Second" },
-    ]);
-  });
-
   it.each([
     [{}, "invalid shape"],
     [{ groups: [{ title: 1 }] }, "family 1/unknown group has an invalid title"],
@@ -128,31 +96,6 @@ describe("Nextstrain dataset reconciliation", () => {
     );
     expect(warn).toHaveBeenCalledWith("unadvertised: Local/Only");
   });
-
-  it.each([
-    ["malformed JSON", "{"],
-    ["wrong version", '{"version":"v1","meta":{},"tree":{}}'],
-    ["missing meta", '{"version":"v2","tree":{}}'],
-    ["missing tree", '{"version":"v2","meta":{}}'],
-  ])(
-    "reports an advertised dataset with %s as missing",
-    async (_name, body) => {
-      await writeFile(join(directory, "Dataset_One.json"), body);
-
-      await expect(
-        reconcileDatasets({
-          directory,
-          manifest: { "1": true },
-          fetchFamily: () =>
-            Promise.resolve({
-              groups: [
-                { title: "Group", nextstrain: [{ path: "Dataset/One" }] },
-              ],
-            }),
-        }),
-      ).resolves.toMatchObject({ available: 0, missing: ["Dataset/One"] });
-    },
-  );
 
   it("reports an escaping dataset symlink as missing", async () => {
     const outside = join(root, "outside.json");

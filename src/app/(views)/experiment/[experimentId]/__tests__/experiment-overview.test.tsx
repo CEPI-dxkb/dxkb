@@ -17,18 +17,6 @@ function experimentRecord(
 }
 
 describe("ExperimentOverview", () => {
-  it("renders its six sections in the declared order", () => {
-    render(<ExperimentOverview experiment={experimentRecord()} />);
-    expect(overviewSectionTitles()).toEqual([
-      "Study",
-      "Experiment",
-      "Repository and publication",
-      "Organism and treatment",
-      "Samples and biosets",
-      "Additional metadata",
-    ]);
-  });
-
   it("keeps the hand-written field order inside a section", () => {
     render(
       <ExperimentOverview
@@ -151,18 +139,6 @@ describe("ExperimentOverview", () => {
     );
   });
 
-  it("shows the new-tab icon only for destinations the classifier called external", () => {
-    render(
-      <ExperimentOverview
-        experiment={experimentRecord({ pmid: 12345678, biosets: 3 })}
-      />,
-    );
-    const pubmed = screen.getByRole("link", { name: "12345678" });
-    const biosets = screen.getByRole("link", { name: "3" });
-    expect(pubmed.querySelector("svg")).not.toBeNull();
-    expect(biosets.querySelector("svg")).toBeNull();
-  });
-
   it("renders additional metadata as inspectable JSON, not [object Object]", () => {
     render(
       <ExperimentOverview
@@ -186,6 +162,14 @@ describe("ExperimentOverview", () => {
 
   it("applies the empty-section policy to every section but the one holding the experiment ID", () => {
     render(<ExperimentOverview experiment={experimentRecord()} />);
+    expect(overviewSectionTitles()).toEqual([
+      "Study",
+      "Experiment",
+      "Repository and publication",
+      "Organism and treatment",
+      "Samples and biosets",
+      "Additional metadata",
+    ]);
     expect(emptyOverviewSectionTitles()).toEqual([
       "Study",
       "Repository and publication",

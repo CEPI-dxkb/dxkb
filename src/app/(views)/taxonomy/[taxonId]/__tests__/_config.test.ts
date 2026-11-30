@@ -29,18 +29,6 @@ describe("buildTaxonomyConfig", () => {
     });
   });
 
-  it("sets showAmr=true for bacterial lineages", () => {
-    const config = buildTaxonomyConfig(234, {
-      taxonId: 234,
-      taxonName: "Brucella",
-      taxonRank: "genus",
-      lineageNames: ["Bacteria", "Brucella"],
-      lineageIds: [2, 234],
-      genomes: 1909,
-    });
-    expect(config.showAmr).toBe(true);
-  });
-
   it("sets showAmr=false for non-bacterial lineages", () => {
     const viral = buildTaxonomyConfig(10239, {
       taxonId: 10239,

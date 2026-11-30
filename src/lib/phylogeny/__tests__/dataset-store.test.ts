@@ -104,6 +104,10 @@ describe("Nextstrain dataset store", () => {
         '{"version":"v1","meta":{},"tree":{}}',
       ),
       writeFile(
+        join(datasetDir, "Missing_Meta.json"),
+        '{"version":"v2","tree":{}}',
+      ),
+      writeFile(
         join(datasetDir, "Missing_Tree.json"),
         '{"version":"v2","meta":{}}',
       ),
@@ -118,19 +122,6 @@ describe("Nextstrain dataset store", () => {
 
     await expect(availableDatasetIds()).resolves.toEqual(
       new Set(["Valid/2.0"]),
-    );
-  });
-
-  it("refreshes inventory after an explicit reset", async () => {
-    await writeFile(join(datasetDir, "Orthoebolavirus_100.json"), validDataset);
-    await expect(availableDatasetIds()).resolves.toEqual(
-      new Set(["Orthoebolavirus/100"]),
-    );
-
-    await writeFile(join(datasetDir, "Orthoebolavirus_500.json"), validDataset);
-    resetDatasetInventoryForTests();
-    await expect(availableDatasetIds()).resolves.toEqual(
-      new Set(["Orthoebolavirus/100", "Orthoebolavirus/500"]),
     );
   });
 

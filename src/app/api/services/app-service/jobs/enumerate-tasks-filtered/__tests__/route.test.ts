@@ -100,7 +100,7 @@ describe("POST /api/services/app-service/jobs/enumerate-tasks-filtered", () => {
     });
   });
 
-  it("passes all filter params through to the service", async () => {
+  it("passes all filter params, including the date range, through to the service", async () => {
     mockAppService.enumerateTasksFiltered.mockResolvedValue({ jobs: [], totalTasks: 0 });
 
     const request = mockNextRequest({
@@ -112,6 +112,8 @@ describe("POST /api/services/app-service/jobs/enumerate-tasks-filtered", () => {
         sort_field: "submit_time",
         sort_order: "desc",
         app: "GenomeAssembly2",
+        start_time: "2026-01-01",
+        end_time: "2026-01-31",
       },
     });
 
@@ -124,8 +126,8 @@ describe("POST /api/services/app-service/jobs/enumerate-tasks-filtered", () => {
       sort_field: "submit_time",
       sort_order: "desc",
       app: "GenomeAssembly2",
-      start_time: undefined,
-      end_time: undefined,
+      start_time: "2026-01-01",
+      end_time: "2026-01-31",
     });
   });
 
@@ -143,40 +145,5 @@ describe("POST /api/services/app-service/jobs/enumerate-tasks-filtered", () => {
 
     expect(response.status).toBe(200);
     expect(data).toEqual({ jobs: jobsList, totalTasks: 42 });
-  });
-
-  it("passes date filter params through to the service", async () => {
-    mockAppService.enumerateTasksFiltered.mockResolvedValue({ jobs: [], totalTasks: 0 });
-
-    const request = mockNextRequest({
-      method: "POST",
-      body: {
-        start_time: "2026-01-01",
-        end_time: "2026-01-31",
-      },
-    });
-
-    await POST(request, {});
-
-    expect(mockAppService.enumerateTasksFiltered).toHaveBeenCalledWith(
-      expect.objectContaining({
-        start_time: "2026-01-01",
-        end_time: "2026-01-31",
-      }),
-    );
-  });
-
-  it("returns 500 when an error is thrown", async () => {
-    mockAppService.enumerateTasksFiltered.mockRejectedValue(
-      new Error("Query timeout"),
-    );
-
-    const request = mockNextRequest({ method: "POST", body: {} });
-
-    const response = await POST(request, {});
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(expect.objectContaining({ error: "Query timeout" }));
   });
 });

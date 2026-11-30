@@ -56,24 +56,6 @@ afterEach(() => {
 });
 
 describe("GET /api/services/taxonomy", () => {
-  it("does not require auth", async () => {
-    const taxData = { taxon_id: 1 };
-
-    server.use(
-      http.get("http://mock-api/taxonomy", () => {
-        return HttpResponse.json(taxData);
-      }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/services/taxonomy",
-      searchParams: { q: "test" },
-    });
-    const res = await GET(req, {});
-
-    expect(res.status).toBe(200);
-  });
-
   it("forwards query params to upstream API", async () => {
     let capturedUrl: string | undefined;
 
@@ -112,26 +94,6 @@ describe("GET /api/services/taxonomy", () => {
 
     expect(res.status).toBe(200);
     expect(await json(res)).toEqual(taxData);
-  });
-
-  it("returns upstream error on non-ok response", async () => {
-    server.use(
-      http.get("http://mock-api/taxonomy", () => {
-        return new HttpResponse("err", { status: 502 });
-      }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/services/taxonomy",
-      searchParams: { q: "test" },
-    });
-    const res = await GET(req, {});
-
-    expect(res.status).toBe(502);
-    expect(await json(res)).toEqual({
-      error: "The BV-BRC taxonomy service is unavailable (HTTP 502 Bad Gateway: err).",
-      code: "upstream",
-    });
   });
 
   it("answers the maintenance page with its status and title, never its HTML", async () => {

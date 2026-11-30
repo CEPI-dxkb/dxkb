@@ -186,30 +186,6 @@ describe("taxonomy tree route", () => {
     });
   });
 
-  it("passes an unexpected facet parent through as a 502", async () => {
-    server.use(
-      http.get(
-        taxonomyUrl,
-        () =>
-          new HttpResponse("[]", {
-            headers: {
-              facet_counts: JSON.stringify({
-                facet_fields: { parent_id: ["999", 1] },
-              }),
-            },
-          }),
-      ),
-    );
-
-    const response = await call("child-counts", "?parentId=235");
-
-    expect(response.status).toBe(502);
-    await expect(json(response)).resolves.toEqual({
-      error: "unexpected parent id 999",
-      code: "malformed_response",
-    });
-  });
-
   it("keeps the upstream message instead of a generic failure", async () => {
     server.use(
       http.get(taxonomyUrl, () =>

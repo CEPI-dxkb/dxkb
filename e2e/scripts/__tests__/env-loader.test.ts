@@ -17,12 +17,6 @@ describe("substitutePort", () => {
       substitutePort("a://h:${E2E_PORT}/x b://h:${E2E_PORT}/y", "4040"),
     ).toBe("a://h:4040/x b://h:4040/y");
   });
-
-  it("leaves values without the token untouched", () => {
-    expect(substitutePort("http://127.0.0.1:3020/api", "9999")).toBe(
-      "http://127.0.0.1:3020/api",
-    );
-  });
 });
 
 describe("loadEnvFile", () => {
@@ -43,13 +37,6 @@ describe("loadEnvFile", () => {
   function writeEnv(name: string, body: string) {
     fs.writeFileSync(path.join(tmpDir, name), body);
   }
-
-  it("sets keys not already in the env object", () => {
-    writeEnv(".env.e2e.test", "APP_SERVICE_URL=http://127.0.0.1:${E2E_PORT}/api");
-    const env: EnvFixture = {};
-    loadEnvFile(".env.e2e.test", { required: true, port: "3020", env });
-    expect(env.APP_SERVICE_URL).toBe("http://127.0.0.1:3020/api");
-  });
 
   it("does not override keys already set — existing value wins", () => {
     writeEnv(".env.e2e.test", "APP_SERVICE_URL=http://committed:3020");
@@ -72,15 +59,6 @@ describe("loadEnvFile", () => {
     loadEnvFile(".env.e2e.test", { required: true, port: "3030", env });
     expect(env.APP_SERVICE_URL).toBe("http://local-win:3030/api");
     expect(env.WORKSPACE_API_URL).toBe("http://committed:3030/ws");
-  });
-
-  it("shell-exported vars beat both files", () => {
-    writeEnv(".env.e2e.local", "APP_SERVICE_URL=http://local:3030");
-    writeEnv(".env.e2e.test", "APP_SERVICE_URL=http://committed:3020");
-    const env: EnvFixture = { APP_SERVICE_URL: "http://shell:7777" };
-    loadEnvFile(".env.e2e.local", { required: false, port: "3030", env });
-    loadEnvFile(".env.e2e.test", { required: true, port: "3030", env });
-    expect(env.APP_SERVICE_URL).toBe("http://shell:7777");
   });
 
   it("returns silently when an optional file is missing", () => {

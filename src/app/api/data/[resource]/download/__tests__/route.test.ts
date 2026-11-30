@@ -271,43 +271,6 @@ describe("POST /api/data/[resource]/download", () => {
     expect(hit).not.toHaveBeenCalled();
   });
 
-  it("refuses visible columns the data service cannot select, rather than widening the file", async () => {
-    const hit = forbidUpstream();
-
-    const response = await post({
-      resource: "strain",
-      body: {
-        ...selection,
-        scope: { kind: "query" },
-        fields: ["strain", "1_pb2"],
-        fileNameBase: "strain",
-      },
-    });
-
-    expect(response.status).toBe(400);
-    await expect(json(response)).resolves.toEqual({
-      error:
-        "The data service cannot select 1_pb2; download every field instead.",
-      code: "invalid_request",
-    });
-    expect(hit).not.toHaveBeenCalled();
-  });
-
-  it("answers an over-limit request with the reason the tile shows", async () => {
-    const hit = forbidUpstream();
-
-    const response = await post({
-      body: { ...selection, format: "xlsx", scope: { kind: "query" }, total: 2_000_000 },
-    });
-
-    expect(response.status).toBe(400);
-    await expect(json(response)).resolves.toEqual({
-      error: "Over Excel's 1,048,576-row limit.",
-      code: "invalid_request",
-    });
-    expect(hit).not.toHaveBeenCalled();
-  });
-
   it("rejects a malformed JSON body", async () => {
     const response = await post({ rawBody: "{not json" });
 

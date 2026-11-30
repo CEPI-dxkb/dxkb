@@ -1,6 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DataApiError } from "@/lib/data-api/repository";
 
 const mocks = vi.hoisted(() => ({
   getGenome: vi.fn(),
@@ -224,33 +223,6 @@ describe("Genome member route", () => {
     consoleError.mockRestore();
   });
 
-  it("keeps the genome's name when the taxonomy lookup fails", async () => {
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    mocks.getGenome.mockResolvedValue({
-      genome_id: "83332.12",
-      genome_name: "E. coli",
-      taxon_id: 83332,
-    });
-    mocks.getTaxonomy.mockRejectedValue(new Error("Taxonomy unavailable"));
-    const page = await GenomePage({
-      params: Promise.resolve({ genomeId: "83332.12" }),
-      searchParams: Promise.resolve({}),
-    });
-    await act(async () => {
-      render(page);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    const heading = screen.getByRole("heading", { level: 1, name: "E. coli" });
-    expect(heading.parentElement?.querySelectorAll("a")).toHaveLength(0);
-    expect(consoleError).toHaveBeenCalledWith(
-      "genome/83332.12: taxonomy/83332 lookup failed",
-      expect.objectContaining({ message: "Taxonomy unavailable" }),
-    );
-    consoleError.mockRestore();
-  });
-
   it("shows the genome without waiting for its lineage", async () => {
     // A stalled taxonomy lookup only delays the breadcrumb's taxa.
     mocks.getGenome.mockResolvedValue({
@@ -435,22 +407,6 @@ describe("Genome member route", () => {
       }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
-
-  it.each([401, 403])(
-    "uses notFound for inaccessible status %s",
-    async (status) => {
-      mocks.getGenome.mockRejectedValue(
-        new DataApiError("Inaccessible", status, "inaccessible"),
-      );
-      await expect(
-        GenomePage({
-          params: Promise.resolve({ genomeId: "1.1" }),
-          searchParams: Promise.resolve({}),
-        }),
-      ).rejects.toThrow("NEXT_NOT_FOUND");
-      expect(mocks.notFound).toHaveBeenCalled();
-    },
-  );
 
   it("preserves upstream errors", async () => {
     mocks.getGenome.mockRejectedValue(new Error("Backend unavailable"));

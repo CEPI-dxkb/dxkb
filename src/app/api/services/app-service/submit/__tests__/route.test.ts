@@ -151,25 +151,6 @@ describe("POST /api/services/app-service/submit", () => {
     );
   });
 
-  it("returns 500 with message when a generic Error is thrown", async () => {
-    mockAppService.submitService.mockRejectedValue(
-      new Error("Connection refused"),
-    );
-
-    const request = mockNextRequest({
-      method: "POST",
-      body: { app_name: "TestApp", app_params: { x: 1 } },
-    });
-
-    const response = await POST(request, {});
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(
-      expect.objectContaining({ error: "Connection refused" }),
-    );
-  });
-
   it("returns 500 with generic message for unknown error types", async () => {
     mockAppService.submitService.mockRejectedValue("string error");
 

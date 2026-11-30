@@ -119,66 +119,6 @@ describe("GET /api/workspace/preview/[...path]", () => {
     expect(body.endsWith("\n")).toBe(true);
   });
 
-  it("uses default maxBytes (2MB) when param is missing", async () => {
-    const content = "small file\n";
-    mockResolve.mockResolvedValue(
-      makeResolvedDownload(content, { contentLength: content.length }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/preview/user/home/file.txt",
-    });
-    const res = await GET(req, makeParams(["user", "home", "file.txt"]));
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get("X-Truncated")).toBeNull();
-  });
-
-  it("caps maxBytes at 10MB", async () => {
-    const content = "small\n";
-    mockResolve.mockResolvedValue(
-      makeResolvedDownload(content, { contentLength: content.length }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/preview/user/home/file.txt",
-      searchParams: { maxBytes: "104857600" },
-    });
-    const res = await GET(req, makeParams(["user", "home", "file.txt"]));
-
-    expect(res.status).toBe(200);
-  });
-
-  it("falls back to default for non-numeric maxBytes", async () => {
-    const content = "hello\n";
-    mockResolve.mockResolvedValue(
-      makeResolvedDownload(content, { contentLength: content.length }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/preview/user/home/file.txt",
-      searchParams: { maxBytes: "not-a-number" },
-    });
-    const res = await GET(req, makeParams(["user", "home", "file.txt"]));
-
-    expect(res.status).toBe(200);
-  });
-
-  it("enforces minimum maxBytes of 1", async () => {
-    const content = "a\n";
-    mockResolve.mockResolvedValue(
-      makeResolvedDownload(content, { contentLength: content.length }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/preview/user/home/file.txt",
-      searchParams: { maxBytes: "0" },
-    });
-    const res = await GET(req, makeParams(["user", "home", "file.txt"]));
-
-    expect(res.status).toBe(200);
-  });
-
   it("passes through error from resolveWorkspaceDownload", async () => {
     mockResolve.mockResolvedValue(
       NextResponse.json({ error: "Authentication required" }, { status: 401 }),

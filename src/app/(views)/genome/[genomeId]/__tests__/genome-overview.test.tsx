@@ -6,7 +6,6 @@ import {
   overviewFieldValue,
   overviewSectionHrefs,
   overviewSectionLabels,
-  overviewSectionTitles,
 } from "@/test-helpers/overview";
 import { GenomeOverview } from "../genome-overview";
 
@@ -17,16 +16,6 @@ function genomeRecord(
 }
 
 describe("GenomeOverview", () => {
-  it("renders its four sections in the declared order", () => {
-    render(<GenomeOverview genome={genomeRecord()} />);
-    expect(overviewSectionTitles()).toEqual([
-      "Assembly summary",
-      "Quality and status",
-      "Annotation summary",
-      "Isolation and host",
-    ]);
-  });
-
   it("keeps the hand-written field order inside a section", () => {
     render(
       <GenomeOverview

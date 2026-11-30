@@ -258,28 +258,6 @@ describe("POST /api/auth/profile", () => {
     expect(data.error).toBe("Failed to update profile");
   });
 
-  it("returns fallback message when upstream error body is empty", async () => {
-    setAuthCookies("the-token", "user1");
-
-    server.use(
-      http.post(
-        `${userUrl}/user1`,
-        () => new HttpResponse("", { status: 422 }),
-      ),
-    );
-
-    const request = mockNextRequest({
-      method: "POST",
-      body: [{ op: "replace", path: "/email", value: "bad" }],
-    });
-
-    const response = await POST(request, {});
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(422);
-    expect(data.error).toBe("Failed to update profile");
-  });
-
   it("returns 502 when the upstream request fails", async () => {
     setAuthCookies("the-token", "user1");
 

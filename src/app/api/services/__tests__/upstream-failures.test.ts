@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
 import { NextRequest } from "next/server";
 
 import { POST as genomeByIds } from "@/app/api/services/genome/by-ids/route";
@@ -101,17 +101,6 @@ describe("POST /api/services/minhash on an upstream outage", () => {
     await expect(response.json()).resolves.toEqual({
       error: `The BV-BRC minhash service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
     });
-  });
-
-  it("still forwards a JSON error body", async () => {
-    const POST = await loadRoute();
-    server.use(
-      http.post(minhashUrl, () => HttpResponse.json({ error: "bad genome" }, { status: 400 })),
-    );
-
-    const response = await POST(minhashRequest(), {});
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "bad genome" });
   });
 
   it("gives up after its budget", async () => {

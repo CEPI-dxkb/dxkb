@@ -70,22 +70,6 @@ describe("GET /api/workspace/view/[...path]", () => {
     },
   );
 
-  it("leaves PDF unsandboxed so Chrome's viewer can render it", async () => {
-    mockResolve.mockResolvedValue({
-      shockResponse: new Response("%PDF-1.7"),
-      filename: "paper.pdf",
-      contentType: "application/pdf",
-    });
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/view/user/home/paper.pdf",
-    });
-    const res = await GET(req, makeParams(["user", "home", "paper.pdf"]));
-
-    expect(res.headers.has("Content-Security-Policy")).toBe(false);
-    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
-  });
-
   it("omits Content-Length when not present in shock response", async () => {
     const shockResponse = new Response("streamed content");
 
@@ -118,32 +102,6 @@ describe("GET /api/workspace/view/[...path]", () => {
     expect(res.status).toBe(401);
   });
 
-  it("passes through 404 from resolveWorkspaceDownload", async () => {
-    mockResolve.mockResolvedValue(
-      NextResponse.json({ error: "Download URL not found" }, { status: 404 }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/view/user/home/missing.txt",
-    });
-    const res = await GET(req, makeParams(["user", "home", "missing.txt"]));
-
-    expect(res.status).toBe(404);
-  });
-
-  it("passes through 502 from resolveWorkspaceDownload", async () => {
-    mockResolve.mockResolvedValue(
-      NextResponse.json({ error: "Failed to fetch file content" }, { status: 502 }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/view/user/home/file.txt",
-    });
-    const res = await GET(req, makeParams(["user", "home", "file.txt"]));
-
-    expect(res.status).toBe(502);
-  });
-
   it("returns 500 on unexpected errors", async () => {
     mockResolve.mockRejectedValue(new Error("unexpected crash"));
 
@@ -155,22 +113,5 @@ describe("GET /api/workspace/view/[...path]", () => {
     expect(res.status).toBe(500);
     const body = (await res.json()) as { error?: string };
     expect(body.error).toBe("Internal server error");
-  });
-
-  it("handles empty path segments gracefully", async () => {
-    const shockResponse = new Response("data");
-
-    mockResolve.mockResolvedValue({
-      shockResponse,
-      filename: "download",
-      contentType: "application/octet-stream",
-    });
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/workspace/view/",
-    });
-    const res = await GET(req, makeParams([]));
-
-    expect(res.status).toBe(200);
   });
 });

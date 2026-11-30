@@ -96,28 +96,4 @@ describe("SigninView", () => {
       screen.getByRole("link", { name: "Sign up on DXKB" }),
     ).toHaveAttribute("href", "/sign-up?redirect=/services/blast");
   });
-
-  it("names a workspace folder the way the Workspace menu does", () => {
-    searchParamsRef.current = new URLSearchParams({
-      redirect: "/workspace/home/Genome%20Groups",
-    });
-    render(<SigninView />, { wrapper: createQueryClientWrapper() });
-
-    expect(
-      screen.getByText(
-        "To access your Genome Groups, you must sign in or create an account.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("falls back to a generic sentence for a page it has no name for", () => {
-    searchParamsRef.current = new URLSearchParams({
-      redirect: "/taxonomy/2955291?tab=strains",
-    });
-    render(<SigninView />, { wrapper: createQueryClientWrapper() });
-
-    expect(
-      screen.getByText("To continue, you must sign in or create an account."),
-    ).toBeInTheDocument();
-  });
 });

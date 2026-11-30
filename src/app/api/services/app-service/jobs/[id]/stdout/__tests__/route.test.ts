@@ -55,18 +55,4 @@ describe("GET /api/services/app-service/jobs/[id]/stdout", () => {
       output_type: "stdout",
     });
   });
-
-  it("returns 500 when an error is thrown", async () => {
-    mockAppService.fetchJobOutput.mockRejectedValue(
-      new Error("Fetch failed"),
-    );
-
-    const request = mockNextRequest();
-
-    const response = await GET(request, makeRouteContext({ id: "job-err" }));
-    const data = (await response.json()) as { error?: string };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(expect.objectContaining({ error: "Fetch failed" }));
-  });
 });

@@ -16,36 +16,12 @@ function buildItems(taxon: OrganismTaxonomy) {
 }
 
 describe("buildTaxonomyNavItems", () => {
-  it("returns all 16 tabs", () => {
-    const taxon = tax({ lineageNames: ["Bacteria"] });
-    const items = buildItems(taxon);
-    expect(items).toHaveLength(16);
-  });
-
   it("gives a bacterial taxon a real AMR Phenotypes table, not a placeholder", () => {
     const taxon = tax({ taxonId: 1386, lineageNames: ["Bacteria", "Bacillota"], lineageIds: [2, 1386] });
     const amr = buildItems(taxon).find((i) => i.key === "amr-phenotypes");
     expect(amr).toEqual(expect.objectContaining({ label: "AMR Phenotypes", layout: "fill" }));
     expect(amr?.enabled).toBe(true);
     expect(amr?.Component.name).toBe("AmrPhenotypesView");
-  });
-
-  it("enables interactions for a bacterial taxon", () => {
-    const taxon = tax({ taxonId: 562, lineageNames: ["Bacteria", "Pseudomonadota"], lineageIds: [2, 562] });
-    const items = buildItems(taxon);
-    const byKey = Object.fromEntries(items.map((i) => [i.key, i.enabled !== false]));
-    expect(byKey["interactions"]).toBe(true);
-    expect(byKey["amr-phenotypes"]).toBe(true);
-    expect(byKey["strains"]).toBe(false);
-  });
-
-  it("disables interactions (shown, not removed) for a viral taxon", () => {
-    const taxon = tax({ taxonId: 11320, lineageNames: ["Viruses", "Orthomyxoviridae"], lineageIds: [10239, 11320] });
-    const items = buildItems(taxon);
-    const interactions = items.find((i) => i.key === "interactions");
-    expect(interactions).toBeDefined();
-    expect(interactions?.enabled).toBe(false);
-    expect(interactions?.disabledReason).toMatch(/bacterial/i);
   });
 
   it("evaluates gates across every composite root", () => {

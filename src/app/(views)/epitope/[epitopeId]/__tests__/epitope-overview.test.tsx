@@ -17,16 +17,6 @@ function epitopeRecord(
 }
 
 describe("EpitopeOverview", () => {
-  it("renders its four sections in the declared order", () => {
-    render(<EpitopeOverview epitope={epitopeRecord()} />);
-    expect(overviewSectionTitles()).toEqual([
-      "Identity and sequence",
-      "Organism and protein",
-      "Assay summary",
-      "Provenance and comments",
-    ]);
-  });
-
   it("keeps the hand-written field order inside a section", () => {
     render(
       <EpitopeOverview
@@ -62,23 +52,17 @@ describe("EpitopeOverview", () => {
     expect(link).toHaveClass(metadataLinkClassName, { exact: true });
   });
 
-  it("omits the Taxon ID field entirely when the ID is not a usable taxon ID", () => {
+  it.each([
+    ["is not a usable taxon ID", { taxon_id: 0 }],
+    ["is missing altogether", {}],
+  ])("omits the Taxon ID field entirely when the ID %s", (_name, taxon) => {
     render(
       <EpitopeOverview
-        epitope={epitopeRecord({ organism: "Influenza A virus", taxon_id: 0 })}
+        epitope={epitopeRecord({ organism: "Influenza A virus", ...taxon })}
       />,
     );
     expect(overviewSectionLabels("Organism and protein")).toEqual(["Organism"]);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-  });
-
-  it("omits the Taxon ID field when there is no taxon ID at all", () => {
-    render(
-      <EpitopeOverview
-        epitope={epitopeRecord({ organism: "Influenza A virus" })}
-      />,
-    );
-    expect(overviewSectionLabels("Organism and protein")).toEqual(["Organism"]);
   });
 
   it("keeps a zero assay count, which is a measurement rather than an absence", () => {
@@ -117,6 +101,12 @@ describe("EpitopeOverview", () => {
 
   it("applies the empty-section policy to every section but the one holding the epitope ID", () => {
     render(<EpitopeOverview epitope={epitopeRecord()} />);
+    expect(overviewSectionTitles()).toEqual([
+      "Identity and sequence",
+      "Organism and protein",
+      "Assay summary",
+      "Provenance and comments",
+    ]);
     expect(emptyOverviewSectionTitles()).toEqual([
       "Organism and protein",
       "Assay summary",

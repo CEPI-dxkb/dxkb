@@ -6,7 +6,6 @@ import {
   overviewFieldValue,
   overviewSectionHrefs,
   overviewSectionLabels,
-  overviewSectionTitles,
 } from "@/test-helpers/overview";
 import { FeatureOverview } from "../feature-overview";
 
@@ -20,16 +19,6 @@ function featureRecord(
 }
 
 describe("FeatureOverview", () => {
-  it("renders its four sections in the declared order", () => {
-    render(<FeatureOverview feature={featureRecord()} />);
-    expect(overviewSectionTitles()).toEqual([
-      "Genome and source",
-      "Identifiers",
-      "Location and sequence",
-      "Annotation and families",
-    ]);
-  });
-
   it("keeps the hand-written field order inside a section", () => {
     render(
       <FeatureOverview

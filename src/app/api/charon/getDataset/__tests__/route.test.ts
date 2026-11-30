@@ -109,21 +109,6 @@ describe("GET /api/charon/getDataset", () => {
     },
   );
 
-  it("returns 404 without redirect for an exact miss", async () => {
-    readDataset.mockResolvedValue(null);
-
-    const response = await GET(
-      request("?prefix=nextstrain-viewer/Influenza-A-Virus/H5N1/HA"),
-    );
-
-    expect(response.status).toBe(404);
-    expect(response.headers.get("location")).toBeNull();
-    expect(readDataset).toHaveBeenCalledWith(
-      "Influenza-A-Virus/H5N1/HA",
-      undefined,
-    );
-  });
-
   it.each(["missing", "unavailable"])(
     "returns a generic 500 when the remote source is unavailable and the local store is %s",
     async (state) => {

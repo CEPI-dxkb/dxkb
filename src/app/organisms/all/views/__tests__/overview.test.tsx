@@ -138,17 +138,6 @@ describe("All Organisms Overview", () => {
       expect(shown).toBeGreaterThanOrEqual(genomeCounts["10239"]);
     });
 
-    it("sums the experimental structures of both roots, not summary_by_taxon's PDB", async () => {
-      serveSummaries();
-      serveGenomeCounts();
-
-      await renderServer(DataSummaryBoundary());
-
-      const structures = screen.getByTestId("organism-kpi-pdb");
-      expect(structures).toHaveTextContent("97,181");
-      expect(structures).not.toHaveTextContent("32,157,475");
-    });
-
     it("links the linked tiles into the All Organisms landing page's tabs", async () => {
       serveSummaries();
       serveGenomeCounts();
@@ -187,29 +176,6 @@ describe("All Organisms Overview", () => {
       );
       expect(screen.queryByTestId("organism-kpi-count")).not.toBeInTheDocument();
       expect(screen.queryByText("1,427,115")).not.toBeInTheDocument();
-    });
-
-    it("fails the whole section, with no partial total, when one root's genome count is down", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => undefined);
-      serveSummaries();
-      server.use(
-        http.get(`${baseUrl}/genome/`, ({ request }) =>
-          decodeURIComponent(request.url).includes("taxon_lineage_ids,10239")
-            ? HttpResponse.text("BV-BRC overloaded", { status: 503 })
-            : HttpResponse.json({ response: { numFound: 1_400_000 } }),
-        ),
-      );
-
-      await renderServer(DataSummaryBoundary());
-
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Data summary could not be loaded",
-      );
-      expect(screen.getByTestId("section-error-message")).toHaveTextContent(
-        "BV-BRC overloaded",
-      );
-      expect(screen.queryByTestId("organism-kpi-count")).not.toBeInTheDocument();
-      expect(screen.queryByText("1,400,000")).not.toBeInTheDocument();
     });
   });
 

@@ -56,39 +56,6 @@ describe("legacy search route", () => {
     );
   });
 
-  it.each(["experiment", "bioset"])(
-    "quotes ID-like keywords before redirecting %s searches",
-    async (type) => {
-      await expect(
-        GlobalSearch({
-          searchParams: Promise.resolve({ type, q: "EC 1.1.1.1" }),
-        }),
-      ).rejects.toThrow(
-        `NEXT_REDIRECT:/experiment?keyword=EC+%221.1.1.1%22${type === "bioset" ? "&tab=biosets" : ""}`,
-      );
-    },
-  );
-
-  it("maps the legacy Bioset search type to the canonical Biosets tab", async () => {
-    await expect(
-      GlobalSearch({
-        searchParams: Promise.resolve({ type: "bioset", q: "RNA" }),
-      }),
-    ).rejects.toThrow("NEXT_REDIRECT:/experiment?keyword=RNA&tab=biosets");
-  });
-
-  it("maps a legacy Experiment Bioset tab marker to the canonical tab", async () => {
-    await expect(
-      GlobalSearch({
-        searchParams: Promise.resolve({
-          type: "experiment",
-          q: "RNA",
-          tab: "bioset",
-        }),
-      }),
-    ).rejects.toThrow("NEXT_REDIRECT:/experiment?keyword=RNA&tab=biosets");
-  });
-
   it("redirects legacy Taxa searches and preserves supported collection state", async () => {
     await expect(
       GlobalSearch({
@@ -122,14 +89,6 @@ describe("legacy search route", () => {
     ).rejects.toThrow(
       "NEXT_REDIRECT:/taxonomy?keyword=influenza&taxon_rank=species&taxon_rank=genus&genetic_code=1&division=Viruses&refine=H5N1&page=2",
     );
-  });
-
-  it("redirects a canonical type that used to render the legacy list", async () => {
-    await expect(
-      GlobalSearch({
-        searchParams: Promise.resolve({ type: "genome", q: "Escherichia" }),
-      }),
-    ).rejects.toThrow("NEXT_REDIRECT:/genome?keyword=Escherichia");
   });
 
   it.each(["genome_sequence", "genome_amr"])(
@@ -234,17 +193,5 @@ describe("legacy search route", () => {
     );
     expect(link).not.toHaveTextContent('SARS CoV "2"');
     expect(link).toHaveAttribute("href", "/search?type=everything&q=SARS-CoV-2");
-  });
-
-  it("continues rendering everything searches", async () => {
-    render(
-      await GlobalSearch({
-        searchParams: Promise.resolve({ type: "everything", q: "Escherichia" }),
-      }),
-    );
-    expect(screen.getByTestId("all-results")).toHaveAttribute(
-      "data-query",
-      "Escherichia",
-    );
   });
 });

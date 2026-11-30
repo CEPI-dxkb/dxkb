@@ -42,7 +42,13 @@ test.describe("viruses organism landing page", () => {
     await landing.expectDonut("Host Group");
     await landing.expectDonut("Isolation Country");
 
-    await expect(page.getByRole("button", { name: /Phylogeny/ })).toHaveCount(0);
+    // Every view is listed; those that do not apply are greyed, not hidden.
+    await expect(landing.viewNav.viewButtons).toHaveCount(16);
+    await expect(landing.viewNav.disabledViewButtons).toHaveText([
+      "Phylogeny",
+      "AMR Phenotypes",
+      "Interactions",
+    ]);
 
     await page.getByRole("button", { name: /Genomes/ }).click();
     await expect(page).toHaveURL(/\/organisms\/viruses\?tab=genomes/);
@@ -50,6 +56,9 @@ test.describe("viruses organism landing page", () => {
     await expect(page.getByText("This view is coming soon")).toHaveCount(0);
 
     await page.goto("/organisms/viruses?tab=interactions");
+    await expect(page).toHaveURL(/\/organisms\/viruses$/);
+
+    await page.goto("/organisms/viruses?tab=phylogeny");
     await expect(page).toHaveURL(/\/organisms\/viruses$/);
   });
 

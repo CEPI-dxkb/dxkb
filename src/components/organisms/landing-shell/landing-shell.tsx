@@ -18,21 +18,15 @@ interface OrganismLandingShellProps {
   /**
    * Views that replace `views` in the rail once they resolve (a data check
    * that disables empty tabs). The active view is still chosen from `views`.
-   * Must not reject. The streamed items are filtered by
-   * `config.hideDisabledTabs` while the active view is chosen from `views`, so
-   * a caller that sets `hideDisabledTabs` must not stream a gate that can
-   * disable the tab it is opened on.
+   * Must not reject.
    */
   streamedViews?: Promise<readonly OrganismLandingView[]>;
 }
 
 function toNavItems(
   views: readonly OrganismLandingView[],
-  hideDisabledTabs: boolean | undefined,
 ): OrganismLandingNavItem[] {
-  return (
-    hideDisabledTabs ? views.filter((view) => view.enabled !== false) : views
-  ).map(({ key, label, icon, enabled, disabledReason }) => ({
+  return views.map(({ key, label, icon, enabled, disabledReason }) => ({
     key,
     label,
     icon,
@@ -57,17 +51,14 @@ export function OrganismLandingShell({
   streamedViews,
 }: OrganismLandingShellProps) {
   const defaultView = config.defaultView ?? "overview";
-  const visibleViews = config.hideDisabledTabs
-    ? views.filter((view) => view.enabled !== false)
-    : views;
-  const requestedKey = isOrganismViewKey(activeViewKey, visibleViews) ? activeViewKey : defaultView;
+  const requestedKey = isOrganismViewKey(activeViewKey, views) ? activeViewKey : defaultView;
   // requestedKey may point at a disabled defaultView; .at(0) types the result as
   // T | undefined for the null guard below.
   const activeView =
-    visibleViews.find((view) => view.key === requestedKey && view.enabled !== false) ??
-    visibleViews.find((view) => view.enabled !== false) ??
-    visibleViews.at(0);
-  const navItems = toNavItems(views, config.hideDisabledTabs);
+    views.find((view) => view.key === requestedKey && view.enabled !== false) ??
+    views.find((view) => view.enabled !== false) ??
+    views.at(0);
+  const navItems = toNavItems(views);
   if (!activeView) return null;
   const ActiveViewComponent = activeView.Component;
 
@@ -77,9 +68,7 @@ export function OrganismLandingShell({
       activeView={activeView.key}
       defaultView={defaultView}
       navItems={navItems}
-      streamedNavItems={streamedViews?.then((resolved) =>
-        toNavItems(resolved, config.hideDisabledTabs),
-      )}
+      streamedNavItems={streamedViews?.then(toNavItems)}
       headerContent={headerContent}
       layout={activeView.layout ?? "scroll"}
       tabParam={tabParam}

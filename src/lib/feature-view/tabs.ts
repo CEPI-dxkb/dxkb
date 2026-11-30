@@ -14,9 +14,9 @@ export const featureTabKeys = [
   "overview",
   "genome-browser",
   "compare-region",
-  "interactions",
-  "domains",
   "structures",
+  "domains",
+  "interactions",
 ] as const;
 export type FeatureTab = (typeof featureTabKeys)[number];
 
@@ -67,8 +67,6 @@ export function buildFeatureTabs(
       enabled: compare.peg !== null,
       disabledReason: compare.reason,
     },
-    { key: "interactions", label: "Interactions", enabled: hasInteractionId },
-    { key: "domains", label: "Domains and Motifs" },
     {
       key: "structures",
       label: "Protein Structures",
@@ -76,6 +74,17 @@ export function buildFeatureTabs(
       disabledReason: featureProteinStructureRql(feature)
         ? undefined
         : "No protein structure identifiers are available for this feature.",
+    },
+    { key: "domains", label: "Domains and Motifs" },
+    {
+      key: "interactions",
+      label: "Interactions",
+      // Defensive: `featureViewRecordSchema` requires a non-empty
+      // `feature_id`, so a parsed record always enables this tab.
+      enabled: hasInteractionId,
+      disabledReason: hasInteractionId
+        ? undefined
+        : "Interactions need a feature ID, which this record does not have.",
     },
   ];
 }

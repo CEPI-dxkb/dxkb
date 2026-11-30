@@ -6,9 +6,7 @@ import {
   EntityViewShell,
   GenomeResourceCollection,
   ResourceChildCollection,
-  type EntityViewTab,
 } from "@/components/views";
-import { viewIcons } from "@/components/views/view-icons";
 import type { DataResource, DataSort } from "@/lib/data-api";
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
 import { featureListDefaultFilters } from "@/lib/feature-view";
@@ -25,45 +23,12 @@ import {
 } from "@/lib/views/child-resources";
 import { rqlAnd } from "@/lib/views/rql";
 import { genomeChildCollections } from "./child-tabs";
+import {
+  genomeCollectionTabs,
+  type GenomeCollectionTab,
+} from "./genome-collection-tabs";
 import type { ChildCollectionUrlKey } from "@/lib/views/child-collection-state";
 import type { CollectionState } from "@/lib/views/collection-state";
-
-type GenomeCollectionTab =
-  | "overview"
-  | "strains"
-  | "genomes"
-  | "sequences"
-  | "amr"
-  | "features"
-  | "proteins"
-  | "structures"
-  | "domains"
-  | "epitopes"
-  | "surveillance"
-  | "serology";
-
-const genomeCollectionTabs: readonly EntityViewTab<GenomeCollectionTab>[] = [
-  { key: "overview", label: "Overview", icon: viewIcons.overview },
-  { key: "strains", label: "Strains", icon: viewIcons.strains },
-  { key: "genomes", label: "Genomes", icon: viewIcons.genomes },
-  { key: "sequences", label: "Sequences", icon: viewIcons.sequences },
-  { key: "amr", label: "AMR Phenotypes", icon: viewIcons.amrPhenotypes },
-  { key: "features", label: "Features", icon: viewIcons.features },
-  { key: "proteins", label: "Proteins", icon: viewIcons.proteins },
-  {
-    key: "structures",
-    label: "Protein Structures",
-    icon: viewIcons.proteinStructures,
-  },
-  {
-    key: "domains",
-    label: "Domains and Motifs",
-    icon: viewIcons.domainsAndMotifs,
-  },
-  { key: "epitopes", label: "Epitopes", icon: viewIcons.epitopes },
-  { key: "surveillance", label: "Surveillance", icon: viewIcons.surveillance },
-  { key: "serology", label: "Serology", icon: viewIcons.serology },
-];
 
 const taxonScopedCollections = {
   epitopes: {

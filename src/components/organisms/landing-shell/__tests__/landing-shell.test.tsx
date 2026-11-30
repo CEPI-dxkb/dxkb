@@ -7,7 +7,10 @@ vi.mock("next/navigation", async () =>
   }),
 );
 
+import { bacteriaLandingConfig } from "@/app/organisms/bacteria/_config";
+import { buildTaxonViews } from "@/components/organisms/taxon-views";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
+import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 import { OrganismLandingShell } from "../landing-shell";
 import type {
   OrganismLandingConfig,
@@ -107,26 +110,8 @@ describe("OrganismLandingShell", () => {
   });
 });
 
-describe("OrganismLandingShell — hideDisabledTabs", () => {
-  it("removes disabled tabs from the nav when hideDisabledTabs is true", () => {
-    render(
-      <OrganismLandingShell
-        config={{
-          displayName: "T",
-          taxonId: 1,
-          accent: "all",
-          metadataFields: [],
-          defaultView: "overview",
-          hideDisabledTabs: true,
-        }}
-        views={[view("overview"), view("phylogeny", false)]}
-        tabParam={null}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: /phylogeny/i })).not.toBeInTheDocument();
-  });
-
-  it("still shows disabled tabs greyed when hideDisabledTabs is false (default)", () => {
+describe("OrganismLandingShell — disabled tabs", () => {
+  it("lists a disabled tab greyed in the nav instead of removing it", () => {
     render(
       <OrganismLandingShell
         config={{
@@ -143,7 +128,74 @@ describe("OrganismLandingShell — hideDisabledTabs", () => {
     const desktopNav = screen.getByRole("navigation", { name: "Organism views" });
     expect(
       within(desktopNav).getByRole("button", { name: /phylogeny/i }),
+    ).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("renders the first enabled view as active when defaultView is disabled, keeping it in the rail", () => {
+    render(
+      <OrganismLandingShell
+        config={{
+          displayName: "T",
+          taxonId: 1,
+          accent: "all",
+          metadataFields: [],
+          defaultView: "phylogeny",
+        }}
+        views={[view("phylogeny", false), view("genomes", true)]}
+        tabParam={null}
+      />,
+    );
+    expect(screen.getByTestId("view-genomes")).toBeInTheDocument();
+    expect(screen.queryByTestId("view-phylogeny")).not.toBeInTheDocument();
+    const desktopNav = screen.getByRole("navigation", { name: "Organism views" });
+    expect(
+      within(desktopNav).getByRole("button", { name: /phylogeny/i }),
     ).toBeInTheDocument();
+  });
+
+  it("lists every taxon view on the Bacteria landing and greys the ones bacteria lacks", () => {
+    const taxon: OrganismTaxonomy = {
+      taxonId: 2,
+      taxonName: "Bacteria",
+      taxonRank: "superkingdom",
+      lineageNames: ["Bacteria"],
+      lineageIds: [2],
+      genomes: 0,
+    };
+    const landingViews = buildTaxonViews({
+      config: bacteriaLandingConfig,
+      scope: { kind: "lineage", taxon },
+      taxon,
+      OverviewComponent: Overview,
+      surface: "landing",
+    });
+    render(
+      <OrganismLandingShell
+        config={bacteriaLandingConfig}
+        views={landingViews}
+        tabParam={null}
+      />,
+    );
+    const desktopNav = screen.getByRole("navigation", { name: "Organism views" });
+    const viewLabels = within(desktopNav)
+      .getAllByRole("button")
+      .filter(
+        (button) =>
+          !/^(collapse|expand) view navigation$/i.test(
+            button.getAttribute("aria-label") ?? "",
+          ),
+      )
+      .map((button) => button.textContent);
+    expect(viewLabels).toHaveLength(16);
+    expect(viewLabels).toEqual(landingViews.map((item) => item.label));
+    for (const label of ["Phylogeny", "Strains", "SFVT", "Surveillance", "Serology"]) {
+      expect(
+        within(desktopNav).getByRole("button", { name: new RegExp(label, "i") }),
+      ).toHaveAttribute("aria-disabled", "true");
+    }
+    expect(
+      within(desktopNav).getByRole("button", { name: /^genomes$/i }),
+    ).not.toHaveAttribute("aria-disabled");
   });
 });
 
@@ -154,10 +206,7 @@ describe("OrganismLandingShell — streamedViews", () => {
   ]);
 
   // An awaited act lets React retry the suspended rail once the promise settles.
-  async function renderStreamed(
-    hideDisabledTabs: boolean,
-    activeViewKey?: OrganismViewKey,
-  ) {
+  async function renderStreamed(activeViewKey?: OrganismViewKey) {
     await act(async () => {
       render(
         <OrganismLandingShell
@@ -167,7 +216,6 @@ describe("OrganismLandingShell — streamedViews", () => {
             accent: "all",
             metadataFields: [],
             defaultView: "overview",
-            hideDisabledTabs,
           }}
           views={[view("overview"), view("genomes")]}
           streamedViews={genomesDisabled}
@@ -186,21 +234,22 @@ describe("OrganismLandingShell — streamedViews", () => {
   }
 
   it("disables a streamed tab in the rail but still opens it from the policy-only views", async () => {
-    await renderStreamed(false, "genomes");
+    await renderStreamed("genomes");
 
     expect(desktopGenomes()).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("view-genomes")).toBeInTheDocument();
   });
 
-  it("drops a streamed disabled tab when hideDisabledTabs is true", async () => {
-    await renderStreamed(true);
+  it("keeps a streamed disabled tab greyed in the rail", async () => {
+    await renderStreamed();
 
-    expect(desktopGenomes()).toBeNull();
+    expect(desktopGenomes()).toHaveAttribute("aria-disabled", "true");
     expect(
       within(
         screen.getByRole("navigation", { name: "Organism views" }),
       ).getByRole("button", { name: "overview" }),
-    ).toBeInTheDocument();
+    ).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByTestId("view-overview")).toBeInTheDocument();
   });
 });
 

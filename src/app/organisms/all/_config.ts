@@ -8,6 +8,5 @@ export const allOrganismsLandingConfig: OrganismLandingConfig = {
   taxonId: allOrganismRootIds[0],
   accent: "all",
   defaultView: "overview",
-  hideDisabledTabs: true,
   metadataFields: ["host_group", "isolation_country"],
 };

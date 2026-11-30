@@ -15,9 +15,10 @@ deliberately avoids legacy code so the rules stand on their own.
 > `phylo-manifest.ts`). The taxon page wires it via
 > `src/app/(views)/taxonomy/[taxonId]/`. Two deliberate divergences from this doc:
 > (1) conditional tabs that fail their gate are rendered **shown-but-disabled**
-> (greyed, non-clickable, reason tooltip) rather than hidden — flipping to hard-hide
-> is a one-line renderer change; (2) the curated cohort lists (`curated-lists.ts`) are
-> a **placeholder** pending real product-data sources. The phylo manifest
+> (greyed, non-clickable, reason tooltip) rather than hidden — the tabs are never
+> hidden (a rule since DXKBCORE-396, on the landings too); (2) the curated cohort
+> lists (`curated-lists.ts`) are a **placeholder** pending real product-data
+> sources. The phylo manifest
 > (`PHYLO_MANIFEST_URL`) defaults to the public BV-BRC manifest URL when unset —
 > it is fetched on every taxon page load, not skipped. The Lassa-vs-RVFV
 > class/order distinction from §5 is pinned by a regression test in
@@ -28,6 +29,21 @@ deliberately avoids legacy code so the rules stand on their own.
 > the taxon has no rows in that tab's own data (`tab-availability.ts`). The page
 > streams that check, so the rail first shows the policy gates alone and then
 > greys out the empty tabs.
+>
+> Every taxon-family rail (the `/organisms/{viruses,bacteria,all}` landings and
+> `/taxonomy/<id>`) lists the same 16 views in the same order (DXKBCORE-396): a
+> view whose policy gate or data check fails (the data check runs on
+> `/taxonomy/<id>` only) is greyed with its reason, never removed, and the
+> landings also force Phylogeny disabled ("Phylogeny is available from taxonomy
+> detail pages."). A `?tab=` naming a disabled view redirects to the landing's
+> Overview URL. The baseline below still lists **Proteins**, which BV-BRC shows;
+> this app removed that tab (`dea7d3b77`), so its baseline is the other nine.
+>
+> These rails, the genome and feature records, and the genome list (not the
+> one- and two-view list and record rails, nor All Data Types) order their views
+> by the one label list `railViewOrder` (`src/lib/views/rail-order.ts`), which
+> `rail-order.test.ts` checks, so a view keeps the same relative place across
+> them.
 >
 > Of the bacterial cluster, only **AMR Phenotypes** and **Interactions** are
 > implemented as tabs today; Specialty Genes, Pathways and Subsystems were removed
@@ -91,8 +107,9 @@ Think of the tab strip as two layers.
 every taxon has the underlying data type (or an empty version of it). They need no
 rule:
 
-> Overview · Taxonomy · Genomes · Sequences · Features · Proteins ·
-> Protein Structures · Domains and Motifs · Epitopes · Experiments
+> Overview · Taxonomy · Genomes · Sequences · Features · Proteins (not shown in
+> this app; see the status note) · Protein Structures · Domains and Motifs ·
+> Epitopes · Experiments
 
 **Layer 2 — the conditional tabs.** Each is gated by exactly one predicate. They
 fall into three groups by *what kind of data* the predicate consults:
@@ -437,9 +454,10 @@ When you port them:
 ## 8. Quick reference
 
 **Baseline (always shown by the policy gates):** Overview, Taxonomy, Genomes,
-Sequences, Features, Proteins, Protein Structures, Domains and Motifs, Epitopes,
-Experiments. Epitopes and Experiments are then disabled when the data check
-(§4.6) finds no rows for the taxon.
+Sequences, Features, Proteins (not shown in this app; see the status note),
+Protein Structures, Domains and Motifs, Epitopes, Experiments. Epitopes and
+Experiments are then disabled when the data check (§4.6) finds no rows for the
+taxon.
 
 **Conditional tabs and their gates:**
 

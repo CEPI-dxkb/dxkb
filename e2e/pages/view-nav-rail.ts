@@ -14,6 +14,10 @@ export class ViewNavRail {
    * locator; it is portaled out of the rail, hence page-wide.
    */
   readonly tooltip: Locator;
+  /** Every view in the rail, enabled or not; the collapse toggle is not one. */
+  readonly viewButtons: Locator;
+  /** The views that do not apply (`aria-disabled`), in rail order. */
+  readonly disabledViewButtons: Locator;
   private readonly rail: Locator;
   private readonly buttons: Locator;
 
@@ -29,6 +33,13 @@ export class ViewNavRail {
       .getByRole("navigation")
       .filter({ has: this.collapseButton.or(this.expandButton) });
     this.buttons = this.rail.getByRole("button");
+    const notToggle = /^(?!(?:Collapse|Expand) view navigation$)/;
+    this.viewButtons = this.rail.getByRole("button", { name: notToggle });
+    // Playwright's `disabled` option also matches `aria-disabled="true"`.
+    this.disabledViewButtons = this.rail.getByRole("button", {
+      name: notToggle,
+      disabled: true,
+    });
   }
 
   /** The focusable wrapper of a disabled tab; its aria-label is "<tab>: <reason>". */

@@ -117,6 +117,21 @@ describe("Feature view contracts", () => {
     expect(canonicalFeatureTab("unknown", feature)).toBe("overview");
   });
 
+  it("explains why Interactions is disabled without a feature ID", () => {
+    // The schema rejects an empty feature_id, so blank it after parsing.
+    const feature = {
+      ...featureViewRecordSchema.parse({ feature_id: "PATRIC.1" }),
+      feature_id: "",
+    };
+    expect(
+      buildFeatureTabs(feature).find((tab) => tab.key === "interactions"),
+    ).toMatchObject({
+      enabled: false,
+      disabledReason:
+        "Interactions need a feature ID, which this record does not have.",
+    });
+  });
+
   it("opens the Genome Browser exactly when its tab is enabled", () => {
     const location = { accession: "ATGO01000001", start: 9610, end: 10707 };
     const cases = [

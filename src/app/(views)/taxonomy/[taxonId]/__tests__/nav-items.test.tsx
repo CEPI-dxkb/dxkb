@@ -112,4 +112,19 @@ describe("buildTaxonomyNavItems", () => {
       disabledReason: "Phylogeny is available from taxonomy detail pages.",
     });
   });
+
+  it("a landing lists all 16 taxon views, like a taxon page", () => {
+    const taxon = tax({ taxonId: 2, lineageNames: ["Bacteria"], lineageIds: [2] });
+    const options = {
+      config: buildTaxonomyConfig(taxon.taxonId, taxon),
+      scope: { kind: "lineage" as const, taxon },
+      taxon,
+    };
+
+    const taxonomyViews = buildTaxonViews({ ...options, surface: "taxonomy" });
+    const landingViews = buildTaxonViews({ ...options, surface: "landing" });
+
+    expect(landingViews).toHaveLength(16);
+    expect(landingViews.map((item) => item.key)).toEqual(taxonomyViews.map((item) => item.key));
+  });
 });

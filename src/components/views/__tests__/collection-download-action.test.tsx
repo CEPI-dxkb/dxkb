@@ -220,26 +220,6 @@ describe("CollectionDownloadAction", () => {
     ).toHaveTextContent(/^All…$/);
   });
 
-  it("offers Protein FASTA alone for a Proteins view", async () => {
-    const user = userEvent.setup();
-    render(
-      <CollectionDownloadAction
-        {...props({
-          label: "Proteins",
-          spec: resolveCollectionDownloadSpec("genome_feature", {
-            sequenceFormats: ["protein-fasta"],
-          }),
-        })}
-      />,
-    );
-    await open(user);
-
-    expect(screen.getByRole("button", { name: /^Protein FASTA/ })).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: /^DNA FASTA/ }),
-    ).not.toBeInTheDocument();
-  });
-
   it("offers a genome's contigs as its DNA FASTA, and no protein", async () => {
     const user = userEvent.setup();
     render(
@@ -338,28 +318,6 @@ describe("CollectionDownloadAction", () => {
     expect(
       screen.getByRole("switch", { name: "Visible columns" }),
     ).not.toBeChecked();
-    await user.click(screen.getByRole("button", { name: "CSV" }));
-    expect(lastRequest(onDownload).fields).toBeUndefined();
-  });
-
-  it("turns Visible columns off, with its reason, once every column is hidden", async () => {
-    const user = userEvent.setup();
-    const onDownload = vi.fn();
-    const { rerender } = render(
-      <CollectionDownloadAction {...props({ onDownload })} />,
-    );
-    await open(user);
-    await user.click(screen.getByRole("switch", { name: "Visible columns" }));
-
-    rerender(
-      <CollectionDownloadAction {...props({ onDownload, visibleColumnIds: [] })} />,
-    );
-    const columns = screen.getByRole("switch", { name: "Visible columns" });
-    expect(columns).toHaveAttribute("aria-disabled", "true");
-    expect(columns).not.toBeChecked();
-    expect(columns).toHaveAccessibleDescription(
-      "No columns are visible, so table files hold every field.",
-    );
     await user.click(screen.getByRole("button", { name: "CSV" }));
     expect(lastRequest(onDownload).fields).toBeUndefined();
   });

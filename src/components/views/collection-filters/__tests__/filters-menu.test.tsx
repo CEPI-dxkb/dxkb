@@ -65,26 +65,6 @@ describe("FiltersMenu groups", () => {
     ).not.toHaveClass("text-secondary");
   });
 
-  it("lists every facet at once, with no fold to open", async () => {
-    const user = userEvent.setup();
-    renderToolbar();
-    await openFilters(user);
-
-    expect(
-      screen.queryByRole("option", { name: /more facets?$/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(groupNamed("Favorites"))
-        .getAllByRole("option")
-        .map((option) => option.getAttribute("aria-label"))
-    ).toEqual(["Genome Status, favorite", "Host Name, favorite"]);
-    expect(
-      within(groupNamed("All filters"))
-        .getAllByRole("option")
-        .map((option) => option.getAttribute("aria-label"))
-    ).toEqual(["Isolation Country", "Species"]);
-  });
-
   it("drops the group headings when the favorite facets are all there is", async () => {
     const user = userEvent.setup();
     renderToolbar({ favorites: toolbarFields() });

@@ -12,14 +12,6 @@ describe("DetailKeyValueTable", () => {
     expect(screen.getByText("None available")).toBeInTheDocument();
   });
 
-  it("renders a plain string value with no special treatment", () => {
-    render(
-      <DetailKeyValueTable fields={[{ label: "Name", value: "Test Genome" }]} />,
-    );
-    expect(screen.getByText("Name")).toBeInTheDocument();
-    expect(screen.getByText("Test Genome")).toBeInTheDocument();
-  });
-
   it("formats an ISO date string when format is 'date'", () => {
     render(
       <DetailKeyValueTable

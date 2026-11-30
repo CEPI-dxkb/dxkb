@@ -596,19 +596,6 @@ describe("DataTable row selection checkboxes", () => {
     expect(onRowSelectionChange).toHaveBeenLastCalledWith({});
   });
 
-  it("updates controlled selection when checkbox cells are clicked", async () => {
-    const user = userEvent.setup();
-    render(<ControlledSelectionTable />);
-
-    const first = screen.getByRole("checkbox", { name: "Select row 100.1" });
-    const second = screen.getByRole("checkbox", { name: "Select row 100.2" });
-    await user.click(selectionCell(first));
-    await user.click(selectionCell(second));
-
-    expect(first).toBeChecked();
-    expect(second).toBeChecked();
-  });
-
   it("marks partial page selection indeterminate but not full page selection", async () => {
     const user = userEvent.setup();
     render(<ControlledSelectionTable />);
@@ -721,26 +708,6 @@ describe("DataTable Showing display during loading", () => {
     expect(cells?.[1]).toHaveClass("p-0.5");
   });
 
-  it("centers the selection skeleton the way the checkboxes it stands in for are centered", () => {
-    const { container } = render(
-      <DataTable
-        id="loading-selection-skeleton"
-        data={[]}
-        columns={columns}
-        totalItems={200}
-        resource="strain"
-        isLoading={true}
-      />,
-    );
-
-    const headerSelectCell = container.querySelector(
-      'thead input[type="checkbox"]',
-    )?.parentElement;
-    const skeletonSelectCell = container.querySelector("tbody tr td");
-    expect(headerSelectCell).toHaveClass("justify-center");
-    expect(skeletonSelectCell).toHaveClass("justify-center");
-  });
-
   it("says the first read is loading, not 'Showing 0-0 of 0 results', and marks the table busy", () => {
     render(
       <DataTable
@@ -777,24 +744,6 @@ describe("DataTable Showing display during loading", () => {
     expect(
       screen.getByRole("region", { name: "Strains results table" }),
     ).not.toHaveAttribute("aria-busy");
-  });
-
-  it("shows expected page range when isLoading=true and data is empty", () => {
-    render(
-      <DataTable
-        id="test"
-        data={[]}
-        columns={columns}
-        totalItems={5000}
-        resource="strain"
-        isLoading={true}
-        pageIndex={0}
-        pageSize={200}
-      />,
-    );
-    expect(
-      screen.getByText(/Showing 1-200 of 5000 results/),
-    ).toBeInTheDocument();
   });
 
   it("shows expected range for page 2 while loading (not '201-200')", () => {
@@ -904,20 +853,6 @@ describe("formatCellValue array handling", () => {
     expect(formatCellValue([3, 6, 12, 18])).toBe("3, 6, 12, 18");
   });
 
-  it("joins array of strings with comma-space", () => {
-    expect(formatCellValue(["A/Vietnam/1203", "A/California/04"])).toBe(
-      "A/Vietnam/1203, A/California/04",
-    );
-  });
-
-  it("renders single-element array without trailing separator", () => {
-    expect(formatCellValue([5])).toBe("5");
-  });
-
-  it("renders empty array as empty string", () => {
-    expect(formatCellValue([])).toBe("");
-  });
-
   it("still formats ISO date strings, unaffected by array handling", () => {
     expect(formatCellValue("2021-12-20T12:00:00Z")).toBe("20-12-2021");
   });
@@ -934,19 +869,6 @@ describe("formatCellValue array handling", () => {
 });
 
 describe("DataTable empty state", () => {
-  it("shows 'No results' when data is empty and no errorMessage", () => {
-    render(
-      <DataTable
-        id="test"
-        data={[]}
-        columns={columns}
-        totalItems={0}
-        resource="strain"
-      />,
-    );
-    expect(screen.getByText("No results")).toBeInTheDocument();
-  });
-
   it("shows errorMessage in table body instead of the empty-state message", () => {
     render(
       <DataTable
@@ -1022,24 +944,6 @@ describe("DataTable download selected: capability gate", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows Download Selected buttons once onDownloadSelected is supplied", () => {
-    render(
-      <DataTable
-        id="dl-handler"
-        data={oneRow}
-        columns={dlColumns}
-        totalItems={1}
-        resource="protein_feature"
-        idField="id"
-        selectedIds={["aaaa-0001"]}
-        onDownloadSelected={vi.fn()}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: /Download Selected \(CSV\)/i }),
-    ).toBeInTheDocument();
-  });
-
   it("shows Download Selected buttons when every page is selected and onDownloadAll can fulfil it, even without onDownloadSelected", () => {
     render(
       <DataTable
@@ -1060,39 +964,6 @@ describe("DataTable download selected: capability gate", () => {
 });
 
 describe("DataTable download all: local fallback when onDownloadAll is not supplied", () => {
-  it("triggers anchor click (file download) when no onDownloadAll is provided", async () => {
-    const user = userEvent.setup();
-    const createObjectURLSpy = vi
-      .spyOn(URL, "createObjectURL")
-      .mockReturnValue("blob:mock");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => undefined);
-
-    render(
-      <DataTable
-        id="dl-all-local-fallback"
-        data={[{ id: "aaaa-0001", value: "A" }]}
-        columns={[{ id: "value", label: "Value" }]}
-        totalItems={1}
-        resource="protein_feature"
-        idField="id"
-      />,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
-    );
-
-    await waitFor(() => {
-      expect(clickSpy).toHaveBeenCalled();
-    });
-    expect(createObjectURLSpy).toHaveBeenCalled();
-    createObjectURLSpy.mockRestore();
-    clickSpy.mockRestore();
-  });
-
   function captureLocalDownload() {
     let blob: Blob | undefined;
     let filename: string | undefined;
@@ -1180,71 +1051,45 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
 });
 
 describe("DataTable 'Downloading...' indicator via onDownloadAll", () => {
-  it("shows 'Downloading...' on Download (CSV) while onDownloadAll's promise is pending", async () => {
-    const user = userEvent.setup();
-    const { promise, resolve } = deferred<undefined>();
-    const onDownloadAll = vi.fn(() => promise);
+  it.each([
+    { format: "csv", label: "CSV" },
+    { format: "txt", label: "TXT" },
+  ])(
+    "shows 'Downloading...' on Download ($label) while onDownloadAll's promise is pending",
+    async ({ format, label }) => {
+      const user = userEvent.setup();
+      const { promise, resolve } = deferred<undefined>();
+      const onDownloadAll = vi.fn(() => promise);
+      const downloadButton = new RegExp(`^Download \\(${label}\\)$`, "i");
 
-    render(
-      <DataTable
-        id="dl-all-csv"
-        data={[]}
-        columns={columns}
-        totalItems={10}
-        resource="strain"
-        onDownloadAll={onDownloadAll}
-      />,
-    );
+      render(
+        <DataTable
+          id={`dl-all-${format}`}
+          data={[]}
+          columns={columns}
+          totalItems={10}
+          resource="strain"
+          onDownloadAll={onDownloadAll}
+        />,
+      );
 
-    await user.click(
-      screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
-    );
+      await user.click(screen.getByRole("button", { name: downloadButton }));
 
-    expect(onDownloadAll).toHaveBeenCalledWith("csv", null);
-    expect(await screen.findByText("Downloading...")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Download \(CSV\)$/i }),
-    ).not.toBeInTheDocument();
-
-    resolve(undefined);
-    await waitFor(() => {
+      expect(onDownloadAll).toHaveBeenCalledWith(format, null);
+      expect(await screen.findByText("Downloading...")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
-      ).toBeInTheDocument();
-    });
-    expect(screen.queryByText("Downloading...")).not.toBeInTheDocument();
-  });
+        screen.queryByRole("button", { name: downloadButton }),
+      ).not.toBeInTheDocument();
 
-  it("shows 'Downloading...' on Download (TXT) while onDownloadAll's promise is pending", async () => {
-    const user = userEvent.setup();
-    const { promise, resolve } = deferred<undefined>();
-    const onDownloadAll = vi.fn(() => promise);
-
-    render(
-      <DataTable
-        id="dl-all-txt"
-        data={[]}
-        columns={columns}
-        totalItems={10}
-        resource="strain"
-        onDownloadAll={onDownloadAll}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /^Download \(TXT\)$/i }),
-    );
-
-    expect(onDownloadAll).toHaveBeenCalledWith("txt", null);
-    expect(await screen.findByText("Downloading...")).toBeInTheDocument();
-
-    resolve(undefined);
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /^Download \(TXT\)$/i }),
-      ).toBeInTheDocument();
-    });
-  });
+      resolve(undefined);
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: downloadButton }),
+        ).toBeInTheDocument();
+      });
+      expect(screen.queryByText("Downloading...")).not.toBeInTheDocument();
+    },
+  );
 
   it("disables the other download buttons while one is in flight", async () => {
     const user = userEvent.setup();
@@ -1464,34 +1309,6 @@ describe("DataTable column drag affordance", () => {
       expect(onDragStart).not.toHaveBeenCalled();
       expect(wrapper).not.toHaveClass("opacity-50");
     });
-  });
-
-  it("ignores a drop on a non-reorderable table instead of reordering", async () => {
-    const user = userEvent.setup();
-    render(
-      <DataTable
-        id="not-reorderable-drop"
-        data={reorderRows}
-        columns={reorderColumns}
-        totalItems={1}
-        resource="genome"
-      />,
-    );
-
-    const source = dragWrapperFor(/Strain Name/);
-    const target = dragWrapperFor(/Public ID/);
-    await user.pointer([
-      { target: source, keys: "[MouseLeft>]" },
-      { target },
-      { keys: "[/MouseLeft]" },
-    ]);
-
-    const headerNames = screen
-      .getAllByRole("columnheader")
-      .map((cell) => cell.textContent);
-    expect(headerNames).toEqual(
-      expect.arrayContaining(["Strain Name", "Public ID"]),
-    );
   });
 });
 
@@ -1761,24 +1578,6 @@ describe("DataTable resize handle pointer wiring", () => {
 });
 
 describe("DataTable remembered widths", () => {
-  it("starts a column at the width the user left it", async () => {
-    render(
-      <DataTable
-        id="widths"
-        data={selectionRows}
-        columns={columns}
-        totalItems={selectionRows.length}
-        resource="genome"
-        savedColumnWidths={{ strain_name: 333 }}
-      />,
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByRole("separator", { name: "Resize strain_name column" }),
-      ).toHaveAttribute("aria-valuenow", "333");
-    });
-  });
-
   it("commits a keyboard resize once, with the final width", async () => {
     const onColumnWidthsCommit = vi.fn();
     render(

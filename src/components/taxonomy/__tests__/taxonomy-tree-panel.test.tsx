@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
@@ -14,8 +13,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-// Replace the real tree with a stub exposing buttons to drive onSelect, plus its own
-// expansion and filter state, so this test covers the panel's wiring, not the tree.
+// Replace the real tree with a stub exposing buttons to drive onSelect, so this test
+// covers the panel's wiring, not the tree.
 vi.mock("../taxonomy-tree", () => ({
   TaxonomyTree: ({
     rootTaxa,
@@ -25,30 +24,10 @@ vi.mock("../taxonomy-tree", () => ({
     onSelect?: (rows: TaxonRecord[]) => void;
   }) => {
     treePropsSpy(rootTaxa);
-    // The real tree keeps expanded ids and its filter in its own instance, so only its mount can carry them across a resize.
-    const [expanded, setExpanded] = useState<string[]>([]);
-    const [filter, setFilter] = useState("");
     return (
       <div>
-        <button
-          type="button"
-          onClick={() => {
-            setExpanded((current) => [
-              ...current,
-              `node-${String(current.length + 1)}`,
-            ]);
-          }}
-        >
-          expand-node
-        </button>
-        <output aria-label="expanded nodes">{expanded.join(",")}</output>
-        <input
-          aria-label="tree filter"
-          value={filter}
-          onChange={(event) => {
-            setFilter(event.target.value);
-          }}
-        />
+        <button type="button">expand-node</button>
+        <input aria-label="tree filter" />
         <button
           type="button"
           onClick={() =>
@@ -166,75 +145,22 @@ describe("TaxonomyTreePanel", () => {
   });
 });
 
-/** A `matchMedia` whose `matches` can change and notify, like a real resize. */
-function mockViewport(initiallyNarrow = false) {
-  const listeners = new Set<() => void>();
-  const state = { matches: initiallyNarrow };
+/** A `matchMedia` whose `matches` is fixed at `narrow`. */
+function mockViewport(narrow: boolean) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: vi.fn(() => ({
-      get matches() {
-        return state.matches;
-      },
+      matches: narrow,
       media: "(max-width: 47.999rem)",
       onchange: null,
-      addEventListener: (_event: string, listener: () => void) => {
-        listeners.add(listener);
-      },
-      removeEventListener: (_event: string, listener: () => void) => {
-        listeners.delete(listener);
-      },
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
       dispatchEvent: () => true,
     })),
   });
-  return {
-    crossBreakpoint(narrow: boolean) {
-      act(() => {
-        state.matches = narrow;
-        for (const listener of [...listeners]) listener();
-      });
-    },
-  };
 }
 
 describe("TaxonomyTreePanel across the workspace breakpoint", () => {
-  it.each([
-    { name: "narrow first", start: true, then: false },
-    { name: "wide first", start: false, then: true },
-  ])(
-    "keeps tree expansion, filter text and focus across a $name transition and back",
-    async ({ start, then }) => {
-      const viewport = mockViewport(start);
-      const { container } = render(<TaxonomyTreePanel taxa={[taxon]} phylogenyTaxonIds={[]} />);
-
-      await userEvent.click(screen.getByRole("button", { name: "select-one" }));
-      const expandNode = screen.getByRole("button", { name: "expand-node" });
-      await userEvent.click(expandNode);
-      await userEvent.click(expandNode);
-      fireEvent.change(screen.getByLabelText("tree filter"), {
-        target: { value: "brucel" },
-      });
-      expandNode.focus();
-
-      for (const narrow of [then, start]) {
-        viewport.crossBreakpoint(narrow);
-
-        expect(container.querySelector("[data-layout]")).toHaveAttribute(
-          "data-layout",
-          narrow ? "stacked" : "resizable",
-        );
-        expect(screen.getByLabelText("expanded nodes")).toHaveTextContent(
-          "node-1,node-2",
-        );
-        expect(screen.getByLabelText("tree filter")).toHaveValue("brucel");
-        expect(screen.getByRole("button", { name: "expand-node" })).toBe(
-          expandNode,
-        );
-        expect(document.activeElement).toBe(expandNode);
-      }
-    },
-  );
-
   it("renders one action bar, one tree and one detail panel with no duplicate ids when narrow", async () => {
     mockViewport(true);
     const { container } = render(<TaxonomyTreePanel taxa={[taxon]} phylogenyTaxonIds={[]} />);

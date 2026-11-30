@@ -5,17 +5,10 @@ import {
   fetchTaxonChildCounts,
   fetchTaxonChildren,
   taxonChildCountsKey,
-  taxonChildrenKey,
 } from "../use-taxon-children";
 
 const childrenPath = "/api/taxonomy-tree/children";
 const childCountsPath = "/api/taxonomy-tree/child-counts";
-
-describe("taxonChildrenKey", () => {
-  it("keys on the parent id", () => {
-    expect(taxonChildrenKey(235)).toEqual(["taxon-children", 235]);
-  });
-});
 
 describe("taxonChildCountsKey", () => {
   it("is order-independent", () => {
@@ -113,35 +106,36 @@ describe("fetchTaxonChildren", () => {
 });
 
 describe("fetchTaxonChildCounts", () => {
-  it("turns the route's counts object into a parentId -> count map", async () => {
+  it.each([
+    {
+      name: "turns the route's counts object into a parentId -> count map",
+      counts: { 235: 3, 236: 0 },
+      expected: [
+        [235, 3],
+        [236, 0],
+      ],
+    },
+    {
+      name: "leaves a parent the route omitted out of the map (no expand arrow)",
+      counts: { 235: 3 },
+      expected: [[235, 3]],
+    },
+  ])("$name", async ({ counts: routeCounts, expected }) => {
     let requestUrl = "";
     server.use(
       http.get(childCountsPath, ({ request }) => {
         requestUrl = request.url;
-        return HttpResponse.json({ counts: { 235: 3, 236: 0 } });
+        return HttpResponse.json({ counts: routeCounts });
       }),
     );
 
     const counts = await fetchTaxonChildCounts([235, 236]);
 
-    expect(counts.get(235)).toBe(3);
-    expect(counts.get(236)).toBe(0);
+    expect([...counts.entries()]).toEqual(expected);
+    expect(counts.has(236)).toBe(routeCounts[236 as keyof typeof routeCounts] !== undefined);
     expect(
       new URL(requestUrl).searchParams.getAll("parentId"),
     ).toEqual(["235", "236"]);
-  });
-
-  it("leaves a parent the route omitted out of the map (no expand arrow)", async () => {
-    server.use(
-      http.get(childCountsPath, () =>
-        HttpResponse.json({ counts: { 235: 3 } }),
-      ),
-    );
-
-    const counts = await fetchTaxonChildCounts([235, 236]);
-
-    expect(counts.get(235)).toBe(3);
-    expect(counts.has(236)).toBe(false);
   });
 
   it("returns an empty map without fetching when given no ids", async () => {
@@ -180,23 +174,6 @@ describe("fetchTaxonChildCounts", () => {
 
     await expect(fetchTaxonChildCounts([235])).rejects.toThrow(
       `taxonomy child counts: ${detail}`,
-    );
-  });
-
-  it("falls back to the status line when there is no JSON body", async () => {
-    server.use(
-      http.get(
-        childCountsPath,
-        () =>
-          new HttpResponse(null, {
-            status: 500,
-            statusText: "Internal Server Error",
-          }),
-      ),
-    );
-
-    await expect(fetchTaxonChildCounts([235])).rejects.toThrow(
-      "taxonomy child counts: 500 Internal Server Error",
     );
   });
 

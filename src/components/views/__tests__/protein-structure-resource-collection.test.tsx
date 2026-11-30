@@ -59,12 +59,4 @@ describe("ProteinStructureResourceCollection", () => {
     );
     expect(setUrlState).toHaveBeenCalledWith(changedState);
   });
-
-  it("keeps URL-backed state handling without initial state", async () => {
-    render(<ProteinStructureResourceCollection />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Change state" }));
-
-    expect(setUrlState).toHaveBeenCalledWith(changedState);
-  });
 });

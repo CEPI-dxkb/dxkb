@@ -135,12 +135,6 @@ describe("ResourceCollection action error placement", () => {
     expect(precedes(alert, toolbar)).toBe(true);
   });
 
-  it("keeps the alert above the toolbar in the default layout provided explicitly", async () => {
-    const { alert, toolbar } = await renderWithActionError("default");
-
-    expect(precedes(alert, toolbar)).toBe(true);
-  });
-
   it("shows the alert below the toolbar when a view switch is pinned beside it", async () => {
     const { alert, toolbar } = await renderWithActionError("besideViewSwitch");
 

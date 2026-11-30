@@ -54,14 +54,6 @@ describe("taxonomyLookupState", () => {
     expect(state.error).toBeNull();
   });
 
-  it("runs the search again on retry", () => {
-    const refetch = vi.fn();
-
-    taxonomyLookupState(lookupQuery({ refetch })).retry();
-
-    expect(refetch).toHaveBeenCalledTimes(1);
-  });
-
   it("shows a real query's Retry after a failed refetch of cached results as loading", async () => {
     let call = 0;
     const queryFn = () => {

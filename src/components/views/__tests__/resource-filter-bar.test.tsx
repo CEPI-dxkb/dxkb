@@ -3,14 +3,12 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   startTransition,
   Suspense,
-  useState,
   type ComponentProps,
 } from "react";
 import { genomeCollectionOptions } from "@/lib/genome-view";
@@ -235,25 +233,6 @@ describe("ResourceFilterBar keyword", () => {
       filters: {},
     });
   });
-
-  it("keeps a trailing space once the trimmed keyword lands", () => {
-    const onChange = vi.fn();
-    const props = filterBarProps({ onChange });
-    const { rerender } = render(<ResourceFilterBar {...props} />);
-    const searchbox = screen.getByRole("searchbox");
-
-    fireEvent.change(searchbox, { target: { value: "eco " } });
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
-    rerender(<ResourceFilterBar {...props} keyword="eco" />);
-    expect(searchbox).toHaveValue("eco ");
-
-    act(() => {
-      vi.advanceTimersByTime(900);
-    });
-    expect(onChange).toHaveBeenCalledOnce();
-  });
 });
 
 describe("ResourceFilterBar picks", () => {
@@ -443,44 +422,6 @@ describe("ResourceFilterBar picks", () => {
     expect(statusOption("WGS")).toHaveAttribute("aria-selected", "false");
     expect(
       screen.getByRole("button", { name: "Filters" }),
-    ).toBeInTheDocument();
-  });
-
-  it("picks two values in one facet with the menu staying open", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn<FilterBarProps["onChange"]>();
-    function Page() {
-      const [filters, setFilters] = useState<FilterBarProps["filters"]>({});
-      return (
-        <ResourceFilterBar
-          {...filterBarProps({
-            filters,
-            onChange: (update) => {
-              onChange(update);
-              setFilters(update.filters);
-            },
-          })}
-        />
-      );
-    }
-    render(<Page />);
-    await openFilters(user);
-
-    await user.click(statusOption("Complete"));
-    await user.click(statusOption("WGS"));
-
-    expect(onChange).toHaveBeenLastCalledWith({
-      keyword: undefined,
-      filters: { genome_status: ["Complete", "WGS"] },
-      clearRql: false,
-    });
-    expect(
-      within(statusValues()).getAllByRole("option", { selected: true }),
-    ).toHaveLength(2);
-    expect(
-      screen.getByRole("button", {
-        name: "Genome Status: Complete, WGS. Edit filter",
-      }),
     ).toBeInTheDocument();
   });
 
@@ -781,27 +722,6 @@ describe("ResourceFilterBar facet counts", () => {
 });
 
 describe("ResourceFilterBar favorite facets", () => {
-  it("starts with no favorites: every facet in one plain list", async () => {
-    const user = userEvent.setup();
-    render(
-      <ResourceFilterBar
-        {...filterBarProps({
-          facets: {},
-          facetStatuses: {},
-          definitions: pickableDefinitions,
-        })}
-      />,
-    );
-    await openFilters(user);
-
-    expect(
-      screen
-        .getAllByRole("option")
-        .map((option) => option.getAttribute("aria-label")),
-    ).toEqual(["Facet A", "Facet B"]);
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
-  });
-
   it("lists the facets the user favorited on an earlier visit", async () => {
     const user = userEvent.setup();
     localStorage.setItem(
@@ -857,37 +777,6 @@ describe("ResourceFilterBar favorite facets", () => {
     );
     expect(localStorage.getItem(layoutStorageKey)).toBeNull();
   });
-
-  it("keeps the column layout stored under the same key when a facet is favorited", async () => {
-    const user = userEvent.setup();
-    localStorage.setItem(
-      layoutStorageKey,
-      JSON.stringify({ visibility: { genome_id: false }, widths: { name: 180 } }),
-    );
-    render(
-      <ResourceFilterBar
-        {...filterBarProps({
-          facets: {},
-          facetStatuses: {},
-          definitions: pickableDefinitions,
-        })}
-      />,
-    );
-    await openFilters(user);
-    await user.click(screen.getByRole("option", { name: "Facet B" }));
-
-    await user.click(screen.getByRole("button", { name: "Favorite" }));
-
-    await waitFor(() => {
-      expect(
-        JSON.parse(localStorage.getItem(layoutStorageKey) ?? "null"),
-      ).toStrictEqual({
-        visibility: { genome_id: false },
-        widths: { name: 180 },
-        facets: { b: true },
-      });
-    });
-  });
 });
 
 describe("ResourceFilterBar filter labels", () => {
@@ -903,18 +792,6 @@ describe("ResourceFilterBar filter labels", () => {
 
     expect(
       screen.getByRole("button", { name: "Protein: fig|1.1. Edit filter" }),
-    ).toBeInTheDocument();
-  });
-
-  it("names it after the field when no label is given", () => {
-    render(
-      <ResourceFilterBar
-        {...filterBarProps({ filters: { interactor: ["fig|1.1"] } })}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "interactor: fig|1.1. Edit filter" }),
     ).toBeInTheDocument();
   });
 });

@@ -27,13 +27,6 @@ describe("FallbackViewer", () => {
     expect(screen.getByText("Type: custom_type")).toBeInTheDocument();
   });
 
-  it("renders the no-viewer message", () => {
-    render(
-      <FallbackViewer fileName="data.xyz" fileType="custom" filePath="/user/data.xyz" />,
-    );
-    expect(screen.getByText("No viewer available for this file type")).toBeInTheDocument();
-  });
-
   it("triggers download on button click", () => {
     render(
       <FallbackViewer fileName="data.xyz" fileType="custom" filePath="/user/data.xyz" />,

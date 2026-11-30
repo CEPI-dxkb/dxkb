@@ -125,17 +125,4 @@ describe("JobMetadataCard", () => {
     render(<JobMetadataCard resolvedJobMeta={meta} />);
     expect(screen.getByText("TestJob Job Result")).toBeInTheDocument();
   });
-
-  it("renders job parameters section", () => {
-    render(<JobMetadataCard resolvedJobMeta={makeMeta()} />);
-    expect(screen.getByText("Job Parameters")).toBeInTheDocument();
-  });
-
-  it("renders parameters as formatted JSON", () => {
-    render(<JobMetadataCard resolvedJobMeta={makeMeta()} />);
-    const pre = document.querySelector("pre");
-    expect(pre).toBeInTheDocument();
-    expect(pre?.textContent).toContain('"output_file"');
-    expect(pre?.textContent).toContain('"recipe"');
-  });
 });

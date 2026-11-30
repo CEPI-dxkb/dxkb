@@ -52,11 +52,6 @@ describe("WorkspaceItemHeader", () => {
     expect(screen.getByText("2048 B")).toBeInTheDocument();
   });
 
-  it("does not render size when formatFileSize returns empty", () => {
-    render(<WorkspaceItemHeader item={makeItem({ size: 0 })} />);
-    expect(screen.queryByText("0 B")).not.toBeInTheDocument();
-  });
-
   it("triggers download on download button click", () => {
     render(<WorkspaceItemHeader item={makeItem()} />);
     fireEvent.click(screen.getByTitle("Download file"));

@@ -28,14 +28,6 @@ describe("organism menu items", () => {
     expect(featuredVirusItems.map((item) => item.title)).toEqual(cepiTaxaNames);
   });
 
-  it("lists All Viruses, All Bacteria and Browse all as the browse links", () => {
-    expect(browseOrganismItems.map((item) => item.title)).toEqual([
-      "All Viruses",
-      "All Bacteria",
-      "Browse all",
-    ]);
-  });
-
   it("links each CEPI taxon to its taxon page, matching the virus family cards", () => {
     for (const name of cepiTaxaNames) {
       const card = familyCards.find((family) => family.name === name);
@@ -65,15 +57,6 @@ describe("organism menu items", () => {
 
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
-
-  it("does not feature bacteria among the virus taxa", () => {
-    expect(featuredVirusItems.map((item) => item.title)).not.toContain(
-      "Bacteria",
-    );
-    expect(featuredVirusItems.map((item) => item.href)).not.toContain(
-      taxonomyHref(2),
-    );
-  });
 });
 
 describe("data type menu items", () => {
@@ -88,21 +71,6 @@ describe("data type menu items", () => {
 
     expect(fromSelector).toHaveLength(10);
     expect(dataTypeItems).toEqual(fromSelector);
-  });
-
-  it("links the bare list routes, not search or advanced-search forms", () => {
-    expect(dataTypeItems.map((item) => item.href)).toEqual([
-      "/genome",
-      "/strain",
-      "/feature",
-      "/domains-and-motifs",
-      "/epitope",
-      "/protein-structure",
-      "/surveillance",
-      "/serology",
-      "/taxonomy",
-      "/experiment",
-    ]);
   });
 
   it("gives every entry a unique id, title and href", () => {

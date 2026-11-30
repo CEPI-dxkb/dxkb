@@ -110,6 +110,11 @@ describe("CodeMirrorViewer", () => {
     expect(
       screen.getByRole("button", { name: "Download full file" }),
     ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("Download full file"));
+    expect(mockTriggerDownload).toHaveBeenCalledWith(
+      "/api/workspace/view/user/large.json",
+    );
   });
 
   it("does not show truncation banner for small files", async () => {
@@ -164,47 +169,5 @@ describe("CodeMirrorViewer", () => {
 
     resolveLanguage(null);
     await Promise.resolve();
-  });
-
-  it("download button in truncation banner triggers download", async () => {
-    const chunkSize = 1024 * 1024;
-    const totalChunks = 51;
-    const chunk = new Uint8Array(chunkSize).fill(65);
-
-    server.use(
-      http.get("/api/workspace/view/*", () => {
-        const stream = new ReadableStream({
-          start(controller) {
-            for (let i = 0; i < totalChunks; i++) {
-              controller.enqueue(chunk);
-            }
-            controller.close();
-          },
-        });
-
-        return new HttpResponse(stream, {
-          headers: { "Content-Length": String(chunkSize * totalChunks) },
-        });
-      }),
-    );
-
-    render(
-      <CodeMirrorViewer
-        filePath="/user/big.json"
-        fileName="big.json"
-        fileSize={200 * 1024 * 1024}
-      />,
-    );
-
-    flushRaf();
-
-    await waitFor(() => {
-      expect(screen.getByText("Download full file")).toBeInTheDocument();
-    });
-
-    await userEvent.click(screen.getByText("Download full file"));
-    expect(mockTriggerDownload).toHaveBeenCalledWith(
-      "/api/workspace/view/user/big.json",
-    );
   });
 });

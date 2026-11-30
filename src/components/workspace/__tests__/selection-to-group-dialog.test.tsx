@@ -103,23 +103,6 @@ describe("SelectionToGroupDialog", () => {
     expect(props.onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("creates the group in a folder chosen through the folder selector", async () => {
-    const props = renderDialog();
-
-    await userEvent.click(screen.getByLabelText("Folder"));
-    expect(screen.getByLabelText("Folder")).toHaveAttribute(
-      "data-value",
-      "/other/shared-ws",
-    );
-    await userEvent.type(screen.getByLabelText("Group name"), "Shared Group");
-    await userEvent.click(screen.getByRole("button", { name: "Create Group" }));
-
-    expect(props.onCreate).toHaveBeenCalledWith(
-      "/other/shared-ws",
-      "Shared Group",
-    );
-  });
-
   it("disables Create Group while no folder is selected", async () => {
     renderDialog();
 

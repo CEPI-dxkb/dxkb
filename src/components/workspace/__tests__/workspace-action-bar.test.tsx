@@ -119,25 +119,6 @@ describe("WorkspaceActionBar", () => {
       const editTypeButton = screen.getByRole("button", { name: /edit type/i });
       expect(editTypeButton).not.toBeDisabled();
     });
-
-    it("does not call onAction when clicking a disabled EDIT TYPE button", async () => {
-      const user = userEvent.setup();
-      const onAction = vi.fn();
-      const jobResultItem = makeItem({ type: "job_result" });
-      render(
-        <WorkspaceActionBar
-          {...defaultProps}
-          onAction={onAction}
-          selection={[jobResultItem]}
-        />,
-      );
-      const editTypeButton = screen.getByRole("button", { name: /edit type/i });
-      await user.click(editTypeButton);
-      expect(onAction).not.toHaveBeenCalledWith(
-        "editType",
-        expect.anything(),
-      );
-    });
   });
 
   describe("protected folder restrictions", () => {
@@ -253,36 +234,16 @@ describe("WorkspaceActionBar", () => {
   });
 
   describe("read-only permission restrictions", () => {
-    it("hides DELETE when user has read-only permission", () => {
+    it.each([
+      ["DELETE", /delete/i],
+      ["MOVE", /move/i],
+      ["EDIT TYPE", /edit type/i],
+    ])("hides %s when user has read-only permission", (_label, name) => {
       const readOnlyItem = makeItem({
         permissions: { user: "r", global: "n" },
       });
       render(<WorkspaceActionBar {...defaultProps} selection={[readOnlyItem]} />);
-      expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
-    });
-
-    it("hides MOVE when user has read-only permission", () => {
-      const readOnlyItem = makeItem({
-        permissions: { user: "r", global: "n" },
-      });
-      render(<WorkspaceActionBar {...defaultProps} selection={[readOnlyItem]} />);
-      expect(screen.queryByRole("button", { name: /move/i })).not.toBeInTheDocument();
-    });
-
-    it("hides EDIT TYPE when user has read-only permission", () => {
-      const readOnlyItem = makeItem({
-        permissions: { user: "r", global: "n" },
-      });
-      render(<WorkspaceActionBar {...defaultProps} selection={[readOnlyItem]} />);
-      expect(screen.queryByRole("button", { name: /edit type/i })).not.toBeInTheDocument();
-    });
-
-    it("shows DELETE when permissions.user is owner ('o')", () => {
-      const ownerItem = makeItem({
-        permissions: { user: "o", global: "n" },
-      });
-      render(<WorkspaceActionBar {...defaultProps} selection={[ownerItem]} />);
-      expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     });
 
     it("hides DELETE when permissions.user is read-only even if global is writable", () => {

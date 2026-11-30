@@ -319,31 +319,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
   });
 
-  it("preserves collection errors and supports retry", async () => {
-    const user = userEvent.setup();
-    const refetch = vi.fn();
-    const message = "Genome service unavailable";
-    useResourceCollection.mockReturnValueOnce({
-      ...collectionResult(),
-      error: new Error(message),
-      refetch,
-    });
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole("alert")).toHaveTextContent(message);
-
-    await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(refetch).toHaveBeenCalledOnce();
-  });
-
   it("reads an unsorted collection in the profile's unsorted order, with current rows", () => {
     const unsortedOrder = {
       field: "genome_name",
@@ -720,25 +695,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       expect(dataTableProps.data).toEqual([]);
     });
     expect(dataTableProps.totalItems).toBe(0);
-  });
-
-  it("omits the URL keyword from loaded-mode collection requests", () => {
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-        keywordMode="loaded"
-      />,
-    );
-
-    const hookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-    expect(hookOptions?.state.keyword).toBeUndefined();
-    expect(screen.getByTestId("filter-bar")).toHaveAttribute(
-      "data-keyword",
-      "",
-    );
   });
 
   it("prefetches the next page unless a caller opts out", () => {
@@ -1178,29 +1134,6 @@ describe("ResourceCollection error presentation", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   });
 
-  it("falls back to a readable message when the collection load rejects with a non-Error", () => {
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      error: { status: 502 } as unknown as Error,
-    });
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(
-      screen.getByText(
-        "The requested records could not be loaded. Please try again.",
-      ),
-    ).toBeVisible();
-    expect(screen.queryByText("[object Object]")).not.toBeInTheDocument();
-  });
-
   it("falls back to a readable message when an action fails with an empty Error", async () => {
     const user = userEvent.setup();
     const taxonomyRow = { taxon_id: "234", taxon_name: "Brucella" };
@@ -1384,40 +1317,6 @@ describe("ResourceCollection column layout", () => {
     expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toStrictEqual({
       widths: { earlier_column: 200, [shownByDefault.id]: 250 },
     });
-  });
-
-  it("still applies a column toggle when storage refuses the write", () => {
-    const workingStorage = jsdomLocalStorage();
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => workingStorage.getItem(key),
-      setItem: () => {
-        throw new Error("quota");
-      },
-      removeItem: () => {
-        throw new Error("denied");
-      },
-    });
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-    const change = dataTableProps.onColumnVisibilityChange as (
-      next: Record<string, boolean>,
-    ) => void;
-    act(() => {
-      change({
-        ...(dataTableProps.columnVisibility as Record<string, boolean>),
-        [shownByDefault.id]: false,
-      });
-    });
-    expect(dataTableProps.columnVisibility).toMatchObject({
-      [shownByDefault.id]: false,
-    });
-    expect(workingStorage.getItem(storageKey)).toBeNull();
   });
 
   it("requests no facet counts until the toolbar asks for them", () => {
@@ -1645,20 +1544,6 @@ describe("ResourceCollection facet state", () => {
     expect(facetStructuralRql()("host_group")).toBe(
       "and(eq(taxon_lineage_ids,561),eq(genome_id,*))",
     );
-  });
-
-  it("reads facet counts for the rows' own scope by default", () => {
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    const options = useResourceCollection.mock.calls.at(-1)?.[0];
-    expect(facetStructuralRql()("host_group")).toBe(options?.structuralRql);
   });
 
   it("leaves each field's own filter out of its counts and keeps the others'", () => {

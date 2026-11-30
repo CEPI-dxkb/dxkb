@@ -1,7 +1,4 @@
-import {
-  type SimilarGenomeFinderFormData,
-  defaultSimilarGenomeFinderFormValues,
-} from "./similar-genome-finder-form-schema";
+import type { SimilarGenomeFinderFormData } from "./similar-genome-finder-form-schema";
 
 /** JSON-RPC payload for https://p3.theseed.org/services/minhash_service */
 export interface MinhashServicePayload {
@@ -96,8 +93,3 @@ export function transformSimilarGenomeFinderParams(
 
   return params;
 }
-
-export function resetSimilarGenomeFinderValues(): SimilarGenomeFinderFormData {
-  return { ...defaultSimilarGenomeFinderFormValues };
-}
-

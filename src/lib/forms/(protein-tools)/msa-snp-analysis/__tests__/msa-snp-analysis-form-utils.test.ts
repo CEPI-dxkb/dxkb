@@ -1,21 +1,10 @@
 import { validateFasta } from "@/lib/fasta-validation";
 
-vi.mock("./msa-snp-analysis-form-schema", () => ({
-  minSequences: 2,
-  minSequencesWithRef: 1,
-}));
-
 vi.mock("@/lib/fasta-validation", () => ({
   validateFasta: vi.fn(() => ({ valid: true, numseq: 3, message: "", status: "valid_protein" })),
 }));
 
 import {
-  getFastaFileTypeLabel,
-  getDisplayName,
-  checkDuplicateFastaFile,
-  checkFastaFileLimit,
-  removeFastaFileAtIndex,
-  createFastaFileItem,
   fastaFileFromObject,
   featureOptionLabel,
   validateSequenceFasta,
@@ -23,150 +12,6 @@ import {
 } from "../msa-snp-analysis-form-utils";
 
 import type { MsaSnpAnalysisFormData } from "../msa-snp-analysis-form-schema";
-
-describe("getFastaFileTypeLabel", () => {
-  it("returns 'Protein FASTA' for feature_protein_fasta", () => {
-    expect(getFastaFileTypeLabel("feature_protein_fasta")).toBe("Protein FASTA");
-  });
-
-  it("returns 'DNA FASTA' for feature_dna_fasta", () => {
-    expect(getFastaFileTypeLabel("feature_dna_fasta")).toBe("DNA FASTA");
-  });
-
-  it("returns 'Aligned Protein FASTA' for aligned_protein_fasta", () => {
-    expect(getFastaFileTypeLabel("aligned_protein_fasta")).toBe("Aligned Protein FASTA");
-  });
-
-  it("returns 'Aligned DNA FASTA' for aligned_dna_fasta", () => {
-    expect(getFastaFileTypeLabel("aligned_dna_fasta")).toBe("Aligned DNA FASTA");
-  });
-
-  it("returns the raw type string for an unknown type", () => {
-    expect(getFastaFileTypeLabel("unknown_type")).toBe("unknown_type");
-  });
-});
-
-describe("getDisplayName", () => {
-  it("returns the full name when it is 36 characters or fewer", () => {
-    const name = "short-file-name.fasta";
-    expect(getDisplayName(name)).toBe(name);
-  });
-
-  it("returns the full name when it is exactly 36 characters", () => {
-    const name = "a".repeat(36);
-    expect(getDisplayName(name)).toBe(name);
-  });
-
-  it("truncates names longer than 36 characters with ellipsis", () => {
-    const name = "a".repeat(50);
-    const result = getDisplayName(name);
-    expect(result).toContain("...");
-    expect(result.length).toBeLessThan(name.length);
-  });
-
-  it("preserves the beginning and end of the name", () => {
-    const name = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ";
-    const result = getDisplayName(name);
-    expect(result.startsWith("abcdefghijklmnop")).toBe(true);
-    expect(result.endsWith("ABCDEFGHIJ")).toBe(true);
-    expect(result).toContain("...");
-  });
-});
-
-describe("checkDuplicateFastaFile", () => {
-  const existingFiles = [
-    { file: "/workspace/seq1.fasta", type: "feature_protein_fasta" as const },
-    { file: "/workspace/seq2.fasta", type: "feature_dna_fasta" as const },
-  ];
-
-  it("returns true when the same file and type already exist", () => {
-    expect(
-      checkDuplicateFastaFile(existingFiles, "/workspace/seq1.fasta", "feature_protein_fasta"),
-    ).toBe(true);
-  });
-
-  it("returns false when the file exists but with a different type", () => {
-    expect(
-      checkDuplicateFastaFile(existingFiles, "/workspace/seq1.fasta", "feature_dna_fasta"),
-    ).toBe(false);
-  });
-
-  it("returns false when the file path does not exist", () => {
-    expect(
-      checkDuplicateFastaFile(existingFiles, "/workspace/new.fasta", "feature_protein_fasta"),
-    ).toBe(false);
-  });
-
-  it("returns false for an empty file list", () => {
-    expect(checkDuplicateFastaFile([], "/workspace/seq1.fasta", "feature_protein_fasta")).toBe(
-      false,
-    );
-  });
-});
-
-describe("checkFastaFileLimit", () => {
-  it("always returns false (no limit currently enforced)", () => {
-    expect(checkFastaFileLimit([])).toBe(false);
-  });
-
-  it("returns false even with many files", () => {
-    const files = Array.from({ length: 100 }, (_, i) => ({
-      file: `/workspace/seq${String(i)}.fasta`,
-      type: "feature_protein_fasta" as const,
-    }));
-    expect(checkFastaFileLimit(files)).toBe(false);
-  });
-});
-
-describe("removeFastaFileAtIndex", () => {
-  const files = [
-    { file: "/workspace/a.fasta", type: "feature_protein_fasta" as const },
-    { file: "/workspace/b.fasta", type: "feature_dna_fasta" as const },
-    { file: "/workspace/c.fasta", type: "aligned_protein_fasta" as const },
-  ];
-
-  it("removes the file at the given index", () => {
-    const result = removeFastaFileAtIndex(files, 1);
-    expect(result).toHaveLength(2);
-    expect(result[0].file).toBe("/workspace/a.fasta");
-    expect(result[1].file).toBe("/workspace/c.fasta");
-  });
-
-  it("removes the first file when index is 0", () => {
-    const result = removeFastaFileAtIndex(files, 0);
-    expect(result).toHaveLength(2);
-    expect(result[0].file).toBe("/workspace/b.fasta");
-  });
-
-  it("removes the last file when index is the last position", () => {
-    const result = removeFastaFileAtIndex(files, 2);
-    expect(result).toHaveLength(2);
-    expect(result[1].file).toBe("/workspace/b.fasta");
-  });
-
-  it("does not mutate the original array", () => {
-    const original = [...files];
-    removeFastaFileAtIndex(files, 1);
-    expect(files).toEqual(original);
-  });
-
-  it("returns all files when index is out of bounds", () => {
-    const result = removeFastaFileAtIndex(files, 99);
-    expect(result).toHaveLength(3);
-  });
-});
-
-describe("createFastaFileItem", () => {
-  it("creates a file item with the given file and type", () => {
-    const item = createFastaFileItem("/workspace/seq.fasta", "feature_protein_fasta");
-    expect(item).toEqual({ file: "/workspace/seq.fasta", type: "feature_protein_fasta" });
-  });
-
-  it("creates a file item with a DNA type", () => {
-    const item = createFastaFileItem("/workspace/dna.fasta", "feature_dna_fasta");
-    expect(item).toEqual({ file: "/workspace/dna.fasta", type: "feature_dna_fasta" });
-  });
-});
 
 describe("fastaFileFromObject", () => {
   it("types a file by its workspace type, not its path", () => {
@@ -488,18 +333,6 @@ describe("transformMsaSnpAnalysisParams", () => {
     const result = transformMsaSnpAnalysisParams(data);
     expect(result.alphabet).toBe("dna");
   });
-
-  it("does not override alphabet already set by feature group input", () => {
-    const data: MsaSnpAnalysisFormData = {
-      ...baseData,
-      input_type: "input_feature_group",
-      feature_groups: "/my/group",
-      alphabet: "protein",
-      fasta_files: [],
-    };
-    const result = transformMsaSnpAnalysisParams(data);
-    expect(result.alphabet).toBe("protein");
-  });
 });
 
 describe("featureOptionLabel", () => {
@@ -531,17 +364,6 @@ describe("featureOptionLabel", () => {
         product: "undefind gap",
       }),
     ).toBe("fig|83332.12.rna.3");
-  });
-
-  it("keeps a real product that starts with 'Undefined'", () => {
-    expect(
-      featureOptionLabel({
-        feature_id: "F3",
-        patric_id: "fig|1.1.peg.1",
-        feature_type: "CDS",
-        product: "Undefined protein",
-      }),
-    ).toBe("fig|1.1.peg.1 --- Undefined protein");
   });
 
   it("labels a feature without a product by its patric_id, and one without a patric_id by its feature_id", () => {

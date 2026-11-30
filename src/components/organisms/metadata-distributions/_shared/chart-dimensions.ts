@@ -5,11 +5,9 @@ export const chartMarginBottom = 32;
 export const chartMarginLeft = 72;
 
 export const yearChartHeight = 260;
-export const stackedChartHeight = 300;
 
 export const yearInnerWidth = chartWidth - chartMarginLeft - chartMarginRight;
 export const yearInnerHeight = yearChartHeight - chartMarginTop - chartMarginBottom;
-export const stackedInnerHeight = stackedChartHeight - chartMarginTop - chartMarginBottom;
 
 // The AMR chart is wider (full-width row, many labels); its bottom margin fits
 // -45° rotated x-axis labels.

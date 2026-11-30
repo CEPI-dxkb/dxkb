@@ -10,7 +10,3 @@ export interface ViewTypeEntry {
 }
 
 export type ViewRegistry = Record<string, ViewTypeEntry>;
-
-export function isViewSegment(value: string, registry: ViewRegistry): boolean {
-  return Object.prototype.hasOwnProperty.call(registry, value);
-}

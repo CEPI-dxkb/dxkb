@@ -18,26 +18,22 @@ export interface JsonRpcClientOptions {
 function rpcErrorOf(
   envelope: unknown,
 ): { message: string; code: number; data?: unknown } | null {
-  const entries = Array.isArray(envelope) ? envelope : [envelope];
-  for (const entry of entries) {
-    const error: unknown =
-      entry && typeof entry === "object"
-        ? (entry as { error?: unknown }).error
-        : undefined;
-    if (!error || typeof error !== "object") continue;
-    const { message, code, data } = error as {
-      message?: unknown;
-      code?: unknown;
-      data?: unknown;
-    };
-    if (typeof message !== "string" || !message.trim()) continue;
-    return {
-      message,
-      code: typeof code === "number" ? code : jsonRpcErrorCodes.INTERNAL_ERROR,
-      data,
-    };
-  }
-  return null;
+  const error: unknown =
+    envelope && typeof envelope === "object"
+      ? (envelope as { error?: unknown }).error
+      : undefined;
+  if (!error || typeof error !== "object") return null;
+  const { message, code, data } = error as {
+    message?: unknown;
+    code?: unknown;
+    data?: unknown;
+  };
+  if (typeof message !== "string" || !message.trim()) return null;
+  return {
+    message,
+    code: typeof code === "number" ? code : jsonRpcErrorCodes.INTERNAL_ERROR,
+    data,
+  };
 }
 
 export class JsonRpcClient {
@@ -139,56 +135,6 @@ export class JsonRpcClient {
         { cause: error },
       );
     }
-  }
-
-  async batch<T = unknown>(
-    requests: { method: string; params: unknown[] }[],
-  ): Promise<T[]> {
-    const jsonRequests = requests.map((req) =>
-      this.createRequest(req.method, req.params),
-    );
-
-    try {
-      const jsonResponses = (await this.post(
-        jsonRequests,
-      )) as JsonRpcResponse<T>[];
-
-      return jsonResponses.map((jsonResponse) => {
-        if (jsonResponse.error) {
-          throw new JsonRpcError(
-            jsonResponse.error.message,
-            jsonResponse.error.code,
-            jsonResponse.error.data,
-          );
-        }
-
-        if (jsonResponse.result === undefined) {
-          throw new Error("No result or error in JSON-RPC response");
-        }
-
-        return jsonResponse.result;
-      });
-    } catch (error) {
-      if (error instanceof JsonRpcError || error instanceof UpstreamError) {
-        throw error;
-      }
-      throw new Error(
-        `JSON-RPC batch call failed: ${error instanceof Error ? error.message : String(error)}`,
-        { cause: error },
-      );
-    }
-  }
-
-  updateAuthToken(token: string): void {
-    this.headers = {
-      ...(this.headers as Record<string, string>),
-      Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}`,
-    };
-  }
-
-  removeAuthToken(): void {
-    const { Authorization: _Authorization, ...headersWithoutAuth } = this.headers as Record<string, string>;
-    this.headers = headersWithoutAuth;
   }
 
   getAuthToken(): string | undefined {

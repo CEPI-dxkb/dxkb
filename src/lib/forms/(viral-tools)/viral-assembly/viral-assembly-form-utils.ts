@@ -9,22 +9,6 @@ import {
   getPairedLibraryName,
   getSingleLibraryName,
 } from "@/lib/forms/tanstack-library-selection";
-import type { Library } from "@/types/services";
-
-export interface ToastLike {
-  error: (message: string, opts?: { description?: string }) => void;
-}
-
-export function handleLibraryError(message: string, toast: ToastLike): void {
-  if (
-    message === "This paired library has already been added" ||
-    message === "This single library has already been added"
-  ) {
-    toast.error("Duplicate library", { description: message });
-    return;
-  }
-  toast.error(message);
-}
 
 export function getPairedLibraryBuildFn(): (
   read1: string,
@@ -50,13 +34,6 @@ export function getSingleLibraryBuildFn(): (read: string) => BuildLibraryResult 
       files: [read],
     },
   });
-}
-
-export function singleLibraryDuplicateMatcher(
-  library: Library,
-  read: string,
-): boolean {
-  return library.id === read && library.type === "single";
 }
 
 /** Legacy API accepts one input per job: first paired lib, first single lib, or first SRA. */

@@ -20,16 +20,6 @@ export function transformGenomeAlignmentParams(
   return params;
 }
 
-export function createGenomeAlignmentFormValues(
-  currentValues: GenomeAlignmentFormData,
-  overrides: Partial<GenomeAlignmentFormData>,
-): GenomeAlignmentFormData {
-  return {
-    ...currentValues,
-    ...overrides,
-  };
-}
-
 /** A genome a rerun restored by ID alone, because its record did not load. */
 export function idOnlyGenome(genomeId: string): GenomeSummary {
   return { genome_id: genomeId, genome_name: genomeId };

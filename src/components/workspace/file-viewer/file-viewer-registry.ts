@@ -127,10 +127,6 @@ export function isViewableType(
   return resolveViewer(workspaceType, fileName) !== "fallback";
 }
 
-export function isStructureFile(fileName: string): boolean {
-  return getExtension(fileName) === ".pdb";
-}
-
 export function getStructureViewerUrl(filePath: string): string {
   return `/viewer/structure/${encodePath(filePath)}`;
 }

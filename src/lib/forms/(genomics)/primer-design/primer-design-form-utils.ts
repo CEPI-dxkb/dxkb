@@ -1,7 +1,4 @@
-import {
-  defaultPrimerDesignFormValues,
-  type PrimerDesignFormData,
-} from "./primer-design-form-schema";
+import type { PrimerDesignFormData } from "./primer-design-form-schema";
 
 export type PrimerSequenceValidationError =
   "empty" | "multiple_records" | "invalid_characters" | "missing_sequence";
@@ -350,8 +347,4 @@ export function transformPrimerDesignParams(data: PrimerDesignFormData) {
   }
 
   return params;
-}
-
-export function resetPrimerDesignValues(): PrimerDesignFormData {
-  return { ...defaultPrimerDesignFormValues } as PrimerDesignFormData;
 }

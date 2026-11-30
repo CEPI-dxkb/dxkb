@@ -73,21 +73,6 @@ export function parseLsResult(
   return entries.map((tuple) => parseTupleToWorkspaceItem(tuple as unknown[]));
 }
 
-/**
- * Like `parseLsResult`, but falls back to the first available path's listing.
- */
-export function parseLsResultLoose(rawResult: unknown): WorkspaceItem[] {
-  if (!Array.isArray(rawResult) || rawResult.length === 0) return [];
-  const pathsMap: unknown = rawResult[0];
-  if (!pathsMap || typeof pathsMap !== "object") return [];
-  const keys = Object.keys(pathsMap);
-  const first = keys[0];
-  if (!first) return [];
-  const entries = (pathsMap as Record<string, unknown>)[first];
-  if (!Array.isArray(entries)) return [];
-  return entries.map((tuple) => parseTupleToWorkspaceItem(tuple as unknown[]));
-}
-
 export function parseListPermissions(
   rawResult: unknown,
 ): Record<string, [string, string][]> {

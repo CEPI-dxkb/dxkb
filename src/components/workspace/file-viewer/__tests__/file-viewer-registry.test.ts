@@ -1,7 +1,6 @@
 import {
   resolveViewer,
   isViewableType,
-  isStructureFile,
   getStructureViewerUrl,
   getMimeType,
   getProxyUrl,
@@ -50,10 +49,8 @@ describe("resolveViewer", () => {
     expect(resolveViewer("unknown_type", "file.xyz")).toBe("fallback");
   });
 
-  it("does not use file size in routing (pure type-based)", () => {
-    expect(resolveViewer("contigs", "big.fasta")).toBe("text");
-    expect(resolveViewer("json", "big.json")).toBe("json");
-    expect(resolveViewer("csv", "big.csv")).toBe("csv");
+  it("resolves an upper-case extension case-insensitively", () => {
+    expect(resolveViewer("txt", "MODEL.SVG")).toBe("svg");
   });
 });
 
@@ -65,22 +62,6 @@ describe("isViewableType", () => {
 
   it("returns false for unknown types", () => {
     expect(isViewableType("unknown", "file.xyz")).toBe(false);
-  });
-});
-
-describe("isStructureFile", () => {
-  it("returns true for .pdb extension", () => {
-    expect(isStructureFile("model.pdb")).toBe(true);
-  });
-
-  it("returns true for .PDB extension (case-insensitive)", () => {
-    expect(isStructureFile("MODEL.PDB")).toBe(true);
-  });
-
-  it("returns false for non-pdb files", () => {
-    expect(isStructureFile("data.fasta")).toBe(false);
-    expect(isStructureFile("report.pdf")).toBe(false);
-    expect(isStructureFile("noext")).toBe(false);
   });
 });
 

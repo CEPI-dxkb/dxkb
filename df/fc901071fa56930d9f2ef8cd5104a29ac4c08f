@@ -1,0 +1,66 @@
+e2e/tests/organisms/all.spec.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 57-59,73-74
+  s_1bd55c7c474560::t_87beb5caa38737 75
+src/app/(views)/genome/__tests__/genome-collection.test.tsx
+  s_1bd55c7c474560::t_489ce6d4d8ff77 138
+e2e/tests/organisms/viruses.spec.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 45-51,60-61
+  s_1bd55c7c474560::t_ebfc1e7817c95c 62
+e2e/tests/organisms/bacteria.spec.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 91-99
+AGENTS.md
+  s_1bd55c7c474560::t_489ce6d4d8ff77 101
+src/lib/feature-view/__tests__/feature-view.test.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 120-134
+src/components/organisms/landing-shell/landing-shell.tsx
+  s_1bd55c7c474560::t_489ce6d4d8ff77 54,58-60
+  s_1bd55c7c474560::t_48958e4d48bb5b 21,29,61,71
+src/app/organisms/bacteria/__tests__/page.test.tsx
+  s_1bd55c7c474560::t_489ce6d4d8ff77 1,38-46
+e2e/tests/genome-view.spec.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 248-273
+src/app/(views)/genome/genome-collection-tabs.tsx
+  s_1bd55c7c474560::t_489ce6d4d8ff77 1-39
+src/app/(views)/taxonomy/[taxonId]/__tests__/nav-items.test.tsx
+  s_1bd55c7c474560::t_489ce6d4d8ff77 115-129
+src/lib/views/__tests__/rail-order.test.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 1-58
+src/lib/views/rail-order.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 1-43
+src/app/(views)/genome/genome-collection.tsx
+  s_1bd55c7c474560::t_489ce6d4d8ff77 26-29
+e2e/pages/view-nav-rail.ts
+  s_1bd55c7c474560::t_ad0e3799953063 36-42
+  s_1bd55c7c474560::t_489ce6d4d8ff77 17-20
+src/lib/genome-view/tabs.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 13,15,99,105-106
+docs/architecture.md
+  s_1bd55c7c474560::t_489ce6d4d8ff77 250-251,262-263
+docs/taxon-view-tab-visibility.md
+  s_1bd55c7c474560::t_489ce6d4d8ff77 18-21,33-34,38-47,110-112
+  s_1bd55c7c474560::t_3bf279158f60b8 457-460
+  s_1bd55c7c474560::t_fe46df3fbdbed0 35-37
+src/lib/feature-view/tabs.ts
+  s_1bd55c7c474560::t_489ce6d4d8ff77 18-19,78-87
+  s_1bd55c7c474560::t_8ede2dab3581bf 88
+src/components/organisms/landing-shell/__tests__/landing-shell.test.tsx
+  s_1bd55c7c474560::t_59ceae618571bb 155-181,188-199,209,237,243-244,246,252
+  s_1bd55c7c474560::t_d4b4bff0a730cc 182-187
+  s_1bd55c7c474560::t_489ce6d4d8ff77 10-11,13,113-114,128-131,134,142,144,148-149,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dffc901071fa56930d9f2ef8cd5104a29ac4c08f",
+  "prompts": {},
+  "sessions": {
+    "s_1bd55c7c474560": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "28dfc5e3-139a-40dc-b715-4dd24cf79dc5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

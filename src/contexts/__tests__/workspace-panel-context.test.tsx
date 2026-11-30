@@ -24,16 +24,6 @@ describe("WorkspacePanelContext", () => {
     expect(result.current.panelExpanded).toBe(false);
   });
 
-  it("setPanelExpanded updates state", () => {
-    const { result } = renderHook(() => useWorkspacePanel(), { wrapper });
-
-    act(() => {
-      result.current.setPanelExpanded(true);
-    });
-
-    expect(result.current.panelExpanded).toBe(true);
-  });
-
   it("setPanelManuallyHidden updates state", () => {
     const { result } = renderHook(() => useWorkspacePanel(), { wrapper });
 

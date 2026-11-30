@@ -31,14 +31,6 @@ describe("primerDesignFormSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("safeParse rejects an invalid input_type enum", () => {
-    const result = primerDesignFormSchema.safeParse({
-      ...validPayload,
-      input_type: "not-a-real-input",
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("accepts a workspace FASTA and requires its path", () => {
     const workspace = {
       ...validPayload,

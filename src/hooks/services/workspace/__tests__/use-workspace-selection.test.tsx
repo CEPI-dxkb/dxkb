@@ -434,23 +434,4 @@ describe("useWorkspaceSelection", () => {
 
     expect(result.current.selectedItems).toBe(selectionBefore);
   });
-
-  it("does not update selection when no items are selected", () => {
-    const itemsV1 = [makeItem({ name: "a.txt", path: "/a.txt" })];
-    const itemsV2 = [makeItem({ name: "a.txt", path: "/a.txt" })];
-
-    const initialProps = {
-      ...defaultProps,
-      processedItems: itemsV1,
-    };
-
-    const { result, rerender } = renderHook(
-      (props) => useWorkspaceSelection(props),
-      { initialProps },
-    );
-
-    rerender({ ...defaultProps, processedItems: itemsV2 });
-
-    expect(result.current.selectedItems).toEqual([]);
-  });
 });

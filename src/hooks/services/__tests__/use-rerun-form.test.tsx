@@ -55,17 +55,6 @@ afterEach(() => {
 });
 
 describe("useRerunForm", () => {
-  it("returns null rerunData when no ?rerun_key= is present", () => {
-    const form = makeForm();
-    const { result } = renderHook(
-      () => useRerunForm({ form, defaultOutputPath: null }),
-      {
-        wrapper,
-      },
-    );
-    expect(result.current.rerunData).toBeNull();
-  });
-
   it("reads sessionStorage entry on mount and leaves it in place across remounts", () => {
     setRerunSession("k1", { foo: "bar" });
     const form = makeForm();

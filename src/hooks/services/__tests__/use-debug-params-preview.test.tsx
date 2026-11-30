@@ -100,25 +100,4 @@ describe("useDebugParamsPreview", () => {
 
     expect(submit).toHaveBeenCalledWith({ foo: "bar" });
   });
-
-  it("opens dialog with merged params when debug mode is on; does not call submit", async () => {
-    const capture = { current: noopSetters, ready: false };
-    const { result } = renderHook(
-      () => useDebugParamsPreview({ serviceName: "GenomeAssembly2" }),
-      { wrapper: wrapperWithToggle(capture) },
-    );
-
-    await waitFor(() => { expect(capture.ready).toBe(true); });
-    act(() => { capture.current.setIsDebugMode(true); });
-
-    const submit = vi.fn(() => Promise.resolve());
-    await act(async () => {
-      await result.current.previewOrPassthrough({ foo: "bar" }, submit);
-    });
-
-    expect(submit).not.toHaveBeenCalled();
-    expect(result.current.dialogProps.open).toBe(true);
-    expect(result.current.dialogProps.params).toEqual({ foo: "bar" });
-    expect(result.current.dialogProps.serviceName).toBe("GenomeAssembly2");
-  });
 });

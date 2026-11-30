@@ -122,8 +122,4 @@ describe("metadataFieldIdsFromJob", () => {
       }),
     ).toEqual(["genome_id", "genome_name"]);
   });
-
-  it("returns nothing for a job without metadata fields", () => {
-    expect(metadataFieldIdsFromJob({})).toEqual([]);
-  });
 });

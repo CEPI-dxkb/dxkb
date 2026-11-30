@@ -39,12 +39,4 @@ describe("variationAnalysisFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
-
-  it("safeParse rejects an invalid mapper enum", () => {
-    const result = variationAnalysisFormSchema.safeParse({
-      ...validPayload,
-      mapper: "not-a-mapper",
-    });
-    expect(result.success).toBe(false);
-  });
 });

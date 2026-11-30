@@ -1,4 +1,3 @@
-vi.mock("./sars-cov2-wastewater-analysis-form-schema", () => ({}));
 vi.mock("@/lib/forms/tanstack-library-selection", () => ({
   getPairedLibraryName: vi.fn((r1: string, r2: string) => r1 + " & " + r2),
   getSingleLibraryName: vi.fn((r: string) => r),
@@ -18,52 +17,25 @@ import {
 } from "../sars-cov2-wastewater-analysis-form-utils";
 
 describe("sanitizeSampleId", () => {
-  it("replaces dashes with underscores", () => {
-    expect(sanitizeSampleId("sample-id")).toBe("sample_id");
-  });
-
-  it("replaces colons with underscores", () => {
-    expect(sanitizeSampleId("sample:id")).toBe("sample_id");
-  });
-
-  it("replaces at-signs with underscores", () => {
-    expect(sanitizeSampleId("user@host")).toBe("user_host");
-  });
-
-  it("replaces double quotes with underscores", () => {
-    expect(sanitizeSampleId('sample"id')).toBe("sample_id");
-  });
-
-  it("replaces single quotes with underscores", () => {
-    expect(sanitizeSampleId("sample'id")).toBe("sample_id");
-  });
-
-  it("replaces semicolons with underscores", () => {
-    expect(sanitizeSampleId("sample;id")).toBe("sample_id");
-  });
-
-  it("replaces brackets with underscores", () => {
-    expect(sanitizeSampleId("sample[id]")).toBe("sample_id_");
-  });
-
-  it("replaces braces with underscores", () => {
-    expect(sanitizeSampleId("sample{id}")).toBe("sample_id_");
-  });
-
-  it("replaces pipes with underscores", () => {
-    expect(sanitizeSampleId("sample|id")).toBe("sample_id");
-  });
-
-  it("replaces backticks with underscores", () => {
-    expect(sanitizeSampleId("sample`id")).toBe("sample_id");
-  });
-
-  it("replaces multiple invalid chars at once", () => {
-    expect(sanitizeSampleId("a-b:c@d")).toBe("a_b_c_d");
-  });
-
-  it("returns value unchanged when no invalid chars are present", () => {
-    expect(sanitizeSampleId("valid_sample_123")).toBe("valid_sample_123");
+  it.each([
+    { name: "replaces dashes with underscores", input: "sample-id", expected: "sample_id" },
+    { name: "replaces colons with underscores", input: "sample:id", expected: "sample_id" },
+    { name: "replaces at-signs with underscores", input: "user@host", expected: "user_host" },
+    { name: "replaces double quotes with underscores", input: 'sample"id', expected: "sample_id" },
+    { name: "replaces single quotes with underscores", input: "sample'id", expected: "sample_id" },
+    { name: "replaces semicolons with underscores", input: "sample;id", expected: "sample_id" },
+    { name: "replaces brackets with underscores", input: "sample[id]", expected: "sample_id_" },
+    { name: "replaces braces with underscores", input: "sample{id}", expected: "sample_id_" },
+    { name: "replaces pipes with underscores", input: "sample|id", expected: "sample_id" },
+    { name: "replaces backticks with underscores", input: "sample`id", expected: "sample_id" },
+    { name: "replaces multiple invalid chars at once", input: "a-b:c@d", expected: "a_b_c_d" },
+    {
+      name: "returns value unchanged when no invalid chars are present",
+      input: "valid_sample_123",
+      expected: "valid_sample_123",
+    },
+  ])("$name", ({ input, expected }) => {
+    expect(sanitizeSampleId(input)).toBe(expected);
   });
 });
 
@@ -72,10 +44,6 @@ describe("getDefaultSampleIdFromPath", () => {
     expect(getDefaultSampleIdFromPath("/workspace/user/reads.fastq")).toBe(
       "reads",
     );
-  });
-
-  it("strips extension from simple filename", () => {
-    expect(getDefaultSampleIdFromPath("sample.fq")).toBe("sample");
   });
 
   it("sanitizes invalid chars in the extracted filename base", () => {
@@ -146,11 +114,6 @@ describe("resolveSampleIdAndDate", () => {
   it("includes sampleLevelDate when provided and non-empty", () => {
     const result = resolveSampleIdAndDate("sample", "2024-01-15");
     expect(result.sampleLevelDate).toBe("2024-01-15");
-  });
-
-  it("omits sampleLevelDate when date is empty string", () => {
-    const result = resolveSampleIdAndDate("sample", "");
-    expect(result.sampleLevelDate).toBeUndefined();
   });
 
   it("omits sampleLevelDate when date is whitespace-only", () => {

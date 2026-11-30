@@ -131,25 +131,14 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
-  it("handleConfirmDelete closes dialog when items array is empty", async () => {
-    mockActiveDialog.value = { type: "delete", items: [], nonEmptyPaths: [] };
-    const repo = new InMemoryWorkspaceRepository();
-
-    const { result } = renderHook(
-      () => useWorkspaceDialogHandlers(defaultOptions()),
-      { wrapper: makeWrapper(repo) },
-    );
-    await act(async () => {
-      await result.current.handleConfirmDelete();
-    });
-
-    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE" });
-    expect(repo.calls.some((c) => c.method === "delete")).toBe(false);
-  });
-
-  it("handleConfirmDelete closes dialog when all items have no path", async () => {
-    const item = makeItem({ name: "no-path", path: "" });
-    mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+  it.each([
+    { name: "items array is empty", items: [] },
+    {
+      name: "all items have no path",
+      items: [makeItem({ name: "no-path", path: "" })],
+    },
+  ])("handleConfirmDelete closes dialog when $name", async ({ items }) => {
+    mockActiveDialog.value = { type: "delete", items, nonEmptyPaths: [] };
     const repo = new InMemoryWorkspaceRepository();
 
     const { result } = renderHook(

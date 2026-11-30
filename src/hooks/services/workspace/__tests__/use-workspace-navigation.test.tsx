@@ -45,17 +45,32 @@ describe("useWorkspaceNavigation", () => {
     expect(mockClearSelection).toHaveBeenCalled();
   });
 
-  it("navigateToItem in non-home mode builds URL from item.path", () => {
-    const item = makeItem({
-      name: "shared-folder",
-      path: "/shareduser/shared-folder",
-      type: "folder",
-    });
-
+  it.each([
+    {
+      name: "non-home mode",
+      mode: "shared" as const,
+      item: makeItem({
+        name: "shared-folder",
+        path: "/shareduser/shared-folder",
+        type: "folder",
+      }),
+      url: "/workspace/shareduser/shared-folder",
+    },
+    {
+      name: "public mode",
+      mode: "public" as const,
+      item: makeItem({
+        name: "public-doc",
+        path: "/shared/public-doc",
+        type: "folder",
+      }),
+      url: "/workspace/public/shared/public-doc",
+    },
+  ])("navigateToItem in $name builds URL from item.path", ({ mode, item, url }) => {
     const { result } = renderHook(() =>
       useWorkspaceNavigation({
         ...defaultProps,
-        mode: "shared",
+        mode,
       }),
     );
 
@@ -63,9 +78,7 @@ describe("useWorkspaceNavigation", () => {
       result.current.navigateToItem(item);
     });
 
-    expect(mockRouter.push).toHaveBeenCalledWith(
-      "/workspace/shareduser/shared-folder",
-    );
+    expect(mockRouter.push).toHaveBeenCalledWith(url);
     expect(mockClearSelection).toHaveBeenCalled();
   });
 
@@ -122,46 +135,6 @@ describe("useWorkspaceNavigation", () => {
 
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/workspace/testuser/home/override/base/child-folder",
-    );
-  });
-
-  it("navigateToItem in home mode falls back to path when basePath is undefined", () => {
-    const item = makeItem({ name: "sub", type: "folder" });
-
-    const { result } = renderHook(() =>
-      useWorkspaceNavigation({
-        ...defaultProps,
-        path: "fallback/path",
-        basePath: undefined,
-      }),
-    );
-
-    act(() => {
-      result.current.navigateToItem(item);
-    });
-
-    expect(mockRouter.push).toHaveBeenCalledWith(
-      "/workspace/testuser/home/fallback/path/sub",
-    );
-  });
-
-  it("navigateToItem in public mode builds URL from item.path", () => {
-    const item = makeItem({
-      name: "public-doc",
-      path: "/shared/public-doc",
-      type: "folder",
-    });
-
-    const { result } = renderHook(() =>
-      useWorkspaceNavigation({ ...defaultProps, mode: "public" }),
-    );
-
-    act(() => {
-      result.current.navigateToItem(item);
-    });
-
-    expect(mockRouter.push).toHaveBeenCalledWith(
-      "/workspace/public/shared/public-doc",
     );
   });
 

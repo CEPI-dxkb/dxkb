@@ -102,9 +102,58 @@ describe("useWorkspaceActionDispatch", () => {
     vi.clearAllMocks();
   });
 
-  it("dispatches OPEN_DELETE for delete action", () => {
+  it.each([
+    {
+      name: "OPEN_DELETE for delete action",
+      action: "delete" as const,
+      selection: [
+        makeItem({
+          name: "toDelete.txt",
+          path: "/user@bvbrc/home/toDelete.txt",
+        }),
+      ],
+      expected: (selection: unknown[]) => ({
+        type: "OPEN_DELETE",
+        items: selection,
+      }),
+    },
+    {
+      name: "OPEN_COPY with mode copy for copy action",
+      action: "copy" as const,
+      selection: [makeItem({ name: "toCopy.txt" })],
+      expected: (selection: unknown[]) => ({
+        type: "OPEN_COPY",
+        items: selection,
+        mode: "copy",
+      }),
+    },
+    {
+      name: "OPEN_COPY with mode move for move action",
+      action: "move" as const,
+      selection: [makeItem({ name: "toMove.txt" })],
+      expected: (selection: unknown[]) => ({
+        type: "OPEN_COPY",
+        items: selection,
+        mode: "move",
+      }),
+    },
+    {
+      name: "OPEN_EDIT_TYPE for editType action with valid item",
+      action: "editType" as const,
+      selection: [
+        makeItem({
+          name: "data.csv",
+          path: "/user@bvbrc/home/data.csv",
+          type: "csv",
+        }),
+      ],
+      expected: (selection: unknown[]) => ({
+        type: "OPEN_EDIT_TYPE",
+        item: selection[0],
+      }),
+    },
+  ])("dispatches $name", ({ action, selection, expected }) => {
     const options = createDefaultOptions();
-    const selection = [makeItem({ name: "toDelete.txt", path: "/user@bvbrc/home/toDelete.txt" })];
 
     const { result } = renderHook(
       () => useWorkspaceActionDispatch(options as never),
@@ -112,72 +161,10 @@ describe("useWorkspaceActionDispatch", () => {
     );
 
     act(() => {
-      result.current.handleAction("delete", selection);
+      result.current.handleAction(action, selection);
     });
 
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: "OPEN_DELETE",
-      items: selection,
-    });
-  });
-
-  it("dispatches OPEN_COPY with mode copy for copy action", () => {
-    const options = createDefaultOptions();
-    const selection = [makeItem({ name: "toCopy.txt" })];
-
-    const { result } = renderHook(
-      () => useWorkspaceActionDispatch(options as never),
-      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
-    );
-
-    act(() => {
-      result.current.handleAction("copy", selection);
-    });
-
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: "OPEN_COPY",
-      items: selection,
-      mode: "copy",
-    });
-  });
-
-  it("dispatches OPEN_COPY with mode move for move action", () => {
-    const options = createDefaultOptions();
-    const selection = [makeItem({ name: "toMove.txt" })];
-
-    const { result } = renderHook(
-      () => useWorkspaceActionDispatch(options as never),
-      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
-    );
-
-    act(() => {
-      result.current.handleAction("move", selection);
-    });
-
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: "OPEN_COPY",
-      items: selection,
-      mode: "move",
-    });
-  });
-
-  it("dispatches OPEN_EDIT_TYPE for editType action with valid item", () => {
-    const options = createDefaultOptions();
-    const item = makeItem({ name: "data.csv", path: "/user@bvbrc/home/data.csv", type: "csv" });
-
-    const { result } = renderHook(
-      () => useWorkspaceActionDispatch(options as never),
-      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
-    );
-
-    act(() => {
-      result.current.handleAction("editType", [item]);
-    });
-
-    expect(mockDispatch).toHaveBeenCalledWith({
-      type: "OPEN_EDIT_TYPE",
-      item,
-    });
+    expect(mockDispatch).toHaveBeenCalledWith(expected(selection));
   });
 
   it("does not dispatch for editType when selection[0] has no path", () => {

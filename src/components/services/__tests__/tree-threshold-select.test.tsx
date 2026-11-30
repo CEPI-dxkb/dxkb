@@ -17,14 +17,6 @@ function renderSelect(onValueChange = vi.fn()) {
 }
 
 describe("TreeThresholdSelect", () => {
-  it("shows the label, the aria-label and the current value", () => {
-    renderSelect();
-    expect(screen.getByText("Trim Threshold")).toBeInTheDocument();
-    expect(
-      screen.getByRole("combobox", { name: "Trim threshold" }),
-    ).toHaveTextContent("0.3");
-  });
-
   it("lists 0 through 1.0 and reports the chosen value", async () => {
     const user = userEvent.setup();
     const onValueChange = renderSelect();

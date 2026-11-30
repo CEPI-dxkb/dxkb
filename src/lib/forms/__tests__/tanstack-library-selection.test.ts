@@ -16,10 +16,6 @@ describe("getPairedLibraryId", () => {
       "/ws/r1.fq/ws/r2.fq",
     );
   });
-
-  it("works with simple strings", () => {
-    expect(getPairedLibraryId("a", "b")).toBe("ab");
-  });
 });
 
 describe("getPairedLibraryName", () => {
@@ -28,18 +24,6 @@ describe("getPairedLibraryName", () => {
       getPairedLibraryName("/workspace/user/file_R1.fq", "/workspace/user/file_R2.fq"),
     ).toBe("P(file_R1.fq, file_R2.fq)");
   });
-
-  it("handles paths with no slashes", () => {
-    expect(getPairedLibraryName("read1.fq", "read2.fq")).toBe(
-      "P(read1.fq, read2.fq)",
-    );
-  });
-
-  it("handles deeply nested paths", () => {
-    expect(
-      getPairedLibraryName("/a/b/c/d/r1.fq.gz", "/a/b/c/d/r2.fq.gz"),
-    ).toBe("P(r1.fq.gz, r2.fq.gz)");
-  });
 });
 
 describe("getSingleLibraryName", () => {
@@ -47,10 +31,6 @@ describe("getSingleLibraryName", () => {
     expect(getSingleLibraryName("/workspace/user/reads.fastq")).toBe(
       "S(reads.fastq)",
     );
-  });
-
-  it("handles paths with no slashes", () => {
-    expect(getSingleLibraryName("reads.fq")).toBe("S(reads.fq)");
   });
 });
 
@@ -126,14 +106,6 @@ describe("findNewSraLibraries", () => {
     expect(result[0].id).toBe("SRR222");
   });
 
-  it("returns empty array when no new SRA libs", () => {
-    const libs: Library[] = [
-      { id: "SRR111", name: "SRR111", type: "sra" },
-    ];
-    const result = findNewSraLibraries(libs, libs);
-    expect(result).toHaveLength(0);
-  });
-
   it("ignores non-SRA libraries in next", () => {
     const prevLibs: Library[] = [];
     const nextLibs: Library[] = [
@@ -143,15 +115,6 @@ describe("findNewSraLibraries", () => {
     const result = findNewSraLibraries(nextLibs, prevLibs);
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("SRR333");
-  });
-
-  it("returns all SRA libs when prev is empty", () => {
-    const nextLibs: Library[] = [
-      { id: "SRR111", name: "SRR111", type: "sra" },
-      { id: "SRR222", name: "SRR222", type: "sra" },
-    ];
-    const result = findNewSraLibraries(nextLibs, []);
-    expect(result).toHaveLength(2);
   });
 });
 

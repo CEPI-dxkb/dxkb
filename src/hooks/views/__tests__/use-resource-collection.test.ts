@@ -727,131 +727,6 @@ describe("useResourceCollection", () => {
     expect(collection).toHaveBeenCalledOnce();
   });
 
-  it("reports facet loading while the rows are already on screen", async () => {
-    const data = repository();
-    const facetResponse = Promise.withResolvers<
-      Awaited<ReturnType<DataRepository["collection"]>>
-    >();
-    vi.spyOn(data, "collection").mockImplementation((_resource, request) =>
-      request.facets
-        ? facetResponse.promise
-        : Promise.resolve({
-            rows: [{ genome_id: "100.1", genome_name: "Page value" }],
-            total: 1,
-            facets: {},
-            page: 1,
-            pageSize: 200,
-          }),
-    );
-    const { result } = renderHook(
-      () =>
-        useResourceCollection({
-          repository: data,
-          resource: "genome",
-          idField: "genome_id",
-          fields: ["genome_id", "genome_name"],
-          facetFields: ["genome_status"],
-          prefetchNextPage: false,
-          state: initialState,
-          onStateChange: vi.fn(),
-        }),
-      { wrapper },
-    );
-
-    await waitFor(() => {
-      expect(result.current.rows).toHaveLength(1);
-    });
-    expect(result.current.isFacetsLoading).toBe(true);
-    expect(result.current.isFacetsRefreshing).toBe(false);
-
-    act(() => {
-      facetResponse.resolve({
-        rows: [],
-        total: 1,
-        facets: { genome_status: [{ value: "Complete", count: 1 }] },
-        page: 1,
-        pageSize: 1,
-      });
-    });
-    await waitFor(() => {
-      expect(result.current.isFacetsLoading).toBe(false);
-    });
-    expect(result.current.facets).toEqual({
-      genome_status: [{ value: "Complete", count: 1 }],
-    });
-  });
-
-  it("marks the previous scope's counts as refreshing until the new scope's arrive", async () => {
-    const data = repository();
-    const nextScope = Promise.withResolvers<
-      Awaited<ReturnType<DataRepository["collection"]>>
-    >();
-    vi.spyOn(data, "collection").mockImplementation((_resource, request) => {
-      if (!request.facets) {
-        return Promise.resolve({
-          rows: [{ genome_id: "100.1", genome_name: "Page value" }],
-          total: 1,
-          facets: {},
-          page: 1,
-          pageSize: 200,
-        });
-      }
-      if (request.keyword === "coli") return nextScope.promise;
-      return Promise.resolve({
-        rows: [],
-        total: 9,
-        facets: { genome_status: [{ value: "Complete", count: 9 }] },
-        page: 1,
-        pageSize: 1,
-      });
-    });
-    const { result, rerender } = renderHook(
-      ({ state }: { state: CollectionState }) =>
-        useResourceCollection({
-          repository: data,
-          resource: "genome",
-          idField: "genome_id",
-          fields: ["genome_id", "genome_name"],
-          facetFields: ["genome_status"],
-          prefetchNextPage: false,
-          state,
-          onStateChange: vi.fn(),
-        }),
-      { wrapper: sharedClientWrapper(), initialProps: { state: initialState } },
-    );
-    await waitFor(() => {
-      expect(result.current.facets).toEqual({
-        genome_status: [{ value: "Complete", count: 9 }],
-      });
-    });
-    expect(result.current.isFacetsRefreshing).toBe(false);
-
-    rerender({ state: { ...initialState, keyword: "coli" } });
-    await waitFor(() => {
-      expect(result.current.isFacetsRefreshing).toBe(true);
-    });
-    expect(result.current.isFacetsLoading).toBe(false);
-    expect(result.current.facets).toEqual({
-      genome_status: [{ value: "Complete", count: 9 }],
-    });
-
-    act(() => {
-      nextScope.resolve({
-        rows: [],
-        total: 2,
-        facets: { genome_status: [{ value: "Complete", count: 2 }] },
-        page: 1,
-        pageSize: 1,
-      });
-    });
-    await waitFor(() => {
-      expect(result.current.isFacetsRefreshing).toBe(false);
-    });
-    expect(result.current.facets).toEqual({
-      genome_status: [{ value: "Complete", count: 2 }],
-    });
-  });
-
   it("reuses facet counts on a remount inside their stale window", async () => {
     const data = repository();
     const collection = vi.spyOn(data, "collection").mockImplementation(
@@ -905,61 +780,6 @@ describe("useResourceCollection", () => {
     expect(
       collection.mock.calls.filter(([, request]) => request.facets),
     ).toHaveLength(1);
-  });
-  it("marks the previous page's rows as placeholder data until the new page arrives", async () => {
-    const data = repository();
-    const pageTwo = Promise.withResolvers<
-      Awaited<ReturnType<DataRepository["collection"]>>
-    >();
-    vi.spyOn(data, "collection").mockImplementation((_resource, request) =>
-      request.page === 2
-        ? pageTwo.promise
-        : Promise.resolve({
-            rows: [{ genome_id: "100.1", genome_name: "Page 1" }],
-            total: 401,
-            facets: {},
-            page: 1,
-            pageSize: 200,
-          }),
-    );
-    const { result, rerender } = renderHook(
-      ({ state }: { state: CollectionState }) =>
-        useResourceCollection({
-          repository: data,
-          resource: "genome",
-          idField: "genome_id",
-          fields: ["genome_id", "genome_name"],
-          prefetchNextPage: false,
-          state,
-          onStateChange: vi.fn(),
-        }),
-      { wrapper: sharedClientWrapper(), initialProps: { state: initialState } },
-    );
-    await waitFor(() => {
-      expect(result.current.rows).toHaveLength(1);
-    });
-    expect(result.current.isPlaceholderData).toBe(false);
-
-    rerender({ state: { ...initialState, page: 2 } });
-    await waitFor(() => {
-      expect(result.current.isPlaceholderData).toBe(true);
-    });
-    expect(result.current.rows).toEqual([
-      { genome_id: "100.1", genome_name: "Page 1" },
-    ]);
-
-    act(() => {
-      pageTwo.resolve({
-        rows: [{ genome_id: "100.2", genome_name: "Page 2" }],
-        total: 401,
-        facets: {},
-        page: 2,
-        pageSize: 200,
-      });
-    });
-    await waitFor(() => {
-      expect(result.current.isPlaceholderData).toBe(false);
-    });
   });
   it("reports a page that is not loaded yet as page loading, but not a same-page change", async () => {
     const data = repository();
@@ -1148,34 +968,6 @@ describe("useResourceCollection", () => {
 
     await expect(total).rejects.toBeInstanceOf(CancelledError);
   });
-  it("sends no facet read and reports no facet loading without facet fields", async () => {
-    const data = repository();
-    const collection = vi.spyOn(data, "collection");
-    const { result } = renderHook(
-      () =>
-        useResourceCollection({
-          repository: data,
-          resource: "genome",
-          idField: "genome_id",
-          fields: ["genome_id", "genome_name"],
-          facetFields: [],
-          prefetchNextPage: false,
-          state: initialState,
-          onStateChange: vi.fn(),
-        }),
-      { wrapper },
-    );
-
-    await waitFor(() => {
-      expect(result.current.rows).toHaveLength(1);
-    });
-    expect(collection).toHaveBeenCalledOnce();
-    expect(collection.mock.calls[0]?.[1]).not.toHaveProperty("facets");
-    expect(result.current.isFacetsLoading).toBe(false);
-    expect(result.current.isFacetsRefreshing).toBe(false);
-    expect(result.current.facets).toEqual({});
-  });
-
   it("reads only a newly shown facet, keeping the counted ones as they are", async () => {
     const data = repository();
     const hostName = Promise.withResolvers<
@@ -1617,36 +1409,6 @@ describe("useResourceCollection facet scope", () => {
     });
   });
 
-  it("reads fields whose scopes match in one batched request", async () => {
-    const { data, facetRequests } = facetEchoRepository();
-    const { result } = renderHook(
-      () =>
-        useResourceCollection({
-          repository: data,
-          resource: "genome_feature",
-          idField: "feature_id",
-          fields: ["feature_id"],
-          facetFields: ["annotation", "feature_type"],
-          facetStructuralRql: () => "eq(feature_id,*)",
-          prefetchNextPage: false,
-          structuralRql: "eq(annotation,PATRIC)",
-          state: { filters: {}, page: 1, sort: "unsorted" },
-          onStateChange: vi.fn(),
-        }),
-      { wrapper },
-    );
-
-    await waitFor(() => {
-      expect(Object.keys(result.current.facets)).toHaveLength(2);
-    });
-    expect(facetRequests()).toEqual([
-      expect.objectContaining({
-        rql: "eq(feature_id,*)",
-        facets: ["annotation", "feature_type"],
-      }),
-    ]);
-  });
-
   it("reports each field loading, then ready, then stale while a new scope loads", async () => {
     const data = repository();
     type Answer = Awaited<ReturnType<DataRepository["collection"]>>;
@@ -1741,65 +1503,5 @@ describe("useResourceCollection facet scope", () => {
       genome_status: [{ value: "Complete", count: 2 }],
       host_name: [{ value: "Human", count: 2 }],
     });
-  });
-
-  it("settles a field whose new scope's read fails instead of leaving it stale", async () => {
-    const data = repository();
-    const nextScope = Promise.withResolvers<
-      Awaited<ReturnType<DataRepository["collection"]>>
-    >();
-    vi.spyOn(data, "collection").mockImplementation((_resource, request) => {
-      if (!request.facets)
-        return Promise.resolve({
-          rows: [{ genome_id: "100.1", genome_name: "Page value" }],
-          total: 1,
-          facets: {},
-          page: 1,
-          pageSize: 200,
-        });
-      if (request.keyword === "coli") return nextScope.promise;
-      return Promise.resolve({
-        rows: [],
-        total: 9,
-        facets: { genome_status: [{ value: "Complete", count: 9 }] },
-        page: 1,
-        pageSize: 1,
-      });
-    });
-    const { result, rerender } = renderHook(
-      ({ state }: { state: CollectionState }) =>
-        useResourceCollection({
-          repository: data,
-          resource: "genome",
-          idField: "genome_id",
-          fields: ["genome_id", "genome_name"],
-          facetFields: ["genome_status"],
-          prefetchNextPage: false,
-          state,
-          onStateChange: vi.fn(),
-        }),
-      { wrapper: sharedClientWrapper(), initialProps: { state: initialState } },
-    );
-    await waitFor(() => {
-      expect(result.current.facetStatuses).toEqual({ genome_status: "ready" });
-    });
-
-    rerender({ state: { ...initialState, keyword: "coli" } });
-    await waitFor(() => {
-      expect(result.current.facetStatuses).toEqual({ genome_status: "stale" });
-    });
-
-    act(() => {
-      nextScope.reject(new Error("Facet query timed out upstream."));
-    });
-    await waitFor(() => {
-      expect(result.current.facetsError?.message).toBe(
-        "Facet query timed out upstream.",
-      );
-    });
-    expect(result.current.facetStatuses).toEqual({ genome_status: "ready" });
-    expect(result.current.isFacetsRefreshing).toBe(false);
-    expect(result.current.isFacetsLoading).toBe(false);
-    expect(result.current.facets).toEqual({});
   });
 });

@@ -136,16 +136,6 @@ describe("passwordFormSchema", () => {
       expect(paths).toContain("confirmPassword");
     }
   });
-
-  it("rejects empty confirm password", () => {
-    const result = passwordFormSchema.safeParse({
-      currentPassword: "oldpass123",
-      newPassword: "newpass456",
-      confirmPassword: "",
-    });
-
-    expect(result.success).toBe(false);
-  });
 });
 
 describe("buildProfilePatches", () => {

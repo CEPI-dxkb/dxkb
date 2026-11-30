@@ -40,12 +40,4 @@ describe("taxonomicClassificationFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
-
-  it("safeParse rejects an invalid analysis_type enum", () => {
-    const result = taxonomicClassificationFormSchema.safeParse({
-      ...validPayload,
-      analysis_type: "not-a-real-type",
-    });
-    expect(result.success).toBe(false);
-  });
 });

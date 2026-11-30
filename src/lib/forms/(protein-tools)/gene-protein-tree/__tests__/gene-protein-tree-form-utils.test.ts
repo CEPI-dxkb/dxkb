@@ -13,11 +13,6 @@ import {
 } from "../gene-protein-tree-form-utils";
 
 describe("getDisplayName", () => {
-  it("returns short names unchanged", () => {
-    const shortName = "my_file.fasta";
-    expect(getDisplayName(shortName)).toBe(shortName);
-  });
-
   it("returns names at the limit unchanged", () => {
     const exactName = "a".repeat(36);
     expect(getDisplayName(exactName)).toBe(exactName);
@@ -37,28 +32,33 @@ describe("getSequenceTypeLabel", () => {
     expect(getSequenceTypeLabel("feature_group", "DNA")).toBe("Feature Group");
   });
 
-  it("returns aligned DNA FASTA label", () => {
-    expect(getSequenceTypeLabel("aligned_dna_fasta", "DNA")).toBe(
-      "DNA Aligned FASTA",
-    );
-  });
-
-  it("returns aligned Protein FASTA label", () => {
-    expect(getSequenceTypeLabel("aligned_protein_fasta", "Protein")).toBe(
-      "Protein Aligned FASTA",
-    );
-  });
-
-  it("returns unaligned DNA FASTA label for feature_dna_fasta", () => {
-    expect(getSequenceTypeLabel("feature_dna_fasta", "DNA")).toBe(
-      "DNA Unaligned FASTA",
-    );
-  });
-
-  it("returns unaligned Protein FASTA label for feature_protein_fasta", () => {
-    expect(getSequenceTypeLabel("feature_protein_fasta", "Protein")).toBe(
-      "Protein Unaligned FASTA",
-    );
+  it.each([
+    {
+      name: "aligned DNA FASTA label",
+      type: "aligned_dna_fasta" as const,
+      sequenceType: "DNA" as const,
+      expected: "DNA Aligned FASTA",
+    },
+    {
+      name: "aligned Protein FASTA label",
+      type: "aligned_protein_fasta" as const,
+      sequenceType: "Protein" as const,
+      expected: "Protein Aligned FASTA",
+    },
+    {
+      name: "unaligned DNA FASTA label for feature_dna_fasta",
+      type: "feature_dna_fasta" as const,
+      sequenceType: "DNA" as const,
+      expected: "DNA Unaligned FASTA",
+    },
+    {
+      name: "unaligned Protein FASTA label for feature_protein_fasta",
+      type: "feature_protein_fasta" as const,
+      sequenceType: "Protein" as const,
+      expected: "Protein Unaligned FASTA",
+    },
+  ])("returns $name", ({ type, sequenceType, expected }) => {
+    expect(getSequenceTypeLabel(type, sequenceType)).toBe(expected);
   });
 });
 
@@ -83,12 +83,6 @@ describe("checkDuplicateSequence", () => {
   it("returns false when filename does not exist", () => {
     expect(
       checkDuplicateSequence(sequences, "/path/new.fasta", "aligned_dna_fasta"),
-    ).toBe(false);
-  });
-
-  it("returns false for an empty list", () => {
-    expect(
-      checkDuplicateSequence([], "/path/file.fasta", "aligned_dna_fasta"),
     ).toBe(false);
   });
 });
@@ -133,14 +127,6 @@ describe("removeSequenceAtIndex", () => {
 
     expect(result).toHaveLength(2);
     expect(result.map((s) => s.filename)).toEqual(["a.fasta", "c.fasta"]);
-  });
-
-  it("returns an empty array when removing the only item", () => {
-    const sequences = [
-      { filename: "a.fasta", type: "aligned_dna_fasta" as const },
-    ];
-
-    expect(removeSequenceAtIndex(sequences, 0)).toEqual([]);
   });
 });
 

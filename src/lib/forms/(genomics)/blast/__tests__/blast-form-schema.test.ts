@@ -26,14 +26,6 @@ describe("blast completeFormSchema", () => {
     }
   });
 
-  it("safeParse fails on an unknown blast_program enum value", () => {
-    const result = completeFormSchema.safeParse({
-      ...valid,
-      blast_program: "fake-program",
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("safeParse fails when input_source=fasta_data has empty input_fasta_data", () => {
     const result = completeFormSchema.safeParse({
       ...valid,

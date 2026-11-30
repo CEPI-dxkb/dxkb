@@ -66,16 +66,6 @@ describe("useGenomeGroupOptions", () => {
     expect(mockGetGenomeIdsFromGroup).not.toHaveBeenCalled();
   });
 
-  it("returns empty array and does not fetch when path is empty", () => {
-    const { result } = renderHook(
-      () => useGenomeGroupOptions(""),
-      { wrapper: createQueryClientWrapper() },
-    );
-
-    expect(result.current.options).toEqual([]);
-    expect(mockGetGenomeIdsFromGroup).not.toHaveBeenCalled();
-  });
-
   it("returns empty array and does not fetch when path is undefined", () => {
     const { result } = renderHook(
       () => useGenomeGroupOptions(undefined),

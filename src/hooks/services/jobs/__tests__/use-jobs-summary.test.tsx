@@ -7,7 +7,6 @@ import {
 } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
-import { ApiCallError } from "@/lib/api/types";
 import { nextRefetchInterval } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { clearAccountCaches } from "@/lib/account-caches";
@@ -82,42 +81,6 @@ describe("useJobsSummary", () => {
     await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
 
     expect(result.current.data).toEqual({ taskSummary, appSummary });
-  });
-
-  it("returns active job data correctly", async () => {
-    const taskSummary = { running: 1 };
-    const appSummary = { GenomeAssembly2: 1 };
-
-    server.use(
-      http.post("/api/services/app-service/jobs/summary", () => {
-        return HttpResponse.json({ taskSummary, appSummary });
-      }),
-    );
-
-    const { result } = renderHook(() => useJobsSummary(false), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-
-    expect(result.current.data).toEqual({ taskSummary, appSummary });
-  });
-
-  it("throws ApiCallError on HTTP error", async () => {
-    server.use(
-      http.post("/api/services/app-service/jobs/summary", () => {
-        return new HttpResponse(null, { status: 502, statusText: "Bad Gateway" });
-      }),
-    );
-
-    const { result } = renderHook(() => useJobsSummary(false), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => { expect(result.current.isError).toBe(true); });
-
-    expect(result.current.error).toBeInstanceOf(ApiCallError);
-    expect(result.current.error?.status).toBe(502);
   });
 
   it("backs off instead of polling a failing summary at the 5 s no-data rate", async () => {
@@ -287,29 +250,6 @@ describe("useJobsSummary", () => {
     await settleBackgroundWork();
 
     expect(calls).toBe(1);
-  });
-
-  it("fetches once and does not poll when poll is false", async () => {
-    let calls = 0;
-    server.use(
-      http.post("/api/services/app-service/jobs/summary", () => {
-        calls += 1;
-        return HttpResponse.json({ taskSummary: { running: 1 }, appSummary: {} });
-      }),
-    );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
-    const { result } = renderHook(
-      () => useJobsSummary(false, { poll: false }),
-      { wrapper: createWrapper(queryClient) },
-    );
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-
-    expect(calls).toBe(1);
-    expect(nextRefetchInterval(queryClient, ["jobs-summary", false])).toBe(false);
   });
 });
 

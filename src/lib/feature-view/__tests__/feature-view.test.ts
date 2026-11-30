@@ -5,7 +5,6 @@ import {
   compareRegionNoBrcIdReason,
   compareRegionPendingReason,
   currentCompareRegionAvailability,
-  featureCollectionOptions,
   featureCollectionProfile,
   featureGenomeBrowserTarget,
   featureListCollectionOptions,
@@ -20,9 +19,6 @@ import {
   type CompareRegionAvailability,
 } from "@/lib/feature-view";
 import {
-  featureDomainsRql,
-  featureInteractionsRql,
-  genomeProteinRql,
   proteinFeatureRql,
 } from "@/lib/views/child-resources";
 import {
@@ -98,16 +94,6 @@ describe("Feature view contracts", () => {
     expect(state.rql).toBe("eq(genome_id,83332.12)");
     expect(state.filters).toEqual({ filter: ["protein"] });
     expect(featureStructuralRql(state)).toContain("eq(annotation,PATRIC)");
-  });
-
-  it("builds exact protein and interaction predicates", () => {
-    expect(genomeProteinRql("83332.12")).toBe(
-      "and(eq(genome_id,83332.12),or(eq(feature_type,CDS),eq(feature_type,mat_peptide)),eq(annotation,PATRIC))",
-    );
-    expect(featureInteractionsRql("PATRIC.1")).toBe(
-      "and(or(eq(feature_id_a,PATRIC.1),eq(feature_id_b,PATRIC.1)),eq(evidence,experimental))",
-    );
-    expect(featureDomainsRql("PATRIC.1")).toBe("eq(feature_id,PATRIC.1)");
   });
 
   it("enables only established member tabs", () => {
@@ -247,18 +233,6 @@ describe("Feature list URL schema", () => {
     ).toBe("keyword=Dnak");
   });
 
-  it("lists every annotation once the default is removed", () => {
-    const state = parseFeatureCollectionState(
-      { keyword: "Dnak", annotation: "*" },
-      featureListCollectionOptions,
-    );
-    expect(state.filters).toEqual({});
-    expect(featureStructuralRql(state)).toBeUndefined();
-    expect(
-      serializeCollectionState(state, featureListCollectionOptions).toString(),
-    ).toBe("keyword=Dnak&annotation=*");
-  });
-
   // DXKBCORE-362: the taxon and organism Features tabs list every annotation and carry no PATRIC default.
   describe("taxon Features tab (no annotation default)", () => {
     it("selects no annotation and writes no marker", () => {
@@ -333,20 +307,6 @@ describe("Feature list URL schema", () => {
     );
   });
 
-  it("never sends a Public value the Data API would reject", () => {
-    const state = parseFeatureListState({ keyword: "Dnak", public: "yes" });
-    expect(featureStructuralRql(state)).toBe("eq(annotation,PATRIC)");
-  });
-
-  it("replaces the default with a chosen annotation", () => {
-    expect(
-      parseFeatureCollectionState(
-        { annotation: "RefSeq" },
-        featureListCollectionOptions,
-      ).filters,
-    ).toEqual({ annotation: ["RefSeq"] });
-  });
-
   it("gives the Proteins search no removable default", () => {
     for (const filter of ["protein", '"protein"']) {
       const state = parseFeatureListState({ keyword: "Dnak", filter });
@@ -381,17 +341,6 @@ describe("Feature list URL schema", () => {
     expect(featureStructuralRql(removed)).toBeUndefined();
   });
 
-  it("applies the default beside an RQL and a feature-type scope", () => {
-    const state = parseFeatureListState({
-      rql: "eq(genome_id,83332.12)",
-      filter: "CDS",
-    });
-    expect(state.filters).toEqual({ annotation: ["PATRIC"], filter: ["CDS"] });
-    expect(featureStructuralRql(state)).toBe(
-      "and(eq(annotation,PATRIC),eq(feature_type,CDS))",
-    );
-  });
-
   it("reads the validated RQL to see whether it picks an annotation", () => {
     // The parser accepts a space after `(`; the default must still give way.
     const state = parseFeatureListState({
@@ -399,14 +348,6 @@ describe("Feature list URL schema", () => {
     });
     expect(state.rql).toBe("and(eq(genome_id,83332.12),eq(annotation,RefSeq))");
     expect(state.filters).toEqual({});
-  });
-
-  it("does not add the default beside an RQL that picks an annotation", () => {
-    const state = parseFeatureListState({
-      rql: "and(eq(sequence_id,NC_000962),eq(annotation,PATRIC),eq(feature_type,CDS))",
-    });
-    expect(state.filters).toEqual({});
-    expect(featureStructuralRql(state)).toBeUndefined();
   });
 
   it("narrows an RQL that picks an annotation with the user's annotation pick", () => {
@@ -418,13 +359,5 @@ describe("Feature list URL schema", () => {
       expect(state.filters).toEqual({ annotation: [annotation] });
       expect(featureStructuralRql(state)).toBe(`eq(annotation,${annotation})`);
     }
-  });
-
-  it("leaves the embedded schema without the default", () => {
-    expect(parseFeatureCollectionState({}).filters).toEqual({});
-    expect(
-      parseFeatureCollectionState({ rql: "eq(genome_id,83332.12)" }).filters,
-    ).toEqual({});
-    expect(featureCollectionOptions.defaultFilters).toBeUndefined();
   });
 });

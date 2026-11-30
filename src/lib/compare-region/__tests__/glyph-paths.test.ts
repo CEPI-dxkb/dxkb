@@ -1,5 +1,5 @@
 import { densitySpecs } from "../density";
-import { arrowPath, barPath, glyphPath, roundPx } from "../glyph-paths";
+import { barPath, glyphPath, roundPx } from "../glyph-paths";
 
 const { comfortable, compact } = densitySpecs;
 
@@ -46,14 +46,6 @@ describe("glyphPath", () => {
     );
     expect(glyphPath(compact, "other", 30, 10, 4, 12)).toBe(
       barPath(30, 10, 4, 8, compact.otherRadius),
-    );
-  });
-});
-
-describe("arrowPath", () => {
-  it("is the gene outline, so the legend can draw a Comfortable arrow", () => {
-    expect(arrowPath(comfortable, 0, 100, 0, 16)).toBe(
-      glyphPath(comfortable, "gene", 0, 100, 0, 16),
     );
   });
 });

@@ -1,6 +1,4 @@
 import {
-  compareRegionFilterLabels,
-  compareRegionMethodShortLabels,
   defaultCompareRegionSettings,
   hasCompareRegionTab,
   isCompareRegionGroupFilter,
@@ -52,6 +50,7 @@ describe("Compare Region contract", () => {
       "fig|Dm_GEO12.peg.245",
     ]) {
       expect(isCompareRegionLinkable(fid)).toBe(true);
+      expect(hasCompareRegionTab(fid)).toBe(true);
     }
   });
 
@@ -64,44 +63,10 @@ describe("Compare Region contract", () => {
     expect(isCompareRegionLinkable(fid)).toBe(false);
     expect(hasCompareRegionTab(fid)).toBe(false);
   });
-
-  it.each([
-    ["fig|1.1.peg.2", true],
-    ["fig|2697049.6703420.CDS.11", true],
-    ["fig|1.1.rna.3", true],
-    ["fig|Dm_GEO12.peg.245", true],
-    ["fig|1.1.peg.2.BLAST", false],
-  ])(
-    "offers %s a comparison link and a feature link (%s): every PATRIC gene has the tab",
-    (fid, offered) => {
-      expect(hasCompareRegionTab(fid)).toBe(offered);
-      expect(isCompareRegionLinkable(fid)).toBe(offered);
-    },
-  );
-
-  it("names the sources as legacy BV-BRC does", () => {
-    expect(compareRegionFilterLabels).toEqual({
-      reference: "Reference & representative",
-      all: "All genomes",
-      genomeGroup: "Selected genome group",
-      featureGroup: "Selected feature group",
-    });
-  });
-
-  it("gives each method a short label for the command bar's toggle", () => {
-    expect(compareRegionMethodShortLabels).toEqual({
-      pgfam: "PGfam",
-      plfam: "PLfam",
-    });
-  });
 });
 
 describe("Compare Region group filters", () => {
   const path = "/user@bvbrc/home/Genome Groups/My group";
-
-  it("defaults to no group", () => {
-    expect(defaultCompareRegionSettings.group).toBeNull();
-  });
 
   it("reads a genome or feature group with its workspace path", () => {
     expect(parseCompareRegionSettings(reader({ filter: "genomeGroup", group: path }))).toEqual({

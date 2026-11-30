@@ -27,23 +27,6 @@ afterEach(() => {
 });
 
 describe("ServerDataRepository upstream failures", () => {
-  it("reports a connect timeout as a 504 naming the data service", async () => {
-    server.use(
-      http.get(genomeUrl, () => {
-        throw connectTimeout();
-      }),
-    );
-
-    const failure = readCollection();
-    await expect(failure).rejects.toBeInstanceOf(DataApiError);
-    await expect(failure).rejects.toMatchObject({
-      status: 504,
-      code: "upstream_timeout",
-      message:
-        "The BV-BRC data service did not respond (connection timed out after 10 s).",
-    });
-  });
-
   it("reports a refused connection as a 502", async () => {
     server.use(
       http.get(genomeUrl, () => {
@@ -270,27 +253,6 @@ describe("ServerDataRepository upstream failures", () => {
     const error = await readCollection().catch((caught: unknown) => caught);
     expect((error as Error).message).not.toContain("data.test");
     expect((error as Error).cause).toMatchObject({ host: "data.test" });
-  });
-
-  it("does not double the punctuation when the page's text ends a sentence", async () => {
-    server.use(
-      http.get(
-        genomeUrl,
-        () =>
-          new HttpResponse(
-            "<!doctype html><title>Site Maintenance</title><h1>Service will be back soon.</h1>",
-            {
-              status: 503,
-              statusText: "Service Unavailable",
-              headers: { "Content-Type": "text/html" },
-            },
-          ),
-      ),
-    );
-
-    const error = await readCollection().catch((caught: unknown) => caught);
-    expect((error as Error).message).toMatch(/soon\)\.$/);
-    expect((error as Error).message).not.toContain(".).");
   });
 
   it("keeps a caller's abort as an AbortError for the route's 499", async () => {

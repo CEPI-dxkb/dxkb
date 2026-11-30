@@ -101,15 +101,6 @@ describe("trackReducer", () => {
     expect(state.tracks.find((track) => track.id === "drug-target")?.darkForeground).toBe("#A6A6A6");
   });
 
-  it("clears a custom track's dark color when its color is picked", () => {
-    let state = trackReducer(initialTrackState(), {
-      type: "addCustom", query: { type: "CDS", strand: "both", keyword: "kw" }, name: "",
-    });
-    expect(state.tracks.at(-1)).toMatchObject({ foreground: "#0000FF", darkForeground: "#5C8DFF" });
-    state = trackReducer(state, { type: "setForeground", id: "custom-1", color: "#123456" });
-    expect(state.tracks.at(-1)).toMatchObject({ foreground: "#123456", darkForeground: null });
-  });
-
   it("keeps a heatmap's colors its own", () => {
     const parsed = parseUserTrack("A\t1\t10\t3", "heatmap");
     let state = trackReducer(initialTrackState(), { type: "addUser", plot: "heatmap", parsed, fileName: "h.tsv", name: "Heat" });

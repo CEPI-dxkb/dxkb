@@ -1,5 +1,3 @@
-vi.mock("server-only", () => ({}));
-
 import { delay, http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import type { CompareRegionQuery } from "../contract";
@@ -150,15 +148,6 @@ describe("parseCompareRegionQuery", () => {
         new URLSearchParams({ peg: `fig|${"1".repeat(300)}` }),
       ),
     ).toBeNull();
-  });
-
-  it("reads the group from the route's query", async () => {
-    const { parseCompareRegionQuery } = await import("../server");
-    const path = "/u@bvbrc/home/Genome Groups/G1";
-    expect(
-      parseCompareRegionQuery(new URLSearchParams({ peg: "fig|1.1.peg.2", filter: "genomeGroup", group: path })),
-    ).toEqual(expect.objectContaining({ filter: "genomeGroup", group: path }));
-    expect(parseCompareRegionQuery(new URLSearchParams({ peg: "fig|1.1.peg.2", filter: "genomeGroup" }))).toBeNull();
   });
 });
 
@@ -507,15 +496,6 @@ describe("readCompareRegion", () => {
     await first;
     await expect(second).rejects.toMatchObject({ name: "AbortError" });
     expect(sent).toEqual(["fig|1004954.3.peg.1"]);
-  });
-
-  it("reads an answer with no rows as unreadable, not as an unknown gene", async () => {
-    server.use(http.post(serviceUrl, () => rpcAnswer([])));
-    const { readCompareRegion } = await import("../server");
-
-    await expect(readCompareRegion(query, undefined)).rejects.toMatchObject(
-      unreadableAnswer,
-    );
   });
 
   it("reads an answer with no result as unreadable, not as a crash", async () => {

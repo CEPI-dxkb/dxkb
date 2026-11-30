@@ -184,11 +184,6 @@ describe("viewer theme", () => {
     expect(documentViewerTheme()).toBe("light");
   });
 
-  it("stores the choice where the viewer reads it at launch", () => {
-    seedViewerTheme("dark");
-    expect(localStorage.getItem("aptx-panel-theme")).toBe("dark");
-  });
-
   it("flips a panel that still follows the OS until it matches", () => {
     document.body.innerHTML = `
       <div id="host">

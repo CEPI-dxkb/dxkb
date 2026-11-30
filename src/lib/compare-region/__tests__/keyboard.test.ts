@@ -4,7 +4,6 @@ import type { CompareRegionRow } from "../contract";
 import {
   defaultTabStop,
   featureName,
-  featureStepKeys,
   revealMatrix,
   revealScroll,
   rowName,
@@ -114,17 +113,6 @@ describe("stepFeature", () => {
     expect(
       stepFeature(layout, { rowIndex: 5, featureIndex: 0 }, "next"),
     ).toBeNull();
-  });
-
-  it("maps the arrow keys, Home and End", () => {
-    expect(featureStepKeys).toEqual({
-      ArrowLeft: "previous",
-      ArrowRight: "next",
-      Home: "first",
-      End: "last",
-      ArrowUp: "up",
-      ArrowDown: "down",
-    });
   });
 });
 

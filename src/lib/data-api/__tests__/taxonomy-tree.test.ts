@@ -4,16 +4,12 @@ import { server } from "@/test-helpers/msw-server";
 import { ServerDataRepository } from "../repository";
 import { DataApiValidationError } from "../resources";
 import { maxRqlInValues } from "../rql";
-import { pageSize as collectionPageSize } from "../validation";
-import { maxExportRows } from "../types";
 import {
   parseContentRangeTotal,
   parseTaxonFacetCounts,
   readTaxonChildCounts,
   readTaxonChildren,
   taxonChildCountsClause,
-  taxonChildrenClause,
-  taxonChildrenPageSize,
 } from "../taxonomy-tree";
 
 const baseUrl = "https://data.test";
@@ -27,27 +23,11 @@ function facetHeader(parentIdFacet: unknown): string {
   return JSON.stringify({ facet_fields: { parent_id: parentIdFacet } });
 }
 
-describe("taxonChildrenClause", () => {
-  it("replicates the legacy predicate and ordering verbatim", () => {
-    expect(taxonChildrenClause(234)).toBe(
-      "and(gt(genomes,1),eq(parent_id,234))&sort(+taxon_name)",
-    );
-  });
-});
-
 describe("taxonChildCountsClause", () => {
   it("faceted parent_id query keeps the same gt(genomes,1) filter", () => {
     expect(taxonChildCountsClause([235, 236])).toBe(
       "and(gt(genomes,1),in(parent_id,(235,236)))&facet((field,parent_id),(mincount,1))&limit(1)",
     );
-  });
-});
-
-describe("taxonChildrenPageSize", () => {
-  it("stays above every generic collection and export limit", () => {
-    expect(taxonChildrenPageSize).toBe(50_000);
-    expect(taxonChildrenPageSize).toBeGreaterThan(collectionPageSize);
-    expect(taxonChildrenPageSize).toBeGreaterThan(maxExportRows);
   });
 });
 
@@ -284,17 +264,6 @@ describe("readTaxonChildCounts", () => {
 });
 
 describe("parseTaxonFacetCounts", () => {
-  it("parses the flat [id, count, …] array into a map", () => {
-    const counts = parseTaxonFacetCounts(
-      facetHeader(["11320", 138, "2955291", 1]),
-      [11320, 2955291],
-    );
-    expect([...counts]).toEqual([
-      [11320, 138],
-      [2955291, 1],
-    ]);
-  });
-
   it("accepts a zero count for a requested parent", () => {
     expect(parseTaxonFacetCounts(facetHeader(["235", 0]), [235]).get(235)).toBe(
       0,

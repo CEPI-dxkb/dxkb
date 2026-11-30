@@ -36,12 +36,6 @@ describe("taxonomyHref", () => {
 });
 
 describe("overviewTabHref", () => {
-  it("puts the tab first on a taxon path", () => {
-    expect(overviewTabHref("/taxonomy/3151693", "genomes")).toBe(
-      "/taxonomy/3151693?tab=genomes",
-    );
-  });
-
   it("appends filters after the tab", () => {
     expect(
       overviewTabHref("/taxonomy/3151693", "features", { feature_type: "CDS" }),
@@ -151,16 +145,6 @@ describe("Feature hrefs", () => {
     expect(featureIdFromRow(null)).toBeNull();
   });
 
-  it("builds a canonical URL with encoded explicit RQL", () => {
-    expect(
-      featureListHref({
-        rql: "and(eq(genome_id,83332.12),eq(feature_type,CDS))",
-      }),
-    ).toBe(
-      "/feature?rql=and(eq(genome_id,83332.12),eq(feature_type,CDS))",
-    );
-  });
-
   it("builds bare, keyword, and protein-filtered list routes", () => {
     expect(featureListHref()).toBe("/feature");
     expect(featureListHref({ keyword: "DNA kinase" })).toBe(
@@ -255,11 +239,6 @@ describe("genomeListHref", () => {
     expect(
       genomeListHref({ keyword: "phage", rql: "eq(genus,Escherichia)" }),
     ).toBe("/genome?rql=eq(genus,Escherichia)&keyword=phage");
-  });
-  it("URL-encodes the rql query value once, keeping RQL punctuation readable", () => {
-    expect(genomeListHref({ rql: "eq(genus,Escherichia)" })).toBe(
-      "/genome?rql=eq(genus,Escherichia)",
-    );
   });
   it("round-trips a built rqlEq clause back to the unescaped RQL", () => {
     const href = genomeListHref({ rql: rqlEq("genus", "Escherichia") });

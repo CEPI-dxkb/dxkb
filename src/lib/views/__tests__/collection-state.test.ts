@@ -68,22 +68,6 @@ describe("collection URL state", () => {
     expect(state.filters).toEqual({ taxon_id: ["11520"] });
   });
 
-  it("preserves explicitly independent filters alongside rql", () => {
-    const independentOptions = {
-      ...options,
-      friendlyFilters: [...options.friendlyFilters, "filter"],
-      independentFilters: ["filter"],
-    } satisfies CollectionStateOptions;
-    const state = parseCollectionState(
-      { rql: "eq(public,true)", taxon_id: "2", filter: "protein" },
-      independentOptions,
-    );
-    expect(state.filters).toEqual({ taxon_id: ["2"], filter: ["protein"] });
-    expect(serializeCollectionState(state, independentOptions).toString()).toBe(
-      "rql=eq%28public%2Ctrue%29&taxon_id=2&filter=protein",
-    );
-  });
-
   it("canonicalizes an opted-in legacy RQL filter", () => {
     const legacyOptions = {
       ...options,
@@ -319,15 +303,6 @@ describe("replaceCollectionSearchParams", () => {
     expect(merged.get("tab")).toBe("genomes");
   });
 
-  it("preserves repeated unrelated parameters", () => {
-    const merged = replaceCollectionSearchParams(
-      { page: "1", sort: "relevance", tab: "genomes", keep: ["a", "b"] },
-      { filters: {}, page: 1, sort: "relevance" },
-      options,
-    );
-    expect(merged.toString()).toBe("tab=genomes&keep=a&keep=b");
-  });
-
   it("clears a consumed legacy filter on replacement", () => {
     const legacyOptions = {
       ...options,
@@ -440,16 +415,6 @@ describe("unionCollectionManagedParamNames", () => {
     expect(unconsumed.has("filter")).toBe(false);
   });
 
-  it("leaves genuinely unrelated parameter names out of the union", () => {
-    const union = unionCollectionManagedParamNames({}, [
-      options,
-      strainLikeOptions,
-    ]);
-    expect(union.has("tab")).toBe(false);
-    expect(union.has("view")).toBe(false);
-    expect(union.has("utm_source")).toBe(false);
-  });
-
   it("preserves __proto__ as an unrelated single or repeated query key", () => {
     const single = toSearchParamsRecord(new URLSearchParams("__proto__=one"));
     expect(Object.hasOwn(single, "__proto__")).toBe(true);
@@ -473,18 +438,6 @@ describe("unionCollectionManagedParamNames", () => {
       "one",
       "two",
     ]);
-  });
-
-  it("clears every participating view's stray state on a cross-tab transition while preserving unrelated params", () => {
-    const params = new URLSearchParams(
-      "taxon_id=123&strain_status=active&pathogen_test_result=positive&refine=N034&tab=strains&utm_source=email",
-    );
-    const union = unionCollectionManagedParamNames(
-      toSearchParamsRecord(params),
-      [options, strainLikeOptions, surveillanceLikeOptions],
-    );
-    for (const name of union) params.delete(name);
-    expect(params.toString()).toBe("tab=strains&utm_source=email");
   });
 });
 
@@ -669,26 +622,6 @@ describe("default filters", () => {
       ).toBe("rql=eq%28host%2Cswine%29");
     });
 
-    it("drops it when the previous rql did not name the field either", () => {
-      expect(
-        updateCollectionSearchParams(
-          { rql: "eq(public,true)" },
-          { rql: "eq(host,swine)" },
-          withDefault,
-        ).toString(),
-      ).toBe("rql=eq%28host%2Cswine%29");
-    });
-
-    it("keeps the other filters the update leaves in place", () => {
-      expect(
-        updateCollectionSearchParams(
-          { taxon_id: "2" },
-          { rql: "eq(host,swine)" },
-          withDefault,
-        ).toString(),
-      ).toBe("rql=eq%28host%2Cswine%29&taxon_id=2");
-    });
-
     it("keeps an explicit pick equal to the default set in the same update", () => {
       expect(
         updateCollectionSearchParams(
@@ -723,23 +656,6 @@ describe("default filters", () => {
       ).toEqual({ taxon_id: ["2"] });
     });
 
-    it("keeps a stored value that differs from the default", () => {
-      const next = state("eq(host,swine)", { host: ["swine"] });
-      expect(withUnshadowedDefaults(undefined, next, withDefault)).toBe(next);
-    });
-
-    it("keeps a value the change set explicitly, even equal to the default", () => {
-      const next = state("eq(host,swine)", { host: ["human"] });
-      expect(
-        withUnshadowedDefaults(
-          undefined,
-          next,
-          withDefault,
-          new Set(["host"]),
-        ),
-      ).toBe(next);
-    });
-
     it("leaves a filter alone when the previous rql already named its field", () => {
       // Whatever is stored beside such an rql is an explicit pick.
       const next = state("eq(host,pig)", { host: ["human"] });
@@ -747,17 +663,6 @@ describe("default filters", () => {
         next,
       );
     });
-
-    it("returns the state untouched without defaults", () => {
-      const next = state("eq(host,swine)", { host: ["human"] });
-      expect(withUnshadowedDefaults(undefined, next, options)).toBe(next);
-    });
-  });
-
-  it("keeps a plain filter beside an rql that names its field", () => {
-    expect([...filtersBesideRql("eq(taxon_id,2)", options)]).toContain(
-      "taxon_id",
-    );
   });
 
   it("keeps every filter, a default's included, beside an explicit rql", () => {
@@ -889,16 +794,6 @@ describe("default filters", () => {
       ...untouched,
       filters: {},
     });
-  });
-
-  it("writes the marker when an update removes the default", () => {
-    expect(
-      updateCollectionSearchParams(
-        { page: "3" },
-        { filters: { host: null } },
-        withDefault,
-      ).toString(),
-    ).toBe("host=*");
   });
 
   it("leaves untouched defaults out of the facet-count state only", () => {

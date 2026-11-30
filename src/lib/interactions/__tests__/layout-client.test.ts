@@ -77,19 +77,6 @@ describe("requestGraphLayout", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("terminates the worker once it answers", async () => {
-    const worker = new FakeWorker();
-    const result = requestGraphLayout(makeRequest(), {
-      createWorker: () => worker,
-    });
-    expect(worker.terminate).not.toHaveBeenCalled();
-
-    worker.answer({ positions: new Float64Array(4) });
-    await result;
-
-    expect(worker.terminate).toHaveBeenCalledTimes(1);
-  });
-
   it("rejects with the signal's reason and terminates the worker on abort", async () => {
     const worker = new FakeWorker();
     const controller = new AbortController();

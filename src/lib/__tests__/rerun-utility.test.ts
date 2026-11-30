@@ -21,33 +21,17 @@ vi.mock("@/lib/forms/tanstack-library-selection", () => ({
 }));
 
 describe("rerunBooleanValue", () => {
-  it("returns true for boolean true", () => {
-    expect(rerunBooleanValue(true)).toBe(true);
-  });
-
-  it("returns true for number 1", () => {
-    expect(rerunBooleanValue(1)).toBe(true);
-  });
-
-  it('returns true for string "true"', () => {
-    expect(rerunBooleanValue("true")).toBe(true);
-  });
-
-  it("returns false for boolean false", () => {
-    expect(rerunBooleanValue(false)).toBe(false);
-  });
-
-  it("returns false for number 0", () => {
-    expect(rerunBooleanValue(0)).toBe(false);
-  });
-
-  it('returns false for string "false"', () => {
-    expect(rerunBooleanValue("false")).toBe(false);
-  });
-
-  it("returns false for null and undefined", () => {
-    expect(rerunBooleanValue(null)).toBe(false);
-    expect(rerunBooleanValue(undefined)).toBe(false);
+  it.each([
+    ["boolean true", true, true],
+    ["number 1", 1, true],
+    ['string "true"', "true", true],
+    ["boolean false", false, false],
+    ["number 0", 0, false],
+    ['string "false"', "false", false],
+    ["null", null, false],
+    ["undefined", undefined, false],
+  ])("returns the right boolean for %s", (_label, value, expected) => {
+    expect(rerunBooleanValue(value)).toBe(expected);
   });
 });
 

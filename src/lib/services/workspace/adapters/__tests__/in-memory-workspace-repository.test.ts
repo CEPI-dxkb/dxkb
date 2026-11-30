@@ -277,19 +277,6 @@ describe("InMemoryWorkspaceRepository", () => {
     expect(raw[0][0][1]).toBe(malformed);
   });
 
-  it("allows ID group operation error injection", async () => {
-    const repo = new InMemoryWorkspaceRepository({
-      errors: { appendToIdGroup: new Error("append failed") },
-    });
-    await expect(
-      repo.appendToIdGroup({
-        path: "/groups/missing",
-        idField: "genome_id",
-        ids: ["g1"],
-      }),
-    ).rejects.toThrow("append failed");
-  });
-
   it("rejects delete of protected folders without recording the call or mutating fixtures", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {

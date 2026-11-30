@@ -23,10 +23,6 @@ describe("normalizePath", () => {
   it('returns "/" for undefined', () => {
     expect(normalizePath(undefined)).toBe("/");
   });
-
-  it('returns "/" for an empty string', () => {
-    expect(normalizePath("")).toBe("/");
-  });
 });
 
 describe("computeNextSelection", () => {

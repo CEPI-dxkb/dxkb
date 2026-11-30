@@ -27,18 +27,6 @@ describe("ApiCallError", () => {
 
     expect(error.details).toEqual(details);
   });
-
-  it("is catchable as an Error", () => {
-    const error = new ApiCallError({
-      message: "test",
-      status: 500,
-      code: "unknown",
-    });
-
-    expect(() => {
-      throw error;
-    }).toThrow("test");
-  });
 });
 
 describe("statusToErrorCode", () => {

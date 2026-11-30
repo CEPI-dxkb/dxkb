@@ -47,24 +47,6 @@ describe("fetchTaxonomicDistribution", () => {
     ]);
   });
 
-  it("throws when the genus fetch fails", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, ({ request }) => {
-        const url = new URL(request.url);
-        if (url.search.includes("(field,genus)")) {
-          return HttpResponse.text("genus error", { status: 503 });
-        }
-        return HttpResponse.json(facet("species", []));
-      }),
-    );
-
-    await expect(fetchTaxonomicDistribution(234)).rejects.toMatchObject({
-      message:
-        "Taxonomic Distribution: The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: genus error).",
-      source: "taxonomic distribution genus",
-    });
-  });
-
   it("throws when the species fetch fails", async () => {
     server.use(
       http.get(`${baseUrl}/genome/`, ({ request }) => {

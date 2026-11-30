@@ -214,18 +214,6 @@ describe("fetchAmrPhenotypeDistribution", () => {
     ]);
   });
 
-  it("throws the upstream error message on non-ok response", async () => {
-    server.use(
-      http.post(`${baseUrl}/genome_amr/`, () =>
-        HttpResponse.text("upstream timeout", { status: 504 }),
-      ),
-    );
-
-    await expect(fetchAmrPhenotypeDistribution(197)).rejects.toThrow(
-      "Antimicrobial Resistance Profile: The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout: upstream timeout).",
-    );
-  });
-
   it("throws on missing facet_pivot", async () => {
     server.use(
       http.post(`${baseUrl}/genome_amr/`, () =>

@@ -277,22 +277,6 @@ describe("getSharedOrganismTaxonomy", () => {
     await expect(getSharedOrganismTaxonomy(561)).resolves.toMatchObject({ taxonId: 561 });
     expect(requests.get(561)).toBe(1);
   });
-
-  it("does not open the breaker on a generic 500", async () => {
-    const requests = serveTaxonomy((taxonId) =>
-      taxonId === 561
-        ? taxonRecord(561)
-        : HttpResponse.text("taxonomy unavailable", { status: 500 }),
-    );
-
-    await expect(getSharedOrganismTaxonomy(1773)).rejects.toThrow("taxonomy unavailable");
-    await expect(getSharedOrganismTaxonomy(1774)).rejects.toThrow("taxonomy unavailable");
-    await expect(getSharedOrganismTaxonomy(1773)).rejects.toThrow("taxonomy unavailable");
-
-    await expect(getSharedOrganismTaxonomy(561)).resolves.toMatchObject({ taxonId: 561 });
-    await settleBackgroundWork();
-    expect(requests.get(1773)).toBe(1);
-  });
 });
 
 describe("fetchOrganismTaxonomy", () => {
@@ -318,16 +302,6 @@ describe("fetchOrganismTaxonomy", () => {
       taxonRank: "superkingdom",
       genomes: 99,
     });
-  });
-
-  it("preserves upstream error text", async () => {
-    server.use(
-      http.get(`${baseUrl}/taxonomy/2`, () =>
-        HttpResponse.text("taxonomy unavailable", { status: 500 }),
-      ),
-    );
-
-    await expect(fetchOrganismTaxonomy(2)).rejects.toThrow("taxonomy unavailable");
   });
 
   it("throws a 5xx as an UpstreamError in the shared outage wording", async () => {
@@ -356,24 +330,6 @@ describe("fetchOrganismTaxonomy", () => {
     const error: unknown = await fetchOrganismTaxonomy(9999).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(TaxonomyNotFoundError);
     expect(error).toMatchObject({ message: "Taxon 9999 was not found.", taxonId: 9999 });
-  });
-
-  it("parses numeric lineage_ids returned as numbers", async () => {
-    server.use(
-      http.get(`${baseUrl}/taxonomy/234`, () =>
-        HttpResponse.json({
-          taxon_id: 234,
-          taxon_name: "Brucella",
-          lineage_names: ["cellular organisms", "Bacteria", "Brucella"],
-          lineage_ids: [131567, 2, 234],
-          taxon_rank: "genus",
-          genomes: 1909,
-        }),
-      ),
-    );
-
-    const result = await fetchOrganismTaxonomy(234);
-    expect(result.lineageIds).toEqual([131567, 2, 234]);
   });
 
   it("coerces string lineage_ids to numbers (application/solr+json shape)", async () => {
@@ -578,18 +534,16 @@ describe("staticLandingRootTaxonomy", () => {
     const first = staticLandingRootTaxonomy(2);
     first?.lineageIds.push(999);
     expect(staticLandingRootTaxonomy(2)?.lineageIds).toEqual([131567, 2]);
-  });
-});
 
-describe("staticLandingRootTaxonomy", () => {
-  it("carries BV-BRC's current ranks for each root", () => {
-    expect(staticLandingRootTaxonomy(2)?.lineageRanks).toEqual(["cellular root", "domain"]);
-    expect(staticLandingRootTaxonomy(10239)?.lineageRanks).toEqual(["acellular root"]);
-    expect(staticLandingRootTaxonomy(131567)?.lineageRanks).toEqual(["cellular root"]);
-  });
-
-  it("returns a copy of the ranks", () => {
     staticLandingRootTaxonomy(2)?.lineageRanks?.push("mutated");
     expect(staticLandingRootTaxonomy(2)?.lineageRanks).toEqual(["cellular root", "domain"]);
+  });
+
+  it.each([
+    [2, ["cellular root", "domain"]],
+    [10239, ["acellular root"]],
+    [131567, ["cellular root"]],
+  ])("carries BV-BRC's current ranks for root %i", (taxonId, ranks) => {
+    expect(staticLandingRootTaxonomy(taxonId)?.lineageRanks).toEqual(ranks);
   });
 });

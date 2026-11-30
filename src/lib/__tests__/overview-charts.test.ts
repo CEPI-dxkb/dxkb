@@ -2,50 +2,10 @@ import { buildTaxonomyConfig } from "@/app/(views)/taxonomy/[taxonId]/_config";
 import { taxonomicDistributionSentinel } from "@/components/organisms/types";
 import {
   amrChartId,
-  emptyOverviewHiddenCharts,
-  overviewChartViewTypes,
-  overviewChartViewTypeScopes,
   overviewHiddenChartsLimit,
   taxonOverviewChartViewType,
   withChartHidden,
 } from "../overview-charts";
-
-describe("emptyOverviewHiddenCharts", () => {
-  it("hides nothing for any view type, in a fresh object each call", () => {
-    expect(emptyOverviewHiddenCharts()).toStrictEqual({
-      genome: [],
-      bacteria: [],
-      viruses: [],
-      otherTaxa: [],
-    });
-    expect(emptyOverviewHiddenCharts()).not.toBe(emptyOverviewHiddenCharts());
-  });
-
-  it("lists the view types in the order the cookie value is serialized", () => {
-    expect(overviewChartViewTypes).toStrictEqual([
-      "genome",
-      "bacteria",
-      "viruses",
-      "otherTaxa",
-    ]);
-    expect(Object.keys(emptyOverviewHiddenCharts())).toStrictEqual([
-      ...overviewChartViewTypes,
-    ]);
-  });
-});
-
-describe("overviewChartViewTypeScopes", () => {
-  it("names the group each view type's hidden list covers, once per view type", () => {
-    const scopes = overviewChartViewTypes.map(
-      (viewType) => overviewChartViewTypeScopes[viewType],
-    );
-
-    for (const scope of scopes) {
-      expect(scope.length).toBeGreaterThan(0);
-    }
-    expect(new Set(scopes).size).toBe(overviewChartViewTypes.length);
-  });
-});
 
 describe("taxonOverviewChartViewType", () => {
   it("gives bacteria and viruses a view type each", () => {

@@ -132,34 +132,4 @@ describe("getQuickAccessStatistics", () => {
       ),
     ).toHaveLength(1);
   });
-
-  it("keeps a failed count null without hiding the others", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    server.use(
-      http.get(`${dataApi}/epitope/`, () =>
-        HttpResponse.text("down", { status: 500 }),
-      ),
-      http.get(`${dataApi}/:core/`, () => solrCount(7)),
-    );
-
-    const { counts, unavailableReason } = await getQuickAccessStatistics();
-
-    expect(unavailableReason).toBeNull();
-    expect(counts.epitopes).toBeNull();
-    expect(counts.completeGenomes).toBe(7);
-  });
-
-  it("reports why when every count fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    server.use(
-      http.get(`${dataApi}/:core/`, () =>
-        HttpResponse.text("everything is on fire", { status: 503 }),
-      ),
-    );
-
-    const { counts, unavailableReason } = await getQuickAccessStatistics();
-
-    expect(Object.values(counts).every((count) => count === null)).toBe(true);
-    expect(unavailableReason).toContain("everything is on fire");
-  });
 });

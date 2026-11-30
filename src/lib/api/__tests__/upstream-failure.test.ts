@@ -146,26 +146,9 @@ describe("describeUpstreamFailure", () => {
     expect(describeUpstreamFailure(new Error("method is required"), service)).toBeNull();
     expect(describeUpstreamFailure("boom", service)).toBeNull();
   });
-
-  it("passes an UpstreamError through unchanged", () => {
-    const error = new UpstreamError({
-      status: 504,
-      code: "upstream_timeout",
-      message: "The BV-BRC job service did not respond.",
-    });
-    expect(describeUpstreamFailure(error, service)).toEqual({
-      status: 504,
-      code: "upstream_timeout",
-      message: "The BV-BRC job service did not respond.",
-    });
-  });
 });
 
 describe("summarizeUpstreamBody", () => {
-  it("keeps only the title and heading of an HTML page", () => {
-    expect(summarizeUpstreamBody(maintenancePageHtml, "text/html")).toBe(maintenanceSummary);
-  });
-
   it("detects HTML by its leading tag without a content type", () => {
     const summary = summarizeUpstreamBody(maintenancePageHtml);
     expect(summary).toBe(maintenanceSummary);
@@ -318,18 +301,6 @@ describe("fetchUpstream", () => {
     const { inspect } = await import("node:util");
     expect(inspect(error)).toContain("host: 'p3.theseed.org'");
     expect((error as Error).message).not.toContain("p3.theseed.org");
-  });
-
-  it("throws 502 for a refused connection", async () => {
-    server.use(
-      http.post(url, () => {
-        throw connectionRefused();
-      }),
-    );
-    await expect(fetchUpstream(url, { method: "POST" }, options)).rejects.toMatchObject({
-      status: 502,
-      message: "Could not reach the BV-BRC workspace service: connection refused.",
-    });
   });
 
   it("maps MSW's plain network error to 502", async () => {

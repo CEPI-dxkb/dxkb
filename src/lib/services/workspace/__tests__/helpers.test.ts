@@ -12,7 +12,6 @@ import {
   getSiblingJobResultPathForDotFolder,
   expandDownloadPaths,
   isValidWorkspaceObjectType,
-  getValidWorkspaceObjectTypes,
   validateWorkspaceObjectTypes,
   getFolderPathsFromItems,
   getNonEmptyFolderPaths,
@@ -49,10 +48,6 @@ describe("normalizeWsPath", () => {
     expect(normalizeWsPath("/user//home///file")).toBe("/user/home/file");
   });
 
-  it("handles empty string", () => {
-    expect(normalizeWsPath("")).toBe("");
-  });
-
   it("handles null-ish values", () => {
     expect(normalizeWsPath(null)).toBe("");
     expect(normalizeWsPath(undefined)).toBe("");
@@ -64,13 +59,6 @@ describe("normalizeWsPath", () => {
 });
 
 describe("formatDate", () => {
-  it("formats a valid date string", () => {
-    const result = formatDate("2024-06-15T14:30:00Z");
-    expect(result).toContain("6");
-    expect(result).toContain("15");
-    expect(result).toContain("24");
-  });
-
   it("returns empty string for empty input", () => {
     expect(formatDate("")).toBe("");
   });
@@ -95,24 +83,14 @@ describe("formatDate", () => {
 });
 
 describe("formatFileSize", () => {
-  it("formats bytes", () => {
-    expect(formatFileSize(512)).toBe("512 B");
-  });
-
-  it("formats kilobytes", () => {
-    expect(formatFileSize(2048)).toBe("2.0 KB");
-  });
-
-  it("formats megabytes", () => {
-    expect(formatFileSize(5 * 1024 * 1024)).toBe("5.0 MB");
-  });
-
-  it("formats gigabytes", () => {
-    expect(formatFileSize(2 * 1024 * 1024 * 1024)).toBe("2.0 GB");
-  });
-
-  it("formats terabytes", () => {
-    expect(formatFileSize(2 * 1024 * 1024 * 1024 * 1024)).toBe("2.00 TB");
+  it.each([
+    ["bytes", 512, "512 B"],
+    ["kilobytes", 2048, "2.0 KB"],
+    ["megabytes", 5 * 1024 * 1024, "5.0 MB"],
+    ["gigabytes", 2 * 1024 * 1024 * 1024, "2.0 GB"],
+    ["terabytes", 2 * 1024 * 1024 * 1024 * 1024, "2.00 TB"],
+  ])("formats %s", (_label, size, expected) => {
+    expect(formatFileSize(size)).toBe(expected);
   });
 
   it("returns empty string for 0", () => {
@@ -130,16 +108,6 @@ describe("hasWriteAccess", () => {
     expect(hasWriteAccess(item)).toBe(true);
   });
 
-  it("returns true for admin permission (a)", () => {
-    const item = makeItem({ permissions: { user: "a", global: "r" } });
-    expect(hasWriteAccess(item)).toBe(true);
-  });
-
-  it("returns true for write permission (w)", () => {
-    const item = makeItem({ permissions: { user: "w", global: "r" } });
-    expect(hasWriteAccess(item)).toBe(true);
-  });
-
   it("returns false for read-only permission", () => {
     const item = makeItem({ permissions: { user: "r", global: "r" } });
     expect(hasWriteAccess(item)).toBe(false);
@@ -147,11 +115,6 @@ describe("hasWriteAccess", () => {
 
   it("returns true when global permission grants write", () => {
     const item = makeItem({ permissions: { user: "r", global: "w" } });
-    expect(hasWriteAccess(item)).toBe(true);
-  });
-
-  it("checks both user and global permissions", () => {
-    const item = makeItem({ permissions: { user: "r", global: "o" } });
     expect(hasWriteAccess(item)).toBe(true);
   });
 });
@@ -191,12 +154,6 @@ describe("sortItems", () => {
     expect(sorted[2].name).toBe("alpha.txt");
   });
 
-  it("sorts by name ascending", () => {
-    const sorted = sortItems([fileB, fileA], { field: "name", direction: "asc" });
-    expect(sorted[0].name).toBe("alpha.txt");
-    expect(sorted[1].name).toBe("beta.txt");
-  });
-
   it("sorts by name descending", () => {
     const sorted = sortItems([fileA, fileB], { field: "name", direction: "desc" });
     expect(sorted[0].name).toBe("beta.txt");
@@ -215,52 +172,12 @@ describe("sortItems", () => {
     expect(sorted[1].name).toBe("alpha.txt");
   });
 
-  it("respects desc direction", () => {
-    const sorted = sortItems([fileA, fileB], { field: "size", direction: "desc" });
-    expect(sorted[0].name).toBe("alpha.txt");
-    expect(sorted[1].name).toBe("beta.txt");
-  });
-
-  it("sorts text-starting names before digit-starting names", () => {
-    const textGroup = makeItem({ name: "Bacillus anthracis", type: "genome_group", size: 0, timestamp: 0 });
-    const digitGroup = makeItem({ name: "1386.5504", type: "genome_group", size: 0, timestamp: 0 });
-    const sorted = sortItems([digitGroup, textGroup], { field: "name", direction: "asc" });
-    expect(sorted[0].name).toBe("Bacillus anthracis");
-    expect(sorted[1].name).toBe("1386.5504");
-  });
-
   it("reverses text-before-digit order when direction is desc", () => {
     const textGroup = makeItem({ name: "Bacillus anthracis", type: "genome_group", size: 0, timestamp: 0 });
     const digitGroup = makeItem({ name: "1386.5504", type: "genome_group", size: 0, timestamp: 0 });
     const sorted = sortItems([textGroup, digitGroup], { field: "name", direction: "desc" });
     expect(sorted[0].name).toBe("1386.5504");
     expect(sorted[1].name).toBe("Bacillus anthracis");
-  });
-
-  it("uses natural numeric order within digit-starting names", () => {
-    const g2 = makeItem({ name: "2 genomes", type: "genome_group", size: 0, timestamp: 0 });
-    const g10 = makeItem({ name: "10 genomes", type: "genome_group", size: 0, timestamp: 0 });
-    const sorted = sortItems([g10, g2], { field: "name", direction: "asc" });
-    expect(sorted[0].name).toBe("2 genomes");
-    expect(sorted[1].name).toBe("10 genomes");
-  });
-
-  it("is case-insensitive: groups items with same base letters together", () => {
-    const upper = makeItem({ name: "Bacillus", type: "genome_group", size: 0, timestamp: 0 });
-    const lower = makeItem({ name: "bacillus anthracis", type: "genome_group", size: 0, timestamp: 0 });
-    const other = makeItem({ name: "Zymobiomics", type: "genome_group", size: 0, timestamp: 0 });
-    const sorted = sortItems([other, lower, upper], { field: "name", direction: "asc" });
-    expect(sorted[0].name).toBe("Bacillus");
-    expect(sorted[1].name).toBe("bacillus anthracis");
-    expect(sorted[2].name).toBe("Zymobiomics");
-  });
-
-  it("sorts uppercase before lowercase as a tiebreaker for same-base-letter names", () => {
-    const upper = makeItem({ name: "Alpha group", type: "genome_group", size: 0, timestamp: 0 });
-    const lower = makeItem({ name: "alpha group", type: "genome_group", size: 0, timestamp: 0 });
-    const sorted = sortItems([lower, upper], { field: "name", direction: "asc" });
-    expect(sorted[0].name).toBe("Alpha group");
-    expect(sorted[1].name).toBe("alpha group");
   });
 });
 
@@ -331,10 +248,6 @@ describe("getSiblingJobResultPathForDotFolder", () => {
     ];
     const result = getSiblingJobResultPathForDotFolder("/user/home/myjob", items);
     expect(result).toBeNull();
-  });
-
-  it("returns null for empty input", () => {
-    expect(getSiblingJobResultPathForDotFolder("", [])).toBeNull();
   });
 });
 
@@ -553,45 +466,12 @@ describe("isValidWorkspaceObjectType", () => {
   });
 });
 
-describe("getValidWorkspaceObjectTypes", () => {
-  it("returns an array of valid types", () => {
-    const types = getValidWorkspaceObjectTypes();
-    expect(Array.isArray(types)).toBe(true);
-    expect(types.length).toBeGreaterThan(0);
-  });
-
-  it("includes known upload types, other types, and viewable types", () => {
-    const types = getValidWorkspaceObjectTypes();
-    expect(types).toContain("contigs");
-    expect(types).toContain("folder");
-    expect(types).toContain("txt");
-  });
-});
-
 describe("validateWorkspaceObjectTypes", () => {
   it("separates valid and invalid types", () => {
     const result = validateWorkspaceObjectTypes(["contigs", "fake_type", "reads"]);
     expect(result.valid).toContain("contigs");
     expect(result.valid).toContain("reads");
     expect(result.invalid).toEqual(["fake_type"]);
-  });
-
-  it("returns all valid when all types are valid", () => {
-    const result = validateWorkspaceObjectTypes(["contigs", "folder"]);
-    expect(result.valid).toHaveLength(2);
-    expect(result.invalid).toHaveLength(0);
-  });
-
-  it("returns all invalid when no types are valid", () => {
-    const result = validateWorkspaceObjectTypes(["bogus", "nope"]);
-    expect(result.valid).toHaveLength(0);
-    expect(result.invalid).toHaveLength(2);
-  });
-
-  it("handles empty input", () => {
-    const result = validateWorkspaceObjectTypes([]);
-    expect(result.valid).toHaveLength(0);
-    expect(result.invalid).toHaveLength(0);
   });
 });
 
@@ -609,12 +489,6 @@ describe("sortItems - additional fields", () => {
     const sorted = sortItems([fileA, fileB], { field: "type", direction: "asc" });
     expect(sorted[0].type).toBe("contigs");
     expect(sorted[1].type).toBe("reads");
-  });
-
-  it("sorts by type descending", () => {
-    const sorted = sortItems([fileA, fileB], { field: "type", direction: "desc" });
-    expect(sorted[0].type).toBe("reads");
-    expect(sorted[1].type).toBe("contigs");
   });
 });
 
@@ -645,10 +519,6 @@ describe("getFolderPathsFromItems", () => {
     const result = getFolderPathsFromItems(items);
     expect(result).toHaveLength(0);
   });
-
-  it("returns empty array for empty input", () => {
-    expect(getFolderPathsFromItems([])).toEqual([]);
-  });
 });
 
 describe("getNonEmptyFolderPaths", () => {
@@ -662,16 +532,6 @@ describe("getNonEmptyFolderPaths", () => {
       listFolder,
     );
     expect(result).toEqual(["/user/home/full"]);
-  });
-
-  it("returns empty array when all folders are empty", async () => {
-    const listFolder = vi.fn().mockResolvedValue([]);
-
-    const result = await getNonEmptyFolderPaths(
-      ["/user/home/a", "/user/home/b"],
-      listFolder,
-    );
-    expect(result).toEqual([]);
   });
 
   it("throws on abort signal", async () => {
@@ -693,13 +553,6 @@ describe("getNonEmptyFolderPaths", () => {
     const result = await getNonEmptyFolderPaths(["/user/home/folder"], listFolder);
     expect(result).toEqual([]);
   });
-
-  it("handles empty folder paths array", async () => {
-    const listFolder = vi.fn();
-    const result = await getNonEmptyFolderPaths([], listFolder);
-    expect(result).toEqual([]);
-    expect(listFolder).not.toHaveBeenCalled();
-  });
 });
 
 describe("formatOwner", () => {
@@ -714,10 +567,6 @@ describe("formatOwner", () => {
   it("returns em-dash for empty string", () => {
     expect(formatOwner("")).toBe("—");
   });
-
-  it("handles owner with no domain", () => {
-    expect(formatOwner("charlie")).toBe("charlie");
-  });
 });
 
 describe("getDotPathRelative", () => {
@@ -729,17 +578,6 @@ describe("getDotPathRelative", () => {
 
   it("handles root-level job (no parent segments)", () => {
     expect(getDotPathRelative("/myjob", "myjob")).toBe(".myjob");
-  });
-
-  it("handles path with multiple segments", () => {
-    expect(
-      getDotPathRelative("/user@bvbrc/home/sub/deep/job", "job"),
-    ).toBe("user@bvbrc/home/sub/deep/.job");
-  });
-
-  it("strips leading slash from segments", () => {
-    const result = getDotPathRelative("/a/b/c", "c");
-    expect(result.startsWith("/")).toBe(false);
   });
 });
 

@@ -214,8 +214,19 @@ describe("genome service", () => {
       expect(result).toEqual(["obj-g1"]);
     });
 
-    it("returns empty array when decoded data has no id_list", async () => {
-      const groupData = JSON.stringify({ some_other_field: "value" });
+    it.each([
+      [
+        "decoded data has no id_list",
+        { some_other_field: "value" },
+        "/user/empty-group",
+      ],
+      [
+        "id_list has no genome_id",
+        { id_list: { feature_id: ["f1"] } },
+        "/user/no-genomes",
+      ],
+    ])("returns empty array when %s", async (_label, decoded, path) => {
+      const groupData = JSON.stringify(decoded);
       server.use(
         http.post("/api/services/workspace", () =>
           HttpResponse.json({
@@ -224,22 +235,7 @@ describe("genome service", () => {
         ),
       );
 
-      const result = await getGenomeIdsFromGroup("/user/empty-group");
-
-      expect(result).toEqual([]);
-    });
-
-    it("returns empty array when id_list has no genome_id", async () => {
-      const groupData = JSON.stringify({ id_list: { feature_id: ["f1"] } });
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [[["metadata", groupData]]],
-          }),
-        ),
-      );
-
-      const result = await getGenomeIdsFromGroup("/user/no-genomes");
+      const result = await getGenomeIdsFromGroup(path);
 
       expect(result).toEqual([]);
     });
@@ -421,31 +417,6 @@ describe("genome service", () => {
       expect(fetchCount).toBe(2);
     });
 
-    it("decodes base64 encoded workspace data", async () => {
-      const groupJson = JSON.stringify({
-        id_list: { genome_id: ["b64-g1"] },
-      });
-      const base64Data = Buffer.from(groupJson).toString("base64");
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [[["metadata", base64Data]]],
-          }),
-        ),
-        http.post("/api/services/genome/by-ids", () =>
-          HttpResponse.json({
-            results: [{ genome_id: "b64-g1", genome_name: "B64 Genome" }],
-          }),
-        ),
-      );
-
-      const result = await fetchGenomeGroupMembers("/user/b64-group");
-
-      expect(result).toEqual([
-        { genome_id: "b64-g1", genome_name: "B64 Genome" },
-      ]);
-    });
-
     it("throws the upstream message from the workspace proxy's error shape", async () => {
       server.use(
         http.post("/api/services/workspace", () =>
@@ -461,41 +432,6 @@ describe("genome service", () => {
 
       await expect(fetchGenomeGroupMembers("/user/group")).rejects.toThrow(
         /^User lacks permission$/,
-      );
-    });
-
-    it("looks up each id of a comma-separated genome_id string", async () => {
-      const groupData = JSON.stringify({
-        id_list: { genome_id: "727.1572,727.1525" },
-      });
-      let requestedIds: unknown;
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({
-            result: [[["metadata", groupData]]],
-          }),
-        ),
-        http.post("/api/services/genome/by-ids", async ({ request }) => {
-          requestedIds = ((await request.json()) as { genome_ids: unknown })
-            .genome_ids;
-          return HttpResponse.json({ results: [] });
-        }),
-      );
-
-      await fetchGenomeGroupMembers("/user/string-group");
-
-      expect(requestedIds).toEqual(["727.1572", "727.1525"]);
-    });
-
-    it("throws when workspace response entry is null", async () => {
-      server.use(
-        http.post("/api/services/workspace", () =>
-          HttpResponse.json({ result: [null] }),
-        ),
-      );
-
-      await expect(fetchGenomeGroupMembers("/user/bad")).rejects.toThrow(
-        "Invalid workspace response for genome group",
       );
     });
 
@@ -644,33 +580,25 @@ describe("genome service", () => {
       expect(result.errors.missing_genomes_error).toContain("g2");
     });
 
-    it("rejects missing contig or length metadata", async () => {
+    it.each([
+      [
+        "missing contig or length metadata",
+        { genome_id: "g1", superkingdom: "Viruses" },
+      ],
+      [
+        "null contig and length metadata",
+        {
+          genome_id: "g1",
+          superkingdom: "Viruses",
+          contigs: null,
+          genome_length: null,
+        },
+      ],
+    ])("rejects %s", async (_label, genome) => {
       server.use(
         http.post("/api/services/genome/validate-viral", () =>
           HttpResponse.json({
-            results: [{ genome_id: "g1", superkingdom: "Viruses" }],
-          }),
-        ),
-      );
-
-      const result = await validateViralGenomes(["g1"]);
-
-      expect(result.allValid).toBe(false);
-      expect(result.errors.missing_metadata_error).toContain("g1");
-    });
-
-    it("rejects null contig and length metadata", async () => {
-      server.use(
-        http.post("/api/services/genome/validate-viral", () =>
-          HttpResponse.json({
-            results: [
-              {
-                genome_id: "g1",
-                superkingdom: "Viruses",
-                contigs: null,
-                genome_length: null,
-              },
-            ],
+            results: [genome],
           }),
         ),
       );

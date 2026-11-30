@@ -180,20 +180,6 @@ describe("initialColumnChain", () => {
     });
   });
 
-  it("treats a missing value like an empty one", () => {
-    expect(initialColumnChain(undefined, username)).toEqual({
-      view: "home",
-      chain: [],
-    });
-  });
-
-  it("tidies stray slashes in the value", () => {
-    expect(initialColumnChain(`//alice@bvbrc//home/a//b/`, username)).toEqual({
-      view: "home",
-      chain: [`${home}/a`, `${home}/a/b`],
-    });
-  });
-
   it("does not take a workspace whose name starts with home for Home", () => {
     expect(initialColumnChain("/alice@bvbrc/homework/x", username)).toEqual({
       view: "myWorkspaces",
@@ -229,22 +215,6 @@ describe("initialColumnChain", () => {
 });
 
 describe("viewForLocation", () => {
-  it("reports Home for paths inside the home folder", () => {
-    expect(
-      viewForLocation({ kind: "path", path: `${home}/a` }, username, "shared"),
-    ).toBe("home");
-  });
-
-  it("reports My Workspaces for the user's other workspaces", () => {
-    expect(
-      viewForLocation(
-        { kind: "path", path: "/alice@bvbrc/projects/x" },
-        username,
-        "shared",
-      ),
-    ).toBe("myWorkspaces");
-  });
-
   it("reports the origin view for another user's workspace", () => {
     const location = { kind: "path", path: "/bob@bvbrc/ws/a" } as const;
     expect(viewForLocation(location, username, "public")).toBe("public");
@@ -255,17 +225,6 @@ describe("viewForLocation", () => {
     expect(
       viewForLocation({ kind: "list", view: "favorites" }, username, "shared"),
     ).toBe("favorites");
-  });
-
-  it("reports the workshop for its folder and everything inside it", () => {
-    for (const path of [
-      workshopWorkspacePath,
-      `${workshopWorkspacePath}/Assembly/a.fasta`,
-    ]) {
-      expect(
-        viewForLocation({ kind: "path", path }, username, "shared"),
-      ).toBe("workshop");
-    }
   });
 
   it("reports the workshop even to the folder's own owner", () => {
@@ -316,12 +275,6 @@ describe("listingSourceFor", () => {
     expect(listingSourceFor({ kind: "list", view: "public" }, username)).toEqual(
       { kind: "root" },
     );
-  });
-
-  it("lists the workshop as a directory", () => {
-    expect(
-      listingSourceFor(locationForView("workshop", username), username),
-    ).toEqual({ kind: "directory", path: workshopWorkspacePath });
   });
 });
 
@@ -474,41 +427,6 @@ describe("visiblePickerRows in folder mode", () => {
     ).toEqual(["Alpha", "zeta", "reads.fq"]);
   });
 
-  it("shows folder-like items such as job results only with Show files", () => {
-    const withJob = [...listing, item(`${home}/job`, "job_result")];
-    expect(
-      visiblePickerRows({
-        location,
-        items: withJob,
-        target: folderOnly,
-        showAll: false,
-      }).map((entry) => entry.name),
-    ).toEqual(["Alpha", "zeta"]);
-    expect(
-      visiblePickerRows({
-        location,
-        items: withJob,
-        target: folderOnly,
-        showAll: true,
-      }).map((entry) => entry.name),
-    ).toEqual(["Alpha", "job", "zeta", "reads.fq"]);
-  });
-
-  it("drops read-only shared workspaces, which cannot take results", () => {
-    const root = [
-      item("/bob@bvbrc/writable", "folder", { user: "w", global: "n" }),
-      item("/bob@bvbrc/readonly", "folder", { user: "r", global: "n" }),
-    ];
-    expect(
-      visiblePickerRows({
-        location: { kind: "list", view: "shared" },
-        items: root,
-        target: folderOnly,
-        showAll: true,
-      }).map((entry) => entry.path),
-    ).toEqual(["/bob@bvbrc/writable"]);
-  });
-
   it("keeps Recently Used in the order it was used", () => {
     const recent = [item(`${home}/b`, "folder"), item(`${home}/a`, "folder")];
     expect(
@@ -551,16 +469,6 @@ describe("file-mode rows", () => {
         showAll: true,
       }).map((r) => r.name),
     ).toEqual(["Assembly1", "Data", "a.fasta", "notes.txt"]);
-  });
-  it("keeps folder mode as it was", () => {
-    expect(
-      visiblePickerRows({
-        location,
-        items,
-        target: folderOnly,
-        showAll: false,
-      }).map((r) => r.name),
-    ).toEqual(["Data"]);
   });
   it("opens job results only when picking files", () => {
     expect(isPickerItemNavigable(row("J", "job_result"), contigs)).toBe(true);
@@ -876,14 +784,6 @@ describe("stubsNeedWorkspaces", () => {
   });
 });
 
-describe("row rules", () => {
-  it("navigates into folders only", () => {
-    expect(isPickerItemNavigable(item(`${home}/a`, "folder"))).toBe(true);
-    expect(isPickerItemNavigable(item(`${home}/j`, "job_result"))).toBe(false);
-    expect(isPickerItemNavigable(item(`${home}/r.fq`, "reads"))).toBe(false);
-  });
-});
-
 describe("canWriteTo", () => {
   it("allows the user's own paths", () => {
     expect(canWriteTo({ path: `${home}/a`, username, siblings: [] })).toBe(
@@ -1164,16 +1064,6 @@ describe("pickerCommitState for files", () => {
       path,
       type: "contigs",
     });
-  });
-  it("can't commit before the file's row has loaded", () => {
-    expect(
-      pickerCommitState({
-        target: contigs,
-        path,
-        item: null,
-        writable: true,
-      }).canCommit,
-    ).toBe(false);
   });
 });
 

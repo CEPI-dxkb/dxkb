@@ -644,13 +644,47 @@ describe("SearchResults", () => {
         expect.objectContaining({ behavior: "smooth" }),
       );
     });
+    // The rail jumps within one page, so it is a section list, not a tab rail.
+    expect(
+      screen.getByRole("navigation", { name: "Data types" }),
+    ).toHaveAttribute("data-variant", "sections");
     expect(rail().getByRole("button", { name: /Experiments/ })).toHaveAttribute(
       "aria-current",
-      "page",
+      "location",
     );
     expect(document.getElementById("search-experiment")).toHaveAttribute(
       "data-flash",
     );
+  });
+
+  it("lists the types as section rows in the phone sheet, the one in view as the current location", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    renderResults("influenza");
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Data types: / }),
+    );
+    // Picking a row jumps to that type and closes the sheet, so reopening it
+    // shows Experiments as the one in view.
+    const dialog = screen.getByRole("dialog", { name: "Data types" });
+    await user.click(within(dialog).getByRole("button", { name: /Experiments/ }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Data types: Experiments" }),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: "Data types: Experiments" }),
+    );
+    const reopened = screen.getByRole("dialog", { name: "Data types" });
+    expect(
+      within(reopened).getByRole("button", { name: /Experiments/ }),
+    ).toHaveAttribute("aria-current", "location");
+    expect(reopened.querySelector('[aria-current="page"]')).toBeNull();
+    expect(reopened.querySelector(".grid-cols-4")).toBeNull();
   });
 
   it("scrolls one area, the header pinned at its top and the footer spanning its end", async () => {

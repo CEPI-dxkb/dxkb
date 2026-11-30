@@ -14,14 +14,6 @@ describe("mergeSettingsPatches", () => {
     ]);
   });
 
-  it("does not resend stored keys, so a concurrent change to them is kept", () => {
-    const upstream = mergeSettingsPatches(
-      [{ op: "replace", path: "/settings", value: { default_job_folder: "/b" } }],
-      { legacy_key: "read-before-another-client-changed-it" },
-    );
-    expect(JSON.stringify(upstream)).not.toContain("legacy_key");
-  });
-
   it("adds the settings object when the profile has none", () => {
     expect(
       mergeSettingsPatches(

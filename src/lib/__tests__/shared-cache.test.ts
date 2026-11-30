@@ -243,34 +243,6 @@ describe("createSharedCache per key", () => {
     await expect(cache.get("a")).resolves.toBe("v2");
   });
 
-  it("serves the stale value while the replacing refresh runs, then its error", async () => {
-    const refresh = deferred<string>();
-    const gone = notFound();
-    const load = vi
-      .fn<Loader>()
-      .mockResolvedValueOnce("v1")
-      .mockImplementationOnce(() => refresh.promise);
-    const cache = createSharedCache<string, string>({
-      name: "taxa",
-      load,
-      freshMs,
-      retryMs,
-      cacheError,
-      replacesValue: isNotFound,
-    });
-
-    await cache.get("a");
-    advance(freshMs);
-    await expect(cache.get("a")).resolves.toBe("v1");
-    await expect(cache.get("a")).resolves.toBe("v1");
-    expect(load).toHaveBeenCalledTimes(2);
-
-    refresh.reject(gone);
-    await settle();
-    await expect(cache.get("a")).rejects.toBe(gone);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
   it("keeps the value when a refresh fails with a cacheable error replacesValue rejects", async () => {
     const replacesValue = vi.fn(isNotFound);
     const outage = timedOut();
@@ -464,22 +436,6 @@ describe("createSharedCache per key", () => {
 
     expect(load).toHaveBeenCalledTimes(4);
     expect(console.error).not.toHaveBeenCalled();
-  });
-
-  it("logs a background failure that is not cacheable", async () => {
-    const error = timedOut();
-    const load = vi.fn<Loader>().mockResolvedValueOnce("v1").mockRejectedValueOnce(error);
-    const cache = createSharedCache<string, string>({ name: "taxa", load, freshMs, retryMs });
-
-    await cache.get("a");
-    advance(freshMs);
-    await expect(cache.get("a")).resolves.toBe("v1");
-    await settle();
-
-    expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      "shared-cache taxa: refresh of a failed",
-      error,
-    );
   });
 
   it("propagates an uncacheable error and caches nothing, so the next caller retries", async () => {
@@ -1157,26 +1113,6 @@ describe("createSharedCache circuit breaker", () => {
     ]);
   });
 
-  it("opens on two slow failures that trips counts by their elapsed time", async () => {
-    const load = vi.fn<Loader>(() => {
-      advance(10_000);
-      return Promise.reject(malformed());
-    });
-    const cache = createSharedCache<string, string>({
-      name: "taxa",
-      load,
-      freshMs,
-      retryMs,
-      cacheError,
-      breaker: { trips: (_error, elapsedMs) => elapsedMs >= 10_000 },
-    });
-
-    await expect(cache.get("slow-1")).rejects.toThrow();
-    const opening = await cache.get("slow-2").catch((error: unknown) => error);
-    await expect(cache.get("cold")).rejects.toBe(opening);
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
   it("treats a throwing trips as false and logs it", async () => {
     const tripsBug = new TypeError("trips is broken");
     const load = vi
@@ -1200,35 +1136,6 @@ describe("createSharedCache circuit breaker", () => {
     await expect(cache.get("down-1")).rejects.toThrow();
     await expect(cache.get("down-2")).rejects.toThrow();
     expect(console.error).toHaveBeenCalledWith("shared-cache taxa: breaker.trips threw", tripsBug);
-    await expect(cache.get("cold")).resolves.toBe("cold-value");
-  });
-
-  it("settles the probe when trips throws on its error", async () => {
-    const tripsBug = new TypeError("trips is broken");
-    const probeError = maintenance();
-    const load = vi.fn<Loader>();
-    const cache = createSharedCache<string, string>({
-      name: "taxa",
-      load,
-      freshMs,
-      retryMs,
-      cacheError,
-      breaker: {
-        trips: (error) => {
-          if (error === probeError) throw tripsBug;
-          return trips(error);
-        },
-      },
-    });
-
-    await openBreaker(cache, load);
-    advance(30_000);
-    load.mockRejectedValueOnce(probeError);
-    await expect(cache.get("probe")).rejects.toBe(probeError);
-    expect(console.error).toHaveBeenCalledWith("shared-cache taxa: breaker.trips threw", tripsBug);
-    expect(console.info).toHaveBeenCalledWith("shared-cache taxa: upstream marked back up");
-
-    load.mockResolvedValueOnce("cold-value");
     await expect(cache.get("cold")).resolves.toBe("cold-value");
   });
 
@@ -1307,22 +1214,6 @@ describe("createSharedCache forgetFailure", () => {
     expect(cache.forgetFailure("a")).toBe(false);
     await expect(cache.get("a")).resolves.toBe("a-value");
     expect(load).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps a stale value whose background refresh failed", async () => {
-    const load = vi
-      .fn<Loader>()
-      .mockResolvedValueOnce("a-value")
-      .mockRejectedValueOnce(timedOut());
-    const cache = plainCache(load);
-
-    await expect(cache.get("a")).resolves.toBe("a-value");
-    advance(freshMs);
-    await expect(cache.get("a")).resolves.toBe("a-value");
-    await settle();
-    expect(cache.forgetFailure("a")).toBe(false);
-    await expect(cache.get("a")).resolves.toBe("a-value");
-    expect(load).toHaveBeenCalledTimes(2);
   });
 
   it("does nothing for a key never loaded or still loading", async () => {

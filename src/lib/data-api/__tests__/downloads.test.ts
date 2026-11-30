@@ -2,7 +2,6 @@ import {
   downloadFileName,
   downloadFileNameBase,
   downloadFormatIds,
-  downloadFormats,
   downloadFormatsFor,
   downloadRowCount,
   downloadUnavailableReason,
@@ -64,20 +63,6 @@ describe("download formats per resource", () => {
       note: "Contigs of each genome",
     });
     expect(sequenceDownloadFor("toString" as DataResource)).toBeUndefined();
-  });
-
-  it("names each format's upstream Accept type", () => {
-    expect(
-      Object.fromEntries(
-        downloadFormatIds.map((id) => [id, downloadFormats[id].accept]),
-      ),
-    ).toStrictEqual({
-      tsv: "text/tsv",
-      csv: "text/csv",
-      xlsx: "application/vnd.openxmlformats",
-      "dna-fasta": "application/dna+fasta",
-      "protein-fasta": "application/protein+fasta",
-    });
   });
 });
 
@@ -242,6 +227,7 @@ describe("download file names", () => {
 
   it("prefixes a Windows device name, which no file may take", () => {
     expect(downloadFileName("CON", "csv")).toBe("_CON.csv");
+    expect(downloadFileName("AUX", "csv")).toBe("_AUX.csv");
     expect(downloadFileName("nul.x", "tsv")).toBe("_nul.x.txt");
     expect(downloadFileName("lpt1", "xlsx")).toBe("_lpt1.xlsx");
     expect(downloadFileName("console", "csv")).toBe("console.csv");

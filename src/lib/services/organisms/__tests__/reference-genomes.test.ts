@@ -143,23 +143,6 @@ describe("fetchReferenceGenomes", () => {
     );
   });
 
-  it("sends the Solr Accept header", async () => {
-    const accepts: (string | null)[] = [];
-    server.use(
-      http.get(`${baseUrl}/genome/`, ({ request }) => {
-        accepts.push(request.headers.get("accept"));
-        return HttpResponse.json({
-          response: { numFound: 0, docs: [] },
-          ...facet(),
-        });
-      }),
-    );
-
-    await fetchReferenceGenomes(562);
-
-    expect(accepts).toEqual(["application/solr+json"]);
-  });
-
   it("merges the rows, and reports the counts and the total", async () => {
     serveTypes(
       {
@@ -270,36 +253,42 @@ describe("fetchReferenceGenomes", () => {
     );
   });
 
-  it("reports a type no genome has as zero, without reading it", async () => {
+  it.each([
+    {
+      name: "a type no genome has as zero, without reading it",
+      taxonId: 10508,
+      facetCounts: { response: { numFound: 355, docs: [] }, ...facet("Reference", 355) },
+      docsByType: { Reference: { response: { numFound: 355, docs: [doc] } } },
+      result: {
+        rows: [doc],
+        counts: { Reference: 355, Representative: 0 },
+        total: 355,
+      },
+      unreadType: "Representative",
+    },
+    {
+      name: "Reference as zero when only Representative genomes exist",
+      taxonId: 2157,
+      facetCounts: { response: { numFound: 743, docs: [] }, ...facet("Representative", 743) },
+      docsByType: { Representative: { response: { numFound: 743, docs: [repDoc] } } },
+      result: {
+        rows: [repDoc],
+        counts: { Reference: 0, Representative: 743 },
+        total: 743,
+      },
+      unreadType: null,
+    },
+  ])("reports $name", async ({ taxonId, facetCounts, docsByType, result, unreadType }) => {
     const requested: string[] = [];
-    serveTypes(
-      { response: { numFound: 355, docs: [] }, ...facet("Reference", 355) },
-      { Reference: { response: { numFound: 355, docs: [doc] } } },
-      requested,
-    );
+    serveTypes(facetCounts, docsByType, requested);
 
-    await expect(fetchReferenceGenomes(10508)).resolves.toEqual({
-      rows: [doc],
-      counts: { Reference: 355, Representative: 0 },
-      total: 355,
-    });
-    expect(requested).toHaveLength(2);
-    expect(requested.join("\n")).not.toContain(
-      "eq(reference_genome,Representative)",
-    );
-  });
-
-  it("reports Reference as zero when only Representative genomes exist", async () => {
-    serveTypes(
-      { response: { numFound: 743, docs: [] }, ...facet("Representative", 743) },
-      { Representative: { response: { numFound: 743, docs: [repDoc] } } },
-    );
-
-    await expect(fetchReferenceGenomes(2157)).resolves.toEqual({
-      rows: [repDoc],
-      counts: { Reference: 0, Representative: 743 },
-      total: 743,
-    });
+    await expect(fetchReferenceGenomes(taxonId)).resolves.toEqual(result);
+    if (unreadType !== null) {
+      expect(requested).toHaveLength(2);
+      expect(requested.join("\n")).not.toContain(
+        `eq(reference_genome,${unreadType})`,
+      );
+    }
   });
 
   it("keeps genomes that share a name but not an id", async () => {

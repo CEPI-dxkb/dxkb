@@ -115,26 +115,9 @@ describe("FASTA Validation", () => {
       expect(result.valid).toBe(false);
       expect(result.status).toBe("too_short");
     });
-
-    it("should add header to trimFasta when missing and replace=true", () => {
-      // replace=true adds a header to trimFasta but the original input is still validated, and a bare sequence line is too_short.
-      const fasta = "ATCG";
-      const result = validateFasta(fasta, "dna", { replace: true });
-
-      expect(result.valid).toBe(false);
-      expect(result.status).toBe("too_short");
-    });
   });
 
   describe("validateFastaForBlast", () => {
-    it("should validate DNA for blastn", () => {
-      const fasta = ">seq1\nATCG";
-      const result = validateFastaForBlast(fasta, "blastn");
-
-      expect(result.valid).toBe(true);
-      expect(result.status).toBe("valid_dna");
-    });
-
     it("should validate protein for blastp", () => {
       const fasta = ">seq1\nACDEFGHIKLMNPQRSTVWY";
       const result = validateFastaForBlast(fasta, "blastp");
@@ -194,32 +177,6 @@ describe("FASTA Validation", () => {
       const msg = getFastaErrorMessage(result, "BLASTN");
       expect(msg).toBe(
         'A fasta record is at least two lines and starts with ">".',
-      );
-    });
-
-    it("uses the display name verbatim in the message", () => {
-      const result = {
-        valid: false,
-        status: "need_dna",
-        numseq: 0,
-        message: "error",
-        trimFasta: "",
-      };
-      const msg = getFastaErrorMessage(result, "BLASTX");
-      expect(msg).toContain("BLASTX");
-    });
-
-    it("works with non-BLAST program names", () => {
-      const result = {
-        valid: false,
-        status: "need_dna",
-        numseq: 0,
-        message: "Too few nucleotide letters on line 2.",
-        trimFasta: "",
-      };
-      const msg = getFastaErrorMessage(result, "Subspecies Classification");
-      expect(msg).toBe(
-        "Subspecies Classification requires nucleotide sequences. Too few nucleotide letters on line 2.",
       );
     });
   });

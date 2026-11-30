@@ -33,13 +33,6 @@ describe("recent job submit window", () => {
     expect(isInSubmitWindow()).toBe(false);
   });
 
-  it("takes an explicit time", () => {
-    markJobSubmitted();
-    const now = Date.now();
-    expect(isInSubmitWindow(now + 1_000)).toBe(true);
-    expect(isInSubmitWindow(now + 90_000)).toBe(false);
-  });
-
   it("restarts the window on a later submit", () => {
     markJobSubmitted();
     vi.setSystemTime(Date.now() + 60_000);

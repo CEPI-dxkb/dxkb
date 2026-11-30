@@ -14,10 +14,6 @@ describe("normalizeWorkspaceObjectType", () => {
     expect(normalizeWorkspaceObjectType(null)).toBe("");
     expect(normalizeWorkspaceObjectType(undefined)).toBe("");
   });
-
-  it("returns empty string for empty input", () => {
-    expect(normalizeWorkspaceObjectType("")).toBe("");
-  });
 });
 
 describe("isFolderType", () => {
@@ -54,21 +50,12 @@ describe("isFolder", () => {
     },
   );
 
-  it("returns false for job_result", () => {
-    expect(isFolder("job_result")).toBe(false);
-  });
-
-  it("returns false for genome_group", () => {
-    expect(isFolder("genome_group")).toBe(false);
-  });
-
-  it("returns false for feature_group", () => {
-    expect(isFolder("feature_group")).toBe(false);
-  });
-
-  it("returns false for experiment_group", () => {
-    expect(isFolder("experiment_group")).toBe(false);
-  });
+  it.each(["job_result", "genome_group", "feature_group", "experiment_group"])(
+    "returns false for %s",
+    (type) => {
+      expect(isFolder(type)).toBe(false);
+    },
+  );
 
   it("is case-insensitive", () => {
     expect(isFolder("Folder")).toBe(true);

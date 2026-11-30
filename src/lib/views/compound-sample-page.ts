@@ -25,26 +25,7 @@ export type CompoundSampleLoad<TFound extends FoundLookup> =
  * `source` says which entry point read `params.sampleId` (see
  * `readRouteParam`). Use the returned `sampleId`, never the raw param, for
  * titles, hrefs and child props.
- */
-export async function loadCompoundSamplePage<TFound extends FoundLookup>(
-  rawSampleId: string,
-  discriminator: string | undefined,
-  options: CompoundSampleLoadOptions<TFound>,
-): Promise<{ sampleId: string; result: TFound }> {
-  const sampleId = readRouteParam(rawSampleId, options.source);
-  if (!options.isSampleId(sampleId)) notFound();
-
-  try {
-    const result = await options.lookup(sampleId, discriminator);
-    if (result.status === "not-found") notFound();
-    return { sampleId, result };
-  } catch (error) {
-    if (error instanceof DataApiError && error.status === 404) notFound();
-    throw error;
-  }
-}
-
-/**
+ *
  * Production replaces a thrown server error's message with a digest, so an
  * outage is rendered instead of thrown; a 404 is still `notFound()` and a
  * non-outage error is still thrown.

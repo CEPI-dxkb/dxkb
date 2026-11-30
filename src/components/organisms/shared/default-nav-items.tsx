@@ -1,11 +1,7 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { makePlaceholderView as placeholderView } from "@/components/organisms/shared/make-placeholder-view";
 import { viewIcons } from "@/components/views/view-icons";
-import type {
-  OrganismLandingView,
-  OrganismViewKey,
-} from "@/components/organisms/types";
+import type { OrganismViewKey } from "@/components/organisms/types";
 
 export interface DefaultViewDescriptor {
   key: OrganismViewKey;
@@ -61,46 +57,3 @@ export const defaultViewDescriptors: readonly DefaultViewDescriptor[] = [
     icon: viewIcons.interactions,
   },
 ];
-
-export type NavItemOverride =
-  { Component: ComponentType } | { description?: string };
-
-export type NavItemOverrides = Partial<
-  Record<OrganismViewKey, NavItemOverride>
->;
-
-interface BuildOrganismNavItemsOptions {
-  exclude?: readonly OrganismViewKey[];
-}
-
-export function buildOrganismNavItems(
-  overrides: NavItemOverrides = {},
-  options: BuildOrganismNavItemsOptions = {},
-): OrganismLandingView[] {
-  const excluded = new Set(options.exclude ?? []);
-  const items: OrganismLandingView[] = [];
-  for (const descriptor of defaultViewDescriptors) {
-    if (excluded.has(descriptor.key)) continue;
-    const override = overrides[descriptor.key];
-    if (override && "Component" in override) {
-      items.push({
-        key: descriptor.key,
-        label: descriptor.label,
-        icon: descriptor.icon,
-        Component: override.Component,
-      });
-      continue;
-    }
-    const description =
-      override && "description" in override
-        ? override.description
-        : descriptor.description;
-    items.push({
-      key: descriptor.key,
-      label: descriptor.label,
-      icon: descriptor.icon,
-      Component: placeholderView(descriptor.label, description),
-    });
-  }
-  return items;
-}

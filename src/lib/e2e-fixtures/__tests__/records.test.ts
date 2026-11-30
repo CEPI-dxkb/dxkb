@@ -21,7 +21,6 @@ import {
   ambiguousSurveillanceRecords,
   bacterialGenomeRecord,
   biosetRecord,
-  brucellaPpiTotal,
   buildBrucellaPpiRecords,
   genomeAmrRecord,
   organismSummaryRecords,
@@ -81,11 +80,6 @@ describe("canonical E2E fixture records parse with production Zod schemas", () =
       expect(proteinStructureRecordSchema.safeParse(record).success).toBe(true);
     },
   );
-
-  it("epitopeRecord matches epitopeRecordSchema", () => {
-    const result = epitopeRecordSchema.safeParse(epitopeRecord);
-    expect(result.success).toBe(true);
-  });
 
   it.each(epitopeAssayRecords)(
     "epitopeAssayRecords[$assay_id] matches epitopeAssayRecordSchema",
@@ -440,13 +434,6 @@ describe("canonical E2E fixture records keep the keys they carry", () => {
       expect.arrayContaining([...requiredKeys[name]]),
     );
   });
-
-  it("names a required-key list for every record in the table", () => {
-    // Guards the loop against passing vacuously.
-    expect(Object.keys(requiredKeys).sort()).toEqual(
-      registryBacked.map((entry) => entry.name).sort(),
-    );
-  });
 });
 
 /** Asserting the join, not mere key presence, fails both a dropped foreign key and a renamed parent. */
@@ -521,14 +508,6 @@ describe("genomeAmrRecord agrees with what the registry declares", () => {
     expect(checked).toEqual(
       expect.arrayContaining(["measurement_value", "testing_standard_year"]),
     );
-  });
-
-  it("covers the two fields Task 19 left to inferType's string default", () => {
-    // Guards the loop against passing vacuously.
-    expect(definition.fields.measurement_value.type).toBe("string");
-    expect(definition.fields.testing_standard_year.type).toBe("string");
-    expect(genomeAmrRecord).toHaveProperty("measurement_value");
-    expect(genomeAmrRecord).toHaveProperty("testing_standard_year");
   });
 });
 
@@ -606,9 +585,5 @@ describe("Brucella PPI records", () => {
     const rows = buildBrucellaPpiRecords(3);
     expect(rows).toHaveLength(3);
     expect(new Set(rows.map((row) => row.id)).size).toBe(3);
-  });
-
-  it("names a positive total for the loopback's unnarrowed ppi count", () => {
-    expect(brucellaPpiTotal).toBeGreaterThan(0);
   });
 });

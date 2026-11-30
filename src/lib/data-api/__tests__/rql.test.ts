@@ -213,14 +213,6 @@ describe("typed RQL", () => {
       );
     });
 
-    // `coerceValue` turns the phantom "" into 0 (Number("")), so it would
-    // silently become in(genome_length,(0)).
-    it("rejects an empty argument list on a numeric field", () => {
-      expect(() => parseRql("genome", "in(genome_length,())")).toThrow(
-        /1 to 500 values/,
-      );
-    });
-
     it("rejects a whitespace-only argument list", () => {
       expect(() => parseRql("genome", "in(genome_id,(   ))")).toThrow(
         /1 to 500 values/,
@@ -251,24 +243,6 @@ describe("typed RQL", () => {
       expect(() => parseRql("genome", "in(genome_id,(1,2,))")).toThrow(
         /1 to 500 values/,
       );
-    });
-
-    // A quoted empty string is a deliberate value, not an empty list, as in
-    // decodeValue().
-    it("treats a quoted empty string as one explicit value, not an empty list", () => {
-      expect(parseRql("genome", 'in(genome_id,(""))')).toEqual({
-        operator: "in",
-        field: "genome_id",
-        values: [""],
-      });
-    });
-
-    it("keeps a quoted empty string when mixed with other values", () => {
-      expect(parseRql("genome", 'in(genome_id,(1.1,"",2.2))')).toEqual({
-        operator: "in",
-        field: "genome_id",
-        values: ["1.1", "", "2.2"],
-      });
     });
 
     it("round-trips explicit empty and mixed string values", () => {

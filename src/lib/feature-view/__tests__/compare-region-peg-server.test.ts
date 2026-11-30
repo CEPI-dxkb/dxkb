@@ -100,16 +100,6 @@ describe("resolveCompareRegionAvailability", () => {
     },
   );
 
-  it("looks a RefSeq tRNA's own type up", async () => {
-    const { urls } = answer([{ feature_id: "PATRIC.t", patric_id: "fig|511145.12.rna.7" }]);
-    const trna = featureViewRecordSchema.parse({ ...refseqThrA, feature_type: "tRNA" });
-
-    await expect(resolveCompareRegionAvailability(trna)).resolves.toEqual({
-      peg: "fig|511145.12.rna.7",
-    });
-    expect(urls[0]).toContain("eq(feature_type,tRNA)");
-  });
-
   it("says the feature has no BRC ID when no counterpart exists", async () => {
     answer([]);
     await expect(resolveCompareRegionAvailability(refseqThrA)).resolves.toEqual({

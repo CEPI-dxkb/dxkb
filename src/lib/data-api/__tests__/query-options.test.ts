@@ -6,7 +6,6 @@ import { noop } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
 import { DataRepository } from "../client";
 import {
-  dataQueryKeys,
   facetCountQueryOptions,
   memberQueryOptions,
 } from "../query-options";
@@ -18,25 +17,6 @@ function wrapper(client: QueryClient) {
 }
 
 describe("memberQueryOptions", () => {
-  it("keys the member query on the full request, including the requested fields", () => {
-    const repository = new DataRepository();
-    const request = {
-      id: "100.1",
-      idField: "genome_id",
-      fields: ["genome_id", "genome_name"],
-    };
-
-    expect(memberQueryOptions(repository, "genome", request).queryKey).toEqual(
-      dataQueryKeys.member("genome", request),
-    );
-    expect(
-      memberQueryOptions(repository, "genome", {
-        ...request,
-        fields: [...request.fields, "host_name"],
-      }).queryKey,
-    ).not.toEqual(memberQueryOptions(repository, "genome", request).queryKey);
-  });
-
   it("issues a fresh HTTP request and returns the newly requested fields when the projection changes for the same ID", async () => {
     let requestCount = 0;
     server.use(

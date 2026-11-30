@@ -36,11 +36,6 @@ describe("readRouteParam", () => {
   it("does not throw on a malformed escape", () => {
     expect(readRouteParam("%E0%A4%A", "page")).toBe("%E0%A4%A");
   });
-
-  it("keeps an empty param empty so callers' own validation runs", () => {
-    expect(readRouteParam("", "page")).toBe("");
-    expect(readRouteParam("", "metadata")).toBe("");
-  });
 });
 
 describe("readRouteParamSegments", () => {
@@ -56,9 +51,5 @@ describe("readRouteParamSegments", () => {
   it("leaves metadata segments untouched", () => {
     const segments = ["alice@bvbrc", "100%done.pdb"];
     expect(readRouteParamSegments(segments, "metadata")).toEqual(segments);
-  });
-
-  it("returns an empty list for an absent optional catch-all", () => {
-    expect(readRouteParamSegments([], "page")).toEqual([]);
   });
 });

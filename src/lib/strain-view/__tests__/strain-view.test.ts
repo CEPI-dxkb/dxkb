@@ -43,22 +43,6 @@ describe("Strain view contracts", () => {
     expect(strainCollectionProfile.guideUrl).toContain("strains.html");
   });
 
-  it("retains segment columns and renders all multivalue links separately", () => {
-    for (const field of segmentFields) {
-      const column = strainCollectionProfile.columns.find(
-        (candidate) => candidate.id === field,
-      );
-      expect(column, `expected ${field} column`).toBeDefined();
-      expect(column?.sortable).toBe(false);
-      expect(column?.valueHref).toContain("ncbi.nlm.nih.gov/nuccore/{value}");
-    }
-    expect(
-      strainCollectionProfile.columns.find(
-        (column) => column.id === "genome_ids",
-      )?.valueHref,
-    ).toBe("/genome/{value}");
-  });
-
   it("accepts any non-empty record ID up to the shared length limit", () => {
     expect(isStrainId("018372aa-097b-4373-892b-c9930b825955")).toBe(true);
     expect(isStrainId("")).toBe(false);

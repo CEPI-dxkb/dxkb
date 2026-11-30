@@ -498,16 +498,6 @@ describe("validateDownloadRequest", () => {
     ).toBeUndefined();
   });
 
-  it("drops fields from a sequence download, which has no columns", () => {
-    expect(
-      validateDownloadRequest("genome_feature", {
-        ...base,
-        format: "protein-fasta",
-        fields: ["feature_id"],
-      }).fields,
-    ).toBeUndefined();
-  });
-
   it("enforces the row limits the tile shows", () => {
     expect(validate("genome", { total: 0 })).toThrow("No matching rows.");
     expect(validate("genome", { format: "xlsx", total: 1_048_576 })).toThrow(

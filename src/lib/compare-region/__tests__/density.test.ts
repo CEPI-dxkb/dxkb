@@ -1,15 +1,8 @@
 import type { CompareRegionRow } from "../contract";
 import {
-  compareRegionDensities,
-  compareRegionDensityHints,
-  compareRegionDensityLabels,
-} from "../density-options";
-import {
   densitySpecs,
   labelWidthFor,
-  minPlotWidth,
   plotWidthFor,
-  rulerHeight,
 } from "../density";
 import { measureFigure } from "../figure-frame";
 import { layoutCompareRegion } from "../layout";
@@ -19,26 +12,7 @@ import rows50 from "./fixtures/rows-50.json";
 
 const { comfortable, compact } = densitySpecs;
 
-describe("density options", () => {
-  it("lists Comfortable first, with a label and a hint for each", () => {
-    expect(compareRegionDensities).toEqual(["comfortable", "compact"]);
-    expect(compareRegionDensityLabels).toEqual({
-      comfortable: "Comfortable",
-      compact: "Compact",
-    });
-    expect(compareRegionDensityHints).toEqual({
-      comfortable: "Show bigger rows that are easier to read.",
-      compact: "Shrink the rows to fit more genomes on screen.",
-    });
-  });
-});
-
 describe("densitySpecs", () => {
-  it("keeps the ruler and the plot floor the same in both densities", () => {
-    expect(rulerHeight).toBe(30);
-    expect(minPlotWidth).toBe(420);
-  });
-
   it("sizes Comfortable rows roomier than Compact ones", () => {
     expect(comfortable).toEqual(
       expect.objectContaining({

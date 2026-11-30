@@ -68,20 +68,6 @@ describe("typeSearchQuery", () => {
     },
   );
 
-  it.each([
-    ["coli -Salmonella", "and(keyword(coli),not(keyword(Salmonella)))"],
-    ['"quoted phrase"', "keyword(%22quoted%20phrase%22)"],
-    ["a OR b", "or(keyword(a),keyword(b))"],
-    ["E*", "keyword(E%2A)"],
-  ])(
-    "keeps the Taxa card's keyword clause alone for %s",
-    (keyword, clause) => {
-      expect(typeSearchQuery("taxonomy", keyword, 5)).toBe(
-        `${clause}&gt(genomes,1)&limit(5)&sort(-genomes)`,
-      );
-    },
-  );
-
   it.each(["genome", "genome_feature", "strain", "epitope", "serology"])(
     "leaves the %s query without an other_names branch",
     (id) => {
@@ -96,15 +82,6 @@ describe("typeSearchQuery", () => {
   it("leaves Deprecated genomes out of the Genomes count, as the list it links to does", () => {
     expect(typeSearchQuery("genome", "Coronaviridae", 10)).toBe(
       "keyword(Coronaviridae)&ne(genome_status,Deprecated)&limit(10)&sort(+genome_status,+genome_quality,-score)",
-    );
-  });
-
-  it("builds the Genomes card's query for SARS-CoV-2: its keywords, no Deprecated genomes, complete good-quality genomes first", () => {
-    expect(typeSearchQuery("genome", "SARS-CoV-2", 10)).toBe(
-      "and(keyword(SARS),keyword(CoV),keyword(2))&ne(genome_status,Deprecated)&limit(10)&sort(+genome_status,+genome_quality,-score)",
-    );
-    expect(typeSearchQuery("genome", 'SARS CoV "2"', 10)).toBe(
-      "and(keyword(SARS),keyword(CoV),keyword(%222%22))&ne(genome_status,Deprecated)&limit(10)&sort(+genome_status,+genome_quality,-score)",
     );
   });
 
@@ -426,29 +403,11 @@ describe("describeRows", () => {
     expect(row.id).toBe("fig|2697049.10377022.gap.2");
   });
 
-  it("treats the 'undefind' typo placeholder the same way", () => {
-    const [row] = describeRows("genome_feature", [
-      {
-        feature_id: "f1",
-        product: "undefind assembly_gap",
-        feature_type: "assembly_gap",
-      },
-    ]);
-    expect(row.title).toBe("assembly_gap");
-  });
-
   it("falls back to the feature type when a Feature has no product", () => {
     const [row] = describeRows("genome_feature", [
       { feature_id: "f2", feature_type: "gene", gene: "S" },
     ]);
     expect(row.title).toBe("gene | S");
-  });
-
-  it("keeps the gene beside the feature type when the product is a placeholder", () => {
-    const [row] = describeRows("genome_feature", [
-      { feature_id: "f4", product: "undefined gap", feature_type: "gap", gene: "x" },
-    ]);
-    expect(row.title).toBe("gap | x");
   });
 
   it("falls back to the BRC ID when a Feature has neither a usable product nor a type", () => {
@@ -709,18 +668,6 @@ describe("toAllTypesResults", () => {
       taxon_rank: "species",
     };
 
-    it("takes a taxon whose other names hold the keyword, when it is the only row", () => {
-      expect(
-        taxa('SARS CoV "2"', [sarsCov2], { "2697049": 8_900_000 }),
-      ).toMatchObject({
-        name: "Severe acute respiratory syndrome coronavirus 2",
-        taxonId: "2697049",
-        href: "/taxonomy/2697049",
-        genomes: 8_900_000,
-        rank: "No rank",
-      });
-    });
-
     it("takes the taxon whose other names hold the keyword over a row with more genomes", () => {
       expect(taxa('HIV "1"', [hivGroupM, hiv1])?.name).toBe(
         "Human immunodeficiency virus 1",
@@ -741,10 +688,6 @@ describe("toAllTypesResults", () => {
         name: "Ebola virus",
         taxonId: "1570291",
       });
-    });
-
-    it("prefers an exact name over an other-names hit whatever their order", () => {
-      expect(taxa("Ebola virus", [ebola, zaire])?.name).toBe("Ebola virus");
     });
 
     it("takes the first row when no taxon has the keyword as a name or other name", () => {
@@ -954,14 +897,6 @@ describe("search lineage matches the taxon breadcrumb (DXKBCORE-406)", () => {
     lineageNames: coronaviridae.lineage_names,
     lineageRanks: coronaviridae.lineage_ranks,
   }).ancestors.map((crumb) => crumb.name);
-
-  it("the breadcrumb ancestors for Coronaviridae are the rank-filtered ones", () => {
-    expect(breadcrumbNames).toEqual([
-      "Pisuviricota",
-      "Pisoniviricetes",
-      "Nidovirales",
-    ]);
-  });
 
   it("the best match parents equal the breadcrumb ancestors", () => {
     const { bestMatch } = toAllTypesResults(

@@ -111,14 +111,11 @@ describe("checkWorkspaceObjectExists", () => {
     ).rejects.toThrow();
   });
 
-  it("returns false for empty path", async () => {
-    const result = await checkWorkspaceObjectExists("");
-
-    expect(result).toBe(false);
-  });
-
-  it("returns false for whitespace-only path", async () => {
-    const result = await checkWorkspaceObjectExists("   ");
+  it.each([
+    ["empty path", ""],
+    ["whitespace-only path", "   "],
+  ])("returns false for %s", async (_label, path) => {
+    const result = await checkWorkspaceObjectExists(path);
 
     expect(result).toBe(false);
   });

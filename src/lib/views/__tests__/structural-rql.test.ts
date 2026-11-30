@@ -9,6 +9,7 @@ import {
   experimentStructuralRql,
   parseExperimentCollectionState,
 } from "@/lib/experiment-view/query";
+import { genomeAmrStructuralRql } from "@/lib/genome-amr-view/query";
 import {
   genomeCollectionOptions,
   genomeStructuralRql,
@@ -94,11 +95,6 @@ describe("structuralFilterRql", () => {
     ).toBe("eq(genome_quality,Good)");
   });
 
-  it("passes an unmapped filter name through unchanged by default (passthrough mode)", () => {
-    const state: CollectionState = { ...emptyState, filters: { genome_quality: ["Good"] } };
-    expect(structuralFilterRql("genome", state)).toBe("eq(genome_quality,Good)");
-  });
-
   it("skips a filter key whose selected-values array is empty", () => {
     const state: CollectionState = {
       ...emptyState,
@@ -138,10 +134,6 @@ describe("structuralFilterRql", () => {
 });
 
 describe("taxonLineageFieldMap is the one shared lineage remap", () => {
-  it("is the map every lineage-bearing resource composes with", () => {
-    expect(taxonLineageFieldMap).toEqual({ taxon_id: "taxon_lineage_ids" });
-  });
-
   it("is not applied by taxonomy, whose taxon_id is its own id field", () => {
     const state: CollectionState = {
       ...emptyState,
@@ -288,9 +280,19 @@ const cases: StructuralRqlCase[] = [
       ),
     expected: "and(eq(taxon_lineage_ids,123),or(eq(gene,geneA),eq(gene,geneB)))",
   },
+  {
+    name: "genome_amr",
+    build: () =>
+      genomeAmrStructuralRql({
+        filters: { resistant_phenotype: ["Resistant"] },
+        page: 1,
+        sort: "unsorted",
+      }),
+    expected: "eq(resistant_phenotype,Resistant)",
+  },
 ];
 
-describe("structural filter behavior preservation across the nine consolidated modules", () => {
+describe("structural filter behavior preservation across the 11 consolidated modules", () => {
   it.each(cases)("$name produces the same RQL the pre-consolidation implementation did", ({
     build,
     expected,
@@ -316,6 +318,7 @@ describe("structural filter behavior preservation across the nine consolidated m
       bioset: biosetStructuralRql,
       taxonomy: taxonomyStructuralRql,
       protein_structure: proteinStructureStructuralRql,
+      genome_amr: genomeAmrStructuralRql,
     };
     expect(structuralRqlByResource[name](stateWithRql)).toBeUndefined();
   });

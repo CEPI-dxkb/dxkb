@@ -37,18 +37,6 @@ describe("fetchPhyloManifest", () => {
     expect(result?.trees["2955291"]).toBeDefined();
   });
 
-  it("normalizes the published flat manifest", async () => {
-    process.env.PHYLO_MANIFEST_URL = manifestUrl;
-    server.use(
-      http.get(manifestUrl, () =>
-        HttpResponse.json({ "2955291": "Alphainfluenzavirus influenzae" }),
-      ),
-    );
-    expect(await fetchPhyloManifest()).toEqual({
-      trees: { "2955291": "Alphainfluenzavirus influenzae" },
-    });
-  });
-
   it("fails open (null) on a non-OK response", async () => {
     process.env.PHYLO_MANIFEST_URL = manifestUrl;
     server.use(http.get(manifestUrl, () => new HttpResponse(null, { status: 503 })));

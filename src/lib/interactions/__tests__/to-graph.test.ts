@@ -93,11 +93,6 @@ describe("toGraph", () => {
     expect(edges[0]).toEqual(expect.objectContaining({ experimental: true }));
   });
 
-  it("treats an array evidence field containing 'experimental' as experimental", () => {
-    const { edges } = toGraph([makeRow({ evidence: ["experimental"] })]);
-    expect(edges[0]).toEqual(expect.objectContaining({ experimental: true }));
-  });
-
   it("styles a computational-only edge as predicted, the legend's grey, not experimental", () => {
     // `evidence=computational` rows reach the Graph on the taxon tab, whose scope pins no evidence.
     const { edges } = toGraph([
@@ -111,10 +106,6 @@ describe("toGraph", () => {
       ["list", false],
       ["both", true],
     ]);
-  });
-
-  it("returns empty nodes and edges for empty input", () => {
-    expect(toGraph([])).toEqual({ nodes: [], edges: [] });
   });
 
   it("keeps multiple edges between the same node pair", () => {

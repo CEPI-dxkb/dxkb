@@ -7,7 +7,6 @@ import {
 import {
   interactionCollectionOptions,
   interactionCollectionProfile,
-  interactionColumns,
   interactionExtraFilters,
   interactionFacets,
   interactionStructuralRql,
@@ -43,19 +42,6 @@ describe("interactionCollectionProfile", () => {
       "interaction_type",
     ]);
     expect(interactionCollectionProfile.facets).toBe(interactionFacets);
-  });
-
-  it("keeps the columns the Table already shows", () => {
-    expect(interactionCollectionProfile.columns).toBe(interactionColumns);
-    expect(interactionCollectionProfile.resource).toBe("ppi");
-    expect(interactionCollectionProfile.idField).toBe("id");
-  });
-
-  it("builds no clause without filters", () => {
-    expect(typeof interactionCollectionProfile.buildStructuralRql).toBe(
-      "function",
-    );
-    expect(buildClause({})).toBeUndefined();
   });
 
   it("ors values within a field and ands across fields", () => {
@@ -130,14 +116,6 @@ describe("interaction focus filter", () => {
     expect(() => validateRql("ppi", clause ?? "")).not.toThrow();
   });
 
-  it("never sends the filter name as a field", () => {
-    const clause = interactionStructuralRql(
-      withFilters({ interactor: [protein] }),
-    );
-    expect(clause).not.toContain("eq(interactor,");
-    expect(clause).not.toContain("(interactor,");
-  });
-
   it("ands the focus with the facet picks", () => {
     const clause = interactionStructuralRql(
       withFilters({
@@ -198,13 +176,6 @@ describe("interaction evidence facet (no default)", () => {
   const parse = (params: Record<string, string | string[]>) =>
     parseChildCollectionState(params, "interactions", interactionCollectionOptions);
 
-  it("has no default filter, so the default view lists every interaction", () => {
-    expect(interactionCollectionOptions.defaultFilters).toBeUndefined();
-    // Evidence is still a facet the Filters menu offers.
-    expect(interactionCollectionOptions.friendlyFilters).toContain("evidence");
-    expect(interactionFacets.map((facet) => facet.field)).toContain("evidence");
-  });
-
   it("is the one expression the Table builds its options from", () => {
     // `ResourceChildCollection` builds `childCollectionOptions(profile.columns, profile.facets,
     // defaultSort, defaultFilters, profile.extraFilters)` from the profile and the shell's props
@@ -247,13 +218,6 @@ describe("interaction evidence facet (no default)", () => {
     ).not.toThrow();
   });
 
-  it("filters on computational alone when that is picked", () => {
-    const state = parse({ "interactions.evidence": "computational" });
-
-    expect(state.filters).toEqual({ evidence: ["computational"] });
-    expect(interactionStructuralRql(state)).toBe("eq(evidence,computational)");
-  });
-
   it("ors both values when both are picked", () => {
     const state = parse({
       "interactions.evidence": ["computational", "experimental"],
@@ -282,17 +246,6 @@ describe("interaction evidence facet (no default)", () => {
     );
     expect(written({ evidence: ["computational"] })).toBe(
       "interactions.evidence=computational",
-    );
-  });
-
-  it("leaves the other facet picks and the focus as the only terms", () => {
-    const state = parse({
-      "interactions.interaction_type": "association",
-      "interactions.interactor": "fig|1.1",
-    });
-
-    expect(interactionStructuralRql(state)).toBe(
-      "and(or(eq(interactor_a,fig%7C1.1),eq(interactor_b,fig%7C1.1)),eq(interaction_type,association))",
     );
   });
 

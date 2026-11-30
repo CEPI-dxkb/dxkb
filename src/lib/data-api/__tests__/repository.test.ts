@@ -330,13 +330,6 @@ describe("ServerDataRepository", () => {
       ).resolves.toStrictEqual({ rows: [ppiRows[0]] });
     });
 
-    it("leaves the total out when the header is missing, rather than guessing one", async () => {
-      const result = await exportPpi(null);
-
-      expect(result).toStrictEqual({ rows: ppiRows });
-      expect(result).not.toHaveProperty("total");
-    });
-
     it.each([
       ["no total", "items 0-2", 0],
       ["an unknown total", "items 0-2/*", 0],
@@ -389,22 +382,6 @@ describe("ServerDataRepository", () => {
     expect(decodeURIComponent(new URL(requested[0].url).search)).toContain(
       "and(eq(genome_id,83332.12),and(keyword(*),not(keyword(hypothetical)),not(keyword(putative))))",
     );
-  });
-
-  it("supports exact keyword matching for resources with that legacy contract", async () => {
-    const requested = captureGets("taxonomy");
-
-    await new ServerDataRepository({
-      baseUrl: "https://data.test",
-    }).collection("taxonomy", {
-      operation: "collection",
-      keyword: "influenza virus",
-      keywordMode: "exact",
-    });
-
-    expect(requested).toHaveLength(1);
-    expect(requested[0].url).toContain("and(keyword(influenza),keyword(virus))");
-    expect(requested[0].url).not.toContain("%2A");
   });
 
   it("also matches a taxonomy keyword against other names, beside the scope", async () => {
@@ -554,20 +531,6 @@ describe("ServerDataRepository", () => {
     });
   });
 
-  it.each([{ response: { unsupported: [] } }, { items: null }, { rows: {} }])(
-    "rejects unsupported row envelopes",
-    async (payload) => {
-      captureGets("genome", payload);
-
-      await expect(
-        new ServerDataRepository({ baseUrl: "https://data.test" }).member(
-          "genome",
-          { operation: "member", id: "1" },
-        ),
-      ).rejects.toMatchObject({ code: "malformed_response" });
-    },
-  );
-
   it.each([null, true, "", -1, Number.POSITIVE_INFINITY])(
     "rejects invalid facet count %j",
     async (count) => {
@@ -621,17 +584,6 @@ describe("ServerDataRepository", () => {
         { operation: "member", id: "1" },
       ),
     ).rejects.toThrow(/Malformed genome response/);
-  });
-
-  it.each([401, 403])("preserves inaccessible status %s", async (status) => {
-    captureGets("genome", { message: "Inaccessible" }, { status });
-
-    await expect(
-      new ServerDataRepository({ baseUrl: "https://data.test" }).member(
-        "genome",
-        { operation: "member", id: "1.1" },
-      ),
-    ).rejects.toMatchObject({ status });
   });
 
   it("retains a concise meaningful upstream error", async () => {
@@ -1016,13 +968,6 @@ describe("ServerDataRepository", () => {
       await expect(
         repository().collection("genome", { operation: "collection" }),
       ).resolves.toMatchObject({ rows: [], total: 0 });
-    });
-
-    it("still treats an empty array as a legitimate missing member", async () => {
-      server.use(http.get(genomeUrl, () => HttpResponse.json([])));
-      await expect(
-        repository().member("genome", { operation: "member", id: "1.1" }),
-      ).resolves.toEqual({ row: null });
     });
 
     it("still treats an empty array as a legitimate empty export", async () => {

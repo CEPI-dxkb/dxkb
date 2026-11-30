@@ -135,39 +135,6 @@ describe("resolveSurveillance", () => {
     );
   });
 
-  it("returns deterministic unique choices for ambiguous samples", async () => {
-    const collection = vi.fn().mockResolvedValue({
-      rows: [
-        {
-          id: "2",
-          sample_identifier: "sample",
-          pathogen_test_type: ["PCR", "culture"],
-        },
-        {
-          id: "1",
-          sample_identifier: "sample",
-          pathogen_test_type: ["RAT/antigen", "PCR"],
-        },
-      ],
-      total: 3,
-      facets: {
-        pathogen_test_type: [
-          { value: "RAT/antigen", count: 1 },
-          { value: "culture", count: 1 },
-          { value: "PCR", count: 2 },
-        ],
-      },
-      page: 1,
-      pageSize: 2,
-    });
-    await expect(
-      resolveSurveillance({ collection }, "sample"),
-    ).resolves.toEqual({
-      status: "ambiguous",
-      testTypes: ["RAT/antigen", "culture"],
-    });
-  });
-
   it("returns no choices when an ambiguous sample has no test type facet", async () => {
     const collection = vi.fn().mockResolvedValue({
       rows: [

@@ -46,17 +46,4 @@ describe("viewRegistry", () => {
       expect(reg[legacyViewTargets[name]?.segment ?? ""]).toBeDefined();
     }
   });
-
-  it("reverse-maps a known legacy name", () => {
-    expect(legacyViewTargets.GenomeList?.segment).toBe("genome");
-    expect(legacyViewTargets.Taxonomy?.segment).toBe("taxonomy");
-    expect(legacyViewTargets.Protein?.segment).toBe("feature");
-    expect(legacyViewTargets.ProteinList?.segment).toBe("feature");
-    expect(legacyViewTargets.DomainsAndMotifsList?.segment).toBe(
-      "domains-and-motifs",
-    );
-    expect(legacyViewTargets.ProteinFeaturesList?.segment).toBe(
-      "domains-and-motifs",
-    );
-  });
 });

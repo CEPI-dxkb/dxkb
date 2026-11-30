@@ -9,22 +9,6 @@ export const msaSNPAnalysisAligners = [
   { value: "Muscle", label: "Muscle" },
 ];
 
-export function getFastaFileTypeLabel(type: string): string {
-  if (type === "feature_protein_fasta") return "Protein FASTA";
-  if (type === "feature_dna_fasta") return "DNA FASTA";
-  if (type === "aligned_protein_fasta") return "Aligned Protein FASTA";
-  if (type === "aligned_dna_fasta") return "Aligned DNA FASTA";
-  return type; // passthrough for unknown types (e.g. in tests)
-}
-
-export function getDisplayName(name: string): string {
-  const maxName = 36;
-  if (name.length <= maxName) return name;
-  return `${name.slice(0, maxName / 2 - 2)}...${name.slice(
-    name.length - (maxName / 2) + 2,
-  )}`;
-}
-
 /** The feature picker's option text: `patric_id --- product`, the bare `patric_id` when the product is blank or the Data API's "undefined <feature_type>" placeholder, and the `feature_id` when there is no `patric_id`. */
 export function featureOptionLabel(
   feature: Pick<
@@ -35,25 +19,6 @@ export function featureOptionLabel(
   if (!feature.patric_id) return feature.feature_id;
   const product = cleanFeatureProduct(feature.product, feature.feature_type);
   return product ? `${feature.patric_id} --- ${product}` : feature.patric_id;
-}
-
-export function checkDuplicateFastaFile(
-  fastaFiles: FastaFileItem[],
-  file: string,
-  type: FastaFileItem["type"],
-): boolean {
-  return fastaFiles.some((f) => f.file === file && f.type === type);
-}
-
-export function checkFastaFileLimit(_fastaFiles: FastaFileItem[]): boolean {
-  return false;
-}
-
-export function removeFastaFileAtIndex(
-  fastaFiles: FastaFileItem[],
-  index: number,
-): FastaFileItem[] {
-  return fastaFiles.filter((_, i) => i !== index);
 }
 
 export function createFastaFileItem(

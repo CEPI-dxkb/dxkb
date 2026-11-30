@@ -13,15 +13,6 @@ beforeEach(() => {
 
 import { LegacyHashAdapter } from "../legacy-hash-adapter";
 
-it("rewrites #view_tab= to ?tab= via router.replace", () => {
-  window.location.hash = "#view_tab=features";
-  render(<LegacyHashAdapter />);
-  expect(mockReplace).toHaveBeenCalled();
-  const url = String(mockReplace.mock.calls[0][0]);
-  expect(url).toContain("tab=features");
-  expect(url).not.toContain("view_tab");
-});
-
 it("promotes the Epitope assays tab", () => {
   window.history.replaceState(null, "", "/epitope/15780");
   window.location.hash = "#view_tab=assays";

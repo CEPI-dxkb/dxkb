@@ -126,31 +126,19 @@ describe("fetchTaxonGenomeCount", () => {
 // tests cannot see two equal calls share one request; that sharing only shows
 // against a running server.
 describe("getTaxonGenomeCount", () => {
-  it("counts with the given token", async () => {
+  it.each([
+    ["with the given token", "user-token", 9471991, "user-token"],
+    ["anonymously without a token", undefined, 9471000, null],
+  ])("counts %s", async (_label, token, numFound, authorization) => {
     const authorizations: (string | null)[] = [];
     server.use(
       http.get(`${baseUrl}/genome/`, ({ request }) => {
         authorizations.push(request.headers.get("authorization"));
-        return HttpResponse.json({ response: { numFound: 9471991, docs: [] } });
+        return HttpResponse.json({ response: { numFound, docs: [] } });
       }),
     );
 
-    await expect(getTaxonGenomeCount(11118, "user-token")).resolves.toBe(
-      9471991,
-    );
-    expect(authorizations).toEqual(["user-token"]);
-  });
-
-  it("counts anonymously without a token", async () => {
-    const authorizations: (string | null)[] = [];
-    server.use(
-      http.get(`${baseUrl}/genome/`, ({ request }) => {
-        authorizations.push(request.headers.get("authorization"));
-        return HttpResponse.json({ response: { numFound: 9471000, docs: [] } });
-      }),
-    );
-
-    await expect(getTaxonGenomeCount(11118, undefined)).resolves.toBe(9471000);
-    expect(authorizations).toEqual([null]);
+    await expect(getTaxonGenomeCount(11118, token)).resolves.toBe(numFound);
+    expect(authorizations).toEqual([authorization]);
   });
 });

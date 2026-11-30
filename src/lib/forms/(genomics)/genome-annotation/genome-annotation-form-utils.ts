@@ -21,16 +21,6 @@ export function transformGenomeAnnotationParams(
   };
 }
 
-export function createGenomeAnnotationFormValues(
-  currentValues: GenomeAnnotationFormData,
-  overrides: Partial<GenomeAnnotationFormData>,
-): GenomeAnnotationFormData {
-  return {
-    ...currentValues,
-    ...overrides,
-  };
-}
-
 export function generateOutputFileName(
   scientificName: string | null,
   myLabel: string,

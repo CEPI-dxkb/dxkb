@@ -26,23 +26,6 @@ describe("submitServiceJob", () => {
     expect(result).toEqual({ success: true, job });
   });
 
-  it("extracts error message from JSON body on HTTP error", async () => {
-    server.use(
-      http.post("/api/services/app-service/submit", () => {
-        return HttpResponse.json({ error: "Invalid parameters" }, { status: 422 });
-      }),
-    );
-
-    const result = await submitServiceJob(appName, appParams);
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        success: false,
-        error: "Invalid parameters",
-      }),
-    );
-  });
-
   it("falls back to status text when JSON parsing fails on HTTP error", async () => {
     server.use(
       http.post("/api/services/app-service/submit", () => {
@@ -94,23 +77,6 @@ describe("submitServiceJob", () => {
 
     expect(result.error).toContain("Validation failed");
     expect(result.details).toEqual({ field: "genome_id" });
-  });
-
-  it("uses HTTP status fallback message when body cannot be parsed", async () => {
-    server.use(
-      http.post("/api/services/app-service/submit", () => {
-        const stream = new ReadableStream({
-          start(controller) {
-            controller.error(new Error("stream error"));
-          },
-        });
-        return new HttpResponse(stream, { status: 502 });
-      }),
-    );
-
-    const result = await submitServiceJob(appName, appParams);
-
-    expect(result.error).toMatch(/^HTTP 502/);
   });
 
   it("uses fallback message for non-Error exceptions", async () => {

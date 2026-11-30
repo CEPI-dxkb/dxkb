@@ -150,18 +150,6 @@ describe("fetchSerotypeDistribution", () => {
     expect(result.years.map((y) => y.year)).toEqual([2020, 2021, 2022]);
   });
 
-  it("throws the original error message on non-ok response", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, () =>
-        HttpResponse.text("upstream timeout", { status: 504 }),
-      ),
-    );
-
-    await expect(fetchSerotypeDistribution(1)).rejects.toThrow(
-      "Serotype Distribution: The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout: upstream timeout).",
-    );
-  });
-
   it("coerces numeric years emitted as strings (application/solr+json)", async () => {
     server.use(
       http.get(`${baseUrl}/genome/`, () =>

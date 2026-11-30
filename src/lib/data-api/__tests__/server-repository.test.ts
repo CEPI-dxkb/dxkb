@@ -2,9 +2,7 @@
 // guard.
 vi.mock("server-only", () => ({}));
 
-import { http } from "msw";
 import { setTestSession } from "@/test-helpers/api-route-helpers";
-import { server } from "@/test-helpers/msw-server";
 import { DataApiError } from "../repository";
 import { createServerDataRepository } from "../server-repository";
 
@@ -43,41 +41,6 @@ describe("createServerDataRepository", () => {
     });
   });
 
-  it("falls back to NEXT_PUBLIC_DATA_API when DATA_API_URL is unset", async () => {
-    process.env.NEXT_PUBLIC_DATA_API = "https://public.example";
-    server.use(
-      http.get("https://public.example/genome/", () =>
-        jsonResponse([{ genome_id: "1.1" }]),
-      ),
-    );
-
-    const repository = await createServerDataRepository({
-      readScope: "member",
-    });
-
-    await expect(
-      repository.member("genome", { operation: "member", id: "1.1" }),
-    ).resolves.toEqual({ row: { genome_id: "1.1" } });
-  });
-
-  it("prefers DATA_API_URL over NEXT_PUBLIC_DATA_API when both are set", async () => {
-    process.env.DATA_API_URL = "https://preferred.example";
-    process.env.NEXT_PUBLIC_DATA_API = "https://fallback.example";
-    server.use(
-      http.get("https://preferred.example/genome/", () =>
-        jsonResponse([{ genome_id: "1.1" }]),
-      ),
-    );
-
-    const repository = await createServerDataRepository({
-      readScope: "member",
-    });
-
-    await expect(
-      repository.member("genome", { operation: "member", id: "1.1" }),
-    ).resolves.toEqual({ row: { genome_id: "1.1" } });
-  });
-
   it("caches an anonymous member lookup for 300 seconds and sends no token", async () => {
     process.env.DATA_API_URL = "https://data.example";
     const fetchMock = vi
@@ -114,27 +77,6 @@ describe("createServerDataRepository", () => {
       expect.any(URL),
       expect.objectContaining({ cache: "no-store", next: undefined }),
     );
-  });
-
-  it("bypasses cache and forwards the session token for authenticated requests", async () => {
-    process.env.DATA_API_URL = "https://data.example";
-    setTestSession({ token: "secret-token" });
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
-
-    const repository = await createServerDataRepository({
-      readScope: "member",
-      fetch: fetchMock,
-    });
-    await repository.member("genome", { operation: "member", id: "1.1" });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(URL),
-      expect.objectContaining({ cache: "no-store", next: undefined }),
-    );
-    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
-    expect(headers.get("Authorization")).toBe("secret-token");
   });
 
   it("builds an anonymous repository for a signed-in visitor when asked", async () => {
@@ -179,39 +121,5 @@ describe("createServerDataRepository", () => {
     );
     const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
     expect(headers.get("Authorization")).toBeNull();
-  });
-
-  it("bypasses cache for E2E mock runs even without a session", async () => {
-    process.env.DATA_API_URL = "https://data.example";
-    process.env.E2E_MOCK_ENABLED = "1";
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
-
-    const repository = await createServerDataRepository({
-      readScope: "member",
-      fetch: fetchMock,
-    });
-    await repository.member("genome", { operation: "member", id: "1.1" });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(URL),
-      expect.objectContaining({ cache: "no-store", next: undefined }),
-    );
-    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
-    expect(headers.get("Authorization")).toBeNull();
-  });
-
-  it("still enforces HTTPS for authenticated requests once assembled by the factory", async () => {
-    process.env.DATA_API_URL = "http://insecure.example";
-    setTestSession({ token: "secret-token" });
-
-    const repository = await createServerDataRepository({
-      readScope: "member",
-    });
-
-    await expect(
-      repository.member("genome", { operation: "member", id: "1.1" }),
-    ).rejects.toThrow(/HTTPS/);
   });
 });

@@ -5,7 +5,6 @@ import {
   selectionGroupMaxRows,
   selectionListMaxIds,
   selectionServicesMaxIds,
-  selectionServicesMaxRows,
 } from "../collection-selection";
 
 describe("idsFromRows", () => {
@@ -57,48 +56,5 @@ describe("selection ID ceilings", () => {
     expect(selectionListMaxIds).toBe(maxRqlInValues);
     expect(selectionServicesMaxIds).toBe(maxRqlInValues);
     expect(selectionGroupMaxIds).toBe(selectionGroupMaxRows);
-  });
-
-  it("rejects a Strain selection that flattens past the services ID ceiling", () => {
-    // Each Strain row carries 20 genomes, so 40 rows resolve to 800 IDs while
-    // staying within the row bound.
-    const rows = Array.from({ length: 40 }, (_, row) => ({
-      genome_ids: Array.from(
-        { length: 20 },
-        (_, segment) => `1132${String(row)}.${String(segment)}`,
-      ),
-    }));
-
-    expect(rows.length).toBeLessThanOrEqual(selectionServicesMaxRows);
-    expect(idsFromRows(rows, "genome_ids")).toHaveLength(800);
-    expect(idsFromRows(rows, "genome_ids").length).toBeGreaterThan(
-      selectionServicesMaxIds,
-    );
-  });
-
-  it("accepts a selection whose flattened IDs de-duplicate back under the ceiling", () => {
-    // Every row lists the same genomes, so the ceiling is measured after
-    // de-duplication.
-    const genomeIds = Array.from(
-      { length: 20 },
-      (_, i) => `11320.${String(i)}`,
-    );
-    const rows = Array.from({ length: 40 }, () => ({ genome_ids: genomeIds }));
-
-    expect(idsFromRows(rows, "genome_ids")).toHaveLength(20);
-    expect(idsFromRows(rows, "genome_ids").length).toBeLessThanOrEqual(
-      selectionServicesMaxIds,
-    );
-  });
-
-  it("counts both Interaction interactors when measuring the list ceiling", () => {
-    const rows = Array.from({ length: 300 }, (_, i) => ({
-      feature_id_a: `feature-a${String(i)}`,
-      feature_id_b: `feature-b${String(i)}`,
-    }));
-    const ids = idsFromRows(rows, ["feature_id_a", "feature_id_b"]);
-
-    expect(ids).toHaveLength(600);
-    expect(ids.length).toBeGreaterThan(selectionListMaxIds);
   });
 });

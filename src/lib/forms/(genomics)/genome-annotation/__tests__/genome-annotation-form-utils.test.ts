@@ -2,7 +2,6 @@ vi.mock("./genome-annotation-form-schema", () => ({}));
 
 import {
   transformGenomeAnnotationParams,
-  createGenomeAnnotationFormValues,
   generateOutputFileName,
   validateMyLabel,
 } from "../genome-annotation-form-utils";
@@ -54,40 +53,6 @@ describe("transformGenomeAnnotationParams", () => {
   });
 });
 
-describe("createGenomeAnnotationFormValues", () => {
-  it("merges overrides into current values", () => {
-    const current = {
-      contigs: "/old/contigs.fa",
-      recipe: "default",
-      scientific_name: "Old name",
-      taxonomy_id: "1",
-      my_label: "old-label",
-      output_file: "old.genome",
-      output_path: "/old/path",
-    };
-
-    const overrides = {
-      recipe: "viral" as const,
-      my_label: "new-label",
-    };
-
-    const result = createGenomeAnnotationFormValues(
-      current as never,
-      overrides,
-    );
-
-    expect(result).toEqual({
-      contigs: "/old/contigs.fa",
-      recipe: "viral",
-      scientific_name: "Old name",
-      taxonomy_id: "1",
-      my_label: "new-label",
-      output_file: "old.genome",
-      output_path: "/old/path",
-    });
-  });
-});
-
 describe("generateOutputFileName", () => {
   it("uses only the label when scientific name is null", () => {
     expect(generateOutputFileName(null, "my-run")).toBe("my-run");
@@ -118,14 +83,11 @@ describe("validateMyLabel", () => {
     });
   });
 
-  it("returns invalid when label contains a forward slash", () => {
-    const result = validateMyLabel("bad/label");
-    expect(result.isValid).toBe(false);
-    expect(result.message).toBeTruthy();
-  });
-
-  it("returns invalid when label contains a backslash", () => {
-    const result = validateMyLabel("bad\\label");
+  it.each([
+    ["a forward slash", "bad/label"],
+    ["a backslash", "bad\\label"],
+  ])("returns invalid when label contains %s", (_name, label) => {
+    const result = validateMyLabel(label);
     expect(result.isValid).toBe(false);
     expect(result.message).toBeTruthy();
   });

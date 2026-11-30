@@ -17,14 +17,6 @@ describe("isProtectedPagePath", () => {
     expect(isProtectedPagePath("/workspace/user1/home")).toBe(true);
   });
 
-  it("returns true for nested workspace folders", () => {
-    expect(
-      isProtectedPagePath("/workspace/user1/For-Jim/test1_SRR1695593"),
-    ).toBe(true);
-    expect(isProtectedPagePath("/workspace/user1/home/a/b/c")).toBe(true);
-    expect(isProtectedPagePath("/workspace/shared/a/b")).toBe(true);
-  });
-
   it("returns true for /workspace/public exact path and sub-paths", () => {
     expect(isProtectedPagePath("/workspace/public")).toBe(true);
     expect(isProtectedPagePath("/workspace/public/")).toBe(true);

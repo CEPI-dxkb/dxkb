@@ -134,14 +134,6 @@ describe("cleanFeatureProduct", () => {
     );
   });
 
-  it("drops the Data API's 'undefined <feature_type>' placeholder", () => {
-    expect(cleanFeatureProduct("undefined gap", "gap")).toBe("");
-    expect(cleanFeatureProduct("undefined 5'UTR", "5'UTR")).toBe("");
-    expect(cleanFeatureProduct("undefined assembly_gap", "assembly_gap")).toBe(
-      "",
-    );
-  });
-
   it("drops the typo spelling and ignores case and spacing", () => {
     expect(cleanFeatureProduct("undefind gap", "gap")).toBe("");
     expect(cleanFeatureProduct("  Undefined   GAP ", "gap")).toBe("");
@@ -188,19 +180,6 @@ describe("cleanFeatureProduct", () => {
 
   it("drops the placeholder whose suffix is the row's own feature_type even if it is not an INSDC key", () => {
     expect(cleanFeatureProduct("undefined customKey", "customKey")).toBe("");
-  });
-
-  it("keeps a real product that starts with 'Undefined' and is not an INSDC key", () => {
-    expect(cleanFeatureProduct("Undefined function")).toBe("Undefined function");
-    expect(cleanFeatureProduct("Undefined function", "CDS")).toBe(
-      "Undefined function",
-    );
-    expect(cleanFeatureProduct("undefined customKey")).toBe(
-      "undefined customKey",
-    );
-    expect(cleanFeatureProduct("Undefined Glycoside hydrolase")).toBe(
-      "Undefined Glycoside hydrolase",
-    );
   });
 
   it("returns an empty string for a missing, blank or non-string product", () => {

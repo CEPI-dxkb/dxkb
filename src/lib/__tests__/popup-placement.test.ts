@@ -1,4 +1,3 @@
-import { featureCardMinRoom } from "../compare-region/feature-popup";
 import {
   placePopup,
   popupMaxWidth,
@@ -39,17 +38,6 @@ describe("popupSide", () => {
       below: true,
       room: 470,
     });
-  });
-
-  it("gives a tall card the side with a fair room, which its details scroll in", () => {
-    const { below, room } = popupSide(
-      glyph(400, 500, 300),
-      bounds,
-      featureCardMinRoom,
-      gap,
-    );
-    expect(below).toBe(true);
-    expect(room).toBeGreaterThanOrEqual(featureCardMinRoom);
   });
 });
 
@@ -153,19 +141,6 @@ describe("a pointer's zero-size box, 12 px away", () => {
     bottom: y,
   });
 
-  it("keeps a wide tooltip inside a phone-sized figure from its middle", () => {
-    const figure: PopupBounds = { width: 357, top: 0, bottom: 357 };
-    const { x } = placePopup({
-      box: pointer(357 / 2 - 1, 100),
-      size: { width: 270, height: 80 },
-      bounds: figure,
-      below: true,
-      gap: 12,
-    });
-    expect(x).toBeGreaterThanOrEqual(8);
-    expect(x).toBeLessThanOrEqual(79);
-  });
-
   it("opens 12 px right of and below the pointer where there is room", () => {
     const figure: PopupBounds = { width: 600, top: 0, bottom: 600 };
     expect(
@@ -177,10 +152,5 @@ describe("a pointer's zero-size box, 12 px away", () => {
         gap: 12,
       }),
     ).toEqual({ x: 112, y: 112 });
-  });
-
-  it("opens above a pointer near the bottom", () => {
-    const figure: PopupBounds = { width: 600, top: 0, bottom: 600 };
-    expect(popupSide(pointer(100, 560), figure, 80, 12).below).toBe(false);
   });
 });

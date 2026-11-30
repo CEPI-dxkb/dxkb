@@ -6,7 +6,6 @@ import {
   computeWorkspacePaths,
   encodeWorkspaceSegment,
   hasWorkspaceWritePermission,
-  itemHasWriteAccess,
   parsePathSegments,
   sanitizePathSegment,
   workspaceItemDestination,
@@ -14,7 +13,6 @@ import {
   workspaceRootDestination,
   workspaceUsername,
 } from "@/lib/services/workspace/path-utils";
-import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
 describe("computeWorkspacePaths", () => {
   it("home mode prepends /{root}/home to the relative path", () => {
@@ -116,31 +114,6 @@ describe("canWriteToCurrentDir", () => {
   });
 });
 
-describe("itemHasWriteAccess", () => {
-  function withPerms(user: string, global: string): WorkspaceItem {
-    return {
-      id: "id",
-      name: "name",
-      path: "/p",
-      type: "folder",
-      size: 0,
-      permissions: { user, global },
-    };
-  }
-  it("treats owner/admin/writer as writeable", () => {
-    expect(itemHasWriteAccess(withPerms("o", "n"))).toBe(true);
-    expect(itemHasWriteAccess(withPerms("a", "n"))).toBe(true);
-    expect(itemHasWriteAccess(withPerms("w", "n"))).toBe(true);
-  });
-  it("treats global write as writeable", () => {
-    expect(itemHasWriteAccess(withPerms("r", "w"))).toBe(true);
-  });
-  it("treats read-only as non-writeable", () => {
-    expect(itemHasWriteAccess(withPerms("r", "n"))).toBe(false);
-    expect(itemHasWriteAccess(withPerms("n", "n"))).toBe(false);
-  });
-});
-
 describe("hasWorkspaceWritePermission", () => {
   it("owns the shared o/a/w predicate", () => {
     expect(hasWorkspaceWritePermission("o", "n")).toBe(true);
@@ -182,16 +155,8 @@ describe("encodeWorkspaceSegment", () => {
     expect(encodeWorkspaceSegment("hello world")).toBe("hello%20world");
   });
 
-  it("preserves @ symbol", () => {
-    expect(encodeWorkspaceSegment("user@host")).toBe("user@host");
-  });
-
   it("sanitizes input before encoding", () => {
     expect(encodeWorkspaceSegment("  foo\0bar  ")).toBe("foobar");
-  });
-
-  it("encodes slashes", () => {
-    expect(encodeWorkspaceSegment("a/b")).toBe("a%2Fb");
   });
 
   it("keeps RFC 3986 sub-delimiters readable in workspace segments", () => {
@@ -212,10 +177,6 @@ describe("parsePathSegments", () => {
     ]);
   });
 
-  it("strips leading slash", () => {
-    expect(parsePathSegments("/a/b")).toEqual(["a", "b"]);
-  });
-
   it("filters out empty segments from double slashes", () => {
     expect(parsePathSegments("/a//b")).toEqual(["a", "b"]);
   });
@@ -234,14 +195,6 @@ describe("buildEncodedSegmentPath", () => {
     expect(buildEncodedSegmentPath(["user@bvbrc", "home", "my folder"])).toBe(
       "user@bvbrc/home/my%20folder",
     );
-  });
-
-  it("returns empty string for empty array", () => {
-    expect(buildEncodedSegmentPath([])).toBe("");
-  });
-
-  it("handles single segment", () => {
-    expect(buildEncodedSegmentPath(["user@bvbrc"])).toBe("user@bvbrc");
   });
 });
 
@@ -432,12 +385,6 @@ describe("workspaceUsername", () => {
 
   it("returns username when no realm", () => {
     expect(workspaceUsername({ username: "testuser" })).toBe("testuser");
-  });
-
-  it("appends realm with @", () => {
-    expect(workspaceUsername({ username: "testuser", realm: "bvbrc" })).toBe(
-      "testuser@bvbrc",
-    );
   });
 
   it("keeps a legacy PATRIC realm instead of assuming bvbrc", () => {

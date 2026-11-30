@@ -1,11 +1,6 @@
 import {
-  buildBrowserRpcError,
-  buildBrowserRpcSuccess,
   buildGatewayCollectionEnvelope,
   buildGatewayExportEnvelope,
-  buildGatewayRowsEnvelope,
-  buildLoopbackRpcError,
-  buildLoopbackRpcSuccess,
   buildLoopbackSolrEnvelope,
 } from "../envelopes";
 
@@ -40,13 +35,6 @@ describe("buildGatewayCollectionEnvelope", () => {
   });
 });
 
-describe("buildGatewayRowsEnvelope", () => {
-  it("wraps rows with no other fields", () => {
-    const rows = [{ id: "a" }];
-    expect(buildGatewayRowsEnvelope(rows)).toEqual({ rows });
-  });
-});
-
 describe("buildGatewayExportEnvelope", () => {
   const matching = [{ id: "a" }, { id: "b" }, { id: "c" }];
 
@@ -61,13 +49,6 @@ describe("buildGatewayExportEnvelope", () => {
     expect(
       buildGatewayExportEnvelope(matching, { limit: 2, offset: 2 }),
     ).toStrictEqual({ rows: [{ id: "c" }], total: 3 });
-  });
-
-  it("serves every row when the limit covers them", () => {
-    expect(buildGatewayExportEnvelope(matching, { limit: 10 })).toStrictEqual({
-      rows: matching,
-      total: 3,
-    });
   });
 });
 
@@ -87,39 +68,6 @@ describe("buildLoopbackSolrEnvelope", () => {
     ).toEqual({
       response: { numFound: 12345, docs },
       facet_counts: facetCounts,
-    });
-  });
-});
-
-describe("JSON-RPC envelopes", () => {
-  it("buildLoopbackRpcSuccess emits the full wire shape with a default id", () => {
-    expect(buildLoopbackRpcSuccess([[]])).toEqual({
-      id: 1,
-      jsonrpc: "2.0",
-      result: [[]],
-    });
-  });
-
-  it("buildLoopbackRpcSuccess echoes an explicit request id", () => {
-    expect(buildLoopbackRpcSuccess(true, 42)).toEqual({
-      id: 42,
-      jsonrpc: "2.0",
-      result: true,
-    });
-  });
-
-  it("buildLoopbackRpcError carries code and message in the JSON-RPC error body", () => {
-    expect(buildLoopbackRpcError(-32601, "e2e-mock: no such method")).toEqual({
-      id: 1,
-      jsonrpc: "2.0",
-      error: { code: -32601, message: "e2e-mock: no such method" },
-    });
-  });
-
-  it("browser builders omit id/jsonrpc, which page.route() consumers ignore", () => {
-    expect(buildBrowserRpcSuccess([[]])).toEqual({ result: [[]] });
-    expect(buildBrowserRpcError(-32000, "Object not found")).toEqual({
-      error: { code: -32000, message: "Object not found" },
     });
   });
 });

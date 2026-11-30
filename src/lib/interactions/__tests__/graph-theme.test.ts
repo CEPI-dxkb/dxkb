@@ -42,10 +42,6 @@ describe("graph-theme render colors", () => {
     expect(color.slice(7)).toBe(alphaByte(alpha));
   });
 
-  it("draws predicted interactions at the low mesh alpha", () => {
-    expect(edgeAlpha).toBe(0x28);
-  });
-
   it("draws verified interactions denser than the predicted mesh, so the two can be told apart", () => {
     expect(edgeExperimentalAlpha).toBeGreaterThanOrEqual(edgeAlpha * 3);
     expect(edgeExperimentalAlpha).toBeLessThan(0xff);

@@ -61,10 +61,12 @@ describe("makePhylogenyView", () => {
   it.each([
     ["viral", viralTaxon, "viral-panel"],
     ["bacterial", bacterialTaxon, "bacterial-panel"],
-  ])("wraps the %s panel in a bordered, top-left-rounded frame", (_label, taxon, panelId) => {
+  ])("wraps the %s panel in a bordered, rounded frame with no offset of its own", (_label, taxon, panelId) => {
     const { container, getByTestId } = renderView(taxon);
     const frame = container.firstElementChild;
-    expect(frame).toHaveClass("border", "rounded-tl-lg", "overflow-hidden");
+    expect(frame).toHaveClass("border", "rounded-lg", "overflow-hidden");
+    expect(frame).not.toHaveClass("rounded-tl-lg");
+    expect(frame).not.toHaveClass("mt-2.5");
     expect(frame).toContainElement(getByTestId(panelId));
   });
 });

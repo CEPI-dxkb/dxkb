@@ -89,7 +89,7 @@ const ViralAssemblyPage = function ViralAssemblyPage() {
           e.preventDefault();
           void form.handleSubmit();
         }}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
         <div className="md:col-span-12">
           <Card>
@@ -401,7 +401,7 @@ const ViralAssemblyPage = function ViralAssemblyPage() {
           </Card>
         </div>
 
-        <div className="md:col-span-12">
+        <div className="space-y-flow md:col-span-12">
           <ServiceFormFooter
             form={form}
             onReset={handleReset}

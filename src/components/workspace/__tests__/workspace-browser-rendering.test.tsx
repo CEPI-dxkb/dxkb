@@ -80,6 +80,17 @@ function makeWrapper(
   };
 }
 
+// The toolbar band is the nearest ancestor with a vertical stack, found from
+// something the component exposes so a change to its wrapper depth cannot hide it.
+function expectCompactBand(inside: Element) {
+  const band = inside.closest("[class*='space-y-']");
+  expect(band).not.toBeNull();
+  expect(band).toHaveClass("p-3");
+  expect(band).toHaveClass("space-y-3");
+  expect(band).not.toHaveClass("p-4");
+  expect(band).not.toHaveClass("space-y-4");
+}
+
 describe("WorkspaceBrowser rendering", () => {
   it("keeps sorting external to the file table", () => {
     const onSortChange = vi.fn();
@@ -262,6 +273,43 @@ describe("WorkspaceBrowser rendering", () => {
     ).toBeInTheDocument();
   });
 
+  it("pads the skeleton's header band on the 12px scale while a folder resolves", () => {
+    vi.mocked(getWorkspaceMetadata).mockReturnValue(
+      new Promise(() => undefined),
+    );
+    const { container } = render(
+      <WorkspaceBrowser
+        mode="home"
+        username="alice@bvbrc"
+        path="docs"
+        workspaceGuideUrl="https://example.test/workspace-guide"
+      />,
+      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+    );
+    const skeleton = container.querySelector('[data-slot="skeleton"]');
+    expect(skeleton).not.toBeNull();
+    expectCompactBand(skeleton as Element);
+  });
+
+  it("pads the breadcrumb and toolbar band on the 12px scale", async () => {
+    const repository = new InMemoryWorkspaceRepository({
+      directories: {
+        "/alice@bvbrc/home": [{ name: "alpha.txt", type: "txt", size: 1 }],
+      },
+    });
+    render(
+      <WorkspaceBrowser
+        mode="home"
+        username="alice@bvbrc"
+        path=""
+        workspaceGuideUrl="https://example.test/workspace-guide"
+      />,
+      { wrapper: makeWrapper(repository) },
+    );
+    await screen.findByRole("row", { name: /alpha\.txt/i }, { timeout: 5_000 });
+    expectCompactBand(screen.getByRole("navigation", { name: "Workspace path" }));
+  });
+
   it("applies the remembered sort and hidden-files choice", async () => {
     const repository = new InMemoryWorkspaceRepository({
       directories: {
@@ -294,5 +342,48 @@ describe("WorkspaceBrowser rendering", () => {
     expect(fileRows[0]).toContain("small.txt");
     expect(fileRows[1]).toContain("large.txt");
     expect(fileRows[2]).toContain(".hidden.txt");
+  });
+
+  // Last in the file: the metadata mock below stays set for later tests.
+  it("insets the job result card by the same 12px as the breadcrumb band above it", async () => {
+    // Workspace.get row: name, type, parent, created, id, owner, size, userMeta, sysMeta.
+    vi.mocked(getWorkspaceMetadata).mockResolvedValue([
+      [
+        [
+          [
+            "myjob",
+            "job_result",
+            "/alice@bvbrc/home/",
+            "2024-01-01T00:00:00Z",
+            "job-1",
+            "alice@bvbrc",
+            0,
+            {},
+            { id: "1", app: { id: "GenomeAssembly2", label: "Genome Assembly" } },
+          ],
+        ],
+      ],
+    ]);
+    render(
+      <WorkspaceBrowser
+        mode="home"
+        username="alice@bvbrc"
+        path="myjob"
+        workspaceGuideUrl="https://example.test/workspace-guide"
+      />,
+      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+    );
+
+    const title = await screen.findByRole(
+      "heading",
+      { name: "Genome Assembly Job Result" },
+      { timeout: 5_000 },
+    );
+    // The padded block around the card; the card's own `px-4` (it has a
+    // border) is its inner padding and stays.
+    const wrapper = title.closest("[class*='px-']:not([class*='border'])");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper).toHaveClass("px-3");
+    expect(wrapper).not.toHaveClass("px-4");
   });
 });

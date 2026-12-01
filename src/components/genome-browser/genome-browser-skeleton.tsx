@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function GenomeBrowserSkeleton() {
   return (
     <div
-      className="flex flex-col gap-3 p-4"
+      className="flex flex-col gap-3"
       role="status"
       aria-label="Loading Genome Browser"
     >

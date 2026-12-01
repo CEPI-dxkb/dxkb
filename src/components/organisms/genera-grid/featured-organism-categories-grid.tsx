@@ -13,12 +13,12 @@ export function FeaturedOrganismCategoriesGrid({
   subtitle,
 }: FeaturedOrganismCategoriesGridProps) {
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-flow">
       <div>
         <h2 className="text-2xl font-semibold tracking-normal">{title}</h2>
         {subtitle && <p className="text-base text-muted-foreground">{subtitle}</p>}
       </div>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-flow">
         {categories.map((cat) => (
           <div key={cat.title} className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">

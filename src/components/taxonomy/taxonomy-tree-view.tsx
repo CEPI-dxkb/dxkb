@@ -70,8 +70,10 @@ export function TreeTableView({
       ? totalSize - (virtualItems[virtualItems.length - 1]?.end ?? 0)
       : 0;
   return (
+    // The shell's fill region supplies the offset from the header card; pt-0.5
+    // only keeps the search box's focus ring inside this overflow-hidden frame.
     <div className="flex h-full min-h-0 flex-col overflow-hidden text-xs">
-      <div className="flex items-center gap-2 py-2">
+      <div className="flex items-center gap-2 pt-0.5 pb-2">
         <input
           type="search"
           value={globalFilter}

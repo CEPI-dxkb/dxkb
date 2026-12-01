@@ -42,7 +42,7 @@ export function StrainMember({ strain }: StrainMemberProps) {
       }
       headerContent={strain.species ?? "Strain record"}
       metadataSummary={
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
+        <div className="mt-flow flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
           <span>
             <strong>Subtype:</strong> {displaySummary(strain.subtype)}
           </span>

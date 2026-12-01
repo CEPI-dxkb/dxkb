@@ -38,7 +38,7 @@ export function SurveillanceMember({
         "Pathogen surveillance sample"
       }
       metadataSummary={
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
+        <div className="mt-flow flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
           <span>
             <strong>Test type:</strong>{" "}
             {surveillance.pathogen_test_type?.join(", ") || "Not available"}

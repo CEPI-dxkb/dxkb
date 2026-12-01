@@ -145,11 +145,11 @@ export function SearchResults({
     ) : null;
 
   const rail = isLoading ? (
-    <div className="hidden pt-4 lg:block">
+    <div className="hidden pt-flow lg:block">
       <LandingNavSkeleton />
     </div>
   ) : error ? null : (
-    <div className="hidden pt-4 lg:block">
+    <div className="hidden pt-flow lg:block">
       <LandingNav
         items={navItems}
         activeView={nav.active ?? ""}
@@ -258,7 +258,7 @@ export function SearchResults({
       className="scrollbar-themed relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-muted/30"
     >
       {mobileNav}
-      <div className="flex w-full flex-1 gap-3 px-2 pb-8 sm:px-3 lg:px-4">
+      <div className="flex w-full flex-1 gap-flow px-gutter pb-flow">
         {rail}
         <div className="min-w-0 flex-1">
           {/* Opaque in the page's own color so results scroll out of sight under
@@ -270,7 +270,7 @@ export function SearchResults({
             )}
           >
             <div
-              className={cn("pt-4 pb-1.5", pinnedHeader && "bg-muted/30 px-2")}
+              className={cn("pt-flow pb-1.5", pinnedHeader && "bg-muted/30 px-2")}
             >
               {header}
             </div>
@@ -281,7 +281,7 @@ export function SearchResults({
               </>
             ) : null}
           </div>
-          <div className="mt-1.5 space-y-3" onKeyDown={moveResultFocus}>
+          <div className="mt-1.5 space-y-flow" onKeyDown={moveResultFocus}>
             {results}
           </div>
         </div>

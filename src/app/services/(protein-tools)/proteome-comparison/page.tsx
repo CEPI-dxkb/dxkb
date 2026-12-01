@@ -368,10 +368,10 @@ function useProteomeComparisonPage() {
           e.preventDefault();
           void form.handleSubmit();
         }}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-flow"
       >
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 gap-flow md:grid-cols-2">
+          <div className="flex flex-col gap-flow">
             <Card>
               <ServiceCardHeader>
                 <ServiceCardTitle>

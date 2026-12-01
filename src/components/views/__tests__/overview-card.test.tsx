@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { OverviewField } from "../overview-card";
+import { OverviewCard, OverviewField } from "../overview-card";
 import {
   formatOverviewValue,
   isOverviewValueAvailable,
@@ -73,3 +73,41 @@ describe("OverviewField", () => {
   });
 });
 
+describe("OverviewCard", () => {
+  function renderCard() {
+    const { container } = render(
+      <OverviewCard title="Assembly summary">
+        <p>body</p>
+      </OverviewCard>,
+    );
+    return {
+      card: container.querySelector('[data-slot="card"]'),
+      header: container.querySelector('[data-slot="card-header"]'),
+      title: screen.getByText("Assembly summary"),
+      content: container.querySelector('[data-slot="card-content"]'),
+    };
+  }
+
+  it("pads and spaces itself at 12px, as the compact panel cards do", () => {
+    const { card, header, content } = renderCard();
+    expect(card).toHaveClass("gap-3", "py-3");
+    expect(header).toHaveClass("px-3");
+    expect(content).toHaveClass("px-3");
+  });
+
+  it("drops the 16px defaults the 12px classes replace", () => {
+    const { card, header, content } = renderCard();
+    // One class per call: a multi-class `not.toHaveClass` passes unless every class is present.
+    expect(card).not.toHaveClass("gap-4");
+    expect(card).not.toHaveClass("py-4");
+    expect(header).not.toHaveClass("px-4");
+    expect(content).not.toHaveClass("px-4");
+  });
+
+  it("keeps the default card size so the title stays text-base, not the 14px compact title", () => {
+    const { card, title } = renderCard();
+    expect(card).toHaveAttribute("data-size", "default");
+    expect(card).not.toHaveAttribute("data-size", "sm");
+    expect(title).toHaveClass("text-base");
+  });
+});

@@ -97,10 +97,10 @@ export function GenomeOverviewSections({
   viewType,
 }: GenomeOverviewSectionsProps) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {summary}
 
-      <div className="flex flex-col gap-8 xl:max-h-167 xl:flex-row xl:items-stretch">
+      <div className="flex flex-col gap-flow xl:max-h-167 xl:flex-row xl:items-stretch">
         <section className="flex w-full flex-col xl:w-[70%]">
           <Suspense fallback={<GeoDistributionSkeleton />}>
             <GeoDistributionBoundary scope={scope} accent={accent} />

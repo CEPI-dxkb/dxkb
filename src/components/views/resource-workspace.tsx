@@ -10,6 +10,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
+import { cn } from "@/lib/utils";
 
 interface ResourceWorkspaceProps {
   children: ReactNode;
@@ -130,7 +131,18 @@ export function ResourceWorkspace({
           </div>
           {hasActionRail && (
             <aside className="shrink-0 max-md:max-h-20 max-md:min-w-0">
-              <div className="flex h-full min-h-0 w-20 shrink-0 flex-col rounded-l-lg border-l bg-muted max-md:h-20 max-md:w-full max-md:flex-row max-md:rounded-l-none max-md:border-t max-md:border-l-0">
+              {/* The tab sits inset in the shell's fill region, so the rail is
+                 a framed card. With the detail panel open the two read as one
+                 card: the rail gives up its edge toward the panel, where the
+                 resize handle (side by side) or the panel's own top border
+                 (stacked) is the single divider. */}
+              <div
+                className={cn(
+                  "flex h-full min-h-0 w-20 shrink-0 flex-col rounded-lg border bg-muted max-md:h-20 max-md:w-full max-md:flex-row",
+                  showPanel &&
+                    "max-md:rounded-b-none max-md:border-b-0 md:rounded-r-none md:border-r-0",
+                )}
+              >
                 <div className="border-b p-2 max-md:border-r max-md:border-b-0">
                   <Button
                     variant="ghost"
@@ -170,8 +182,9 @@ export function ResourceWorkspace({
             >
               {/* The library writes `overflow: auto` inline on the panel's
                  inner div, so a shadow above the top edge would be
-                 clipped; hence none here. */}
-              <div className="absolute inset-0 flex flex-col overflow-hidden border-t max-md:overflow-auto max-md:bg-background">
+                 clipped; hence none here. Framed because the tab is inset;
+                 side by side the resize handle is its left edge. */}
+              <div className="absolute inset-0 flex flex-col overflow-hidden rounded-lg border max-md:overflow-auto max-md:rounded-t-none max-md:bg-background md:rounded-l-none md:border-l-0">
                 {hasSidePanel ? (
                   sidePanel
                 ) : (

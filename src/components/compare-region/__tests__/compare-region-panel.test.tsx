@@ -98,10 +98,14 @@ describe("CompareRegionPanel", () => {
     await screen.findByRole("group", { name: figureName });
     const card = screen.getByRole("region", { name: "Compare regions" });
     expect(card).toHaveClass("border", "bg-card", "shadow-sm");
-    expect(card).toHaveClass("flex-1", "rounded-t-xl", "border-b-0");
+    expect(card).toHaveClass("flex-1", "rounded-lg");
+    // One class per call: a multi-class `not.toHaveClass` passes unless every class is present.
     expect(card).not.toHaveClass("rounded-xl");
-    expect(card.parentElement).toHaveClass("pt-3");
-    expect(card.parentElement).not.toHaveClass("py-3");
+    expect(card).not.toHaveClass("rounded-t-xl");
+    expect(card).not.toHaveClass("border-b-0");
+    // The shell's fill region supplies every offset; the wrapper adds none.
+    expect(card.parentElement).toHaveClass("flex-1", "min-h-0", "min-w-0");
+    expect(card.parentElement?.className).not.toMatch(/\bp[trblxyse]?-\d/);
     expect(screen.getByRole("button", { name: "Update" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Export SVG" })).toBeEnabled();

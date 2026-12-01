@@ -462,7 +462,7 @@ function useMSAandSNPAnalysisPage() {
           e.preventDefault();
           void form.handleSubmit();
         }}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-flow"
       >
         <Card>
           <ServiceCardHeader>

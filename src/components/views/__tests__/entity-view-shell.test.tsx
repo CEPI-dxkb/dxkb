@@ -177,8 +177,10 @@ it("provides desktop and mobile navigation with current-tab state", () => {
 
 it("supports scrolling and bounded fill content regions", () => {
   const { rerender } = renderShell();
+  // The region, not the tab, owns the offset from the header card.
   expect(screen.getByTestId("entity-view-scroll-region")).toHaveClass(
     "overflow-y-auto",
+    "py-flow",
   );
   expect(
     screen.getByRole("region", { name: "Record View content" }),
@@ -196,9 +198,14 @@ it("supports scrolling and bounded fill content regions", () => {
       <div>Table</div>
     </EntityViewShell>,
   );
+  // Inside the row's gutter (no edge bleed), with the region's own offsets.
   expect(screen.getByTestId("entity-view-fill-region")).toHaveClass(
     "min-h-0",
     "overflow-hidden",
+    "py-flow",
+  );
+  expect(screen.getByTestId("entity-view-fill-region").className).not.toMatch(
+    /-mr-/,
   );
   expect(
     screen.queryByTestId("entity-view-scroll-region"),

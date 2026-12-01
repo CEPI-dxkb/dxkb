@@ -28,12 +28,12 @@ export default function MetagenomicReadMappingPage() {
       />
       <form
         action={() => controller.form.handleSubmit()}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
         <ReadInputCard controller={controller} />
         <SelectedLibrariesCard controller={controller} />
         <ReadMappingParametersCard controller={controller} />
-        <div className="md:col-span-12">
+        <div className="space-y-flow md:col-span-12">
           <ServiceFormFooter
             form={controller.form}
             onReset={controller.handleReset}

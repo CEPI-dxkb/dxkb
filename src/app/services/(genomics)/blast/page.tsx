@@ -187,9 +187,9 @@ export default function BlastServicePage() {
         {...serviceCatalog.blast}
         infoPopupTitle={blastServiceInfo.title}
         infoPopupDescription={blastServiceInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/blast.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/blast/blast.html"
+        instructionalVideo="https://youtu.be/PJ9vdCnozMg"
       />
       <form action={() => form.handleSubmit()} className="service-form-section">
         <SearchProgramCard form={form} />

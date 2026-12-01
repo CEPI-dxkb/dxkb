@@ -214,15 +214,18 @@ test.describe("taxon strains actions", () => {
     const serviceTab = context.waitForEvent("page");
     await page.getByRole("button", { name: "BLAST" }).click();
     const opened = await serviceTab;
-    // The rerun key survives the sign-in round trip, so the prefill is still there.
-    await expect(opened).toHaveURL(
-      /\/sign-in\?redirect=\/services\/blast\?rerun_key%3D/,
-    );
-    const rerunKey =
-      new URL(opened.url()).searchParams
-        .get("redirect")
-        ?.match(/rerun_key=([^&]+)/)?.[1] ?? "";
+    // Signed out, the service page shows its sign-in preview rather than redirecting.
+    await expect(opened).toHaveURL(/\/services\/blast\?rerun_key=/);
+    const rerunKey = new URL(opened.url()).searchParams.get("rerun_key") ?? "";
     expect(rerunKey).not.toBe("");
+    await expect(opened.getByText("Sign in to use BLAST")).toBeVisible();
+    // The rerun key survives the sign-in round trip, so the prefill is still there.
+    await expect(
+      opened.getByRole("link", { name: "Sign in", exact: true }),
+    ).toHaveAttribute(
+      "href",
+      `/sign-in?redirect=/services/blast?rerun_key%3D${rerunKey}`,
+    );
     expect(
       await opened.evaluate((key) => sessionStorage.getItem(key), rerunKey),
     ).toContain("641501.3");

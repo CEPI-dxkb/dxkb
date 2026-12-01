@@ -95,9 +95,15 @@ const dataTypeItems: DataTypeLink[] = [
  */
 const legacyAppOrigin = "https://www.dxkb.org/app";
 
+/**
+ * `requiresAuth` marks a section whose services need an account (native pages
+ * show a sign-in preview; the legacy app asks for sign-in to submit). Menus show
+ * a lock beside those items while signed out.
+ */
 const serviceItems = {
   genomics: {
     title: "Genomics",
+    requiresAuth: true,
     items: [
       {
         title: "BLAST",
@@ -138,6 +144,7 @@ const serviceItems = {
   },
   phylogenomics: {
     title: "Phylogenomics",
+    requiresAuth: true,
     items: [
       {
         title: "Viral Genome Tree",
@@ -148,6 +155,7 @@ const serviceItems = {
   },
   proteinTools: {
     title: "Protein Tools",
+    requiresAuth: true,
     items: [
       {
         title: "Gene/Protein Tree",
@@ -173,6 +181,7 @@ const serviceItems = {
   },
   structurePrediction: {
     title: "Structure Prediction",
+    requiresAuth: true,
     items: [
       {
         title: "Protein Structure Prediction",
@@ -203,6 +212,7 @@ const serviceItems = {
   },
   utilities: {
     title: "Utilities",
+    requiresAuth: true,
     items: [
       {
         title: "FastQ Utilities",
@@ -213,6 +223,7 @@ const serviceItems = {
   },
   metagenomics: {
     title: "Metagenomics",
+    requiresAuth: true,
     items: [
       {
         title: "Metagenomic Binning",
@@ -239,6 +250,7 @@ const serviceItems = {
 
   viralTools: {
     title: "Viral Tools",
+    requiresAuth: true,
     items: [
       {
         title: "Influenza HA Subtype Conversion",
@@ -384,6 +396,7 @@ export interface NavItem {
 
 export interface NavSection {
   title: string;
+  requiresAuth?: boolean;
   items: NavItem[];
 }
 

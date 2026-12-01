@@ -13,14 +13,23 @@ const protectedLayouts = [
   "src/app/jobs/layout.tsx",
   "src/app/settings/layout.tsx",
   "src/app/viewer/structure/layout.tsx",
+  "src/app/workspace/layout.tsx",
+] as const;
+
+/**
+ * Service category layouts do not redirect: signed out, `ServiceSignInGate`
+ * shows the service's summary with a sign-in prompt in place of the form.
+ */
+const serviceGateLayouts = [
   "src/app/services/(genomics)/layout.tsx",
   "src/app/services/(metagenomics)/layout.tsx",
   "src/app/services/(phylogenomics)/layout.tsx",
   "src/app/services/(protein-tools)/layout.tsx",
   "src/app/services/(utilities)/layout.tsx",
   "src/app/services/(viral-tools)/layout.tsx",
-  "src/app/workspace/layout.tsx",
 ] as const;
+
+const serviceGatePattern = /<ServiceSignInGate>\{children\}<\/ServiceSignInGate>/;
 
 const publicLayouts = [
   "src/app/layout.tsx",
@@ -54,7 +63,7 @@ describe("protected route server boundaries", () => {
     }
 
     expect(discovered.toSorted()).toEqual(
-      [...protectedLayouts, ...publicLayouts].toSorted(),
+      [...protectedLayouts, ...serviceGateLayouts, ...publicLayouts].toSorted(),
     );
   });
 
@@ -82,6 +91,15 @@ describe("protected route server boundaries", () => {
       expect(await readSource(path), path).toMatch(guardCallPattern);
     }
   });
+
+  it.each(serviceGateLayouts)(
+    "%s wraps its pages in the service sign-in gate",
+    async (path) => {
+      const source = await readSource(path);
+      expect(source).toMatch(serviceGatePattern);
+      expect(source).not.toMatch(guardCallPattern);
+    },
+  );
 
   it.each(publicLayouts)("keeps %s unguarded for its subtree", async (path) => {
     expect(await readSource(path)).not.toMatch(guardCallPattern);

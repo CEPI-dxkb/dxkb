@@ -99,7 +99,7 @@ export function SignoutButton({
       />
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sign out of BV-BRC?</AlertDialogTitle>
+          <AlertDialogTitle>Sign out of DXKB?</AlertDialogTitle>
           <AlertDialogDescription>
             You&apos;ll need to sign in again to access your workspace and
             private data.

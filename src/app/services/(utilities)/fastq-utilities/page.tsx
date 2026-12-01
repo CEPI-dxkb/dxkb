@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { SelectedLibrariesCard } from "@/components/services/selected-libraries-card";
@@ -66,8 +67,7 @@ export default function FastqUtilitiesPage() {
   return (
     <section>
       <ServiceHeader
-        title="FastQ Utilities"
-        description="The FastQ Utilities Service provides capability for aligning, measuring base call quality, and trimming FastQ read files."
+        {...serviceCatalog["fastq-utilities"]}
         infoPopupTitle={fastqUtilitiesInfo.title}
         infoPopupDescription={fastqUtilitiesInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/fastq_utilities_service.html"

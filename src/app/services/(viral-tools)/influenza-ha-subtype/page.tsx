@@ -10,6 +10,7 @@ import { RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import OutputFolder from "@/components/services/output-folder";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
@@ -57,28 +58,7 @@ export default function HASubtypeNumberingPage() {
   return (
     <section>
       <ServiceHeader
-        title="HA Subtype Numbering Conversion"
-        description={
-          <>
-            The HA Subtype Numbering Conversion service allows you to renumber
-            Influenza HA sequences according to a cross-subtype numbering scheme
-            proposed by Burke and Smith in{" "}
-            {/* `inline!` beats the header's unlayered inline-flex link rule; `underline` because color alone does not mark a link in running text (WCAG 1.4.1). */}
-            <a
-              href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4100033/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline! underline"
-            >
-              Burke DF, Smith DJ (2014). A recommended numbering scheme for
-              influenza A HA subtypes. PLoS One 9:e112302
-            </a>
-            . Burke and Smith&apos;s numbering scheme uses analysis of known HA
-            structures to identify amino acids that are structurally and
-            functionally equivalent across all HA subtypes, using a numbering
-            system based on the mature HA sequence.
-          </>
-        }
+        {...serviceCatalog["influenza-ha-subtype"]}
         quickReferenceGuide={quickReference}
         tutorial={tutorial}
       />

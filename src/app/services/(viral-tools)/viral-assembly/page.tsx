@@ -15,6 +15,7 @@ import {
 import { RadioGroupItem } from "@/components/ui/radio-group";
 
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import SraRunAccessionWithValidation from "@/components/services/sra-run-accession-with-validation";
 import { ServiceOutputFields } from "@/components/services/service-output-fields";
@@ -77,8 +78,7 @@ const ViralAssemblyPage = function ViralAssemblyPage() {
   return (
     <section>
       <ServiceHeader
-        title="Viral Assembly - BETA"
-        description="The Viral Assembly Service utilizes IRMA (Iterative Refinement Meta-Assembler) to assemble viral genomes. Users must select the virus genome for processing. This service is currently in beta; any feedback or improvement is welcomed."
+        {...serviceCatalog["viral-assembly"]}
         infoPopupTitle={viralAssemblyInfo.title}
         infoPopupDescription={viralAssemblyInfo.description}
         tutorial={tutorial}

@@ -136,6 +136,38 @@ describe("MobileSheetNavigation", () => {
       expectIconAfterLabel(link, title);
     }
   });
+
+  it("marks sign-in-required services with a lock while signed out", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} isAuthenticated={false} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(screen.getByRole("button", { name: "Genomics" }));
+    await user.click(
+      screen.getByRole("button", { name: "BV-BRC Outbreak Tracker" }),
+    );
+
+    const blast = screen.getByRole("link", { name: "BLAST (sign-in required)" });
+    expect(blast.querySelector("svg.lucide-lock")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    const measles = screen.getByRole("link", {
+      name: "Measles 2025 (opens in a new tab)",
+    });
+    expect(measles.querySelector("svg.lucide-lock")).toBeNull();
+  });
+
+  it("shows no service locks once signed in", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(screen.getByRole("button", { name: "Genomics" }));
+
+    expect(screen.getByRole("link", { name: "BLAST" })).toBeInTheDocument();
+    expect(screen.queryByTestId("sign-in-required-icon")).toBeNull();
+  });
 });
 
 function expectIconAfterLabel(link: HTMLElement, label: string) {

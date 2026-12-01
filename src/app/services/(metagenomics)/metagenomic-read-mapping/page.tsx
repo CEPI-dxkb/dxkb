@@ -7,6 +7,7 @@ import {
 } from "./metagenomic-read-mapping-cards";
 import { useMetagenomicReadMappingController } from "./use-metagenomic-read-mapping-controller";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { metagenomicReadMappingInfo } from "@/lib/services/info/metagenomic-read-mapping";
@@ -17,9 +18,7 @@ export default function MetagenomicReadMappingPage() {
   return (
     <section>
       <ServiceHeader
-        title="Metagenomic Read Mapping"
-        description="The Metagenomic Read Mapping Service uses KMA to align reads against
-          antibiotic resistance genes from CARD and virulence factors from VFDB."
+        {...serviceCatalog["metagenomic-read-mapping"]}
         infoPopupTitle={metagenomicReadMappingInfo.title}
         infoPopupDescription={metagenomicReadMappingInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/metagenomic_read_mapping_service.html"

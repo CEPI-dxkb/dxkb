@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
@@ -194,8 +195,7 @@ export default function SarsCov2GenomeAnalysisPage() {
   return (
     <section>
       <ServiceHeader
-        title="SARS-CoV-2 Genome Analysis"
-        description="The SARS-CoV-2 Genome Analysis Service provides a streamlined meta-service that accepts raw reads and performs genome assembly, annotation, and variation analysis."
+        {...serviceCatalog["sars-cov2-genome-analysis"]}
         infoPopupTitle={sarsCov2GenomeAnalysisInfo.title}
         infoPopupDescription={sarsCov2GenomeAnalysisInfo.description}
         quickReferenceGuide={quickReference}

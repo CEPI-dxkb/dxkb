@@ -1,0 +1,60 @@
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { serviceItems } from "@/components/navbars/navbar-links";
+import { serviceCatalog, serviceCatalogEntryForPath } from "../catalog";
+
+/** Every `src/app/services/(<category>)/<slug>/` route folder. */
+function serviceRouteSlugs(): string[] {
+  const root = resolve("src/app/services");
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("("))
+    .flatMap((group) =>
+      readdirSync(resolve(root, group.name), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name !== "__tests__")
+        .map((entry) => entry.name),
+    );
+}
+
+describe("serviceCatalog", () => {
+  it("has exactly one entry per service route", () => {
+    expect(Object.keys(serviceCatalog).toSorted()).toEqual(
+      serviceRouteSlugs().toSorted(),
+    );
+  });
+
+  it("covers every in-app service the menus link to", () => {
+    const menuSlugs = Object.values(serviceItems)
+      .flatMap((section) => section.items as readonly { href: string }[])
+      .map((item) => item.href)
+      .filter((href) => href.startsWith("/services/"))
+      .map((href) => href.slice("/services/".length));
+
+    for (const slug of menuSlugs) {
+      expect(Object.keys(serviceCatalog), slug).toContain(slug);
+    }
+  });
+});
+
+describe("serviceCatalogEntryForPath", () => {
+  it("finds a service by its page path, with or without a trailing slash", () => {
+    expect(serviceCatalogEntryForPath("/services/blast")).toBe(
+      serviceCatalog.blast,
+    );
+    expect(serviceCatalogEntryForPath("/services/meta-cats/")).toBe(
+      serviceCatalog["meta-cats"],
+    );
+  });
+
+  it.each([
+    "/services",
+    "/services/",
+    "/services/unknown-service",
+    "/services/blast/results",
+    "/services/constructor",
+    "/services/hasOwnProperty",
+    "/jobs",
+  ])("returns null for %s", (path) => {
+    expect(serviceCatalogEntryForPath(path)).toBeNull();
+  });
+});

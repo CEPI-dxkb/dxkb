@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import { normalizeToArray } from "@/lib/rerun-utility";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -445,11 +446,7 @@ function useMSAandSNPAnalysisPage() {
   return (
     <section>
       <ServiceHeader
-        title="MSA & SNP / Variation Analysis"
-        description="The Multiple Sequence Alignment and SNP / Variation Analysis Service
-          allows users to choose an alignment algorithm to align sequences selected from a search result,
-          a FASTA file saved to the workspace, or through simply cutting and pasting.
-          The service can also be used for variation and SNP analysis with feature groups, FASTA files, aligned FASTA files, and user input FASTA records."
+        {...serviceCatalog["msa-snp-analysis"]}
         infoPopupTitle={msaSNPAnalysisInfo.title}
         infoPopupDescription={msaSNPAnalysisInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/msa_snp_variation_service.html"

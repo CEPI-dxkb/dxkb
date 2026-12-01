@@ -22,9 +22,9 @@ export default function PrimerDesignServicePage() {
         description="The Primer Design Service utilizes Primer3 to design primers from a given input sequence under a variety of temperature, size, and concentration constraints."
         infoPopupTitle={primerDesignInfo.title}
         infoPopupDescription={primerDesignInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/primer_design_service.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/primer_design/primer_design.html"
+        instructionalVideo="https://youtu.be/4MlDw9V5H7w"
       />
       <form action={() => form.handleSubmit()} className="service-form-section">
         <PrimerInputSection controller={controller}>

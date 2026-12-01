@@ -61,9 +61,9 @@ export default function GenomeAnnotationPage() {
         description="The Genome Annotation Service uses the RAST tool kit, RASTtk, for bacteria and the Viral Genome ORF Reader (VIGOR4) for viruses. The service accepts a FASTA formatted contig file and an annotation recipe based on taxonomy to provide an annotated genome, to provide annotation of genomic features."
         infoPopupTitle={genomeAnnotationInfo.title}
         infoPopupDescription={genomeAnnotationInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genome_annotation_service.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/genome_annotation/genome_annotation.html"
+        instructionalVideo="https://youtube.com/playlist?list=PLWfOyhOW_Oav3zsNKRx_4EMJQjvY7q_U3"
       />
       <form action={() => form.handleSubmit()} className="service-form-section">
         <GenomeAnnotationParameters

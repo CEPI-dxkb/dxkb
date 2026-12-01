@@ -253,9 +253,9 @@ export default function GenomeAssemblyPage() {
         description="The Genome Assembly Service allows single or multiple assemblers to be invoked to compare results. The service attempts to select the best assembly."
         infoPopupTitle={genomeAssemblyInfo.title}
         infoPopupDescription={genomeAssemblyInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genome_assembly_service.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/genome_assembly/assembly.html"
+        instructionalVideo="https://youtube.com/playlist?list=PLWfOyhOW_Oat3lYK7hXorV9jPZxgwBw32"
       />
       <form
         action={() => form.handleSubmit()}

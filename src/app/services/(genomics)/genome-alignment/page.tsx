@@ -165,9 +165,9 @@ export default function GenomeAlignmentServicePage() {
         }
         infoPopupTitle={genomeAlignmentMauveInfo.title}
         infoPopupDescription={genomeAlignmentMauveInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genome_alignment_service.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/genome_alignment/genome_alignment.html"
+        instructionalVideo="https://youtu.be/uvRzymyh_hM"
       />
       <form action={() => form.handleSubmit()} className="service-form-section">
         <GenomeSelection

@@ -5,6 +5,7 @@ import {
   jobsOverrides,
   emptyBackendFallbackOverrides,
 } from "../../fixtures/overrides";
+import { Navbar, ServiceFormPage, SignInPage } from "../../pages";
 
 interface ServiceCase {
   slug: string;
@@ -74,23 +75,21 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
     });
   });
 
-  test("a service page shows its description and returns there after sign-in", async ({
+  test("a service page shows its description and a sign-in link that redirects back to it", async ({
     page,
   }) => {
-    await page.goto("/services/blast");
+    const blast = new ServiceFormPage(page, "BLAST");
+    await blast.gotoSignedOut("/services/blast", "BLAST");
 
     await expect(page).toHaveURL(/\/services\/blast$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "BLAST" }),
-    ).toBeVisible();
-    await expect(
       page.getByText(/Basic Local Alignment Search Tool/),
     ).toBeVisible();
-    await expect(page.getByText("Sign in to use BLAST")).toBeVisible();
 
-    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+    await blast.previewSignInLink().click();
 
     await expect(page).toHaveURL(/\/sign-in\?redirect=\/services\/blast$/);
+    await expect(new SignInPage(page).heading).toBeVisible();
     await expect(
       page.getByText(
         "To access the BLAST service, you must sign in or create an account.",
@@ -101,18 +100,19 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
   test("moving to another service in the same category shows that service", async ({
     page,
   }) => {
-    await page.goto("/services/blast");
-    await expect(page.getByText("Sign in to use BLAST")).toBeVisible();
+    await new ServiceFormPage(page, "BLAST").gotoSignedOut(
+      "/services/blast",
+      "BLAST",
+    );
 
-    await page.getByRole("button", { name: "Services" }).click();
-    await page
+    const menu = await new Navbar(page).openServicesMenu();
+    await menu
       .getByRole("link", { name: "Primer Design (sign-in required)" })
       .click();
 
     await expect(page).toHaveURL(/\/services\/primer-design$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Primer Design" }),
-    ).toBeVisible();
-    await expect(page.getByText("Sign in to use Primer Design")).toBeVisible();
+    const primerDesign = new ServiceFormPage(page, "Primer Design");
+    await expect(primerDesign.heading).toBeVisible();
+    await expect(primerDesign.signInPrompt("Primer Design")).toBeVisible();
   });
 });

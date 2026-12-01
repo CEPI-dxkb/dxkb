@@ -83,18 +83,15 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
 
     await expect(page).toHaveURL(/\/services\/blast$/);
     await expect(
-      page.getByText(/Basic Local Alignment Search Tool/),
+      blast.description(/Basic Local Alignment Search Tool/),
     ).toBeVisible();
 
     await blast.previewSignInLink().click();
 
     await expect(page).toHaveURL(/\/sign-in\?redirect=\/services\/blast$/);
-    await expect(new SignInPage(page).heading).toBeVisible();
-    await expect(
-      page.getByText(
-        "To access the BLAST service, you must sign in or create an account.",
-      ),
-    ).toBeVisible();
+    const signIn = new SignInPage(page);
+    await expect(signIn.heading).toBeVisible();
+    await expect(signIn.servicePrompt("BLAST")).toBeVisible();
   });
 
   test("moving to another service in the same category shows that service", async ({
@@ -105,10 +102,9 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
       "BLAST",
     );
 
-    const menu = await new Navbar(page).openServicesMenu();
-    await menu
-      .getByRole("link", { name: "Primer Design (sign-in required)" })
-      .click();
+    await new Navbar(page).openServiceFromMenu("Primer Design", {
+      locked: true,
+    });
 
     await expect(page).toHaveURL(/\/services\/primer-design$/);
     const primerDesign = new ServiceFormPage(page, "Primer Design");

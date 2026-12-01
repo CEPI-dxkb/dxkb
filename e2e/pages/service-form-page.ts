@@ -23,6 +23,11 @@ export class ServiceFormPage {
     await this.page.getByRole("button", { name: submitLabel }).click();
   }
 
+  /** Text in the page header's summary (the service's `serviceCatalog` description). */
+  description(text: string | RegExp): Locator {
+    return this.page.locator(".service-header-description").getByText(text);
+  }
+
   /** The signed-out preview's prompt (`SignedOutServicePreview`), shown instead of the form. */
   signInPrompt(serviceTitle: string): Locator {
     return this.page.getByRole("heading", {

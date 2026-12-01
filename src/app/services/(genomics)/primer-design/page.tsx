@@ -2,6 +2,7 @@
 
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { primerDesignInfo } from "@/lib/services/info/primer-design";
 import { PrimerAdvancedSection } from "./primer-advanced-section";
@@ -18,8 +19,7 @@ export default function PrimerDesignServicePage() {
   return (
     <section>
       <ServiceHeader
-        title="Primer Design"
-        description="The Primer Design Service utilizes Primer3 to design primers from a given input sequence under a variety of temperature, size, and concentration constraints."
+        {...serviceCatalog["primer-design"]}
         infoPopupTitle={primerDesignInfo.title}
         infoPopupDescription={primerDesignInfo.description}
         quickReferenceGuide="#"

@@ -12,9 +12,12 @@ function isPathOrDescendant(path: string, route: string): boolean {
   return path === route || path.startsWith(`${route}/`);
 }
 
+/**
+ * Service pages (`/services/<slug>`) are not listed: signed out, they render
+ * the service's summary with a sign-in prompt (`ServiceSignInGate`) instead of
+ * redirecting to `/sign-in`.
+ */
 export function isProtectedPagePath(path: string): boolean {
-  if (path === "/services" || path === "/services/") return false;
-  if (path.startsWith("/services/")) return true;
   return protectedPagePrefixes.some((prefix) =>
     isPathOrDescendant(path, prefix),
   );

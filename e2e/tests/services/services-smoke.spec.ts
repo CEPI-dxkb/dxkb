@@ -64,3 +64,55 @@ test.describe("services — smoke (form renders with h1)", () => {
     });
   }
 });
+
+test.describe("services — signed out (summary with a sign-in prompt)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test.beforeEach(async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [...emptyBackendFallbackOverrides],
+    });
+  });
+
+  test("a service page shows its description and returns there after sign-in", async ({
+    page,
+  }) => {
+    await page.goto("/services/blast");
+
+    await expect(page).toHaveURL(/\/services\/blast$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "BLAST" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Basic Local Alignment Search Tool/),
+    ).toBeVisible();
+    await expect(page.getByText("Sign in to use BLAST")).toBeVisible();
+
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
+
+    await expect(page).toHaveURL(/\/sign-in\?redirect=\/services\/blast$/);
+    await expect(
+      page.getByText(
+        "To access the BLAST service, you must sign in or create an account.",
+      ),
+    ).toBeVisible();
+  });
+
+  test("moving to another service in the same category shows that service", async ({
+    page,
+  }) => {
+    await page.goto("/services/blast");
+    await expect(page.getByText("Sign in to use BLAST")).toBeVisible();
+
+    await page.getByRole("button", { name: "Services" }).click();
+    await page
+      .getByRole("link", { name: "Primer Design (sign-in required)" })
+      .click();
+
+    await expect(page).toHaveURL(/\/services\/primer-design$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Primer Design" }),
+    ).toBeVisible();
+    await expect(page.getByText("Sign in to use Primer Design")).toBeVisible();
+  });
+});

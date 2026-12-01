@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
@@ -57,8 +58,7 @@ export default function GenomeAnnotationPage() {
   return (
     <section>
       <ServiceHeader
-        title="Genome Annotation"
-        description="The Genome Annotation Service uses the RAST tool kit, RASTtk, for bacteria and the Viral Genome ORF Reader (VIGOR4) for viruses. The service accepts a FASTA formatted contig file and an annotation recipe based on taxonomy to provide an annotated genome, to provide annotation of genomic features."
+        {...serviceCatalog["genome-annotation"]}
         infoPopupTitle={genomeAnnotationInfo.title}
         infoPopupDescription={genomeAnnotationInfo.description}
         quickReferenceGuide="#"

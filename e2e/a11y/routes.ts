@@ -12,6 +12,12 @@ export type PrepareHook = (page: Page) => Promise<void>;
 interface RouteVariant {
   nameSuffix: string;
   path: string;
+  /**
+   * Scans this variant signed out even though its entry is signed in, for a
+   * page that renders something else to a guest (a service page's sign-in
+   * preview) without a redirect.
+   */
+  unauthenticated?: boolean;
   /** Runs after the parent entry's `prepare`, not instead of it. */
   prepare?: PrepareHook;
 }
@@ -431,6 +437,15 @@ export const routes: RouteEntry[] = [
     name: "blast",
     path: "/services/blast",
     pages: ["services/(genomics)/blast/page.tsx"],
+    // Every service page shows a guest the same ServiceSignInGate preview, so one is scanned.
+    variants: [
+      { nameSuffix: "form", path: "/services/blast" },
+      {
+        nameSuffix: "signed-out-preview",
+        path: "/services/blast",
+        unauthenticated: true,
+      },
+    ],
   },
   {
     name: "primer-design",
@@ -642,7 +657,7 @@ export function buildScanTargets(entries: readonly RouteEntry[]): ScanTarget[] {
       ];
     }
     return route.variants.map((variant) => ({
-      route,
+      route: variant.unauthenticated ? { ...route, unauthenticated: true } : route,
       name: `${route.name}/${variant.nameSuffix}`,
       path: variant.path,
       prepare: composePrepare(route.prepare, variant.prepare),

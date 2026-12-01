@@ -8,6 +8,7 @@ import { ClassificationParametersCard } from "./taxonomic-classification-paramet
 import { useTaxonomicClassificationController } from "./use-taxonomic-classification-controller";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { taxonomyClassificationInfo } from "@/lib/services/info/taxonomic-classification";
 
@@ -16,8 +17,7 @@ export default function TaxonomicClassificationPage() {
   return (
     <section>
       <ServiceHeader
-        title="Taxonomic Classification"
-        description="The Taxonomic Classification Service computes taxonomic classification for read data."
+        {...serviceCatalog["taxonomic-classification"]}
         infoPopupTitle={taxonomyClassificationInfo.title}
         infoPopupDescription={taxonomyClassificationInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/taxonomic_classification_service.html"

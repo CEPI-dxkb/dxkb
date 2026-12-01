@@ -186,6 +186,29 @@ test.describe("a11y scan target derivation", () => {
     expect(targets[1]?.prepare).toBe(parentHook);
   });
 
+  test("a signed-out variant scans as a guest without changing its entry", () => {
+    const fixture: RouteEntry[] = [
+      {
+        name: "service",
+        path: "/services/x",
+        pages: ["page.tsx"],
+        variants: [
+          { nameSuffix: "form", path: "/services/x" },
+          { nameSuffix: "guest", path: "/services/x", unauthenticated: true },
+        ],
+      },
+    ];
+
+    const targets = buildScanTargets(fixture);
+
+    expect(targets.map((t) => t.route.unauthenticated)).toEqual([
+      undefined,
+      true,
+    ]);
+    expect(targets.map((t) => t.route.name)).toEqual(["service", "service"]);
+    expect(fixture[0]?.unauthenticated).toBeUndefined();
+  });
+
   test("scan targets cover every non-redirect route entry exactly once", () => {
     const scannedRouteNames = new Set(
       scanTargets.map((target) => target.route.name),

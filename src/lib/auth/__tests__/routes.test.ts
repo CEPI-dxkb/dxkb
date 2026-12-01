@@ -1,12 +1,9 @@
 import { isProtectedPagePath } from "../routes";
 
 describe("isProtectedPagePath", () => {
-  it("returns true for /services/ sub-paths", () => {
-    expect(isProtectedPagePath("/services/blast")).toBe(true);
-    expect(isProtectedPagePath("/services/genome-annotation")).toBe(true);
-  });
-
-  it("returns false for the /services index only", () => {
+  it("leaves every /services path public (service layouts gate the form)", () => {
+    expect(isProtectedPagePath("/services/blast")).toBe(false);
+    expect(isProtectedPagePath("/services/genome-annotation")).toBe(false);
     expect(isProtectedPagePath("/services")).toBe(false);
     expect(isProtectedPagePath("/services/")).toBe(false);
     expect(isProtectedPagePath("/services-old")).toBe(false);

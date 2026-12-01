@@ -7,6 +7,7 @@ import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -399,10 +400,7 @@ function useMetaCATSPage() {
   return (
     <section>
       <ServiceHeader
-        title="Metadata-driven Comparative Analysis Tool (Meta-CATS)"
-        description="The Meta-CATS tool looks for positions that significantly differ between user-defined groups of sequences.
-          However, biological biases due to covariation, codon biases, and differences in genotype, geography, time of isolation,
-          or others may affect the robustness of the underlying statistical assumptions."
+        {...serviceCatalog["meta-cats"]}
         infoPopupTitle={metaCATSInfo.title}
         infoPopupDescription={metaCATSInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/metacats.html"

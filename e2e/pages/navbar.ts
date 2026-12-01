@@ -61,6 +61,24 @@ export class Navbar {
     return panel;
   }
 
+  /**
+   * Opens the Services menu and clicks a service. Signed out, a sign-in-required
+   * service's name ends in "(sign-in required)" (its lock), so `locked` asserts
+   * the lock is there.
+   */
+  async openServiceFromMenu(
+    title: string,
+    { locked }: { locked: boolean },
+  ): Promise<void> {
+    const menu = await this.openServicesMenu();
+    await menu
+      .getByRole("link", {
+        name: locked ? `${title} (sign-in required)` : title,
+        exact: true,
+      })
+      .click();
+  }
+
   async openSearchScope(): Promise<Locator> {
     await this.page
       .getByRole("combobox", { name: "Search type" })

@@ -71,7 +71,7 @@ it reads through `readRouteParam` now.)
 Notes:
 
 - This is custom BV-BRC authentication, not Better Auth. Server rendering validates cookies through `getCurrentUser()` and passes the browser-safe user into `<AuthBoundary>`; the browser does not fetch a session on mount and never receives the BV-BRC token.
-- `src/proxy.ts` delegates page classification to `isProtectedPagePath()`. It optimistically checks cookie presence and forwards the server-visible path plus query to protected layouts; `requireCurrentUserOrRedirect()` in `server/page-auth.ts` validates the user before protected content renders. URL fragments cannot be preserved because browsers do not send them in HTTP requests.
+- `src/proxy.ts` delegates page classification to `isProtectedPagePath()`. It optimistically checks cookie presence and forwards the server-visible path plus query to protected layouts; `requireCurrentUserOrRedirect()` in `server/page-auth.ts` validates the user before protected content renders. URL fragments cannot be preserved because browsers do not send them in HTTP requests. Service pages (`/services/<slug>`) are not protected paths: see "Services pattern" for their sign-in gate.
 - The active session cookies are `bvbrc_token`, `bvbrc_user_id`, and optional `bvbrc_realm`, all HttpOnly, SameSite Strict, path `/`, and Secure in production. Explicit sign-out is a redirecting Server Action, not an `/api/auth/sign-out` route.
 - `/api/auth/*` wire contracts are documented in `docs/auth-api.md`. Every auth failure uses `{error, code}`.
 
@@ -318,6 +318,8 @@ The link boundary itself is **not** in that file. It lives in two siblings, so t
 ## Services pattern
 
 - Each bioinformatics service is a form page under `/services/`
+- A service page's heading and summary live in `serviceCatalog` (`src/lib/services/catalog.tsx`, keyed by route slug); the page spreads its entry into `ServiceHeader` (`{...serviceCatalog["<slug>"]}`), and `catalog.test.ts` fails when a route has no entry. A new service adds its entry there.
+- Sign-in gate: service pages are public paths, so the proxy never redirects them. Each category layout renders `ServiceSignInGate` (`src/components/services/service-sign-in-gate.tsx`), which renders the form for a signed-in user (a `sessionUnverified` one included) and otherwise `SignedOutServicePreview`: the catalog heading and summary with Sign in / Create an account links that return to the page, query included. The preview reads `usePathname()` because a layout is not re-rendered when a visitor moves between services in the same category. The Services menus (desktop, mobile sheet, command palette) show `SignInRequiredIcon` beside items in a `requiresAuth` section of `serviceItems` while signed out; only the outbreak tracker links have none.
 - Forms use TanStack Form (`@tanstack/react-form`) + zod validation
 - Submission: `useServiceFormSubmission` hook → `submitServiceJob()` → `AppService.start_app2`
 - `ServiceDebuggingProvider` wraps service layouts; enables a debug mode that shows params instead of submitting

@@ -9,6 +9,7 @@ import { BinningParametersCard } from "./metagenomic-binning-parameters-card";
 import { useMetagenomicBinningController } from "./use-metagenomic-binning-controller";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { metagenomicBinningInfo } from "@/lib/services/info/metagenomic-binning";
 
@@ -17,11 +18,7 @@ export default function MetagenomicBinningPage() {
   return (
     <section>
       <ServiceHeader
-        title="Metagenomic Binning"
-        description="The Metagenomic Binning Service accepts either reads or contigs, and
-          attempts to 'bin' the data into a set of genomes. This service can be
-          used to reconstruct bacterial and archaeal genomes from environmental
-          samples."
+        {...serviceCatalog["metagenomic-binning"]}
         infoPopupTitle={metagenomicBinningInfo.title}
         infoPopupDescription={metagenomicBinningInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/metagenomic_binning_service.html"

@@ -14,6 +14,7 @@ import {
   Settings,
   UserPlus,
 } from "lucide-react";
+import { SignInRequiredIcon } from "@/components/auth/sign-in-required-icon";
 
 import { useAuth } from "@/lib/auth/provider";
 import { signOutAndRedirect } from "@/app/(auth)/redirect-action";
@@ -216,7 +217,7 @@ export function CommandPaletteBody({
                   </CommandItem>
                   <CommandItem
                     value="sign up"
-                    description="Create a new BV-BRC account"
+                    description="Create a new DXKB account"
                     onSelect={() => {
                       navigate("/sign-up");
                     }}
@@ -255,6 +256,9 @@ export function CommandPaletteBody({
                     }}
                   >
                     <span>{item.title}</span>
+                    {!isAuthenticated && section.requiresAuth && (
+                      <SignInRequiredIcon />
+                    )}
                     {item.target === "_blank" && (
                       <>
                         <ExternalLink

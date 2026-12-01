@@ -39,12 +39,16 @@ describe("DesktopNavbar Services menu external links", () => {
     await user.click(screen.getByRole("button", { name: "Services" }));
   }
 
-  it("leaves in-app service links without an icon or new-tab target", async () => {
+  it("leaves in-app service links without an external-link icon or new-tab target", async () => {
     await openServices();
 
-    const blast = await screen.findByRole("link", { name: "BLAST" });
+    // Signed out (the mocked auth), the only icon is the sign-in lock.
+    const blast = await screen.findByRole("link", {
+      name: "BLAST (sign-in required)",
+    });
 
     expect(blast).not.toHaveAttribute("target", "_blank");
-    expect(blast.querySelector("svg")).toBeNull();
+    expect(blast.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(blast.querySelector("svg.lucide-lock")).not.toBeNull();
   });
 });

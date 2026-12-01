@@ -7,6 +7,7 @@ import { useSelector } from "@tanstack/react-store";
 import { toast } from "sonner";
 
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { SelectedLibrariesCard } from "@/components/services/selected-libraries-card";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
@@ -284,8 +285,7 @@ export default function SarsCov2WastewaterAnalysisPage() {
   return (
     <section>
       <ServiceHeader
-        title="SARS-CoV-2 Wastewater Analysis"
-        description="The SARS-CoV-2 Wastewater Analysis assembles raw reads with the Sars One Codex pipeline and performs variant analysis with Freyja."
+        {...serviceCatalog["sars-cov2-wastewater-analysis"]}
         infoPopupTitle={sarsCov2WastewaterAnalysisInfo.title}
         infoPopupDescription={sarsCov2WastewaterAnalysisInfo.description}
         quickReferenceGuide={quickReference}

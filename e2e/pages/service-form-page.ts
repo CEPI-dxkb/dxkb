@@ -22,4 +22,29 @@ export class ServiceFormPage {
   async submit(submitLabel: string | RegExp): Promise<void> {
     await this.page.getByRole("button", { name: submitLabel }).click();
   }
+
+  /** Text in the page header's summary (the service's `serviceCatalog` description). */
+  description(text: string | RegExp): Locator {
+    return this.page.locator(".service-header-description").getByText(text);
+  }
+
+  /** The signed-out preview's prompt (`SignedOutServicePreview`), shown instead of the form. */
+  signInPrompt(serviceTitle: string): Locator {
+    return this.page.getByRole("heading", {
+      level: 2,
+      name: `Sign in to use ${serviceTitle}`,
+    });
+  }
+
+  /** The preview's Sign in link (exact, so the navbar's "Sign In" never matches). */
+  previewSignInLink(): Locator {
+    return this.page.getByRole("link", { name: "Sign in", exact: true });
+  }
+
+  /** Opens a signed-out service page and waits for its preview, without expecting a redirect. */
+  async gotoSignedOut(path: string, serviceTitle: string): Promise<void> {
+    await this.page.goto(path);
+    await expect(this.heading).toBeVisible();
+    await expect(this.signInPrompt(serviceTitle)).toBeVisible();
+  }
 }

@@ -6,6 +6,7 @@ import {
   FlaskConical,
   FolderOpen,
 } from "lucide-react";
+import { SignInRequiredIcon } from "@/components/auth/sign-in-required-icon";
 
 import { MobileDecoratedSubSection } from "@/components/navbars/mobile-decorated-subsection";
 import { MobileNavLink } from "@/components/navbars/mobile-nav-link";
@@ -164,6 +165,9 @@ export function MobileSheetNavigation({
                             target={item.target}
                           >
                             {item.title}
+                            {!isAuthenticated && section.requiresAuth && (
+                              <SignInRequiredIcon />
+                            )}
                           </MobileNavLink>
                         ))}
                       </div>

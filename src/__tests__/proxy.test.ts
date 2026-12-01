@@ -31,16 +31,6 @@ const validSession = {
 
 describe("proxy", () => {
   describe("protected page paths", () => {
-    it("redirects to /sign-in for /services/ sub-paths without session", () => {
-      const request = buildRequest("/services/blast");
-      const response = proxy(request);
-
-      expect(response.status).toBe(307);
-      const location = getRedirectLocation(response);
-      expect(location.pathname).toBe("/sign-in");
-      expect(location.searchParams.get("redirect")).toBe("/services/blast");
-    });
-
     it("writes a readable sign-in redirect", () => {
       const response = proxy(buildRequest("/workspace/user@bvbrc/home?x=a,b"));
       expect(response.headers.get("location")).toBe(
@@ -50,7 +40,7 @@ describe("proxy", () => {
 
     it("forwards the complete request URL for authoritative server validation", () => {
       const request = buildRequest(
-        "/services/blast?query=alpha%20beta&filter=a%2Fb",
+        "/jobs?query=alpha%20beta&filter=a%2Fb",
         validSession,
       );
       const response = proxy(request);
@@ -58,7 +48,7 @@ describe("proxy", () => {
       expect(response.headers.get("x-middleware-next")).toBe("1");
       expect(
         response.headers.get("x-middleware-request-x-dxkb-request-path"),
-      ).toBe("/services/blast?query=alpha+beta&filter=a/b");
+      ).toBe("/jobs?query=alpha+beta&filter=a/b");
     });
   });
 
@@ -75,6 +65,15 @@ describe("proxy", () => {
       const response = proxy(request);
 
       expect(response.headers.get("x-middleware-next")).toBe("1");
+    });
+
+    // A signed-out service page shows its summary and a sign-in prompt (ServiceSignInGate).
+    it("leaves service pages to their layout's sign-in gate", () => {
+      const response = proxy(buildRequest("/services/blast?rerun_key=k"));
+
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(config.matcher).not.toContain("/services/:path*");
     });
   });
 

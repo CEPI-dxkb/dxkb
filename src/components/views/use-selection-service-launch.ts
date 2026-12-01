@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { defaultBlastFormValues } from "@/lib/forms/(genomics)/blast/blast-form-schema";
 import {
   closeRerunWindow,
   rerunJob,
@@ -90,7 +91,8 @@ function groupServiceLaunch(
           db_type: "fna",
           input_source: "feature_group",
           input_feature_group: groupPath,
-          db_precomputed_database: "bacteria-archaea",
+          db_precomputed_database:
+            defaultBlastFormValues.db_precomputed_database,
         },
         serviceId: "Homology",
       };

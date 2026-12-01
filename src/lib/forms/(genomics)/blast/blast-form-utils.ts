@@ -2,7 +2,10 @@ import { useState } from "react";
 import { type AnyFormApi } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 
-import type { BlastFormData } from "./blast-form-schema";
+import {
+  defaultBlastFormValues,
+  type BlastFormData,
+} from "./blast-form-schema";
 import {
   blastDatabaseTypes,
   blastDatabaseTypeMap,
@@ -177,7 +180,7 @@ const dbSourceMap: Record<
 export function resolveDbSource(
   database: BlastFormData["db_precomputed_database"] | undefined,
 ): BlastFormData["db_source"] {
-  return dbSourceMap[database ?? "bacteria-archaea"];
+  return dbSourceMap[database ?? defaultBlastFormValues.db_precomputed_database];
 }
 
 export function useBlastDatabaseTypes(form: AnyFormApi) {

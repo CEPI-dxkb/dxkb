@@ -51,6 +51,25 @@ describe("BLAST page database type transitions", () => {
     );
   });
 
+  it("opens on the viral reference database, listed first", async () => {
+    const user = userEvent.setup();
+    render(<BlastServicePage />, { wrapper: Providers });
+
+    const source = screen.getByRole("combobox", { name: "Database Source" });
+    expect(source).toHaveTextContent(
+      "Reference and representative genomes (viruses)",
+    );
+
+    await user.click(source);
+    const options = await screen.findAllByRole("option");
+    expect(options[0]).toHaveTextContent(
+      "Reference and representative genomes (viruses)",
+    );
+    expect(options[1]).toHaveTextContent(
+      "Reference and representative genomes (bacteria, archaea)",
+    );
+  });
+
   it("preserves compatible choices and normalizes incompatible program and database transitions", async () => {
     const user = userEvent.setup();
     render(<BlastServicePage />, { wrapper: Providers });
@@ -190,9 +209,7 @@ describe("BLAST page database type transitions", () => {
     expect(screen.getByRole("radio", { name: /^blastn /i })).toBeChecked();
     expect(
       screen.getByRole("combobox", { name: "Database Source" }),
-    ).toHaveTextContent(
-      "Reference and representative genomes (bacteria, archaea)",
-    );
+    ).toHaveTextContent("Reference and representative genomes (viruses)");
     expect(databaseType()).toHaveTextContent("Genome sequences (NT)");
   });
 });

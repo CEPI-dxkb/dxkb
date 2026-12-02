@@ -1,0 +1,35 @@
+scripts/check-release-tag.ts
+  s_24c184341b33a9::t_60fbc19ed7c569 1-32,35-134
+  s_24c184341b33a9::t_46193bdec9462a 33-34
+package.json
+  s_24c184341b33a9::t_f75a2c9e1431b7 10
+.github/release.yml
+  s_24c184341b33a9::t_412cd9daf119da 1-9
+.github/workflows/release.yml
+  s_24c184341b33a9::t_1e0c964be72087 1-87
+scripts/check-release-tag.test.ts
+  s_24c184341b33a9::t_1c592e985cbe9f 1-133
+docs/releasing.md
+  s_24c184341b33a9::t_f714a16429d5b6 33-53
+  s_24c184341b33a9::t_551eeb48cd410d 1-32,54-76,118-124
+  s_24c184341b33a9::t_5323ddca7f0119 77-89,91-117
+  s_24c184341b33a9::t_4ad526003ef928 90
+AGENTS.md
+  s_24c184341b33a9::t_e59c21aa47459e 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86102ad13d6705748b457941cd000aabda65f109",
+  "prompts": {},
+  "sessions": {
+    "s_24c184341b33a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85cee611-5757-4b1e-a5c1-6ac4b2cb521d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

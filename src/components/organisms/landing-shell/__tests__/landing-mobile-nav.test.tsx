@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Blocks, Dna } from "lucide-react";
 
@@ -205,5 +205,178 @@ describe("LandingMobileNav — disabled tile reasons", () => {
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: /Views:/ }));
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+});
+
+describe('LandingMobileNav — variant="sections"', () => {
+  it("lists the sections as rows with the current location marked, not as tiles", async () => {
+    render(
+      <LandingMobileNav
+        items={items}
+        activeView="genomes"
+        variant="sections"
+        title="Data types"
+        onChange={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Data types: Genomes" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Data types" });
+
+    expect(
+      within(dialog).getByRole("button", { name: /Genomes/ }),
+    ).toHaveAttribute("aria-current", "location");
+    expect(
+      within(dialog).getByRole("button", { name: /Overview/ }),
+    ).not.toHaveAttribute("aria-current");
+    expect(dialog.querySelector(".grid-cols-4")).toBeNull();
+    for (const name of [/Overview/, /Genomes/]) {
+      expect(within(dialog).getByRole("button", { name })).toHaveAttribute(
+        "data-variant",
+        "section",
+      );
+    }
+  });
+
+  it("jumps and closes the sheet on pick", async () => {
+    const onChange = vi.fn();
+    render(
+      <LandingMobileNav
+        items={items}
+        activeView="overview"
+        variant="sections"
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Views: Overview" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Genomes/ }));
+
+    expect(onChange).toHaveBeenCalledWith("genomes");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps a disabled row inert and explains it in the title", async () => {
+    const onChange = vi.fn();
+    render(
+      <LandingMobileNav
+        items={[
+          ...items,
+          {
+            key: "epitopes",
+            label: "Epitopes",
+            icon: <Blocks />,
+            enabled: false,
+            disabledReason: "No matches",
+            count: "0",
+          },
+        ]}
+        activeView="overview"
+        variant="sections"
+        onChange={onChange}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Views: Overview" }),
+    );
+    const row = screen.getByRole("button", { name: /Epitopes/ });
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    expect(row).toHaveAttribute("title", "No matches");
+    expect(row).toHaveClass("opacity-50", "cursor-not-allowed");
+    expect(screen.getByRole("dialog").querySelector(".grid-cols-4")).toBeNull();
+    await userEvent.click(row);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  describe("disabled row reasons", () => {
+    const disabledItems = [
+      ...items,
+      {
+        key: "epitopes",
+        label: "Epitopes",
+        icon: <Blocks />,
+        enabled: false,
+        disabledReason: "No epitopes for this taxon.",
+      },
+    ] as OrganismLandingNavItem[];
+
+    it("states the reason in a status line when a disabled row is tapped", async () => {
+      const onChange = vi.fn();
+      render(
+        <LandingMobileNav
+          items={disabledItems}
+          activeView="overview"
+          variant="sections"
+          onChange={onChange}
+        />,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Views: Overview" }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "Views" });
+
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: /Epitopes/ }),
+      );
+
+      expect(within(dialog).getByRole("status")).toHaveTextContent(
+        "Epitopes: No epitopes for this taxon.",
+      );
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Views" })).toBeInTheDocument();
+    });
+
+    it("states the reason when a disabled row takes keyboard focus", async () => {
+      render(
+        <LandingMobileNav
+          items={disabledItems}
+          activeView="overview"
+          variant="sections"
+          onChange={vi.fn()}
+        />,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Views: Overview" }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "Views" });
+      expect(within(dialog).getByRole("status")).toBeEmptyDOMElement();
+
+      const row = within(dialog).getByRole("button", { name: /Epitopes/ });
+      act(() => {
+        row.focus();
+      });
+
+      expect(within(dialog).getByRole("status")).toHaveTextContent(
+        "No epitopes for this taxon.",
+      );
+    });
+  });
+
+  it("shows an item's count at the end of its row", async () => {
+    render(
+      <LandingMobileNav
+        items={[
+          { key: "overview", label: "Overview", icon: <Blocks /> },
+          { key: "genomes", label: "Genomes", icon: <Dna />, count: "12" },
+        ]}
+        activeView="overview"
+        variant="sections"
+        title="Data types"
+        onChange={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Data types: Overview" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Data types" });
+    const row = within(dialog).getByRole("button", { name: /Genomes/ });
+
+    expect(row).toHaveTextContent("Genomes12");
+    expect(within(row).getByText("12")).toHaveClass("ml-auto");
+    // Muted text dimmed further would miss 4.5:1 in the light themes.
+    expect(within(row).getByText("12")).not.toHaveClass("opacity-70");
+    expect(dialog.querySelector(".grid-cols-4")).toBeNull();
   });
 });

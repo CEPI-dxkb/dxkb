@@ -49,7 +49,7 @@ export function GenomeBrowserView(props: GenomeBrowserViewProps) {
   // drawing over the app's z-50 portalled popups.
   return (
     <div
-      className="isolate flex min-h-0 flex-1 flex-col p-2"
+      className="isolate flex min-h-0 flex-1 flex-col"
       data-slot="genome-browser"
       data-testid="genome-browser"
     >

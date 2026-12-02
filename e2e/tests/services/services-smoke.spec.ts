@@ -5,6 +5,7 @@ import {
   jobsOverrides,
   emptyBackendFallbackOverrides,
 } from "../../fixtures/overrides";
+import { Navbar, ServiceFormPage, SignInPage } from "../../pages";
 
 interface ServiceCase {
   slug: string;
@@ -64,4 +65,51 @@ test.describe("services — smoke (form renders with h1)", () => {
       ).toBeVisible();
     });
   }
+});
+
+test.describe("services — signed out (summary with a sign-in prompt)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test.beforeEach(async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [...emptyBackendFallbackOverrides],
+    });
+  });
+
+  test("a service page shows its description and a sign-in link that redirects back to it", async ({
+    page,
+  }) => {
+    const blast = new ServiceFormPage(page, "BLAST");
+    await blast.gotoSignedOut("/services/blast", "BLAST");
+
+    await expect(page).toHaveURL(/\/services\/blast$/);
+    await expect(
+      blast.description(/Basic Local Alignment Search Tool/),
+    ).toBeVisible();
+
+    await blast.previewSignInLink().click();
+
+    await expect(page).toHaveURL(/\/sign-in\?redirect=\/services\/blast$/);
+    const signIn = new SignInPage(page);
+    await expect(signIn.heading).toBeVisible();
+    await expect(signIn.servicePrompt("BLAST")).toBeVisible();
+  });
+
+  test("moving to another service in the same category shows that service", async ({
+    page,
+  }) => {
+    await new ServiceFormPage(page, "BLAST").gotoSignedOut(
+      "/services/blast",
+      "BLAST",
+    );
+
+    await new Navbar(page).openServiceFromMenu("Primer Design", {
+      locked: true,
+    });
+
+    await expect(page).toHaveURL(/\/services\/primer-design$/);
+    const primerDesign = new ServiceFormPage(page, "Primer Design");
+    await expect(primerDesign.heading).toBeVisible();
+    await expect(primerDesign.signInPrompt("Primer Design")).toBeVisible();
+  });
 });

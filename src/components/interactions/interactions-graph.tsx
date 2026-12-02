@@ -445,7 +445,7 @@ export function InteractionsGraph({
       {toolbar}
       <GraphColumns
         list={
-          <div className="flex h-full flex-col rounded-tl-md border-t border-l bg-card">
+          <div className="flex h-full flex-col bg-card">
             <div className="border-b p-3">
               <GraphLegend />
             </div>
@@ -461,7 +461,7 @@ export function InteractionsGraph({
           </div>
         }
         canvas={
-          <div className="flex h-full min-h-0 min-w-0 flex-col border-t">
+          <div className="flex h-full min-h-0 min-w-0 flex-col">
             <GraphActionBar
               layout={layout}
               activeSubgraph={activeSubgraph}
@@ -550,7 +550,7 @@ export function InteractionsGraph({
         }
         details={
           <div
-            className="h-full overflow-y-auto border-t bg-card"
+            className="h-full overflow-y-auto bg-card"
             tabIndex={0}
             aria-label="Selection details"
           >

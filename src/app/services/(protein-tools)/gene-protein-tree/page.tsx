@@ -2,6 +2,7 @@
 
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { phylogeneticTreeInfo } from "@/lib/services/info/phylogenetic-tree";
 import { GeneProteinTreeInput } from "./gene-protein-tree-input";
@@ -22,8 +23,7 @@ export default function GeneProteinTreePage() {
   return (
     <section>
       <ServiceHeader
-        title="Gene / Protein Tree"
-        description="The Gene / Protein Tree Service enables construction of custom phylogenetic trees built from user-selected genes or proteins."
+        {...serviceCatalog["gene-protein-tree"]}
         infoPopupTitle={phylogeneticTreeInfo.title}
         infoPopupDescription={phylogeneticTreeInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genetree.html"
@@ -32,7 +32,7 @@ export default function GeneProteinTreePage() {
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 items-start gap-4 md:grid-cols-2"
+        className="grid grid-cols-1 items-start gap-flow md:grid-cols-2"
       >
         <GeneProteinTreeInput controller={controller} />
         <GeneProteinTreeParameters controller={controller} />

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { similarGenomeFinderInfo } from "@/lib/services/info/similar-genome-finder";
 import { AdvancedOptionsSection } from "./advanced-options-section";
 import { GenomeInputSection } from "./genome-input-section";
@@ -26,8 +27,7 @@ export default function SimilarGenomeFinderServicePage() {
   return (
     <section>
       <ServiceHeader
-        title="Similar Genome Finder"
-        description="The Similar Genome Finder Service will find similar public genomes in BV-BRC or compute genome distance estimation using Mash/MinHash. It returns a set of genomes matching the specified similarity criteria."
+        {...serviceCatalog["similar-genome-finder"]}
         infoPopupTitle={similarGenomeFinderInfo.title}
         infoPopupDescription={similarGenomeFinderInfo.description}
         quickReferenceGuide={quickReference}
@@ -36,9 +36,9 @@ export default function SimilarGenomeFinderServicePage() {
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
-        <div className="md:col-span-12">
+        <div className="space-y-flow md:col-span-12">
           <GenomeInputSection controller={controller}>
             <AdvancedOptionsSection controller={controller} />
           </GenomeInputSection>

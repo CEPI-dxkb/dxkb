@@ -202,6 +202,27 @@ describe("CommandPalette", () => {
       });
     }
 
+    it("marks sign-in-required services with a lock while signed out", async () => {
+      renderPalette();
+      await openPalette();
+
+      const blast = screen.getByRole("option", { name: /BLAST/ });
+      expect(blast).toHaveAccessibleName("BLAST (sign-in required)");
+      expect(blast.querySelector("svg.lucide-lock")).not.toBeNull();
+      const measles = screen.getByRole("option", { name: /Measles 2025/ });
+      expect(measles.querySelector("svg.lucide-lock")).toBeNull();
+    });
+
+    it("shows no service locks once signed in", async () => {
+      setAuth(true, { username: "alice" });
+      renderPalette();
+      await openPalette();
+
+      const blast = screen.getByRole("option", { name: /BLAST/ });
+      expect(blast).toHaveAccessibleName("BLAST");
+      expect(screen.queryByTestId("sign-in-required-icon")).toBeNull();
+    });
+
     it("internal service item calls router.push", async () => {
       renderPalette();
       await openPalette();
@@ -220,13 +241,16 @@ describe("CommandPalette", () => {
         name: "outbreak-tracker external item calls window.open instead of router.push",
         label: "Measles 2025",
         url: "https://www.bv-brc.org/outbreaks/Measles/#view_tab=overview",
+        accessibleName: "Measles 2025 (opens in a new tab)",
       },
       {
         name: "legacy-page items open in a new tab instead of router.push",
         label: "Protein Structure Prediction",
         url: "https://www.dxkb.org/app/PredictStructure",
+        accessibleName:
+          "Protein Structure Prediction (sign-in required) (opens in a new tab)",
       },
-    ])("$name", async ({ label, url }) => {
+    ])("$name", async ({ label, url, accessibleName }) => {
       const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
       renderPalette();
       await openPalette();
@@ -235,7 +259,7 @@ describe("CommandPalette", () => {
       const option = screen.getByRole("option", {
         name: new RegExp(label),
       });
-      expect(option).toHaveAccessibleName(`${label} (opens in a new tab)`);
+      expect(option).toHaveAccessibleName(accessibleName);
       const icon = option.querySelector("svg.lucide-external-link");
       expect(icon).toHaveAttribute("aria-hidden", "true");
       const children = Array.from(option.childNodes);
@@ -412,7 +436,7 @@ describe("CommandPalette", () => {
         screen.getByText("Access your workspace and tools"),
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Create a new BV-BRC account"),
+        screen.getByText("Create a new DXKB account"),
       ).toBeInTheDocument();
     });
   });

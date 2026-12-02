@@ -88,7 +88,15 @@ test.describe("bacteria organism landing page", () => {
     await landing.expectDonut("Host Name");
     await landing.expectDonut("Isolation Country");
 
-    await expect(page.getByRole("button", { name: /Phylogeny/ })).toHaveCount(0);
+    // Every view is listed; those that do not apply are greyed, not hidden.
+    await expect(landing.viewNav.viewButtons).toHaveCount(16);
+    await expect(landing.viewNav.disabledViewButtons).toHaveText([
+      "Phylogeny",
+      "Strains",
+      "SFVT",
+      "Surveillance",
+      "Serology",
+    ]);
 
     await page.getByRole("button", { name: /Genomes/ }).click();
     await expect(page).toHaveURL(/\/organisms\/bacteria\?tab=genomes/);

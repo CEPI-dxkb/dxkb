@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
 import { genomeAssemblyInfo } from "@/lib/services/info/genome-assembly";
@@ -249,19 +250,18 @@ export default function GenomeAssemblyPage() {
   return (
     <section>
       <ServiceHeader
-        title="Genome Assembly"
-        description="The Genome Assembly Service allows single or multiple assemblers to be invoked to compare results. The service attempts to select the best assembly."
+        {...serviceCatalog["genome-assembly"]}
         infoPopupTitle={genomeAssemblyInfo.title}
         infoPopupDescription={genomeAssemblyInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genome_assembly_service.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/genome_assembly/assembly.html"
+        instructionalVideo="https://youtube.com/playlist?list=PLWfOyhOW_Oat3lYK7hXorV9jPZxgwBw32"
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
-        <div className="space-y-6 md:col-span-7">
+        <div className="space-y-flow md:col-span-7">
           <AssemblyInputs
             state={state}
             dispatch={dispatch}

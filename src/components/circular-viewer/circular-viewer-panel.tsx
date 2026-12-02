@@ -63,7 +63,7 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
 
   if (loadRetry.error) {
     return (
-      <Alert variant="destructive" className="m-3">
+      <Alert variant="destructive">
         <AlertTitle>Could not load the Circular Viewer</AlertTitle>
         <AlertDescription>
           <p>{formatUserFacingErrorMessage(loadRetry.error, "Failed to load this genome's sequences.")}</p>
@@ -72,7 +72,7 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
       </Alert>
     );
   }
-  if (contigs.data === undefined) return <Skeleton className="m-3 h-96" />;
+  if (contigs.data === undefined) return <Skeleton className="h-96" />;
   if (contigs.data.contigs.length === 0) {
     return <p className="p-6 text-sm text-muted-foreground">No sequences are available for this genome.</p>;
   }
@@ -83,10 +83,10 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
     // scrollers are `relative`: otherwise an absolutely positioned descendant
     // (the guide link's `sr-only` cue) escapes the scroller's clip and
     // stretches the page.
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-3 pr-2 sm:pr-3 lg:pr-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         data-testid="circular-viewer"
-        className="relative flex min-h-0 min-w-0 flex-1 flex-col rounded-t-xl border border-b-0 bg-card text-card-foreground shadow-sm max-md:overflow-y-auto md:flex-row"
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border bg-card text-card-foreground shadow-sm max-md:overflow-y-auto md:flex-row"
       >
         <aside className="relative flex flex-col divide-y border-b p-3 *:py-3 *:first:pt-0 *:last:pb-0 md:w-80 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
           <CircularViewerTrackList

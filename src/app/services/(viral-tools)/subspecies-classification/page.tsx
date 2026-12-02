@@ -17,6 +17,7 @@ import {
 import { RadioGroupItem } from "@/components/ui/radio-group";
 
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import { ServiceOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
@@ -69,34 +70,7 @@ export default function SubspeciesClassificationPage() {
   return (
     <section>
       <ServiceHeader
-        title="Subspecies Classification"
-        description={
-          <>
-            The Subspecies Classification tool assigns the genotype/subtype of a
-            virus, based on the genotype/subtype assignments maintained by the
-            International Committee on Taxonomy of Viruses (ICTV). This tool
-            infers the genotype/subtype for a query sequence from its position
-            within a reference tree. The service uses the{" "}
-            <a
-              href="https://matsen.fhcrc.org/pplacer/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              pplacer
-            </a>{" "}
-            tool with a reference tree and reference alignment and includes the
-            query sequence as input. Interpretation of the pplacer result is
-            handled by{" "}
-            <a
-              href="https://github.com/cmzmasek/forester/blob/master/forester/java/src/org/forester/application/cladinator.java"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Cladinator
-            </a>
-            .
-          </>
-        }
+        {...serviceCatalog["subspecies-classification"]}
         infoPopupTitle={subspeciesClassificationInfo.title}
         infoPopupDescription={subspeciesClassificationInfo.description}
         quickReferenceGuide={quickReference}
@@ -108,7 +82,7 @@ export default function SubspeciesClassificationPage() {
           e.preventDefault();
           void form.handleSubmit();
         }}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
         <div className="md:col-span-12">
           <Card>
@@ -297,7 +271,7 @@ export default function SubspeciesClassificationPage() {
           </Card>
         </div>
 
-        <div className="md:col-span-12">
+        <div className="space-y-flow md:col-span-12">
           <ServiceFormFooter
             form={form}
             onReset={handleReset}

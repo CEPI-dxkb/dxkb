@@ -722,3 +722,52 @@ describe("AMR Phenotypes tab", () => {
     );
   });
 });
+
+describe("Genome record views rail", () => {
+  const allViews = [
+    "Overview",
+    "AMR Phenotypes",
+    "Sequences",
+    "Genome Browser",
+    "Circular Viewer",
+    "Features",
+    "Proteins",
+    "Protein Structures",
+    "Domains and Motifs",
+    "Experiments",
+    "Interactions",
+  ];
+
+  // Every record lists the same views in the same order; a view that does
+  // not apply is disabled, never removed (DXKBCORE-396).
+  it.each([
+    [
+      "viral",
+      { genome_id: "1282460.2049", superkingdom: "Viruses" },
+      ["AMR Phenotypes", "Circular Viewer"],
+    ],
+    [
+      "bacterial",
+      { genome_id: "83332.12", superkingdom: "Bacteria" },
+      [],
+    ],
+    [
+      "eukaryotic",
+      {
+        genome_id: "10090.24",
+        superkingdom: "Eukaryota",
+        taxon_lineage_ids: [2759],
+      },
+      ["Circular Viewer"],
+    ],
+  ] satisfies [string, GenomeViewRecord, string[]][])(
+    "lists every view for a %s genome and greys out only the ones that do not apply",
+    (_name, genome, disabled) => {
+      const tabs = buildGenomeTabs(genome);
+      expect(tabs.map((tab) => tab.label)).toEqual(allViews);
+      expect(
+        tabs.filter((tab) => tab.enabled === false).map((tab) => tab.label),
+      ).toEqual(disabled);
+    },
+  );
+});

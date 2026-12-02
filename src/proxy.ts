@@ -64,7 +64,6 @@ export function proxy(request: NextRequest) {
 // The matcher literal must be static (Next.js cannot compute it), so view segments are duplicated from `viewSegments` in view-registry.ts.
 export const config = {
   matcher: [
-    "/services/:path*",
     "/workspace/:path*",
     "/jobs/:path*",
     "/copilot/:path*",

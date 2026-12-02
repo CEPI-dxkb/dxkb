@@ -74,6 +74,14 @@ next-env.d.ts
 # names is `blob-report/`: nothing here sets `--reporter=blob`, so it is never
 # produced. If you enable it, set PLAYWRIGHT_BLOB_OUTPUT_DIR under /.misc too
 # rather than re-adding a root ignore for it.
+#
+# TEMPORARY: older configs (DXKBCORE-207) still write these at the repo root.
+# Remove these entries once that output is moved under /.misc.
+/.screenshots/
+/a11y-report/
+/a11y-results/
+/playwright-report/
+/test-results/
 
 # Auspice / Nextstrain viewer build output
 /public/dist/

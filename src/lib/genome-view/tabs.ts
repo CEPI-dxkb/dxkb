@@ -5,14 +5,14 @@ export const genomeTabKeys = [
   "overview",
   "amr",
   "sequences",
-  "interactions",
   "genome-browser",
   "circular-viewer",
   "features",
   "proteins",
-  "domains",
   "structures",
+  "domains",
   "experiments",
+  "interactions",
 ] as const;
 export type GenomeTab = (typeof genomeTabKeys)[number];
 
@@ -80,8 +80,6 @@ export function buildGenomeTabs(
         : "AMR phenotypes do not apply to viral genomes.",
     },
     { key: "sequences", label: "Sequences" },
-    // Open for every genome; one with no interaction records shows the empty state.
-    { key: "interactions", label: "Interactions" },
     { key: "genome-browser", label: "Genome Browser" },
     {
       key: "circular-viewer",
@@ -93,17 +91,19 @@ export function buildGenomeTabs(
     },
     { key: "features", label: "Features" },
     { key: "proteins", label: "Proteins" },
-    { key: "domains", label: "Domains and Motifs" },
     {
       key: "structures",
       label: "Protein Structures",
       enabled: Boolean(genome.genome_id),
     },
+    { key: "domains", label: "Domains and Motifs" },
     {
       key: "experiments",
       label: "Experiments",
       enabled: Boolean(genome.genome_id),
     },
+    // Open for every genome; one with no interaction records shows the empty state.
+    { key: "interactions", label: "Interactions" },
   ];
 }
 

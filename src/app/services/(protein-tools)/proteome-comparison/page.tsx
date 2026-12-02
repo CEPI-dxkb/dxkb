@@ -6,6 +6,7 @@ import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { Card } from "@/components/ui/card";
 import { ChevronDown } from "lucide-react";
 import {
@@ -352,10 +353,7 @@ function useProteomeComparisonPage() {
   return (
     <section>
       <ServiceHeader
-        title="Proteome Comparison"
-        description="The Proteome Comparison Service performs protein sequence-based genome
-          comparison using bidirectional BLASTP. This service allows users to
-          select genomes and compare them to a reference genome."
+        {...serviceCatalog["proteome-comparison"]}
         infoPopupTitle={proteomeComparisonInfo.title}
         infoPopupDescription={proteomeComparisonInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/proteome_comparison_service.html"
@@ -368,10 +366,10 @@ function useProteomeComparisonPage() {
           e.preventDefault();
           void form.handleSubmit();
         }}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-flow"
       >
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 gap-flow md:grid-cols-2">
+          <div className="flex flex-col gap-flow">
             <Card>
               <ServiceCardHeader>
                 <ServiceCardTitle>

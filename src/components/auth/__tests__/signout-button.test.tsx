@@ -35,10 +35,10 @@ describe("SignoutButton", () => {
 
       await user.click(screen.getByRole("button", { name: "Sign Out" }));
       if (confirmDialog) {
+        const dialog = await screen.findByRole("alertdialog");
+        expect(dialog).toHaveAccessibleName("Sign out of DXKB?");
         await user.click(
-          within(await screen.findByRole("alertdialog")).getByRole("button", {
-            name: "Sign Out",
-          }),
+          within(dialog).getByRole("button", { name: "Sign Out" }),
         );
       }
 

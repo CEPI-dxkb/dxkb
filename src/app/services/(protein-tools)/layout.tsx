@@ -1,10 +1,9 @@
-import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
+import { ServiceSignInGate } from "@/components/services/service-sign-in-gate";
 
-export default async function ProteinToolsServicesLayout({
+export default function ProteinToolsServicesLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  await requireCurrentUserOrRedirect("/services");
-  return children;
+  return <ServiceSignInGate>{children}</ServiceSignInGate>;
 }

@@ -8,7 +8,7 @@ export default function ViewsLayout({ children }: { children: ReactNode }) {
     <div className="flex h-screen flex-col overflow-hidden">
       <LegacyHashAdapter />
       <Navbar />
-      <main className="flex min-h-0 grow flex-col bg-muted/30 pt-4">{children}</main>
+      <main className="flex min-h-0 grow flex-col bg-muted/30 pt-flow">{children}</main>
     </div>
   );
 }

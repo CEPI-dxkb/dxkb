@@ -21,7 +21,10 @@ describe("OrganismsLayout", () => {
       "h-dvh",
       "overflow-hidden",
     );
-    expect(screen.getByRole("main")).toHaveClass("min-h-0", "grow", "pt-4");
-    expect(screen.getByRole("main")).not.toHaveClass("pb-4", "py-4");
+    expect(screen.getByRole("main")).toHaveClass("min-h-0", "grow", "pt-flow");
+    // One class per call: a multi-class `not.toHaveClass` passes unless every class is present.
+    for (const padding of ["pb-4", "py-4", "pb-flow", "py-flow", "px-gutter"]) {
+      expect(screen.getByRole("main")).not.toHaveClass(padding);
+    }
   });
 });

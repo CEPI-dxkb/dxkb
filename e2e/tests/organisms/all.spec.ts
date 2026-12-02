@@ -54,7 +54,9 @@ test.describe("all organisms landing page", () => {
     await landing.expectDonut("Host Group");
     await landing.expectDonut("Isolation Country");
 
-    await expect(page.getByRole("button", { name: /Phylogeny/ })).toHaveCount(0);
+    // Every view is listed; one that does not apply is greyed, not hidden.
+    await expect(landing.viewNav.viewButtons).toHaveCount(16);
+    await expect(landing.viewNav.disabledViewButtons).toHaveText(["Phylogeny"]);
     await expect(page.getByRole("button", { name: /Interactions/ })).toBeVisible();
 
     await page.getByRole("button", { name: /Taxa Tree/ }).click();
@@ -67,6 +69,9 @@ test.describe("all organisms landing page", () => {
     await expect(page).toHaveURL(/\/organisms\/all\?tab=genomes/);
     await expect(page.getByRole("table")).toBeVisible();
     await expect(page.getByText("This view is coming soon")).toHaveCount(0);
+
+    await page.goto("/organisms/all?tab=phylogeny");
+    await expect(page).toHaveURL(/\/organisms\/all$/);
 
     await page.goto("/organisms/all?tab=unknown");
     await expect(page).toHaveURL(/\/organisms\/all$/);

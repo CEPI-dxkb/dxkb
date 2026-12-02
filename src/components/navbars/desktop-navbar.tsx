@@ -36,6 +36,10 @@ import { SessionUnverifiedBanner } from "@/components/auth/session-unverified-ba
 import { JobStatusPill } from "@/components/jobs/job-status-pill";
 import { CopilotLauncher } from "@/components/copilot/copilot-launcher";
 import { NavbarThemeSwitcher } from "@/components/navbars/theme-switcher-navbar";
+import {
+  SignInRequiredIcon,
+  signInRequiredLabel,
+} from "@/components/auth/sign-in-required-icon";
 
 const serviceEntries = Object.entries(serviceItems) as unknown as [
   string,
@@ -52,6 +56,9 @@ const menuHeadingClass =
 const DesktopNavbar = () => {
   const { isAuthenticated, user } = useAuth();
   const wsUsername = workspaceUsername(user);
+
+  const showServiceLock = (section: NavSection) =>
+    !isAuthenticated && section.requiresAuth === true;
 
   const pathname = usePathname();
   const isHome = pathname === "/";
@@ -139,7 +146,7 @@ const DesktopNavbar = () => {
                                         href={item.href}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        aria-label={`${item.title} (opens in a new tab)`}
+                                        aria-label={`${item.title} (opens in a new tab${showServiceLock(section) ? `, ${signInRequiredLabel}` : ""})`}
                                         className="my-0.5 block p-2 font-medium hover:bg-secondary/20"
                                       />
                                     ) : (
@@ -151,6 +158,11 @@ const DesktopNavbar = () => {
                                   }
                                 >
                                   {item.title}
+                                  {showServiceLock(section) && (
+                                    <SignInRequiredIcon
+                                      labelled={item.target === "_blank"}
+                                    />
+                                  )}
                                   {item.target === "_blank" && (
                                     <ExternalLink
                                       className="size-3 shrink-0 text-muted-foreground"

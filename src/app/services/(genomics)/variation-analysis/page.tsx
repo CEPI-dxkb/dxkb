@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
 import { variationAnalysisInfo } from "@/lib/services/info/variation-analysis";
 import { LibraryInputSection } from "./library-input-section";
@@ -18,8 +19,7 @@ export default function VariationAnalysisPage() {
   return (
     <section>
       <ServiceHeader
-        title="Variation Analysis"
-        description="The Variation Analysis Service can be used to identify and annotate sequence variations."
+        {...serviceCatalog["variation-analysis"]}
         infoPopupTitle={variationAnalysisInfo.title}
         infoPopupDescription={variationAnalysisInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/variation_analysis_service.html"
@@ -27,9 +27,9 @@ export default function VariationAnalysisPage() {
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
-        <div className="space-y-6 md:col-span-7">
+        <div className="space-y-flow md:col-span-7">
           <LibraryInputSection controller={controller} />
           <SelectedLibrariesSection
             controller={controller}

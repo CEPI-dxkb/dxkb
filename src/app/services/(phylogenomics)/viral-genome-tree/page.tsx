@@ -2,6 +2,7 @@
 
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { phylogeneticTreeInfo } from "@/lib/services/info/phylogenetic-tree";
 import { useViralGenomeTree } from "./use-viral-genome-tree";
@@ -22,8 +23,7 @@ export default function ViralGenomeTreePage() {
   return (
     <section>
       <ServiceHeader
-        title="Viral Genome Tree"
-        description="The Viral Genome Tree Service enables construction of whole genome alignment based phylogenetic trees for user-selected viral genomes."
+        {...serviceCatalog["viral-genome-tree"]}
         infoPopupTitle={phylogeneticTreeInfo.title}
         infoPopupDescription={phylogeneticTreeInfo.description}
         quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genetree.html"
@@ -32,7 +32,7 @@ export default function ViralGenomeTreePage() {
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 items-start gap-4 md:grid-cols-2"
+        className="grid grid-cols-1 items-start gap-flow md:grid-cols-2"
       >
         <ViralGenomeTreeInput controller={controller} />
         <ViralGenomeTreeParameters controller={controller} />

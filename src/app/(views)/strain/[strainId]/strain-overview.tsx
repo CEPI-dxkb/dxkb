@@ -48,7 +48,7 @@ export function StrainOverview({ strain }: StrainOverviewProps) {
     ? taxonomyHref(taxonId)
     : undefined;
   return (
-    <div className="grid gap-4 pb-6 xl:grid-cols-2">
+    <div className="grid gap-flow xl:grid-cols-2">
       <OverviewSection
         title="Strain"
         fields={[

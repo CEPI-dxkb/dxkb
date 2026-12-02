@@ -122,5 +122,6 @@ export const defaultBlastFormValues = {
   output_path: "",
   blast_max_hits: 10,
   blast_evalue_cutoff: 0.0001,
-  db_precomputed_database: "bacteria-archaea" as const,
+  // DXKB is virus-focused, so BLAST searches the viral reference genomes unless the user picks otherwise.
+  db_precomputed_database: "viral-reference" as const,
 } satisfies BlastFormData;

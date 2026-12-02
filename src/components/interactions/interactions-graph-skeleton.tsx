@@ -32,8 +32,10 @@ export function InteractionsGraphSkeleton({
   onLayoutChange,
 }: InteractionsGraphSkeletonProps) {
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex w-60 shrink-0 flex-col rounded-tl-md border-x border-t bg-card">
+    // The same frame as the loaded graph's `GraphColumns`: one rounded border around the three
+    // columns, with a 1px divider where each resize handle will be.
+    <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+      <div className="flex w-60 shrink-0 flex-col border-r bg-card">
         <div className="border-b p-3">
           <GraphLegend />
         </div>
@@ -50,7 +52,7 @@ export function InteractionsGraphSkeleton({
           </div>
         </div>
       </div>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col border-t">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <GraphActionBar
           layout={layout}
           activeSubgraph={null}
@@ -66,7 +68,7 @@ export function InteractionsGraphSkeleton({
           Loading interactions…
         </div>
       </div>
-      <div className="w-64 shrink-0 border-t border-l bg-card">
+      <div className="w-64 shrink-0 border-l bg-card">
         <p className="p-3 text-sm text-muted-foreground">
           Select a node or edge to see details.
         </p>

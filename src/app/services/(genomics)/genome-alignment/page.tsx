@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
 import { genomeAlignmentMauveInfo } from "@/lib/services/info/genome-alignment";
@@ -148,26 +149,12 @@ export default function GenomeAlignmentServicePage() {
   return (
     <section>
       <ServiceHeader
-        title="Genome Alignment (Mauve)"
-        description={
-          <>
-            The Genome Alignment service aligns genomes using{" "}
-            <a
-              href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0011147"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:text-primary/80 dark:text-link dark:hover:text-foreground"
-            >
-              progressiveMauve
-            </a>
-            .
-          </>
-        }
+        {...serviceCatalog["genome-alignment"]}
         infoPopupTitle={genomeAlignmentMauveInfo.title}
         infoPopupDescription={genomeAlignmentMauveInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/genome_alignment_service.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/genome_alignment/genome_alignment.html"
+        instructionalVideo="https://youtu.be/uvRzymyh_hM"
       />
       <form action={() => form.handleSubmit()} className="service-form-section">
         <GenomeSelection

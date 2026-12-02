@@ -55,6 +55,12 @@ describe("CircularViewerPanel", () => {
     expect(toast.error).not.toHaveBeenCalled();
     // On the card surface, where muted text meets 4.5:1 (the page background gives 4.42:1).
     expect(screen.getByTestId("circular-viewer")).toHaveClass("flex", "min-h-0", "flex-1", "bg-card");
+    // A fully framed card: the tab sits inset in the shell's fill region, so no edge is left open.
+    expect(screen.getByTestId("circular-viewer")).toHaveClass("rounded-lg", "border");
+    expect(screen.getByTestId("circular-viewer")).not.toHaveClass("rounded-t-xl");
+    expect(screen.getByTestId("circular-viewer")).not.toHaveClass("border-b-0");
+    // The shell's fill region supplies every offset; the wrapper adds none.
+    expect(screen.getByTestId("circular-viewer").parentElement?.className).not.toMatch(/\bp[trblxyse]?-/);
   });
 
   it("shows the real error with a retry when the sequences cannot load", async () => {

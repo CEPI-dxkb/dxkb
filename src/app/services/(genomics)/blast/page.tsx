@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
+import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
 import { blastServiceInfo } from "@/lib/services/info/blast";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
@@ -183,13 +184,12 @@ export default function BlastServicePage() {
   return (
     <section>
       <ServiceHeader
-        title="BLAST"
-        description="The BLAST service uses BLAST (Basic Local Alignment Search Tool) to search against public or private genomes or other databases using DNA or protein sequence(s)."
+        {...serviceCatalog.blast}
         infoPopupTitle={blastServiceInfo.title}
         infoPopupDescription={blastServiceInfo.description}
-        quickReferenceGuide="#"
-        tutorial="#"
-        instructionalVideo="#"
+        quickReferenceGuide="https://www.bv-brc.org/docs/quick_references/services/blast.html"
+        tutorial="https://www.bv-brc.org/docs/tutorial/blast/blast.html"
+        instructionalVideo="https://youtu.be/PJ9vdCnozMg"
       />
       <form action={() => form.handleSubmit()} className="service-form-section">
         <SearchProgramCard form={form} />

@@ -28,6 +28,14 @@ vi.mock("@/components/jobs/job-status-pill", () => ({
 
 import DesktopNavbar from "../desktop-navbar";
 
+/** The outbreak links are the only Services items that need no account. */
+const unlockedTitles = new Set([
+  "Measles 2025",
+  "Influenza H5N1 2024",
+  "Mpox 2024",
+  "SARS-CoV-2",
+]);
+
 const legacyPageTitles = [
   "Protein Structure Prediction",
   "StabiliNNator",
@@ -58,7 +66,9 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
       await openServices();
 
       const link = await screen.findByRole("link", {
-        name: `${title} (opens in a new tab)`,
+        name: unlockedTitles.has(title)
+          ? `${title} (opens in a new tab)`
+          : `${title} (opens in a new tab, sign-in required)`,
       });
 
       expect(link).toHaveAttribute("target", "_blank");

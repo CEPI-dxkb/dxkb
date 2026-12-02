@@ -123,4 +123,5 @@ export const serviceNames: ServiceNameEntry[] = [
   { value: "TaxonomicClassification", displayName: "Taxonomic Classification" },
   { value: "MobileElementDetection", displayName: "Mobile Element Detection" },
   { value: "MetagenomeBinning", displayName: "Metagenome Binning" },
+  { value: "Vaxpipe", displayName: "Vaxpipe" },
 ];

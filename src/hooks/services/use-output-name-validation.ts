@@ -15,6 +15,12 @@ interface UseOutputNameValidationOptions {
   outputFolderPath: string;
   outputName: string;
   onValidationChange?: (valid: boolean) => void;
+  /**
+   * Tells the caller whether the check is still under way (typed, not yet
+   * answered), so it can hold back a "name not available" message until there is
+   * a verdict. Reports false again when the field goes away.
+   */
+  onValidatingChange?: (validating: boolean) => void;
 }
 
 interface ValidationState {
@@ -34,6 +40,7 @@ export function useOutputNameValidation({
   outputFolderPath,
   outputName,
   onValidationChange,
+  onValidatingChange,
 }: UseOutputNameValidationOptions) {
   const fullPath = enabled ? buildFullPath(outputFolderPath, outputName) : "";
   const validationKey = fullPath ? `${outputFolderPath}\0${outputName}` : "";
@@ -97,11 +104,22 @@ export function useOutputNameValidation({
   const errorMessage =
     status === "error" ? (validation.error ?? null) : null;
   const isPending = !!fullPath && validation.key !== validationKey;
+  const isValidating = isPending || status === "checking";
+
+  const notifyValidating = useEffectEvent((validating: boolean) => {
+    onValidatingChange?.(validating);
+  });
+  useEffect(() => {
+    notifyValidating(isValidating);
+    return () => {
+      notifyValidating(false);
+    };
+  }, [isValidating]);
 
   return {
     status,
     // Pending and checking are not verdicts: they block submission without marking the field invalid.
-    isValidating: isPending || status === "checking",
+    isValidating,
     isInvalid: status === "taken" || status === "error",
     errorMessage,
     retry: () => {

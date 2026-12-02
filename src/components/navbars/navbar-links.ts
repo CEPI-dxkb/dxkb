@@ -169,6 +169,11 @@ const serviceItems = {
         href: "/services/proteome-comparison",
         target: "_self",
       },
+      {
+        title: "Vaxpipe",
+        href: "/services/vaxpipe",
+        target: "_self",
+      },
     ],
   },
   structurePrediction: {

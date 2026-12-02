@@ -490,6 +490,11 @@ export const routes: RouteEntry[] = [
     path: "/services/proteome-comparison",
     pages: ["services/(protein-tools)/proteome-comparison/page.tsx"],
   },
+  {
+    name: "vaxpipe",
+    path: "/services/vaxpipe",
+    pages: ["services/(protein-tools)/vaxpipe/page.tsx"],
+  },
 
   {
     name: "fastq-utilities",

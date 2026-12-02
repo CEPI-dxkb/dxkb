@@ -27,7 +27,7 @@ import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object
 import { WorkspaceObject } from "@/lib/services/workspace/types";
 import { genomeGroupRejection, validateGenomeGroup } from "./validate-genome-group";
 import { checkFastaFile } from "./validate-fasta-file";
-import { usePickCheck } from "./use-pick-check";
+import { usePickCheck } from "@/hooks/services/use-pick-check";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import { useFeatureGroupOptions } from "@/hooks/services/use-feature-group-options";
 import { useGenomeGroupOptions } from "@/hooks/services/use-genome-group-options";

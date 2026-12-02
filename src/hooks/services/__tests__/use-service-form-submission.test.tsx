@@ -7,6 +7,7 @@ import { useServiceFormSubmission } from "@/hooks/services/use-service-form-subm
 import { server } from "@/test-helpers/msw-server";
 import { clearAccountCaches } from "@/lib/account-caches";
 import { isInSubmitWindow } from "@/lib/jobs/recent-submit";
+import { toast } from "sonner";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -289,5 +290,110 @@ describe("useServiceFormSubmission", () => {
     resolve();
     await promise;
     await waitFor(() => { expect(result.current.isSubmitting).toBe(false); });
+  });
+});
+
+describe("useServiceFormSubmission with an external submission", () => {
+  const externalSubmission = {
+    submit: vi.fn(),
+    idLabel: "Submission ID",
+  };
+
+  beforeEach(() => {
+    externalSubmission.submit.mockReset();
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
+  function renderExternal(queryClient?: QueryClient) {
+    const client =
+      queryClient ??
+      new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      });
+    return renderHook(
+      () =>
+        useServiceFormSubmission({
+          serviceName: "Vaxpipe",
+          displayName: "Vaxpipe",
+          externalSubmission,
+        }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+  }
+
+  it("hands the params to the service's own submit, never the AppService route", async () => {
+    externalSubmission.submit.mockResolvedValue({
+      success: true,
+      job: [{ id: "sub_1" }],
+    });
+    let appServiceCalled = false;
+    server.use(
+      http.post("*/api/services/app-service/submit", () => {
+        appServiceCalled = true;
+        return HttpResponse.json({ job: [{ id: "job-1" }] });
+      }),
+    );
+    const { result } = renderExternal();
+
+    await act(async () => {
+      await result.current.submit({ sample: "3ft7" });
+    });
+
+    expect(externalSubmission.submit).toHaveBeenCalledWith({ sample: "3ft7" });
+    expect(appServiceCalled).toBe(false);
+  });
+
+  it("names the id by the service's label and links no Jobs page, which would not list the run", async () => {
+    externalSubmission.submit.mockResolvedValue({
+      success: true,
+      job: [{ id: "sub_1" }],
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { result } = renderExternal(queryClient);
+
+    await act(async () => {
+      await result.current.submit({});
+    });
+
+    expect(toast.success).toHaveBeenCalledWith(
+      "Vaxpipe job submitted successfully!",
+      expect.objectContaining({ description: "Submission ID: sub_1" }),
+    );
+    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).not.toHaveProperty(
+      "action",
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(isInSubmitWindow()).toBe(false);
+  });
+
+  it("shows a failure without a link to Jobs", async () => {
+    externalSubmission.submit.mockResolvedValue({
+      success: false,
+      error: "The GoWe workflow service is unavailable (HTTP 503).",
+      status: 504,
+    });
+    const { result } = renderExternal();
+
+    await act(async () => {
+      await result.current.submit({});
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "The job service did not respond",
+      expect.objectContaining({
+        description: "The GoWe workflow service is unavailable (HTTP 503).",
+      }),
+    );
+    expect(vi.mocked(toast.error).mock.calls[0]?.[1]).not.toHaveProperty(
+      "action",
+    );
   });
 });

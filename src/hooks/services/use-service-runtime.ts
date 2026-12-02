@@ -92,6 +92,7 @@ export function useServiceRuntime<
   const { submit, isSubmitting } = useServiceFormSubmission({
     serviceName: definition.serviceName,
     displayName: definition.displayName,
+    externalSubmission: definition.externalSubmission,
     onSuccess,
   });
   const { previewOrPassthrough, dialogProps } = useDebugParamsPreview({

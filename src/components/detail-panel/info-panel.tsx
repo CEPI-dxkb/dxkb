@@ -923,7 +923,7 @@ function renderSearchInfoPanel(
                 fieldId,
               );
               if (href === undefined) {
-                return { label: item.label, value: rawValue };
+                return { label: item.label, value: rawValue, format };
               }
 
               if (item.linkType === "button") {

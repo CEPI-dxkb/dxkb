@@ -491,6 +491,41 @@ describe("DataTable shared view seams", () => {
     expect(screen.getByRole("cell", { name: "-" })).toBeInTheDocument();
   });
 
+  it("sizes a formatted column to the text it shows, separators included", () => {
+    // jsdom has no canvas; a fixed 10px per character makes widths predictable.
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue({
+        font: "",
+        measureText: (text: string) => ({ width: text.length * 10 }),
+      } as unknown as CanvasRenderingContext2D);
+    const widthOf = (format?: "integer") => {
+      const { unmount } = render(
+        <DataTable
+          id={`sizing-${format ?? "raw"}`}
+          data={[{ id: "g-1", genome_length: 1234567890 }]}
+          columns={[
+            { id: "genome_length", label: "Len", visible: true, format },
+          ]}
+          totalItems={1}
+          resource="unregistered-resource"
+          idField="id"
+          pageIndex={0}
+          pageSize={200}
+        />,
+      );
+      const header = screen.getByRole("columnheader", { name: /Len/ });
+      const width = header.style.getPropertyValue("--col-size");
+      unmount();
+      return width;
+    };
+
+    // "1,234,567,890" is 13 characters + 4px cell padding; "1234567890" is 10.
+    expect(widthOf("integer")).toBe("134px");
+    expect(widthOf()).toBe("104px");
+    getContext.mockRestore();
+  });
+
   it("writes a count column with thousands separators", () => {
     render(
       <DataTable

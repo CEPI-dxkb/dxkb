@@ -41,7 +41,7 @@ import {
   estimateHeaderWidth,
   formatCellValue,
 } from "./data-table-utils";
-import type { NumberFormat } from "@/lib/number-format";
+import { formatNumber, type NumberFormat } from "@/lib/number-format";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Loader2 } from "lucide-react";
@@ -111,7 +111,11 @@ export interface DataTableColumn {
    */
   displayValue?: (row: DataTableRow) => unknown;
   valueHref?: string;
-  /** How a number in this column is written (`fieldNumberFormat`); display only. */
+  /**
+   * How a number in this column is written (`fieldNumberFormat`). Display
+   * only: sorting and exports keep the stored value, while auto-sizing
+   * measures the formatted text the cell shows.
+   */
   format?: NumberFormat;
 }
 
@@ -1390,7 +1394,10 @@ function computeAutoColumnSizes(
       const raw = row[col.id];
       if (raw == null) continue;
       let str: string;
-      if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+      if (col.format && (typeof raw === "string" || typeof raw === "number")) {
+        // Measure what the cell shows ("9,471,553"), not the stored value.
+        str = formatNumber(col.format, raw);
+      } else if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}T/.test(raw)) {
         const d = new Date(raw);
         str = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getFullYear())}`;
       } else if (

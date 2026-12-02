@@ -18,12 +18,6 @@ interface ReportPageProps {
 }
 
 /**
- * A job's HTML report inside the app shell. The report itself is framed from
- * `/api/workspace/view/…`, so it keeps that route's sandbox CSP and `nosniff`
- * headers and the iframe's own `sandbox`: it renders exactly as it did opened
- * bare, with an opaque origin (see "Serving file bytes" in docs/architecture.md).
- */
-/**
  * The page gets each catch-all segment percent-encoded and `generateMetadata`
  * gets it decoded (`route-params.ts`), so the caller names its source.
  */
@@ -46,6 +40,12 @@ export async function generateMetadata({
   return { title: filePath ? `${fileNameOf(filePath)} | Report` : "Report" };
 }
 
+/**
+ * A job's HTML report inside the app shell. The report itself is framed from
+ * `/api/workspace/view/…`, so it keeps that route's sandbox CSP and `nosniff`
+ * headers and the iframe's own `sandbox`: it renders exactly as it did opened
+ * bare, with an opaque origin (see "Serving file bytes" in docs/architecture.md).
+ */
 export default async function ReportViewerPage({
   params,
   searchParams,

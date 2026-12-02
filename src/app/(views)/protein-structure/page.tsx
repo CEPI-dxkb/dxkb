@@ -5,19 +5,27 @@ import {
   canonicalProteinStructureQuery,
   parseProteinStructureCollectionState,
   parseProteinStructureMode,
+  proteinStructurePageTitle,
 } from "@/lib/protein-structure-view";
 import { getProteinStructures } from "@/lib/protein-structure-view/server";
 import { ProteinStructureCollection } from "./protein-structure-collection";
 import { ProteinStructureMember } from "./protein-structure-member";
 
-export const metadata: Metadata = {
-  title: "Protein Structures",
-};
-
 export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/** "Protein Structures" for the collection; a member view names its structure. */
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  return {
+    title: proteinStructurePageTitle(
+      parseProteinStructureMode(await searchParams),
+    ),
+  };
 }
 
 export default async function ProteinStructurePage({

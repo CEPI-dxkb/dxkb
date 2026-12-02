@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { siteTitle, siteTitleTemplate } from "@/lib/page-title";
 import { Geist, Geist_Mono } from "next/font/google";
 import { TailwindIndicator } from "@/components/ui/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -34,7 +35,7 @@ const geistMono = Geist_Mono({
  * template appends the site. A page that sets nothing (the home page) is "DXKB".
  */
 export const metadata: Metadata = {
-  title: { default: "DXKB", template: "%s | DXKB" },
+  title: { default: siteTitle, template: siteTitleTemplate },
   description: "Next-generation Disease X Knowledge Base",
 };
 

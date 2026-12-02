@@ -73,6 +73,17 @@ describe("getReportViewerUrl", () => {
       getReportViewerUrl("/user@bvbrc/home/.job/My Report.html"),
     ).toBe("/viewer/report/user@bvbrc/home/.job/My%20Report.html");
   });
+
+  it("carries the page it was opened from as a readable back parameter", () => {
+    expect(
+      getReportViewerUrl(
+        "/owner@bvbrc/Data/.job/report.html",
+        "/workspace/public/owner@bvbrc/Data/job",
+      ),
+    ).toBe(
+      "/viewer/report/owner@bvbrc/Data/.job/report.html?back=/workspace/public/owner@bvbrc/Data/job",
+    );
+  });
 });
 
 describe("isHtmlFile", () => {

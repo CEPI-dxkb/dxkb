@@ -2,6 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { JobMetadataCard } from "../job-metadata-card";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/workspace/user/home/TestJob",
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("@/lib/jobs/formatting", () => ({
   formatElapsedSeconds: vi.fn((s: number | undefined) =>
     s != null ? `${String(s)}s` : "—",
@@ -145,9 +150,10 @@ describe("JobMetadataCard report link", () => {
     );
 
     const report = screen.getByRole("link", { name: "Report" });
+    // `back` is this job's page, so the report returns to the view it came from.
     expect(report).toHaveAttribute(
       "href",
-      "/viewer/report/user/home/.TestJob/TestJob_assembly_report.html",
+      "/viewer/report/user/home/.TestJob/TestJob_assembly_report.html?back=/workspace/user/home/TestJob",
     );
     expect(report).not.toHaveAttribute("target");
   });

@@ -13,6 +13,7 @@ import { readRouteParamSegments } from "@/lib/views/route-params";
 
 interface ReportPageProps {
   params: Promise<{ path?: string[] }>;
+  searchParams: Promise<{ back?: string | string[] }>;
 }
 
 /**
@@ -21,10 +22,16 @@ interface ReportPageProps {
  * headers and the iframe's own `sandbox`: it renders exactly as it did opened
  * bare, with an opaque origin (see "Serving file bytes" in docs/architecture.md).
  */
-export default function ReportViewerPage({ params }: ReportPageProps) {
+export default function ReportViewerPage({
+  params,
+  searchParams,
+}: ReportPageProps) {
   // A catch-all param arrives percent-encoded per segment;
   // `readRouteParamSegments` undoes it.
   const { path } = use(params);
+  // The workspace page the report was opened from (`getReportViewerUrl`).
+  const { back: backParam } = use(searchParams);
+  const from = typeof backParam === "string" ? backParam : null;
   const filePath = readRouteParamSegments(path ?? [], "page").join("/");
 
   if (!filePath) {
@@ -36,7 +43,7 @@ export default function ReportViewerPage({ params }: ReportPageProps) {
   }
 
   const fileName = filePath.split("/").filter(Boolean).pop() ?? filePath;
-  const back = reportBackLink(filePath);
+  const back = reportBackLink(filePath, from);
 
   return (
     <div className="flex h-full flex-col">

@@ -6,15 +6,23 @@ import ReportViewerPage from "../page";
  * thenable (`status: "fulfilled"` plus `value`) synchronously, so no Suspense
  * boundary is needed.
  */
-function renderPage(path?: string[]) {
-  const value = { path };
-  const params = Promise.resolve(value) as Promise<typeof value> & {
+function fulfilled<T>(value: T): Promise<T> {
+  const promise = Promise.resolve(value) as Promise<T> & {
     status?: "fulfilled";
-    value?: typeof value;
+    value?: T;
   };
-  params.status = "fulfilled";
-  params.value = value;
-  render(<ReportViewerPage params={params} />);
+  promise.status = "fulfilled";
+  promise.value = value;
+  return promise;
+}
+
+function renderPage(path?: string[], back?: string) {
+  render(
+    <ReportViewerPage
+      params={fulfilled({ path })}
+      searchParams={fulfilled({ back })}
+    />,
+  );
 }
 
 describe("/viewer/report/[[...path]]", () => {
@@ -59,6 +67,28 @@ describe("/viewer/report/[[...path]]", () => {
       "/api/workspace/view/user@bvbrc/home/Assemblies/.my%20assembly/my%20assembly_assembly_report.html",
     );
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+  });
+
+  it("goes back to the public workspace view it was opened from", () => {
+    renderPage(
+      ["owner%40bvbrc", "Data", ".job", "report.html"],
+      "/workspace/public/owner@bvbrc/Data/job",
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Back to job: job" }),
+    ).toHaveAttribute("href", "/workspace/public/owner@bvbrc/Data/job");
+  });
+
+  it("ignores a back parameter that is not an in-app workspace path", () => {
+    renderPage(
+      ["user%40bvbrc", "home", ".job", "report.html"],
+      "https://evil.example/",
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Back to job: job" }),
+    ).toHaveAttribute("href", "/workspace/user@bvbrc/home/job");
   });
 
   it("links a file outside a job back to its folder", () => {

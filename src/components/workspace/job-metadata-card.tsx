@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronRight, ClipboardCopy, Dna, Eye, FileText, Globe } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -50,7 +50,12 @@ export function JobMetadataCard({
     );
   const reportPath = isReportJob ? findReportPath(resolvedJobMeta) : null;
   // The in-app report page, not the bare `/api/workspace/view/…` file (DXKBCORE-412).
-  const reportUrl = reportPath ? getReportViewerUrl(reportPath) : null;
+  // `pathname` is this job's page, so the report's Back returns here, in the same
+  // view (own, shared or public workspace) the user is browsing.
+  const pathname = usePathname();
+  const reportUrl = reportPath
+    ? getReportViewerUrl(reportPath, pathname)
+    : null;
   const taskData = resolvedJobMeta.taskData;
   const jobId = meta?.id ?? taskData?.task_id ?? "—";
   const startTime = meta?.start_time ?? taskData?.start_time;

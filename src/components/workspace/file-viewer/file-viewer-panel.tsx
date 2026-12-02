@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/services/workspace/helpers";
@@ -22,11 +23,13 @@ interface FileViewerPanelProps {
 }
 
 export function FileViewerPanel({ item, onClose }: FileViewerPanelProps) {
+  // The folder being browsed, so the report page's Back returns to this view.
+  const pathname = usePathname();
   // An HTML file (a job report) opens in the in-app report page, with the navbar
   // and a way back; anything else (PDF, image, text) opens as the file itself.
   const handleOpenInNewTab = () => {
     const url = isHtmlFile(item.name)
-      ? getReportViewerUrl(item.path)
+      ? getReportViewerUrl(item.path, pathname)
       : getProxyUrl(item.path);
     window.open(url, "_blank", "noopener,noreferrer");
   };

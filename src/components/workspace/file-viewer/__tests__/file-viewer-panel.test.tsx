@@ -2,6 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { FileViewerPanel } from "../file-viewer-panel";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/workspace/public/owner@bvbrc/Data/job",
+}));
+
 // Only the panel's own "Open in new tab" choice is under test.
 vi.mock("../file-viewer-content", () => ({
   FileViewerContent: () => <div data-testid="file-viewer-content" />,
@@ -37,9 +41,9 @@ function openInNewTab(name: string) {
 }
 
 describe("FileViewerPanel Open in new tab", () => {
-  it("opens an HTML report in the in-app report page", () => {
+  it("opens an HTML report in the in-app report page, with the browsed page as back", () => {
     expect(openInNewTab("Job_report.html")).toEqual({
-      url: "/viewer/report/user@bvbrc/home/.job/Job_report.html",
+      url: "/viewer/report/user@bvbrc/home/.job/Job_report.html?back=/workspace/public/owner@bvbrc/Data/job",
       target: "_blank",
       features: "noopener,noreferrer",
     });

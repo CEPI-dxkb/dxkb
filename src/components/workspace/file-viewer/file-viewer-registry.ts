@@ -1,4 +1,5 @@
 import { buildEncodedSegmentPath, parsePathSegments } from "@/lib/services/workspace/path-utils";
+import { encodeQueryComponent } from "@/lib/url";
 
 export type ViewerCategory =
   | "text"
@@ -136,8 +137,14 @@ export function getStructureViewerUrl(filePath: string): string {
  * back to the job, and the report framed from the sandboxed
  * `/api/workspace/view/…` route, never that route opened bare.
  */
-export function getReportViewerUrl(filePath: string): string {
-  return `/viewer/report/${encodePath(filePath)}`;
+export function getReportViewerUrl(
+  filePath: string,
+  from?: string | null,
+): string {
+  const page = `/viewer/report/${encodePath(filePath)}`;
+  // `from` is the workspace page the user opened it from, so Back returns to the
+  // same view (their workspace, shared, or public); see `reportBackLink`.
+  return from ? `${page}?back=${encodeQueryComponent(from)}` : page;
 }
 
 export function isHtmlFile(fileName: string): boolean {

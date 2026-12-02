@@ -119,7 +119,7 @@ export function DataTableFooter({
                   size="pager"
                   aria-current={pageIndex === page ? "page" : undefined}
                 >
-                  {page + 1}
+                  {formatInteger(page + 1)}
                 </Button>
               </span>
             );

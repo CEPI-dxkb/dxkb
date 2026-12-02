@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { RowSelectionState } from "@tanstack/react-table";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { stretchedColumnWidths } from "../column-resize";
 import { DataTable } from "../data-table";
@@ -524,6 +524,32 @@ describe("DataTable shared view seams", () => {
     expect(widthOf("integer")).toBe("134px");
     expect(widthOf()).toBe("104px");
     getContext.mockRestore();
+  });
+
+  it("writes page numbers past 999 with separators", () => {
+    // 300,000 rows at 200 a page is 1,500 pages; page 1,000 is open.
+    render(
+      <DataTable
+        id="many-pages"
+        data={[{ id: "g-1", genome_length: 1 }]}
+        columns={[{ id: "genome_length", label: "Length", visible: true }]}
+        totalItems={300000}
+        resource="genome"
+        idField="id"
+        pageIndex={999}
+        pageSize={200}
+      />,
+    );
+
+    const pager = screen.getByRole("navigation", {
+      name: "genome results pagination",
+    });
+    expect(
+      within(pager).getByRole("button", { name: "1,000" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(within(pager).getByRole("button", { name: "1,001" })).toBeInTheDocument();
+    expect(within(pager).getByRole("button", { name: "1,500" })).toBeInTheDocument();
+    expect(screen.getByText(/Showing 199,801-199,801 of 300,000 results/)).toBeInTheDocument();
   });
 
   it("writes a count column with thousands separators", () => {

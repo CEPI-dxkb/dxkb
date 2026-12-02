@@ -32,7 +32,7 @@ function featureCountField(
 export function GenomeOverview({ genome }: { genome: GenomeViewRecord }) {
   const cds = genome.cds ?? genome.patric_cds;
   return (
-    <div className="grid gap-4 pb-6 xl:grid-cols-2">
+    <div className="grid gap-flow xl:grid-cols-2">
       <OverviewSection
         title="Assembly summary"
         fields={[

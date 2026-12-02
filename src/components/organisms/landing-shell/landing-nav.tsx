@@ -65,7 +65,7 @@ export function LandingNav<Key extends string>({
       aria-label={ariaLabel}
       data-variant={variant}
       className={cn(
-        "sticky top-4 h-fit shrink-0 rounded-lg border bg-card text-card-foreground shadow-sm transition-[width] duration-150 ease-out",
+        "sticky top-flow h-fit shrink-0 rounded-lg border bg-card text-card-foreground shadow-sm transition-[width] duration-150 ease-out",
         collapsed ? "w-14" : "w-56",
       )}
     >

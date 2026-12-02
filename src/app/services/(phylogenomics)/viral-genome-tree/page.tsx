@@ -32,7 +32,7 @@ export default function ViralGenomeTreePage() {
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 items-start gap-4 md:grid-cols-2"
+        className="grid grid-cols-1 items-start gap-flow md:grid-cols-2"
       >
         <ViralGenomeTreeInput controller={controller} />
         <ViralGenomeTreeParameters controller={controller} />

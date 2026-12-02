@@ -12,11 +12,11 @@ export interface OverviewCardProps {
 
 export function OverviewCard({ title, children }: OverviewCardProps) {
   return (
-    <Card>
-      <CardHeader>
+    <Card className="gap-3 py-3">
+      <CardHeader className="px-3">
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="px-3">{children}</CardContent>
     </Card>
   );
 }

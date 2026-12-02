@@ -215,6 +215,21 @@
   /* Font-size only, no paired line-height. */
   --text-2xs: 0.6875rem;
   --text-3xs: 0.625rem;
+
+  /* Layout spacing scale (DXKBCORE-369). gutter: page side padding;
+     flow: every structural gap (navbar to content, rail to content,
+     header card to content, card to card). Retune the site here. */
+  --spacing-gutter: var(--layout-gutter);
+  --spacing-flow: 0.75rem;
+}
+
+:root {
+  --layout-gutter: --spacing(2);
+}
+@media (min-width: 40rem) {
+  :root {
+    --layout-gutter: --spacing(3);
+  }
 }
 
 [data-theme="dxkb-light"] {
@@ -764,11 +779,11 @@
 }
 
 .service-container {
-  @apply mx-auto max-w-6xl px-4 py-8;
+  @apply mx-auto max-w-6xl px-gutter py-6;
 }
 
 .service-header {
-  @apply mb-8;
+  @apply mb-6;
 }
 
 .service-header h1 {
@@ -834,7 +849,7 @@
 }
 
 .service-form-section {
-  @apply space-y-6;
+  @apply space-y-flow;
 }
 
 .service-form-section-header {
@@ -908,8 +923,10 @@
   @apply flex w-full flex-col gap-2;
 }
 
+/* No top margin: the form's `gap-flow` or `space-y-flow` already spaces this
+   row from the card above, and a margin here would stack on it. */
 .service-form-controls {
-  @apply mt-4 flex flex-row justify-end gap-4;
+  @apply flex flex-row justify-end gap-4;
 }
 
 .service-card-input {

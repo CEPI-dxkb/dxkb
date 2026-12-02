@@ -6,14 +6,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function TaxonLoading() {
   return (
     <div
-      className="mx-auto flex min-h-0 w-full flex-1 flex-row gap-3 px-2 sm:px-3 lg:px-4"
+      className="mx-auto flex min-h-0 w-full flex-1 flex-row gap-flow px-gutter"
       role="status"
       aria-label="Loading taxon"
     >
       <LandingNavSkeleton />
       <div className="flex min-w-0 flex-1 flex-col">
         <Skeleton className="h-18 rounded-lg" />
-        <div className="flex flex-col gap-8 py-4 pr-2 pl-1">
+        <div className="flex flex-col gap-6 py-flow">
           <DataSummarySkeleton />
           <MetadataDistributionsSkeleton />
         </div>

@@ -36,9 +36,9 @@ export default function SimilarGenomeFinderServicePage() {
       />
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
-        <div className="md:col-span-12">
+        <div className="space-y-flow md:col-span-12">
           <GenomeInputSection controller={controller}>
             <AdvancedOptionsSection controller={controller} />
           </GenomeInputSection>

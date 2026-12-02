@@ -235,6 +235,33 @@ describe("ResourceWorkspace layout", () => {
     ).toBe(false);
   });
 
+  it("frames the rail and the open panel as one card, and the rail alone when it closes", () => {
+    mockViewport(false);
+    renderWorkspace();
+
+    // The tab sits inset in the shell's fill region, so no edge is left open.
+    const rail = screen.getByText("Actions").closest("aside")?.firstElementChild;
+    const details = screen.getByText("Details").parentElement;
+    expect(rail).toHaveClass("rounded-lg", "border", "bg-muted");
+    expect(details).toHaveClass("rounded-lg", "border", "overflow-hidden");
+    // Open, the rail gives up its edge toward the panel, where the handle (side by side) or the
+    // panel's top border (stacked) is the single divider.
+    expect(rail).toHaveClass("md:rounded-r-none", "md:border-r-0", "max-md:rounded-b-none", "max-md:border-b-0");
+    expect(details).toHaveClass("md:rounded-l-none", "md:border-l-0");
+    // Stacked, the panel's top corners square off against the rail's square bottom ones, so the
+    // two meet without a notch.
+    expect(details).toHaveClass("max-md:rounded-t-none");
+    expect(details).not.toHaveClass("max-md:border-t-0");
+    expect(rail).not.toHaveClass("rounded-l-lg");
+    expect(rail).not.toHaveClass("border-l");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.queryByText("Details")).not.toBeInTheDocument();
+    expect(rail).toHaveClass("rounded-lg", "border");
+    expect(rail).not.toHaveClass("md:border-r-0");
+    expect(rail).not.toHaveClass("max-md:border-b-0");
+  });
+
   it("removes the details region when the side panel is no longer available", () => {
     mockViewport(false);
     const { rerender } = renderWorkspace();

@@ -240,7 +240,13 @@ test.describe("service form controls", () => {
     const form = new ServiceFormPage(page, "Subspecies Classification");
     await form.goto("/services/subspecies-classification");
 
-    await page.getByRole("combobox", { name: "Species" }).click();
+    const trigger = page.getByRole("combobox", { name: "Species" });
+    // Base UI aligns the popup to the trigger (the list scrolls) only with 100px+ below it; Firefox flings a scrolled page back up as it opens, so grow the viewport past the trigger instead of scrolling to it.
+    const triggerBottom = await trigger.evaluate(
+      (element) => element.getBoundingClientRect().bottom + window.scrollY,
+    );
+    await page.setViewportSize({ width: 1280, height: Math.ceil(triggerBottom) + 160 });
+    await trigger.click();
     const popup = page.locator('[data-slot="select-content"]');
     const list = popup.getByRole("listbox");
     await expect(list).toBeVisible();

@@ -235,8 +235,8 @@ export function ProteinStructureMember({
   const metadata = lookup?.metadata;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-flow px-gutter pb-flow">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-3">
         <div>
           <p className="text-xs font-bold tracking-widest uppercase">
             Protein Structure View

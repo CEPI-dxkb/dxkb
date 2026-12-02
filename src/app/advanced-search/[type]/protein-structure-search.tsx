@@ -61,7 +61,7 @@ export function ProteinStructureSearch() {
   };
 
   return (
-    <form onSubmit={handleSubmit} onReset={handleReset} className="space-y-6">
+    <form onSubmit={handleSubmit} onReset={handleReset} className="space-y-flow">
       <KeywordCard value={keyword} onChange={setKeyword} />
 
       <Card>

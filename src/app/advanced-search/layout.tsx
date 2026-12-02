@@ -9,7 +9,7 @@ export default function AdvancedSearchLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main className="service-surface flex grow py-8">
+      <main className="service-surface flex grow">
         <div className="service-container container">{children}</div>
       </main>
       <Footer />

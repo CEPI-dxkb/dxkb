@@ -198,14 +198,14 @@ export function CompareRegionPanel({ patricId }: CompareRegionPanelProps) {
   }
 
   return (
-    // The region runs under the page's right padding (`-mr-*`), so the card
-    // gives that inset back; `min-w-0` keeps the figure's floor from widening
-    // the card.
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-3 pr-2 sm:pr-3 lg:pr-4">
+    // The shell's fill region supplies the offsets from the header card and
+    // the window edges; `min-w-0` keeps the figure's floor from widening the
+    // card.
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <section
         ref={parentRef}
         aria-label="Compare regions"
-        className="flex min-h-0 min-w-0 flex-1 flex-col rounded-t-xl border border-b-0 bg-card text-card-foreground shadow-sm"
+        className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border bg-card text-card-foreground shadow-sm"
       >
         <CompareRegionBody
           key={queryIdentity}

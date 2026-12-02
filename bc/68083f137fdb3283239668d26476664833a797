@@ -1,0 +1,19 @@
+e2e/README.md
+  s_0e3d49db040101::t_e075d701487d6c 274,276,278,280,282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc68083f137fdb3283239668d26476664833a797",
+  "prompts": {},
+  "sessions": {
+    "s_0e3d49db040101": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "711ae67f-ceeb-469b-ad9b-74aaaa66ca79",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

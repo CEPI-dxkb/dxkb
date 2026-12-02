@@ -611,6 +611,12 @@ export const routes: RouteEntry[] = [
     path: "/viewer/structure",
     pages: ["viewer/structure/[[...path]]/page.tsx"],
   },
+
+  {
+    name: "report-viewer",
+    path: "/viewer/report",
+    pages: ["viewer/report/[[...path]]/page.tsx"],
+  },
 ];
 
 /**

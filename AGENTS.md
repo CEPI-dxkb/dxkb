@@ -82,6 +82,7 @@ Requires **Node v26** (`nvm use 26`, pinned in `.nvmrc`). `pnpm start` = prod se
 ### Git
 
 - Do NOT commit unless asked. All changes are reviewed manually first.
+- Releases: bump `package.json` `version` in a PR to `dev`, then push the `vX.Y.Z` tag to `CEPI-dxkb/dxkb` (remote `upstream`); `.github/workflows/release.yml` verifies it and publishes the GitHub Release. Runbook in `docs/releasing.md`.
 
 ### Plans
 

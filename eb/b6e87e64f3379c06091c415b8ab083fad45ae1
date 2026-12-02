@@ -1,0 +1,121 @@
+src/lib/vaxpipe/server.ts
+  s_b6d56eda7bd9fe::t_56677028a356ef 28-30,256
+  s_b6d56eda7bd9fe::t_429c76ead01132 8,18,31,234-255,257-265,280
+  s_b6d56eda7bd9fe::t_25c0f4dd9fd9e8 188-191,202-209
+src/hooks/services/use-pick-check.ts
+  s_b6d56eda7bd9fe::t_7804b0291cdd19 23,27,29,31,47
+src/hooks/services/__tests__/use-pick-check.test.ts
+  s_b6d56eda7bd9fe::t_cdcb7adf295533 106
+  s_b6d56eda7bd9fe::t_4c14adbe3e291e 1-2,103-105,107-127
+  s_b6d56eda7bd9fe::t_33a1a1becc2153 128-129
+src/app/services/(protein-tools)/vaxpipe/use-vaxpipe-page.ts
+  s_b6d56eda7bd9fe::t_cd1e2eaf3234cb 63-71,87,97-106,121-127,129-130
+  s_b6d56eda7bd9fe::t_7804b0291cdd19 128
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-flow.test.tsx
+  s_b6d56eda7bd9fe::t_49b5a96a12bd67 315,321-322
+  s_b6d56eda7bd9fe::t_254005cb2f413d 281-314,316-320,323-352
+  s_b6d56eda7bd9fe::t_42dfaa4e9cc5d5 379,381,388-400
+  s_b6d56eda7bd9fe::t_285c52d1db7f15 183-208
+  s_b6d56eda7bd9fe::t_da435671ae17d3 59-70,80-81,101-104
+src/app/services/(protein-tools)/vaxpipe/components/use-stage-flow.ts
+  s_b6d56eda7bd9fe::t_7730264e4a8d9c 22-34,74-77,79-83,166-171,173-175,182-188,205,208-211,213-219,225-232
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-structure-check.test.tsx
+  s_b6d56eda7bd9fe::t_4e96eeea9a152d 386-388,391-404
+  s_b6d56eda7bd9fe::t_50cce356b9b574 364-385,405-425
+  s_b6d56eda7bd9fe::t_c71f6f6893fef1 389-390
+  s_b6d56eda7bd9fe::t_fcea5853afb4f3 99,474-475
+src/lib/vaxpipe/__tests__/server.test.ts
+  s_b6d56eda7bd9fe::t_b8e0d6bd0d1ffc 128-176
+  s_b6d56eda7bd9fe::t_2fb94a0e29c2a9 5-9,11-15,71,310-400
+  s_b6d56eda7bd9fe::t_de97b829cfdaf8 401
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_b6d56eda7bd9fe::t_03aeaddfe4e78e 164-166
+  s_b6d56eda7bd9fe::t_1c0b044f80c4dc 88
+  s_b6d56eda7bd9fe::t_ee824475118181 33
+  s_b6d56eda7bd9fe::t_ab196be011e110 9-12
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-form-utils.test.ts
+  s_b6d56eda7bd9fe::t_82f52d2a519ffe 13
+  s_b6d56eda7bd9fe::t_623290cef51677 128-139
+src/hooks/__tests__/use-media-query.test.tsx
+  s_b6d56eda7bd9fe::t_7c61ed78fe6fe2 1-97
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils.ts
+  s_b6d56eda7bd9fe::t_ff0a4ebd38ac11 54-67
+docs/architecture.md
+  s_b6d56eda7bd9fe::t_a852eef4b9a4c0 84
+  s_b6d56eda7bd9fe::t_159c60e4f98df7 339
+src/components/workspace/file-viewer/viewers/use-molstar-plugin.ts
+  s_b6d56eda7bd9fe::t_d749f58ec17bf9 242-246
+  s_b6d56eda7bd9fe::t_30ed0dc5f8139e 84-95
+  s_b6d56eda7bd9fe::t_c55ccef4fefadd 153
+  s_b6d56eda7bd9fe::t_a18e73dbaf0be2 65,67-68
+  s_b6d56eda7bd9fe::t_7cab7b39c2a852 118-121
+src/app/services/(protein-tools)/vaxpipe/components/pipeline-canvas.tsx
+  s_b6d56eda7bd9fe::t_7cc92bc6e5b5da 107
+  s_b6d56eda7bd9fe::t_3f075e5e13136a 88-89
+  s_b6d56eda7bd9fe::t_391f0bcff99c4d 18-21
+  s_b6d56eda7bd9fe::t_d0c01c32c33c11 260,273-275
+src/lib/vaxpipe/__tests__/gowe-payload.test.ts
+  s_b6d56eda7bd9fe::t_9186302218f495 107-130
+src/lib/vaxpipe/gowe-payload.ts
+  s_b6d56eda7bd9fe::t_42d56c84f253ec 124
+  s_b6d56eda7bd9fe::t_512505b6755df7 116-123,125-126
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-pdb-check.test.ts
+  s_b6d56eda7bd9fe::t_d999a4672fcfeb 144-169
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema.ts
+  s_b6d56eda7bd9fe::t_b07d9165806a91 82-88
+  s_b6d56eda7bd9fe::t_4343198037194e 101-108,113-116,120-123
+  s_b6d56eda7bd9fe::t_b8984b4c6fad2a 52-57,62-66,71-74
+  s_e64084a837a70a::t_1f0f7449543d44 124
+src/components/workspace/file-viewer/viewers/__tests__/structure-source-viewer.test.tsx
+  s_b6d56eda7bd9fe::t_ee4e88f52b9655 491-492,495-497
+  s_b6d56eda7bd9fe::t_e45186c24eceee 7
+  s_b6d56eda7bd9fe::t_bf00c8ab74eb1c 420-454
+  s_b6d56eda7bd9fe::t_d7fca213d4512b 110-114
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-submit.test.tsx
+  s_b6d56eda7bd9fe::t_ae4ca257fee2aa 517,545
+  s_b6d56eda7bd9fe::t_da435671ae17d3 46-57,123-124
+  s_b6d56eda7bd9fe::t_3d06f4dce4ae46 498-516,518-544,546-550
+docs/vaxpipe-gowe-submission.md
+  s_b6d56eda7bd9fe::t_fb6319100c55cc 1-64,67
+  s_b6d56eda7bd9fe::t_f238c5169594a7 65-66
+src/app/services/(protein-tools)/vaxpipe/components/attention.tsx
+  s_b6d56eda7bd9fe::t_03d66b4b6b3ef9 9,14-16
+src/app/services/(protein-tools)/vaxpipe/components/stage-editors.tsx
+  s_b6d56eda7bd9fe::t_1910285ab87b5c 81-102
+src/app/services/(protein-tools)/vaxpipe/components/vaxpipe-fields.tsx
+  s_b6d56eda7bd9fe::t_2c75fc1ca0e367 23,137-140,142,149,156,158-159
+src/app/services/(protein-tools)/vaxpipe/components/vaxpipe-run.tsx
+  s_b6d56eda7bd9fe::t_926bddc2c1f407 95
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-form-schema.test.ts
+  s_b6d56eda7bd9fe::t_09b64d44c038d2 87-109,123-165
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-service.test.ts
+  s_b6d56eda7bd9fe::t_974e8cc78027d5 20
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-pdb-check.ts
+  s_b6d56eda7bd9fe::t_30878b7e0a4c22 8,45-46,51,111-117,119,124
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts
+  s_b6d56eda7bd9fe::t_eb18341e86bae7 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ebb6e87e64f3379c06091c415b8ab083fad45ae1",
+  "prompts": {},
+  "sessions": {
+    "s_b6d56eda7bd9fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01d575db-b494-42a0-9fff-29e10ba15948",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_e64084a837a70a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e5db50f-49df-49a1-a941-1e1ca5804074",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

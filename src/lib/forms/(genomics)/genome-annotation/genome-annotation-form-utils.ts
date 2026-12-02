@@ -13,7 +13,9 @@ export function transformGenomeAnnotationParams(
   return {
     contigs: data.contigs,
     recipe: data.recipe,
-    scientific_name: data.scientific_name || "",
+    // Legacy BV-BRC (Annotation.js `checkBaseParameters`) sends the Output Name as
+    // scientific_name, so the annotated genome is named with the label too.
+    scientific_name: data.output_file || data.scientific_name || "",
     taxonomy_id: data.taxonomy_id || "",
     my_label: data.my_label,
     output_file: data.output_file,
@@ -21,17 +23,19 @@ export function transformGenomeAnnotationParams(
   };
 }
 
+/**
+ * Legacy Annotation.js `updateOutputName`: the taxon's full name (its last
+ * lineage name, e.g. "Streptococcus pneumoniae") without `()|/:`, then the label.
+ */
 export function generateOutputFileName(
   scientificName: string | null,
   myLabel: string,
 ): string {
   const parts: string[] = [];
 
-  if (scientificName) {
-    const nameParts = scientificName.split(" ");
-    if (nameParts.length > 0) {
-      parts.push(nameParts[nameParts.length - 1].replace(/[()|/:]/g, ""));
-    }
+  const name = scientificName?.replace(/[()|/:]/g, "").trim();
+  if (name) {
+    parts.push(name);
   }
 
   if (myLabel) {
@@ -39,6 +43,23 @@ export function generateOutputFileName(
   }
 
   return parts.join(" ");
+}
+
+/**
+ * The taxon name inside a job's `scientific_name`. Since it is the Output Name
+ * (taxon name + " " + label, as legacy sends it), a rerun drops the trailing
+ * label; an older job whose scientific_name is the bare taxon name is kept as is.
+ */
+export function taxonNameFromScientificName(
+  scientificName: string,
+  myLabel: string,
+): string {
+  const suffix = ` ${myLabel}`;
+  const hasLabel =
+    myLabel !== "" &&
+    scientificName.endsWith(suffix) &&
+    scientificName.length > suffix.length;
+  return hasLabel ? scientificName.slice(0, -suffix.length) : scientificName;
 }
 
 export function validateMyLabel(myLabel: string): {

@@ -59,6 +59,35 @@ describe("genomeAnnotationService rerun", () => {
     expect(values.scientific_name).toBe("Mycobacterium tuberculosis H37Rv");
   });
 
+  it("drops the label from a job's scientific_name when the lookup is down", async () => {
+    server.use(
+      http.get("*/api/services/taxonomy", () =>
+        HttpResponse.json(
+          { error: "BV-BRC Taxonomy API error: 503 Service Unavailable" },
+          { status: 503 },
+        ),
+      ),
+    );
+    const { form, values } = fakeForm();
+
+    // A job submitted like legacy BV-BRC: scientific_name is the Output Name.
+    genomeAnnotationService.rerun?.onApply?.(
+      {
+        ...rerunData,
+        scientific_name: "Mycobacterium tuberculosis H37Rv run1",
+      },
+      form,
+      [],
+    );
+
+    expect(values).toMatchObject({
+      scientific_name: "Mycobacterium tuberculosis H37Rv",
+      my_label: "run1",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(values.scientific_name).toBe("Mycobacterium tuberculosis H37Rv");
+  });
+
   it("lets a successful lookup refresh the name", async () => {
     server.use(
       http.get("*/api/services/taxonomy", () =>

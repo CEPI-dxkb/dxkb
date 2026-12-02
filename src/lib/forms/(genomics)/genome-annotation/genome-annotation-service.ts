@@ -5,7 +5,10 @@ import {
   defaultGenomeAnnotationFormValues,
   type GenomeAnnotationFormData,
 } from "./genome-annotation-form-schema";
-import { transformGenomeAnnotationParams } from "./genome-annotation-form-utils";
+import {
+  taxonNameFromScientificName,
+  transformGenomeAnnotationParams,
+} from "./genome-annotation-form-utils";
 
 export const genomeAnnotationService =
   createServiceDefinition<GenomeAnnotationFormData>({
@@ -17,11 +20,16 @@ export const genomeAnnotationService =
       fields: ["contigs", "recipe", "output_path", "output_file"],
       onApply: (rerunData, form) => {
         // Restore job values first so a taxonomy outage leaves a submittable form.
+        const myLabel =
+          typeof rerunData.my_label === "string" ? rerunData.my_label : "";
         if (typeof rerunData.scientific_name === "string") {
-          form.setFieldValue("scientific_name", rerunData.scientific_name);
+          form.setFieldValue(
+            "scientific_name",
+            taxonNameFromScientificName(rerunData.scientific_name, myLabel),
+          );
         }
-        if (typeof rerunData.my_label === "string" && rerunData.my_label) {
-          form.setFieldValue("my_label", rerunData.my_label);
+        if (myLabel) {
+          form.setFieldValue("my_label", myLabel);
         }
         const taxonomyId =
           typeof rerunData.taxonomy_id === "string"

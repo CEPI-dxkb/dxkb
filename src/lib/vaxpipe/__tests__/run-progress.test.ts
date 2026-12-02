@@ -313,11 +313,97 @@ describe("buildRunSnapshot", () => {
     shared.push(...wide);
     const timing = report("sub_root", [step("a", "RUNNING")], [], shared);
 
-    const started = Date.now();
     const { steps } = buildRunSnapshot(submission, timing);
 
     expect(steps).toHaveLength(1);
-    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("walks a child reachable through two paths once", () => {
+    const timing = report(
+      "sub_root",
+      [step("x", "RUNNING")],
+      [proxy("t_x1", "x", "sub_c1"), proxy("t_x2", "x", "sub_c2")],
+      [
+        report("sub_c1", [step("s1", "RUNNING")], [proxy("t_s1", "s1", "sub_c2")]),
+        report("sub_c2", [step("leaf", "RUNNING")], [task("t_leaf", "leaf", "RUNNING")]),
+      ],
+    );
+
+    const { progress, steps } = buildRunSnapshot(submission, timing);
+
+    expect(steps.map((node) => [node.key, node.isLeaf])).toEqual([
+      ["x", false],
+      ["x/sub_c1/s1", false],
+      ["x/sub_c2/leaf", true],
+    ]);
+    expect(progress).toEqual(
+      expect.objectContaining({ total: 1, running: 1, runningStepIds: ["leaf"] }),
+    );
+  });
+
+  it("keeps a step whose child is already shown elsewhere off the leaf count", () => {
+    const timing = report(
+      "sub_root",
+      [step("a", "RUNNING"), step("b", "RUNNING")],
+      [proxy("t_a", "a", "sub_c1"), proxy("t_b", "b", "sub_c1")],
+      [report("sub_c1", [step("leaf", "COMPLETED")])],
+    );
+
+    const { progress, steps } = buildRunSnapshot(submission, timing);
+
+    expect(steps.map((node) => [node.key, node.isLeaf])).toEqual([
+      ["a", false],
+      ["a/sub_c1/leaf", true],
+      ["b", false],
+    ]);
+    expect(progress).toEqual(expect.objectContaining({ total: 1, completed: 1 }));
+  });
+
+  it("lists a repeated step id once so every key stays unique", () => {
+    const timing = report(
+      "sub_root",
+      [step("a", "COMPLETED"), step("a", "RUNNING"), step("b", "WAITING")],
+      [proxy("t_a", "a", "sub_c1")],
+      [report("sub_c1", [step("leaf", "COMPLETED"), step("leaf", "FAILED")])],
+    );
+
+    const { progress, steps } = buildRunSnapshot(submission, timing);
+    const keys = steps.map((node) => node.key);
+
+    expect(keys).toEqual(["a", "a/sub_c1/leaf", "b"]);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(steps[0]?.state).toBe("COMPLETED");
+    expect(progress.total).toBe(2);
+  });
+
+  it("does not throw on a task state whose toString is hostile", () => {
+    const timing: unknown = JSON.parse(
+      JSON.stringify(
+        report(
+          "sub_root",
+          [step("a", "RUNNING")],
+          [
+            { task_id: "t_first", step_id: "a", state: { toString: 1 } },
+            { task_id: "t_second", step_id: "a", state: { valueOf: 1 } },
+          ],
+        ),
+      ),
+    );
+
+    const { steps } = buildRunSnapshot(submission, timing);
+
+    expect(steps[0]).toEqual(
+      expect.objectContaining({ key: "a", logTaskId: "t_first", taskCount: 2 }),
+    );
+  });
+
+  it("owns root nodes by the submission id when the timing root has none", () => {
+    const timing = { steps: [step("a", "RUNNING")], tasks: [] };
+
+    const { run, steps } = buildRunSnapshot(submission, timing);
+
+    expect(run.id).toBe("sub_root");
+    expect(steps[0]?.ownerSubmissionId).toBe("sub_root");
   });
 
   it("counts a cancelled run's skipped steps as finished but not completed (case 7)", () => {

@@ -120,4 +120,13 @@ describe("capLogTail", () => {
     expect(capLogTail("abc", 0)).toEqual({ text: "", truncated: true });
     expect(capLogTail("", 0)).toEqual({ text: "", truncated: false });
   });
+
+  it("treats a NaN or negative cap as zero and an infinite cap as none", () => {
+    expect(capLogTail("abc", Number.NaN)).toEqual({ text: "", truncated: true });
+    expect(capLogTail("abc", -2)).toEqual({ text: "", truncated: true });
+    expect(capLogTail("abc", Number.POSITIVE_INFINITY)).toEqual({
+      text: "abc",
+      truncated: false,
+    });
+  });
 });

@@ -49,8 +49,7 @@ export function capLogTail(
   maxChars: number,
 ): { text: string; truncated: boolean } {
   if (text.length <= maxChars) return { text, truncated: false };
-  return {
-    text: text.slice(text.length - Math.max(0, maxChars)),
-    truncated: true,
-  };
+  // A NaN or negative cap keeps nothing rather than everything.
+  const cap = maxChars > 0 ? maxChars : 0;
+  return { text: text.slice(text.length - cap), truncated: true };
 }

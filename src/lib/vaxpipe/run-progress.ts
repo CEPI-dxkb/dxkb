@@ -65,31 +65,36 @@ function collectReports(
   return report;
 }
 
-/** Every child report a step's sub-workflow tasks point at, not just the first. */
+/**
+ * The child reports a step's sub-workflow tasks point at (all of them, not
+ * just the first). A child already walked or claimed elsewhere in the tree is
+ * not expanded again (`elsewhere`), so its leaves count once; a child that is
+ * an ancestor of this step is a cycle and ignored.
+ */
 function childReportsOf(
   tasks: Record<string, unknown>[],
   byId: ReadonlyMap<string, Report>,
   visited: ReadonlySet<string>,
-): Report[] {
-  const found: Report[] = [];
+  ancestors: ReadonlySet<string>,
+): { expand: Report[]; elsewhere: boolean } {
+  const expand: Report[] = [];
+  let elsewhere = false;
   for (const task of tasks) {
     const childId =
       task.kind === "subworkflow" ? asString(task.child_submission_id) : null;
     const child = childId ? byId.get(childId) : undefined;
-    if (child && !visited.has(child.id) && !found.includes(child)) {
-      found.push(child);
-    }
+    if (!child || ancestors.has(child.id)) continue;
+    if (visited.has(child.id)) elsewhere = true;
+    else if (!expand.includes(child)) expand.push(child);
   }
-  return found;
+  return { expand, elsewhere };
 }
 
 /** First FAILED task, else the first task, else null. */
 export function pickLogTaskId(
   tasks: Record<string, unknown>[],
 ): string | null {
-  const failed = tasks.find(
-    (t) => String(t.state).toUpperCase() === "FAILED",
-  );
+  const failed = tasks.find((t) => normalizeStepState(t.state) === "FAILED");
   return asString((failed ?? tasks.at(0))?.task_id);
 }
 
@@ -99,6 +104,7 @@ function walkReport(
   keyPrefix: string,
   byId: ReadonlyMap<string, Report>,
   visited: Set<string>,
+  ancestors: ReadonlySet<string>,
   out: VaxpipeStepNode[],
 ): void {
   if (depth > maxDepth) return;
@@ -107,11 +113,14 @@ function walkReport(
     const stepId = asString(task.step_id);
     if (stepId) tasksByStep.set(stepId, [...(tasksByStep.get(stepId) ?? []), task]);
   }
+  // A repeated step id would repeat its key (a React key downstream); the first wins.
+  const seenSteps = new Set<string>();
   for (const step of report.steps) {
     const stepId = asString(step.step_id);
-    if (!stepId) continue;
+    if (!stepId || seenSteps.has(stepId)) continue;
+    seenSteps.add(stepId);
     const tasks = tasksByStep.get(stepId) ?? [];
-    const children = childReportsOf(tasks, byId, visited);
+    const { expand, elsewhere } = childReportsOf(tasks, byId, visited, ancestors);
     const key = `${keyPrefix}${stepId}`;
     out.push({
       key,
@@ -121,13 +130,22 @@ function walkReport(
       rawState: asString(step.state) ?? "",
       wallSeconds: asNumber(step.wall_s),
       taskCount: tasks.length,
-      isLeaf: children.length === 0,
+      isLeaf: expand.length === 0 && !elsewhere,
       ownerSubmissionId: report.id,
       logTaskId: pickLogTaskId(tasks),
     });
-    for (const child of children) {
-      visited.add(child.id);
-      walkReport(child, depth + 1, `${key}/${child.id}/`, byId, visited, out);
+    // Claim every child before walking any, so each report is walked at most once.
+    for (const child of expand) visited.add(child.id);
+    for (const child of expand) {
+      walkReport(
+        child,
+        depth + 1,
+        `${key}/${child.id}/`,
+        byId,
+        visited,
+        new Set([...ancestors, child.id]),
+        out,
+      );
     }
   }
 }
@@ -204,15 +222,20 @@ export function buildRunSnapshot(
 
   const byId = new Map<string, Report>();
   const root = collectReports(timingRaw, byId, 0, new Set());
+  const submissionId = asString(submission.id);
+  if (root && !root.id && submissionId) root.id = submissionId;
   const steps: VaxpipeStepNode[] = [];
-  if (root) walkReport(root, 0, "", byId, new Set([root.id]), steps);
+  if (root) {
+    const rootIds = new Set([root.id]);
+    walkReport(root, 0, "", byId, new Set(rootIds), rootIds, steps);
+  }
 
   const state =
     asString(submission.state) ?? asString(timingSubmission?.state) ?? "UNKNOWN";
 
   return {
     run: {
-      id: asString(submission.id) ?? (root?.id || ""),
+      id: submissionId ?? (root?.id || ""),
       state,
       normalizedState: normalizeRunState(state),
       workflowName: asString(submission.workflow_name),

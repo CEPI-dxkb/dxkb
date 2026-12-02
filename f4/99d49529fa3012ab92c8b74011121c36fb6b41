@@ -1,0 +1,19 @@
+e2e/tests/a11y/keyboard.spec.ts
+  s_eea3a8acbc17fe::t_f699351de4731a 316,318-324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f499d49529fa3012ab92c8b74011121c36fb6b41",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

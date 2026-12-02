@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -8,6 +9,10 @@ import {
 import { getProteinStructures } from "@/lib/protein-structure-view/server";
 import { ProteinStructureCollection } from "./protein-structure-collection";
 import { ProteinStructureMember } from "./protein-structure-member";
+
+export const metadata: Metadata = {
+  title: "Protein Structures",
+};
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,4 @@
-"use client";
-
-import { use } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 
@@ -9,7 +7,10 @@ import { Separator } from "@/components/ui/separator";
 import { iframeNeedsScripts } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { IframeViewer } from "@/components/workspace/file-viewer/viewers/iframe-viewer";
 import { reportBackLink } from "@/lib/services/workspace/report-location";
-import { readRouteParamSegments } from "@/lib/views/route-params";
+import {
+  readRouteParamSegments,
+  type RouteParamSource,
+} from "@/lib/views/route-params";
 
 interface ReportPageProps {
   params: Promise<{ path?: string[] }>;
@@ -22,17 +23,37 @@ interface ReportPageProps {
  * headers and the iframe's own `sandbox`: it renders exactly as it did opened
  * bare, with an opaque origin (see "Serving file bytes" in docs/architecture.md).
  */
-export default function ReportViewerPage({
+/**
+ * The page gets each catch-all segment percent-encoded and `generateMetadata`
+ * gets it decoded (`route-params.ts`), so the caller names its source.
+ */
+function reportFilePath(
+  path: string[] | undefined,
+  source: RouteParamSource,
+): string {
+  return readRouteParamSegments(path ?? [], source).join("/");
+}
+
+function fileNameOf(filePath: string): string {
+  return filePath.split("/").filter(Boolean).pop() ?? filePath;
+}
+
+/** "Job_report.html | Report | DXKB" (DXKBCORE-408). */
+export async function generateMetadata({
+  params,
+}: Pick<ReportPageProps, "params">): Promise<Metadata> {
+  const filePath = reportFilePath((await params).path, "metadata");
+  return { title: filePath ? `${fileNameOf(filePath)} | Report` : "Report" };
+}
+
+export default async function ReportViewerPage({
   params,
   searchParams,
 }: ReportPageProps) {
-  // A catch-all param arrives percent-encoded per segment;
-  // `readRouteParamSegments` undoes it.
-  const { path } = use(params);
+  const filePath = reportFilePath((await params).path, "page");
   // The workspace page the report was opened from (`getReportViewerUrl`).
-  const { back: backParam } = use(searchParams);
+  const { back: backParam } = await searchParams;
   const from = typeof backParam === "string" ? backParam : null;
-  const filePath = readRouteParamSegments(path ?? [], "page").join("/");
 
   if (!filePath) {
     return (
@@ -42,7 +63,7 @@ export default function ReportViewerPage({
     );
   }
 
-  const fileName = filePath.split("/").filter(Boolean).pop() ?? filePath;
+  const fileName = fileNameOf(filePath);
   const back = reportBackLink(filePath, from);
 
   return (

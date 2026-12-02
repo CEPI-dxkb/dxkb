@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import Navbar from "@/components/navbars/navbar";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
+
+export const metadata: Metadata = {
+  title: "Workspace",
+};
 
 /**
  * Layouts do not re-render on client-side navigation, so folder pages repeat

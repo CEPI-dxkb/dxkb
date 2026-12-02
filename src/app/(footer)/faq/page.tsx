@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import FooterHeader from "@/components/headers/footer-header";
 import {
   Accordion,
@@ -5,6 +6,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+
+export const metadata: Metadata = {
+  title: "FAQs",
+};
 
 const faqSections = {
   DXKB: [

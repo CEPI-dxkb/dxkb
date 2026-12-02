@@ -1,27 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import ReportViewerPage from "../page";
+import ReportViewerPage, { generateMetadata } from "../page";
 
-/**
- * `page.tsx` reads `params` through `use()`, which resolves a fulfilled
- * thenable (`status: "fulfilled"` plus `value`) synchronously, so no Suspense
- * boundary is needed.
- */
-function fulfilled<T>(value: T): Promise<T> {
-  const promise = Promise.resolve(value) as Promise<T> & {
-    status?: "fulfilled";
-    value?: T;
-  };
-  promise.status = "fulfilled";
-  promise.value = value;
-  return promise;
-}
-
-function renderPage(path?: string[], back?: string) {
+/** The page is an async server component: resolve it, then render what it returns. */
+async function renderPage(path?: string[], back?: string) {
   render(
-    <ReportViewerPage
-      params={fulfilled({ path })}
-      searchParams={fulfilled({ back })}
-    />,
+    await ReportViewerPage({
+      params: Promise.resolve({ path }),
+      searchParams: Promise.resolve({ back }),
+    }),
   );
 }
 
@@ -29,16 +15,16 @@ describe("/viewer/report/[[...path]]", () => {
   it.each([
     ["a bare /viewer/report", undefined],
     ["an empty segment array", []],
-  ])("renders the empty state and no report for %s", (_name, path) => {
-    renderPage(path);
+  ])("renders the empty state and no report for %s", async (_name, path) => {
+    await renderPage(path);
 
     expect(screen.getByText("No file path provided.")).toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
   });
 
-  it("frames the report from the sandboxed view route with a link back to the job", () => {
+  it("frames the report from the sandboxed view route with a link back to the job", async () => {
     // Catch-all segments arrive percent-encoded, one per path segment.
-    renderPage([
+    await renderPage([
       "user%40bvbrc",
       "home",
       "Assemblies",
@@ -69,8 +55,8 @@ describe("/viewer/report/[[...path]]", () => {
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
   });
 
-  it("goes back to the public workspace view it was opened from", () => {
-    renderPage(
+  it("goes back to the public workspace view it was opened from", async () => {
+    await renderPage(
       ["owner%40bvbrc", "Data", ".job", "report.html"],
       "/workspace/public/owner@bvbrc/Data/job",
     );
@@ -80,8 +66,8 @@ describe("/viewer/report/[[...path]]", () => {
     ).toHaveAttribute("href", "/workspace/public/owner@bvbrc/Data/job");
   });
 
-  it("ignores a back parameter that is not an in-app workspace path", () => {
-    renderPage(
+  it("ignores a back parameter that is not an in-app workspace path", async () => {
+    await renderPage(
       ["user%40bvbrc", "home", ".job", "report.html"],
       "https://evil.example/",
     );
@@ -91,11 +77,25 @@ describe("/viewer/report/[[...path]]", () => {
     ).toHaveAttribute("href", "/workspace/user@bvbrc/home/job");
   });
 
-  it("links a file outside a job back to its folder", () => {
-    renderPage(["user%40bvbrc", "home", "Docs", "notes.html"]);
+  it("links a file outside a job back to its folder", async () => {
+    await renderPage(["user%40bvbrc", "home", "Docs", "notes.html"]);
 
     expect(
       screen.getByRole("link", { name: "Back to folder: Docs" }),
     ).toHaveAttribute("href", "/workspace/user@bvbrc/home/Docs");
+  });
+
+  it("titles the tab with the report's file name", async () => {
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({
+          // generateMetadata gets decoded segments (route-params.ts).
+          path: ["user@bvbrc", "home", ".job", "Job_assembly_report.html"],
+        }),
+      }),
+    ).resolves.toEqual({ title: "Job_assembly_report.html | Report" });
+    await expect(
+      generateMetadata({ params: Promise.resolve({ path: undefined }) }),
+    ).resolves.toEqual({ title: "Report" });
   });
 });

@@ -28,8 +28,13 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+/**
+ * One title pattern (DXKBCORE-408): a page names itself, most specific first
+ * ("Porcine deltacoronavirus HKU15 | Genome", "Genomes", "BLAST"), and the
+ * template appends the site. A page that sets nothing (the home page) is "DXKB".
+ */
 export const metadata: Metadata = {
-  title: "DXKB V2",
+  title: { default: "DXKB", template: "%s | DXKB" },
   description: "Next-generation Disease X Knowledge Base",
 };
 

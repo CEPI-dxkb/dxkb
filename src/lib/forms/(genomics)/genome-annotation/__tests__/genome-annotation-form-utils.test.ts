@@ -80,26 +80,37 @@ describe("generateOutputFileName", () => {
 });
 
 describe("taxonNameFromScientificName", () => {
-  it("drops the trailing label a job's scientific_name carries", () => {
+  it("drops the label when scientific_name is the submitted Output Name", () => {
     expect(
       taxonNameFromScientificName(
         "Streptococcus pneumoniae DXKB Test",
         "DXKB Test",
+        "Streptococcus pneumoniae DXKB Test",
       ),
     ).toBe("Streptococcus pneumoniae");
   });
 
   it("keeps a bare taxon name from an older job", () => {
     expect(
-      taxonNameFromScientificName("Streptococcus pneumoniae", "DXKB Test"),
+      taxonNameFromScientificName(
+        "Streptococcus pneumoniae",
+        "DXKB Test",
+        "pneumoniae DXKB Test",
+      ),
     ).toBe("Streptococcus pneumoniae");
   });
 
+  it("keeps an older job's taxon name that happens to end with the label", () => {
+    expect(
+      taxonNameFromScientificName("Escherichia coli", "coli", "coli coli"),
+    ).toBe("Escherichia coli");
+  });
+
   it("keeps the name when there is no label or the name is only the label", () => {
-    expect(taxonNameFromScientificName("Escherichia coli", "")).toBe(
-      "Escherichia coli",
-    );
-    expect(taxonNameFromScientificName(" run1", "run1")).toBe(" run1");
+    expect(
+      taxonNameFromScientificName("Escherichia coli", "", "Escherichia coli"),
+    ).toBe("Escherichia coli");
+    expect(taxonNameFromScientificName("run1", "run1", "run1")).toBe("run1");
   });
 });
 

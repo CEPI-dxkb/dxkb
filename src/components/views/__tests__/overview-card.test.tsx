@@ -83,7 +83,6 @@ describe("OverviewCard", () => {
     return {
       card: container.querySelector('[data-slot="card"]'),
       header: container.querySelector('[data-slot="card-header"]'),
-      title: screen.getByText("Assembly summary"),
       content: container.querySelector('[data-slot="card-content"]'),
     };
   }
@@ -104,10 +103,12 @@ describe("OverviewCard", () => {
     expect(content).not.toHaveClass("px-4");
   });
 
-  it("keeps the default card size so the title stays text-base, not the 14px compact title", () => {
-    const { card, title } = renderCard();
+  // `data-size="sm"` is what shrinks the title (CardTitle's `text-sm` is a
+  // `group-data-[size=sm]/card:` variant), so the attribute is the check: a
+  // `text-base` class assertion would pass in both sizes.
+  it("keeps the default card size so the title is not the 14px compact title", () => {
+    const { card } = renderCard();
     expect(card).toHaveAttribute("data-size", "default");
     expect(card).not.toHaveAttribute("data-size", "sm");
-    expect(title).toHaveClass("text-base");
   });
 });

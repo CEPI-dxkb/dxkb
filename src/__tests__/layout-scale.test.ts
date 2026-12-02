@@ -214,22 +214,23 @@ describe("layout spacing scale", () => {
     expect(source.match(/gap-flow/g) ?? []).toHaveLength(2);
   });
 
-  // The title/breadcrumb band above each full-bleed table stacks its rows 12px
-  // apart inside 12px padding; the cards and dialogs nearby keep their own `p-4`.
+  // The title/breadcrumb band above each full-bleed table stacks its rows on the
+  // `flow` gap inside the `gutter` side padding and 12px of vertical padding; the
+  // cards and dialogs nearby keep their own `p-4`.
   it.each<[string, string[]]>([
     [
       "src/components/workspace/workspace-browser-presentation.tsx",
       [
-        'className="min-w-0 shrink-0 space-y-3 overflow-hidden p-3"',
-        'className="@container min-w-0 shrink-0 space-y-3 overflow-hidden p-3"',
+        'className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
+        'className="@container min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
       ],
     ],
     [
       "src/components/jobs/jobs-browser.tsx",
-      ['className="min-w-0 shrink-0 space-y-3 overflow-hidden p-3"'],
+      ['className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"'],
     ],
-    ["src/app/jobs/page.tsx", ['className="space-y-3 p-3"']],
-  ])("%s keeps its toolbar band at 12px", (file, bands) => {
+    ["src/app/jobs/page.tsx", ['className="space-y-flow px-gutter py-3"']],
+  ])("%s keeps its toolbar band on the gutter and flow tokens", (file, bands) => {
     const source = read(file);
     for (const band of bands) expect(source).toContain(band);
     // One class string holding both `space-y-4` and `p-4` is the old 16px band.
@@ -238,24 +239,24 @@ describe("layout spacing scale", () => {
   });
 
   // The blocks that sit under a band (the job result card, the load error, the
-  // skeleton table) inset by the band's 12px, so their edge lines up with its text.
+  // skeleton table) inset by the band's gutter, so their edge lines up with its text.
   it.each<[string, string, string]>([
     [
       "src/components/workspace/workspace-browser-presentation.tsx",
-      '<div className="px-3">',
+      '<div className="px-gutter">',
       '<div className="px-4">',
     ],
     [
       "src/components/jobs/jobs-browser.tsx",
-      '<div className="px-3">',
+      '<div className="px-gutter">',
       '<div className="px-4">',
     ],
     [
       "src/app/jobs/page.tsx",
-      '<div className="flex-1 px-3">',
+      '<div className="flex-1 px-gutter">',
       '<div className="flex-1 px-4">',
     ],
-  ])("%s insets the block under its band by 12px", (file, wrapper, oldWrapper) => {
+  ])("%s insets the block under its band by the gutter", (file, wrapper, oldWrapper) => {
     const source = read(file);
     expect(source).toContain(wrapper);
     expect(source).not.toContain(oldWrapper);

@@ -60,7 +60,7 @@ describe("CircularViewerPanel", () => {
     expect(screen.getByTestId("circular-viewer")).not.toHaveClass("rounded-t-xl");
     expect(screen.getByTestId("circular-viewer")).not.toHaveClass("border-b-0");
     // The shell's fill region supplies every offset; the wrapper adds none.
-    expect(screen.getByTestId("circular-viewer").parentElement?.className).not.toMatch(/\bp[trblxyse]?-\d/);
+    expect(screen.getByTestId("circular-viewer").parentElement?.className).not.toMatch(/\bp[trblxyse]?-/);
   });
 
   it("shows the real error with a retry when the sequences cannot load", async () => {

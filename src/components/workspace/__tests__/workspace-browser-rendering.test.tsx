@@ -85,8 +85,8 @@ function makeWrapper(
 function expectCompactBand(inside: Element) {
   const band = inside.closest("[class*='space-y-']");
   expect(band).not.toBeNull();
-  expect(band).toHaveClass("p-3");
-  expect(band).toHaveClass("space-y-3");
+  expect(band).toHaveClass("px-gutter", "py-3");
+  expect(band).toHaveClass("space-y-flow");
   expect(band).not.toHaveClass("p-4");
   expect(band).not.toHaveClass("space-y-4");
 }
@@ -383,7 +383,7 @@ describe("WorkspaceBrowser rendering", () => {
     // border) is its inner padding and stays.
     const wrapper = title.closest("[class*='px-']:not([class*='border'])");
     expect(wrapper).not.toBeNull();
-    expect(wrapper).toHaveClass("px-3");
+    expect(wrapper).toHaveClass("px-gutter");
     expect(wrapper).not.toHaveClass("px-4");
   });
 });

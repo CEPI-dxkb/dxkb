@@ -7,12 +7,12 @@ import { JobsBrowser } from "@/components/jobs/jobs-browser";
 function JobsPageSkeleton() {
   return (
     <div className="flex size-full min-h-0 flex-col">
-      <div className="space-y-3 p-3">
+      <div className="space-y-flow px-gutter py-3">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-4 w-64" />
       </div>
-      <div className="flex-1 px-3">
+      <div className="flex-1 px-gutter">
         <div className="rounded-md border">
           {Array.from({ length: 10 }).map((_, i) => (
             <div key={i} className="flex gap-4 border-b px-6 py-3">

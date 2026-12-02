@@ -105,7 +105,7 @@ describe("CompareRegionPanel", () => {
     expect(card).not.toHaveClass("border-b-0");
     // The shell's fill region supplies every offset; the wrapper adds none.
     expect(card.parentElement).toHaveClass("flex-1", "min-h-0", "min-w-0");
-    expect(card.parentElement?.className).not.toMatch(/\bp[trblxyse]?-\d/);
+    expect(card.parentElement?.className).not.toMatch(/\bp[trblxyse]?-/);
     expect(screen.getByRole("button", { name: "Update" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Export SVG" })).toBeEnabled();

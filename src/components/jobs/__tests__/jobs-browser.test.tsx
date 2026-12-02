@@ -133,7 +133,7 @@ describe("JobsBrowser load states", () => {
     // its edge up with the "Jobs" title.
     const wrapper = (await screen.findByRole("alert")).parentElement;
     expect(wrapper).not.toBeNull();
-    expect(wrapper).toHaveClass("px-3");
+    expect(wrapper).toHaveClass("px-gutter");
     expect(wrapper).not.toHaveClass("px-4");
   });
 
@@ -235,8 +235,8 @@ describe("JobsBrowser load states", () => {
       await screen.findByRole("heading", { level: 1, name: "Jobs" })
     ).closest("[class*='space-y-']");
     expect(band).not.toBeNull();
-    expect(band).toHaveClass("p-3");
-    expect(band).toHaveClass("space-y-3");
+    expect(band).toHaveClass("px-gutter", "py-3");
+    expect(band).toHaveClass("space-y-flow");
     expect(band).not.toHaveClass("p-4");
     expect(band).not.toHaveClass("space-y-4");
   });

@@ -71,7 +71,8 @@ export function TreeTableView({
       : 0;
   return (
     // The shell's fill region supplies the offset from the header card; pt-0.5
-    // only keeps the search box's focus ring inside this overflow-hidden frame.
+    // only keeps the top of the search box's focus ring inside this
+    // overflow-hidden frame (its left edge is clipped, as it was before).
     <div className="flex h-full min-h-0 flex-col overflow-hidden text-xs">
       <div className="flex items-center gap-2 pt-0.5 pb-2">
         <input

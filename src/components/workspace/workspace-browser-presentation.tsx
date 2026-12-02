@@ -34,7 +34,7 @@ export function WorkspaceBrowserLoading({
 }) {
   return (
     <div className="flex min-h-[calc(100vh-12rem)] w-full flex-col overflow-hidden">
-      <div className="min-w-0 shrink-0 space-y-3 overflow-hidden p-3">
+      <div className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3">
         <Skeleton className="h-5 w-64" />
         <Skeleton className="h-8 w-full" />
       </div>
@@ -198,7 +198,7 @@ export function WorkspaceBrowserPresentation({
   return (
     <WorkspaceShell selectedItems={selectedItems} actionBar={actionBar}>
       {dialogs}
-      <div className="@container min-w-0 shrink-0 space-y-3 overflow-hidden p-3">
+      <div className="@container min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3">
         <WorkspaceBreadcrumbs
           path={path}
           username={username}
@@ -237,7 +237,7 @@ export function WorkspaceBrowserPresentation({
       </div>
       {isJobResultView ? (
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden border-border pb-4">
-          <div className="px-3">
+          <div className="px-gutter">
             {view.resolvedJobMeta && (
               <JobMetadataCard
                 resolvedJobMeta={view.resolvedJobMeta}

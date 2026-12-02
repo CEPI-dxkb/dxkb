@@ -63,7 +63,7 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
 
   if (loadRetry.error) {
     return (
-      <Alert variant="destructive" className="m-3">
+      <Alert variant="destructive">
         <AlertTitle>Could not load the Circular Viewer</AlertTitle>
         <AlertDescription>
           <p>{formatUserFacingErrorMessage(loadRetry.error, "Failed to load this genome's sequences.")}</p>
@@ -72,7 +72,7 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
       </Alert>
     );
   }
-  if (contigs.data === undefined) return <Skeleton className="m-3 h-96" />;
+  if (contigs.data === undefined) return <Skeleton className="h-96" />;
   if (contigs.data.contigs.length === 0) {
     return <p className="p-6 text-sm text-muted-foreground">No sequences are available for this genome.</p>;
   }

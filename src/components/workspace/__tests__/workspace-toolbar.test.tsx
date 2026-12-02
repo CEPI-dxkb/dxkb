@@ -77,6 +77,9 @@ describe("WorkspaceToolbar", () => {
     const button = screen.getByRole("button", { name: "Hide hidden" });
     expect(button).toBeDisabled();
     expect(button).not.toHaveAttribute("title");
+    // The disabled button takes no focus; its wrapper is the keyboard tab stop
+    // that opens the reason tooltip.
+    expect(button.parentElement).toHaveAttribute("tabindex", "0");
 
     const { menu } = await openActionsMenu();
     expect(

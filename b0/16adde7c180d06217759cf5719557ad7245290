@@ -1,0 +1,21 @@
+docs/releasing.md
+  s_24c184341b33a9::t_33251338659ab1 5-15
+  s_24c184341b33a9::t_66a3345d4e9edc 94
+  s_24c184341b33a9::t_1bb51cdbbeaf42 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b016adde7c180d06217759cf5719557ad7245290",
+  "prompts": {},
+  "sessions": {
+    "s_24c184341b33a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85cee611-5757-4b1e-a5c1-6ac4b2cb521d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

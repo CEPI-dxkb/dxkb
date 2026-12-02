@@ -1,3 +1,4 @@
+import { serviceCatalog } from "@/lib/services/catalog";
 import { cn } from "@/lib/utils";
 
 import type { VaxpipePageState } from "../use-vaxpipe-page";
@@ -198,9 +199,9 @@ export function PipelineHero({ flow }: { flow: StageFlow }) {
     <div className="bg-linear-to-b from-primary via-primary to-primary/80 px-4 pt-5 pb-12 text-primary-foreground md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <h1 className="text-3xl font-bold">Vaxpipe</h1>
+          <h1 className="text-3xl font-bold">{serviceCatalog.vaxpipe.title}</h1>
           <p className="mt-1 max-w-2xl text-primary-foreground/85">
-            Design stabilising mutations for a symmetric homo-oligomer antigen.
+            {serviceCatalog.vaxpipe.description}
           </p>
         </div>
         <div className="min-w-48">

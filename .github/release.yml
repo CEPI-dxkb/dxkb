@@ -1,0 +1,9 @@
+# Configures the notes GitHub generates for a release (gh release create
+# --generate-notes in .github/workflows/release.yml). Each merged PR becomes
+# one line titled by the PR title ("DXKBCORE-<n>: <Jira title>").
+changelog:
+  exclude:
+    authors:
+      - dependabot
+      - github-actions
+      - coderabbitai

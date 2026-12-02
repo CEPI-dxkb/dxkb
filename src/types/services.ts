@@ -101,8 +101,9 @@ export const subspeciesClassificationSpeciesList = [
 ];
 
 export const blastPrecomputedDatabases = [
-  { value: 'bacteria-archaea', label: 'Reference and representative genomes (bacteria, archaea)', db_source: 'precomputed_database'},
+  // Viruses first: it is BLAST's default database (defaultBlastFormValues) on this virus-focused site.
   { value: 'viral-reference', label: 'Reference and representative genomes (viruses)', db_source: 'precomputed_database' },
+  { value: 'bacteria-archaea', label: 'Reference and representative genomes (bacteria, archaea)', db_source: 'precomputed_database'},
   { value: 'selGenome', label: 'Search within selected genome list', db_source: 'selGenome' },
   { value: 'selGroup', label: 'Search within selected genome group', db_source: 'selGroup' },
   { value: 'selFeatureGroup', label: 'Search within selected feature group', db_source: 'selFeatureGroup' },

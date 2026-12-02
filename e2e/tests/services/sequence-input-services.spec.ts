@@ -181,7 +181,7 @@ test.describe("blast submission (sequence-input family)", () => {
       input_source: "fasta_data",
       input_fasta_data: ">seq\nACGTACGTACGTA\n",
       blast_program: "blastn",
-      db_precomputed_database: "bacteria-archaea",
+      db_precomputed_database: "viral-reference",
       db_source: "precomputed_database",
       db_type: "fna",
     });

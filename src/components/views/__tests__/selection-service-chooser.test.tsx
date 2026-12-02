@@ -299,7 +299,7 @@ describe("SelectionServiceChooser", () => {
           db_type: "fna",
           input_source: "feature_group",
           input_feature_group: featureGroupPath,
-          db_precomputed_database: "bacteria-archaea",
+          db_precomputed_database: "viral-reference",
         },
         "Homology",
         { resultWindow: reservedWindows[0] },

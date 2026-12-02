@@ -2,6 +2,17 @@
 
 Releases are published at https://github.com/CEPI-dxkb/dxkb/releases. Pushing a version tag to `CEPI-dxkb/dxkb` starts `.github/workflows/release.yml`, which verifies the tagged commit and creates the release with generated notes. Nothing is built or attached: a release is its notes plus GitHub's automatic source archives, and deployments keep building from the tag.
 
+## Before the first release (one time, repository admin)
+
+The workflow publishes for anyone who can push a matching tag, and by default that is everyone with write access. Restrict release tags to the people trusted to publish before relying on the pipeline:
+
+1. On `CEPI-dxkb/dxkb`, open Settings, Rules, Rulesets, New ruleset, New tag ruleset.
+2. Name it `release-tags`, set Enforcement status to Active, and under Target tags add the pattern `v*`.
+3. Under Rules, tick Restrict creations, Restrict updates and Restrict deletions.
+4. Under Bypass list, add the Maintain and Admin roles (or the team that cuts releases).
+
+Check it with `gh api repos/CEPI-dxkb/dxkb/rulesets --jq '.[] | select(.target == "tag") | {name, enforcement}'`, which should list `release-tags` as `active`. A tag pushed by anyone else is then rejected by GitHub, so it never starts the workflow.
+
 ## Cut a release
 
 1. **Bump the version.** Open a PR that sets `version` in `package.json` (for example `0.6.5` to `0.7.0`) and merge it to `dev`. Use a patch bump for fixes, minor for features, major for breaking changes.
@@ -34,6 +45,7 @@ A tag with a suffix, such as `v0.7.0-rc.1` or `v0.7.0-beta`, is published as a p
 
 Before tagging:
 
+- [ ] The `release-tags` ruleset is active (see "Before the first release"). Only needed once.
 - [ ] The version-bump PR is merged to `dev`, and `package.json` on `dev` shows the version you are about to release.
 - [ ] CI on the latest `dev` commit is green. The release run repeats lint, typecheck, build and test, but not E2E or a11y, so a red E2E on `dev` would ship unnoticed.
 - [ ] `git fetch upstream` is done, and you know the commit you are tagging (`upstream/dev`, or a specific SHA).
@@ -79,7 +91,7 @@ git tag -d v0.7.0
 Start with the failing step's log in the Actions tab. The tag check prints one line beginning `release check failed:`.
 
 **The workflow did not start after pushing the tag.**
-Check that the tag reached the right repository: `git ls-remote --tags upstream vX.Y.Z` should list it. Pushing to `origin` (your fork) never starts this workflow. Also check that the tag matches `vMAJOR.MINOR.PATCH` optionally followed by a suffix; `0.7.0` or `release-0.7.0` is ignored by the trigger.
+Check that the tag reached the right repository: `git ls-remote --tags upstream vX.Y.Z` should list it. Pushing to `origin` (your fork) never starts this workflow. Also check that the tag matches `vMAJOR.MINOR.PATCH` optionally followed by a suffix; `0.7.0` or `release-0.7.0` is ignored by the trigger. If `git push` was rejected with a rule violation, the `release-tags` ruleset blocked it: ask someone on its bypass list to push the tag.
 
 **`"X" is not a valid release tag`**
 The tag is malformed: no leading `v`, a missing component, a leading zero (`v01.2.3`), or a stray character (`v0.7.0+build`). Delete the tag (see "Roll back a bad release") and push a correct one.
@@ -118,7 +130,3 @@ Fix it in place: `gh release edit vX.Y.Z --repo CEPI-dxkb/dxkb --prerelease=fals
 ## First release
 
 `dev` has no earlier tag, so the first release's generated notes list every PR ever merged and are very long. Publish it, then trim the body in the GitHub UI (edit release), or tag a baseline first. `package.json` is already at `0.6.5`, so `v0.6.5` can be tagged without a bump. To see the whole pipeline run before publishing anything real, push `v0.6.5-rc.1`, check the run and the resulting pre-release, then remove it with the rollback command above.
-
-## Suggested repository setting (maintainers)
-
-Add a tag ruleset on `CEPI-dxkb/dxkb` that restricts creating and deleting tags matching `v*` to maintainers, so only people trusted to publish can start this workflow. This is a repository setting, not something the workflow configures.

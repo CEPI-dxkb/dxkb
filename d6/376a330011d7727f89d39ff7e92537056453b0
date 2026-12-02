@@ -1,0 +1,21 @@
+src/app/services/(protein-tools)/vaxpipe/components/flow-controls.tsx
+  s_b6d56eda7bd9fe::t_d7a75f6e681bd2 1,202,204
+src/lib/services/catalog.tsx
+  s_b6d56eda7bd9fe::t_d7a75f6e681bd2 98-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6376a330011d7727f89d39ff7e92537056453b0",
+  "prompts": {},
+  "sessions": {
+    "s_b6d56eda7bd9fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01d575db-b494-42a0-9fff-29e10ba15948",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

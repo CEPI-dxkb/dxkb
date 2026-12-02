@@ -382,6 +382,8 @@ test.describe("resource collection facet counts", () => {
   test("keeps a pick on a facet the URL used to drop, on its (empty) bucket, and on a value with a colon", async ({
     page,
   }) => {
+    // Both pills need a 440px track: 1280 wide leaves 425 (the second folds into "+1"), 1312 leaves 457.
+    await page.setViewportSize({ width: 1312, height: 720 });
     const collection = await openGenomeCollection(page);
     const { toolbar } = collection;
     await routeFacetReads(page);

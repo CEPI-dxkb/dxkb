@@ -72,7 +72,7 @@ function JobsLoadError({
   onRetry: () => void;
 }) {
   return (
-    <div className="px-4">
+    <div className="px-gutter">
       <Alert variant="destructive">
         <AlertCircle />
         <AlertTitle>Could not load jobs</AlertTitle>
@@ -515,7 +515,7 @@ function useJobsBrowser() {
       detailsPanel={detailsPanel}
     >
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="min-w-0 shrink-0 space-y-4 overflow-hidden p-4">
+        <div className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-bold text-foreground">Jobs</h1>
           </div>

@@ -28,6 +28,25 @@ describe("LandingNav", () => {
     expect(screen.getByRole("button", { name: /Genomes/ })).toBeInTheDocument();
   });
 
+  // The sticky offset is the content gap, so a rail inside `pt-flow` padding
+  // starts level with the card beside it instead of 4px lower.
+  it("sticks at the flow gap, not a fixed 16px", () => {
+    render(
+      <LandingNav
+        items={items}
+        activeView="overview"
+        collapsed={false}
+        onChange={vi.fn()}
+        onCollapseToggle={vi.fn()}
+      />,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Organism views" });
+    expect(nav).toHaveClass("sticky");
+    expect(nav).toHaveClass("top-flow");
+    expect(nav).not.toHaveClass("top-4");
+  });
+
   it("calls onChange when an item is clicked", async () => {
     const onChange = vi.fn();
     render(

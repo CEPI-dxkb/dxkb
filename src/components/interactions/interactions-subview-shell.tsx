@@ -229,7 +229,7 @@ export function InteractionsSubviewShell({
   // One header row in either subview: the single Table|Graph pill is pinned over the start of
   // both subviews' toolbar rows, which reserve its width (`view-switch-host` in globals.css), so a
   // switch neither moves nor remounts it and focus stays on it. `top-1 inset-s-1` matches the
-  // toolbar row's `p-1`; `mt-1.5` and the card's `mb-0.5` put the controls 12px under the card.
+  // toolbar row's `p-1`. The shell's fill region supplies the offset from the header card.
   return (
     <Tabs
       value={view}
@@ -238,7 +238,7 @@ export function InteractionsSubviewShell({
           view: value === "graph" ? "graph" : "table",
         });
       }}
-      className="relative mt-1.5 flex min-h-0 flex-1 flex-col view-switch-host"
+      className="relative flex min-h-0 flex-1 flex-col view-switch-host"
     >
       <TabsList className="absolute inset-s-1 top-1 z-10 w-(--view-switch-width)">
         <TabsTrigger value="table">Table</TabsTrigger>

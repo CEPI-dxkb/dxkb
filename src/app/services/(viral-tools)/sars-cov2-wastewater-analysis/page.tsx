@@ -294,7 +294,7 @@ export default function SarsCov2WastewaterAnalysisPage() {
 
       <form
         action={() => form.handleSubmit()}
-        className="grid grid-cols-1 gap-6 md:grid-cols-12"
+        className="grid grid-cols-1 gap-flow md:grid-cols-12"
       >
         <div className="md:col-span-6">
           <WastewaterLibrary page={page} />
@@ -315,7 +315,7 @@ export default function SarsCov2WastewaterAnalysisPage() {
           />
         </div>
 
-        <div className="md:col-span-12">
+        <div className="space-y-flow md:col-span-12">
           <ServiceFormFooter
             form={form}
             onReset={handleReset}

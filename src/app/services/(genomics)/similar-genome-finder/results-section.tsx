@@ -37,7 +37,7 @@ export function ResultsSection({
     retrySearch,
   } = controller;
   return (
-    <div className="mt-8">
+    <div className="mt-flow">
       <Card>
         <ServiceCardHeader>
           <ServiceCardTitle>Results</ServiceCardTitle>

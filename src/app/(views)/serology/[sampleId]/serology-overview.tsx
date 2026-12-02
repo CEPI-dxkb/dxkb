@@ -25,7 +25,7 @@ interface SerologyOverviewProps {
 
 export function SerologyOverview({ serology }: SerologyOverviewProps) {
   return (
-    <div className="grid gap-4 pb-6 xl:grid-cols-2">
+    <div className="grid gap-flow xl:grid-cols-2">
       {sections.map(([title, sourceGroup]) => (
         <OverviewSection
           key={title}

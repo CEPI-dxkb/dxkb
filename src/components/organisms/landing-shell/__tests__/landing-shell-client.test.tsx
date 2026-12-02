@@ -287,6 +287,12 @@ it("uses the parent flex boundary for both fill and scroll views", () => {
   expect(fillWrapper).toHaveClass("min-h-0", "flex-1");
   expect(fillWrapper?.className).not.toContain("100dvh");
   expect(container.querySelector(".overflow-hidden")).not.toBeNull();
+  // The row owns the gutter; the fill region stays inside it and owns the
+  // offsets from the header card and the window bottom.
+  expect(fillWrapper).toHaveClass("px-gutter", "gap-flow");
+  const fillRegion = container.querySelector("section > div.overflow-hidden");
+  expect(fillRegion).toHaveClass("min-h-0", "flex-1", "py-flow");
+  expect(fillRegion?.className).not.toMatch(/-mr-/);
 
   rerender(
     <LandingShellClient
@@ -303,6 +309,12 @@ it("uses the parent flex boundary for both fill and scroll views", () => {
   expect(scrollWrapper).toHaveClass("min-h-0", "flex-1");
   expect(scrollWrapper?.className).not.toContain("100dvh");
   expect(container.querySelector(".overflow-y-auto")).not.toBeNull();
+  // The scrollbar rides the window edge; the content lines up with the header card.
+  expect(screen.getByTestId("landing-scroll-region")).toHaveClass(
+    "-mr-gutter",
+    "pr-gutter",
+    "py-flow",
+  );
 });
 
 describe("tabParam", () => {

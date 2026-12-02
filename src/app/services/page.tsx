@@ -50,7 +50,7 @@ export default function ServicesIndexPage() {
         description="Browse bioinformatics services by category."
       />
       {/* `has-focus-visible` shows the ring only on keyboard focus; forced-colors drops the box-shadow ring, so `focus-visible:outline-hidden` paints an outline there. */}
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-flow sm:grid-cols-2">
         {serviceCategories.map((c) => (
           <li
             key={c.label}

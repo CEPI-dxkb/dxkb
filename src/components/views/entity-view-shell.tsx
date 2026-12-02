@@ -152,7 +152,7 @@ export function EntityViewShell<Key extends string>({
           />
         ))}
       </div>
-      <div className="mx-auto flex min-h-0 w-full max-w-none flex-1 flex-row gap-3 px-2 sm:px-3 lg:px-4">
+      <div className="mx-auto flex min-h-0 w-full max-w-none flex-1 flex-row gap-flow px-gutter">
         <div className="hidden lg:block">
           {rail((shown) => (
             <LandingNav
@@ -172,7 +172,7 @@ export function EntityViewShell<Key extends string>({
           data-pending={isPending ? "" : undefined}
           className="flex min-h-0 min-w-0 flex-1 flex-col data-pending:opacity-60 motion-safe:transition-opacity"
         >
-          <header className="mb-0.5 flex items-center justify-between gap-4 rounded-lg border bg-card px-5 py-3 shadow-sm">
+          <header className="flex items-center justify-between gap-4 rounded-lg border bg-card px-5 py-3 shadow-sm">
             {header}
             {metadataActions && (
               <div className="flex flex-wrap gap-2">{metadataActions}</div>
@@ -182,7 +182,7 @@ export function EntityViewShell<Key extends string>({
           {layout === "fill" ? (
             <section
               data-testid="entity-view-fill-region"
-              className="-mr-2 flex min-h-0 flex-1 overflow-hidden sm:-mr-3 lg:-mr-4"
+              className="flex min-h-0 flex-1 overflow-hidden py-flow"
             >
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 {content}
@@ -194,7 +194,7 @@ export function EntityViewShell<Key extends string>({
               data-testid="entity-view-scroll-region"
               aria-label={`${viewLabel} content`}
               tabIndex={0}
-              className="scrollbar-themed -mr-2 min-h-0 flex-1 overflow-y-auto py-4 pr-2 pl-1 sm:-mr-3 sm:pr-3 lg:-mr-4 lg:pr-4"
+              className="scrollbar-themed -mr-gutter -ml-1 min-h-0 flex-1 overflow-y-auto py-flow pr-gutter pl-1"
             >
               {content}
             </section>

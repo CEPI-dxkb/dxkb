@@ -13,7 +13,7 @@ export default async function SettingsLayout({ children }: SettingsLayoutProps) 
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex grow py-8">
-        <div className="container mx-auto max-w-2xl">{children}</div>
+        <div className="container mx-auto max-w-2xl px-gutter">{children}</div>
       </main>
       <Footer />
     </div>

@@ -28,6 +28,7 @@ import {
 import { getItemFullPath } from "./info-panel-utils";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
 import { cleanProteinFeatureValue } from "@/lib/protein-feature-view/display";
+import { fieldNumberFormat, formatNumber } from "@/lib/number-format";
 import { WorkspaceItemHeader } from "@/components/workspace/workspace-item-header";
 import { WorkspaceItemDetails } from "@/components/workspace/workspace-item-details";
 
@@ -865,9 +866,12 @@ function renderSearchInfoPanel(
             const fields: DetailField[] = items.map((item) => {
               const fieldId = item.id;
               const rawValue = detailValue(activeTab, fieldId, selectedRow);
+              // Separators, GC content or e-value (DXKBCORE-407); links still
+              // resolve from the stored value.
+              const format = fieldNumberFormat(fieldId);
 
               if (!item.link) {
-                return { label: item.label, value: rawValue };
+                return { label: item.label, value: rawValue, format };
               }
               const linkTemplate = item.link;
 
@@ -938,7 +942,9 @@ function renderSearchInfoPanel(
                 label: item.label,
                 value: rawValue,
                 render: () => (
-                  <MetadataLink href={href}>{String(rawValue)}</MetadataLink>
+                  <MetadataLink href={href}>
+                    {format ? formatNumber(format, rawValue) : String(rawValue)}
+                  </MetadataLink>
                 ),
               };
             });

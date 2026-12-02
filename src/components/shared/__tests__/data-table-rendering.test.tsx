@@ -466,6 +466,55 @@ describe("DataTable shared view seams", () => {
     expect(screen.queryByText("placeholder")).not.toBeInTheDocument();
   });
 
+  it("writes a Domains and Motifs e-value in scientific notation, keeping the lone dash", () => {
+    const eValue = proteinFeatureMetadata.columns.find(
+      (column) => column.id === "e_value",
+    );
+    expect(eValue?.format).toBe("evalue");
+    render(
+      <DataTable
+        id="e-value"
+        data={[
+          { id: "pf-1", e_value: "4.79974E-25" },
+          { id: "pf-2", e_value: "-" },
+        ]}
+        columns={eValue ? [eValue] : []}
+        totalItems={2}
+        resource="unregistered-resource"
+        idField="id"
+        pageIndex={0}
+        pageSize={200}
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: "4.80e-25" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "-" })).toBeInTheDocument();
+  });
+
+  it("writes a count column with thousands separators", () => {
+    render(
+      <DataTable
+        id="genome-length"
+        data={[{ id: "g-1", genome_length: 9471553 }]}
+        columns={[
+          {
+            id: "genome_length",
+            label: "Length",
+            visible: true,
+            format: "integer",
+          },
+        ]}
+        totalItems={1}
+        resource="unregistered-resource"
+        idField="id"
+        pageIndex={0}
+        pageSize={200}
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: "9,471,553" })).toBeInTheDocument();
+  });
+
   it("leaves a Domains and Motifs lone-dash InterPro ID blank and unlinked", () => {
     const interproId = proteinFeatureMetadata.columns.find(
       (column) => column.id === "interpro_id",
@@ -760,7 +809,7 @@ describe("DataTable Showing display during loading", () => {
       />,
     );
     expect(
-      screen.getByText(/Showing 201-400 of 5000 results/),
+      screen.getByText(/Showing 201-400 of 5,000 results/),
     ).toBeInTheDocument();
   });
 
@@ -783,10 +832,10 @@ describe("DataTable Showing display during loading", () => {
     );
 
     expect(
-      screen.getByText(/Showing 201-400 of 5000 results/),
+      screen.getByText(/Showing 201-400 of 5,000 results/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/Showing 201-203 of 5000 results/),
+      screen.queryByText(/Showing 201-203 of 5,000 results/),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Previous Strain 0")).not.toBeInTheDocument();
   });
@@ -804,7 +853,7 @@ describe("DataTable Showing display during loading", () => {
         pageSize={200}
       />,
     );
-    expect(screen.getByText(/Showing 1-0 of 5000 results/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1-0 of 5,000 results/)).toBeInTheDocument();
   });
 
   it("shows actual row count range when data is loaded", () => {
@@ -823,7 +872,7 @@ describe("DataTable Showing display during loading", () => {
         pageSize={200}
       />,
     );
-    expect(screen.getByText(/Showing 1-3 of 5000 results/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1-3 of 5,000 results/)).toBeInTheDocument();
   });
 
   it("caps end at totalItems when last page is partial", () => {

@@ -101,6 +101,10 @@ describe("Genome member route", () => {
     expect(screen.getByText("Assembly summary")).toBeInTheDocument();
     expect(screen.getByText("Length:")).toBeInTheDocument();
     expect(screen.getByText("Contigs:")).toBeInTheDocument();
+    // The header writes the length with separators (DXKBCORE-407).
+    expect(screen.getByText("Length:").parentElement).toHaveTextContent(
+      "Length: 5,000",
+    );
     expect(screen.getByRole("link", { name: "10" })).toHaveAttribute(
       "href",
       "/feature?rql=and(eq(genome_id,83332.12),eq(feature_type,CDS))",

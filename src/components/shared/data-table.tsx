@@ -41,6 +41,7 @@ import {
   estimateHeaderWidth,
   formatCellValue,
 } from "./data-table-utils";
+import type { NumberFormat } from "@/lib/number-format";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Loader2 } from "lucide-react";
@@ -110,6 +111,8 @@ export interface DataTableColumn {
    */
   displayValue?: (row: DataTableRow) => unknown;
   valueHref?: string;
+  /** How a number in this column is written (`fieldNumberFormat`); display only. */
+  format?: NumberFormat;
 }
 
 interface DataTableMeta {
@@ -354,7 +357,7 @@ function createColumnDefs(columns: DataTableColumn[]) {
           : info.getValue();
         const shownValue =
           cellValue ?? column.fallbackValue?.(info.row.original);
-        const value = formatCellValue(shownValue);
+        const value = formatCellValue(shownValue, column.format);
         const href = column.href?.(info.row.original);
         const valueHref = column.valueHref;
         if (valueHref && Array.isArray(cellValue)) {

@@ -59,6 +59,7 @@ const typeFilterOptions = [
 ];
 
 const noWriteAccess = "You do not have write access in this directory";
+const hiddenAlwaysShown = "Job results always show hidden outputs";
 
 interface WorkspaceToolbarProps {
   searchQuery: string;
@@ -68,7 +69,7 @@ interface WorkspaceToolbarProps {
   onRefresh: () => void;
   isRefreshing: boolean;
   showHiddenFiles: boolean;
-  onShowHiddenFilesChange: (show: boolean) => void;
+  onShowHiddenFilesChange?: (show: boolean) => void;
   onNewFolder?: () => void;
   onUpload?: () => void;
   isAtRoot?: boolean;
@@ -181,14 +182,20 @@ export function WorkspaceToolbar({
         }
         label={showHiddenFiles ? "Hide hidden" : "Show hidden"}
         title={
-          showHiddenFiles
-            ? "Hide dotfiles and hidden items"
-            : "Show hidden files (e.g. .folder)"
+          onShowHiddenFilesChange
+            ? showHiddenFiles
+              ? "Hide dotfiles and hidden items"
+              : "Show hidden files (e.g. .folder)"
+            : undefined
         }
         onClick={() => {
-          onShowHiddenFilesChange(!showHiddenFiles);
+          onShowHiddenFilesChange?.(!showHiddenFiles);
         }}
+        disabled={!onShowHiddenFilesChange}
         pressed={showHiddenFiles}
+        unavailableReason={
+          onShowHiddenFilesChange ? undefined : hiddenAlwaysShown
+        }
       />
       {refreshButton}
       <ToolbarButton
@@ -220,13 +227,19 @@ export function WorkspaceToolbar({
     </>
   ) : (
     <>
-      <DropdownMenuCheckboxItem
-        checked={showHiddenFiles}
-        onCheckedChange={onShowHiddenFilesChange}
-      >
-        <Eye />
-        Show hidden
-      </DropdownMenuCheckboxItem>
+      <DropdownMenuGroup>
+        {!onShowHiddenFilesChange && (
+          <DropdownMenuLabel>{hiddenAlwaysShown}</DropdownMenuLabel>
+        )}
+        <DropdownMenuCheckboxItem
+          checked={showHiddenFiles}
+          onCheckedChange={onShowHiddenFilesChange}
+          disabled={!onShowHiddenFilesChange}
+        >
+          <Eye />
+          Show hidden
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuGroup>
       {refreshItem}
       <DropdownMenuSeparator />
       <DropdownMenuGroup>

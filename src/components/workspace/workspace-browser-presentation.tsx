@@ -84,7 +84,7 @@ interface WorkspaceBrowserPresentationProps {
     onRefresh: () => void;
     isRefreshing: boolean;
     showHiddenFiles: boolean;
-    onShowHiddenFilesChange: (show: boolean) => void;
+    onShowHiddenFilesChange?: (show: boolean) => void;
     onNewFolder?: () => void;
     onUpload?: () => void;
     onNewWorkspace?: () => void;

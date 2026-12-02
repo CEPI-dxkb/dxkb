@@ -6,10 +6,14 @@ import { cn } from "@/lib/utils";
 /** The fields a "what is left" line can point at. */
 export type AttentionField =
   | "structure"
+  | "sample"
   | "variants"
   | "iterations"
   | "mutations"
   | "nstruct"
+  | "relax_seed"
+  | "seed_offset"
+  | "control_seed"
   | "output_path"
   | "output_file"
   | "licence";

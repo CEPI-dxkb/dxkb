@@ -17,8 +17,8 @@ function fakeForm() {
 describe("vaxpipeService", () => {
   it("names the app and the fields a rerun copies straight over", () => {
     expect(vaxpipeService.serviceName).toBe("Vaxpipe");
+    // Not the structure: the page runs it through the structure check instead.
     expect(vaxpipeService.rerun?.fields).toEqual([
-      "structure",
       "sample",
       "output_path",
       "output_file",

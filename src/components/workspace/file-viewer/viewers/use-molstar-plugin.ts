@@ -62,8 +62,10 @@ function themeCanvas(background: Color | undefined) {
 /** The config entries that switch the named viewport buttons off. */
 function viewportConfig(
   viewport: typeof PluginConfig.Viewport,
-  hidden: readonly MolstarViewportControl[],
+  hiddenKey: string,
 ): [PluginConfigItem, unknown][] {
+  // A comma-joined key, not an array, so the hook can depend on it by value.
+  const hidden = hiddenKey.split(",");
   const entries: [PluginConfigItem, unknown][] = [];
   if (hidden.includes("settings")) entries.push([viewport.ShowSettings, false]);
   if (hidden.includes("illumination")) {
@@ -77,6 +79,18 @@ function viewportConfig(
   }
   if (hidden.includes("xr")) entries.push([viewport.ShowXR, "never"]);
   return entries;
+}
+
+/** The state of each of the four panels, whichever form the layout gave. */
+function panelStates(regionState: MolstarLayoutSpec["regionState"]) {
+  return typeof regionState === "string"
+    ? {
+        left: regionState,
+        top: regionState,
+        right: regionState,
+        bottom: regionState,
+      }
+    : regionState;
 }
 
 /**
@@ -101,6 +115,10 @@ export function useMolstarPlugin(
   const [status, setStatus] = useState<ViewerStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string>();
   const [retryCount, setRetryCount] = useState(0);
+  // Primitives, so a layout a caller builds inline does not rebuild the plugin on
+  // every render.
+  const { left, top, right, bottom } = panelStates(layout.regionState);
+  const hiddenControls = (layout.hideControls ?? []).join(",");
 
   useEffect(() => {
     // isDisposed is a function call so TypeScript cannot narrow it to false after a guard;
@@ -131,17 +149,8 @@ export function useMolstarPlugin(
       // Computed outside the try: a ternary inside it makes the React Compiler skip this
       // hook.
       const format = source.format === "bcif" ? "mmcif" : source.format;
-      const hiddenControls = layout.hideControls ?? [];
       const background = readThemeBackground(containerRef.current);
-      const regionState =
-        typeof layout.regionState === "string"
-          ? {
-              left: layout.regionState,
-              top: layout.regionState,
-              right: layout.regionState,
-              bottom: layout.regionState,
-            }
-          : layout.regionState;
+      const regionState = { left, top, right, bottom };
 
       try {
         const {
@@ -230,8 +239,11 @@ export function useMolstarPlugin(
     source.label,
     source.kind,
     layout.showControls,
-    layout.regionState,
-    layout.hideControls,
+    left,
+    top,
+    right,
+    bottom,
+    hiddenControls,
     retryCount,
   ]);
 

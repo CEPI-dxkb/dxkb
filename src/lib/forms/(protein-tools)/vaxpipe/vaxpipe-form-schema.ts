@@ -49,15 +49,29 @@ const seedSchema = z
   .int("Seed must be a whole number")
   .min(0, "Seed must be 0 or greater");
 
+// Length caps keep the submit route from forwarding an unbounded string to GoWe;
+// they are generous (a sample or file name, a workspace path), not backend limits.
+const maxSampleLength = 100;
+const maxOutputNameLength = 255;
+const maxPathLength = 1024;
+
 export const vaxpipeFormSchema = z.object({
   structure: z
     .string()
     .trim()
-    .min(1, "Select a PDB structure from your workspace"),
+    .min(1, "Select a PDB structure from your workspace")
+    .max(
+      maxPathLength,
+      `Structure path must be at most ${String(maxPathLength)} characters`,
+    ),
   sample: z
     .string()
     .trim()
     .min(1, "Sample name is required")
+    .max(
+      maxSampleLength,
+      `Sample name must be at most ${String(maxSampleLength)} characters`,
+    )
     .regex(
       /^[A-Za-z0-9._-]+$/,
       "Sample name can only use letters, digits, '.', '_' and '-'",
@@ -65,7 +79,13 @@ export const vaxpipeFormSchema = z.object({
     .refine((value) => !/^\.+$/.test(value), {
       error: "Sample name cannot be only dots",
     }),
-  variants: z.array(variantSchema).min(1, "Select at least one design method"),
+  variants: z
+    .array(variantSchema)
+    .min(1, "Select at least one design method")
+    .max(variantValues.length, "Select each design method at most once")
+    .refine((methods) => new Set(methods).size === methods.length, {
+      error: "Select each design method at most once",
+    }),
   iterations: boundedInt("Iterations", iterationsRange),
   mutations: boundedInt("Mutations", mutationsRange),
   nstruct: boundedInt("Structures per mutation", nstructRange),
@@ -78,13 +98,29 @@ export const vaxpipeFormSchema = z.object({
   rosetta_license_ack: z.boolean().refine((value) => value, {
     error: "Acknowledge the Rosetta academic licence to submit",
   }),
-  output_path: z.string().trim().min(1, "Output folder is required"),
+  output_path: z
+    .string()
+    .trim()
+    .min(1, "Output folder is required")
+    .max(
+      maxPathLength,
+      `Output folder path must be at most ${String(maxPathLength)} characters`,
+    ),
   output_file: z
     .string()
     .trim()
     .min(1, "Output name is required")
+    .max(
+      maxOutputNameLength,
+      `Output name must be at most ${String(maxOutputNameLength)} characters`,
+    )
     .refine((value) => !value.includes("/"), {
       error: 'Output name cannot contain "/"',
+    })
+    // The name becomes the last segment of a `ws://` location GoWe reads as a
+    // URI, where these characters start a query or fragment or an escape.
+    .refine((value) => !/[#?%]/.test(value), {
+      error: "Output name cannot contain #, ? or %",
     })
     .refine((value) => !value.startsWith("."), {
       error:

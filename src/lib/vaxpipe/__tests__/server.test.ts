@@ -2,8 +2,17 @@ import { http, HttpResponse } from "msw";
 
 import type { VaxpipeRunParams } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
 import { server } from "@/test-helpers/msw-server";
+import {
+  connectTimeout,
+  neverRespond,
+  shortenTimeouts,
+} from "@/test-helpers/upstream-failures";
 
-import { resolveVaxpipeWorkflowId, submitVaxpipeRun } from "../server";
+import {
+  resolveVaxpipeWorkflowId,
+  submitTimeoutNote,
+  submitVaxpipeRun,
+} from "../server";
 
 const goweUrl = "https://gowe.test/api/v1";
 
@@ -59,6 +68,7 @@ describe("vaxpipe GoWe server calls", () => {
     delete process.env.GOWE_API_URL;
     delete process.env.VAXPIPE_GOWE_WORKFLOW_ID;
     delete process.env.VAXPIPE_GOWE_FIXTURES;
+    vi.restoreAllMocks();
   });
 
   describe("resolveVaxpipeWorkflowId", () => {
@@ -114,6 +124,55 @@ describe("vaxpipe GoWe server calls", () => {
       const failure = await failureOf(resolveVaxpipeWorkflowId("tok", undefined));
       expect(failure.status).toBe(503);
       expect(failure.message).toContain('no workflow named "vaxpipe"');
+    });
+
+    it("refuses to pick from a scan that ran out of pages with more to read", async () => {
+      const offsets: (string | null)[] = [];
+      server.use(
+        http.get(`${goweUrl}/workflows`, ({ request }) => {
+          offsets.push(new URL(request.url).searchParams.get("offset"));
+          return ok(
+            {
+              workflows: [
+                { id: "wf_a", name: "vaxpipe", created_at: "2026-09-01T00:00:00Z" },
+              ],
+            },
+            { total: 5000, has_more: true },
+          );
+        }),
+      );
+
+      const failure = await failureOf(resolveVaxpipeWorkflowId("tok", undefined));
+
+      expect(failure.status).toBe(503);
+      expect(failure.message).toContain("VAXPIPE_GOWE_WORKFLOW_ID");
+      expect(failure.message).toContain("more than 2000 workflows");
+      expect(offsets).toHaveLength(20);
+      expect(offsets.at(-1)).toBe("1900");
+    });
+
+    it("accepts a scan whose last allowed page is also the last page", async () => {
+      server.use(
+        http.get(`${goweUrl}/workflows`, ({ request }) => {
+          const offset = Number(new URL(request.url).searchParams.get("offset"));
+          const last = offset === 1900;
+          return ok(
+            {
+              workflows: [
+                {
+                  id: last ? "wf_last" : "wf_other",
+                  name: last ? "vaxpipe" : "not-vaxpipe",
+                  created_at: "2026-09-01T00:00:00Z",
+                },
+              ],
+            },
+            { total: 2000, has_more: !last },
+          );
+        }),
+      );
+      await expect(resolveVaxpipeWorkflowId("tok", undefined)).resolves.toBe(
+        "wf_last",
+      );
     });
   });
 
@@ -246,6 +305,98 @@ describe("vaxpipe GoWe server calls", () => {
       const failure = await failureOf(submitVaxpipeRun("tok", params));
       expect(failure.status).toBe(503);
       expect(failure.message).toContain("must be an absolute http(s) URL");
+    });
+
+    describe("when GoWe goes silent", () => {
+      const newest = {
+        id: "wf_new",
+        name: "vaxpipe",
+        created_at: "2026-09-02T00:00:00Z",
+      };
+
+      it("warns that the run may already be queued when the POST never gets an answer", async () => {
+        shortenTimeouts();
+        server.use(
+          workflows(newest),
+          http.post(`${goweUrl}/submissions`, neverRespond),
+        );
+
+        const failure = await failureOf(submitVaxpipeRun("tok", params));
+
+        expect(failure.status).toBe(504);
+        expect(failure.message).toBe(
+          `The GoWe workflow service did not respond (timed out after 30 s). ${submitTimeoutNote}`,
+        );
+        expect(submitTimeoutNote).toContain("may already have been queued");
+      });
+
+      it("warns on a gateway timeout the POST was answered with, keeping its words", async () => {
+        server.use(
+          workflows(newest),
+          http.post(
+            `${goweUrl}/submissions`,
+            () =>
+              new HttpResponse("upstream timed out", {
+                status: 504,
+                statusText: "Gateway Timeout",
+                headers: { "Content-Type": "text/plain" },
+              }),
+          ),
+        );
+
+        const failure = await failureOf(submitVaxpipeRun("tok", params));
+
+        expect(failure.status).toBe(504);
+        expect(failure.message).toContain("HTTP 504 Gateway Timeout");
+        expect(failure.message).toContain(submitTimeoutNote);
+      });
+
+      it("keeps the plain message for a connect timeout, since nothing was posted", async () => {
+        server.use(
+          workflows(newest),
+          http.post(`${goweUrl}/submissions`, () => {
+            throw connectTimeout();
+          }),
+        );
+
+        const failure = await failureOf(submitVaxpipeRun("tok", params));
+
+        expect(failure.status).toBe(504);
+        expect(failure.message).toBe(
+          "The GoWe workflow service did not respond (connection timed out after 10 s).",
+        );
+      });
+
+      it("keeps the plain message when the workflow lookup times out, since nothing was posted", async () => {
+        shortenTimeouts();
+        let posted = false;
+        server.use(
+          http.get(`${goweUrl}/workflows`, neverRespond),
+          http.post(`${goweUrl}/submissions`, () => {
+            posted = true;
+            return ok({ id: "sub_1" });
+          }),
+        );
+
+        const failure = await failureOf(submitVaxpipeRun("tok", params));
+
+        expect(failure.status).toBe(504);
+        expect(failure.message).toBe(
+          "The GoWe workflow service did not respond (timed out after 30 s).",
+        );
+        expect(posted).toBe(false);
+      });
+    });
+
+    it("says the fixture override names an input the workflow does not take, as a 503", async () => {
+      process.env.VAXPIPE_GOWE_WORKFLOW_ID = "wf_pinned";
+      process.env.VAXPIPE_GOWE_FIXTURES = JSON.stringify({
+        esm_modle: { class: "Directory", location: "file:///models/esm2" },
+      });
+      const failure = await failureOf(submitVaxpipeRun("tok", params));
+      expect(failure.status).toBe(503);
+      expect(failure.message).toContain("esm_modle");
+      expect(failure.message).toContain("esm_model");
     });
 
     it("says the fixture override is malformed, as a 503 the route can show", async () => {

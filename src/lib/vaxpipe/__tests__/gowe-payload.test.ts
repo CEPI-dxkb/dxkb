@@ -104,6 +104,30 @@ describe("vaxpipeFixtures", () => {
       vaxpipeFixtures(JSON.stringify({ esm_model: "file:///x" })),
     ).toThrow("must map input names");
   });
+
+  it.each([
+    ["a workflow input the pipeline fixes elsewhere", "sample"],
+    ["a typo of a real fixture", "esm_modle"],
+  ])("refuses %s, naming it and the valid names", (_case, name) => {
+    const override = JSON.stringify({
+      [name]: { class: "Directory", location: "file:///models/esm2" },
+    });
+    expect(() => vaxpipeFixtures(override)).toThrow(
+      `VAXPIPE_GOWE_FIXTURES has unknown input names: ${name}.`,
+    );
+    for (const valid of Object.keys(defaultVaxpipeFixtures)) {
+      expect(() => vaxpipeFixtures(override)).toThrow(valid);
+    }
+  });
+
+  it("names every unknown key when several are wrong", () => {
+    const entry = { class: "File", location: "file:///x" };
+    expect(() =>
+      vaxpipeFixtures(
+        JSON.stringify({ esm_model: entry, one_typo: entry, two_typo: entry }),
+      ),
+    ).toThrow("unknown input names: one_typo, two_typo.");
+  });
 });
 
 describe("buildVaxpipeGoweSubmission", () => {

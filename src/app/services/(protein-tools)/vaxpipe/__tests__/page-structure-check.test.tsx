@@ -96,6 +96,7 @@ function pdb(...chains: string[][]): string {
 }
 
 const pdbFiles: Partial<Record<string, string>> = {
+  "3ft7.pdb": pdb(chainLines("A", 45), chainLines("B", 45)),
   "model_1.pdb": pdb(chainLines("A", 45), chainLines("B", 45)),
   "trimer.pdb": pdb(
     chainLines("A", 30),
@@ -360,6 +361,68 @@ describe("Vaxpipe structure check", () => {
     expect(sample).toHaveValue("model_1");
   });
 
+  describe("a rerun's structure", () => {
+    it("is checked like a pick: the facts show and the saved sample name stays", async () => {
+      rerun({ ...rerunJob, sample: "custom" });
+      const user = userEvent.setup();
+      render(<VaxpipePage />, { wrapper: Providers });
+
+      expect(await screen.findByText(dimerFacts)).toBeVisible();
+      expect(selection()).toHaveValue("/testuser/home/3ft7.pdb");
+      expect(selection()).not.toHaveAttribute("aria-invalid");
+      expect(screen.getByRole("textbox", { name: "Sample name" })).toHaveValue(
+        "custom",
+      );
+
+      // The restored name is not a typed one: a later pick still names the sample.
+      await user.click(pick("model_1.pdb"));
+      await waitFor(() => {
+        expect(
+          screen.getByRole("textbox", { name: "Sample name" }),
+        ).toHaveValue("model_1");
+      });
+    });
+
+    it("is still checked through Strict Mode's extra effect pass", async () => {
+      // The rerun is applied from a mount effect, whose Strict Mode cleanup
+      // cancels a check started in it; a check that never lands would leave
+      // "Checking structure..." up for good. StrictMode is outermost: inside
+      // `Providers` the extra pass was not observed to run.
+      rerun(rerunJob);
+      render(
+        <React.StrictMode>
+          <Providers>
+            <VaxpipePage />
+          </Providers>
+        </React.StrictMode>,
+      );
+
+      expect(await screen.findByText(dimerFacts)).toBeVisible();
+      expect(screen.queryByText("Checking structure...")).toBeNull();
+      expect(screen.getByRole("button", { name: nextLabel })).toBeEnabled();
+    });
+
+    it("is rejected when it no longer passes, so the run cannot be launched with it", async () => {
+      rerun({ ...rerunJob, structure: "/testuser/home/monomer.pdb" });
+      const user = userEvent.setup();
+      render(<VaxpipePage />, { wrapper: Providers });
+
+      expect(await errorDetails(user, "Unsupported structure")).toBe(
+        "Vaxpipe needs a symmetric homo-oligomer with at least two chains; this file has 1.",
+      );
+      expect(selection()).toHaveAttribute("aria-invalid", "true");
+      expect(screen.queryByText(/chains · .* residues each/)).toBeNull();
+      expect(screen.getByRole("button", { name: nextLabel })).toBeDisabled();
+
+      await openStep(user, reviewStep);
+      expect(
+        screen.getByRole("button", { name: /The structure was rejected/ }),
+      ).toBeVisible();
+      expect(screen.getByRole("button", { name: launchLabel })).toBeDisabled();
+      expect(submissions).toHaveLength(0);
+    });
+  });
+
   it("rejects a structure with too-short chains, blocks Launch and says why", async () => {
     rerun(rerunJob);
     const user = userEvent.setup();
@@ -408,16 +471,8 @@ describe("Vaxpipe structure check", () => {
 
   it("keeps Launch disabled while the structure is being checked", async () => {
     rerun(rerunJob);
-    let release: () => void = () => undefined;
-    const served = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    server.use(
-      http.get("*/api/workspace/preview/*", async () => {
-        await served;
-        return new HttpResponse(pdbFiles["model_1.pdb"]);
-      }),
-    );
+    // Only the picked file is held back: the rerun's own structure must pass first.
+    const release = holdFile("model_1.pdb");
     const user = userEvent.setup();
     render(<VaxpipePage />, { wrapper: Providers });
     await readyToLaunch(user);

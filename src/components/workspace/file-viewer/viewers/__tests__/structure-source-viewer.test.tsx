@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 
 import type { StructureSource } from "@/lib/protein-structure-view/source";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 class ResizeObserverStub {
   observe = vi.fn();
@@ -104,6 +105,11 @@ describe("StructureSourceViewer", () => {
     mockDownload.mockImplementation(() => new Response("mock-data"));
     mockParseTrajectory.mockResolvedValue("mock-trajectory");
     mockApplyPreset.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    // Set by the theme-change test; cleared here so a failure there cannot leak it.
+    document.documentElement.removeAttribute("data-theme");
   });
 
   it("loads a direct URL using the source format", async () => {
@@ -411,6 +417,41 @@ describe("StructureSourceViewer", () => {
     });
   });
 
+  it("keeps the plugin when a layout built inline renders again with the same values", async () => {
+    const { createPluginUI } = await import("molstar/lib/mol-plugin-ui");
+    const inlineLayout = () =>
+      ({
+        showControls: false,
+        regionState: {
+          left: "hidden",
+          top: "full",
+          right: "full",
+          bottom: "hidden",
+        },
+        hideControls: ["settings", "xr"],
+      }) as const;
+    const source = directSource();
+
+    const { rerender } = render(
+      <StructureSourceViewer source={source} layout={inlineLayout()} />,
+    );
+
+    await waitFor(() => {
+      expect(mockApplyPreset).toHaveBeenCalledTimes(1);
+      expect(
+        screen.queryByText("Initializing structure…"),
+      ).not.toBeInTheDocument();
+    });
+
+    // A new object and a new array, equal to the first.
+    rerender(<StructureSourceViewer source={source} layout={inlineLayout()} />);
+    await settleBackgroundWork();
+
+    expect(createPluginUI).toHaveBeenCalledTimes(1);
+    expect(mockDispose).not.toHaveBeenCalled();
+    expect(mockApplyPreset).toHaveBeenCalledTimes(1);
+  });
+
   it("changes no viewport button when the layout names none", async () => {
     const { createPluginUI } = await import("molstar/lib/mol-plugin-ui");
 
@@ -447,8 +488,13 @@ describe("StructureSourceViewer", () => {
         }) as Record<string, unknown>,
       );
     });
+    // The theme observer attaches only once the viewer is ready, which is after
+    // applyPreset resolves, so wait for the overlay to go.
     await waitFor(() => {
       expect(mockApplyPreset).toHaveBeenCalled();
+      expect(
+        screen.queryByText("Initializing structure…"),
+      ).not.toBeInTheDocument();
     });
 
     mockReadBackground.mockReturnValue(0xfcfbf9);
@@ -459,7 +505,6 @@ describe("StructureSourceViewer", () => {
         renderer: { backgroundColor: 0xfcfbf9 },
       });
     });
-    document.documentElement.removeAttribute("data-theme");
   });
 
   it("leaves the canvas as Mol* paints it where the theme's background cannot be read", async () => {

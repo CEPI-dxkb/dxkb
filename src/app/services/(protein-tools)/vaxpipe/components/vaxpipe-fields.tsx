@@ -20,6 +20,7 @@ import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import {
   controlModeSchema,
   mutationListModeSchema,
+  vaxpipeFormSchema,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
 import {
   controlModeOptions,
@@ -133,25 +134,29 @@ export function AdvancedField({
   const values = useFormValues(page);
   const seed = seedFields.find((field) => field.name === name);
   if (seed) {
-    const value = values[seed.name];
+    // An emptied box is NaN, which the schema rejects: say so, as `RangeField` does.
+    const message = vaxpipeFormSchema.shape[seed.name].safeParse(
+      values[seed.name],
+    ).error?.issues[0]?.message;
     return (
-      <div className="space-y-2">
+      <Attend field={seed.name} className="space-y-2">
         <Label htmlFor={`adv-${name}`} leading="normal">
           {seed.label}
         </Label>
         <ServiceNumberInput
           key={`${name}-${String(resetCount)}`}
           id={`adv-${name}`}
-          value={numberForInput(value)}
+          value={numberForInput(values[seed.name])}
           min={0}
           stepper={1}
           inputMode="numeric"
           onValueChange={(next) => {
             setField(page, seed.name, numberFromInput(next));
           }}
-          aria-invalid={Number.isNaN(value) || undefined}
+          aria-invalid={message ? true : undefined}
         />
-      </div>
+        {message && <p className="text-sm text-destructive">{message}</p>}
+      </Attend>
     );
   }
   const isList = name === "mutation_list_mode";

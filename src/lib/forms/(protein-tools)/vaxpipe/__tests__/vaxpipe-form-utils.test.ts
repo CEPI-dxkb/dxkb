@@ -10,6 +10,7 @@ import {
   controlModeOptions,
   deriveSampleName,
   formatCount,
+  modelCountNote,
   mutationListModeOptions,
   numberForInput,
   numberFromInput,
@@ -121,6 +122,18 @@ describe("vaxpipeJobCounts", () => {
 
   it("formats counts with a thousands separator", () => {
     expect(formatCount(30000)).toBe("30,000");
+  });
+});
+
+describe("modelCountNote", () => {
+  it("is silent in reference mode, where the count is exact", () => {
+    expect(modelCountNote("per_mutation")).toBeNull();
+  });
+
+  it("labels the count as the reference-mode figure when the control is shared", () => {
+    expect(modelCountNote("once_per_run")).toBe(
+      "reference-mode count; fewer with one shared control",
+    );
   });
 });
 

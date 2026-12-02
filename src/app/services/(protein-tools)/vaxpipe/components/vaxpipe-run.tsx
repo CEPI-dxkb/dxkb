@@ -92,7 +92,7 @@ export const presets = [
   {
     id: "reference",
     name: "Reference",
-    blurb: "The reference workflow. Reproduces published runs exactly.",
+    blurb: "The reference workflow's run size (the defaults).",
     iterations: 200,
     mutations: 20,
     nstruct: 20,

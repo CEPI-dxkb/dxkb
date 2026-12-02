@@ -5,7 +5,7 @@ export const vaxpipePdbCheckBytes = 10 * 1024 * 1024;
 
 const minChains = 2;
 const minResidues = 10;
-const minIdentity = 0.95;
+const minIdentityPercent = 95;
 const maxListedChains = 4;
 
 interface PdbChain {
@@ -42,12 +42,13 @@ function parseChains(text: string): PdbChain[] {
   return [...chains].map(([id, chain]) => ({ id, residues: chain.names }));
 }
 
-function identity(main: PdbChain, other: PdbChain): number {
+/** How many residues of `other` match chain A, position by position. */
+function matchCount(main: PdbChain, other: PdbChain): number {
   let matches = 0;
   for (let index = 0; index < main.residues.length; index += 1) {
     if (main.residues[index] === other.residues[index]) matches += 1;
   }
-  return matches / main.residues.length;
+  return matches;
 }
 
 /** "A: 58, B: 58, C: 58, D: 201, …" so a 9-chain complex does not print a wall of text. */
@@ -107,16 +108,20 @@ export function analyzeVaxpipePdb(
       `All chains must be the same length (${listLengths(chains)}).`,
     );
   }
-  const lowest = Math.min(...chains.map((chain) => identity(main, chain)));
-  if (lowest < minIdentity) {
-    const divergent = chains.find((chain) => identity(main, chain) === lowest);
+  // Integer arithmetic throughout: a float percentage (0.57 * 100 is 56.99...)
+  // floors one too low, and the 95% bound is exact.
+  const length = main.residues.length;
+  const lowest = Math.min(...chains.map((chain) => matchCount(main, chain)));
+  const percent = Math.floor((lowest * 100) / length);
+  if (lowest * 100 < minIdentityPercent * length) {
+    const divergent = chains.find((chain) => matchCount(main, chain) === lowest);
     return problemOnly(
-      `Chain ${divergent?.id ?? "?"} is only ${String(Math.floor(lowest * 100))}% identical to chain A; the chains must be at least 95% identical.`,
+      `Chain ${divergent?.id ?? "?"} is only ${String(percent)}% identical to chain A; the chains must be at least ${String(minIdentityPercent)}% identical.`,
     );
   }
   return {
     problem: null,
-    summary: `${String(chains.length)} chains · ${String(main.residues.length)} residues each · ${String(Math.floor(lowest * 100))}% identical`,
+    summary: `${String(chains.length)} chains · ${String(length)} residues each · ${String(percent)}% identical`,
   };
 }
 

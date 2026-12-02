@@ -113,6 +113,17 @@ export function vaxpipeFixtures(
       'VAXPIPE_GOWE_FIXTURES must map input names to {"class": "File" | "Directory", "location": "..."}',
     );
   }
+  // An unknown key would be sent to the workflow as an extra input, and a typo
+  // of a real one would leave that fixture on its default without a word.
+  const validNames = Object.keys(defaultVaxpipeFixtures);
+  const unknown = Object.keys(result.data).filter(
+    (name) => !validNames.includes(name),
+  );
+  if (unknown.length > 0) {
+    throw new Error(
+      `VAXPIPE_GOWE_FIXTURES has unknown input names: ${unknown.join(", ")}. Valid names: ${validNames.join(", ")}`,
+    );
+  }
   return { ...defaultVaxpipeFixtures, ...result.data };
 }
 

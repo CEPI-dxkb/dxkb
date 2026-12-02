@@ -19,6 +19,19 @@ import { stageOrder, stageShort, type Stage } from "./vaxpipe-stages";
 /** How long the field a "things left" line points at stays outlined. */
 const attentionMs = 2800;
 
+function inRange(value: number, range: { min: number; max: number }) {
+  return !Number.isNaN(value) && value >= range.min && value <= range.max;
+}
+
+/** A seed is a whole number from 0 up; an emptied box is NaN. */
+function seedOk(value: number) {
+  return Number.isInteger(value) && value >= 0;
+}
+
+function seedLabel(label: string) {
+  return `${label} must be a whole number, 0 or greater`;
+}
+
 export interface Blocker {
   stage: Stage;
   label: string;
@@ -56,13 +69,18 @@ export function useStageFlow(page: VaxpipePageState, resetCount: number) {
     };
   }, [attention]);
 
-  const inRange = (value: number, range: { min: number; max: number }) =>
-    !Number.isNaN(value) && value >= range.min && value <= range.max;
   const valid: Record<Stage, boolean> = {
     input: readiness.items[0],
-    sample: branches > 0 && inRange(values.iterations, iterationsRange),
+    sample:
+      branches > 0 &&
+      inRange(values.iterations, iterationsRange) &&
+      seedOk(values.seed_offset),
     consensus: branches > 0 && inRange(values.mutations, mutationsRange),
-    energy: branches > 0 && inRange(values.nstruct, nstructRange),
+    energy:
+      branches > 0 &&
+      inRange(values.nstruct, nstructRange) &&
+      seedOk(values.relax_seed) &&
+      seedOk(values.control_seed),
     output: readiness.items[3] && readiness.items[4],
   };
   const complete: Record<Stage, boolean> = {
@@ -145,23 +163,29 @@ function blockerLabel(stage: Stage, valid: boolean, run: Run): string {
   if (valid) return `Review ${stageShort[stage]}`;
   switch (stage) {
     case "input":
-      return structure.status === "rejected"
-        ? "The structure was rejected"
-        : structure.status === "checking"
-          ? "Wait for the structure check"
-          : "Choose a structure";
+      if (structure.status === "rejected") return "The structure was rejected";
+      if (structure.status === "checking") return "Wait for the structure check";
+      // A ready structure with a failing step means the sample name is what failed.
+      return structure.status === "ready"
+        ? "Fix the sample name"
+        : "Choose a structure";
     case "sample":
-      return branches === 0
-        ? "Turn on a design method"
+      if (branches === 0) return "Turn on a design method";
+      return inRange(values.iterations, iterationsRange)
+        ? seedLabel("Seed offset")
         : `Iterations must be ${String(iterationsRange.min)}–${String(iterationsRange.max)}`;
     case "consensus":
       return branches === 0
         ? "Turn on a design method"
         : `Mutations must be ${String(mutationsRange.min)}–${String(mutationsRange.max)}`;
     case "energy":
-      return branches === 0
-        ? "Turn on a design method"
-        : `Structures must be ${String(nstructRange.min)}–${String(nstructRange.max)}`;
+      if (branches === 0) return "Turn on a design method";
+      if (!inRange(values.nstruct, nstructRange)) {
+        return `Structures must be ${String(nstructRange.min)}–${String(nstructRange.max)}`;
+      }
+      return seedOk(values.relax_seed)
+        ? seedLabel("Control seed")
+        : seedLabel("Relax seed");
     case "output":
       return !readiness.items[3]
         ? values.output_path
@@ -178,22 +202,34 @@ function blockerTarget(
   run: Run,
 ): Pick<Blocker, "goTo" | "field"> {
   if (valid) return { goTo: stage };
-  const { values, readiness, branches } = run;
+  const { values, structure, readiness, branches } = run;
   switch (stage) {
     case "input":
-      return { goTo: stage, field: "structure" };
+      return {
+        goTo: stage,
+        field: structure.status === "ready" ? "sample" : "structure",
+      };
     case "sample":
-      return branches === 0
-        ? { goTo: stage, field: "variants" }
-        : { goTo: stage, field: "iterations" };
+      if (branches === 0) return { goTo: stage, field: "variants" };
+      return {
+        goTo: stage,
+        field: inRange(values.iterations, iterationsRange)
+          ? "seed_offset"
+          : "iterations",
+      };
     case "consensus":
       return branches === 0
         ? { goTo: "sample", field: "variants" }
         : { goTo: stage, field: "mutations" };
     case "energy":
-      return branches === 0
-        ? { goTo: "sample", field: "variants" }
-        : { goTo: stage, field: "nstruct" };
+      if (branches === 0) return { goTo: "sample", field: "variants" };
+      if (!inRange(values.nstruct, nstructRange)) {
+        return { goTo: stage, field: "nstruct" };
+      }
+      return {
+        goTo: stage,
+        field: seedOk(values.relax_seed) ? "control_seed" : "relax_seed",
+      };
     case "output":
       if (readiness.items[3]) return { goTo: stage, field: "licence" };
       return {

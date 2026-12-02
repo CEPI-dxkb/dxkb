@@ -6,7 +6,10 @@ import {
   defaultVaxpipeFormValues,
   variantOptions,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import { formatCount } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import {
+  formatCount,
+  modelCountNote,
+} from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
 import { cn } from "@/lib/utils";
 
 import { BlockerList } from "./flow-controls";
@@ -27,6 +30,7 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
   const methods =
     values.variants.map((variant) => methodMeta[variant].short).join(", ") ||
     "none";
+  const countNote = modelCountNote(values.control_mode);
   const customised =
     values.relax_seed !== defaultVaxpipeFormValues.relax_seed ||
     values.seed_offset !== defaultVaxpipeFormValues.seed_offset ||
@@ -81,7 +85,7 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
       `Structure: ${structure.path ? fileName(structure.path) : "not chosen"}`,
       `Methods: ${methods}`,
       `Iterations ${num(values.iterations)} · mutations ${num(values.mutations)} · structures ${num(values.nstruct)}`,
-      `Sampling jobs: ${counts ? formatCount(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatCount(counts.designModels) : "—"}`,
+      `Sampling jobs: ${counts ? formatCount(counts.samplingJobs) : "—"} · design + control models: ${counts ? formatCount(counts.designModels) : "—"}${countNote ? ` (${countNote})` : ""}`,
       `Output: ${values.output_path || "—"}/${values.output_file || "—"}`,
     ].join("\n");
     void navigator.clipboard.writeText(text).then(
@@ -157,8 +161,9 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
 
         <BlockerList flow={flow} />
         <p className="text-sm text-muted-foreground">
-          A full run launches hundreds of Rosetta design jobs and takes hours;
-          follow it on the Jobs page.
+          A full run launches hundreds of Rosetta design jobs and takes hours.
+          Vaxpipe runs are not listed on the Jobs page; results are written to
+          the output folder when the run finishes.
         </p>
       </div>
     </div>

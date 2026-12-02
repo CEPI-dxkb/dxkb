@@ -60,14 +60,15 @@ export function useVaxpipePage() {
     nstruct,
   });
 
-  function selectStructure(object: WorkspaceObject | null) {
-    if (!object?.path) {
-      structureCheck.cancel();
-      setStructureSummary(null);
-      form.setFieldValue("structure", "");
-      return;
-    }
-    const path = object.path;
+  /**
+   * Runs the structure check for `path` and, once it passes, sets the form's
+   * structure. `deriveSample` fills the sample name from the file name (a pick);
+   * a rerun restores the saved name instead, so it passes false.
+   */
+  function checkStructure(
+    path: string,
+    { deriveSample }: { deriveSample: boolean },
+  ) {
     // The facts belong to the structure they were read from: drop the old line
     // now and set the new one only in `onPass`, which `usePickCheck` runs for the
     // latest pick alone. Setting it inside `check` would let a superseded or
@@ -83,7 +84,7 @@ export function useVaxpipePage() {
       onPass: () => {
         setStructureSummary(summary);
         form.setFieldValue("structure", path);
-        if (!sampleEditedRef.current) {
+        if (deriveSample && !sampleEditedRef.current) {
           form.setFieldValue("sample", deriveSampleName(path));
         }
       },
@@ -91,6 +92,16 @@ export function useVaxpipePage() {
         form.setFieldValue("structure", "");
       },
     });
+  }
+
+  function selectStructure(object: WorkspaceObject | null) {
+    if (!object?.path) {
+      structureCheck.cancel();
+      setStructureSummary(null);
+      form.setFieldValue("structure", "");
+      return;
+    }
+    checkStructure(object.path, { deriveSample: true });
   }
 
   function handleReset() {
@@ -107,6 +118,16 @@ export function useVaxpipePage() {
     definition: vaxpipeService,
     form,
     onSuccess: handleReset,
+    // A rerun's structure goes through the same check as a pick (the file may
+    // have moved or been replaced), so it is not one of the definition's
+    // copied fields; the saved sample name stays.
+    rerun: {
+      onApply: (data) => {
+        const path =
+          typeof data.structure === "string" ? data.structure.trim() : "";
+        if (path) checkStructure(path, { deriveSample: false });
+      },
+    },
   });
 
   return {

@@ -15,7 +15,10 @@ import {
   variantOptions,
   type Variant,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import { formatCount } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
+import {
+  formatCount,
+  modelCountNote,
+} from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils";
 import { cn } from "@/lib/utils";
 
 import type { StageFlow } from "./use-stage-flow";
@@ -82,8 +85,8 @@ function StepperControl({
         value={shown}
         onChange={(event) => {
           setDraft(event.target.value);
-          const digits = event.target.value.replace(/[^0-9]/g, "");
-          onChange(digits === "" ? Number.NaN : Number(digits));
+          const text = event.target.value.trim();
+          onChange(/^\d+$/.test(text) ? Number(text) : Number.NaN);
         }}
         onFocus={(event) => {
           event.target.select();
@@ -101,7 +104,7 @@ function StepperControl({
             bump(event.shiftKey ? -10 : -1);
           }
         }}
-        className="w-11 bg-transparent text-center text-base font-bold tabular-nums outline-none"
+        className="w-11 rounded-sm bg-transparent text-center text-base font-bold tabular-nums focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       />
       <button
         type="button"
@@ -254,6 +257,7 @@ function ConsensusBody({ run }: { run: Run }) {
 
 function EnergyBody({ run }: { run: Run }) {
   const { values, counts, branches } = run;
+  const countNote = modelCountNote(values.control_mode);
   return (
     <>
       <p className="text-3xl font-bold tabular-nums">
@@ -266,6 +270,9 @@ function EnergyBody({ run }: { run: Run }) {
       >
         {num(values.mutations)} × {branches} × 2 × {num(values.nstruct)}
       </p>
+      {countNote && (
+        <p className="mt-0.5 text-xs text-muted-foreground">{countNote}</p>
+      )}
     </>
   );
 }

@@ -5,6 +5,7 @@ import {
   describeUpstreamResponse,
   fetchUpstream,
   hostOf,
+  upstreamCauseCode,
   upstreamServices,
   upstreamTimeoutMs,
   UpstreamError,
@@ -14,6 +15,7 @@ import type { VaxpipeRunParams } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpi
 import {
   buildVaxpipeGoweSubmission,
   vaxpipeFixtures,
+  type GoweSubmissionPayload,
 } from "./gowe-payload";
 
 /** The workflow name registered on the GoWe server; its ids are not unique, so the newest one is used. */
@@ -22,6 +24,10 @@ const workflowName = "vaxpipe";
 /** Pages of 100 workflows read while looking for the newest `vaxpipe`; a server with more has no sane use for this page. */
 const maxWorkflowPages = 20;
 const workflowPageSize = 100;
+
+/** Appended to a silent POST's timeout: GoWe may still have queued the run, and this app has no runs list to check (the toast has no Jobs link either). Twin of `submitTimeoutMessage` in `src/lib/app-service.ts`, which replaces the message; this keeps it, so a gateway's own 504 is still shown as it was. */
+export const submitTimeoutNote =
+  "Your run may already have been queued: check the legacy Vaxpipe page's runs list before submitting it again.";
 
 export interface VaxpipeSubmission {
   /** The GoWe submission id (`sub_...`). */
@@ -179,6 +185,10 @@ export async function resolveVaxpipeWorkflowId(
   if (pinned?.trim()) return pinned.trim();
 
   const matches: GoweWorkflow[] = [];
+  // Whether the last page read said there were more: a scan that ran out of
+  // pages with more to read has not seen every registration, so its "newest"
+  // may be an old one.
+  let incomplete = false;
   for (let page = 0; page < maxWorkflowPages; page += 1) {
     const { data, pagination } = await goweCall(
       token,
@@ -189,7 +199,14 @@ export async function resolveVaxpipeWorkflowId(
       const workflow = asWorkflow(row);
       if (workflow?.name === workflowName) matches.push(workflow);
     }
-    if (rows.length === 0 || property(pagination, "has_more") !== true) break;
+    incomplete = rows.length > 0 && property(pagination, "has_more") === true;
+    if (!incomplete) break;
+  }
+  if (incomplete) {
+    throw goweFailure(
+      `lists more than ${String(maxWorkflowPages * workflowPageSize)} workflows, so the newest "${workflowName}" cannot be found by scanning. Set VAXPIPE_GOWE_WORKFLOW_ID to its wf_ id.`,
+      503,
+    );
   }
 
   const newest = matches
@@ -214,6 +231,38 @@ function configuredFixtures() {
   }
 }
 
+/**
+ * The one non-idempotent call: once the POST is sent, a service that goes silent
+ * may still have queued the run, so that timeout says so. A connect timeout
+ * never sent it, and the workflow lookup before it posts nothing, so both keep
+ * the plain message.
+ */
+async function postSubmission(token: string, payload: GoweSubmissionPayload) {
+  try {
+    return await goweCall(token, "/submissions", {
+      method: "POST",
+      body: payload,
+    });
+  } catch (error) {
+    if (
+      error instanceof UpstreamError &&
+      error.code === "upstream_timeout" &&
+      upstreamCauseCode(error) !== "UND_ERR_CONNECT_TIMEOUT"
+    ) {
+      throw new UpstreamError(
+        {
+          status: 504,
+          code: "upstream_timeout",
+          message: `${error.message} ${submitTimeoutNote}`,
+          ...(error.host ? { host: error.host } : {}),
+        },
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+}
+
 /** Submits one Vaxpipe run to GoWe on behalf of the signed-in user. */
 export async function submitVaxpipeRun(
   token: string,
@@ -228,10 +277,7 @@ export async function submitVaxpipeRun(
     workflowId,
     fixtures: configuredFixtures(),
   });
-  const { data } = await goweCall(token, "/submissions", {
-    method: "POST",
-    body: payload,
-  });
+  const { data } = await postSubmission(token, payload);
   const id = property(data, "id");
   if (typeof id !== "string" || id === "") {
     throw goweFailure("accepted the run but returned no submission id.");

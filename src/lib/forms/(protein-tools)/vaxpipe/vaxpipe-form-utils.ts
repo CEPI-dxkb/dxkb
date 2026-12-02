@@ -51,6 +51,20 @@ export function vaxpipeJobCounts(
   };
 }
 
+/**
+ * What to say beside the design + control model count. The count is the
+ * reference-mode figure (one control per mutation sample); a shared control
+ * runs fewer models, by an amount the backend decides, so the page labels the
+ * figure instead of guessing a new one. Null in reference mode.
+ */
+export function modelCountNote(
+  controlMode: VaxpipeFormData["control_mode"],
+): string | null {
+  return controlMode === "per_mutation"
+    ? null
+    : "reference-mode count; fewer with one shared control";
+}
+
 /** The advanced seed fields, in display order. */
 export const seedFields = [
   { name: "relax_seed", label: "Relax seed" },

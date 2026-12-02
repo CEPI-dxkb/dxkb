@@ -43,6 +43,18 @@ function rerun(job: Record<string, unknown>) {
   window.history.replaceState({}, "", "/?rerun_key=vp-rerun");
 }
 
+/** A valid homodimer (two identical 45-residue chains), what a rerun's saved structure reads as. */
+const dimerPdb = ["A", "B"]
+  .flatMap((chain) =>
+    Array.from(
+      { length: 45 },
+      (_, index) =>
+        `ATOM      1  CA  ALA ${chain}${String(index + 1).padStart(4)}       0.000   0.000   0.000  1.00  0.00           C`,
+    ),
+  )
+  .concat("END")
+  .join("\n");
+
 const rerunJob = {
   structure: "/testuser/home/3ft7.pdb",
   sample: "3ft7",
@@ -108,6 +120,8 @@ describe("Vaxpipe page", () => {
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
     server.use(
+      // A rerun's saved structure goes through the structure check.
+      http.get("*/api/workspace/preview/*", () => new HttpResponse(dimerPdb)),
       http.post("*/api/services/workspace", async ({ request }) => {
         const body = (await request.json()) as { method?: string };
         if (body.method === "Workspace.get") return workspaceObjectNotFound();
@@ -479,6 +493,59 @@ describe("Vaxpipe page", () => {
       expect(iterations).toHaveValue("150");
       expect(screen.getByRole("button", { name: nextLabel })).toBeEnabled();
       expect(jobsLine("150 × 3 = 450 jobs")).toBeVisible();
+    });
+
+    it("says why an emptied seed box blocks the run and leads back to it", async () => {
+      rerun(rerunJob);
+      const user = userEvent.setup();
+      render(<VaxpipePage />, { wrapper: Providers });
+      await readyToLaunch(user);
+      await openStep(user, step.energy);
+
+      const seed = screen.getByRole("textbox", { name: "Relax seed" });
+      await user.clear(seed);
+
+      expect(seed).toHaveValue("");
+      expect(seed).toHaveAttribute("aria-invalid", "true");
+      expect(await screen.findByText("Seed must be a whole number")).toBeVisible();
+      expect(screen.getByRole("button", { name: nextLabel })).toBeDisabled();
+      expect(screen.getByText("Finish this step to continue.")).toBeVisible();
+
+      // Left empty, the seed is a thing left on Review, with Submit held back.
+      await openStep(user, step.review);
+      const line = screen.getByRole("button", {
+        name: /Relax seed must be a whole number, 0 or greater/,
+      });
+      expect(screen.getByText("One thing left before you can submit")).toBeVisible();
+      expect(screen.getByRole("button", { name: launchLabel })).toBeDisabled();
+
+      await user.click(line);
+      expect(
+        screen.getByRole("heading", { name: "Rosetta energy", level: 2 }),
+      ).toBeVisible();
+      const outlined = document.querySelector("[data-attention]");
+      expect(outlined).toHaveTextContent("Relax seed");
+      expect(screen.getByRole("textbox", { name: "Relax seed" })).toHaveFocus();
+    });
+
+    it("holds Sampling back for an emptied seed offset and names it", async () => {
+      rerun(rerunJob);
+      const user = userEvent.setup();
+      render(<VaxpipePage />, { wrapper: Providers });
+      await readyToLaunch(user);
+      await openStep(user, step.sampling);
+
+      await user.clear(screen.getByRole("textbox", { name: "Seed offset" }));
+
+      expect(await screen.findByText("Seed must be a whole number")).toBeVisible();
+      expect(screen.getByRole("button", { name: nextLabel })).toBeDisabled();
+      await openStep(user, step.review);
+      expect(
+        screen.getByRole("button", {
+          name: /Seed offset must be a whole number, 0 or greater/,
+        }),
+      ).toBeVisible();
+      expect(screen.getByRole("button", { name: launchLabel })).toBeDisabled();
     });
 
     it("shows the range message for a value past the maximum", async () => {

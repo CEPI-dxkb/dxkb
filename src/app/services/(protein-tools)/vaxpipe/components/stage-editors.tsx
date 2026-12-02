@@ -78,25 +78,28 @@ function StructureEditor({ page }: { page: VaxpipePageState }) {
         </form.Field>
         <form.Field name="sample">
           {(field) => (
-            <FieldItem className="content-start">
-              <FieldLabel field={field} leading="normal">
-                Sample name
-              </FieldLabel>
-              <ServiceInput
-                id={field.name}
-                value={field.state.value}
-                onChange={(event) => {
-                  markSampleEdited(event.target.value);
-                  field.handleChange(event.target.value);
-                }}
-                onBlur={field.handleBlur}
-                aria-invalid={fieldErrorMessage(field) !== null || undefined}
-              />
-              <p className="text-sm text-muted-foreground">
-                Prefix for every output file. Filled in from the structure name.
-              </p>
-              <FieldErrors field={field} />
-            </FieldItem>
+            <Attend field="sample">
+              <FieldItem className="content-start">
+                <FieldLabel field={field} leading="normal">
+                  Sample name
+                </FieldLabel>
+                <ServiceInput
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={(event) => {
+                    markSampleEdited(event.target.value);
+                    field.handleChange(event.target.value);
+                  }}
+                  onBlur={field.handleBlur}
+                  aria-invalid={fieldErrorMessage(field) !== null || undefined}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Prefix for every output file. Filled in from the structure
+                  name.
+                </p>
+                <FieldErrors field={field} />
+              </FieldItem>
+            </Attend>
           )}
         </form.Field>
         <p className="text-sm text-muted-foreground">

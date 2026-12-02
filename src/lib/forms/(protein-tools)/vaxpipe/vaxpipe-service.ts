@@ -16,7 +16,7 @@ export const vaxpipeService = createServiceDefinition<VaxpipeFormData>({
   // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server.
   externalSubmission: { submit: submitVaxpipeRun, idLabel: "Submission ID" },
   rerun: {
-    fields: ["structure", "sample", "output_path", "output_file"],
+    fields: ["sample", "output_path", "output_file"],
     onApply: (rerunData, form) => {
       const values = vaxpipeRerunValues(rerunData);
       if (values.variants) form.setFieldValue("variants", values.variants);

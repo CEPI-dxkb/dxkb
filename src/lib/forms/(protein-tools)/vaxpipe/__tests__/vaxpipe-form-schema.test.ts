@@ -84,6 +84,29 @@ describe("vaxpipeFormSchema", () => {
     );
   });
 
+  it.each([
+    ["a repeated method", ["esm", "esm"]],
+    ["more methods than exist", ["esm", "pmpnn", "indes", "esm"]],
+  ])("rejects %s", (_name, variants) => {
+    const result = vaxpipeFormSchema.safeParse({ ...valid, variants });
+    expect(result.success).toBe(false);
+    expect(
+      new Set(result.error?.issues.map((issue) => issue.path.join("."))),
+    ).toEqual(new Set(["variants"]));
+    expect(result.error?.issues[0]?.message).toBe(
+      "Select each design method at most once",
+    );
+  });
+
+  it("accepts each design method once, in any order", () => {
+    expect(
+      vaxpipeFormSchema.safeParse({
+        ...valid,
+        variants: ["indes", "esm", "pmpnn"],
+      }).success,
+    ).toBe(true);
+  });
+
   it.each(["my sample", "a/b", "a\\b", "café", "a!b", "a#b", ".", ".."])(
     "rejects sample name %j",
     (sample) => {
@@ -97,8 +120,49 @@ describe("vaxpipeFormSchema", () => {
     ).toBe(true);
   });
 
-  it.each(["a/b", ".hidden"])("rejects output name %j", (output_file) => {
-    expect(failingPaths({ ...valid, output_file })).toEqual(["output_file"]);
+  it.each(["a/b", ".hidden", "run#1", "run?1", "run%231", "50%"])(
+    "rejects output name %j",
+    (output_file) => {
+      expect(failingPaths({ ...valid, output_file })).toEqual(["output_file"]);
+    },
+  );
+
+  it("says which output-name characters are not allowed", () => {
+    const result = vaxpipeFormSchema.safeParse({
+      ...valid,
+      output_file: "run#1",
+    });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "Output name cannot contain #, ? or %",
+    ]);
+  });
+
+  it("accepts the output-name characters that are safe in a ws:// location", () => {
+    expect(
+      vaxpipeFormSchema.safeParse({ ...valid, output_file: "run_1-v2.final" })
+        .success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ["sample", "a".repeat(101)],
+    ["output_file", "a".repeat(256)],
+    ["structure", `/user@bvbrc/home/${"a".repeat(1010)}.pdb`],
+    ["output_path", `/user@bvbrc/home/${"a".repeat(1010)}`],
+  ])("rejects an over-long %s", (field, value) => {
+    expect(failingPaths({ ...valid, [field]: value })).toEqual([field]);
+  });
+
+  it("accepts values at their length caps", () => {
+    expect(
+      vaxpipeFormSchema.safeParse({
+        ...valid,
+        sample: "a".repeat(100),
+        output_file: "a".repeat(255),
+        structure: `/${"a".repeat(1023)}`,
+        output_path: `/${"a".repeat(1023)}`,
+      }).success,
+    ).toBe(true);
   });
 
   it("requires the Rosetta licence acknowledgement", () => {

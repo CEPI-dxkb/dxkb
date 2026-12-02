@@ -141,6 +141,32 @@ describe("analyzeVaxpipePdb problem", () => {
     expect(problem).toContain("94%");
   });
 
+  it("reports an exact percentage, not one a float multiplication lowers", () => {
+    // 0.57 * 100 is 56.99999999999999: 57 of 100 matching residues is 57%, not 56%.
+    const text = pdb(
+      chainLines("A", 100),
+      chainLines("B", 100, (index) =>
+        index < 57 ? residueNames[index % residueNames.length] : "TRP",
+      ),
+    );
+    const problem = problemOf(text, { truncated: false });
+    expect(problem).toContain("Chain B is only 57% identical");
+    expect(problem).not.toContain("56%");
+  });
+
+  it("accepts a chain at exactly 95% identity", () => {
+    const text = pdb(
+      chainLines("A", 20),
+      chainLines("B", 20, (index) =>
+        index === 0 ? "TRP" : residueNames[index % residueNames.length],
+      ),
+    );
+    expect(analyzeVaxpipePdb(text, { truncated: false })).toEqual({
+      problem: null,
+      summary: "2 chains · 20 residues each · 95% identical",
+    });
+  });
+
   it("counts a residue once when it has alternate locations", () => {
     const withAltLocs = pdb(
       [

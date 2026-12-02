@@ -12,6 +12,7 @@ const protectedLayouts = [
   "src/app/copilot/layout.tsx",
   "src/app/jobs/layout.tsx",
   "src/app/settings/layout.tsx",
+  "src/app/viewer/report/layout.tsx",
   "src/app/viewer/structure/layout.tsx",
   "src/app/workspace/layout.tsx",
 ] as const;

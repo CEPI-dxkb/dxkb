@@ -131,6 +131,20 @@ export function getStructureViewerUrl(filePath: string): string {
   return `/viewer/structure/${encodePath(filePath)}`;
 }
 
+/**
+ * The in-app page for an HTML report (`/viewer/report/…`): the navbar, a link
+ * back to the job, and the report framed from the sandboxed
+ * `/api/workspace/view/…` route, never that route opened bare.
+ */
+export function getReportViewerUrl(filePath: string): string {
+  return `/viewer/report/${encodePath(filePath)}`;
+}
+
+export function isHtmlFile(fileName: string): boolean {
+  const ext = getExtension(fileName);
+  return ext === ".html" || ext === ".htm";
+}
+
 export function getMimeType(fileName: string): string {
   const ext = getExtension(fileName);
   return mimeMap[ext] ?? "application/octet-stream";

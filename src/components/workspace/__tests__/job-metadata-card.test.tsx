@@ -126,3 +126,29 @@ describe("JobMetadataCard", () => {
     expect(screen.getByText("TestJob Job Result")).toBeInTheDocument();
   });
 });
+
+describe("JobMetadataCard report link", () => {
+  it("opens the report in the in-app report page, not the bare file route", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "GenomeAssembly2", label: "Genome Assembly" },
+            output_files: [
+              ["/user/home/.TestJob/TestJob_contigs.fasta", "contigs"],
+              ["/user/home/.TestJob/TestJob_assembly_report.html", "html"],
+            ],
+          },
+        })}
+      />,
+    );
+
+    const report = screen.getByRole("link", { name: "Report" });
+    expect(report).toHaveAttribute(
+      "href",
+      "/viewer/report/user/home/.TestJob/TestJob_assembly_report.html",
+    );
+    expect(report).not.toHaveAttribute("target");
+  });
+});

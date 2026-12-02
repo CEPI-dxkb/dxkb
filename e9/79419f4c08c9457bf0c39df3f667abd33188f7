@@ -1,0 +1,21 @@
+src/components/workspace/__tests__/workspace-toolbar.test.tsx
+  s_df97dd432de1ba::t_09d52980e9523f 83-88
+src/components/workspace/workspace-toolbar.tsx
+  s_df97dd432de1ba::t_fabaf581a9f179 114-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e979419f4c08c9457bf0c39df3f667abd33188f7",
+  "prompts": {},
+  "sessions": {
+    "s_df97dd432de1ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ac54b726-c4e5-4810-ac71-ba478ee682cb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -80,6 +80,12 @@ describe("WorkspaceToolbar", () => {
     // The disabled button takes no focus; its wrapper is the keyboard tab stop
     // that opens the reason tooltip.
     expect(button.parentElement).toHaveAttribute("tabindex", "0");
+    // The tooltip is visual only, so the tab stop carries the reason as its name.
+    expect(
+      screen.getByRole("group", {
+        name: "Hide hidden: Job results always show hidden outputs",
+      }),
+    ).toBe(button.parentElement);
 
     const { menu } = await openActionsMenu();
     expect(

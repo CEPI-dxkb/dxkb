@@ -111,8 +111,18 @@ function ToolbarButton({
     <TooltipProvider>
       <Tooltip>
         {/* A disabled button takes no focus, so the wrapper is the tab stop
-           that opens the reason from the keyboard. */}
-        <TooltipTrigger render={<span className="inline-flex" tabIndex={0} />}>
+           that opens the reason from the keyboard. The tooltip is visual
+           only, so the wrapper also carries the reason as its name. */}
+        <TooltipTrigger
+          render={
+            <span
+              className="inline-flex"
+              tabIndex={0}
+              role="group"
+              aria-label={`${label}: ${unavailableReason}`}
+            />
+          }
+        >
           {button}
         </TooltipTrigger>
         <TooltipContent>{`${label}: ${unavailableReason}`}</TooltipContent>

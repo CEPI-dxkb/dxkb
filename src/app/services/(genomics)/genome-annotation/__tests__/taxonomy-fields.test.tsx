@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import GenomeAnnotationPage from "../page";
-import { generateOutputFileName } from "@/lib/forms/(genomics)/genome-annotation/genome-annotation-form-utils";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
@@ -79,7 +78,7 @@ describe("Genome Annotation taxonomy fields", () => {
       );
     });
     expect(screen.getByLabelText("Output Name")).toHaveValue(
-      generateOutputFileName("Bacillus anthracis", "run1"),
+      "Bacillus anthracis run1",
     );
   });
 

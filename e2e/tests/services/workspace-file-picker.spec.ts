@@ -452,6 +452,13 @@ test.describe("file picker: the chosen file reaches the job", () => {
     expect(payload.app_params?.contigs).toBe(
       `${home}/.Assembly1/Assembly1_contigs.fasta`,
     );
+    // As legacy BV-BRC sends it: scientific_name is the Output Name, so the
+    // annotated genome's name carries the label (DXKBCORE-386).
+    expect(payload.app_params).toMatchObject({
+      scientific_name: "Escherichia coli e2e",
+      my_label: "e2e",
+      output_file: "Escherichia coli e2e",
+    });
   });
 
   test("Genome Annotation: contigs picked from the BV-BRC Workshop place are submitted", async ({

@@ -29,15 +29,28 @@ interface PolledRun {
 }
 
 /**
- * Asking again changes nothing for these: a 404 (no such run), a 403 (not the
- * user's) and a 400 (the route refuses a malformed id). The page shows all three
- * as "Run not found", and a first read that answers one stops polling.
+ * There is no such run to read: a 404, or a 400 (the route refuses a malformed
+ * id). The page shows "Run not found" with no Retry.
  */
 export function isRunNotFoundError(error: unknown): boolean {
   return (
     error instanceof ApiCallError &&
-    (error.status === 404 || error.status === 403 || error.status === 400)
+    (error.status === 404 || error.status === 400)
   );
+}
+
+/**
+ * GoWe (or a gateway in front of it) refused the read: a 403, usually a run
+ * that is not the user's. The page shows the real message with a Retry,
+ * because a gateway's 403 can be passing.
+ */
+export function isRunForbiddenError(error: unknown): boolean {
+  return error instanceof ApiCallError && error.status === 403;
+}
+
+/** A first read that answers one of these stops polling: asking again on the interval is not expected to change it. */
+function stopsPolling(error: unknown): boolean {
+  return isRunNotFoundError(error) || isRunForbiddenError(error);
 }
 
 /** The read rate while nothing has failed, and the ceiling its back-off reaches. */
@@ -59,7 +72,7 @@ function pollRateOf(state: PolledRun["state"]): PollRate | false {
   }
   // COMPLETED, FAILED or CANCELLED, including delivered, delivery-failed and delivery-slow.
   if (isTerminalRunState(data?.run.state)) return false;
-  if (!data && isRunNotFoundError(error)) return false;
+  if (!data && stopsPolling(error)) return false;
   return { baseMs: vaxpipePollMs, maxMs: vaxpipePollMaxMs };
 }
 

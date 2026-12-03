@@ -19,6 +19,13 @@ import { useCancelVaxpipeRun } from "@/hooks/services/vaxpipe/use-cancel-vaxpipe
 
 interface CancelRunDialogProps {
   runId: string;
+  /**
+   * Called when the viewer opens the confirmation. From then on a read can
+   * show the run stopped at any moment (a poll, or the cancel itself) and
+   * unmount this dialog and its button under focus, whether or not the
+   * cancel request has answered yet.
+   */
+  onOpen: () => void;
   /** Called once GoWe accepted the cancel, so the page reads the new state at once. */
   onCancelled: () => void;
 }
@@ -28,7 +35,11 @@ interface CancelRunDialogProps {
  * outcome in a toast (GoWe's own words on failure); the dialog closes either
  * way, and the page re-reads the run.
  */
-export function CancelRunDialog({ runId, onCancelled }: CancelRunDialogProps) {
+export function CancelRunDialog({
+  runId,
+  onOpen,
+  onCancelled,
+}: CancelRunDialogProps) {
   const [open, setOpen] = useState(false);
   const cancel = useCancelVaxpipeRun(runId);
 
@@ -40,6 +51,7 @@ export function CancelRunDialog({ runId, onCancelled }: CancelRunDialogProps) {
         size="sm"
         onClick={() => {
           setOpen(true);
+          onOpen();
         }}
       >
         <CircleStop data-icon="inline-start" aria-hidden="true" />

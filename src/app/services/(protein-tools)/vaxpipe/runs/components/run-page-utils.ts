@@ -1,6 +1,6 @@
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
-import { deliveryWindowMs } from "@/lib/vaxpipe/results-stage";
+import { deliveryDeadlineOf } from "@/lib/vaxpipe/results-stage";
 
 /** The runs list the run page links back to (Task 7 builds it). */
 export const vaxpipeRunsPath = "/services/vaxpipe/runs";
@@ -41,13 +41,16 @@ export function awaitsDelivery(run: VaxpipeRunSummary | undefined): boolean {
 }
 
 /**
- * When a COMPLETED run's delivery window ends (epoch ms): from then on
+ * When the delivery window ends (epoch ms; `deliveryDeadlineOf`): from then on
  * `resultsStage` no longer changes with the clock, so a ticker can stop.
- * `undefined` without a usable `completedAt` (such a run stays "delivering").
+ * `undefined` for a run that is not waiting for delivery (or not read yet).
+ * A run with no usable time at all has a window that is already over
+ * (`-Infinity`), so it never ticks.
  */
 export function deliveryDeadlineMs(
   run: VaxpipeRunSummary | undefined,
 ): number | undefined {
-  const completedMs = run?.completedAt ? Date.parse(run.completedAt) : Number.NaN;
-  return Number.isFinite(completedMs) ? completedMs + deliveryWindowMs : undefined;
+  return run !== undefined && awaitsDelivery(run)
+    ? deliveryDeadlineOf(run)
+    : undefined;
 }

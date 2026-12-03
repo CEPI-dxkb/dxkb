@@ -34,9 +34,30 @@ export function resultsStage(
   }
   if (state !== "COMPLETED") return "none";
   if (run.outputState === "delivered") return "ready";
-  const completedMs =
-    run.completedAt === null ? Number.NaN : Date.parse(run.completedAt);
-  return Number.isFinite(completedMs) && nowMs - completedMs >= deliveryWindowMs
-    ? "delivery-slow"
-    : "delivering";
+  return nowMs >= deliveryDeadlineOf(run) ? "delivery-slow" : "delivering";
+}
+
+function timestampMs(value: string | null): number {
+  return value === null ? Number.NaN : Date.parse(value);
+}
+
+/**
+ * When a COMPLETED run's delivery window ends (epoch ms): `deliveryWindowMs`
+ * after `completed_at`. Without one (GoWe left it unset, or sent Go's zero
+ * time) the window runs from the latest time the snapshot does know, the
+ * creation time plus the run's wall time (or the creation time alone), so a
+ * run whose completion time is missing still stops waiting. With no usable
+ * time at all it is `-Infinity`: the window counts as over, so nothing polls
+ * or ticks for ever.
+ */
+export function deliveryDeadlineOf(run: VaxpipeRunSummary): number {
+  const completedMs = timestampMs(run.completedAt);
+  if (Number.isFinite(completedMs)) return completedMs + deliveryWindowMs;
+  const createdMs = timestampMs(run.createdAt);
+  if (!Number.isFinite(createdMs)) return Number.NEGATIVE_INFINITY;
+  const wallMs =
+    run.wallSeconds !== null && Number.isFinite(run.wallSeconds)
+      ? Math.max(0, run.wallSeconds) * 1000
+      : 0;
+  return createdMs + wallMs + deliveryWindowMs;
 }

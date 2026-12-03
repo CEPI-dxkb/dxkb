@@ -1,6 +1,10 @@
 import type { VaxpipeRunSummary } from "../gowe-types";
 import { buildRunSnapshot } from "../run-progress";
-import { deliveryWindowMs, resultsStage } from "../results-stage";
+import {
+  deliveryDeadlineOf,
+  deliveryWindowMs,
+  resultsStage,
+} from "../results-stage";
 
 const completedAt = "2026-12-01T10:00:00Z";
 const completedMs = Date.parse(completedAt);
@@ -57,13 +61,53 @@ describe("resultsStage", () => {
     ).toBe("delivering");
   });
 
-  it("is delivering when the completion time is unknown", () => {
-    expect(
-      resultsStage(summary({ completedAt: null }), completedMs + 60 * minute),
-    ).toBe("delivering");
-    expect(
-      resultsStage(summary({ completedAt: "garbage" }), completedMs + 60 * minute),
-    ).toBe("delivering");
+  it("runs the window from the creation time plus the wall time when the completion time is unknown", () => {
+    // Created 09:00, ran 3600 s: the window runs from 10:00, as with completed_at.
+    for (const missing of [null, "garbage"]) {
+      const run = summary({ completedAt: missing, outputState: "uploading" });
+      expect(resultsStage(run, completedMs + deliveryWindowMs - 1)).toBe(
+        "delivering",
+      );
+      expect(resultsStage(run, completedMs + deliveryWindowMs)).toBe(
+        "delivery-slow",
+      );
+    }
+  });
+
+  it("runs the window from the creation time alone when the wall time is unknown too", () => {
+    const createdMs = Date.parse("2026-12-01T09:00:00Z");
+    const run = summary({ completedAt: null, wallSeconds: null });
+
+    expect(resultsStage(run, createdMs + deliveryWindowMs - 1)).toBe(
+      "delivering",
+    );
+    expect(resultsStage(run, createdMs + deliveryWindowMs)).toBe(
+      "delivery-slow",
+    );
+  });
+
+  it("does not stay delivering for ever when GoWe sent Go's zero time for completed_at", () => {
+    const run = buildRunSnapshot(
+      {
+        state: "COMPLETED",
+        created_at: "2026-12-01T09:00:00Z",
+        completed_at: "0001-01-01T00:00:00Z",
+        output_state: "uploading",
+      },
+      null,
+    ).run;
+
+    expect(run.completedAt).toBeNull();
+    expect(resultsStage(run, Date.parse("2026-12-01T09:20:00Z"))).toBe(
+      "delivery-slow",
+    );
+  });
+
+  it("is slow at once for a COMPLETED run with no usable time at all", () => {
+    const run = summary({ completedAt: null, createdAt: null });
+
+    expect(deliveryDeadlineOf(run)).toBe(Number.NEGATIVE_INFINITY);
+    expect(resultsStage(run, completedMs)).toBe("delivery-slow");
   });
 
   it("reports a failed workspace upload as a delivery failure", () => {

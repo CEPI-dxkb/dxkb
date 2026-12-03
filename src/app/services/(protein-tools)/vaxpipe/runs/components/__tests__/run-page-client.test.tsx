@@ -363,6 +363,53 @@ describe("RunPageClient — a finished run", () => {
     ).toHaveLength(1);
   });
 
+  it("shows a slow delivery everywhere at once when the first read after the window comes long after the page mounted", async () => {
+    // The page mounts at 10:01 while the run is going, so its clock is not
+    // ticking; the next read (the tab was hidden, or GoWe was down) comes at
+    // 13:00 and is the first to say COMPLETED, still uploading since 10:07.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T10:01:00Z"));
+    const counter = serveRun(
+      snapshot(),
+      deliveredSnapshot({ outputState: "uploading" }),
+      failure(502, "GoWe answered 502: bad gateway"),
+    );
+    const { queryClient, user } = renderPage();
+    await screen.findByRole("button", { name: "Cancel run" });
+
+    vi.setSystemTime(new Date("2026-12-02T13:00:00Z"));
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Results are taking longer than expected to upload",
+    );
+    // The page's status line agrees with the section, and polling has stopped.
+    expect(
+      await screen.findByText(/Finished — no longer updating/),
+    ).toBeInTheDocument();
+    expect(nextRefetchInterval(queryClient, vaxpipeRunKey(runId))).toBe(false);
+    // The header leaves the folder link to the slow-delivery alert.
+    const folderLinks = screen.getAllByRole("link", {
+      name: "Open output folder",
+    });
+    expect(folderLinks).toHaveLength(1);
+    expect(within(alert).getByRole("link", { name: "Open output folder" })).toBe(
+      folderLinks[0],
+    );
+    expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1);
+
+    // A manual Refresh that fails does not promise an automatic retry: nothing polls.
+    await user.click(within(alert).getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText(/Could not reach GoWe on the last update/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Retrying automatically/)).toBeNull();
+    expect(counter.calls).toBe(3);
+  });
+
   it("shows the results of a delivered run beside the folded workflow steps", async () => {
     serveRun(deliveredSnapshot());
     renderPage();
@@ -564,27 +611,38 @@ describe("RunPageClient — failures", () => {
     expect(counter.calls).toBe(1);
   });
 
-  it("shows GoWe's own words under Run not found, with no Retry, when the run is not the user's (403)", async () => {
+  it("shows GoWe's own words under its own title, with a Retry, when the run is refused (403)", async () => {
     const counter = serveRun(
       HttpResponse.json(
         { error: "GoWe refused: this submission belongs to another user", code: "forbidden" },
         { status: 403 },
       ),
+      snapshot(),
     );
-    renderPage();
+    const { user } = renderPage();
 
     expect(
-      await screen.findByRole("heading", { name: "Run not found" }),
+      await screen.findByRole("heading", { name: "You can't open this run" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("GoWe refused: this submission belongs to another user"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Run not found" })).toBeNull();
     expect(
       screen.getByRole("link", { name: "Back to Vaxpipe runs" }),
     ).toBeInTheDocument();
+    // Polling stops on a 403 ...
     await settleBackgroundWork();
     expect(counter.calls).toBe(1);
+
+    // ... but a gateway's 403 can pass, and Retry asks again without a reload.
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText(
+        "2 of 5 workflow steps finished · 1 running · 1 failed",
+      ),
+    ).toBeInTheDocument();
+    expect(counter.calls).toBe(2);
   });
 
   it("reads a malformed id (400) as Run not found too, with the route's message and no Retry", async () => {
@@ -692,7 +750,61 @@ describe("RunPageClient — cancel", () => {
     });
 
     // GoWe has not shown CANCELLED yet, so the button is still there and still the focus.
-    expect(screen.getByRole("button", { name: "Cancel run" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel run" })).toHaveFocus();
+    });
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
+  });
+
+  it("puts focus on the title when a poll shows the run stopped while the cancel dialog is still open", async () => {
+    const counter = serveRun(
+      snapshot(),
+      snapshot({
+        state: "CANCELLED",
+        normalizedState: "CANCELLED",
+        completedAt: "2026-12-02T10:03:00Z",
+      }),
+    );
+    const { queryClient, user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    await screen.findByRole("alertdialog");
+
+    // A poll lands before the viewer confirms: the dialog and its button go,
+    // and no cancel request ever answered.
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+
+    expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(counter.calls).toBe(2);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
+  });
+
+  it("leaves focus where the viewer put it after Keep running when the run later stops", async () => {
+    serveRun(snapshot(), deliveredSnapshot());
+    const { queryClient, user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Keep running" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    const backLink = screen.getByRole("link", { name: /Vaxpipe runs/ });
+    act(() => {
+      backLink.focus();
+    });
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await screen.findByText(/Finished — no longer updating/);
+
+    expect(backLink).toHaveFocus();
     expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
   });
 

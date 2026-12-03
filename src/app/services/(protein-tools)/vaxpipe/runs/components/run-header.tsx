@@ -20,6 +20,12 @@ import { CopyTextButton } from "./copy-text-button";
 import { outputFolderHref, vaxpipeRunsPath } from "./run-page-utils";
 import { RunStateBadge } from "./run-state-badge";
 
+/** Nothing has focus: it went with an element that unmounted. */
+function focusWasLost(): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body;
+}
+
 function isCancellable(run: VaxpipeRunSummary): boolean {
   return run.normalizedState === "PENDING" || run.normalizedState === "RUNNING";
 }
@@ -83,15 +89,22 @@ export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
   const elapsed = formatRunDuration(runElapsedSeconds(run, now));
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [cancelRequested, setCancelRequested] = useState(false);
+  // Set when the viewer opens the cancel confirmation, not when the cancel
+  // succeeds: a read can show the run stopped while the dialog is still open
+  // or its request is in flight, and that unmounts the dialog before any
+  // success callback runs.
+  const [cancelEngaged, setCancelEngaged] = useState(false);
   const cancellable = isCancellable(run);
 
-  // The Cancel button unmounts once a read shows the run stopped, taking
-  // focus (still on the button the dialog handed it back to) with it; the
-  // page title is the nearest stable place to put it.
+  // The Cancel button (or the open dialog) unmounts once a read shows the run
+  // stopped, taking focus with it; the page title is the nearest stable place
+  // to put it. Only focus that was lost moves: a viewer who chose "Keep
+  // running" and went on elsewhere keeps their place.
   useEffect(() => {
-    if (cancelRequested && !cancellable) titleRef.current?.focus();
-  }, [cancelRequested, cancellable]);
+    if (cancelEngaged && !cancellable && focusWasLost()) {
+      titleRef.current?.focus();
+    }
+  }, [cancelEngaged, cancellable]);
 
   return (
     <Card size="sm">
@@ -121,10 +134,10 @@ export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
             {cancellable && (
               <CancelRunDialog
                 runId={run.id}
-                onCancelled={() => {
-                  setCancelRequested(true);
-                  onCancelled();
+                onOpen={() => {
+                  setCancelEngaged(true);
                 }}
+                onCancelled={onCancelled}
               />
             )}
             <OutputLocation run={run} stage={stage} />

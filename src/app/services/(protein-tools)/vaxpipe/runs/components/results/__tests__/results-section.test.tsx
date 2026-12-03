@@ -9,6 +9,7 @@ import {
   readFixture,
 } from "@/lib/vaxpipe/results/__tests__/fixtures";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
+import { resultsStage } from "@/lib/vaxpipe/results-stage";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -29,13 +30,19 @@ import {
 
 const folderHref = buildFolderHref(outputFolder);
 
+/** The stage comes from the page; here it is computed from the run and the current clock, as the page does. */
 function renderSection(
   run: VaxpipeRunSummary = deliveredSnapshot().run,
   refreshing = false,
 ) {
   const onRefresh = vi.fn();
   const view = render(
-    <ResultsSection run={run} onRefresh={onRefresh} refreshing={refreshing} />,
+    <ResultsSection
+      run={run}
+      stage={resultsStage(run, Date.now())}
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+    />,
     { wrapper: createQueryClientWrapper() },
   );
   return { ...view, onRefresh, user: userEvent.setup() };
@@ -118,91 +125,6 @@ describe("ResultsSection — before the results are ready", () => {
     await user.click(screen.getByRole("button", { name: "Refresh" }));
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(manifests.calls).toBe(0);
-  });
-
-  it("moves from uploading to slow as the clock passes the delivery window", async () => {
-    vi.useFakeTimers({
-      toFake: ["Date", "setInterval", "clearInterval"],
-      shouldAdvanceTime: true,
-    });
-    vi.setSystemTime(new Date("2026-12-02T10:08:00Z"));
-    serveManifest();
-    renderSection(
-      deliveredSnapshot({
-        outputState: "uploading",
-        completedAt: "2026-12-02T10:07:00Z",
-      }).run,
-    );
-    expect(
-      await screen.findByText(
-        "Run finished — uploading results to your workspace…",
-      ),
-    ).toBeInTheDocument();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(15 * 60_000);
-    });
-
-    expect(
-      await screen.findByText(
-        "Results are taking longer than expected to upload",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("stops its own ticker once the delivery window has ended, so nothing keeps firing on a page that no longer updates", async () => {
-    vi.useFakeTimers({
-      toFake: ["Date", "setInterval", "clearInterval"],
-      shouldAdvanceTime: true,
-    });
-    vi.setSystemTime(new Date("2026-12-02T10:08:00Z"));
-    serveManifest();
-    renderSection(
-      deliveredSnapshot({
-        outputState: "uploading",
-        completedAt: "2026-12-02T10:00:00Z",
-      }).run,
-    );
-    expect(
-      await screen.findByText(
-        "Run finished — uploading results to your workspace…",
-      ),
-    ).toBeInTheDocument();
-    expect(vi.getTimerCount()).toBe(1);
-
-    // The window ends at 10:15; the first tick after it shows the slow state and stops.
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(8 * 60_000);
-    });
-
-    expect(
-      await screen.findByText(
-        "Results are taking longer than expected to upload",
-      ),
-    ).toBeInTheDocument();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("starts no ticker for a run whose delivery window is already over", async () => {
-    vi.useFakeTimers({
-      toFake: ["Date", "setInterval", "clearInterval"],
-      shouldAdvanceTime: true,
-    });
-    vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));
-    serveManifest();
-    renderSection(
-      deliveredSnapshot({
-        outputState: "uploading",
-        completedAt: "2026-12-02T10:00:00Z",
-      }).run,
-    );
-
-    expect(
-      await screen.findByText(
-        "Results are taking longer than expected to upload",
-      ),
-    ).toBeInTheDocument();
-    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("shows GoWe's own failure text for a failed delivery, and no results", async () => {

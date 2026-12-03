@@ -16,6 +16,7 @@ function renderSection() {
   render(
     <ResultsSection
       run={deliveredSnapshot().run}
+      stage="ready"
       onRefresh={vi.fn()}
       refreshing={false}
     />,

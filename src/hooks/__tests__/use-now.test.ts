@@ -117,13 +117,64 @@ describe("useNow", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("schedules no timer when stopAt has already passed", () => {
+  it("schedules no interval when stopAt has already passed, only a one-off catch-up", () => {
     const { result } = renderHook(() => useNow(true, 1_000, start - 1));
 
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
     expect(vi.getTimerCount()).toBe(0);
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
+    expect(result.current).toBe(start);
+  });
+
+  it("catches up to the clock once when it turns active after stopAt has passed", () => {
+    // Mounted while nothing needed the clock; hours later the caller turns
+    // active with a deadline that is already behind it.
+    const initialProps: { active: boolean; stopAt?: number } = {
+      active: false,
+    };
+    const { result, rerender } = renderHook(
+      ({ active, stopAt }) => useNow(active, 10_000, stopAt),
+      { initialProps },
+    );
+    act(() => {
+      vi.advanceTimersByTime(3 * 3_600_000);
+    });
+    expect(result.current).toBe(start);
+
+    rerender({ active: true, stopAt: start + 3_600_000 });
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+
+    expect(result.current).toBe(start + 3 * 3_600_000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not re-render on the catch-up when its value is already past stopAt", () => {
+    let renders = 0;
+    const { result, rerender } = renderHook(
+      ({ stopAt }: { stopAt: number }) => {
+        renders += 1;
+        return useNow(true, 1_000, stopAt);
+      },
+      { initialProps: { stopAt: start - 10 } },
+    );
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    const settled = renders;
+
+    rerender({ stopAt: start - 5 });
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+
+    expect(renders).toBe(settled + 1);
     expect(result.current).toBe(start);
   });
 

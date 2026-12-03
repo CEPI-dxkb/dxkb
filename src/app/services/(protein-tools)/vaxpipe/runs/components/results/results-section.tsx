@@ -11,7 +11,6 @@ import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
 import { useVaxpipeResults } from "@/hooks/services/vaxpipe/use-vaxpipe-results";
 import { useVaxpipeResultsManifest } from "@/hooks/services/vaxpipe/use-vaxpipe-results-manifest";
-import { useNow } from "@/hooks/use-now";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
@@ -20,9 +19,8 @@ import {
   branchLabels,
   type ResultsManifest,
 } from "@/lib/vaxpipe/results/types";
-import { resultsStage } from "@/lib/vaxpipe/results-stage";
+import type { ResultsStage } from "@/lib/vaxpipe/results-stage";
 
-import { awaitsDelivery, deliveryDeadlineMs } from "../run-page-utils";
 import { ResultsBranchCard } from "./results-branch-card";
 import { ResultsConsensusTable } from "./results-consensus-table";
 import {
@@ -248,6 +246,12 @@ function ReadyResults({ run }: { run: VaxpipeRunSummary }) {
 
 interface ResultsSectionProps {
   run: VaxpipeRunSummary;
+  /**
+   * Where the run is on its way to showing results (`resultsStage`). The page
+   * computes it once, from its one clock, so the section, the header and the
+   * page's own status line cannot disagree.
+   */
+  stage: ResultsStage;
   /** Re-reads the run: the Refresh of a delivery that is taking long. */
   onRefresh: () => void;
   /** The run is being read. */
@@ -255,18 +259,16 @@ interface ResultsSectionProps {
 }
 
 /**
- * A finished run's results, by where GoWe is in delivering them
- * (`resultsStage`): nothing yet, still uploading, too slow, failed, or ready,
- * which reads the manifest and then each design branch's files.
+ * A finished run's results, by where GoWe is in delivering them (`stage`):
+ * nothing yet, still uploading, too slow, failed, or ready, which reads the
+ * manifest and then each design branch's files.
  */
 export function ResultsSection({
   run,
+  stage,
   onRefresh,
   refreshing,
 }: ResultsSectionProps) {
-  // Stops at the end of the delivery window: after it the stage no longer changes with the clock.
-  const now = useNow(awaitsDelivery(run), 10_000, deliveryDeadlineMs(run));
-  const stage = resultsStage(run, now);
   if (stage === "none") return null;
   if (stage === "ready") return <ReadyResults run={run} />;
   return (

@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
 import {
+  isRunForbiddenError,
   isRunNotFoundError,
   useVaxpipeRun,
 } from "@/hooks/services/vaxpipe/use-vaxpipe-run";
@@ -112,7 +113,11 @@ export function RunPageClient({ id }: { id: string }) {
     { error, hasData: data !== undefined },
     id,
   );
-  // Stops at the end of the delivery window: after it nothing on the page depends on the clock.
+  // The page's one clock for the results stage: the header, the status line
+  // and the results section all get the stage computed from it below. It
+  // stops at the end of the delivery window, after which nothing on the page
+  // depends on the clock, and catches up at once when a read first shows a
+  // window that is already over (useNow's `stopAt`).
   const now = useNow(
     awaitsDelivery(data?.run),
     10_000,
@@ -125,17 +130,26 @@ export function RunPageClient({ id }: { id: string }) {
   if (!data) {
     if (shownError === null) return <RunPageSkeleton />;
     const message = formatUserFacingErrorMessage(shownError, runErrorFallback);
-    return isRunNotFoundError(shownError) ? (
+    if (isRunNotFoundError(shownError)) {
+      return (
+        <ErrorPanel
+          title="Run not found"
+          message={message}
+          retry={null}
+          backHref={vaxpipeRunsPath}
+          backLabel="Back to Vaxpipe runs"
+        />
+      );
+    }
+    // Polling stops on a 403 too, but a gateway's 403 can be passing, so the
+    // viewer can ask again without reloading the page.
+    return (
       <ErrorPanel
-        title="Run not found"
-        message={message}
-        retry={null}
-        backHref={vaxpipeRunsPath}
-        backLabel="Back to Vaxpipe runs"
-      />
-    ) : (
-      <ErrorPanel
-        title="Could not load this run"
+        title={
+          isRunForbiddenError(shownError)
+            ? "You can't open this run"
+            : "Could not load this run"
+        }
         message={message}
         retry={<QueryRetryButton retrying={isFetching} onRetry={refresh} />}
         backHref={vaxpipeRunsPath}
@@ -192,7 +206,12 @@ export function RunPageClient({ id }: { id: string }) {
       )}
 
       {stage !== "none" && (
-        <ResultsSection run={run} onRefresh={refresh} refreshing={isFetching} />
+        <ResultsSection
+          run={run}
+          stage={stage}
+          onRefresh={refresh}
+          refreshing={isFetching}
+        />
       )}
 
       {stage === "ready" ? (

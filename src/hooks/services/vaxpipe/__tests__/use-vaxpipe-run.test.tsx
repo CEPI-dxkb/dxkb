@@ -146,6 +146,44 @@ describe("vaxpipeRunRefetchInterval", () => {
     expect(vaxpipeRunRefetchInterval(pollQuery({ data: slow }))).toBe(false);
   });
 
+  it("stops waiting for a COMPLETED run with no completion time once the window from its creation has passed", () => {
+    // Created 10:00, no completed_at, no wall time; the clock reads 12:00.
+    const noCompletion = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      completedAt: null,
+      outputState: null,
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: noCompletion }))).toBe(
+      false,
+    );
+    expect(vaxpipeRunRefetchOnFocus(pollQuery({ data: noCompletion }))).toBe(
+      false,
+    );
+    const noTimeAtAll = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      createdAt: null,
+      completedAt: null,
+      outputState: "uploading",
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: noTimeAtAll }))).toBe(
+      false,
+    );
+  });
+
+  it("still polls a COMPLETED run with no completion time inside the window from its creation plus its wall time", () => {
+    const recent = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      createdAt: "2026-12-02T11:00:00Z",
+      wallSeconds: 3000,
+      completedAt: null,
+      outputState: "uploading",
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: recent }))).toBe(20_000);
+  });
+
   it("stops once delivery failed, whichever way GoWe reports it", () => {
     const stagingFailed = runSnapshot({
       state: "FAILED",

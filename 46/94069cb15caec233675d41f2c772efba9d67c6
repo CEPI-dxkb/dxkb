@@ -1,0 +1,24 @@
+src/lib/vaxpipe/results/__tests__/parse.test.ts
+  s_8cc96b2af14fb8::t_d11d35d2ab5deb 43-55,329-340,398-409
+  s_8cc96b2af14fb8::t_8e4f29fafae515 410
+src/lib/vaxpipe/results/csv.ts
+  s_8cc96b2af14fb8::t_66cb67192b915d 277-289
+src/lib/vaxpipe/results/parse.ts
+  s_8cc96b2af14fb8::t_a930c6550cc593 8,54,77,119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4694069cb15caec233675d41f2c772efba9d67c6",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

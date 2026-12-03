@@ -113,12 +113,10 @@ export function joinBranch(
   summary: EnergySummaryRow[],
   samples: EnergySampleRow[],
 ): { rows: BranchMutationRow[]; quartilesRecomputed: boolean } {
-  const summaryByIndex = new Map<number, EnergySummaryRow>();
-  for (const row of summary) {
-    if (!summaryByIndex.has(row.mutationIndex)) {
-      summaryByIndex.set(row.mutationIndex, row);
-    }
-  }
+  // `parseEnergySummaryCsv` rejects a repeated `mutation_index`.
+  const summaryByIndex = new Map(
+    summary.map((row) => [row.mutationIndex, row] as const),
+  );
   const samplesByIndex = new Map<number, EnergySampleRow[]>();
   for (const sample of samples) {
     const list = samplesByIndex.get(sample.mutationIndex);

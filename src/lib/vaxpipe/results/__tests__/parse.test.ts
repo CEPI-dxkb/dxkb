@@ -313,6 +313,18 @@ describe("parseEnergySummaryCsv", () => {
     expect(row.deltaMedian).toBe(2);
   });
 
+  it("rejects a repeated mutation_index, naming the file, the index and both lines", () => {
+    const text = [
+      "mutation_index,mutation,n,delta_min,delta_median,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta",
+      "1,2A_LYS,20,1,2,3,2,0.5,-1,-2,1",
+      "2,5A_ARG,20,1,2,3,2,0.5,-1,-2,1",
+      "1,2A_LYS,20,4,5,6,5,0.5,-1,-2,4",
+    ].join("\n");
+    const error = parseError(() => parseEnergySummaryCsv(text, "sum.csv"));
+    expect(error.file).toBe("sum.csv");
+    expect(error.message).toBe("sum.csv line 4: mutation_index 1 repeats line 2.");
+  });
+
   it("still rejects a delta_sd that is neither blank nor a number", () => {
     const text = [
       "mutation_index,mutation,n,delta_min,delta_median,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta",

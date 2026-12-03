@@ -6,8 +6,14 @@ import {
   requireNumber,
   requireNumberOrBlank,
   requireText,
+  type TableRow,
 } from "./csv";
-import type { EnergySampleRow, EnergySummaryRow, FrequencyRow } from "./types";
+import {
+  ResultsParseError,
+  type EnergySampleRow,
+  type EnergySummaryRow,
+  type FrequencyRow,
+} from "./types";
 
 const frequencyColumns = ["Position", "WildType", "Mutation", "Count"];
 
@@ -51,18 +57,43 @@ export function parseFrequencyCsv(text: string, file: string): FrequencyRow[] {
   }));
 }
 
-/** `{sample}_{branch}_energy_delta_by_mutation.csv`, columns read by name. */
+/**
+ * `{sample}_{branch}_energy_delta_by_mutation.csv`, columns read by name.
+ * Throws a `ResultsParseError` for a `mutation_index` that repeats: which row
+ * holds that mutation's energy would be ambiguous.
+ */
 export function parseEnergySummaryCsv(
   text: string,
   file: string,
 ): EnergySummaryRow[] {
+  const lineOfIndex = new Map<number, number>();
   return readTableRows(
     text,
     file,
     energySummaryColumns,
     energySummaryOptionalColumns,
-  ).map((row) => ({
-    mutationIndex: requireInteger(row, "mutation_index", file),
+  ).map((row) => {
+    const mutationIndex = requireInteger(row, "mutation_index", file);
+    const firstLine = lineOfIndex.get(mutationIndex);
+    if (firstLine !== undefined) {
+      throw new ResultsParseError(
+        file,
+        `${file} line ${String(row.line)}: mutation_index ${String(mutationIndex)} ` +
+          `repeats line ${String(firstLine)}.`,
+      );
+    }
+    lineOfIndex.set(mutationIndex, row.line);
+    return readSummaryRow(row, mutationIndex, file);
+  });
+}
+
+function readSummaryRow(
+  row: TableRow,
+  mutationIndex: number,
+  file: string,
+): EnergySummaryRow {
+  return {
+    mutationIndex,
     mutation: requireText(row, "mutation", file),
     n: requireCount(row, "n", file),
     deltaMin: requireNumber(row, "delta_min", file),
@@ -75,7 +106,7 @@ export function parseEnergySummaryCsv(
     lowestDesign: requireNumber(row, "lowest_design", file),
     lowestControl: requireNumber(row, "lowest_control", file),
     lowestDelta: requireNumber(row, "lowest_delta", file),
-  }));
+  };
 }
 
 /** `{sample}_{branch}_energy_delta_samples.csv`: one ΔREU per design model. */

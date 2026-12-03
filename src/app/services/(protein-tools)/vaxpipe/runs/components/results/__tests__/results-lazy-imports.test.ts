@@ -222,6 +222,26 @@ describe("the Vaxpipe results shell", () => {
     expect(section).toMatch(/from "\.\/lazy-structure-panel"/);
   });
 
+  it("keeps each lazy wrapper free of the other's heavy module, so neither chunk pulls in both", () => {
+    // Each wrapper is checked against its own module above; this covers the
+    // cross case (a static structure panel import in the chart wrapper would
+    // put Mol* in every chart page's chunk, and the reverse visx).
+    const otherModule: Record<string, RegExp> = {
+      "lazy-results-charts.tsx": structureModule,
+      "lazy-structure-panel.tsx": chartModule,
+    };
+    const offenders = lazyWrappers.flatMap((file) =>
+      valueImportsMatching(
+        readFileSync(join(resultsDir, file), "utf8"),
+        resultsDir,
+        otherModule[file],
+      ).map((specifier) => `${file}: ${specifier}`),
+    );
+
+    expect(Object.keys(otherModule).sort()).toEqual([...lazyWrappers].sort());
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps Mol* behind dynamic import() in the residue markers and the loader", () => {
     const molstar = /^molstar\//;
     const offenders = ["molstar-residues.ts", "molstar-loader.ts"].flatMap(

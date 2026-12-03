@@ -46,10 +46,11 @@ function OutputLocation({ run }: { run: VaxpipeRunSummary }) {
     );
   }
   // Delivered, or a GoWe without server-side staging (no delivery state): the destination is known either way.
-  if (!run.outputDestination) return null;
+  const href = outputFolderHref(run.outputDestination);
+  if (href === null) return null;
   return (
     <Link
-      href={outputFolderHref(run.outputDestination)}
+      href={href}
       className={buttonVariants({ variant: "outline", size: "sm" })}
     >
       <FolderOpen data-icon="inline-start" aria-hidden="true" />

@@ -215,6 +215,24 @@ describe("RunPageClient — a finished run", () => {
     },
   );
 
+  it.each([
+    ["another scheme", "file:///e2e@bvbrc/home/Vaxpipe/sample-a"],
+    ["a .. segment", "ws:///e2e@bvbrc/home/../other@bvbrc/home"],
+  ])(
+    "shows no output folder link for a destination that is not a plain ws:// path (%s)",
+    async (_label, outputDestination) => {
+      serveRun(deliveredSnapshot({ outputDestination }));
+      renderPage();
+
+      expect(
+        await screen.findByText(/Finished — no longer updating/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Open output folder" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it("keeps the output folder link once the delivery window has passed for a run that reports no delivery state", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));

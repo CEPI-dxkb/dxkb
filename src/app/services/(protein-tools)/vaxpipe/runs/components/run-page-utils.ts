@@ -1,6 +1,7 @@
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
 import { deliveryDeadlineOf } from "@/lib/vaxpipe/results-stage";
+import { wsLocationToPath } from "@/lib/vaxpipe/results/ws-location";
 
 /** The runs list the run page links back to. */
 export const vaxpipeRunsPath = "/services/vaxpipe/runs";
@@ -23,12 +24,15 @@ export function formatClockTime(ms: number): string {
 }
 
 /**
- * The workspace folder page for a GoWe `ws://` destination. GoWe writes
- * `ws:///user@realm/home/…` (three slashes); a two-slash form resolves the
- * same, because the path parser drops the leading slash.
+ * The workspace folder page for a GoWe `ws://` destination, or `null` when the
+ * location is not a plain workspace path (`wsLocationToPath`: another scheme,
+ * nothing after `ws://`, a `.` or `..` segment), the same rule the runs list
+ * applies. GoWe writes `ws:///user@realm/home/…` (three slashes); the
+ * two-slash form resolves the same.
  */
-export function outputFolderHref(destination: string): string {
-  return buildFolderHref(destination.replace(/^ws:\/\//, ""));
+export function outputFolderHref(destination: string | null): string | null {
+  const path = wsLocationToPath(destination);
+  return path === null ? null : buildFolderHref(path);
 }
 
 /** A COMPLETED run whose files GoWe may still be copying: the results stage moves on with the clock. */

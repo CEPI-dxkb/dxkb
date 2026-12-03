@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { applyBackendMocks, expect, test } from "../../mocks/backends";
 import type { JsonOverride } from "../../mocks/backends";
@@ -635,6 +635,8 @@ test.describe("vaxpipe run results: structure", () => {
       browserName !== "chromium",
       "Mol* WebGL init is flaky under headless Firefox/WebKit; cover the canvas on chromium only",
     );
+    // Two 30 s waits (below) and the page load do not fit the default 30 s.
+    test.setTimeout(75_000);
     const viewRead = page.waitForRequest(
       (request) =>
         new URL(request.url()).pathname ===
@@ -644,7 +646,10 @@ test.describe("vaxpipe run results: structure", () => {
     const { results } = run;
 
     // Headless browsers without GPU acceleration get Mol*'s own notice instead
-    // of a canvas; the residue list is covered above, so skip here.
+    // of a canvas; the residue list is covered above, so that one is a skip.
+    // Neither showing up is a failure, not a skip: the viewer never started,
+    // and skipping would hide that. The waits end before this test's own
+    // timeout, so it is this message that reports it.
     const fallback = results.structureCard
       .getByText(/webgl does not seem to be available/i)
       .first();
@@ -655,9 +660,14 @@ test.describe("vaxpipe run results: structure", () => {
       results.molstarCanvas
         .waitFor({ state: "attached", timeout: 30_000 })
         .then(() => "canvas" as const),
-    ]).catch(() => "timeout" as const);
+    ]).catch((error: unknown) => {
+      throw new Error(
+        "Neither the Mol* canvas nor Mol*'s WebGL notice appeared within 30 s",
+        { cause: error },
+      );
+    });
     test.skip(
-      winner !== "canvas",
+      winner === "fallback",
       "Mol* could not initialise WebGL in this Playwright runtime",
     );
 
@@ -682,3 +692,56 @@ test.describe("vaxpipe run results: structure", () => {
     await expect(results.markedEntries("ESM")).toHaveCount(8);
   });
 });
+
+test.describe("vaxpipe run results on a narrow screen", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // The tables are wider than a phone's card and scroll sideways. A caption is
+  // as wide as its table, so one centred across it sat off screen.
+  test("keeps each table's 'Showing the top N of M' caption fully in view, however far the table is scrolled", async ({
+    page,
+  }) => {
+    const run = await openDeliveredRun(page);
+    const { results } = run;
+    await expect(results.consensusRows.first()).toBeVisible();
+
+    const tables = [
+      [results.consensusTable, "Showing the top 20 of 55"],
+      [results.branchTable("ESM"), "Showing the top 12 of 20"],
+    ] as const;
+    for (const [table, caption] of tables) {
+      const scroller = results.tableScroller(table);
+      await scroller.scrollIntoViewIfNeeded();
+      // The case is real: the table is wider than what it scrolls in.
+      const widths = await scroller.evaluate((element) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }));
+      expect(widths.scrollWidth).toBeGreaterThan(widths.clientWidth);
+
+      await expect(table.getByText(caption)).toBeAttached();
+      expect(await textInside(table.getByText(caption), scroller)).toBe(true);
+      await scroller.evaluate((element) => {
+        element.scrollLeft = element.scrollWidth;
+      });
+      expect(await textInside(table.getByText(caption), scroller)).toBe(true);
+    }
+  });
+});
+
+/** Whether all of an element's text sits inside the box of `scroller`: the text's own box, not the element's, which a caption stretches across its whole table. */
+async function textInside(text: Locator, scroller: Locator): Promise<boolean> {
+  const scrollerBox = await scroller.boundingBox();
+  const textBox = await text.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { left, right, width } = range.getBoundingClientRect();
+    return { left, right, width };
+  });
+  if (scrollerBox === null || textBox.width === 0) return false;
+  const slack = 0.5;
+  return (
+    textBox.left >= scrollerBox.x - slack &&
+    textBox.right <= scrollerBox.x + scrollerBox.width + slack
+  );
+}

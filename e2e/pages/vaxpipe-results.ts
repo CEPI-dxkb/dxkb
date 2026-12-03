@@ -93,6 +93,11 @@ export class VaxpipeResults {
     return this.page.getByRole("alert").filter({ hasText: text });
   }
 
+  /** The element that scrolls a table sideways when the table is wider than its card. */
+  tableScroller(table: Locator): Locator {
+    return table.locator("xpath=ancestor::*[@data-slot='table-container'][1]");
+  }
+
   /** The consensus card's one-line summary ("55 distinct substitutions proposed across …"). */
   consensusSummary(text: string): Locator {
     return this.page.getByText(text, { exact: true });

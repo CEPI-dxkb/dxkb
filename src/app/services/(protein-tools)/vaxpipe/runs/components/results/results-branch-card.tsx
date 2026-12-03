@@ -137,7 +137,7 @@ function BranchTable({ result, selectedRank, onToggle }: BranchPanelProps) {
   return (
     <Table aria-label={`Top mutations, ${branchLabels[result.branch]}`}>
       {result.rows.length > shown.length && (
-        <TableCaption>
+        <TableCaption variant="sticky-start">
           {`Showing the top ${String(shown.length)} of ${formatCount(result.rows.length)}`}
         </TableCaption>
       )}

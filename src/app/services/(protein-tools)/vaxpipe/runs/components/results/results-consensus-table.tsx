@@ -118,7 +118,7 @@ export function ResultsConsensusTable({
         <CardContent className="grid gap-3">
           <Table aria-label="Consensus substitutions">
             {rows.length > shown.length && (
-              <TableCaption>
+              <TableCaption variant="sticky-start">
                 {`Showing the top ${String(shown.length)} of ${formatCount(rows.length)}`}
               </TableCaption>
             )}

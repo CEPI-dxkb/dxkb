@@ -54,7 +54,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper: ownWrapper },
     );
@@ -93,7 +92,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper: ownWrapper },
     );
@@ -124,7 +122,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper: ownWrapper },
     );
@@ -150,7 +147,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper },
     );
@@ -178,7 +174,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
           onSuccess,
         }),
       { wrapper },
@@ -210,7 +205,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper },
     );
@@ -240,7 +234,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
           onSuccess,
         }),
       { wrapper },
@@ -269,7 +262,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper },
     );
@@ -309,7 +301,6 @@ describe("useServiceFormSubmission", () => {
         () =>
           useServiceFormSubmission({
             serviceName: "GenomeAssembly2",
-            displayName: "Genome Assembly",
           }),
         { wrapper },
       );
@@ -348,7 +339,6 @@ describe("useServiceFormSubmission", () => {
       () =>
         useServiceFormSubmission({
           serviceName: "GenomeAssembly2",
-          displayName: "Genome Assembly",
         }),
       { wrapper },
     );

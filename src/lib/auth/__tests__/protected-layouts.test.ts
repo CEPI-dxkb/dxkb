@@ -44,6 +44,25 @@ const publicLayouts = [
   "src/app/services/layout.tsx",
 ] as const;
 
+/**
+ * Layouts that only give a client page its browser-tab title (DXKBCORE-408):
+ * one per service route (title from `serviceMetadata`) and the two client
+ * footer pages. They render their children unguarded; a service's category
+ * layout gates it.
+ */
+const footerTitleLayouts = [
+  "src/app/(footer)/funding/layout.tsx",
+  "src/app/(footer)/updates/layout.tsx",
+] as const;
+
+async function serviceTitleLayouts(): Promise<string[]> {
+  const found: string[] = [];
+  for await (const match of glob("src/app/services/(*)/*/layout.tsx")) {
+    found.push(match.split(sep).join("/"));
+  }
+  return found.toSorted();
+}
+
 const workspaceRedirectPages = new Set<string>([
   "src/app/workspace/home/[[...path]]/page.tsx",
   "src/app/workspace/shared/[[...path]]/page.tsx",
@@ -64,8 +83,31 @@ describe("protected route server boundaries", () => {
     }
 
     expect(discovered.toSorted()).toEqual(
-      [...protectedLayouts, ...serviceGateLayouts, ...publicLayouts].toSorted(),
+      [
+        ...protectedLayouts,
+        ...serviceGateLayouts,
+        ...publicLayouts,
+        ...footerTitleLayouts,
+        ...(await serviceTitleLayouts()),
+      ].toSorted(),
     );
+  });
+
+  it("gives every service route a title layout that names its own slug", async () => {
+    const layouts = await serviceTitleLayouts();
+    expect(layouts.length).toBeGreaterThanOrEqual(21);
+    for (const path of layouts) {
+      const slug = path.split("/").at(-2) ?? "";
+      const source = await readSource(path);
+      expect(source, path).toContain(`serviceMetadata("${slug}")`);
+      expect(source, path).not.toMatch(guardCallPattern);
+    }
+  });
+
+  it.each(footerTitleLayouts)("%s only sets a title", async (path) => {
+    const source = await readSource(path);
+    expect(source).toMatch(/export const metadata/);
+    expect(source).not.toMatch(guardCallPattern);
   });
 
   it.each(protectedLayouts)(

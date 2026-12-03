@@ -17,7 +17,6 @@ import { ApiCallError } from "@/lib/api/types";
 import { activeJobStatuses, failedJobStatuses } from "@/lib/jobs/constants";
 import {
   formatElapsedSeconds,
-  formatServiceName,
   formatTime,
   getJobResultHref,
   getOutputName,
@@ -25,6 +24,7 @@ import {
   toEpochSeconds,
 } from "@/lib/jobs/formatting";
 import { getJobResultView, type JobResultLayout } from "@/lib/jobs/result-views";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn, formatUserFacingErrorMessage, noop } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import { JobLogTail, lineNumberAt } from "./job-log-tail";
@@ -188,7 +188,7 @@ function JobHeader({ task, active }: { task: JobListItem; active: boolean }) {
       <BackToJobsLink />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">
-          {formatServiceName(task.app)} job{" "}
+          {serviceDisplayName(task.app, task.parameters)} job{" "}
           <span className="font-mono">{task.id}</span>
         </h1>
         <JobStatusBadge status={task.status} />

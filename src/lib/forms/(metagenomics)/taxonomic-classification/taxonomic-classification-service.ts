@@ -36,7 +36,6 @@ export const taxonomicClassificationService = createServiceDefinition<
   TaxonomicClassificationRerunData
 >({
   serviceName: "TaxonomicClassification",
-  displayName: "Taxonomic Classification",
   defaultValues: defaultTaxonomicClassificationFormValues,
   transformParams: transformTaxonomicClassificationParams,
   rerun: {

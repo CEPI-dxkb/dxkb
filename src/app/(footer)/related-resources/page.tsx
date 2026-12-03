@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import FooterHeader from "@/components/headers/footer-header";
 import Image from "next/image";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Related Resources",
+};
 
 interface ResourceCard {
   title: string;

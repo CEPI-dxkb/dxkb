@@ -43,6 +43,7 @@ import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
 import type { JobListItem } from "@/types/workspace";
 import { encodeWorkspaceSegment } from "@/lib/services/workspace/path-utils";
 import { getJobViewHref } from "@/lib/jobs/job-view-href";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { rerunJob } from "@/lib/rerun-utility";
 import {
   defaultJobsColumnOrder,
@@ -359,6 +360,7 @@ function useJobsBrowser() {
       const matches =
         job.id.toLowerCase().includes(q) ||
         job.app.toLowerCase().includes(q) ||
+        serviceDisplayName(job.app, job.parameters).toLowerCase().includes(q) ||
         outputName.toLowerCase().includes(q);
       if (!matches) return false;
     }

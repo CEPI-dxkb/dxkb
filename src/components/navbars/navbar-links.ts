@@ -1,4 +1,8 @@
 import { workshopBrowserHref } from "@/lib/services/workspace/workshop";
+import {
+  geneTreeDisplayNames,
+  serviceDisplayNames,
+} from "@/lib/services/service-names";
 import { encodeQueryComponent } from "@/lib/url";
 
 const resourcesItems: {
@@ -106,37 +110,37 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "BLAST",
+        title: serviceDisplayNames.Homology,
         href: "/services/blast",
         target: "_self",
       },
       {
-        title: "Genome Alignment",
+        title: serviceDisplayNames.GenomeAlignment,
         href: "/services/genome-alignment",
         target: "_self",
       },
       {
-        title: "Genome Annotation",
+        title: serviceDisplayNames.GenomeAnnotation,
         href: "/services/genome-annotation",
         target: "_self",
       },
       {
-        title: "Genome Assembly",
+        title: serviceDisplayNames.GenomeAssembly2,
         href: "/services/genome-assembly",
         target: "_self",
       },
       {
-        title: "Primer Design",
+        title: serviceDisplayNames.PrimerDesign,
         href: "/services/primer-design",
         target: "_self",
       },
       {
-        title: "Similar Genome Finder",
+        title: serviceDisplayNames.SimilarGenomeFinder,
         href: "/services/similar-genome-finder",
         target: "_self",
       },
       {
-        title: "Variation Analysis",
+        title: serviceDisplayNames.Variation,
         href: "/services/variation-analysis",
         target: "_self",
       },
@@ -147,7 +151,7 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "Viral Genome Tree",
+        title: geneTreeDisplayNames.viralGenome,
         href: "/services/viral-genome-tree",
         target: "_self",
       },
@@ -158,22 +162,22 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "Gene/Protein Tree",
+        title: geneTreeDisplayNames.geneProtein,
         href: "/services/gene-protein-tree",
         target: "_self",
       },
       {
-        title: "MSA and SNP Analysis",
+        title: serviceDisplayNames.MSA,
         href: "/services/msa-snp-analysis",
         target: "_self",
       },
       {
-        title: "Meta-CATS",
+        title: serviceDisplayNames.MetaCATS,
         href: "/services/meta-cats",
         target: "_self",
       },
       {
-        title: "Proteome Comparison",
+        title: serviceDisplayNames.GenomeComparison,
         href: "/services/proteome-comparison",
         target: "_self",
       },
@@ -184,27 +188,27 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "Protein Structure Prediction",
+        title: serviceDisplayNames.PredictStructure,
         href: `${legacyAppOrigin}/PredictStructure`,
         target: "_blank",
       },
       {
-        title: "StabiliNNator",
+        title: serviceDisplayNames.StabiliNNator,
         href: `${legacyAppOrigin}/StabiliNNator`,
         target: "_blank",
       },
       {
-        title: "FrustraMPNN",
+        title: serviceDisplayNames.FrustraMPNN,
         href: `${legacyAppOrigin}/FrustraMPNN`,
         target: "_blank",
       },
       {
-        title: "Structure Sequence Prediction",
+        title: serviceDisplayNames.StructureSequencePrediction,
         href: `${legacyAppOrigin}/StructureSequencePrediction`,
         target: "_blank",
       },
       {
-        title: "Stability Prediction",
+        title: serviceDisplayNames.StabilityPrediction,
         href: `${legacyAppOrigin}/StabilityPrediction`,
         target: "_blank",
       },
@@ -215,7 +219,7 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "FastQ Utilities",
+        title: serviceDisplayNames.FastqUtils,
         href: "/services/fastq-utilities",
         target: "_self",
       },
@@ -226,22 +230,22 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "Metagenomic Binning",
+        title: serviceDisplayNames.MetagenomeBinning,
         href: "/services/metagenomic-binning",
         target: "_self",
       },
       {
-        title: "Metagenomic Read Mapping",
+        title: serviceDisplayNames.MetagenomicReadMapping,
         href: "/services/metagenomic-read-mapping",
         target: "_self",
       },
       {
-        title: "Taxonomic Classification",
+        title: serviceDisplayNames.TaxonomicClassification,
         href: "/services/taxonomic-classification",
         target: "_self",
       },
       {
-        title: "Mobile Element Detection",
+        title: serviceDisplayNames.MobileElementDetection,
         href: `${legacyAppOrigin}/MobileElementDetection`,
         target: "_blank",
       },
@@ -253,27 +257,27 @@ const serviceItems = {
     requiresAuth: true,
     items: [
       {
-        title: "Influenza HA Subtype Conversion",
+        title: serviceDisplayNames.HASubtypeNumberingConversion,
         href: "/services/influenza-ha-subtype",
         target: "_self",
       },
       {
-        title: "SARS-CoV-2 Genome Analysis",
+        title: serviceDisplayNames.ComprehensiveSARS2Analysis,
         href: "/services/sars-cov2-genome-analysis",
         target: "_self",
       },
       {
-        title: "SARS-CoV-2 Wastewater Analysis",
+        title: serviceDisplayNames.SARS2Wastewater,
         href: "/services/sars-cov2-wastewater-analysis",
         target: "_self",
       },
       {
-        title: "Subspecies Classification",
+        title: serviceDisplayNames.SubspeciesClassification,
         href: "/services/subspecies-classification",
         target: "_self",
       },
       {
-        title: "Viral Assembly",
+        title: serviceDisplayNames.ViralAssembly,
         href: "/services/viral-assembly",
         target: "_self",
       },

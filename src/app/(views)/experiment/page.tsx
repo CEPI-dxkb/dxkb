@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   parseExperimentCollectionState,
@@ -6,6 +7,10 @@ import {
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import { ExperimentCollection } from "./experiment-collection";
 import ExperimentLoading from "./loading";
+
+export const metadata: Metadata = {
+  title: "Experiments",
+};
 
 export default async function ExperimentCollectionPage({
   searchParams,

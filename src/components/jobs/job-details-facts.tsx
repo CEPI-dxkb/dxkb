@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
   formatDuration,
-  formatServiceName,
   formatTime,
   getJobResultHref,
   runSeconds,
@@ -31,6 +30,7 @@ import {
   ownerOf,
   resourceRequest,
 } from "@/lib/jobs/job-details";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import { copyText } from "./copy-text";
@@ -145,8 +145,8 @@ function finishedIcon(status: JobListItem["status"]) {
 }
 
 function JobCard({ task }: { task: JobListItem }) {
-  const serviceName =
-    nonEmpty(task.app_spec?.label) ?? nonEmpty(formatServiceName(task.app));
+  // The app id's display name, never `app_spec.label`, which is a description ("Perform homology searches").
+  const serviceName = nonEmpty(serviceDisplayName(task.app, task.parameters));
   const owner = ownerOf(task);
   const description = nonEmpty(task.app_spec?.description);
   if (!serviceName && !owner && !description) return null;

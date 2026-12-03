@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   advancedSearchTypes,
@@ -22,6 +23,14 @@ function typeForSlug(slug: string) {
   return advancedSearchTypes.find(
     (t) => advancedSearchSlug(t.typeTitle) === slug,
   );
+}
+
+/** "Genomes | Advanced Search | DXKB" (DXKBCORE-408). */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const type = typeForSlug((await params).type);
+  return {
+    title: type ? `${type.typeTitle} | Advanced Search` : "Advanced Search",
+  };
 }
 
 export function generateStaticParams() {

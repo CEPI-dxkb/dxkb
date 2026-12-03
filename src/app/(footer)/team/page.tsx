@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import React from "react";
 import FooterHeader from "@/components/headers/footer-header";
 import Image from "next/image";
+
+export const metadata: Metadata = {
+  title: "Our Team",
+};
 
 const institutions = [
   {

@@ -9,7 +9,6 @@ import { transformVariationAnalysisParams } from "./variation-analysis-form-util
 export const variationAnalysisService =
   createServiceDefinition<VariationAnalysisFormData>({
     serviceName: "Variation",
-    displayName: "Variation Analysis",
     defaultValues: defaultVariationAnalysisFormValues,
     transformParams: transformVariationAnalysisParams,
     rerun: {

@@ -154,7 +154,7 @@ describe("BlastHitDetailPanel", () => {
         "fig|1033744.3.peg.357",
       );
       const length = screen.getByRole("cell", { name: "Length (NA)" });
-      expect(length.nextElementSibling).toHaveTextContent("1101");
+      expect(length.nextElementSibling).toHaveTextContent("1,101");
     });
 
     it("keeps the BLAST hit title once, because the feature panel brings no header of its own", async () => {

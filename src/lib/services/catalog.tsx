@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 /**
@@ -177,6 +178,15 @@ export const serviceCatalog = {
 } as const satisfies Record<string, ServiceCatalogEntry>;
 
 export type ServiceSlug = keyof typeof serviceCatalog;
+
+/**
+ * A service page's browser-tab title, its catalog heading ("BLAST | DXKB",
+ * DXKBCORE-408). Service pages are client components, so each route's
+ * `layout.tsx` exports this; `catalog.test.ts` checks every route has one.
+ */
+export function serviceMetadata(slug: ServiceSlug): Metadata {
+  return { title: serviceCatalog[slug].title };
+}
 
 /** The entry for a `/services/<slug>` pathname, or null for any other path. */
 export function serviceCatalogEntryForPath(

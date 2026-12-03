@@ -20,11 +20,11 @@ import {
 } from "@/components/services/form-ui/service-collapsible";
 import {
   formatElapsedSeconds,
-  formatServiceName,
   formatUnixTimestamp,
   jobPageHref,
 } from "@/lib/jobs/formatting";
 import { hasJobResultView } from "@/lib/jobs/result-views";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 import { genomeHref } from "@/lib/views/hrefs";
@@ -63,15 +63,17 @@ export function JobMetadataCard({
   const taskId = meta?.id ?? taskData?.task_id;
   const jobId = taskId ?? "—";
   const appId = meta?.app?.id ?? taskData?.app_id;
-  // The job page shows this app's results (a BLAST hit table), so offer it when the task is known.
-  const resultsApp =
-    taskId && appId && hasJobResultView(appId) ? formatServiceName(appId) : null;
   const startTime = meta?.start_time ?? taskData?.start_time;
   const endTime = meta?.end_time ?? taskData?.end_time;
   const elapsed = meta?.elapsed_time ?? taskData?.elapsed_time;
-  const appLabel =
-    meta?.app?.label ?? taskData?.app_id ?? resolvedJobMeta.name;
   const parameters = meta?.parameters ?? {};
+  // The app id's display name, never the backend's `app.label` description
+  // ("Perform homology searches"): one name per service (DXKBCORE-409).
+  const appName = appId ? serviceDisplayName(appId, parameters) : null;
+  const appLabel = appName ?? resolvedJobMeta.name;
+  // The job page shows this app's results (a BLAST hit table), so offer it when the task is known.
+  const resultsApp =
+    taskId && appId && hasJobResultView(appId) ? appName : null;
   const title = `${appLabel} Job Result`;
 
   return (

@@ -2,7 +2,6 @@ import type { JobListItem } from "@/types/workspace";
 import {
   formatDuration,
   formatElapsedSeconds,
-  formatServiceName,
   formatTime,
   formatUnixTimestamp,
   getJobResultHref,
@@ -26,22 +25,6 @@ describe("jobPageHref", () => {
 
   it("accepts a numeric id, which an untyped JSON payload can carry", () => {
     expect(jobPageHref(21474836)).toBe("/jobs/21474836");
-  });
-});
-
-describe("formatServiceName", () => {
-  it("returns the display name for a known service", () => {
-    expect(formatServiceName("Homology")).toBe("BLAST");
-    expect(formatServiceName("MetaCATS")).toBe("Meta-CATS");
-    expect(formatServiceName("GenomeAssembly2")).toBe("Genome Assembly");
-  });
-
-  it("applies regex formatting for an unknown service", () => {
-    expect(formatServiceName("SomeNewService")).toBe("Some New Service");
-  });
-
-  it('returns "" for an empty string', () => {
-    expect(formatServiceName("")).toBe("");
   });
 });
 

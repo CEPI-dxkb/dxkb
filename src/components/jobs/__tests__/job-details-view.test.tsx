@@ -164,14 +164,14 @@ describe("JobDetailsView", () => {
       expect(queryFactCard("Output folder")).toBeNull();
     });
 
-    it("prefers the app spec's label and shows its description", () => {
+    it("names the service from its app id, not the app spec's label, and shows the spec's description", () => {
       render(
         <JobDetailsView
           task={task({
             app_spec: {
               id: "Homology",
               script: "App-Homology",
-              label: "Similarity search",
+              label: "Perform homology searches",
               description: "Searches sequences.",
             },
           })}
@@ -179,7 +179,8 @@ describe("JobDetailsView", () => {
       );
 
       const job = factCard("Job");
-      expect(termValue(job, "Service")).toHaveTextContent("Similarity search");
+      expect(termValue(job, "Service")).toHaveTextContent(/^BLAST$/);
+      expect(job).not.toHaveTextContent("Perform homology searches");
       expect(job).toHaveTextContent("Searches sequences.");
     });
 

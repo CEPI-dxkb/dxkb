@@ -131,3 +131,25 @@ export function parseProteinStructureMode(
   }
   return { kind: "collection" };
 }
+
+const maxTitledAccessions = 3;
+
+/**
+ * The browser-tab title (DXKBCORE-408): the collection is "Protein Structures";
+ * a member view names what it shows, a workspace file by its name or up to
+ * three accessions ("1ABC, 2DEF +2 more | Protein Structures").
+ */
+export function proteinStructurePageTitle(mode: ProteinStructureMode): string {
+  if (mode.kind === "path") {
+    const fileName = mode.path.split("/").filter(Boolean).at(-1) ?? mode.path;
+    return `${fileName} | Protein Structure`;
+  }
+  if (mode.kind !== "accession" || mode.accessions.length === 0) {
+    return "Protein Structures";
+  }
+  const { accessions } = mode;
+  if (accessions.length === 1) return `${accessions[0] ?? ""} | Protein Structure`;
+  const shown = accessions.slice(0, maxTitledAccessions).join(", ");
+  const more = accessions.length - maxTitledAccessions;
+  return `${shown}${more > 0 ? ` +${String(more)} more` : ""} | Protein Structures`;
+}

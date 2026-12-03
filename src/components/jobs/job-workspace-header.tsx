@@ -3,7 +3,6 @@ import Link from "next/link";
 import { FolderOpen } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
-  formatServiceName,
   formatTime,
   getJobResultHref,
   getOutputName,
@@ -13,6 +12,7 @@ import {
   defaultJobsUrlState,
   serializeJobsUrlState,
 } from "@/lib/jobs/jobs-url-state";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { toQueryString } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
@@ -82,7 +82,7 @@ export function JobWorkspaceHeader({
               href={serviceJobsHref(task.app)}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
-              {formatServiceName(task.app)}
+              {serviceDisplayName(task.app, task.parameters)}
             </Link>
             <Chevrons />
           </span>

@@ -34,6 +34,7 @@ export function describeGoweFailures({ method, urls, invoke }: GoweFailureCases)
 
   describe("when GoWe fails", () => {
     it.each([
+      [401, "token rejected"],
       [403, "not your run"],
       [404, "no such submission"],
       [409, "submission is not running"],

@@ -94,6 +94,71 @@ describe("joinBranch on the real 3ft7 fixtures", () => {
     }
   });
 
+  it("joins the first two ESM rows to exactly these frequencies, energies and recomputed quartiles", () => {
+    const { rows } = join(loadBranch("esm"));
+    const [first, second] = rows;
+    expect(first).toMatchObject({
+      rank: 1,
+      position: 2,
+      wildType: "N",
+      mutation: "K",
+      label: "N2K",
+      count: 50,
+      boxSource: "recomputed",
+      joinMismatch: null,
+    });
+    // The summary file has no delta_q1/delta_q3 column, so they are absent...
+    expect(first.energy).toEqual({
+      mutationIndex: 1,
+      mutation: "2A_LYS",
+      n: 20,
+      deltaMin: 7.363,
+      deltaQ1: null,
+      deltaMedian: 11.63,
+      deltaQ3: null,
+      deltaMax: 12.99,
+      deltaMean: 10.66,
+      deltaSd: 1.81,
+      lowestDesign: -219.549,
+      lowestControl: -226.912,
+      lowestDelta: 7.363,
+    });
+    // ...and the box takes them from the 20 samples (linear interpolation).
+    expect(first.box).toMatchObject({ lo: 7.363, hi: 12.99, n: 20 });
+    expect(first.box?.q1).toBeCloseTo(9.23625, 5);
+    expect(first.box?.med).toBeCloseTo(11.6305, 5);
+    expect(first.box?.q3).toBeCloseTo(12.09175, 5);
+    expect(first.deltas).toHaveLength(20);
+
+    expect(second).toMatchObject({
+      rank: 2,
+      position: 3,
+      wildType: "G",
+      mutation: "K",
+      label: "G3K",
+      count: 50,
+    });
+    expect(second.energy).toMatchObject({
+      mutation: "3A_LYS",
+      deltaMin: 30.142,
+      deltaMedian: 37.169,
+      deltaMax: 43.998,
+    });
+    expect(second.box?.q1).toBeCloseTo(35.0595, 5);
+    expect(second.box?.q3).toBeCloseTo(39.88725, 5);
+  });
+
+  it("joins the first ProteinMPNN row to N2S with its own recomputed quartiles", () => {
+    const [row] = join(loadBranch("pmpnn")).rows;
+    expect(row.label).toBe("N2S");
+    expect(row.count).toBe(50);
+    expect(row.energy?.mutation).toBe("2A_SER");
+    expect(row.box).toMatchObject({ lo: 3.637, hi: 8.484, n: 20 });
+    expect(row.box?.q1).toBeCloseTo(5.56925, 5);
+    expect(row.box?.med).toBeCloseTo(6.168, 5);
+    expect(row.box?.q3).toBeCloseTo(6.67825, 5);
+  });
+
   it("keeps a degenerate distribution (interface design rank 1, sd 0)", () => {
     const { rows } = join(loadBranch("indes"));
     const [row] = rows;

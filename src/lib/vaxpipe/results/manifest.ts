@@ -180,14 +180,17 @@ function isPdbPath(path: string): boolean {
  * because it is the file the user recognises; `inputs.structure` is never read
  * (GoWe rewrites it to a staging path). The run's own relaxed pose is the
  * fallback: it is delivered with the other outputs, so it is readable when the
- * submitted file is not a workspace path.
+ * submitted file is not a workspace path or not a PDB (`.pdb`/`.ent`), the
+ * same check the outputs get.
  */
 function readStructure(
   submitted: Record<string, unknown> | null,
   outputs: Record<string, unknown> | null,
 ): ResultsManifest["structure"] {
   const inputPath = wsLocationToPath(asRecord(submitted?.structure)?.location);
-  if (inputPath !== null) return { path: inputPath, source: "input" };
+  if (inputPath !== null && isPdbPath(inputPath)) {
+    return { path: inputPath, source: "input" };
+  }
   for (const key of structureOutputKeys) {
     const value = outputs?.[key];
     const file = asRecord(Array.isArray(value) ? value[0] : value);
@@ -279,7 +282,9 @@ export function buildResultsManifest(submissionRaw: unknown): ResultsManifest {
   } else if (outputs === null || Object.keys(outputs).length === 0) {
     problems.push("`outputs` is present but empty or not an object.");
   } else {
-    const slotEntries = outputSlots.flatMap(({ key, field }) => {
+    // Every key is checked before any entry's shape, so a later slot's
+    // missing key is reported ahead of an earlier slot's bad entry.
+    const slotLists = outputSlots.flatMap(({ key, field }) => {
       const value = outputs[key];
       if (value === undefined || value === null) {
         problems.push(`Required output \`${key}\` is null or absent.`);
@@ -292,8 +297,12 @@ export function buildResultsManifest(submissionRaw: unknown): ResultsManifest {
         );
         return [];
       }
-      return [{ field, entries: readEntries(key, list, problems) }];
+      return [{ key, field, list }];
     });
+    const slotEntries = slotLists.map(({ key, field, list }) => ({
+      field,
+      entries: readEntries(key, list, problems),
+    }));
 
     // Delivery is judged after every entry's shape, so the reasons come in
     // the order: state, outputs, keys, entry shape, delivery.

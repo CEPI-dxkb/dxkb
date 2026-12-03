@@ -96,7 +96,9 @@ function readRecords(text: string): CsvRecord[] {
 /**
  * RFC 4180-ish: quoted fields (commas and newlines survive), `""` unescapes,
  * `\r\n` and `\n` both end a record, a leading byte order mark is dropped and
- * blank lines are skipped. Cells are returned as written.
+ * blank lines are skipped. Cells are returned as written. Throws the
+ * unexported `CsvSyntaxError` for an unterminated quoted field (`readTableRows`
+ * turns it into a `ResultsParseError` naming the file).
  */
 export function parseCsv(text: string): string[][] {
   return readRecords(text).map((record) => record.fields);
@@ -113,7 +115,8 @@ export interface TableRow {
  * by name because the summary file's column order changed on 2026-09-02.
  * Throws a `ResultsParseError` naming `file` when the file has no data rows,
  * lacks one of `requiredColumns` (naming it and the columns that were found),
- * or has a record with the wrong number of fields (naming its line).
+ * names one of them twice (a later column would silently win), or has a record
+ * with the wrong number of fields (naming its line).
  */
 export function readTableRows(
   text: string,
@@ -143,6 +146,18 @@ export function readTableRows(
       file,
       `${file} is missing required column${missing.length > 1 ? "s" : ""}: ` +
         `${missing.join(", ")}. Found: ${header.join(", ")}.`,
+    );
+  }
+
+  const repeated = requiredColumns.filter(
+    (name) => header.filter((found) => found === name).length > 1,
+  );
+  if (repeated.length > 0) {
+    throw new ResultsParseError(
+      file,
+      `${file} repeats required column${repeated.length > 1 ? "s" : ""}: ` +
+        `${repeated.join(", ")}, so which one holds the values is ambiguous. ` +
+        `Found: ${header.join(", ")}.`,
     );
   }
 

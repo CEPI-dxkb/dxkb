@@ -13,6 +13,12 @@ function box(med: number): BoxStats {
   return { lo: med - 1, q1: med - 0.5, med, q3: med + 0.5, hi: med + 1, n: 20 };
 }
 
+/** `value` itself, or a failed test when a box the fixtures should give is missing. */
+function presentBox(value: BoxStats | null): BoxStats {
+  if (value === null) throw new Error("expected a box, found none");
+  return value;
+}
+
 function row(
   rank: number,
   position: number,
@@ -91,6 +97,118 @@ describe("buildConsensus on the real 3ft7 fixtures", () => {
         entry.branches.reduce((sum, item) => sum + item.count, 0),
       );
     }
+  });
+});
+
+describe("buildConsensus: the real 3ft7 values", () => {
+  const consensus = buildConsensus(
+    fixtureBranches.map((branch) => ({
+      branch,
+      rows: fixtureBranchRows(branch),
+    })),
+  );
+
+  it("lists 55 distinct substitutions across the three branches", () => {
+    expect(consensus).toHaveLength(55);
+  });
+
+  it("puts these six first, with each branch's rank and count and the summed count", () => {
+    // Ties on the branch count break on the summed count, then file order.
+    expect(
+      consensus.slice(0, 6).map((entry) => ({
+        key: entry.key,
+        label: entry.label,
+        branches: entry.branches.map(({ branch, rank, count }) => ({
+          branch,
+          rank,
+          count,
+        })),
+        totalCount: entry.totalCount,
+      })),
+    ).toEqual([
+      {
+        key: "19:M:K",
+        label: "M19K",
+        branches: [
+          { branch: "esm", rank: 13, count: 45 },
+          { branch: "pmpnn", rank: 9, count: 50 },
+        ],
+        totalCount: 95,
+      },
+      {
+        key: "43:N:K",
+        label: "N43K",
+        branches: [
+          { branch: "esm", rank: 17, count: 34 },
+          { branch: "pmpnn", rank: 12, count: 50 },
+        ],
+        totalCount: 84,
+      },
+      {
+        key: "10:I:V",
+        label: "I10V",
+        branches: [
+          { branch: "pmpnn", rank: 3, count: 50 },
+          { branch: "indes", rank: 6, count: 16 },
+        ],
+        totalCount: 66,
+      },
+      {
+        key: "32:V:I",
+        label: "V32I",
+        branches: [
+          { branch: "esm", rank: 12, count: 50 },
+          { branch: "indes", rank: 7, count: 15 },
+        ],
+        totalCount: 65,
+      },
+      {
+        key: "33:C:V",
+        label: "C33V",
+        branches: [
+          { branch: "esm", rank: 14, count: 42 },
+          { branch: "pmpnn", rank: 20, count: 18 },
+        ],
+        totalCount: 60,
+      },
+      {
+        key: "2:N:K",
+        label: "N2K",
+        branches: [{ branch: "esm", rank: 1, count: 50 }],
+        totalCount: 50,
+      },
+    ]);
+  });
+
+  it("keeps the recomputed quartiles of the top substitution, and takes the lowest median as its best", () => {
+    // These fixtures predate delta_q1/delta_q3, so every quartile below is
+    // recomputed from the samples (linear interpolation, 3 dp samples).
+    const [top] = consensus;
+    const [esmBranch, pmpnnBranch] = top.branches;
+    const esm = presentBox(esmBranch.box);
+    const pmpnn = presentBox(pmpnnBranch.box);
+    expect(esm.lo).toBe(-0.858);
+    expect(esm.q1).toBeCloseTo(0.84825, 5);
+    expect(esm.med).toBeCloseTo(2.117, 5);
+    expect(esm.q3).toBeCloseTo(4.2355, 5);
+    expect(esm.hi).toBe(5.724);
+    expect(esm.n).toBe(20);
+    expect(pmpnn).toMatchObject({ lo: -1.2, hi: 7.164, n: 20 });
+    expect(pmpnn.q1).toBeCloseTo(-0.384, 5);
+    expect(pmpnn.med).toBeCloseTo(0.3525, 5);
+    expect(pmpnn.q3).toBeCloseTo(1.682, 5);
+    expect(top.bestMedianDelta).toBeCloseTo(0.3525, 5);
+  });
+
+  it("gives a substitution only one branch proposed that branch's own box", () => {
+    const n2k = consensus.find((entry) => entry.label === "N2K");
+    expect(n2k?.branches).toHaveLength(1);
+    const only = presentBox(n2k?.branches[0].box ?? null);
+    expect(only.lo).toBe(7.363);
+    expect(only.q1).toBeCloseTo(9.23625, 5);
+    expect(only.q3).toBeCloseTo(12.09175, 5);
+    expect(only.hi).toBe(12.99);
+    expect(n2k?.bestMedianDelta).toBeCloseTo(11.6305, 5);
   });
 });
 

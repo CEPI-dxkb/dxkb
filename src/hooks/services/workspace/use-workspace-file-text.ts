@@ -4,7 +4,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import { previewMaxBytes } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
-import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
+import { workspaceFileTextKey } from "@/lib/services/workspace/workspace-query-keys";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 
 function fileName(path: string): string {
@@ -39,7 +39,9 @@ export async function readWorkspaceFileText(
  * The text of a workspace file, read once and kept for five minutes. `path` is
  * the full workspace path ("/user@realm/home/…"); a `null` path or `enabled:
  * false` reads nothing. Fails with the preview route's own message, or with
- * "<name> is larger than 10 MB and was not loaded in full".
+ * "<name> is larger than 10 MB and was not loaded in full". Its key is outside
+ * the workspace root (`workspaceFileTextKey`), so `invalidateWorkspace` does not
+ * read a big file again.
  */
 export function useWorkspaceFileText(
   path: string | null,
@@ -47,7 +49,7 @@ export function useWorkspaceFileText(
 ): UseQueryResult<string> {
   const repository = useWorkspaceRepository();
   return useQuery<string>({
-    queryKey: workspaceQueryKeys.fileText(path ?? ""),
+    queryKey: workspaceFileTextKey(path ?? ""),
     queryFn: () => readWorkspaceFileText(repository, path ?? ""),
     enabled: enabled && path !== null,
     staleTime: 5 * 60 * 1000,

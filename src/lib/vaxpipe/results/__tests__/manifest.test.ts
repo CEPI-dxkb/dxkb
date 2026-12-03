@@ -334,6 +334,30 @@ describe("buildResultsManifest: the strict gate", () => {
     );
   });
 
+  it("reports every missing key before any entry's shape, even when the bad entry is in an earlier slot", () => {
+    const { problems } = buildResultsManifest(
+      withOutputs({
+        frequency_csvs: [
+          file(
+            `ws:///${home}/3ft7_esm_frequency.csv`,
+            "3ft7_esm_frequency.csv",
+            0,
+          ),
+          file(
+            `ws:///${home}/3ft7_pmpnn_frequency.csv`,
+            "3ft7_pmpnn_frequency.csv",
+          ),
+        ],
+        energy_summary_csvs: null,
+        energy_samples_csvs: [],
+      }),
+    );
+    expect(problems).toHaveLength(3);
+    expect(problems[0]).toBe("Required output `energy_summary_csvs` is null or absent.");
+    expect(problems[1]).toMatch(/`energy_samples_csvs` is an empty list/);
+    expect(problems[2]).toMatch(/3ft7_esm_frequency\.csv is an empty file/);
+  });
+
   it("wraps a single File object in an array", () => {
     const manifest = buildResultsManifest(
       submission({
@@ -741,6 +765,46 @@ describe("buildResultsManifest: structure", () => {
             "ws:///e2e@bvbrc/home/in/looks-delivered.pdb",
             "looks-delivered.pdb",
           ),
+        },
+      }),
+    );
+    expect(manifest.structure).toBeNull();
+  });
+
+  it("falls back to an output when the submitted structure is not a PDB file, as it does for an output", () => {
+    const submittedAs = (name: string) =>
+      buildResultsManifest(
+        submission({
+          submitted_inputs: {
+            sample: "3ft7",
+            variants: ["esm", "pmpnn"],
+            structure: file(`ws:///e2e@bvbrc/home/in/${name}`, name),
+          },
+          outputs: withOutputs({ relaxed_structure: delivered("r.pdb") })
+            .outputs,
+        }),
+      ).structure;
+    const fallback = { path: `/${home}/r.pdb`, source: "output" };
+
+    expect(submittedAs("3ft7.cif")).toEqual(fallback);
+    expect(submittedAs("notes.txt")).toEqual(fallback);
+    expect(submittedAs("3ft7.pdb")).toEqual({
+      path: "/e2e@bvbrc/home/in/3ft7.pdb",
+      source: "input",
+    });
+    expect(submittedAs("3FT7.ENT")).toEqual({
+      path: "/e2e@bvbrc/home/in/3FT7.ENT",
+      source: "input",
+    });
+  });
+
+  it("has no structure when the submitted file is not a PDB and no output is", () => {
+    const manifest = buildResultsManifest(
+      submission({
+        submitted_inputs: {
+          sample: "3ft7",
+          variants: ["esm", "pmpnn"],
+          structure: file("ws:///e2e@bvbrc/home/in/3ft7.cif", "3ft7.cif"),
         },
       }),
     );

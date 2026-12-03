@@ -10,6 +10,7 @@ import type {
 } from "@/lib/vaxpipe/results/types";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useVaxpipeResults } from "../use-vaxpipe-results";
 
@@ -308,7 +309,7 @@ describe("useVaxpipeResults", () => {
     act(() => {
       result.current.retry();
     });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
 
     expect([...counts.values()]).toEqual([1, 1, 1, 1, 1, 1]);
   });
@@ -436,7 +437,7 @@ describe("useVaxpipeResults", () => {
     const counts = serveWorkspaceFiles();
 
     const { result } = render(undefined);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
 
     expect(result.current).toMatchObject({ branches: [], isLoading: false });
     expect(counts.size).toBe(0);
@@ -451,7 +452,7 @@ describe("useVaxpipeResults", () => {
         ["Submission state is RUNNING, not COMPLETED."],
       ),
     );
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
 
     expect(result.current).toMatchObject({ branches: [], isLoading: false });
     expect(counts.size).toBe(0);

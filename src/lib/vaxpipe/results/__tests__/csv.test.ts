@@ -143,6 +143,32 @@ describe("readTable", () => {
     expect(error.message).toMatch(/missing required column: b/);
   });
 
+  it("rejects a required column named twice, naming it, instead of letting the last one win", () => {
+    const error = parseError(() =>
+      readTable("Position,Count,Count\n1,5,9\n", "dup.csv", [
+        "Position",
+        "Count",
+      ]),
+    );
+    expect(error.file).toBe("dup.csv");
+    expect(error.message).toBe(
+      "dup.csv repeats required column: Count, so which one holds the values is ambiguous. Found: Position, Count, Count.",
+    );
+  });
+
+  it("names every repeated required column, after trimming header names", () => {
+    const error = parseError(() =>
+      readTable("a, b,a,b ,c\n1,2,3,4,5\n", "dup.csv", ["a", "b", "c"]),
+    );
+    expect(error.message).toMatch(/repeats required columns: a, b,/);
+  });
+
+  it("accepts a repeated column the file does not require", () => {
+    const rows = readTable("a,extra,extra\n1,2,3\n", "ok.csv", ["a"]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].a).toBe("1");
+  });
+
   it("rejects a ragged row and names its line in the file", () => {
     // Line 1 header, line 2 blank, line 3 fine, line 4 short.
     const error = parseError(() =>

@@ -42,7 +42,7 @@ export interface BranchResult {
 export type ResultFileField = "frequency" | "energySummary" | "energySamples";
 
 /** The order the three files are read, listed and named in. */
-export const resultFileFields: readonly ResultFileField[] = [
+const resultFileFields: readonly ResultFileField[] = [
   "frequency",
   "energySummary",
   "energySamples",

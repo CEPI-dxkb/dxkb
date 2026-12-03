@@ -4,7 +4,9 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
 import { previewMaxBytes } from "@/components/workspace/file-viewer/file-viewer-registry";
+import { invalidateWorkspace } from "@/lib/services/workspace/workspace-query-keys";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useWorkspaceFileText } from "../use-workspace-file-text";
 
@@ -51,7 +53,7 @@ describe("useWorkspaceFileText", () => {
         "/api/workspace/preview/u@bvbrc/home/Vaxpipe/3ft7/3ft7_esm_frequency.csv",
       maxBytes: String(previewMaxBytes),
     });
-    expect(queryClient.getQueryData(["workspace", "file-text", path])).toBe(
+    expect(queryClient.getQueryData(["workspace-file-text", path])).toBe(
       "Position,WildType\n2,N\n",
     );
   });
@@ -100,6 +102,31 @@ describe("useWorkspaceFileText", () => {
     expect(result.current.error?.message).toBe(
       "Failed to fetch file content from storage",
     );
+  });
+
+  it("is not read again when the workspace is invalidated, which every upload, folder and rename does", async () => {
+    const calls = vi.fn();
+    server.use(
+      http.get("/api/workspace/preview/*", () => {
+        calls();
+        return new HttpResponse("text");
+      }),
+    );
+    const queryClient = newQueryClient();
+    const { result } = renderHook(() => useWorkspaceFileText(path), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.data).toBe("text");
+    });
+
+    invalidateWorkspace(queryClient);
+    await settleBackgroundWork();
+
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect(
+      queryClient.getQueryState(["workspace-file-text", path])?.isInvalidated,
+    ).toBe(false);
   });
 
   it("does not read without a path", () => {

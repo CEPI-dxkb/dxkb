@@ -1,0 +1,58 @@
+src/lib/vaxpipe/__tests__/results-stage.test.ts
+  s_8cc96b2af14fb8::t_a40fb90d9e5b76 3-7,64-110
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-utils.test.ts
+  s_8cc96b2af14fb8::t_c0e3f7799f686d 4-7,13,18-38,40
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_8cc96b2af14fb8::t_29e552a288cc22 116-120,209-214
+  s_8cc96b2af14fb8::t_08e670cf363942 18,133-146,148-152
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-delivery-ticker.test.tsx
+  s_8cc96b2af14fb8::t_cbdb5c3e2e4d07 2,31-36,39,46-49,65-75,83,90-148
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-section.test.tsx
+  s_8cc96b2af14fb8::t_b0bdd2e12a2584 12,33,40-45
+src/hooks/services/vaxpipe/use-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_08e670cf363942 32-33,38,42-55,75
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_8cc96b2af14fb8::t_f4ac71b70b3eaf 23-28,92-96,99-102,104-107,137-138,140
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-section.tsx
+  s_8cc96b2af14fb8::t_29e552a288cc22 22,249-254,262-264,268
+src/lib/vaxpipe/results-stage.ts
+  s_8cc96b2af14fb8::t_f2cc3d5d9484f2 37-62
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card-flow.test.tsx
+  s_8cc96b2af14fb8::t_b0bdd2e12a2584 19
+src/hooks/__tests__/use-now.test.ts
+  s_8cc96b2af14fb8::t_013485eca70b2f 120,123-126,134-136,140,143-179
+  s_8cc96b2af14fb8::t_0aa2de07d240fc 137-139,141-142
+  s_8cc96b2af14fb8::t_c2d9e46419c6ff 180
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_4d6942c3877711 787-807
+  s_8cc96b2af14fb8::t_0d55dfa0ffa20f 366-412,614,620,622,625,630,634,637-645,753-785
+  s_8cc96b2af14fb8::t_848739cfb39d3d 786
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-utils.ts
+  s_8cc96b2af14fb8::t_23410a0e12bf07 46-48,53-55
+  s_8cc96b2af14fb8::t_f2cc3d5d9484f2 3,44
+docs/architecture.md
+  s_8cc96b2af14fb8::t_207bf1458cbab7 208-209
+  s_8cc96b2af14fb8::t_6c8ad43b00d599 210
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_fe1b6f90ebb34d 149-186
+src/hooks/use-now.ts
+  s_8cc96b2af14fb8::t_e19a6a9b5ea216 10-15,26-33
+src/app/services/(protein-tools)/vaxpipe/runs/components/cancel-run-dialog.tsx
+  s_8cc96b2af14fb8::t_f4ac71b70b3eaf 22-28,38-42,54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ebe4d1e365a28ac580930fa836bfcd1d33abf336",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

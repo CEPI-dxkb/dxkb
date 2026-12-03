@@ -9,8 +9,6 @@ import {
   vaxpipe3ft7Overrides,
   vaxpipe3ft7RunSnapshot,
   vaxpipe3ft7Sample,
-  vaxpipeManifestOverride,
-  vaxpipeRawManifest,
   vaxpipeRunIds,
   vaxpipeRunReadOverride,
   vaxpipeRunSnapshot,
@@ -479,43 +477,6 @@ test.describe("vaxpipe run results", () => {
     await expect(results.runFacts).toHaveCount(0);
     await expect(results.downloads).toHaveCount(0);
     expect(run.manifestReads).toHaveLength(0);
-  });
-
-  test("a run completed with no `outputs` says GoWe reported no usable result files, with the reasons, and Refresh reads the manifest again", async ({
-    page,
-  }) => {
-    const runId = vaxpipeRunIds.nullOutputs;
-    await mockBackends(page, [
-      vaxpipeRunReadOverride(runId, [vaxpipeRunSnapshot(runId)]),
-      // The production reducer's answer for the fixture run's `outputs: null`.
-      vaxpipeManifestOverride(runId, vaxpipeRawManifest(runId)),
-    ]);
-    const run = new VaxpipeRunPage(page, runId);
-    await run.goto("sample_nulloutputs");
-    const { results } = run;
-
-    await expect(results.problemsAlert).toBeVisible();
-    await expect(results.problemsAlert.getByRole("listitem")).toHaveText([
-      "The submission reports no `outputs` at all. A COMPLETED run with a null output map is a known GoWe failure mode: the run did not deliver results.",
-    ]);
-    await expect(
-      results.problemsAlert.getByRole("link", { name: "Open output folder" }),
-    ).toHaveAttribute(
-      "href",
-      "/workspace/e2e@bvbrc/home/Vaxpipe/sample_nulloutputs",
-    );
-    await expect(results.consensusTable).toHaveCount(0);
-    await expect(results.tabs).toHaveCount(0);
-    await expect(results.runFacts).toHaveCount(0);
-    // Two Refresh buttons, one in the status line and one in the alert.
-    await expect(run.refreshButton).toHaveCount(1);
-    await expect(results.problemsRefreshButton).toHaveCount(1);
-    expect(run.manifestReads).toHaveLength(1);
-
-    await results.problemsRefreshButton.click();
-
-    await expect.poll(() => run.manifestReads.length).toBe(2);
-    await expect(results.problemsAlert).toBeVisible();
   });
 
   test("each delivered file links to the view route with a download attribute, and the link downloads that file by name", async ({

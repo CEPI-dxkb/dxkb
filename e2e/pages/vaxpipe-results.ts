@@ -39,9 +39,6 @@ export class VaxpipeResults {
   readonly uploadingNotice: Locator;
   /** The upload failed, or the run reports a delivery failure. */
   readonly deliveryFailedAlert: Locator;
-  /** The manifest says the run has no usable result files. */
-  readonly problemsAlert: Locator;
-  readonly problemsRefreshButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -69,12 +66,6 @@ export class VaxpipeResults {
       hasText: "Run finished — uploading results to your workspace…",
     });
     this.deliveryFailedAlert = this.alert("Results could not be delivered");
-    this.problemsAlert = this.alert(
-      "Completed, but GoWe reported no usable result files",
-    );
-    this.problemsRefreshButton = this.problemsAlert.getByRole("button", {
-      name: "Refresh",
-    });
   }
 
   private bodyRows(table: Locator): Locator {

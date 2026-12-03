@@ -266,6 +266,34 @@ describe("RunPageClient — a finished run", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows one Refresh in the status line and one in the alert of a manifest with problems", async () => {
+    serveManifest(
+      manifestOf([], {
+        problems: ["The submission reports no `outputs` at all."],
+      }),
+    );
+    serveRun(deliveredSnapshot());
+    renderPage();
+
+    const title = await screen.findByText(
+      "Completed, but GoWe reported no usable result files",
+    );
+    const alert = title.closest<HTMLElement>('[role="alert"]');
+    const statusLine = screen.getByText(
+      /Finished — no longer updating/,
+    ).parentElement;
+    expect(alert).not.toBeNull();
+    expect(statusLine).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(2);
+    for (const region of [alert, statusLine]) {
+      expect(
+        within(region ?? document.body).getAllByRole("button", {
+          name: "Refresh",
+        }),
+      ).toHaveLength(1);
+    }
+  });
+
   it("says results are still uploading and reads the run again every 20 s while GoWe delivers them", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date("2026-12-02T10:08:00Z"));

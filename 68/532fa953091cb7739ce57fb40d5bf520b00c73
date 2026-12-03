@@ -1,0 +1,22 @@
+src/lib/vaxpipe/results/__tests__/csv.test.ts
+  s_8cc96b2af14fb8::t_bf90d03b9d1f16 96-121,242-250
+  s_8cc96b2af14fb8::t_e5530cb00be9d8 251
+src/lib/vaxpipe/results/csv.ts
+  s_8cc96b2af14fb8::t_37688efff41812 37-38,52,66,74-79,87,111-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "68532fa953091cb7739ce57fb40d5bf520b00c73",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

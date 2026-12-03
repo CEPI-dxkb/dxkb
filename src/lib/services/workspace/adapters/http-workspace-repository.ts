@@ -333,8 +333,10 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
         response.status,
       );
     }
+    const buffer = await response.arrayBuffer();
     return {
-      text: await response.text(),
+      text: new TextDecoder().decode(buffer),
+      bytes: buffer.byteLength,
       truncated: response.headers.get("X-Truncated") === "true",
     };
   }

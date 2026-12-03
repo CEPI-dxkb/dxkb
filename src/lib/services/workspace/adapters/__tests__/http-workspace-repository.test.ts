@@ -619,7 +619,7 @@ describe("HttpWorkspaceRepository", () => {
 
     await expect(
       repository.readTextStart("/user@bvbrc/home/My Files/seqs.fa", 1024),
-    ).resolves.toEqual({ text: ">a\nACGT\n", truncated: true });
+    ).resolves.toEqual({ text: ">a\nACGT\n", bytes: 8, truncated: true });
     expect(requested?.pathname).toBe(
       "/api/workspace/preview/user@bvbrc/home/My%20Files/seqs.fa",
     );
@@ -633,7 +633,33 @@ describe("HttpWorkspaceRepository", () => {
 
     await expect(
       repository.readTextStart("/user@bvbrc/home/seqs.fa", 1024),
-    ).resolves.toEqual({ text: ">a\nAC\n", truncated: false });
+    ).resolves.toEqual({ text: ">a\nAC\n", bytes: 6, truncated: false });
+  });
+
+  it("counts a byte-order mark the decoded text drops", async () => {
+    server.use(
+      http.get(
+        "/api/workspace/preview/*",
+        () => new HttpResponse(new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x0a])),
+      ),
+    );
+
+    await expect(
+      repository.readTextStart("/user@bvbrc/home/a.csv", 1024),
+    ).resolves.toEqual({ text: "a\n", bytes: 5, truncated: false });
+  });
+
+  it("counts the bytes sent, not the decoded text, for a byte that is not UTF-8", async () => {
+    server.use(
+      http.get(
+        "/api/workspace/preview/*",
+        () => new HttpResponse(new Uint8Array([0x61, 0xe9, 0x0a])),
+      ),
+    );
+
+    await expect(
+      repository.readTextStart("/user@bvbrc/home/a.csv", 1024),
+    ).resolves.toEqual({ text: "a\uFFFD\n", bytes: 3, truncated: false });
   });
 
   it("keeps the preview route's error message", async () => {

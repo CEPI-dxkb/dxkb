@@ -18,6 +18,7 @@ import {
   ChartTooltip,
   isActivationKey,
   isKeyboardFocus,
+  labelStride,
   ValueTicks,
 } from "./chart-parts";
 import { frequencyChartHeight, frequencyChartWidth } from "./chart-sizes";
@@ -83,6 +84,7 @@ export function FrequencyBarChart({
     range: [0, plotWidth],
     padding: 0.2,
   });
+  const stride = labelStride(xScale.step());
   const yScale = scaleLinear<number>({
     domain: [0, Math.max(...rows.map((row) => row.count), 1)],
     range: [plotHeight, 0],
@@ -215,7 +217,16 @@ export function FrequencyBarChart({
             stroke="var(--border)"
             strokeWidth={1}
           />
-          {rows.map((row) => {
+          {rows.map((row, index) => {
+            // Many rows leave too little room for every rotated label; the
+            // picked and the focused mark keep theirs.
+            if (
+              index % stride !== 0 &&
+              row.rank !== selectedRank &&
+              row.rank !== focusedRank
+            ) {
+              return null;
+            }
             const labelX = (xScale(row.rank) ?? 0) + xScale.bandwidth() / 2;
             const labelY = plotHeight + 8;
             return (

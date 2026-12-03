@@ -71,6 +71,22 @@ export function isKeyboardFocus(element: Element): boolean {
   }
 }
 
+// The x-axis labels are 11 units tall and rotated by -45°; two neighbours
+// need 14 units between them (the label plus a little space), measured across
+// the slant, where a band's step shrinks by sin 45°.
+const rotatedLabelSpacing = 14;
+
+/**
+ * Label every how-many-th mark on the x axis so the rotated labels do not
+ * overlap: 1 while a band's `step` leaves room for each, more once many rows
+ * share the plot (about 30 and up). The table is the full text alternative,
+ * and each mark keeps its own accessible name.
+ */
+export function labelStride(step: number): number {
+  if (!(step > 0)) return 1;
+  return Math.max(1, Math.ceil(rotatedLabelSpacing / (step * Math.SQRT1_2)));
+}
+
 /** Enter or Space, the keys that pick a focused mark. */
 export function isActivationKey(event: KeyboardEvent): boolean {
   return event.key === "Enter" || event.key === " ";

@@ -20,6 +20,7 @@ import {
   ChartTooltip,
   isActivationKey,
   isKeyboardFocus,
+  labelStride,
   ValueTicks,
 } from "./chart-parts";
 
@@ -275,6 +276,7 @@ export function DeltaBoxPlot({
     range: [0, plotWidth],
     padding: 0.2,
   });
+  const stride = labelStride(xScale.step());
   const yScale = scaleLinear<number>({
     domain: boxPlotYDomain(boxed.map((row) => row.box)),
     range: [plotHeight, 0],
@@ -386,7 +388,16 @@ export function DeltaBoxPlot({
             stroke="var(--border)"
             strokeWidth={1}
           />
-          {boxed.map((row) => {
+          {boxed.map((row, index) => {
+            // Many rows leave too little room for every rotated label; the
+            // picked and the focused mark keep theirs.
+            if (
+              index % stride !== 0 &&
+              row.rank !== selectedRank &&
+              row.rank !== focusedRank
+            ) {
+              return null;
+            }
             const labelX = (xScale(row.rank) ?? 0) + xScale.bandwidth() / 2;
             const labelY = plotHeight + 8;
             return (

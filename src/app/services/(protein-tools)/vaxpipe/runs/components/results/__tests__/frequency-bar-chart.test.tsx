@@ -75,6 +75,41 @@ describe("FrequencyBarChart", () => {
     expect(within(chart).getByText("models carrying it")).toBeInTheDocument();
   });
 
+  it("labels every other bar at the form's 50-mutation limit, so the rotated labels do not overlap, but always the selected and the focused one", () => {
+    const rows = Array.from({ length: 50 }, (_, index) => ({
+      rank: index + 1,
+      label: `A${String(index + 1)}K`,
+      count: 100 - index,
+    }));
+    render(
+      <FrequencyBarChart
+        branch="esm"
+        rows={rows}
+        selectedRank={8}
+        onSelect={vi.fn()}
+      />,
+    );
+    const chart = screen.getByRole("group", { name: chartName });
+    const axisLabels = () =>
+      [...chart.querySelectorAll("text")]
+        .map((text) => text.textContent)
+        .filter((text) => /^A\d+K$/.test(text));
+
+    expect(axisLabels().length).toBeLessThan(50);
+    expect(axisLabels()).toContain("A1K");
+    expect(axisLabels()).not.toContain("A2K");
+    // Rank 8 falls between two labelled bars, and is shown because it is selected.
+    expect(axisLabels()).toContain("A8K");
+    expect(axisLabels()).not.toContain("A4K");
+    // Every bar keeps its name, labelled or not.
+    expect(within(chart).getAllByRole("graphics-symbol")).toHaveLength(50);
+
+    focusWithKeyboard(
+      within(chart).getByRole("graphics-symbol", { name: /^Rank 4,/ }),
+    );
+    expect(axisLabels()).toContain("A4K");
+  });
+
   it("fills bars with chart-1 and marks the selected one with chart-2 and a foreground outline", () => {
     renderChart(3);
 

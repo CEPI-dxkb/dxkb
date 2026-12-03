@@ -229,6 +229,31 @@ describe("DeltaBoxPlot", () => {
     ).toBe(true);
   });
 
+  it("labels every other box at the form's 50-mutation limit, so the rotated labels do not overlap, but always the selected and the focused one", () => {
+    const { container } = renderPlot({
+      rows: Array.from({ length: 50 }, (_, index) =>
+        plotRow(index + 1, spread(-1, 1)),
+      ),
+      selectedRank: 8,
+    });
+    const axisLabels = () =>
+      [...container.querySelectorAll("text")]
+        .map((text) => text.textContent)
+        .filter((text) => /^A\d+B$/.test(text));
+
+    expect(axisLabels().length).toBeLessThan(50);
+    expect(axisLabels()).toContain("A1B");
+    expect(axisLabels()).not.toContain("A2B");
+    // Rank 8 falls between two labelled boxes, and is shown because it is selected.
+    expect(axisLabels()).toContain("A8B");
+    expect(axisLabels()).not.toContain("A4B");
+    // Every box keeps its name, labelled or not.
+    expect(marks()).toHaveLength(50);
+
+    focusWithKeyboard(screen.getByRole("graphics-symbol", { name: /^Rank 4,/ }));
+    expect(axisLabels()).toContain("A4B");
+  });
+
   it("keeps the x axis title inside the view box, below a long rotated label", () => {
     const { container } = renderPlot({
       rows: [

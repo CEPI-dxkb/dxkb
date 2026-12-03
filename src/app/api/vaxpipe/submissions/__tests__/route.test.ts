@@ -223,6 +223,122 @@ describe("GET /api/vaxpipe/submissions", () => {
     expect(body.hasMore).toBe(true);
   });
 
+  describe("a GoWe that does not report has_more, or ignores limit", () => {
+    const withoutPagination = (rows: unknown[]) =>
+      HttpResponse.json({ status: "ok", data: { submissions: rows } });
+
+    const rowsOf = (count: number, prefix: string) =>
+      Array.from({ length: count }, (_unused, index) => ({
+        id: `${prefix}_${String(index)}`,
+        state: "COMPLETED",
+        workflow_name: "vaxpipe",
+        submitted_by: "u@bvbrc",
+        created_at: "2026-12-01T00:00:00Z",
+      }));
+
+    it("keeps one page, stops, and says there are more when GoWe ignores limit and answers every row", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
+          return page(rowsOf(300_000, "sub"), false);
+        }),
+      );
+
+      const response = await invoke();
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+      expect(body.runs).toHaveLength(100);
+      expect(body.hasMore).toBe(true);
+      // A GoWe that ignores limit most likely ignores offset: no repeat of the same rows.
+      expect(offsets).toEqual(["0"]);
+    });
+
+    it("reads the next page after a full page that has no has_more", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          const offset = new URL(request.url).searchParams.get("offset") ?? "";
+          offsets.push(offset);
+          return withoutPagination(
+            offset === "0" ? rowsOf(100, "first") : rowsOf(3, "second"),
+          );
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0", "100"]);
+      expect(body.runs).toHaveLength(103);
+      expect(body.hasMore).toBe(false);
+    });
+
+    it("says there are more when five full pages come with no has_more", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          const offset = new URL(request.url).searchParams.get("offset") ?? "";
+          offsets.push(offset);
+          return withoutPagination(rowsOf(100, `p${offset}`));
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0", "100", "200", "300", "400"]);
+      expect(body.runs).toHaveLength(500);
+      expect(body.hasMore).toBe(true);
+    });
+
+    it("stops after a short page that has no has_more", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
+          return withoutPagination(rowsOf(99, "short"));
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0"]);
+      expect(body.runs).toHaveLength(99);
+      expect(body.hasMore).toBe(false);
+    });
+
+    it("believes an explicit has_more: false on a full page", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
+          return page(rowsOf(100, "full"), false);
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0"]);
+      expect(body.runs).toHaveLength(100);
+      expect(body.hasMore).toBe(false);
+    });
+  });
+
   describe("the budget shared by every page", () => {
     const realTimeout = AbortSignal.timeout.bind(AbortSignal);
 

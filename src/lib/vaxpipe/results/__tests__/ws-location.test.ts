@@ -52,6 +52,23 @@ describe("wsLocationToPath", () => {
     expect(wsLocationToPath(location)).toBeNull();
   });
 
+  it.each([
+    "ws:///u@bvbrc/home/../../x",
+    "ws:///u@bvbrc/home/x/../y.csv",
+    "ws:///u@bvbrc/home/./y.csv",
+    "ws:///../u@bvbrc/home/y.csv",
+    "ws://u@bvbrc/home/x/..",
+    "ws:///u@bvbrc/home/x/.",
+  ])("returns null for the dot segment in %j, so a path cannot walk out of its folder", (location) => {
+    expect(wsLocationToPath(location)).toBeNull();
+  });
+
+  it("keeps a dot inside a name (only a whole `.` or `..` segment is refused)", () => {
+    expect(wsLocationToPath("ws:///u@bvbrc/home/..hidden/a..b/.x.pdb")).toBe(
+      "/u@bvbrc/home/..hidden/a..b/.x.pdb",
+    );
+  });
+
   it.each([null, undefined, 42, true, {}, [], ["ws:///a/b"]])(
     "returns null for the non-string %j",
     (location) => {

@@ -1,6 +1,7 @@
 import {
   optionalNumber,
   readTableRows,
+  requireCount,
   requireInteger,
   requireNumber,
   requireText,
@@ -28,6 +29,10 @@ const energySummaryColumns = [
   "lowest_delta",
 ];
 
+// Read when present, so a file that names one twice is as ambiguous as one
+// that names a required column twice.
+const energySummaryOptionalColumns = ["delta_q1", "delta_q3"];
+
 const energySampleColumns = ["mutation_index", "mutation", "struct", "delta"];
 
 /**
@@ -41,7 +46,7 @@ export function parseFrequencyCsv(text: string, file: string): FrequencyRow[] {
     position: requireInteger(row, "Position", file),
     wildType: requireText(row, "WildType", file),
     mutation: requireText(row, "Mutation", file),
-    count: requireInteger(row, "Count", file),
+    count: requireCount(row, "Count", file),
   }));
 }
 
@@ -50,10 +55,15 @@ export function parseEnergySummaryCsv(
   text: string,
   file: string,
 ): EnergySummaryRow[] {
-  return readTableRows(text, file, energySummaryColumns).map((row) => ({
+  return readTableRows(
+    text,
+    file,
+    energySummaryColumns,
+    energySummaryOptionalColumns,
+  ).map((row) => ({
     mutationIndex: requireInteger(row, "mutation_index", file),
     mutation: requireText(row, "mutation", file),
-    n: requireInteger(row, "n", file),
+    n: requireCount(row, "n", file),
     deltaMin: requireNumber(row, "delta_min", file),
     deltaQ1: optionalNumber(row, "delta_q1"),
     deltaMedian: requireNumber(row, "delta_median", file),

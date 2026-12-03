@@ -13,6 +13,7 @@ import {
   type VaxpipeStepNode,
   type VaxpipeStepState,
 } from "./gowe-types";
+import { capLogTail, maxLogChars } from "./format";
 
 /** GoWe nests sub-workflow reports at most 16 levels deep. */
 const maxDepth = 16;
@@ -111,7 +112,10 @@ function walkReport(
   const tasksByStep = new Map<string, Record<string, unknown>[]>();
   for (const task of report.tasks) {
     const stepId = asString(task.step_id);
-    if (stepId) tasksByStep.set(stepId, [...(tasksByStep.get(stepId) ?? []), task]);
+    if (!stepId) continue;
+    const existing = tasksByStep.get(stepId);
+    if (existing) existing.push(task);
+    else tasksByStep.set(stepId, [task]);
   }
   // A repeated step id would repeat its key (a React key downstream); the first wins.
   const seenSteps = new Set<string>();
@@ -193,13 +197,14 @@ function runError(raw: unknown): VaxpipeRunError | null {
   const rec = asRecord(raw);
   if (!rec) return null;
   const context = asRecord(rec.context);
+  const stderr = asString(context?.stderr);
   const error: VaxpipeRunError = {
     code: asString(rec.code),
     message: asString(rec.message),
     stepId: asString(context?.step_id),
     taskId: asString(context?.task_id),
     exitCode: asNumber(context?.exit_code),
-    stderr: asString(context?.stderr),
+    stderr: stderr === null ? null : capLogTail(stderr, maxLogChars).text,
   };
   return Object.values(error).some((value) => value !== null) ? error : null;
 }

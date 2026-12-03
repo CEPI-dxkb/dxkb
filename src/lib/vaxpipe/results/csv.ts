@@ -115,13 +115,16 @@ export interface TableRow {
  * by name because the summary file's column order changed on 2026-09-02.
  * Throws a `ResultsParseError` naming `file` when the file has no data rows,
  * lacks one of `requiredColumns` (naming it and the columns that were found),
- * names one of them twice (a later column would silently win), or has a record
- * with the wrong number of fields (naming its line).
+ * names one of the columns it reads twice (a later column would silently win;
+ * `optionalColumns` are the ones read when present, which may be absent but
+ * not ambiguous), or has a record with the wrong number of fields (naming its
+ * line).
  */
 export function readTableRows(
   text: string,
   file: string,
   requiredColumns: readonly string[],
+  optionalColumns: readonly string[] = [],
 ): TableRow[] {
   let records: CsvRecord[];
   try {
@@ -149,13 +152,21 @@ export function readTableRows(
     );
   }
 
-  const repeated = requiredColumns.filter(
-    (name) => header.filter((found) => found === name).length > 1,
-  );
+  const isRepeated = (name: string) =>
+    header.filter((found) => found === name).length > 1;
+  const repeatedRequired = requiredColumns.filter(isRepeated);
+  const repeatedOptional = optionalColumns.filter(isRepeated);
+  const repeated = [...repeatedRequired, ...repeatedOptional];
   if (repeated.length > 0) {
+    const kind =
+      repeatedOptional.length === 0
+        ? "required column"
+        : repeatedRequired.length === 0
+          ? "optional column"
+          : "column";
     throw new ResultsParseError(
       file,
-      `${file} repeats required column${repeated.length > 1 ? "s" : ""}: ` +
+      `${file} repeats ${kind}${repeated.length > 1 ? "s" : ""}: ` +
         `${repeated.join(", ")}, so which one holds the values is ambiguous. ` +
         `Found: ${header.join(", ")}.`,
     );
@@ -181,8 +192,11 @@ export function readTable(
   text: string,
   file: string,
   requiredColumns: readonly string[],
+  optionalColumns: readonly string[] = [],
 ): Record<string, string>[] {
-  return readTableRows(text, file, requiredColumns).map((row) => row.cells);
+  return readTableRows(text, file, requiredColumns, optionalColumns).map(
+    (row) => row.cells,
+  );
 }
 
 function cellError(
@@ -198,36 +212,60 @@ function cellError(
   );
 }
 
-/** A finite number; a blank cell is not zero and `NaN`/`Infinity` are errors. */
+/**
+ * A decimal number: an optional sign, digits with an optional fraction, and an
+ * optional exponent (pandas writes `1.5e-05`). `Number()` alone also reads
+ * `0x10`, `0b1` and `0o7`, which are never what a result file means.
+ */
+const decimalNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/** A whole number written in decimals: no exponent, and at most an all-zero fraction (`3.0`). */
+const wholeNumber = /^[+-]?\d+(?:\.0*)?$/;
+
+/** A finite decimal number; a blank cell is not zero, and `NaN`, `Infinity` and `0x10` are errors. */
 export function requireNumber(
   row: TableRow,
   column: string,
   file: string,
 ): number {
   const raw = row.cells[column] ?? "";
-  const value = raw === "" ? Number.NaN : Number(raw);
+  const value = decimalNumber.test(raw) ? Number(raw) : Number.NaN;
   if (!Number.isFinite(value)) {
     throw cellError(row, column, file, "is not a finite number");
   }
   return value;
 }
 
+/** A whole decimal number: `1e1` and `1.5` are errors, `0x10` is not a number at all. */
 export function requireInteger(
   row: TableRow,
   column: string,
   file: string,
 ): number {
   const value = requireNumber(row, column, file);
-  if (!Number.isInteger(value)) {
+  if (!wholeNumber.test(row.cells[column] ?? "")) {
     throw cellError(row, column, file, "is not a whole number");
   }
   return value;
 }
 
-/** A number, or `null` when the column is absent or the cell blank or not finite. */
+/** A whole number of 0 or more, for a count (`Count`, `n`). */
+export function requireCount(
+  row: TableRow,
+  column: string,
+  file: string,
+): number {
+  const value = requireInteger(row, column, file);
+  if (value < 0) {
+    throw cellError(row, column, file, "must not be negative");
+  }
+  return value;
+}
+
+/** A decimal number, or `null` when the column is absent or the cell blank, not decimal or not finite. */
 export function optionalNumber(row: TableRow, column: string): number | null {
   const raw = row.cells[column] ?? "";
-  if (raw === "") return null;
+  if (!decimalNumber.test(raw)) return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }

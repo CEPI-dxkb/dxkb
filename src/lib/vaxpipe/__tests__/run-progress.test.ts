@@ -665,6 +665,33 @@ describe("buildRunSnapshot", () => {
     });
   });
 
+  it("keeps only the tail of an oversized error stderr, so a snapshot stays small", () => {
+    const stderr = `${"head-".repeat(100_000)}the failure is here`;
+    expect(stderr.length).toBeGreaterThan(200_000);
+
+    const error = buildRunSnapshot(
+      {
+        state: "FAILED",
+        error: { code: "TASK_FAILED", context: { step_id: "esm", stderr } },
+      },
+      null,
+    ).run.error;
+
+    expect(error?.stderr).toHaveLength(200_000);
+    expect(error?.stderr?.endsWith("the failure is here")).toBe(true);
+    expect(error?.stderr).toBe(stderr.slice(-200_000));
+  });
+
+  it("leaves an error stderr that fits exactly as it was", () => {
+    const stderr = "x".repeat(200_000);
+    expect(
+      buildRunSnapshot(
+        { state: "FAILED", error: { context: { stderr } } },
+        null,
+      ).run.error?.stderr,
+    ).toBe(stderr);
+  });
+
   it("reads a bare error string as the message and ignores an empty error", () => {
     expect(buildRunSnapshot({ error: "boom" }, null).run.error).toEqual({
       code: null,

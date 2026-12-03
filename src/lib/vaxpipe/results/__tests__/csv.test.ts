@@ -3,6 +3,7 @@ import {
   parseCsv,
   readTable,
   readTableRows,
+  requireCount,
   requireInteger,
   requireNumber,
   requireText,
@@ -163,6 +164,30 @@ describe("readTable", () => {
     expect(error.message).toMatch(/repeats required columns: a, b,/);
   });
 
+  it("rejects an optional column named twice, naming it, just as a required one", () => {
+    const error = parseError(() =>
+      readTable("a,q,q\n1,2,3\n", "dup.csv", ["a"], ["q", "r"]),
+    );
+    expect(error.file).toBe("dup.csv");
+    expect(error.message).toBe(
+      "dup.csv repeats optional column: q, so which one holds the values is ambiguous. Found: a, q, q.",
+    );
+  });
+
+  it("names a repeated required and a repeated optional column together", () => {
+    const error = parseError(() =>
+      readTable("a,a,q,q\n1,2,3,4\n", "dup.csv", ["a"], ["q"]),
+    );
+    expect(error.message).toBe(
+      "dup.csv repeats columns: a, q, so which one holds the values is ambiguous. Found: a, a, q, q.",
+    );
+  });
+
+  it("accepts an optional column that is absent or named once", () => {
+    expect(readTable("a\n1\n", "ok.csv", ["a"], ["q"])).toHaveLength(1);
+    expect(readTable("a,q\n1,2\n", "ok.csv", ["a"], ["q"])).toHaveLength(1);
+  });
+
   it("accepts a repeated column the file does not require", () => {
     const rows = readTable("a,extra,extra\n1,2,3\n", "ok.csv", ["a"]);
     expect(rows).toHaveLength(1);
@@ -250,6 +275,107 @@ describe("cell readers", () => {
     expect(optionalNumber(row, "empty")).toBeNull();
     expect(optionalNumber(row, "bad")).toBeNull();
     expect(optionalNumber(row, "inf")).toBeNull();
+  });
+
+  describe("strict decimal numbers", () => {
+    const [odd] = readTableRows(
+      [
+        "hex,bin,oct,exp,expSmall,whole,wholeZero,signed,neg,lead,dot,space,huge,under",
+        "0x10,0b1,0o7,1e1,1.5e-05,12,3.0,+4,-2.5,.5,5.,1 2,1e999,1_000",
+      ].join("\n"),
+      "odd.csv",
+      ["hex"],
+    );
+
+    it.each(["hex", "bin", "oct", "space", "huge", "under"])(
+      "rejects %s as a number",
+      (column) => {
+        const error = parseError(() => requireNumber(odd, column, "odd.csv"));
+        expect(error.message).toBe(
+          `odd.csv line 2: column "${column}" is not a finite number (got "${odd.cells[column]}").`,
+        );
+      },
+    );
+
+    it("still reads the decimal forms pandas writes, exponent included", () => {
+      expect(requireNumber(odd, "exp", "odd.csv")).toBe(10);
+      expect(requireNumber(odd, "expSmall", "odd.csv")).toBe(0.000015);
+      expect(requireNumber(odd, "signed", "odd.csv")).toBe(4);
+      expect(requireNumber(odd, "neg", "odd.csv")).toBe(-2.5);
+      expect(requireNumber(odd, "lead", "odd.csv")).toBe(0.5);
+      expect(requireNumber(odd, "dot", "odd.csv")).toBe(5);
+    });
+
+    it("rejects 0x10 and 0b1 as whole numbers, as numbers that are not decimal", () => {
+      expect(
+        parseError(() => requireInteger(odd, "hex", "odd.csv")).message,
+      ).toBe(
+        'odd.csv line 2: column "hex" is not a finite number (got "0x10").',
+      );
+      expect(
+        parseError(() => requireInteger(odd, "bin", "odd.csv")).message,
+      ).toBe(
+        'odd.csv line 2: column "bin" is not a finite number (got "0b1").',
+      );
+    });
+
+    it("rejects 1e1 and 1.5e-05 as whole numbers", () => {
+      expect(
+        parseError(() => requireInteger(odd, "exp", "odd.csv")).message,
+      ).toBe('odd.csv line 2: column "exp" is not a whole number (got "1e1").');
+      expect(
+        parseError(() => requireInteger(odd, "expSmall", "odd.csv")).message,
+      ).toBe(
+        'odd.csv line 2: column "expSmall" is not a whole number (got "1.5e-05").',
+      );
+    });
+
+    it("reads a whole number with or without a sign or an all-zero fraction", () => {
+      expect(requireInteger(odd, "whole", "odd.csv")).toBe(12);
+      expect(requireInteger(odd, "wholeZero", "odd.csv")).toBe(3);
+      expect(requireInteger(odd, "signed", "odd.csv")).toBe(4);
+    });
+
+    it("reads an optional number only when it is a decimal one", () => {
+      expect(optionalNumber(odd, "hex")).toBeNull();
+      expect(optionalNumber(odd, "bin")).toBeNull();
+      expect(optionalNumber(odd, "huge")).toBeNull();
+      expect(optionalNumber(odd, "exp")).toBe(10);
+      expect(optionalNumber(odd, "neg")).toBe(-2.5);
+    });
+  });
+
+  describe("requireCount", () => {
+    const [counts] = readTableRows(
+      "zero,five,neg,frac,hex,blank\n0,5,-3,2.5,0x10,\n",
+      "counts.csv",
+      ["zero"],
+    );
+
+    it("reads 0 and a positive whole number", () => {
+      expect(requireCount(counts, "zero", "counts.csv")).toBe(0);
+      expect(requireCount(counts, "five", "counts.csv")).toBe(5);
+    });
+
+    it("rejects a negative count, naming file, line, column and value", () => {
+      const error = parseError(() => requireCount(counts, "neg", "counts.csv"));
+      expect(error.file).toBe("counts.csv");
+      expect(error.message).toBe(
+        'counts.csv line 2: column "neg" must not be negative (got "-3").',
+      );
+    });
+
+    it("still rejects what is not a whole number", () => {
+      expect(
+        parseError(() => requireCount(counts, "frac", "counts.csv")).message,
+      ).toMatch(/is not a whole number/);
+      expect(
+        parseError(() => requireCount(counts, "hex", "counts.csv")).message,
+      ).toMatch(/is not a finite number/);
+      expect(
+        parseError(() => requireCount(counts, "blank", "counts.csv")).message,
+      ).toMatch(/is not a finite number/);
+    });
   });
 
   it("requires non-blank text", () => {

@@ -43,6 +43,13 @@ export function runElapsedSeconds(
   return seconds === null ? null : Math.max(0, seconds);
 }
 
+/**
+ * GoWe caps no log, and a failed relax can print megabytes; the end is where
+ * the failure is. The task-log route and a run's `error.context.stderr` both
+ * keep at most this many trailing characters.
+ */
+export const maxLogChars = 200_000;
+
 /** The last `maxChars` characters of a log, which is where a failure shows. */
 export function capLogTail(
   text: string,

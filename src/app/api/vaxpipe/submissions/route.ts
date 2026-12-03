@@ -59,13 +59,26 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
         }
         throw error;
       }
-      const pageRows = submissionRows(answer.data);
-      if (!pageRows) {
+      const answered = submissionRows(answer.data);
+      if (!answered) {
         throw goweFailure("answered a submissions list that is not a list.");
       }
+      // A GoWe that ignores `limit` answers every row at once, and spreading
+      // that many into `push` throws a RangeError (a 500). Keep one page's
+      // worth. It likely ignores `offset` too, so a next page would repeat
+      // these rows: stop here and say the list is cut short.
+      const pageRows = answered.slice(0, listPageSize);
       rows.push(...pageRows);
+      if (answered.length > listPageSize) {
+        hasMore = true;
+        break;
+      }
+      // A full page with no boolean `has_more` may well have a next one.
+      const reported = property(answer.pagination, "has_more");
       hasMore =
-        pageRows.length > 0 && property(answer.pagination, "has_more") === true;
+        pageRows.length > 0 &&
+        (reported === true ||
+          (typeof reported !== "boolean" && pageRows.length === listPageSize));
       if (!hasMore) break;
     }
     return NextResponse.json(

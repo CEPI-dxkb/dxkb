@@ -106,6 +106,52 @@ describe("parseFrequencyCsv", () => {
     expect(infinite.message).toMatch(/"Count"/);
   });
 
+  it("rejects a negative or non-decimal Count, naming file, line and value", () => {
+    const negative = parseError(() =>
+      parseFrequencyCsv(
+        "Position,WildType,Mutation,Count\n2,N,K,50\n3,G,K,-1\n",
+        "f.csv",
+      ),
+    );
+    expect(negative.file).toBe("f.csv");
+    expect(negative.message).toBe(
+      'f.csv line 3: column "Count" must not be negative (got "-1").',
+    );
+
+    for (const [cell, message] of [
+      [
+        "0x10",
+        'f.csv line 2: column "Count" is not a finite number (got "0x10").',
+      ],
+      [
+        "1e1",
+        'f.csv line 2: column "Count" is not a whole number (got "1e1").',
+      ],
+      [
+        "0b1",
+        'f.csv line 2: column "Count" is not a finite number (got "0b1").',
+      ],
+    ] as const) {
+      expect(
+        parseError(() =>
+          parseFrequencyCsv(
+            `Position,WildType,Mutation,Count\n2,N,K,${cell}\n`,
+            "f.csv",
+          ),
+        ).message,
+      ).toBe(message);
+    }
+  });
+
+  it("reads a Count of 0", () => {
+    expect(
+      parseFrequencyCsv(
+        "Position,WildType,Mutation,Count\n2,N,K,0\n",
+        "f.csv",
+      )[0]?.count,
+    ).toBe(0);
+  });
+
   it("rejects a blank wild-type or mutation letter", () => {
     const error = parseError(() =>
       parseFrequencyCsv("Position,WildType,Mutation,Count\n2,,K,50\n", "f.csv"),
@@ -188,6 +234,42 @@ describe("parseEnergySummaryCsv", () => {
     const [row] = parseEnergySummaryCsv(text, "s.csv");
     expect(row.deltaQ1).toBeNull();
     expect(row.deltaQ3).toBeNull();
+  });
+
+  it.each(["delta_q1", "delta_q3"])(
+    "rejects a repeated optional %s column rather than letting the last win",
+    (column) => {
+      const text = [
+        `mutation_index,mutation,n,delta_min,${column},delta_median,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta,${column}`,
+        "1,2A_LYS,20,1,2,3,4,2,0.5,-1,-2,1,9",
+      ].join("\n");
+      const error = parseError(() => parseEnergySummaryCsv(text, "s.csv"));
+      expect(error.file).toBe("s.csv");
+      expect(error.message).toBe(
+        `s.csv repeats optional column: ${column}, so which one holds the values is ambiguous. Found: mutation_index, mutation, n, delta_min, ${column}, delta_median, delta_max, delta_mean, delta_sd, lowest_design, lowest_control, lowest_delta, ${column}.`,
+      );
+    },
+  );
+
+  it("rejects a negative n and an n that is not a decimal whole number", () => {
+    const header =
+      "mutation_index,mutation,n,delta_min,delta_median,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta";
+    const rowWithN = (n: string) =>
+      parseError(() =>
+        parseEnergySummaryCsv(
+          `${header}\n1,2A_LYS,${n},1,2,3,2,0.5,-1,-2,1`,
+          "s.csv",
+        ),
+      ).message;
+    expect(rowWithN("-20")).toBe(
+      's.csv line 2: column "n" must not be negative (got "-20").',
+    );
+    expect(rowWithN("1e1")).toBe(
+      's.csv line 2: column "n" is not a whole number (got "1e1").',
+    );
+    expect(rowWithN("0x14")).toBe(
+      's.csv line 2: column "n" is not a finite number (got "0x14").',
+    );
   });
 
   it("keeps a degenerate row (sd 0)", () => {

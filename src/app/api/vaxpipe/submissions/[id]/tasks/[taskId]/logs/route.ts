@@ -4,7 +4,7 @@ import { upstreamServices } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { errorResponse } from "@/lib/auth/server/errors";
 import { withAuth } from "@/lib/auth/server/route";
-import { capLogTail } from "@/lib/vaxpipe/format";
+import { capLogTail, maxLogChars } from "@/lib/vaxpipe/format";
 import { goweCall, goweFailure } from "@/lib/vaxpipe/gowe-http";
 import {
   asNumber,
@@ -17,9 +17,6 @@ import { isValidSubmissionId, isValidTaskId } from "@/lib/vaxpipe/ids";
 interface RouteParams {
   params: Promise<{ id: string; taskId: string }>;
 }
-
-/** GoWe caps nothing, and a failed relax can print megabytes; the end is where the failure is. */
-const maxLogChars = 200_000;
 
 function stream(value: unknown): { text: string; truncated: boolean } {
   return capLogTail(typeof value === "string" ? value : "", maxLogChars);

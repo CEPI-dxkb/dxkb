@@ -296,6 +296,41 @@ describe("buildResultsManifest: the strict gate", () => {
     expect(problems).toHaveLength(6);
   });
 
+  it("treats a location that walks out of its folder (..) as not delivered, and lists no file for it", () => {
+    const manifest = buildResultsManifest(
+      submission({
+        outputs: outputsFor(["esm", "pmpnn"], {
+          root: "ws:///e2e@bvbrc/home/../../other@bvbrc/home",
+        }),
+      }),
+    );
+    expect(manifest.problems).toContain(
+      "3ft7_esm_frequency.csv has not been delivered to the workspace yet",
+    );
+    expect(manifest.problems).toHaveLength(6);
+    for (const branch of manifest.branches) {
+      expect(branch.frequency).toBeNull();
+      expect(branch.energySummary).toBeNull();
+      expect(branch.energySamples).toBeNull();
+    }
+  });
+
+  it("gives no folder or input structure for a path with a .. segment", () => {
+    const manifest = buildResultsManifest(
+      submission({
+        output_destination: "ws:///e2e@bvbrc/home/../../other@bvbrc/home",
+        submitted_inputs: {
+          sample: "3ft7",
+          chain: "A",
+          variants: ["esm", "pmpnn"],
+          structure: file("ws:///e2e@bvbrc/home/../x/3ft7.pdb", "3ft7.pdb"),
+        },
+      }),
+    );
+    expect(manifest.folderPath).toBeNull();
+    expect(manifest.structure).toBeNull();
+  });
+
   it("does not list an undelivered file in the branches", () => {
     const manifest = buildResultsManifest(
       submission({

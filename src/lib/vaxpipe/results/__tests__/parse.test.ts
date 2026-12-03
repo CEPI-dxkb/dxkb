@@ -40,6 +40,19 @@ describe("parseFrequencyCsv", () => {
     });
   });
 
+  it("rejects a Position below 1, naming the column and line (positions are 1-based)", () => {
+    const error = parseError(() =>
+      parseFrequencyCsv(
+        "Position,WildType,Mutation,Count\n2,N,K,50\n0,G,L,3\n",
+        "f.csv",
+      ),
+    );
+    expect(error.file).toBe("f.csv");
+    expect(error.message).toBe(
+      'f.csv line 3: column "Position" must be 1 or more (got "0").',
+    );
+  });
+
   it("ranks by file order and never re-sorts", () => {
     const rows = parseFrequencyCsv(
       "Position,WildType,Mutation,Count\n9,A,K,3\n2,G,L,50\n5,C,V,3\n",
@@ -313,6 +326,18 @@ describe("parseEnergySummaryCsv", () => {
     expect(row.deltaMedian).toBe(2);
   });
 
+  it("rejects a mutation_index below 1, naming the column and line (indexes are 1-based)", () => {
+    const text = [
+      "mutation_index,mutation,n,delta_min,delta_median,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta",
+      "-1,2A_LYS,20,1,2,3,2,0.5,-1,-2,1",
+    ].join("\n");
+    const error = parseError(() => parseEnergySummaryCsv(text, "sum.csv"));
+    expect(error.file).toBe("sum.csv");
+    expect(error.message).toBe(
+      'sum.csv line 2: column "mutation_index" must be 1 or more (got "-1").',
+    );
+  });
+
   it("rejects a repeated mutation_index, naming the file, the index and both lines", () => {
     const text = [
       "mutation_index,mutation,n,delta_min,delta_median,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta",
@@ -368,6 +393,19 @@ describe("parseEnergySamplesCsv", () => {
       ),
     );
     expect(error.message).toMatch(/missing required column: delta/);
+  });
+
+  it("rejects a mutation_index below 1, naming the column and line, but reads a struct of 0", () => {
+    const error = parseError(() =>
+      parseEnergySamplesCsv(
+        "mutation_index,mutation,struct,delta\n1,2A_LYS,0,0.5\n0,2A_LYS,1,0.5\n",
+        "s.csv",
+      ),
+    );
+    expect(error.file).toBe("s.csv");
+    expect(error.message).toBe(
+      's.csv line 3: column "mutation_index" must be 1 or more (got "0").',
+    );
   });
 
   it("rejects a non-numeric delta, naming the line", () => {

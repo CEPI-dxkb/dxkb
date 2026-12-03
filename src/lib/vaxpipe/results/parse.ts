@@ -5,6 +5,7 @@ import {
   requireInteger,
   requireNumber,
   requireNumberOrBlank,
+  requirePositiveInteger,
   requireText,
   type TableRow,
 } from "./csv";
@@ -50,7 +51,7 @@ const energySampleColumns = ["mutation_index", "mutation", "struct", "delta"];
 export function parseFrequencyCsv(text: string, file: string): FrequencyRow[] {
   return readTableRows(text, file, frequencyColumns).map((row, index) => ({
     rank: index + 1,
-    position: requireInteger(row, "Position", file),
+    position: requirePositiveInteger(row, "Position", file),
     wildType: requireText(row, "WildType", file),
     mutation: requireText(row, "Mutation", file),
     count: requireCount(row, "Count", file),
@@ -73,7 +74,7 @@ export function parseEnergySummaryCsv(
     energySummaryColumns,
     energySummaryOptionalColumns,
   ).map((row) => {
-    const mutationIndex = requireInteger(row, "mutation_index", file);
+    const mutationIndex = requirePositiveInteger(row, "mutation_index", file);
     const firstLine = lineOfIndex.get(mutationIndex);
     if (firstLine !== undefined) {
       throw new ResultsParseError(
@@ -115,7 +116,7 @@ export function parseEnergySamplesCsv(
   file: string,
 ): EnergySampleRow[] {
   return readTableRows(text, file, energySampleColumns).map((row) => ({
-    mutationIndex: requireInteger(row, "mutation_index", file),
+    mutationIndex: requirePositiveInteger(row, "mutation_index", file),
     mutation: requireText(row, "mutation", file),
     struct: requireInteger(row, "struct", file),
     delta: requireNumber(row, "delta", file),

@@ -274,6 +274,19 @@ export function requireCount(
   return value;
 }
 
+/** A whole number of 1 or more, for a 1-based number (`Position`, `mutation_index`). */
+export function requirePositiveInteger(
+  row: TableRow,
+  column: string,
+  file: string,
+): number {
+  const value = requireInteger(row, column, file);
+  if (value < 1) {
+    throw cellError(row, column, file, "must be 1 or more");
+  }
+  return value;
+}
+
 /**
  * A decimal number, or `null` for a blank cell: a column the tool writes empty
  * on purpose (a standard deviation over one model is NaN, which pandas writes

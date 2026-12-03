@@ -47,7 +47,9 @@ describe("JobsActionBar for a run that is not a BV-BRC job", () => {
     externalRun: { href: "/services/vaxpipe/runs/sub_1" },
   } satisfies JobListItem;
 
-  it("offers View and Kill, which cancel the run", () => {
+  // What Kill and View do for a run is decided by the Jobs browser and tested in
+  // jobs-browser-vaxpipe.test.tsx; the bar only offers them.
+  it("offers View and Kill for a running run", () => {
     render(<JobsActionBar selection={[run]} onAction={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "VIEW" })).toBeInTheDocument();

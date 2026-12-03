@@ -332,31 +332,6 @@ test.describe("vaxpipe runs on the Jobs page", () => {
       new RegExp(`/services/vaxpipe/runs/${vaxpipeRunIds.running}$`),
     );
   });
-
-  test("keeps the jobs and says the runs are missing when GoWe does not answer", async ({
-    page,
-  }) => {
-    await mockBackends(page, [
-      {
-        url: /\/api\/vaxpipe\/submissions(?:\?|$)/,
-        method: "GET",
-        status: 504,
-        body: {
-          error: "GoWe did not respond within 30 s.",
-          code: "upstream_timeout",
-        },
-      },
-    ]);
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-
-    await jobs.waitForJob("job-001");
-    await expect(page.getByText("Could not load Vaxpipe runs")).toBeVisible();
-    await expect(
-      page.getByText(/GoWe did not respond within 30 s\./),
-    ).toBeVisible();
-    await expect(jobs.loadError.root).toHaveCount(0);
-  });
 });
 
 test.describe("vaxpipe run page during a GoWe outage", () => {

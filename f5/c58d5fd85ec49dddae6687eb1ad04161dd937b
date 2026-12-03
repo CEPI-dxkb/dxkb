@@ -1,0 +1,25 @@
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_cb694626ef5388 121-125
+AGENTS.md
+  s_8cc96b2af14fb8::t_cb694626ef5388 112,118
+docs/architecture.md
+  s_8cc96b2af14fb8::t_3844c35d4567dd 209,213
+  s_8cc96b2af14fb8::t_d3476db90d02d3 197-198
+  s_8cc96b2af14fb8::t_7b7c684db82952 202,212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f5c58d5fd85ec49dddae6687eb1ad04161dd937b",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

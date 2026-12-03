@@ -26,20 +26,15 @@ interface CancelRunDialogProps {
    * cancel request has answered yet.
    */
   onOpen: () => void;
-  /** Called once GoWe accepted the cancel, so the page reads the new state at once. */
-  onCancelled: () => void;
 }
 
 /**
  * The header's "Cancel run" button and its confirmation. The hook reports the
- * outcome in a toast (GoWe's own words on failure); the dialog closes either
- * way, and the page re-reads the run.
+ * outcome in a toast (GoWe's own words on failure) and invalidates the run, so
+ * the page reads the new state at once with that one request; the dialog
+ * closes either way.
  */
-export function CancelRunDialog({
-  runId,
-  onOpen,
-  onCancelled,
-}: CancelRunDialogProps) {
+export function CancelRunDialog({ runId, onOpen }: CancelRunDialogProps) {
   const [open, setOpen] = useState(false);
   const cancel = useCancelVaxpipeRun(runId);
 
@@ -81,7 +76,6 @@ export function CancelRunDialog({
               aria-busy={cancel.isPending || undefined}
               onClick={() => {
                 cancel.mutate(undefined, {
-                  onSuccess: onCancelled,
                   onSettled: () => {
                     setOpen(false);
                   },

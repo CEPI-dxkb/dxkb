@@ -1,7 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
 
+import { formatDate } from "@/lib/services/workspace/helpers";
+
 import { RunsTable } from "../runs-table";
 import { listItem } from "./runs-test-data";
+
+// Counts the calls to `formatDate`, which a row makes once each time it renders.
+vi.mock("@/lib/services/workspace/helpers", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/lib/services/workspace/helpers")>();
+  return { ...original, formatDate: vi.fn(original.formatDate) };
+});
 
 const tenAmFiveMinutesIn = Date.parse("2026-12-02T10:05:00Z");
 
@@ -250,5 +259,70 @@ describe("RunsTable", () => {
     render(<RunsTable runs={[listItem()]} now={tenAmFiveMinutesIn} />);
 
     expect(document.querySelector("caption")).toBeNull();
+  });
+
+  it("re-renders only the rows that are still going when the clock ticks", () => {
+    const going = listItem({
+      id: "sub_going",
+      sample: "going",
+      state: "RUNNING",
+      createdAt: "2026-12-02T10:00:00Z",
+      completedAt: null,
+    });
+    const done = listItem({
+      id: "sub_done",
+      sample: "done",
+      state: "COMPLETED",
+      createdAt: "2026-12-02T09:00:00Z",
+      completedAt: "2026-12-02T09:07:30Z",
+    });
+    const failed = listItem({
+      id: "sub_failed",
+      sample: "failed",
+      state: "FAILED",
+      createdAt: "2026-12-02T08:00:00Z",
+      completedAt: "2026-12-02T08:01:00Z",
+    });
+    const runs = [going, done, failed];
+    const { rerender } = render(
+      <RunsTable runs={runs} now={tenAmFiveMinutesIn} />,
+    );
+    expect(within(rowFor("going")).getByText("5m 0s so far")).toBeInTheDocument();
+    vi.mocked(formatDate).mockClear();
+
+    rerender(<RunsTable runs={runs} now={tenAmFiveMinutesIn + 1_000} />);
+
+    // Only the going row read the new time, so only it was rendered again.
+    expect(vi.mocked(formatDate).mock.calls.map(([date]) => date)).toEqual([
+      "2026-12-02T10:00:00Z",
+    ]);
+    expect(within(rowFor("going")).getByText("5m 1s so far")).toBeInTheDocument();
+    expect(within(rowFor("done")).getByText("7m 30s")).toBeInTheDocument();
+    expect(within(rowFor("failed")).getByText("1m 0s")).toBeInTheDocument();
+  });
+
+  it("does not re-render a finished row for a tick, but does for a changed run", () => {
+    const done = listItem({
+      id: "sub_done",
+      sample: "done",
+      createdAt: "2026-12-02T09:00:00Z",
+      completedAt: "2026-12-02T09:07:30Z",
+    });
+    const { rerender } = render(
+      <RunsTable runs={[done]} now={tenAmFiveMinutesIn} />,
+    );
+    vi.mocked(formatDate).mockClear();
+
+    rerender(<RunsTable runs={[done]} now={tenAmFiveMinutesIn + 5_000} />);
+    expect(formatDate).not.toHaveBeenCalled();
+
+    rerender(
+      <RunsTable
+        runs={[{ ...done, completedAt: "2026-12-02T09:09:00Z" }]}
+        now={tenAmFiveMinutesIn + 5_000}
+      />,
+    );
+    expect(formatDate).toHaveBeenCalledTimes(1);
+    expect(within(rowFor("done")).getByText("9m 0s")).toBeInTheDocument();
   });
 });

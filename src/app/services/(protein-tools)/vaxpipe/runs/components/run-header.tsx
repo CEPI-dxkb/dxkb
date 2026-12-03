@@ -80,12 +80,10 @@ interface RunHeaderProps {
   run: VaxpipeRunSummary;
   /** Where the run is on its way to showing results (`resultsStage`). */
   stage?: ResultsStage;
-  /** Called after GoWe accepted a cancel. */
-  onCancelled: () => void;
 }
 
 /** The run's title, state, facts, live elapsed time and actions. */
-export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
+export function RunHeader({ run, stage }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
   const elapsed = formatRunDuration(runElapsedSeconds(run, now));
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -137,7 +135,6 @@ export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
                 onOpen={() => {
                   setCancelEngaged(true);
                 }}
-                onCancelled={onCancelled}
               />
             )}
             <OutputLocation run={run} stage={stage} />

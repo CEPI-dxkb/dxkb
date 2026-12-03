@@ -19,7 +19,9 @@ function setClipboard(value: unknown) {
 
 async function clickCopy() {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Copy submission id" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Copy submission id|Copied)$/ }),
+    );
     // Lets the click's clipboard promise settle inside the act.
     await Promise.resolve();
   });
@@ -55,6 +57,41 @@ describe("CopyTextButton", () => {
       vi.advanceTimersByTime(1_500);
     });
     expect(container.querySelector(".text-success")).toBeNull();
+  });
+
+  it("names the button Copied while the check shows, then its label again", async () => {
+    vi.useFakeTimers();
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    render(<CopyTextButton text="sub_root" label="Copy submission id" />);
+    expect(
+      screen.getByRole("button", { name: "Copy submission id" }),
+    ).toBeInTheDocument();
+
+    await clickCopy();
+
+    // The check icon is hidden from a screen reader, so the name carries it.
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy submission id" })).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1_500);
+    });
+    expect(
+      screen.getByRole("button", { name: "Copy submission id" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+
+  it("keeps its label as the tooltip while it is named Copied", async () => {
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    render(<CopyTextButton text="sub_root" label="Copy submission id" />);
+
+    await clickCopy();
+
+    expect(screen.getByRole("button", { name: "Copied" })).toHaveAttribute(
+      "title",
+      "Copy submission id",
+    );
   });
 
   it("shows the failure toast, and does not throw, when the browser has no clipboard", async () => {

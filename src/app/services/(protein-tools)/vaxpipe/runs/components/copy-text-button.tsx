@@ -22,7 +22,11 @@ async function writeToClipboard(text: string): Promise<void> {
   await clipboard.writeText(text);
 }
 
-/** Copies `text` to the clipboard; the icon turns into a check for a moment. */
+/**
+ * Copies `text` to the clipboard; the icon turns into a check for a moment,
+ * and the button's name turns into "Copied" with it, since the check is
+ * hidden from a screen reader.
+ */
 export function CopyTextButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -40,7 +44,7 @@ export function CopyTextButton({ text, label }: { text: string; label: string })
       type="button"
       variant="ghost"
       size="icon-xs"
-      aria-label={label}
+      aria-label={copied ? "Copied" : label}
       title={label}
       onClick={() => {
         void writeToClipboard(text).then(

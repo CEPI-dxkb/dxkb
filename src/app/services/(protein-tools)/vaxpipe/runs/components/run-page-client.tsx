@@ -39,6 +39,7 @@ import {
   vaxpipeRunsPath,
 } from "./run-page-utils";
 import { RunProgress, RunProgressCard } from "./run-progress-card";
+import { runStateLabel } from "./run-state-badge";
 import { RunStepsList } from "./run-steps-list";
 
 const runErrorFallback = "GoWe did not return this run.";
@@ -168,7 +169,11 @@ export function RunPageClient({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-flow">
-      <RunHeader run={run} stage={stage} onCancelled={refresh} />
+      {/* Always mounted, and its text changes only when the run's state does, so a screen reader hears a transition (Running, then Completed) and not every poll. */}
+      <span role="status" className="sr-only">
+        {runStateLabel(run.state)}
+      </span>
+      <RunHeader run={run} stage={stage} />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {/* While the results are being delivered the results section's alert is the one message about it. */}

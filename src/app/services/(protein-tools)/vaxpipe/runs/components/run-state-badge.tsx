@@ -61,6 +61,11 @@ function runStateLook(state: string): RunStateLook {
   };
 }
 
+/** The text of a run's state badge: the plain word, with no icon. */
+export function runStateLabel(state: string): string {
+  return runStateLook(state).label;
+}
+
 /** A run's state as an icon and a visible label; colour is never the only cue. */
 export function RunStateBadge({ state }: { state: string }) {
   const look = runStateLook(state);

@@ -68,6 +68,11 @@ function serveRun(...answers: (VaxpipeRunSnapshot | Response)[]) {
   return counter;
 }
 
+/** The row of the page title: the h1 and the run's state badge. */
+function titleRow(): HTMLElement {
+  return screen.getByRole("heading", { level: 1 }).parentElement ?? document.body;
+}
+
 function failure(status: number, error: string) {
   return HttpResponse.json({ error, code: "upstream" }, { status });
 }
@@ -255,9 +260,11 @@ describe("RunPageClient — a finished run", () => {
     ).toBeInTheDocument();
     // One message, in the results alert: neither the header nor the status line repeats it.
     expect(screen.getAllByText(/uploading/i)).toHaveLength(1);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Run finished — uploading results to your workspace…",
-    );
+    expect(
+      screen
+        .getByText("Run finished — uploading results to your workspace…")
+        .closest('[role="status"]'),
+    ).not.toBeNull();
     expect(screen.queryByText("Uploading results to the workspace…")).toBeNull();
     expect(screen.queryByText("Finished — uploading results…")).toBeNull();
     expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
@@ -326,9 +333,13 @@ describe("RunPageClient — a finished run", () => {
 
     // The results alert says the files may still be arriving, once, and does
     // not claim an upload; the status line leaves it to the alert.
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Run finished — results may still be arriving in your workspace…",
-    );
+    expect(
+      (
+        await screen.findByText(
+          "Run finished — results may still be arriving in your workspace…",
+        )
+      ).closest('[role="status"]'),
+    ).not.toBeNull();
     expect(screen.getAllByText(/may still be arriving/i)).toHaveLength(1);
     expect(
       screen.queryByText("Finished — results may still be arriving…"),
@@ -483,6 +494,59 @@ describe("RunPageClient — a finished run", () => {
   });
 });
 
+describe("RunPageClient — announcing the state", () => {
+  /** The always-mounted live region that carries only the state label. */
+  function stateAnnouncement(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('[role="status"].sr-only');
+  }
+
+  it("announces a transition in one persistent status region and stays quiet through polls that change nothing", async () => {
+    serveRun(snapshot(), snapshot(), deliveredSnapshot());
+    const { queryClient } = renderPage();
+    await screen.findByRole("heading", { level: 1, name: "sample-a" });
+
+    const region = stateAnnouncement();
+    expect(region).toHaveTextContent(/^Running$/);
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => {
+      changes.push(...records);
+    });
+    observer.observe(region as HTMLElement, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+    });
+
+    // A poll that shows the same state: the same region, and nothing written to it.
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await settleBackgroundWork();
+    expect(stateAnnouncement()).toBe(region);
+    expect(region).toHaveTextContent(/^Running$/);
+    expect([...changes, ...observer.takeRecords()]).toHaveLength(0);
+
+    // The state changes: the same region now says so.
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await waitFor(() => {
+      expect(region).toHaveTextContent(/^Completed$/);
+    });
+    expect(stateAnnouncement()).toBe(region);
+    observer.disconnect();
+  });
+
+  it("says a state GoWe sent that the page does not know as GoWe sent it", async () => {
+    serveRun(snapshot({ state: "PAUSED", normalizedState: null }));
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "sample-a" });
+
+    expect(stateAnnouncement()).toHaveTextContent(/^PAUSED$/);
+  });
+});
+
 describe("RunPageClient — failures", () => {
   it("titles the failed-steps and run-error panels with h2 headings, like Workflow steps", async () => {
     serveRun(failedSnapshot());
@@ -555,6 +619,47 @@ describe("RunPageClient — failures", () => {
     expect(
       within(panel).getByText("(output truncated to the last 200 KB)"),
     ).toBeInTheDocument();
+  });
+
+  it("tells failed leaves with the same step id in different sub-workflow branches apart", async () => {
+    const steps = [
+      stepNode("prepare", "FAILED"),
+      stepNode("esm_branch", "FAILED", { isLeaf: false, logTaskId: null }),
+      stepNode("rosetta_relax", "FAILED", {
+        key: `esm_branch/${childId}/rosetta_relax`,
+        depth: 1,
+        ownerSubmissionId: childId,
+        logTaskId: "task_esm_relax",
+      }),
+      stepNode("pmpnn_branch", "FAILED", { isLeaf: false, logTaskId: null }),
+      stepNode("rosetta_relax", "FAILED", {
+        key: "pmpnn_branch/sub_other/rosetta_relax",
+        depth: 1,
+        ownerSubmissionId: "sub_other",
+        logTaskId: "task_pmpnn_relax",
+      }),
+    ];
+    serveRun(failedSnapshot(steps));
+    renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    const names = within(panel)
+      .getAllByRole("button", { name: /^Log/ })
+      .map((button) => button.textContent);
+    expect(names).toEqual([
+      "Log of prepare",
+      "Log of rosetta_relax in esm_branch",
+      "Log of rosetta_relax in pmpnn_branch",
+    ]);
+    expect(
+      within(panel).getByRole("button", {
+        name: "Log of rosetta_relax in esm_branch",
+      }),
+    ).toBeInTheDocument();
+    expect(within(panel).getByText("in esm_branch")).toBeVisible();
+    expect(within(panel).getByText("in pmpnn_branch")).toBeVisible();
+    // A top-level failed step has no branch to name.
+    expect(within(panel).queryByText(/^in prepare/)).toBeNull();
   });
 
   it("shows the log read's real error with a Retry", async () => {
@@ -719,13 +824,56 @@ describe("RunPageClient — cancel", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "Cancel run" }));
 
-    expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(titleRow()).getByText("Cancelled")).toBeInTheDocument();
+    });
     expect(posts).toEqual([cancelUrl]);
     expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
     // The Cancel button is gone: focus moves to the page title rather than the page.
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
     });
+  });
+
+  it("reads the run once, not twice, after GoWe accepts the cancel", async () => {
+    let cancelled = false;
+    let reads = 0;
+    server.use(
+      http.get(runUrl, () => {
+        reads += 1;
+        return HttpResponse.json(
+          cancelled
+            ? snapshot({
+                state: "CANCELLED",
+                normalizedState: "CANCELLED",
+                completedAt: "2026-12-02T10:03:00Z",
+              })
+            : snapshot(),
+        );
+      }),
+      http.post(cancelUrl, () => {
+        cancelled = true;
+        return HttpResponse.json({
+          id: runId,
+          state: "CANCELLED",
+          stepsCancelled: 2,
+          tasksCancelled: 1,
+        });
+      }),
+    );
+    const { user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel run" }));
+    await waitFor(() => {
+      expect(within(titleRow()).getByText("Cancelled")).toBeInTheDocument();
+    });
+    // A late second read, or one that cancelled the first, would show by now.
+    await settleBackgroundWork();
+
+    // The first read, and the one the hook's invalidation starts: no more.
+    expect(reads).toBe(2);
   });
 
   it("keeps focus on Cancel run while the next read still says the run is going", async () => {
@@ -776,7 +924,9 @@ describe("RunPageClient — cancel", () => {
       queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
     );
 
-    expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(titleRow()).getByText("Cancelled")).toBeInTheDocument();
+    });
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(counter.calls).toBe(2);
     await waitFor(() => {

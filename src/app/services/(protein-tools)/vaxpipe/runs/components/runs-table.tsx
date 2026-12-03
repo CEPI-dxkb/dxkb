@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { memo } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -30,10 +31,11 @@ const columns = ["State", "Sample", "Created", "Duration", "Run id"] as const;
  * dash for a state this page does not know (nothing is polling it, so a time
  * that grew from creation would be stale on screen).
  */
-function durationLabel(run: VaxpipeRunListItem, now: number): string {
+function durationLabel(run: VaxpipeRunListItem, now: number | null): string {
   const active = isActiveRunState(run.state);
   if (!active && !isTerminalRunState(run.state)) return "—";
-  const seconds = runElapsedSeconds({ ...run, wallSeconds: null }, now);
+  // A finished run's time comes from its timestamps; only an active run gets a clock.
+  const seconds = runElapsedSeconds({ ...run, wallSeconds: null }, now ?? 0);
   if (active && seconds !== null && seconds < 1) return "just started";
   const elapsed = formatRunDuration(seconds);
   return active && elapsed !== "—" ? `${elapsed} so far` : elapsed;
@@ -51,7 +53,18 @@ function RunsTableHead() {
   );
 }
 
-function RunRow({ run, now }: { run: VaxpipeRunListItem; now: number }) {
+/**
+ * Memoized so that a tick of the clock re-renders only the rows that read it:
+ * `now` is `null` for a run that is not going, and its `run` is the same
+ * object between polls that did not change it.
+ */
+const RunRow = memo(function RunRow({
+  run,
+  now,
+}: {
+  run: VaxpipeRunListItem;
+  now: number | null;
+}) {
   const sample = run.sample ?? "Vaxpipe run";
   return (
     <TableRow variant="static-striped">
@@ -75,7 +88,7 @@ function RunRow({ run, now }: { run: VaxpipeRunListItem; now: number }) {
       <TableCell variant="code">{run.id}</TableCell>
     </TableRow>
   );
-}
+});
 
 interface RunsTableProps {
   /** Newest first, as the route sends them: the table does not sort. */
@@ -93,7 +106,11 @@ export function RunsTable({ runs, now, caption }: RunsTableProps) {
       <RunsTableHead />
       <TableBody>
         {runs.map((run) => (
-          <RunRow key={run.id} run={run} now={now} />
+          <RunRow
+            key={run.id}
+            run={run}
+            now={isActiveRunState(run.state) ? now : null}
+          />
         ))}
       </TableBody>
     </Table>

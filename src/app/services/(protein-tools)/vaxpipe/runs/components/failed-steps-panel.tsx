@@ -24,6 +24,22 @@ export function failedLeafSteps(
   return steps.filter((node) => node.isLeaf && node.state === "FAILED");
 }
 
+/**
+ * The sub-workflow steps a step sits under, outermost first ("esm_branch"), or
+ * `null` at the top level. A node's key is `step/sub_id/step/sub_id/…/leaf`, so
+ * two leaves with the same step id in different branches differ here.
+ */
+export function branchOf(node: VaxpipeStepNode): string | null {
+  if (!node.key.endsWith(node.stepId)) return null;
+  const path = node.key.slice(0, node.key.length - node.stepId.length);
+  // `step/sub_id/` pairs: the step ids are the even segments.
+  const steps = path
+    .split("/")
+    .slice(0, -1)
+    .filter((_segment, index) => index % 2 === 0);
+  return steps.length === 0 ? null : steps.join(" › ");
+}
+
 function RunErrorDetails({ error }: { error: VaxpipeRunError }) {
   const facts = [
     error.code,
@@ -54,15 +70,26 @@ function RunErrorDetails({ error }: { error: VaxpipeRunError }) {
 
 function FailedStepRow({ node }: { node: VaxpipeStepNode }) {
   const [open, setOpen] = useState(false);
+  const branch = branchOf(node);
   return (
     <li className="rounded-md border bg-card">
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex min-w-0 items-center gap-2 px-3 py-2">
-          <span
-            className="min-w-0 flex-1 truncate font-mono text-xs"
-            title={node.stepId}
-          >
-            {node.stepId}
+          <span className="grid min-w-0 flex-1">
+            <span
+              className="truncate font-mono text-xs"
+              title={node.stepId}
+            >
+              {node.stepId}
+            </span>
+            {branch !== null && (
+              <span
+                className="truncate text-2xs text-muted-foreground"
+                title={node.key}
+              >
+                in {branch}
+              </span>
+            )}
           </span>
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {formatRunDuration(node.wallSeconds)}
@@ -73,8 +100,11 @@ function FailedStepRow({ node }: { node: VaxpipeStepNode }) {
             ) : (
               <ChevronRight className="size-3.5" aria-hidden="true" />
             )}
-            Log
-            <span className="sr-only"> of {node.stepId}</span>
+            Log{" "}
+            <span className="sr-only">
+              of {node.stepId}
+              {branch !== null && ` in ${branch}`}
+            </span>
           </CollapsibleTrigger>
         </div>
         <CollapsibleContent>

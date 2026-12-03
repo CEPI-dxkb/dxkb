@@ -5,9 +5,11 @@ import {
   mockNextRequest,
   setTestSession,
 } from "@/test-helpers/api-route-helpers";
+import { describeGoweFailures } from "@/test-helpers/gowe-route-failures";
 import { server } from "@/test-helpers/msw-server";
+import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 
-import { POST } from "../route";
+import { GET, POST } from "../route";
 
 const goweUrl = "https://gowe.test/api/v1";
 
@@ -103,4 +105,223 @@ describe("POST /api/vaxpipe/submissions", () => {
     const reply = (await response.json()) as { error: string };
     expect(reply.error).toContain("The GoWe workflow service is unavailable");
   });
+});
+
+describe("GET /api/vaxpipe/submissions", () => {
+  const listUrl = `${goweUrl}/submissions`;
+  const token = "un=u@bvbrc|sig";
+
+  const page = (rows: unknown[], hasMore: boolean) =>
+    HttpResponse.json({
+      status: "ok",
+      data: { submissions: rows },
+      pagination: { has_more: hasMore },
+    });
+
+  const row = (id: string, createdAt: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    state: "COMPLETED",
+    workflow_name: "vaxpipe",
+    submitted_by: "u@bvbrc",
+    created_at: createdAt,
+    labels: { sample: id },
+    ...extra,
+  });
+
+  const invoke = () =>
+    GET(mockNextRequest({ url: "http://localhost:3019/api/vaxpipe/submissions" }), {});
+
+  beforeEach(() => {
+    setTestSession({ token, userId: "u@bvbrc" });
+    vi.stubEnv("GOWE_API_URL", goweUrl);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("asks GoWe for the newest vaxpipe submissions and answers the user's runs", async () => {
+    const seen: { search: string; authorization: string | null }[] = [];
+    server.use(
+      http.get(listUrl, ({ request }) => {
+        seen.push({
+          search: new URL(request.url).search,
+          authorization: request.headers.get("authorization"),
+        });
+        return page([row("sub_1", "2026-12-01T00:00:00Z")], false);
+      }),
+    );
+
+    const response = await invoke();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    await expect(response.json()).resolves.toEqual({
+      runs: [
+        {
+          id: "sub_1",
+          state: "COMPLETED",
+          sample: "sub_1",
+          workflowName: "vaxpipe",
+          createdAt: "2026-12-01T00:00:00Z",
+          completedAt: null,
+        },
+      ],
+      hasMore: false,
+    });
+    expect(seen).toEqual([
+      {
+        search: "?search=vaxpipe&sort=created_at&dir=desc&limit=100&offset=0",
+        authorization: token,
+      },
+    ]);
+  });
+
+  it("merges the pages while GoWe says there are more", async () => {
+    const offsets: string[] = [];
+    server.use(
+      http.get(listUrl, ({ request }) => {
+        const offset = new URL(request.url).searchParams.get("offset") ?? "";
+        offsets.push(offset);
+        return offset === "0"
+          ? page([row("sub_old", "2026-11-01T00:00:00Z")], true)
+          : page([row("sub_new", "2026-12-01T00:00:00Z")], false);
+      }),
+    );
+
+    const response = await invoke();
+
+    const body = (await response.json()) as {
+      runs: VaxpipeRunListItem[];
+      hasMore: boolean;
+    };
+    expect(offsets).toEqual(["0", "100"]);
+    expect(body.runs.map((run) => run.id)).toEqual(["sub_new", "sub_old"]);
+    expect(body.hasMore).toBe(false);
+  });
+
+  it("stops after five pages and says there are more", async () => {
+    const offsets: string[] = [];
+    server.use(
+      http.get(listUrl, ({ request }) => {
+        const offset = new URL(request.url).searchParams.get("offset") ?? "";
+        offsets.push(offset);
+        return page([row(`sub_${offset}`, "2026-12-01T00:00:00Z")], true);
+      }),
+    );
+
+    const response = await invoke();
+
+    const body = (await response.json()) as {
+      runs: VaxpipeRunListItem[];
+      hasMore: boolean;
+    };
+    expect(offsets).toEqual(["0", "100", "200", "300", "400"]);
+    expect(body.runs).toHaveLength(5);
+    expect(body.hasMore).toBe(true);
+  });
+
+  it("drops other workflows and, for a GoWe admin, other users' runs", async () => {
+    server.use(
+      http.get(listUrl, () =>
+        page(
+          [
+            row("sub_mine", "2026-12-01T00:00:00Z"),
+            row("sub_legacy_realm", "2026-11-30T00:00:00Z", {
+              submitted_by: "U@patricbrc.org",
+            }),
+            row("sub_blast", "2026-12-02T00:00:00Z", { workflow_name: "blast" }),
+            row("sub_theirs", "2026-12-03T00:00:00Z", { submitted_by: "other@bvbrc" }),
+          ],
+          false,
+        ),
+      ),
+    );
+
+    const response = await invoke();
+
+    const body = (await response.json()) as { runs: VaxpipeRunListItem[] };
+    expect(body.runs.map((run) => run.id)).toEqual(["sub_mine", "sub_legacy_realm"]);
+  });
+
+  it("answers an empty list as such", async () => {
+    server.use(http.get(listUrl, () => page([], false)));
+
+    const response = await invoke();
+
+    await expect(response.json()).resolves.toEqual({ runs: [], hasMore: false });
+  });
+
+  it("reads a list sent as a bare array", async () => {
+    server.use(
+      http.get(listUrl, () =>
+        HttpResponse.json({
+          status: "ok",
+          data: [row("sub_1", "2026-12-01T00:00:00Z")],
+          pagination: { has_more: false },
+        }),
+      ),
+    );
+
+    const response = await invoke();
+
+    const body = (await response.json()) as { runs: VaxpipeRunListItem[] };
+    expect(body.runs.map((run) => run.id)).toEqual(["sub_1"]);
+  });
+
+  it("asks an anonymous caller to sign in, without calling GoWe", async () => {
+    clearTestCookies();
+    const calls = vi.fn();
+    server.use(
+      http.get(listUrl, () => {
+        calls();
+        return page([], false);
+      }),
+    );
+
+    const response = await invoke();
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "session_expired",
+    });
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("fails the whole list, with no partial runs, when a later page fails", async () => {
+    server.use(
+      http.get(listUrl, ({ request }) =>
+        new URL(request.url).searchParams.get("offset") === "0"
+          ? page([row("sub_1", "2026-12-01T00:00:00Z")], true)
+          : HttpResponse.json(
+              { error: { code: "internal", message: "list failed" } },
+              { status: 500 },
+            ),
+      ),
+    );
+
+    const response = await invoke();
+
+    expect(response.status).toBe(502);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).not.toHaveProperty("runs");
+  });
+
+  it("answers 502 when a page holds no list of submissions", async () => {
+    server.use(
+      http.get(listUrl, () =>
+        HttpResponse.json({ status: "ok", data: { total: 3 } }),
+      ),
+    );
+
+    const response = await invoke();
+
+    expect(response.status).toBe(502);
+    expect(((await response.json()) as { error: string }).error).toContain(
+      "The GoWe workflow service",
+    );
+  });
+
+  describeGoweFailures({ method: "get", urls: [listUrl], invoke });
 });

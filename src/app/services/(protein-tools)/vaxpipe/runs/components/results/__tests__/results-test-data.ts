@@ -2,9 +2,16 @@ import { http, HttpResponse } from "msw";
 
 import {
   fixtureName,
+  readBranchFixture,
   readFixture,
   type FixtureKind,
 } from "@/lib/vaxpipe/results/__tests__/fixtures";
+import {
+  assembleBranch,
+  type BranchResult,
+  type BranchResultStatus,
+  type ResultFileRead,
+} from "@/lib/vaxpipe/results/branch";
 import type {
   BranchFiles,
   ResultFile,
@@ -63,6 +70,29 @@ export function manifestOf(
     ],
     ...overrides,
   };
+}
+
+/** A branch whose three 3ft7 files are read and joined, as `useVaxpipeResults` would hand it over. */
+export function readyBranch(branch: VaxpipeBranch): BranchResult {
+  const read = (kind: FixtureKind): ResultFileRead => ({
+    file: resultFile(branch, kind),
+    status: "ready",
+    text: readBranchFixture(branch, kind),
+  });
+  return assembleBranch(branch, {
+    frequency: read("frequency"),
+    energySummary: read("summary"),
+    energySamples: read("samples"),
+  });
+}
+
+/** A branch with no rows to show: still loading, failed, malformed or not delivered. */
+export function branchWithoutRows(
+  branch: VaxpipeBranch,
+  status: Exclude<BranchResultStatus, "ready">,
+  error: string | null = null,
+): BranchResult {
+  return { branch, status, rows: [], quartilesRecomputed: false, error };
 }
 
 /** The file names of every file `branches` have. */

@@ -23,6 +23,7 @@ import {
 import { resultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { awaitsDelivery } from "../run-page-utils";
+import { ResultsBranchCard } from "./results-branch-card";
 import { ResultsConsensusTable } from "./results-consensus-table";
 import {
   OutputFolderLink,
@@ -110,8 +111,8 @@ function LoadedResults({
 }) {
   const titleId = useId();
   const { branches, retry } = useVaxpipeResults(manifest);
-  // The branch card adds the tabs and the setter: it picks a row and clears the pick on a tab change.
-  const [selected] = useState<ResultsSelection | null>(null);
+  // The branch card picks it (from the table or the chart) and clears it on a tab change.
+  const [selected, setSelected] = useState<ResultsSelection | null>(null);
 
   if (branches.length > 0 && branches.every((item) => item.status === "loading")) {
     return <ResultsSkeleton />;
@@ -136,6 +137,11 @@ function LoadedResults({
           sample={manifest.sample ?? run.sample}
         />
       )}
+      <ResultsBranchCard
+        branches={branches}
+        selected={selected}
+        onSelect={setSelected}
+      />
       <div className="grid gap-flow lg:grid-cols-2">
         <RunFactsCard
           run={run}

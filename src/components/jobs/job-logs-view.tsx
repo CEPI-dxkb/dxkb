@@ -15,7 +15,12 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
 import { downloadBlob, formatUserFacingErrorMessage } from "@/lib/utils";
 import { copyText } from "./copy-text";
-import { outputLabels, tailLog, type OutputType } from "./job-log-tail";
+import {
+  outputLabels,
+  refetchFinalOutput,
+  tailLog,
+  type OutputType,
+} from "./job-log-tail";
 
 const outputTypes: readonly OutputType[] = ["stdout", "stderr"];
 
@@ -109,9 +114,10 @@ export function JobLogsView({ jobId }: { jobId: string }) {
   const outputs = { stdout, stderr };
 
   // An output viewed earlier (in the Jobs panel) is cached for 60 s and may predate the job's last lines: refresh
-  // once, as `JobLogTail` does for a page that opens on a finished job.
+  // once, as `JobLogTail` does for a page that opens on a finished job. The first read these outputs just started
+  // is cancelled with it: the job has finished, and a read sent before that could be answered without its last lines.
   useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: ["job-output", jobId] });
+    void refetchFinalOutput(queryClient, jobId);
   }, [jobId, queryClient]);
 
   const current = outputs[outputType].data;

@@ -155,12 +155,15 @@ const sortValues: Record<string, (row: BlastTableRow) => string | number | null>
     evalue: (row) => row.evalue,
   };
 
+/** Built once: a sort compares text n log n times, and `localeCompare` with options builds a collator for each call. */
+const textCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
 function compareValues(a: string | number, b: string | number): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
-  return String(a).localeCompare(String(b), undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
+  return textCollator.compare(String(a), String(b));
 }
 
 /**

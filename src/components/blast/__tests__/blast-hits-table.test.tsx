@@ -965,6 +965,79 @@ describe("BlastHitsTable", () => {
   });
 });
 
+describe("blastTableRows text sort", () => {
+  const byQuery: SortingState = [{ id: "queryId", desc: false }];
+  const queryIds = (rows: { queryId: string }[]) =>
+    rows.map((row) => row.queryId);
+
+  it("orders numbers inside text as numbers: fig|2.1 before fig|10.1", () => {
+    const hits = ["fig|10.1", "fig|2.1", "fig|1.1"].map((queryId, index) =>
+      hit(`s${String(index)}`, { queryId }),
+    );
+
+    expect(queryIds(blastTableRows(hits, new Map(), false, byQuery))).toEqual([
+      "fig|1.1",
+      "fig|2.1",
+      "fig|10.1",
+    ]);
+    expect(
+      queryIds(
+        blastTableRows(hits, new Map(), false, [{ id: "queryId", desc: true }]),
+      ),
+    ).toEqual(["fig|10.1", "fig|2.1", "fig|1.1"]);
+  });
+
+  it("ignores case, so names that differ only by it keep their BLAST order in either direction", () => {
+    const lowerFirst = ["a", "A", "b"].map((queryId, index) =>
+      hit(`s${String(index)}`, { queryId }),
+    );
+    const upperFirst = ["A", "a", "b"].map((queryId, index) =>
+      hit(`s${String(index)}`, { queryId }),
+    );
+
+    expect(
+      queryIds(blastTableRows(lowerFirst, new Map(), false, byQuery)),
+    ).toEqual(["a", "A", "b"]);
+    expect(
+      queryIds(blastTableRows(upperFirst, new Map(), false, byQuery)),
+    ).toEqual(["A", "a", "b"]);
+    expect(
+      queryIds(
+        blastTableRows(upperFirst, new Map(), false, [
+          { id: "queryId", desc: true },
+        ]),
+      ),
+    ).toEqual(["b", "A", "a"]);
+  });
+
+  it("builds no collator while it sorts, however many rows it compares", () => {
+    const hits = Array.from({ length: 200 }, (_, index) =>
+      hit(`s${String(index)}`, {
+        queryId: `query ${String((index * 37) % 200)}`,
+      }),
+    );
+    const expected = Array.from(
+      { length: 200 },
+      (_, index) => `query ${String(index)}`,
+    );
+    // `localeCompare` with options builds a collator on every call; `Intl.Collator` is the other way to build one.
+    const localeCompare = vi.spyOn(String.prototype, "localeCompare");
+    const collator = vi.spyOn(Intl, "Collator");
+    let rows: ReturnType<typeof blastTableRows>;
+    try {
+      rows = blastTableRows(hits, new Map(), false, byQuery);
+      expect(localeCompare).not.toHaveBeenCalled();
+      expect(collator).not.toHaveBeenCalled();
+    } finally {
+      localeCompare.mockRestore();
+      collator.mockRestore();
+    }
+
+    // Sorted, so the comparisons did happen.
+    expect(queryIds(rows)).toEqual(expected);
+  });
+});
+
 describe("useHitTableLayout", () => {
   it("lists every column for the Columns menu, shown and in table order, from an empty layout", () => {
     const { result } = renderHook(() => useHitTableLayout());

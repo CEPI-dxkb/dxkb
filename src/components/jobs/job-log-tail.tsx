@@ -235,7 +235,15 @@ function LogSection({
   );
 }
 
-async function refetchFinalOutput(queryClient: QueryClient, jobId: string) {
+/**
+ * Refetches every output of `jobId` from scratch: a read still in flight is cancelled first, because it may have been
+ * answered before the job's last lines were written and an invalidation alone would reuse it (TanStack starts a new
+ * request in its place only for a query that already has data). Shared with `JobLogsView`.
+ */
+export async function refetchFinalOutput(
+  queryClient: QueryClient,
+  jobId: string,
+) {
   const queryKey = ["job-output", jobId];
   await queryClient.cancelQueries({ queryKey });
   await queryClient.invalidateQueries({ queryKey });
@@ -261,8 +269,6 @@ export function JobLogTail({
   // Live polling stops at a terminal status and the output keeps a 60 s stale time, so the lines written last
   // would be missed: refetch every output of this job once as it leaves the active statuses (or is first seen
   // finished). This also refreshes the failure alert's stderr in `JobLiveView`, which shares the query key.
-  // A read still in flight is cancelled first: it may have been answered before the job finished, and an
-  // invalidation would reuse it rather than start a new one while the query has no data yet.
   useEffect(() => {
     if (wasActiveRef.current && !active) {
       void refetchFinalOutput(queryClient, jobId);

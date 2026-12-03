@@ -111,6 +111,36 @@ describe("JobLogsView", () => {
     expect(await screen.findByText(/fresh line/)).toBeInTheDocument();
   });
 
+  it("shows the final text when the first read, sent before the job finished, is answered after the view opened", async () => {
+    // The Jobs panel started this read while the job ran; it is answered with the text it had then, and the
+    // refresh on mount must not reuse it (a query with no data would otherwise return the running request).
+    const { promise: firstReadHeld, resolve: answerFirstRead } =
+      Promise.withResolvers<undefined>();
+    const requests = { count: 0 };
+    server.use(
+      http.get(stdoutUrl, async () => {
+        requests.count += 1;
+        if (requests.count === 1) {
+          await firstReadHeld;
+          return text("line while running\n");
+        }
+        return text("line while running\nfinal line\n");
+      }),
+      http.get(stderrUrl, () => text("")),
+    );
+    renderLogs();
+    await vi.waitFor(() => {
+      expect(requests.count).toBeGreaterThanOrEqual(1);
+    });
+
+    answerFirstRead(undefined);
+
+    expect(await screen.findByText(/final line/)).toBeInTheDocument();
+    expect(codeMirrorText(await findLog())).toBe(
+      "line while running\nfinal line\n",
+    );
+  });
+
   describe("while an output loads", () => {
     it("shows a loading status in its place", async () => {
       let release: () => void = () => undefined;

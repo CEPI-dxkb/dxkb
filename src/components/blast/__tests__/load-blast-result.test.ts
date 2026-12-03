@@ -8,6 +8,7 @@ import {
   BlastResultTooLargeError,
   loadBlastResult,
   metadataWaitMs,
+  resultReadIdleMs,
   shouldRetryBlastResult,
 } from "../load-blast-result";
 
@@ -378,6 +379,164 @@ describe("loadBlastResult failures and the optional metadata", () => {
         expect(listeners.removed()).toBe(true);
       },
     );
+  });
+});
+
+describe("loadBlastResult result body idle timeout", () => {
+  const stalledMessage = `Reading blast_out.json stalled: no data for ${String(resultReadIdleMs / 1_000)} s.`;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+  const cleanups: (() => void)[] = [];
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const cleanup of cleanups.splice(0)) cleanup();
+  });
+
+  /** The headers arrive and the first bytes of the body, then nothing more. */
+  function stallingBody() {
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('[{"report": '));
+      },
+    });
+  }
+
+  function serveBody(body: ReadableStream<Uint8Array>) {
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(body)),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+  }
+
+  /** `loadBlastResult`'s outcome, with `settled` called as soon as it has one. */
+  function load(signal?: AbortSignal, maxBytes?: number) {
+    const settled = vi.fn();
+    const outcome = loadBlastResult(paths, signal, maxBytes).then(
+      (result) => {
+        settled();
+        return { result, failure: null };
+      },
+      (failure: unknown) => {
+        settled();
+        return { result: null, failure };
+      },
+    );
+    return { outcome, settled };
+  }
+
+  it("fails with what happened once the body has been silent for resultReadIdleMs, and lets the connection go", async () => {
+    serveBody(stallingBody());
+    // MSW holds a second branch of the body, so a cancel never reaches the stream's source: watch the reader instead.
+    const cancel = vi.spyOn(ReadableStreamDefaultReader.prototype, "cancel");
+    cleanups.push(() => {
+      cancel.mockRestore();
+    });
+
+    const { outcome, settled } = load();
+    await vi.advanceTimersByTimeAsync(resultReadIdleMs - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    const { failure } = await outcome;
+
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toBe(stalledMessage);
+    expect(cancel).toHaveBeenCalledOnce();
+    // An ordinary error: the page's alert shows its message, and the query's default retry applies.
+    expect(shouldRetryBlastResult(0, failure)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("is a limit on silence, not on the whole read: a body that keeps sending past it still loads", async () => {
+    const parts = splitInto(encoder.encode(JSON.stringify(sample)), 5);
+    // Each chunk follows the last by two thirds of the limit, so the read as a whole takes far longer than it.
+    const gapMs = (resultReadIdleMs * 2) / 3;
+    expect(gapMs * parts.length).toBeGreaterThan(resultReadIdleMs * 3);
+    let next = 0;
+    serveBody(
+      new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          if (next >= parts.length) {
+            controller.close();
+            return;
+          }
+          await new Promise<void>((resolve) => setTimeout(resolve, gapMs));
+          controller.enqueue(parts[next]);
+          next += 1;
+        },
+      }),
+    );
+
+    const { outcome } = load();
+    // Step through the gaps, letting each chunk reach the reader before the next one's timer starts.
+    for (const _part of parts) {
+      await vi.advanceTimersByTimeAsync(gapMs);
+    }
+    const { result, failure } = await outcome;
+
+    expect(failure).toBeNull();
+    expect(result?.hits).toHaveLength(6);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves no timer behind when the body is read to the end, however the file then turns out", async () => {
+    serveBody(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(JSON.stringify(sample)));
+        controller.close();
+      },
+    }));
+    expect((await load().outcome).result?.hits).toHaveLength(6);
+    expect(vi.getTimerCount()).toBe(0);
+
+    serveBody(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("<html>oops</html>"));
+        controller.close();
+      },
+    }));
+    expect((await load().outcome).failure).toBeInstanceOf(BlastOutputFormatError);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves no timer behind when the body passes the size limit", async () => {
+    serveBody(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(" ".repeat(cap + 1)));
+        // Never closes: the reader stops at the limit while the next read has not begun.
+      },
+    }));
+
+    const { failure } = await load(undefined, cap).outcome;
+
+    expect(failure).toBeInstanceOf(BlastResultTooLargeError);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps the caller's abort as the failure of a read in progress, and leaves no timer behind", async () => {
+    const caller = new AbortController();
+    serveBody(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode('[{"report": '));
+          // What a browser's fetch does once the request is aborted after the headers: the body stream errors.
+          caller.signal.addEventListener("abort", () => {
+            controller.error(caller.signal.reason);
+          });
+        },
+      }),
+    );
+
+    const { outcome } = load(caller.signal);
+    await vi.advanceTimersByTimeAsync(resultReadIdleMs - 1);
+    caller.abort();
+    const { failure } = await outcome;
+
+    expect(failure).toMatchObject({ name: "AbortError" });
+    // Time passing after the abort must not turn it into a stall.
+    await vi.advanceTimersByTimeAsync(resultReadIdleMs);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

@@ -1,0 +1,34 @@
+src/hooks/services/vaxpipe/use-vaxpipe-results.ts
+  s_8cc96b2af14fb8::t_12d54946b85f15 13,60-61,67-70,74
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_8cc96b2af14fb8::t_12d54946b85f15 16-20,22,25-26,36-44
+src/lib/services/workspace/adapters/__tests__/in-memory-workspace-repository.test.ts
+  s_8cc96b2af14fb8::t_35d5f225d5bb93 320-324,327,346,349-353,356
+src/lib/services/workspace/adapters/http-workspace-repository.ts
+  s_8cc96b2af14fb8::t_12d54946b85f15 336,338-339
+src/lib/services/workspace/adapters/in-memory-workspace-repository.ts
+  s_8cc96b2af14fb8::t_12d54946b85f15 555,559,561-562
+src/lib/services/workspace/adapters/__tests__/http-workspace-repository.test.ts
+  s_8cc96b2af14fb8::t_35d5f225d5bb93 577,591-617
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results.test.tsx
+  s_8cc96b2af14fb8::t_35d5f225d5bb93 395-397,399,401-444
+  s_8cc96b2af14fb8::t_bf944362344184 398,400
+src/lib/services/workspace/workspace-repository.ts
+  s_8cc96b2af14fb8::t_12d54946b85f15 54-56,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "34f7737272ad3306af06f36ad1afcf45708e342d",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

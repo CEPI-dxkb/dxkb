@@ -30,9 +30,9 @@ import type { JobListItem } from "@/types/workspace";
 import { JobLogTail, lineNumberAt } from "./job-log-tail";
 import { JobStatusAnnouncement, JobStatusBadge } from "./job-status-badge";
 
-/** Lines of error output a failed job's alert shows; the full log stays in the logs below. */
+/** How many of the last lines of error output a failed job's excerpt shows; the full log stays in the logs below. */
 const failureTailLines = 20;
-/** A cap on the alert's tail for logs with very long lines. */
+/** A cap on the excerpt for logs with very long lines. */
 const failureTailChars = 4_000;
 
 const taskErrorFallback = "The job service did not return this job.";

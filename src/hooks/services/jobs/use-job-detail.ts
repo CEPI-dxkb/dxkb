@@ -1,5 +1,5 @@
 import { useApiQuery } from "@/lib/api/hooks";
-import { apiGet } from "@/lib/api/client";
+import { apiGet, apiGetText } from "@/lib/api/client";
 import { ApiCallError } from "@/lib/api/types";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
 import type { JobListItem } from "@/types/workspace";
@@ -17,8 +17,8 @@ function jobApiUrl(jobId: string): string {
 }
 
 /**
- * `apiGet` answers an empty body with `undefined` (which TanStack Query rejects as an error) and parses a body
- * that happens to be JSON; a log is text either way.
+ * Read as text (`apiGetText`), never parsed: a log whose whole body happens to be JSON must keep its exact
+ * spelling, or the line numbers and folds the viewer draws would not match the file.
  *
  * A 404 is an empty log, not a failure: the job service answers 404 for `task_info/<id>/stdout|stderr` while the
  * log file does not exist, which is every job that has not written to that stream yet (queued, just started, or
@@ -27,9 +27,7 @@ function jobApiUrl(jobId: string): string {
  */
 async function fetchJobOutputText(url: string): Promise<string> {
   try {
-    const output = await apiGet<unknown>(url);
-    if (typeof output === "string") return output;
-    return output === undefined ? "" : JSON.stringify(output);
+    return await apiGetText(url);
   } catch (error) {
     if (error instanceof ApiCallError && error.status === 404) return "";
     throw error;

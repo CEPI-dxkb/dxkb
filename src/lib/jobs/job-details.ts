@@ -240,6 +240,7 @@ export function schedulerRows(
   for (const { field, path, value } of flat.toSorted(
     (a, b) => schedulerRank(a.field) - schedulerRank(b.field),
   )) {
+    if (isBlank(value)) continue;
     const text = schedulerValue(field, value);
     if (text === undefined) continue;
     rows.push({

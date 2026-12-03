@@ -67,6 +67,44 @@ export class JobPage {
     return this.main().getByRole("link", { name: "Back to jobs", exact: true });
   }
 
+  /** A log section's CodeMirror region on the flow page ("Standard output log", "Error output log"). */
+  logRegion(name: string): Locator {
+    return this.main().getByRole("region", { name, exact: true });
+  }
+
+  /**
+   * How far the log's own scroller and the page's scroll containers (the document and `main`) are scrolled, read
+   * together in one frame. `fromBottom` is the scroller's distance from its bottom in pixels, `lastShownLine` the text
+   * of the last line wholly inside the scroller's box, and `mainScrolls` whether `main` has anything to scroll.
+   */
+  async logScroll(name: string): Promise<{
+    fromBottom: number;
+    scrolls: boolean;
+    lastShownLine: string | undefined;
+    windowScrollY: number;
+    mainScrollTop: number;
+    mainScrolls: boolean;
+  }> {
+    const scroller = this.logRegion(name).locator(".cm-scroller");
+    return scroller.evaluate((element) => {
+      const main = document.querySelector("main");
+      const box = element.getBoundingClientRect();
+      const shown = [...element.querySelectorAll(".cm-line")].filter((line) => {
+        const rect = line.getBoundingClientRect();
+        return rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1;
+      });
+      return {
+        fromBottom:
+          element.scrollHeight - element.clientHeight - element.scrollTop,
+        scrolls: element.scrollHeight > element.clientHeight + 1,
+        lastShownLine: shown.at(-1)?.textContent ?? undefined,
+        windowScrollY: window.scrollY,
+        mainScrollTop: main?.scrollTop ?? 0,
+        mainScrolls: main ? main.scrollHeight > main.clientHeight + 1 : false,
+      };
+    });
+  }
+
   /**
    * The job page's box: `data-layout` is `workspace` for a completed job whose view owns the page body. Visible
    * ones only: while the page streams, React stages a hidden copy of the server-rendered loading state, which a

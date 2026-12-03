@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -51,11 +51,24 @@ export function lineNumberAt(text: string, index: number): number {
   return line;
 }
 
+/** Where a line starts at or after `index`, with the line breaks of `lineNumberAt`; `index` itself when none follows. */
+function lineStartFrom(text: string, index: number): number {
+  const before = text[index - 1];
+  // A lone `\r` ends a line; a `\r` whose `\n` is at `index` does not end it until that `\n`.
+  if (before === "\n" || (before === "\r" && text[index] !== "\n")) {
+    return index;
+  }
+  const lineBreak = /\r\n?|\n/g;
+  lineBreak.lastIndex = index;
+  const match = lineBreak.exec(text);
+  return match ? match.index + match[0].length : index;
+}
+
 /**
  * The last 64 KB of `text`, starting after the first line break inside the cut so no line shows half; a cut that
- * already starts a line (the character before it is a line break) is kept whole. `firstLine` is the number of the
- * first line shown in the whole text (1 when nothing is cut), so the gutter numbers a tail truthfully. Shared with
- * `JobLogsView`.
+ * already starts a line (the character before it ends a line) is kept whole. Line breaks are those of
+ * `lineNumberAt`. `firstLine` is the number of the first line shown in the whole text (1 when nothing is cut), so
+ * the gutter numbers a tail truthfully. Shared with `JobLogsView`.
  */
 export function tailLog(text: string): {
   shown: string;
@@ -65,12 +78,7 @@ export function tailLog(text: string): {
   if (text.length <= logTailBytes) {
     return { shown: text, truncated: false, firstLine: 1 };
   }
-  const cutAt = text.length - logTailBytes;
-  let start = cutAt;
-  if (text[cutAt - 1] !== "\n") {
-    const lineStart = text.indexOf("\n", cutAt);
-    if (lineStart !== -1) start = lineStart + 1;
-  }
+  const start = lineStartFrom(text, text.length - logTailBytes);
   return {
     shown: text.slice(start),
     truncated: true,
@@ -227,6 +235,12 @@ function LogSection({
   );
 }
 
+async function refetchFinalOutput(queryClient: QueryClient, jobId: string) {
+  const queryKey = ["job-output", jobId];
+  await queryClient.cancelQueries({ queryKey });
+  await queryClient.invalidateQueries({ queryKey });
+}
+
 /**
  * The job's standard and error output, refetched every 5 s while the job is `active` and the section is open.
  * Standard output opens by default when the page first shows an active job.
@@ -247,9 +261,11 @@ export function JobLogTail({
   // Live polling stops at a terminal status and the output keeps a 60 s stale time, so the lines written last
   // would be missed: refetch every output of this job once as it leaves the active statuses (or is first seen
   // finished). This also refreshes the failure alert's stderr in `JobLiveView`, which shares the query key.
+  // A read still in flight is cancelled first: it may have been answered before the job finished, and an
+  // invalidation would reuse it rather than start a new one while the query has no data yet.
   useEffect(() => {
     if (wasActiveRef.current && !active) {
-      void queryClient.invalidateQueries({ queryKey: ["job-output", jobId] });
+      void refetchFinalOutput(queryClient, jobId);
     }
     wasActiveRef.current = active;
   }, [active, jobId, queryClient]);

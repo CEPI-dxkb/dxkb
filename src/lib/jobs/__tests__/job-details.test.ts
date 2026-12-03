@@ -234,6 +234,23 @@ describe("schedulerRows", () => {
     expect(schedulerRows({ _preflight: { note: "" } })).toBeUndefined();
   });
 
+  it("leaves out an empty list or object, top-level or in a nested group, and keeps non-empty ones", () => {
+    expect(
+      schedulerRows({
+        _preflight: {
+          constraint: [],
+          reservation: "  ",
+          policy_data: { partition: "", nodes: [], extra: {}, qos: ["high"] },
+          cpu: 4,
+        },
+      }),
+    ).toEqual([
+      { key: "cpu", label: "CPUs", value: "4" },
+      { key: "policy_data.qos", label: "Qos", value: '["high"]' },
+    ]);
+    expect(schedulerRows({ _preflight: { constraint: [] } })).toBeUndefined();
+  });
+
   it("reads a scheduler flag that is neither a number nor a boolean as its text", () => {
     expect(schedulerRows({ _preflight: { is_shared: "maybe" } })).toEqual([
       { key: "is_shared", label: "Shared", value: "maybe" },

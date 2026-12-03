@@ -221,7 +221,14 @@ describe("useJobOutput", () => {
     ["an empty log", "", ""],
     ["a log that parses as JSON", "42", "42"],
     ["a log that is a JSON object", '{"queries":10}', '{"queries":10}'],
-  ])("returns %s as text", async (_case, body, expected) => {
+    [
+      "a pretty-printed JSON object",
+      '{\n  "queries": 10,\n  "hits": [\n    1\n  ]\n}\n',
+      '{\n  "queries": 10,\n  "hits": [\n    1\n  ]\n}\n',
+    ],
+    ["a bare JSON string", '"done"', '"done"'],
+    ["a number spelled with a decimal point", "1.0", "1.0"],
+  ])("returns %s byte for byte", async (_case, body, expected) => {
     server.use(
       http.get("/api/services/app-service/jobs/abc-123/stdout", () => {
         return new HttpResponse(body, {

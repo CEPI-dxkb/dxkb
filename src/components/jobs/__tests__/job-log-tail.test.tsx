@@ -171,7 +171,7 @@ describe("tailLog", () => {
   });
 
   it("counts CRLF line breaks once each", () => {
-    // 12,000 rows of 6 characters joined by "\r\n" (8 characters a row): the cut (107,998 - 65,536 = 30,462 = 8 x
+    // 12,000 rows of 6 characters joined by "\r\n" (8 characters a row): the cut (95,998 - 65,536 = 30,462 = 8 x
     // 3,807 + 6) lands on the "\r" of row 3,807, so that row is dropped and row 3,808 is the first shown.
     const rows = Array.from({ length: 12_000 }, (_, i) => `r${String(i).padStart(5, "0")}`);
     const { shown, firstLine } = tailLog(rows.join("\r\n"));
@@ -179,6 +179,42 @@ describe("tailLog", () => {
     expect(shown.slice(0, 14)).toBe("r03808\r\nr03809");
     // Row 3,808 is line 3,809: a "\r\n" counted as two breaks would give 7,617.
     expect(firstLine).toBe(3_809);
+  });
+
+  it("starts after the \\n of a CRLF the cut splits, not on it", () => {
+    // The same rows and one character more at the end: the cut (95,999 - 65,536 = 30,463 = 8 x 3,807 + 7) sits
+    // between the "\r" and the "\n" after row 3,807, so that "\n" still ends row 3,807 and is not shown.
+    const rows = Array.from({ length: 12_000 }, (_, i) => `r${String(i).padStart(5, "0")}`);
+    const text = `${rows.join("\r\n")}x`;
+    expect(text.slice(30_462, 30_464)).toBe("\r\n");
+    const { shown, firstLine } = tailLog(text);
+
+    expect(shown.slice(0, 14)).toBe("r03808\r\nr03809");
+    expect(firstLine).toBe(3_809);
+  });
+
+  describe("a log whose lines end in a lone \\r", () => {
+    // 12,000 rows of 6 characters, each ended by "\r" (7 characters a row): the text is 84,000 characters.
+    const rows = Array.from({ length: 12_000 }, (_, i) => `r${String(i).padStart(5, "0")}\r`);
+    const text = rows.join("");
+
+    it("drops the half line at a cut inside a row and starts at the next one", () => {
+      // The cut (84,000 - 65,536 = 18,464 = 7 x 2,637 + 5) lands inside row 2,637.
+      const { shown, firstLine } = tailLog(text);
+
+      expect(shown.slice(0, 14)).toBe("r02638\rr02639\r");
+      // Row 2,638 is line 2,639.
+      expect(firstLine).toBe(2_639);
+    });
+
+    it("keeps a cut that starts a row whole", () => {
+      // A last line "a\n" puts the cut (84,002 - 65,536 = 18,466 = 7 x 2,638) right after the "\r" ending row 2,637.
+      const { shown, firstLine } = tailLog(`${text}a\n`);
+
+      expect(shown).toBe(`${text.slice(18_466)}a\n`);
+      expect(shown.slice(0, 14)).toBe("r02638\rr02639\r");
+      expect(firstLine).toBe(2_639);
+    });
   });
 });
 
@@ -328,16 +364,17 @@ describe("JobLogTail", () => {
       lines.push(line);
       length += line.length + 1;
     }
-    // Trim the first kept line so the last 64 KB start exactly after the head's line break.
+    // The last 64 KB of the rows begin mid-row; put them right after the head's line break, so the cut starts right
+    // there and is kept whole, that partial row included (it is not dropped as a half line).
     const tail = lines.join("\n").slice(-65_536);
-    const firstKeptLine = tail.slice(0, tail.indexOf("\n"));
+    const partialRow = tail.slice(0, tail.indexOf("\n"));
     serveStdout(() => `PARAMS DUMP ${"x".repeat(100)}\n${tail}`);
 
     renderTail(true);
 
     const log = await findCodeMirrorText("Standard output log");
     expect(codeMirrorText(log)).toBe(tail);
-    expect(codeMirrorText(log).startsWith(`${firstKeptLine}\n`)).toBe(true);
+    expect(codeMirrorText(log).startsWith(`${partialRow}\n`)).toBe(true);
   });
 
   it("keeps the whole cut of a log with no line breaks", async () => {
@@ -395,6 +432,37 @@ describe("JobLogTail", () => {
     expect(await screen.findByText(/final line/)).toBeInTheDocument();
     await settleBackgroundWork();
     expect(finalRequests.count).toBe(1);
+  });
+
+  it("fetches the final lines when the job finishes while the first read is still unanswered", async () => {
+    // The first read was sent while the job ran and is answered only after it finished, with the text it had then.
+    const { promise: firstReadHeld, resolve: answerFirstRead } =
+      Promise.withResolvers<undefined>();
+    const requests = { count: 0 };
+    server.use(
+      http.get(stdoutUrl, async () => {
+        requests.count += 1;
+        if (requests.count === 1) {
+          await firstReadHeld;
+          return text("line while running");
+        }
+        return text("line while running\nfinal line");
+      }),
+    );
+
+    const { setActive } = renderTail(true);
+    await vi.waitFor(() => {
+      expect(requests.count).toBe(1);
+    });
+    setActive(false);
+    answerFirstRead(undefined);
+
+    expect(await screen.findByText(/final line/)).toBeInTheDocument();
+    await settleBackgroundWork();
+    expect(requests.count).toBe(2);
+    expect(
+      codeMirrorText(await findCodeMirrorText("Standard output log")),
+    ).toBe("line while running\nfinal line");
   });
 
   it("refreshes an output cached before the page opened on an already finished job", async () => {

@@ -9,6 +9,7 @@ import {
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { getAppBaseUrl, getRequiredEnv } from "./env";
+import { elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
 import {
   createBvBrcClient,
   JsonRpcError,
@@ -72,9 +73,10 @@ export class AppService {
   /**
    * One task by id. `query_tasks` answers an array holding an id-to-task mapping (legacy `JobManager.js` reads
    * `res[0][id]`); each task is formatted by the same backend `format_task_for_service` as the rows of
-   * `enumerate_tasks_filtered`, which are used as `JobListItem`s unmapped, so this one is too. A mapping without the
-   * id (a job that does not exist or is not the caller's) throws a not-found `JsonRpcError`, which the route answers
-   * as a 404.
+   * `enumerate_tasks_filtered`, so it is returned as the Jobs list receives a row: every field as sent, with
+   * `elapsed_time` converted to seconds as `parseJobsResponse` converts it (the service may write it as "H:MM:SS").
+   * A mapping without the id (a job that does not exist or is not the caller's) throws a not-found `JsonRpcError`,
+   * which the route answers as a 404.
    */
   async queryTask(jobId: string): Promise<JobListItem> {
     const result = await this.client.call("AppService.query_tasks", [
@@ -92,7 +94,11 @@ export class AppService {
         jsonRpcErrorCodes.NOT_FOUND,
       );
     }
-    return task as JobListItem;
+    const fields = task as Record<string, unknown>;
+    return {
+      ...fields,
+      elapsed_time: elapsedTimeSeconds(fields.elapsed_time),
+    } as unknown as JobListItem;
   }
 
   async killJob(params: KillJobParams): Promise<KillJobResponse> {

@@ -16,7 +16,6 @@ import {
 export const proteomeComparisonService =
   createServiceDefinition<ProteomeComparisonFormData>({
     serviceName: "GenomeComparison",
-    displayName: "Proteome Comparison",
     defaultValues: defaultProteomeComparisonFormValues,
     transformParams: transformProteomeComparisonParams,
     rerun: {

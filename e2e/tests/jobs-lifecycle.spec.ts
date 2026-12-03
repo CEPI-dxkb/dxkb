@@ -118,7 +118,7 @@ test.describe("jobs lifecycle", () => {
 
     await new Navbar(page).jobStatusPill().click();
     const jobPopover = page.getByRole("dialog", { name: /my jobs/i });
-    await expect(jobPopover.getByText("Predict Structure")).toBeVisible();
+    await expect(jobPopover.getByText("Protein Structure Prediction")).toBeVisible();
     await expect(jobPopover.getByText("production-shaped-output")).toBeVisible();
   });
 

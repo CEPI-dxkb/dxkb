@@ -1,0 +1,87 @@
+name: Release
+
+# Pushing a version tag (vX.Y.Z, or vX.Y.Z-rc.N for a pre-release) to this
+# repository verifies the tagged commit and publishes a GitHub Release with
+# generated notes. Runbook: docs/releasing.md.
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: read
+
+# One run per tag, and never cancel a release halfway through.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  verify:
+    name: Verify tag and run gates
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history so the tag check can ask whether the tagged commit is
+          # reachable from origin/dev.
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Use Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Check tag (format, package.json version, on dev)
+        run: pnpm release:check "$TAG"
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+  publish:
+    name: Publish GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      # No checkout in this job, so tell gh which repository to use.
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      # A tag with a "-" suffix (v0.7.0-rc.1) is a pre-release; anything else
+      # is a full release and becomes the repository's "Latest".
+      - name: Create release
+        run: |
+          flags=(--verify-tag --generate-notes --title "$TAG")
+          if [[ "$TAG" == *-* ]]; then
+            flags+=(--prerelease)
+          else
+            flags+=(--latest)
+          fi
+          gh release create "$TAG" "${flags[@]}"

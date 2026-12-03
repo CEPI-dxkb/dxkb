@@ -42,6 +42,25 @@ describe("GenomeOverview", () => {
     ]);
   });
 
+  it("writes lengths and counts with separators and GC content to 2 decimals", () => {
+    render(
+      <GenomeOverview
+        genome={genomeRecord({
+          genome_length: 25405,
+          contigs: 1200,
+          gc_content: 43.078133,
+        })}
+      />,
+    );
+    expect(overviewFieldValue("Assembly summary", "Genome length")).toBe(
+      "25,405",
+    );
+    expect(overviewFieldValue("Assembly summary", "Contigs")).toBe("1,200");
+    expect(overviewFieldValue("Assembly summary", "GC content")).toBe(
+      "43.08",
+    );
+  });
+
   it("links each annotation count to the Feature list filtered to that feature type", () => {
     render(
       <GenomeOverview
@@ -65,12 +84,12 @@ describe("GenomeOverview", () => {
       "/feature?rql=and(eq(genome_id,83332.12),eq(feature_type,rRNA))",
       "/feature?rql=and(eq(genome_id,83332.12),eq(feature_type,mat_peptide))",
     ]);
-    expect(screen.getByRole("link", { name: "4004" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "4,004" })).toBeInTheDocument();
   });
 
   it("routes those counts through the shared link boundary, so they stay same-origin Links", () => {
     render(<GenomeOverview genome={genomeRecord({ cds: 4004 })} />);
-    const link = screen.getByRole("link", { name: "4004" });
+    const link = screen.getByRole("link", { name: "4,004" });
     expect(link).not.toHaveAttribute("target");
     // Only the boundary's exact shared class distinguishes a classified link
     // from a local `text-primary` one.
@@ -85,7 +104,7 @@ describe("GenomeOverview", () => {
 
   it("falls back from cds to patric_cds for the CDS count", () => {
     render(<GenomeOverview genome={genomeRecord({ patric_cds: 3999 })} />);
-    expect(overviewFieldValue("Annotation summary", "CDS")).toBe("3999");
+    expect(overviewFieldValue("Annotation summary", "CDS")).toBe("3,999");
   });
 
   it("prefers the host common name over the scientific host name", () => {

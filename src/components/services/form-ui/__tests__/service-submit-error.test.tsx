@@ -20,7 +20,6 @@ let submitBlocked = false;
 function ServiceForm({ serviceName }: { serviceName: string }) {
   const { submit, isSubmitting } = useServiceFormSubmission({
     serviceName,
-    displayName: serviceName,
   });
   const form = useForm({
     defaultValues: { name: "" },

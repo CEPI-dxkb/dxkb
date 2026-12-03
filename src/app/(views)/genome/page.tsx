@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GenomeCollection } from "./genome-collection";
 import { GenomeListOverview } from "./genome-list-overview";
@@ -8,6 +9,10 @@ import {
 } from "@/lib/genome-view";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import { firstSearchParam } from "@/lib/views/search-params";
+
+export const metadata: Metadata = {
+  title: "Genomes",
+};
 
 interface GenomeCollectionPageProps {
   searchParams: Promise<SearchParamsRecord>;

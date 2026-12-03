@@ -47,7 +47,6 @@ function knownTaxonName(
 export const sarsCov2GenomeAnalysisService =
   createServiceDefinition<SarsCov2GenomeAnalysisFormData>({
     serviceName: "ComprehensiveSARS2Analysis",
-    displayName: "SARS-CoV-2 Genome Analysis",
     defaultValues: defaultSarsCov2GenomeAnalysisFormValues,
     transformParams: transformSarsCov2GenomeAnalysisParams,
     rerun: {

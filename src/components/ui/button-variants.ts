@@ -35,14 +35,6 @@ export const buttonVariants = cva(
           "bg-background text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:font-bold",
         "pager-step":
           "border-border bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        // A section-jump item (the search rail): no fill; a 2px bar at the left
-        // edge marks the section in view. `bg-foreground`, not `bg-primary`: the
-        // dark themes keep `--primary` at ~2–3:1 on the card, under the 3:1 a
-        // non-text indicator needs. Keyed on `aria-current=location`, which the
-        // `nav` size does not bold, so the weight lives here. A disabled item
-        // skips the hover fill.
-        section:
-          "relative text-muted-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-transparent not-aria-disabled:hover:bg-muted not-aria-disabled:hover:text-foreground aria-[current=location]:font-semibold aria-[current=location]:text-foreground aria-[current=location]:before:bg-foreground dark:not-aria-disabled:hover:bg-muted/50",
         "outline-accent":
           "border-accent-foreground/30 bg-transparent hover:bg-accent-foreground/10 hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         "ghost-outline":

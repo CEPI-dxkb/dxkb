@@ -1,12 +1,13 @@
 {
   "name": "react-dxkb",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "private": true,
   "license": "MIT",
   "scripts": {
     "dev": "next dev --turbopack -p 3019",
     "build:auspice": "node scripts/build-auspice.mjs",
     "check:nextstrain-datasets": "tsx scripts/check-nextstrain-datasets.ts",
+    "release:check": "tsx scripts/check-release-tag.ts",
     "prebuild": "pnpm build:auspice",
     "build": "next build",
     "build-pm2": "pnpm build && cp -r public .next/standalone/public && cp -r .next/static .next/standalone/.next/static",

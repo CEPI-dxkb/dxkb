@@ -3,6 +3,8 @@ import {
   authSessionOverrides,
   workspaceOverrides,
   jobsOverrides,
+  buildBlastJobOverrides,
+  mockRealBlastJob,
   copilotOverrides,
   a11yBackendOverrides,
   circularViewerFixture,
@@ -218,6 +220,9 @@ function buildOverrides(route: RouteEntry): JsonOverride[] {
     ...authSessionOverrides,
     ...(route.needsWorkspace ? workspaceOverrides : []),
     ...(route.needsJobs ? jobsOverrides : []),
+    ...(route.needsBlastJob
+      ? buildBlastJobOverrides({ job: mockRealBlastJob })
+      : []),
     ...(route.needsCopilot ? copilotOverrides : []),
     ...(route.needsVaxpipe ? vaxpipeScenarioOverrides : []),
     ...a11yBackendOverrides,

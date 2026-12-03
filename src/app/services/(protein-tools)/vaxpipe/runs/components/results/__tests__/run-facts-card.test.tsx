@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 
+import { formatDate } from "@/lib/services/workspace/helpers";
 import type {
   BranchMutationRow,
   ResultsManifest,
@@ -83,15 +84,11 @@ describe("RunFactsCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows when the run was submitted and completed, in the viewer's locale", () => {
+  it("shows when the run was submitted and completed, in the run header's date format", () => {
     renderCard();
 
-    expect(fact("Submitted")).toBe(
-      new Date("2026-12-02T10:00:00Z").toLocaleString(),
-    );
-    expect(fact("Completed")).toBe(
-      new Date("2026-12-02T10:07:00Z").toLocaleString(),
-    );
+    expect(fact("Submitted")).toBe(formatDate("2026-12-02T10:00:00Z"));
+    expect(fact("Completed")).toBe(formatDate("2026-12-02T10:07:00Z"));
   });
 
   it("shows a dash for a time GoWe did not report", () => {

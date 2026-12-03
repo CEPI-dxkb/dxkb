@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDate } from "@/lib/services/workspace/helpers";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
 import { rowMedianDelta } from "@/lib/vaxpipe/results/box-plot";
 import { formatCount } from "@/lib/vaxpipe/results/format";
@@ -21,10 +22,10 @@ const emDash = "—";
 /** The facts above already say these, so the parameter list leaves them out. */
 const shownAbove = new Set(["sample", "chain", "variants"]);
 
+/** The run header's format (`formatDate`), with a dash where it would print nothing or "Invalid Date". */
 function formatMoment(timestamp: string | null): string {
   if (timestamp === null) return emDash;
-  const ms = Date.parse(timestamp);
-  return Number.isFinite(ms) ? new Date(ms).toLocaleString() : emDash;
+  return Number.isFinite(Date.parse(timestamp)) ? formatDate(timestamp) : emDash;
 }
 
 function FactGroup({

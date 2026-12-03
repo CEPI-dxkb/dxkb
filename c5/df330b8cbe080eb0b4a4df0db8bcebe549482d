@@ -1,0 +1,23 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_65b58e6b315f2a 430-441,464-472
+src/app/services/(protein-tools)/vaxpipe/runs/components/failed-steps-panel.tsx
+  s_8cc96b2af14fb8::t_31517adc103d84 63-68
+src/app/services/(protein-tools)/vaxpipe/runs/components/task-log-viewer.tsx
+  s_8cc96b2af14fb8::t_31517adc103d84 42-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c5df330b8cbe080eb0b4a4df0db8bcebe549482d",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

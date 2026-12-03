@@ -31,13 +31,26 @@ function renderState(
 }
 
 describe("ResultsDeliveryState — delivering", () => {
-  it("says the results are being uploaded, in a status region with a spinner", () => {
-    renderState("delivering");
+  it("says the results are being uploaded when GoWe reports an upload, in a status region with a spinner", () => {
+    renderState("delivering", { outputState: "uploading" });
 
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent(
       "Run finished — uploading results to your workspace…",
     );
+    expect(status.querySelector("svg.animate-spin")).not.toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("claims no upload when GoWe reports no delivery state, which only means the files may still be arriving", () => {
+    renderState("delivering", { outputState: null });
+
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent(
+      "Run finished — results may still be arriving in your workspace…",
+    );
+    expect(status).not.toHaveTextContent(/uploading/i);
     expect(status.querySelector("svg.animate-spin")).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();

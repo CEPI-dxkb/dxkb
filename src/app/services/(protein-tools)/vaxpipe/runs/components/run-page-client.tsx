@@ -167,16 +167,19 @@ export function RunPageClient({ id }: { id: string }) {
         {terminal && stage !== "delivering" && (
           <>
             <span>Finished — no longer updating</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={isFetching}
-              onClick={refresh}
-            >
-              <RotateCw data-icon="inline-start" aria-hidden="true" />
-              Refresh
-            </Button>
+            {/* A slow delivery's alert below carries the Refresh, so there is one. */}
+            {stage !== "delivery-slow" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={isFetching}
+                onClick={refresh}
+              >
+                <RotateCw data-icon="inline-start" aria-hidden="true" />
+                Refresh
+              </Button>
+            )}
           </>
         )}
         <span>Last updated {lastUpdated}</span>

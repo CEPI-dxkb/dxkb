@@ -83,6 +83,21 @@ describe("ResultsSection — before the results are ready", () => {
     expect(manifests.calls).toBe(0);
   });
 
+  it("claims no upload for a run that reports no delivery state, and reads nothing yet", async () => {
+    const manifests = serveManifest();
+    renderSection(
+      deliveredSnapshot({ outputState: null, completedAt: minutesAgo(1) }).run,
+    );
+
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent(
+      "Run finished — results may still be arriving in your workspace…",
+    );
+    expect(screen.queryByText(/uploading/i)).toBeNull();
+    await settleBackgroundWork();
+    expect(manifests.calls).toBe(0);
+  });
+
   it("warns that the upload is slow, offers Refresh and the output folder, and reads nothing", async () => {
     const manifests = serveManifest();
     const { onRefresh, user } = renderSection(

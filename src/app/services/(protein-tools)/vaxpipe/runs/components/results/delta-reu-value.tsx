@@ -1,6 +1,4 @@
-import { formatDeltaReu } from "@/lib/vaxpipe/results/format";
-
-const minusSign = "−";
+import { formatDeltaReu, minusSign } from "@/lib/vaxpipe/results/format";
 
 /**
  * A ΔREU value as the tables show it. A negative one (the design scored lower

@@ -63,7 +63,9 @@ const noReasonText = "GoWe did not report a reason for the failure.";
 /**
  * What stands in for the results while GoWe has not delivered them: still
  * copying (the page keeps polling), too slow (polling stopped, Refresh), or
- * failed (GoWe's own words; the workflow itself may have succeeded).
+ * failed (GoWe's own words; the workflow itself may have succeeded). Only an
+ * `output_state` of `uploading` claims an upload: a missing one means "unknown"
+ * (a GoWe without server-side staging never reports it).
  */
 export function ResultsDeliveryState({
   stage,
@@ -82,7 +84,9 @@ export function ResultsDeliveryState({
         <Spinner aria-hidden="true" />
         <AlertDescription>
           <p className="text-foreground">
-            Run finished — uploading results to your workspace…
+            {run.outputState === "uploading"
+              ? "Run finished — uploading results to your workspace…"
+              : "Run finished — results may still be arriving in your workspace…"}
           </p>
         </AlertDescription>
       </Alert>

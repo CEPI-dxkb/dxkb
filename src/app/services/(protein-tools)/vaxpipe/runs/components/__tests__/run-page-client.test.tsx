@@ -302,10 +302,17 @@ describe("RunPageClient — a finished run", () => {
     );
     renderPage();
 
+    // The status line, the results alert and the header each say the files may
+    // still be arriving; none of them claims an upload.
     expect(
       await screen.findByText("Finished — results may still be arriving…"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Finished — uploading results…")).toBeNull();
+    expect(
+      screen.getByRole("status"),
+    ).toHaveTextContent(
+      "Run finished — results may still be arriving in your workspace…",
+    );
+    expect(screen.queryByText(/uploading/i)).toBeNull();
   });
 
   it("stops saying the results are uploading once the delivery window has passed", async () => {
@@ -317,10 +324,17 @@ describe("RunPageClient — a finished run", () => {
     );
     renderPage();
 
-    expect(
-      await screen.findByText("Results are taking longer than expected to upload"),
-    ).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Results are taking longer than expected to upload",
+    );
     expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
+    // One Refresh, in the alert: the status line leaves it to the alert.
+    const refreshes = screen.getAllByRole("button", { name: "Refresh" });
+    expect(refreshes).toHaveLength(1);
+    expect(within(alert).getByRole("button", { name: "Refresh" })).toBe(
+      refreshes[0],
+    );
     expect(screen.queryByText("Uploading results to the workspace…")).toBeNull();
     expect(screen.queryByText("Finished — uploading results…")).toBeNull();
     expect(
@@ -369,10 +383,12 @@ describe("RunPageClient — a finished run", () => {
     );
     renderPage();
 
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Results could not be delivered");
+    // GoWe's text is in the delivery alert itself, not only in the failed-steps panel.
     expect(
-      await screen.findByText("Results could not be delivered"),
+      within(alert).getByText("ws upload failed: quota exceeded"),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("ws upload failed: quota exceeded").length).toBeGreaterThan(0);
     expect(screen.queryByRole("table")).toBeNull();
   });
 

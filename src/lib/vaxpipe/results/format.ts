@@ -1,5 +1,7 @@
 const emDash = "—";
-const minusSign = "\u2212";
+
+/** The real minus sign (U+2212) the ΔREU figures are shown with. */
+export const minusSign = "\u2212";
 
 const countFormat = new Intl.NumberFormat("en-US");
 

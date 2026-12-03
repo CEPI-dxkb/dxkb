@@ -260,7 +260,8 @@ export const vaxpipeRunsListOverride: JsonOverride = {
 // Results mocks live here too, as `vaxpipeResultsOverrides(id)`: the manifest
 // route and the workspace preview reads of the delivered files. A page for a
 // run that is COMPLETED and delivered reads both, so a spec that ends in that
-// state lists them.
+// state lists them; the RUNNING fixture of `vaxpipeScenarioOverrides` never
+// reads results, so that bundle has none.
 
 /** One tiny, joinable design branch: one substitution, two models. */
 const resultCsvs = {
@@ -352,5 +353,4 @@ export const vaxpipeScenarioOverrides: JsonOverride[] = [
   vaxpipeRunReadOverride(goweRunIds.running, [
     vaxpipeRunSnapshot(goweRunIds.running),
   ]),
-  ...vaxpipeResultsOverrides(goweRunIds.running),
 ];

@@ -1,0 +1,25 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-consensus-table.test.tsx
+  s_8cc96b2af14fb8::t_c9f15b10cf548b 131,135,139,153,158-159,162-164,167
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-consensus-table.tsx
+  s_8cc96b2af14fb8::t_40e214e17583d2 73,75
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_8cc96b2af14fb8::t_c9f15b10cf548b 171-172
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_8367ace4142f81 225-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c68ea40b7ba6d355a7d9c0c1b4f39accd1adca2",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

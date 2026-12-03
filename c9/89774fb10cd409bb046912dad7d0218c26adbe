@@ -1,0 +1,74 @@
+docs/architecture.md
+  s_eea3a8acbc17fe::t_7ff3f47ac2aa23 55
+  s_eea3a8acbc17fe::t_f06901fb3b116b 83
+e2e/README.md
+  s_eea3a8acbc17fe::t_f1cf88ba1e0b10 104
+src/components/jobs/copy-text.ts
+  s_eea3a8acbc17fe::t_73ca84c1e5efe5 3-7,9-11
+src/lib/api/__tests__/client.test.ts
+  s_eea3a8acbc17fe::t_2b3ebd08c9c322 4,83-117,119-120
+  s_eea3a8acbc17fe::t_7a7f7cafe94fab 118
+  s_eea3a8acbc17fe::t_bb1367548e014c 121
+src/lib/__tests__/app-service-query-task.test.ts
+  s_eea3a8acbc17fe::t_40cfc43cc1ce8a 6,147-213
+  s_eea3a8acbc17fe::t_573c4316a537c7 214-215
+src/app/api/e2e-mock/[...path]/__tests__/job-task.test.ts
+  s_eea3a8acbc17fe::t_d283b0d42bd1eb 1-84
+src/components/jobs/job-live-view.tsx
+  s_eea3a8acbc17fe::t_ee8e6105e93fd8 33,35
+src/lib/jobs/__tests__/job-details.test.ts
+  s_eea3a8acbc17fe::t_761ee51b0e658f 237-253
+src/lib/app-service.ts
+  s_eea3a8acbc17fe::t_1c664e878d2343 12,76-79,97-101
+src/lib/jobs/job-details.ts
+  s_eea3a8acbc17fe::t_943e626a2f8739 243
+src/lib/jobs/elapsed-time.ts
+  s_eea3a8acbc17fe::t_1c664e878d2343 1-18
+src/lib/api/client.ts
+  s_eea3a8acbc17fe::t_cd5cc31a9b8326 22-23,25-26,78-89
+  s_eea3a8acbc17fe::t_cba446c7abea6f 90
+src/app/api/e2e-mock/[...path]/route.ts
+  s_eea3a8acbc17fe::t_c8160891f4d235 27,1131-1154,1349-1350
+e2e/pages/job-page.ts
+  s_eea3a8acbc17fe::t_1253d1fa28fb2c 70-76,79-82,84-85,87-90,96-99,101-102,104-107
+  s_eea3a8acbc17fe::t_d6b66322961194 77-78,83,86,91-95,100,103
+src/hooks/services/jobs/use-job-detail.ts
+  s_eea3a8acbc17fe::t_cd5cc31a9b8326 2,20-21,30
+src/components/jobs/job-log-tail.tsx
+  s_eea3a8acbc17fe::t_d19cf460c4fbb4 54-66,69-71,81
+  s_eea3a8acbc17fe::t_cf3f67fff9bd8d 4,238-243,264-265,268
+src/components/jobs/__tests__/job-log-tail.test.tsx
+  s_eea3a8acbc17fe::t_56608a7be427d4 174,185-186,188-189,211-212,214,367-368,370,377
+  s_eea3a8acbc17fe::t_29aec5eeb33854 439-440,458
+  s_eea3a8acbc17fe::t_87f349428ef728 437-438,441-457,459-467
+  s_eea3a8acbc17fe::t_d19cf460c4fbb4 183-184,187,190-210,213,215-218
+src/hooks/services/jobs/__tests__/use-job-detail.test.tsx
+  s_eea3a8acbc17fe::t_2b3ebd08c9c322 224-231
+src/components/jobs/__tests__/copy-text.test.ts
+  s_eea3a8acbc17fe::t_e7824193c891de 1-40
+src/hooks/services/jobs/use-jobs-data.ts
+  s_eea3a8acbc17fe::t_1c664e878d2343 7,20,23
+e2e/tests/job-page.spec.ts
+  s_eea3a8acbc17fe::t_1253d1fa28fb2c 2-7,36-39,42-60,64-65,69,71,73
+  s_eea3a8acbc17fe::t_d6b66322961194 40-41,61-63,66-68,70,72,74
+  s_eea3a8acbc17fe::t_29aec5eeb33854 1
+  s_eea3a8acbc17fe::t_9ddb126d293953 75-76
+src/lib/e2e-fixtures/jobs.ts
+  s_eea3a8acbc17fe::t_c8160891f4d235 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c989774fb10cd409bb046912dad7d0218c26adbe",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

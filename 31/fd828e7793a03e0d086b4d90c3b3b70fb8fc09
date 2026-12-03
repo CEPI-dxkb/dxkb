@@ -1,0 +1,23 @@
+e2e/tests/services/vaxpipe-form.spec.ts
+  s_8cc96b2af14fb8::t_c6b2eb791ca0df 10,35-36,38-42,45-46
+e2e/pages/index.ts
+  s_8cc96b2af14fb8::t_7aa375f2445b75 52
+e2e/pages/vaxpipe-page.ts
+  s_8cc96b2af14fb8::t_7aa375f2445b75 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "31fd828e7793a03e0d086b4d90c3b3b70fb8fc09",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { test, expect, applyBackendMocks } from "../mocks/backends";
 import {
   e2eUsername,
+  genomeScenarioOverrides,
   journeyOverrides,
   workspacePopulatedOverrides,
 } from "../fixtures/overrides";
@@ -14,7 +15,13 @@ import {
 test.describe("browser-tab titles", () => {
   test.beforeEach(async ({ page }) => {
     await applyBackendMocks(page, {
-      overrides: [...workspacePopulatedOverrides, ...journeyOverrides],
+      // /genome's grid reads /api/data/genome after hydration; Firefox can
+      // still be loading when the title assertion passes, so it must be mocked.
+      overrides: [
+        ...genomeScenarioOverrides,
+        ...workspacePopulatedOverrides,
+        ...journeyOverrides,
+      ],
     });
   });
 

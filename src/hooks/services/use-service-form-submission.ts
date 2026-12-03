@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { jobPageHref } from "@/lib/jobs/formatting";
 import { refreshJobsAfterSubmit } from "@/lib/jobs/recent-submit";
 import { submitServiceJob } from "@/lib/services/service-utils";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
@@ -65,7 +66,12 @@ export function useServiceFormSubmission(
         description: jobId ? `Job ID: ${jobId}` : "Job submitted successfully",
         closeButton: true,
         ...(jobId && {
-          action: { label: "View Job", onClick: () => { router.push("/jobs"); } },
+          action: {
+            label: "View Job",
+            onClick: () => {
+              router.push(jobPageHref(jobId));
+            },
+          },
         }),
       });
       refreshJobsAfterSubmit(queryClient);

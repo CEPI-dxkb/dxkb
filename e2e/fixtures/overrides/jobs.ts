@@ -1,22 +1,22 @@
 import type { JsonOverride } from "../../mocks/backends";
+import type { JobStatus } from "@/types/workspace";
 
+/**
+ * A task as `GET /api/services/app-service/jobs/<id>` answers it and the jobs list shows it (`JobListItem`), so the
+ * same object serves the list rows and the job page (`/jobs/<id>`).
+ */
 export interface MockJob {
   id: string;
   app: string;
-  status:
-    | "queued"
-    | "running"
-    | "in-progress"
-    | "completed"
-    | "failed"
-    | "cancelled";
+  status: JobStatus;
   submit_time: string;
   start_time?: string;
   completed_time?: string;
   owner: string;
-  parameters?: Record<string, unknown>;
+  parameters: Record<string, unknown>;
   output_path?: string;
   output_file?: string;
+  elapsed_time?: number;
 }
 
 export const mockJobs: MockJob[] = [

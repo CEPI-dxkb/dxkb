@@ -86,6 +86,38 @@ function spanOf(from: number, to: number): number {
   return Math.abs(to - from) + 1;
 }
 
+/**
+ * Positions of a sequence that any of `ranges` covers: the union of the ranges (each in either direction, since a
+ * reverse strand counts down), merged where they overlap or touch and clipped to `1..length`. This is NCBI's query
+ * cover, taken over every HSP of a hit rather than its best one alone.
+ */
+function coveredPositions(
+  ranges: readonly (readonly [number, number])[],
+  length: number,
+): number {
+  if (length <= 0) return 0;
+  const clipped = ranges
+    .map(([from, to]) => [
+      Math.max(1, Math.min(from, to)),
+      Math.min(length, Math.max(from, to)),
+    ])
+    .filter(([start, end]) => start <= end)
+    .sort((first, second) => first[0] - second[0]);
+  let covered = 0;
+  let runStart = 0;
+  let runEnd = -1;
+  for (const [start, end] of clipped) {
+    if (start > runEnd + 1) {
+      covered += runEnd - runStart + 1;
+      runStart = start;
+      runEnd = end;
+    } else {
+      runEnd = Math.max(runEnd, end);
+    }
+  }
+  return covered + runEnd - runStart + 1;
+}
+
 /** "fig|1033744.3.peg.357" -> "1033744.3"; anything that is not a `fig|` id -> null. */
 export function genomeIdFromFigId(id: string): string | null {
   const match = /^fig\|(\d+\.\d+)\./.exec(id);
@@ -207,12 +239,19 @@ function buildHit(rawHit: unknown, context: QueryContext): BlastHit | null {
     queryLength,
     subjectLength,
     identityPercent: percentOf(best.identity, best.alignLength),
+    // The covers count every HSP, as NCBI's do: a hit of several disjoint HSPs covers more than its best one.
     queryCoverPercent: percentOf(
-      spanOf(best.queryFrom, best.queryTo),
+      coveredPositions(
+        hsps.map((hsp) => [hsp.queryFrom, hsp.queryTo] as const),
+        queryLength,
+      ),
       queryLength,
     ),
     subjectCoverPercent: percentOf(
-      spanOf(best.hitFrom, best.hitTo),
+      coveredPositions(
+        hsps.map((hsp) => [hsp.hitFrom, hsp.hitTo] as const),
+        subjectLength,
+      ),
       subjectLength,
     ),
     bitScore: best.bitScore,
@@ -424,8 +463,9 @@ function csvCell(value: string | number | null): string {
  * did not return. The alignment length and the subject coordinates (Hit from,
  * Hit to) are the first listed HSP's, the same one the table's Alignment
  * length column shows. BLAST lists HSPs best first, so it is usually also the
- * best-scoring one, but the identity, covers, bit score and E value are the
- * best-bit-score HSP's (`bestHsp`), which can be a later one. The coordinates
+ * best-scoring one, but the identity, bit score and E value are the
+ * best-bit-score HSP's (`bestHsp`), which can be a later one, and the covers
+ * count every HSP (`coveredPositions`). The coordinates
  * are as BLAST wrote them, so a reverse-strand hit counts down.
  */
 function hitTableCells(

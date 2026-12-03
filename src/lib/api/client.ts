@@ -22,8 +22,11 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return throwResponseError(response);
 }
 
-/** A failed response as an `ApiCallError` carrying the route's own message, reloading once on an expired session. */
-async function throwResponseError(response: Response): Promise<never> {
+/**
+ * A failed response as an `ApiCallError` carrying the route's own message, reloading once on an expired session.
+ * Exported for a caller that must read a response's stream itself (`loadBlastResult`) and so cannot use `apiGet`.
+ */
+export async function throwResponseError(response: Response): Promise<never> {
   const body = (await response.json().catch(() => ({}))) as {
     error?: unknown;
     message?: unknown;

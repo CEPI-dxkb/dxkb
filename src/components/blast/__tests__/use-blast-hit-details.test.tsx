@@ -242,6 +242,40 @@ describe("useBlastHitDetails", () => {
     expect(resent.every((rql) => rql.includes("peg.600"))).toBe(true);
   });
 
+  it("waits out a rate-limited chunk for its Retry-After and resolves it, past the query's one retry", async () => {
+    const calls = new Map<string, number>();
+    server.use(
+      http.post(lookupUrl, async ({ request }) => {
+        const body = (await request.json()) as LookupBody;
+        const call = (calls.get(body.rql) ?? 0) + 1;
+        calls.set(body.rql, call);
+        // The chunk holding id 600 is refused twice, more than the query's own `retry: 1` would survive.
+        if (body.rql.includes("peg.600") && call <= 2) {
+          return HttpResponse.json(
+            { error: "Too many requests", code: "rate_limited" },
+            { status: 429, headers: { "Retry-After": "0" } },
+          );
+        }
+        const ids = [...body.rql.matchAll(/fig%7C[^,)]+/g)].map((match) =>
+          decodeURIComponent(match[0]),
+        );
+        return HttpResponse.json({
+          rows: ids.map((id) => ({ patric_id: id, feature_id: id })),
+        });
+      }),
+    );
+
+    const { result } = renderLookup(figHits(600));
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.details.has("fig|1033744.3.peg.600")).toBe(true);
+    expect(result.current.details.size).toBe(600);
+    expect([...calls.values()].sort()).toEqual([1, 3]);
+  });
+
   it("does not serve one job's cached chunk to another job that shares its first subject", async () => {
     const bodies = serveLookup();
     const wrapper = createQueryClientWrapper();

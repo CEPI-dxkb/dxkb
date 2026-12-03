@@ -1,6 +1,6 @@
 import { getProxyUrl } from "@/components/workspace/file-viewer/file-viewer-registry";
+import { throwResponseError } from "@/lib/api/client";
 import { shouldRetryQuery } from "@/lib/api/query-retry";
-import { ApiCallError, statusToErrorCode } from "@/lib/api/types";
 import {
   BlastOutputFormatError,
   parseBlastOutput,
@@ -10,6 +10,13 @@ import { formatFileSize } from "@/lib/services/workspace/helpers";
 
 /** A `blast_out.json` over this is not parsed in the browser: it would freeze the tab, so the page offers the raw file instead. */
 export const maxBlastResultBytes = 30 * 1024 * 1024;
+
+/**
+ * How long the hits wait for `blast_out.metadata.json` once `blast_out.json` is read. The metadata is optional, and the
+ * workspace route bounds only the wait for a response's headers, so a body that stalls would otherwise hold the hits
+ * back for good; past this the hits are shown without it.
+ */
+export const metadataWaitMs = 10_000;
 
 /**
  * `blast_out.json` is over the size limit; `rawUrl` serves the file as it is.
@@ -42,26 +49,6 @@ export class BlastResultTooLargeError extends Error {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** The view route answers a failure with `{error, code}`; the message is kept as the route wrote it. */
-async function failureOf(
-  response: Response,
-  fileName: string,
-): Promise<ApiCallError> {
-  const body: unknown = await response.json().catch(() => null);
-  const payload = isRecord(body) ? body : {};
-  const message =
-    typeof payload.error === "string" && payload.error.trim() !== ""
-      ? payload.error
-      : typeof payload.message === "string" && payload.message.trim() !== ""
-        ? payload.message
-        : `Could not read ${fileName}: HTTP ${String(response.status)} ${response.statusText}`.trim();
-  return new ApiCallError({
-    message,
-    status: response.status,
-    code: statusToErrorCode(response.status),
-  });
 }
 
 function declaredSize(response: Response): number | null {
@@ -164,6 +151,25 @@ async function loadMetadata(
   }
 }
 
+/** `request`'s answer, or `fallback` (after calling `onExpire`) when it has not answered within `ms`. */
+function answerWithin<T>(
+  request: Promise<T>,
+  ms: number,
+  fallback: T,
+  onExpire: () => void,
+): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      onExpire();
+      resolve(fallback);
+    }, ms);
+    void request.then((value) => {
+      clearTimeout(timer);
+      resolve(value);
+    });
+  });
+}
+
 /**
  * Reads and parses a BLAST job's result files from the workspace view route
  * (`Cache-Control: no-store`, so a re-run never reads a stale file). A module
@@ -173,7 +179,12 @@ async function loadMetadata(
  *
  * Raw same-origin `fetch`, not `apiGet`, on purpose: `apiGet` reads the whole
  * body before returning, and the size guard needs the headers and the raw
- * stream. Do not swap it.
+ * stream. Do not swap it. A failure still goes through `apiGet`'s
+ * `throwResponseError`, so an expired session reloads to sign in.
+ *
+ * The optional metadata loads beside the result file, and the hits wait for it
+ * at most `metadataWaitMs` after the result file is read; past that its read is
+ * stopped and the hits come without it.
  */
 export async function loadBlastResult(
   paths: { json: string; metadata: string },
@@ -181,19 +192,32 @@ export async function loadBlastResult(
   maxBytes = maxBlastResultBytes,
 ): Promise<BlastResultSet> {
   const jsonUrl = getProxyUrl(paths.json);
+  // Its own controller, so the bounded wait below can stop it; the caller's signal stops it too.
+  const metadataController = new AbortController();
+  const stopMetadata = () => {
+    metadataController.abort();
+  };
+  signal?.addEventListener("abort", stopMetadata, { once: true });
   // Started now so the two files load together; it never rejects.
   const metadataRequest = loadMetadata(
     getProxyUrl(paths.metadata),
-    signal,
+    metadataController.signal,
     maxBytes,
   );
 
   const response = await fetch(jsonUrl, { credentials: "include", signal });
-  if (!response.ok) throw await failureOf(response, "blast_out.json");
+  if (!response.ok) await throwResponseError(response);
 
   const raw = parseJsonText(
     await readTextWithinLimit(response, maxBytes, jsonUrl),
     "blast_out.json",
   );
-  return parseBlastOutput(raw, await metadataRequest);
+  const metadata = await answerWithin(
+    metadataRequest,
+    metadataWaitMs,
+    null,
+    stopMetadata,
+  );
+  signal?.removeEventListener("abort", stopMetadata);
+  return parseBlastOutput(raw, metadata);
 }

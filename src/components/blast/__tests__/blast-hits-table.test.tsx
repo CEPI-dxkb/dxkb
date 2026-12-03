@@ -92,9 +92,10 @@ function hsp(overrides: Partial<BlastHsp> = {}): BlastHsp {
 }
 
 function hit(subjectId: string, overrides: Partial<BlastHit> = {}): BlastHit {
+  const queryId = overrides.queryId ?? "q1";
   return {
-    key: `q1\t${subjectId}`,
-    queryId: "q1",
+    key: `${queryId}\t${subjectId}`,
+    queryId,
     subjectId,
     queryLength: 100,
     subjectLength: 100,
@@ -305,10 +306,10 @@ describe("BlastHitsTable", () => {
     // queries' hits must not interleave.
     renderTable({
       hits: [
-        hit("a-short", { queryId: "q1", key: "q1\ta-short", identityPercent: 100, bitScore: 40 }),
-        hit("b-long", { queryId: "q2", key: "q2\tb-long", identityPercent: 70, bitScore: 900 }),
-        hit("c-long", { queryId: "q1", key: "q1\tc-long", identityPercent: 85, bitScore: 500 }),
-        hit("d-short", { queryId: "q2", key: "q2\td-short", identityPercent: 99, bitScore: 60 }),
+        hit("a-short", { queryId: "q1", identityPercent: 100, bitScore: 40 }),
+        hit("b-long", { queryId: "q2", identityPercent: 70, bitScore: 900 }),
+        hit("c-long", { queryId: "q1", identityPercent: 85, bitScore: 500 }),
+        hit("d-short", { queryId: "q2", identityPercent: 99, bitScore: 60 }),
       ],
     });
 
@@ -366,25 +367,33 @@ describe("BlastHitsTable", () => {
 
   it("starts the score, identity and cover columns with the largest value", async () => {
     const user = userEvent.setup();
+    // Each column orders these three hits differently, so a press that sorted by another column would show.
     renderTable({
       hits: [
-        hit("fig|1.1.peg.1", { bitScore: 120 }),
-        hit("fig|1.1.peg.2", { bitScore: 900 }),
-        hit("fig|1.1.peg.3", { bitScore: 40 }),
+        hit("fig|1.1.peg.1", { bitScore: 120, identityPercent: 50, queryCoverPercent: 30, subjectCoverPercent: 90 }),
+        hit("fig|1.1.peg.2", { bitScore: 900, identityPercent: 70, queryCoverPercent: 10, subjectCoverPercent: 20 }),
+        hit("fig|1.1.peg.3", { bitScore: 40, identityPercent: 99, queryCoverPercent: 60, subjectCoverPercent: 50 }),
       ],
     });
 
-    await user.click(screen.getByRole("button", { name: "Sort by Bit score" }));
+    const cases = [
+      { label: "Bit score", order: ["2", "1", "3"] },
+      { label: "Identity (%)", order: ["3", "2", "1"] },
+      { label: "Query cover (%)", order: ["3", "1", "2"] },
+      { label: "Subject cover (%)", order: ["1", "3", "2"] },
+    ];
+    for (const { label, order } of cases) {
+      const sortButton = screen.getByRole("button", { name: `Sort by ${label}` });
+      await user.click(sortButton);
 
-    expect(screen.getByRole("columnheader", { name: /Bit score/ })).toHaveAttribute(
-      "aria-sort",
-      "descending",
-    );
-    expect(columnTexts(subjectColumn)).toEqual([
-      "fig|1.1.peg.2",
-      "fig|1.1.peg.1",
-      "fig|1.1.peg.3",
-    ]);
+      expect(sortButton.closest("th")).toHaveAttribute(
+        "aria-sort",
+        "descending",
+      );
+      expect(columnTexts(subjectColumn)).toEqual(
+        order.map((peg) => `fig|1.1.peg.${peg}`),
+      );
+    }
   });
 
   it("starts the product column in A to Z order even while the first row's name is still unknown, with the unknown ones last whichever way it sorts", async () => {

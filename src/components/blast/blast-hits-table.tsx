@@ -49,9 +49,9 @@ export interface BlastTableRow extends Record<string, unknown> {
   refseqLocusTag: string | null;
   /**
    * The first listed HSP's alignment length, which is the best HSP in BLAST's
-   * output order; 0 for a hit with none. Identity, both covers, bit score and
-   * E value come from the best-bit-score HSP (`bestHsp` in the parser), and the
-   * alignment dialog shows every HSP.
+   * output order; 0 for a hit with none. Identity, bit score and E value come
+   * from the best-bit-score HSP (`bestHsp` in the parser), both covers from the
+   * union of every HSP's range, and the alignment dialog shows every HSP.
    */
   alignLength: number;
   /** Residues of the subject: amino acids for a protein database, nucleotides for a nucleotide one. */

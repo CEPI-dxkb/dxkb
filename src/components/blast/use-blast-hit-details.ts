@@ -1,5 +1,5 @@
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
-import { DataRepository } from "@/lib/data-api/client";
+import { DataRepository, retryRateLimited } from "@/lib/data-api/client";
 import { maxRqlInValues, serializeInClause } from "@/lib/data-api/rql";
 import type { ExportResult } from "@/lib/data-api/types";
 import {
@@ -58,14 +58,20 @@ export function useBlastHitDetails(hits: BlastHit[]): BlastHitDetails {
   return useQueries({
     queries: chunks.map((ids) => ({
       queryKey: ["blast-hit-details", ids],
+      // The chunks go out together against one `genome_feature` rate limit, so each waits out its own 429 (for its
+      // Retry-After) rather than spending the query's one retry inside the same closed window.
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        repository.export(
-          hitDetailResource,
-          {
-            rql: serializeInClause(hitDetailResource, hitDetailIdField, ids),
-            fields: hitDetailFields,
-            limit: maxRqlInValues,
-          },
+        retryRateLimited(
+          () =>
+            repository.export(
+              hitDetailResource,
+              {
+                rql: serializeInClause(hitDetailResource, hitDetailIdField, ids),
+                fields: hitDetailFields,
+                limit: maxRqlInValues,
+              },
+              signal,
+            ),
           signal,
         ),
       staleTime: Infinity,

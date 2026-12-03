@@ -28,7 +28,7 @@ export interface BlastHitMetadata {
   alt_locus_tag?: string;
 }
 
-/** One table row: a query/subject pair, summarised by its best HSP. */
+/** One table row: a query/subject pair, summarised by its best HSP, except the covers, which count every HSP. */
 export interface BlastHit {
   /** `${queryId}\t${subjectId}`, made unique if a pair repeats. */
   key: string;

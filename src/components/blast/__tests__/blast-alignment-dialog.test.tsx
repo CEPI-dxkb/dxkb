@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   formatAlignment,
@@ -153,6 +153,43 @@ describe("BlastAlignmentDialog", () => {
         "BLAST wrote no alignment for this hit.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the closed hit's alignment drawn while the dialog's exit animation plays", async () => {
+    // jsdom runs no animations, so Base UI would unmount at once; an exit animation that has not finished holds the
+    // closing dialog in the document, as a browser does while it fades out.
+    const exitAnimation = {
+      finished: new Promise<never>(() => undefined),
+      playState: "running",
+      pending: false,
+      effect: { getTiming: () => ({ duration: 150, iterations: 1 }) },
+    };
+    Object.defineProperty(HTMLElement.prototype, "getAnimations", {
+      configurable: true,
+      value: () => [exitAnimation],
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
+    });
+    const hit = sampleHit();
+    const { rerender } = render(
+      <BlastAlignmentDialog hit={hit} onClose={vi.fn()} />,
+    );
+    const title = `Alignment of ${hit.queryId} to ${hit.subjectId}`;
+    expect(screen.getByText(title)).toBeInTheDocument();
+
+    rerender(<BlastAlignmentDialog hit={null} onClose={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(
+        document.querySelector("[data-ending-style], [data-closed]"),
+      ).not.toBeNull();
+    });
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { hidden: true, name: "Alignment, HSP 1" })
+        .textContent,
+    ).toBe(formatAlignment(hit.hsps[0]));
   });
 
   it("asks to close from its Close button and from Escape", async () => {

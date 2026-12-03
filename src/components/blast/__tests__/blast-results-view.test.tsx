@@ -932,10 +932,15 @@ describe("BlastResultsView", () => {
   });
 
   describe("downloading the hit table", () => {
+    /** Stubs the browser's file save for one test, restored when it finishes whether it passed or failed. */
     function stubFileSave() {
       const createObjectUrl = vi.fn<(blob: Blob) => string>(
         () => "blob:blast-hits",
       );
+      const urlBefore = {
+        createObjectURL: Object.getOwnPropertyDescriptor(URL, "createObjectURL"),
+        revokeObjectURL: Object.getOwnPropertyDescriptor(URL, "revokeObjectURL"),
+      };
       Object.defineProperty(URL, "createObjectURL", {
         configurable: true,
         writable: true,
@@ -949,6 +954,13 @@ describe("BlastResultsView", () => {
       const click = vi
         .spyOn(HTMLAnchorElement.prototype, "click")
         .mockImplementation(() => undefined);
+      onTestFinished(() => {
+        click.mockRestore();
+        for (const [name, descriptor] of Object.entries(urlBefore)) {
+          if (descriptor) Object.defineProperty(URL, name, descriptor);
+          else Reflect.deleteProperty(URL, name);
+        }
+      });
       return { createObjectUrl, click };
     }
 
@@ -997,7 +1009,6 @@ describe("BlastResultsView", () => {
         );
         expect(click).toHaveBeenCalledTimes(1);
         expect(click.mock.contexts[0]).toHaveProperty("download", fileName);
-        click.mockRestore();
       },
     );
 
@@ -1122,6 +1133,15 @@ describe("BlastResultsView", () => {
       for (const name of formats) {
         expect(tile.getByRole("button", { name })).toBeEnabled();
       }
+    });
+
+    // Last in this block on purpose: it checks what the download tests above leave behind.
+    it("leaves no file-save stub to the tests after it", () => {
+      // `Reflect.get` reads each method off its object without the unbound reference the lint rule flags.
+      expect(
+        vi.isMockFunction(Reflect.get(HTMLAnchorElement.prototype, "click")),
+      ).toBe(false);
+      expect(vi.isMockFunction(Reflect.get(URL, "createObjectURL"))).toBe(false);
     });
   });
 

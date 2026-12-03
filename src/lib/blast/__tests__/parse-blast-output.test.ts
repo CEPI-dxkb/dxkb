@@ -469,6 +469,91 @@ describe("parseBlastOutput", () => {
     );
   });
 
+  describe("covers over every HSP", () => {
+    function coversOf(
+      hsps: Record<string, unknown>[],
+      queryLen = 100,
+      subjectLen = 200,
+    ) {
+      const raw = [
+        rawQuery("q", queryLen, [rawHit("contig_7", hsps, { len: subjectLen })]),
+      ];
+      const [hit] = parseBlastOutput(raw, null).hits;
+      return {
+        query: hit.queryCoverPercent,
+        subject: hit.subjectCoverPercent,
+      };
+    }
+
+    it("adds two disjoint HSPs together, keeping the best HSP's identity", () => {
+      const raw = [
+        rawQuery("q", 100, [
+          rawHit(
+            "contig_7",
+            [
+              rawHsp({ bit_score: 90, identity: 9, align_len: 10, query_from: 1, query_to: 30, hit_from: 1, hit_to: 30 }),
+              rawHsp({ bit_score: 40, identity: 5, align_len: 10, query_from: 61, query_to: 80, hit_from: 101, hit_to: 120 }),
+            ],
+            { len: 200 },
+          ),
+        ]),
+      ];
+      const [hit] = parseBlastOutput(raw, null).hits;
+      expect(hit).toEqual(
+        expect.objectContaining({
+          queryCoverPercent: 50,
+          subjectCoverPercent: 25,
+          identityPercent: 90,
+          bitScore: 90,
+        }),
+      );
+    });
+
+    it("counts the positions two overlapping HSPs share once", () => {
+      expect(
+        coversOf([
+          rawHsp({ query_from: 1, query_to: 40, hit_from: 1, hit_to: 40 }),
+          rawHsp({ query_from: 31, query_to: 60, hit_from: 41, hit_to: 50 }),
+        ]),
+      ).toEqual({ query: 60, subject: 25 });
+    });
+
+    it("merges an HSP that starts right after another without counting a gap", () => {
+      expect(
+        coversOf([
+          rawHsp({ query_from: 1, query_to: 10, hit_from: 1, hit_to: 10 }),
+          rawHsp({ query_from: 11, query_to: 20, hit_from: 11, hit_to: 20 }),
+          rawHsp({ query_from: 5, query_to: 8, hit_from: 5, hit_to: 8 }),
+        ]),
+      ).toEqual({ query: 20, subject: 10 });
+    });
+
+    it("reads reverse-strand ranges, which count down, as their absolute span", () => {
+      expect(
+        coversOf([
+          rawHsp({ query_from: 1, query_to: 20, hit_from: 120, hit_to: 101 }),
+          rawHsp({ query_from: 41, query_to: 60, hit_from: 110, hit_to: 91 }),
+        ]),
+      ).toEqual({ query: 40, subject: 15 });
+    });
+
+    it("clips a range past the sequence's end to its length", () => {
+      expect(
+        coversOf([
+          rawHsp({ query_from: 91, query_to: 110, hit_from: 1, hit_to: 10 }),
+        ]),
+      ).toEqual({ query: 10, subject: 5 });
+    });
+
+    it("keeps a single HSP's covers as its own span", () => {
+      expect(
+        coversOf([
+          rawHsp({ query_from: 11, query_to: 35, hit_from: 51, hit_to: 100 }),
+        ]),
+      ).toEqual({ query: 25, subject: 25 });
+    });
+  });
+
   it("summarises a hit by its best-scoring HSP and keeps every HSP", () => {
     const raw = [
       rawQuery("q", 100, [

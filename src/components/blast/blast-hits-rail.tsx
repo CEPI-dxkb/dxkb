@@ -12,6 +12,7 @@ import { hitTableFile } from "@/lib/blast/hit-file";
 import {
   blastActionRows,
   featureActionBlockedReason,
+  hasUnresolvedFeatures,
   selectedFeatureIds,
 } from "@/lib/blast/hit-selection";
 import type { BlastHit } from "@/lib/blast/types";
@@ -63,7 +64,7 @@ const featuresListAdvice = "Narrow the selection or create a Feature Group.";
 const noSequencesMessage =
   "None of these hits has a BV-BRC feature as its subject, so there are no sequences to download.";
 
-/** The lookup that finds the features never answered, so a missing feature id says nothing about the subject. */
+/** The lookup that finds the features failed for some hits, so a missing feature id says nothing about the subject. */
 const lookupFailedSequencesMessage =
   "The hits' feature details could not be loaded, so their sequences cannot be downloaded yet. Retry the lookup from the alert above the table.";
 
@@ -212,6 +213,10 @@ interface BlastHitsRailProps {
   detailsLoading: boolean;
   /** A selected `fig|` hit still waits for the lookup that finds its feature id. */
   lookupPending: boolean;
+  /**
+   * A lookup request failed. A selected (or downloaded) `fig|` hit it left without a feature id then blocks the id
+   * actions and the FASTA files (`hasUnresolvedFeatures`), even when the other hits have theirs.
+   */
   lookupFailed: boolean;
   /** The job's output name, which the downloaded file is named after. */
   outputFile: string;
@@ -247,7 +252,7 @@ export function BlastHitsRail({
     selectedCount: selectedRows.length,
     featureCount: featureIds.length,
     lookupPending,
-    lookupFailed,
+    selectionUnresolved: hasUnresolvedFeatures(selectedRows, lookupFailed),
   });
 
   const download = (
@@ -256,15 +261,14 @@ export function BlastHitsRail({
   ) => {
     const rows = requestedRows(request, shownRows);
     if (isSequenceDownloadFormat(request.format)) {
+      // A failed lookup leaves its `fig|` hits without a feature id: a file of the others alone would be silently short.
+      if (hasUnresolvedFeatures(rows, lookupFailed)) {
+        toast.error(lookupFailedSequencesMessage);
+        return;
+      }
       const ids = selectedFeatureIds(rows);
       if (ids.length === 0) {
-        // A failed lookup leaves every `fig|` hit without a feature id, so "no BV-BRC feature" is true only of the
-        // other subjects.
-        const isLookupToBlame =
-          lookupFailed && rows.some((row) => row.isFeatureId);
-        toast.error(
-          isLookupToBlame ? lookupFailedSequencesMessage : noSequencesMessage,
-        );
+        toast.error(noSequencesMessage);
         return;
       }
       collectionDownload.download(

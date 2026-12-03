@@ -7,6 +7,7 @@ import { formatFileSize } from "@/lib/services/workspace/helpers";
 import {
   BlastResultTooLargeError,
   loadBlastResult,
+  metadataWaitMs,
   shouldRetryBlastResult,
 } from "../load-blast-result";
 
@@ -182,6 +183,110 @@ describe("loadBlastResult size guard", () => {
     expect(result.hits).toHaveLength(6);
     expect(result.hits.every((hit) => hit.product === null)).toBe(true);
     expect(metadataStream.state.pulled).toBeLessThan(metadataChunks.length);
+  });
+});
+
+describe("loadBlastResult failures and the optional metadata", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the route's own message and status for a failed read", async () => {
+    server.use(
+      http.get(jsonUrl, () =>
+        HttpResponse.json(
+          { error: "The workspace service did not respond", code: "upstream" },
+          { status: 504 },
+        ),
+      ),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    await expect(loadBlastResult(paths)).rejects.toMatchObject({
+      message: "The workspace service did not respond",
+      status: 504,
+      code: "upstream",
+    });
+  });
+
+  it("reloads the page to sign in again on an expired session, as apiGet does", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("window", { location: { reload } });
+    server.use(
+      http.get(jsonUrl, () =>
+        HttpResponse.json(
+          { error: "Authentication required", code: "session_expired" },
+          { status: 401 },
+        ),
+      ),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    const failure = await loadBlastResult(paths).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(ApiCallError);
+    expect(failure).toMatchObject({
+      message: "Authentication required",
+      status: 401,
+      code: "session_expired",
+    });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("shows the hits without the metadata when the metadata's body stalls past the wait", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const subject = "fig|1033744.3.peg.357";
+    let metadataAborted = false;
+    server.use(
+      http.get(jsonUrl, () => HttpResponse.json(sample)),
+      http.get(metadataUrl, ({ request }) => {
+        request.signal.addEventListener("abort", () => {
+          metadataAborted = true;
+        });
+        // The headers and the start of the body arrive, then nothing more: the route's header timeout cannot help.
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(`{"${subject}": {"function": `));
+          },
+        });
+        return new HttpResponse(body);
+      }),
+    );
+
+    const settled = vi.fn();
+    const loading = loadBlastResult(paths).then((result) => {
+      settled();
+      return result;
+    });
+    await vi.advanceTimersByTimeAsync(metadataWaitMs - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    const result = await loading;
+
+    expect(result.hits).toHaveLength(6);
+    expect(result.hits.every((hit) => hit.product === null)).toBe(true);
+    // The stalled read is stopped, not left running.
+    expect(metadataAborted).toBe(true);
+  });
+
+  it("applies metadata that answers within the wait", async () => {
+    const subject = "fig|1033744.3.peg.357";
+    server.use(
+      http.get(jsonUrl, () => HttpResponse.json(sample)),
+      http.get(metadataUrl, () =>
+        HttpResponse.json({ [subject]: { function: "Metadata product" } }),
+      ),
+    );
+
+    const result = await loadBlastResult(paths);
+
+    expect(
+      result.hits.find((hit) => hit.subjectId === subject)?.product,
+    ).toBe("Metadata product");
   });
 });
 

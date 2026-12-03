@@ -109,30 +109,48 @@ export function blastActionRows({
 }
 
 /**
+ * Some of `hits` name a BV-BRC feature whose id the lookup, which has a failed
+ * request (`lookupFailed`), did not supply. An id action would then run on the
+ * other hits alone, so it waits for the lookup's Retry instead: a selection's
+ * features are all resolved or the action is blocked, never a silent subset.
+ */
+export function hasUnresolvedFeatures(
+  hits: readonly BlastSelectableHit[],
+  lookupFailed: boolean,
+): boolean {
+  return (
+    lookupFailed &&
+    hits.some((hit) => hit.isFeatureId && hit.featureId === null)
+  );
+}
+
+/**
  * Why an id-based action (Services, Group, Features; Copy only while the lookup
  * is pending) cannot run on this selection, or null. The rail's Download tile
  * takes no reason: its Selected counts hits, so a selection with no feature
  * still downloads as a hit table, and the FASTA formats resolve its unique
- * feature ids when asked (`selectedFeatureIds`). The lookup's own Alert shows a
- * failure's real message, so the reason only points at it. An empty selection
- * is null: the rail already disables its actions then.
+ * feature ids when asked (`selectedFeatureIds`). `selectionUnresolved` is
+ * `hasUnresolvedFeatures` of the selection: a failed lookup blocks the actions
+ * even when other selected hits have their feature. The lookup's own Alert
+ * shows a failure's real message, so the reason only points at it. An empty
+ * selection is null: the rail already disables its actions then.
  */
 export function featureActionBlockedReason({
   selectedCount,
   featureCount,
   lookupPending,
-  lookupFailed,
+  selectionUnresolved,
 }: {
   selectedCount: number;
   featureCount: number;
   lookupPending: boolean;
-  lookupFailed: boolean;
+  selectionUnresolved: boolean;
 }): string | null {
   if (selectedCount === 0) return null;
   if (lookupPending) return "Loading feature details…";
-  if (featureCount > 0) return null;
-  if (lookupFailed) {
+  if (selectionUnresolved) {
     return "Feature details could not be loaded; see the message above.";
   }
+  if (featureCount > 0) return null;
   return "No BV-BRC features in this selection";
 }

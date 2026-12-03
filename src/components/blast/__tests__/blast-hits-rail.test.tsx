@@ -271,6 +271,39 @@ describe("BlastHitsRail", () => {
     ).not.toHaveLength(0);
   });
 
+  it("blocks the id actions for a selection the failed lookup resolved only in part, pointing at its alert", async () => {
+    const user = userEvent.setup();
+    // One chunk answered (peg.1 has its feature id), the other failed (peg.2 has none).
+    renderRail({
+      selectedRows: [
+        row("fig|1.1.peg.1"),
+        row("fig|1.1.peg.2", { featureId: null }),
+      ],
+      lookupFailed: true,
+    });
+
+    expect(screen.getByRole("button", { name: /^services$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /group$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^ffeatures$/i })).toBeDisabled();
+    await user.hover(screen.getByRole("button", { name: /^ffeatures$/i }));
+    expect(
+      await screen.findAllByText(
+        "Feature details could not be loaded; see the message above.",
+      ),
+    ).not.toHaveLength(0);
+  });
+
+  it("enables the id actions once every selected hit is resolved, though a chunk for unselected hits failed", () => {
+    renderRail({
+      selectedRows: [row("fig|1.1.peg.1"), row("fig|1.1.peg.3")],
+      lookupFailed: true,
+    });
+
+    expect(screen.getByRole("button", { name: /^services$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /group$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^ffeatures$/i })).toBeEnabled();
+  });
+
   it("refuses to open FEATURES for more features than a list link takes, naming the limit", async () => {
     const user = userEvent.setup();
     const open = vi.spyOn(window, "open");
@@ -717,6 +750,29 @@ describe("BlastHitsRail", () => {
       await user.click(tile.getByRole("button", { name: /DNA FASTA/ }));
 
       expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "The hits' feature details could not be loaded, so their sequences cannot be downloaded yet. Retry the lookup from the alert above the table.",
+      );
+      await waitFor(() => {
+        expect(bodies).toHaveLength(0);
+      });
+    });
+
+    it("downloads no sequences for hits the failed lookup resolved only in part, rather than a file of the resolved ones alone", async () => {
+      const user = userEvent.setup();
+      const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+      const bodies = serveFeatureDownload();
+      renderRail({
+        selectedRows: [
+          row("fig|1.1.peg.1"),
+          row("fig|1.1.peg.2", { featureId: null }),
+        ],
+        lookupFailed: true,
+      });
+
+      const tile = await openDownload(user);
+      await user.click(tile.getByRole("button", { name: /DNA FASTA/ }));
+
       expect(error).toHaveBeenCalledWith(
         "The hits' feature details could not be loaded, so their sequences cannot be downloaded yet. Retry the lookup from the alert above the table.",
       );

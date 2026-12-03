@@ -1,6 +1,7 @@
 import {
   blastActionRows,
   featureActionBlockedReason,
+  hasUnresolvedFeatures,
   selectedFeatureIds,
   type BlastSelectableRow,
 } from "../hit-selection";
@@ -434,7 +435,7 @@ describe("featureActionBlockedReason", () => {
         selectedCount: 2,
         featureCount: 0,
         lookupPending: true,
-        lookupFailed: false,
+        selectionUnresolved: false,
       }),
     ).toBe("Loading feature details…");
   });
@@ -445,7 +446,7 @@ describe("featureActionBlockedReason", () => {
         selectedCount: 2,
         featureCount: 1,
         lookupPending: true,
-        lookupFailed: false,
+        selectionUnresolved: false,
       }),
     ).toBe("Loading feature details…");
   });
@@ -456,7 +457,7 @@ describe("featureActionBlockedReason", () => {
         selectedCount: 2,
         featureCount: 0,
         lookupPending: false,
-        lookupFailed: true,
+        selectionUnresolved: true,
       }),
     ).toBe("Feature details could not be loaded; see the message above.");
   });
@@ -467,7 +468,7 @@ describe("featureActionBlockedReason", () => {
         selectedCount: 2,
         featureCount: 0,
         lookupPending: false,
-        lookupFailed: false,
+        selectionUnresolved: false,
       }),
     ).toBe("No BV-BRC features in this selection");
   });
@@ -478,20 +479,20 @@ describe("featureActionBlockedReason", () => {
         selectedCount: 2,
         featureCount: 1,
         lookupPending: false,
-        lookupFailed: false,
+        selectionUnresolved: false,
       }),
     ).toBeNull();
   });
 
-  it("is null when a selected hit has a feature although another chunk of the lookup failed", () => {
+  it("blocks a selection the failed lookup resolved only in part, even when other selected hits have a feature", () => {
     expect(
       featureActionBlockedReason({
         selectedCount: 3,
         featureCount: 2,
         lookupPending: false,
-        lookupFailed: true,
+        selectionUnresolved: true,
       }),
-    ).toBeNull();
+    ).toBe("Feature details could not be loaded; see the message above.");
   });
 
   it("is null for an empty selection, which the rail already disables by itself", () => {
@@ -500,8 +501,34 @@ describe("featureActionBlockedReason", () => {
         selectedCount: 0,
         featureCount: 0,
         lookupPending: true,
-        lookupFailed: false,
+        selectionUnresolved: false,
       }),
     ).toBeNull();
+  });
+});
+
+describe("hasUnresolvedFeatures", () => {
+  const resolved = { key: "a", subjectId: "fig|1.1.peg.1", isFeatureId: true, genomeId: "1.1", featureId: "F1" };
+  const unresolved = { key: "b", subjectId: "fig|1.1.peg.2", isFeatureId: true, genomeId: "1.1", featureId: null };
+  const custom = { key: "c", subjectId: "contig_7", isFeatureId: false, genomeId: null, featureId: null };
+
+  it("is true when the lookup failed and a selected BV-BRC hit has no feature id, though another has one", () => {
+    expect(hasUnresolvedFeatures([resolved, unresolved], true)).toBe(true);
+  });
+
+  it("is true when the lookup failed for every selected BV-BRC hit", () => {
+    expect(hasUnresolvedFeatures([unresolved], true)).toBe(true);
+  });
+
+  it("is false when every selected BV-BRC hit has its feature id", () => {
+    expect(hasUnresolvedFeatures([resolved, custom], true)).toBe(false);
+  });
+
+  it("is false without a failed lookup: a missing feature id is then the Data API's answer", () => {
+    expect(hasUnresolvedFeatures([resolved, unresolved], false)).toBe(false);
+  });
+
+  it("never counts a subject that is not a BV-BRC feature", () => {
+    expect(hasUnresolvedFeatures([custom], true)).toBe(false);
   });
 });

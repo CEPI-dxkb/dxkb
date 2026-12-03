@@ -683,12 +683,21 @@ test.describe("BLAST job workspace: views", () => {
           stops.push(
             await page.evaluate(() => {
               const active = document.activeElement;
-              return active?.getAttribute("role") ?? active?.textContent.trim() ?? "";
+              if (!active) return "";
+              const role = active.getAttribute("role");
+              if (role !== null) return role;
+              const scrolls =
+                active.tagName !== "A" &&
+                active.tagName !== "BUTTON" &&
+                active.scrollHeight > active.clientHeight;
+              return scrolls ? "scroller" : active.textContent.trim();
             }),
           );
         }
         await expect(toggle).toBeFocused();
-        expect(stops).toEqual([
+        // Firefox makes an overflowing scroll region a Tab stop of its own (Chromium does not when it holds focusable
+        // children), so a scroller stop is dropped: the stops that matter are the same in every browser.
+        expect(stops.filter((stop) => stop !== "scroller")).toEqual([
           "Copy",
           "Download",
           // The tab panel is a stop of its own, as the tabs pattern has it.

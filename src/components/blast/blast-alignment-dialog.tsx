@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -65,7 +66,9 @@ function HspAlignment({
 
 /**
  * The text alignment of every HSP of a hit, in BLAST's block layout. Controlled:
- * it is open while `hit` is set, and `onClose` asks the owner to clear it.
+ * it is open while `hit` is set, and `onClose` asks the owner to clear it. The
+ * last hit it showed stays drawn after `hit` is cleared, so the content does not
+ * empty out while the dialog's exit animation plays.
  */
 export function BlastAlignmentDialog({
   hit,
@@ -74,6 +77,9 @@ export function BlastAlignmentDialog({
   hit: BlastHit | null;
   onClose: () => void;
 }) {
+  const [shownHit, setShownHit] = useState(hit);
+  if (hit !== null && hit !== shownHit) setShownHit(hit);
+
   return (
     <Dialog
       open={hit !== null}
@@ -82,32 +88,32 @@ export function BlastAlignmentDialog({
       }}
     >
       <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden sm:max-w-4xl">
-        {hit ? (
+        {shownHit ? (
           <>
             {/* The margin keeps the title clear of the Close button. */}
             <DialogHeader className="mr-8">
               <DialogTitle>
                 <span className="block leading-snug break-all">
-                  Alignment of {hit.queryId} to {hit.subjectId}
+                  Alignment of {shownHit.queryId} to {shownHit.subjectId}
                 </span>
               </DialogTitle>
               <DialogDescription>
-                Query length {String(hit.queryLength)}, subject length{" "}
-                {String(hit.subjectLength)}.
+                Query length {String(shownHit.queryLength)}, subject length{" "}
+                {String(shownHit.subjectLength)}.
               </DialogDescription>
             </DialogHeader>
             <div className="scrollbar-themed grid min-h-0 flex-1 gap-4 overflow-y-auto">
-              {hit.hsps.length === 0 ? (
+              {shownHit.hsps.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   BLAST wrote no alignment for this hit.
                 </p>
               ) : (
-                hit.hsps.map((hsp, index) => (
+                shownHit.hsps.map((hsp, index) => (
                   <HspAlignment
                     key={`${String(hsp.num)}-${String(index)}`}
                     hsp={hsp}
                     index={index}
-                    total={hit.hsps.length}
+                    total={shownHit.hsps.length}
                   />
                 ))
               )}

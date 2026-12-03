@@ -9,9 +9,10 @@ import {
 
 /**
  * Loopback for the GoWe workflow server (`GOWE_API_URL`), in GoWe's
- * `{status, data, pagination}` envelope: the workflow list and the submit a
- * Vaxpipe run makes, and the reads and the cancel its run page makes, answered
- * from `src/lib/e2e-fixtures/gowe-runs.ts` (which names each fixture run).
+ * `{status, request_id, timestamp, data, pagination}` envelope: the workflow
+ * list and the submit a Vaxpipe run makes, and the reads and the cancel its run
+ * page makes, answered from `src/lib/e2e-fixtures/gowe-runs.ts` (which names
+ * each fixture run).
  * Stateless: a cancel answers as GoWe would, and the run it names is unchanged.
  * Any other GoWe path falls through to the route's fail-closed answers; an id
  * GoWe does not know is a GoWe-shaped 404 or 409, which is fixture behaviour

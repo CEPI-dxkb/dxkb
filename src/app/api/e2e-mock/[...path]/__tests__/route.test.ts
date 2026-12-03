@@ -233,7 +233,7 @@ describe("api/e2e-mock catch-all — enabled", () => {
           variants: ["esm", "pmpnn"],
           structure: { class: "File", location: "ws:///e2e@bvbrc/home/in/3ft7.pdb" },
         },
-        output_destination: "ws://e2e@bvbrc/home/Vaxpipe/sample",
+        output_destination: "ws:///e2e@bvbrc/home/Vaxpipe/sample",
       });
     });
 

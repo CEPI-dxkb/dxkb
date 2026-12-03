@@ -29,7 +29,7 @@ export const goweRunIds = {
 /** The signed-in e2e user, as GoWe records a run's `submitted_by`. */
 const goweUser = "e2e-test-user@patricbrc.org";
 
-/** The run's home in the workspace, and where `output_destination` points (as the fixtures' brief fixes them). */
+/** The run's home in the workspace, and where `output_destination` points. */
 const workspaceHome = "e2e@bvbrc/home";
 
 /** An unset Go `time.Time`, which GoWe sends for a run that has not finished. */
@@ -260,7 +260,8 @@ function submission(options: RunOptions): GoweRecord {
         ...structureNames,
       },
     },
-    output_destination: `ws://${workspaceHome}/Vaxpipe/${sample}`,
+    // Three slashes: the app builds it with `workspaceUri()` and GoWe echoes it.
+    output_destination: `ws:///${workspaceHome}/Vaxpipe/${sample}`,
     output_state: options.outputState,
     outputs: options.outputs,
     ...(options.error ? { error: options.error } : {}),
@@ -638,7 +639,13 @@ export function goweTaskLog(
     step_id: found.step_id,
     stdout: output?.stdout ?? "",
     stderr: output?.stderr ?? "",
-    exit_code: output?.exitCode ?? null,
+    // A task without its own entry exited 0 when it succeeded; a task that is
+    // still going (or never ran) has no exit code yet.
+    exit_code: output
+      ? output.exitCode
+      : found.state === "SUCCESS"
+        ? 0
+        : null,
   };
 }
 

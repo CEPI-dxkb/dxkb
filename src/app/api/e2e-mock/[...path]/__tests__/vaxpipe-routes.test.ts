@@ -33,7 +33,6 @@ beforeEach(() => {
   vi.stubEnv("E2E_MOCK_ENABLED", "1");
   vi.stubEnv("GOWE_API_URL", goweUrl);
   vi.spyOn(console, "log").mockImplementation(() => undefined);
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
   setTestSession({ token: "e2e-test-token", userId });
   server.use(
     http.all(`${goweUrl}/*`, async ({ request }) => {
@@ -62,6 +61,15 @@ afterEach(() => {
 });
 
 const runApi = "http://localhost:3019/api/vaxpipe/submissions";
+
+/** For a test whose route is expected to log a failure: silences it and lets the test assert the one call, so a log nobody expected stays visible in every other test. */
+function expectRouteErrorLog(): (message: string) => void {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  return (message) => {
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveBeenCalledWith(message, expect.anything());
+  };
+}
 
 describe("the Vaxpipe routes read the GoWe loopback", () => {
   it("lists the user's own runs, newest first, without the other user's or the look-alike", async () => {
@@ -107,6 +115,7 @@ describe("the Vaxpipe routes read the GoWe loopback", () => {
   });
 
   it("reads the failed leaf's logs only under the child that owns the task", async () => {
+    const assertErrorLogged = expectRouteErrorLog();
     const snapshotResponse = await readSnapshot(
       mockNextRequest({ url: `${runApi}/sub_e2e_failed` }),
       makeRouteContext({ id: "sub_e2e_failed" }),
@@ -140,9 +149,11 @@ describe("the Vaxpipe routes read the GoWe loopback", () => {
     expect(((await underParent.json()) as { error: string }).error).toContain(
       "task_e2e_failed_relax",
     );
+    assertErrorLogged("Vaxpipe task log read failed:");
   });
 
   it("cancels a running run and keeps GoWe's own words for a finished one", async () => {
+    const assertErrorLogged = expectRouteErrorLog();
     const cancel = (id: string) =>
       cancelRun(
         mockNextRequest({ method: "POST", url: `${runApi}/${id}/cancel` }),
@@ -163,9 +174,11 @@ describe("the Vaxpipe routes read the GoWe loopback", () => {
     expect(((await conflict.json()) as { error: string }).error).toContain(
       "only PENDING or RUNNING",
     );
+    assertErrorLogged("Vaxpipe run cancellation failed:");
   });
 
   it("answers a GoWe outage as the service being unavailable, never as markup", async () => {
+    const assertErrorLogged = expectRouteErrorLog();
     setTestSession({
       token: outageSessionToken(userId, { gowe: "maintenance" }),
       userId,
@@ -180,5 +193,6 @@ describe("the Vaxpipe routes read the GoWe loopback", () => {
     const { error } = (await response.json()) as { error: string };
     expect(error).not.toContain("<");
     expect(error).toMatch(/Site Maintenance/);
+    assertErrorLogged("Vaxpipe run read failed:");
   });
 });

@@ -106,7 +106,7 @@ describe("GoWe run fixtures, read the way the run page reads them", () => {
       normalizedState: "COMPLETED",
       sample: "sample",
       outputState: "delivered",
-      outputDestination: "ws://e2e@bvbrc/home/Vaxpipe/sample",
+      outputDestination: "ws:///e2e@bvbrc/home/Vaxpipe/sample",
       completedAt: "2026-12-01T14:30:00Z",
       error: null,
     });
@@ -159,10 +159,17 @@ describe("GoWe run fixtures, through the results stage", () => {
     }
   });
 
-  it("a run delivered with null outputs is still COMPLETED and delivered", () => {
+  it("a run delivered with null outputs is COMPLETED and delivered, and the stage says ready", () => {
     const submission = goweSubmission(goweRunIds.nullOutputs);
+    const completedAt = Date.parse("2026-12-01T10:40:00Z");
 
     expect(submission).toMatchObject({ state: "COMPLETED", output_state: "delivered", outputs: null });
+    // `resultsStage` reads only the run's state, `output_state` and `completed_at`,
+    // never `outputs` (the run summary does not carry them), so a delivered run
+    // is "ready" however long ago it finished. A null `outputs` is for the
+    // results manifest to handle, not for the stage.
+    expect(stage(goweRunIds.nullOutputs, completedAt)).toBe("ready");
+    expect(stage(goweRunIds.nullOutputs, completedAt + 60 * 60_000)).toBe("ready");
   });
 });
 
@@ -325,6 +332,30 @@ describe("GoWe run fixtures, ids and task ownership", () => {
         }
       }
     }
+  });
+
+  it("a task without its own log entry exits 0 when it succeeded and has no exit code while it runs", () => {
+    // Finished tasks that fall back to empty output (no entry in the log table).
+    expect(goweTaskLog("sub_e2e_completed_esm", "task_e2e_completed_esm_sample")).toEqual({
+      task_id: "task_e2e_completed_esm_sample",
+      step_id: "esm_sample",
+      stdout: "",
+      stderr: "",
+      exit_code: 0,
+    });
+    expect(goweTaskLog("sub_e2e_completed", "task_e2e_completed_prepare")).toMatchObject({ exit_code: 0 });
+    // The task that is still going has its own entry with no exit code; a
+    // running task without one falls back to no exit code too.
+    expect(goweTaskLog("sub_e2e_running_child", "task_e2e_running_energy")).toMatchObject({
+      exit_code: null,
+    });
+    expect(goweTaskLog("sub_e2e0001", "task_e2e0001_prepare")).toMatchObject({
+      stdout: "",
+      stderr: "",
+      exit_code: null,
+    });
+    // A skipped task never ran, so it has no exit code either.
+    expect(goweTaskLog("sub_e2e_cancelled", "task_e2e_cancelled_esm")).toMatchObject({ exit_code: null });
   });
 
   it("a failed leaf's logs end where its stderr said the run failed", () => {

@@ -1,0 +1,21 @@
+src/lib/e2e-fixtures/__tests__/gowe-runs.test.ts
+  s_8cc96b2af14fb8::t_514ebc85446f68 282-298
+src/lib/e2e-fixtures/gowe-runs.ts
+  s_8cc96b2af14fb8::t_02408b3dfc8c5f 543,547
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f27af7451caef4b0613f8c0038fa269a978f48ee",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

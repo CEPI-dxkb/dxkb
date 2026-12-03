@@ -32,8 +32,15 @@ const outputSlots = [
 
 type SlotField = (typeof outputSlots)[number]["field"];
 
-const outputFileName =
-  /^(esm|pmpnn|indes)_(?:frequency|energy_delta_by_mutation|energy_delta_samples)\.csv$/;
+/**
+ * `{branch}_{kind}.csv` at the end of a file name, after `_` or at its start,
+ * whatever comes before (`${sample}_`, a renamed sample, nothing). The kind
+ * and `.csv` are anchored to the end, so a sample like "esm_a" cannot be read
+ * as a branch: the branch is the token right before the kind.
+ */
+const outputFileName = new RegExp(
+  `(?:^|_)(${branchOrder.join("|")})_(?:frequency|energy_delta_by_mutation|energy_delta_samples)\\.csv$`,
+);
 
 const structureOutputKeys = [
   "relaxed_structure",
@@ -121,17 +128,9 @@ function readEntries(
   });
 }
 
-/** The branch a file belongs to by name: `${sample}_` stripped, then `{branch}_{kind}.csv`. */
-function branchFromName(
-  basename: string,
-  sample: string | null,
-): VaxpipeBranch | null {
-  const prefix = sample === null ? "" : `${sample}_`;
-  const name =
-    prefix !== "" && basename.startsWith(prefix)
-      ? basename.slice(prefix.length)
-      : basename;
-  return branchOf(outputFileName.exec(name)?.[1]);
+/** The branch a file belongs to by name: `{branch}_{kind}.csv` at the end of it, whatever the prefix. */
+function branchFromName(basename: string): VaxpipeBranch | null {
+  return branchOf(outputFileName.exec(basename)?.[1]);
 }
 
 /**
@@ -139,17 +138,36 @@ function branchFromName(
  * first (`variants` order is the display order, not the list order), then by
  * position in GoWe's list, which `vaxpipe.cwl` orders like `variants`. The
  * first file to claim a branch keeps it.
+ *
+ * Position says nothing once the list is not one file per variant: with
+ * variants esm, pmpnn, indes and files for esm and indes only, the second
+ * file is indes, not ProteinMPNN. So the position fallback runs only when the
+ * list is exactly as long as `variants`; otherwise a file whose name does not
+ * say its branch is a `problems` entry, never a guess.
  */
 function assignToBranches(
+  key: string,
   entries: readonly (OutputEntry | null)[],
   variants: readonly VaxpipeBranch[],
-  sample: string | null,
   deliveredPath: (entry: OutputEntry) => string | null,
+  problems: string[],
 ): Map<VaxpipeBranch, ResultFile> {
   const assigned = new Map<VaxpipeBranch, ResultFile>();
   const byName: (VaxpipeBranch | null)[] = entries.map((entry) =>
-    entry === null ? null : branchFromName(entry.basename, sample),
+    entry === null ? null : branchFromName(entry.basename),
   );
+  const unnamed = entries.filter(
+    (entry, position): entry is OutputEntry =>
+      entry !== null && byName[position] === null,
+  );
+  const byPosition = entries.length === variants.length;
+  if (unnamed.length > 0 && !byPosition) {
+    problems.push(
+      `Required output \`${key}\` lists ${String(entries.length)} ${entries.length === 1 ? "file" : "files"} for ${String(variants.length)} design ${variants.length === 1 ? "method" : "methods"}, and ` +
+        `${unnamed.map((entry) => entry.basename).join(", ")} ${unnamed.length === 1 ? "is" : "are"} not named after ${unnamed.length === 1 ? "its" : "their"} method, ` +
+        "so the files cannot be matched to design branches.",
+    );
+  }
   const place = (entry: OutputEntry, branch: VaxpipeBranch | undefined) => {
     const path = deliveredPath(entry);
     if (branch === undefined || path === null || assigned.has(branch)) return;
@@ -163,11 +181,13 @@ function assignToBranches(
     const branch = byName[position];
     if (entry !== null && branch !== null) place(entry, branch);
   });
-  entries.forEach((entry, position) => {
-    if (entry !== null && byName[position] === null) {
-      place(entry, variants[position]);
-    }
-  });
+  if (byPosition) {
+    entries.forEach((entry, position) => {
+      if (entry !== null && byName[position] === null) {
+        place(entry, variants[position]);
+      }
+    });
+  }
   return assigned;
 }
 
@@ -300,6 +320,7 @@ export function buildResultsManifest(submissionRaw: unknown): ResultsManifest {
       return [{ key, field, list }];
     });
     const slotEntries = slotLists.map(({ key, field, list }) => ({
+      key,
       field,
       entries: readEntries(key, list, problems),
     }));
@@ -322,14 +343,15 @@ export function buildResultsManifest(submissionRaw: unknown): ResultsManifest {
     }
 
     const filesByField = new Map<SlotField, Map<VaxpipeBranch, ResultFile>>();
-    for (const { field, entries } of slotEntries) {
+    for (const { key, field, entries } of slotEntries) {
       filesByField.set(
         field,
         assignToBranches(
+          key,
           entries,
           variants,
-          sample,
           (entry) => delivered.get(entry) ?? null,
+          problems,
         ),
       );
     }

@@ -506,42 +506,41 @@ describe("StructurePanel picks", () => {
     ]);
   });
 
-  it("says why a pick below the top 8 is not marked when its own residue does not match, and keeps the rest", async () => {
+  it("marks nothing when a substitution below the top 8 does not match its residue, and names it", async () => {
     serveStructure();
+    // Every row is checked, not only the drawn ones: a shifted chain could
+    // match eight rows by chance.
     const rows = esm.rows.map((row) =>
       row.rank === 10 ? { ...row, wildType: "W" } : row,
     );
     renderPanel({ rows, selected: { branch: "esm", rank: 10 } });
 
     expect(
-      await screen.findByText("The selected substitution is not marked"),
+      await screen.findByText("The ESM substitutions are not marked"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("N26G: residue 26 of chain A is ASN, expected TRP"),
     ).toBeInTheDocument();
-    expect(listedEntries()).toEqual(topEntries(rows));
-    await waitFor(() => {
-      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
-    });
-    expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[2]).toBeUndefined();
+    expect(
+      screen.queryByRole("list", { name: "Marked residues, ESM" }),
+    ).not.toBeInTheDocument();
+    await settleBackgroundWork();
+    expect(applyResidueMarkers).not.toHaveBeenCalled();
   });
 
-  it("drops the not-marked notice when the pick moves on", async () => {
+  it("says how many substitutions could not be checked instead of claiming every wild type matched", async () => {
     serveStructure();
     const rows = esm.rows.map((row) =>
-      row.rank === 10 ? { ...row, wildType: "W" } : row,
+      row.rank === 12 ? { ...row, wildType: "" } : row,
     );
-    const { rerenderPanel } = renderPanel({
-      rows,
-      selected: { branch: "esm", rank: 10 },
-    });
-    await screen.findByText("The selected substitution is not marked");
-
-    rerenderPanel({ rows, selected: { branch: "esm", rank: 2 } });
+    renderPanel({ rows });
 
     expect(
-      screen.queryByText("The selected substitution is not marked"),
-    ).not.toBeInTheDocument();
+      await screen.findByText(
+        `Marking the top 8 substitutions of ESM on chain A; 1 of ${String(rows.length)} substitutions could not be checked (a non-standard residue in the structure, or no wild type in the table); every other wild-type residue matched.`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/every wild-type residue matched/)).toBeNull();
   });
 });
 

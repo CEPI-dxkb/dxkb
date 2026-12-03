@@ -237,6 +237,7 @@ describe("mapMutationsToResidues on the real 3ft7 structure", () => {
           chain: "A",
         },
       ],
+      unverified: 0,
     });
   });
 
@@ -285,6 +286,7 @@ describe("mapMutationsToResidues on the real 3ft7 structure", () => {
     expect(mapMutationsToResidues(structure, "A", [])).toEqual({
       ok: true,
       markers: [],
+      unverified: 0,
     });
   });
 });
@@ -321,6 +323,7 @@ describe("mapMutationsToResidues on synthetic records", () => {
           chain: "A",
         },
       ],
+      unverified: 0,
     });
   });
 
@@ -340,12 +343,65 @@ describe("mapMutationsToResidues on synthetic records", () => {
     ).toBe(false);
   });
 
-  it("does not verify the wild type against a non-standard residue", () => {
+  it("does not verify the wild type against a non-standard residue, and counts it as unverified", () => {
     const text = pdb(atomLine(1, { resName: "MSE", chain: "A", resSeq: 5 }));
     const result = mapMutationsToResidues(text, "A", [
       { label: "M1K", position: 1, wildType: "M" },
     ]);
-    expect(result).toMatchObject({ ok: true, markers: [{ resSeq: 5 }] });
+    expect(result).toMatchObject({
+      ok: true,
+      markers: [{ resSeq: 5 }],
+      unverified: 1,
+    });
+  });
+
+  it("counts a row with no wild type as unverified", () => {
+    const result = mapMutationsToResidues(insertionPdb, "A", [
+      { label: "1K", position: 1, wildType: "" },
+      { label: "K4R", position: 4, wildType: "K" },
+    ]);
+    expect(result).toMatchObject({ ok: true, unverified: 1 });
+  });
+
+  describe("a HETATM residue (MSE) that shifts every later index", () => {
+    // Chain A's sequence, as the pipeline read it, is N G M K K S (indices 1
+    // to 6; the M is the HETATM MSE at 10). This reader skips HETATM, so it
+    // sees N G K K S: from index 3 on every index lands one residue late.
+    const shifted = pdb(
+      atomLine(1, { resName: "ASN", chain: "A", resSeq: 8 }),
+      atomLine(2, { resName: "GLY", chain: "A", resSeq: 9, altLoc: "A" }),
+      atomLine(3, { resName: "GLY", chain: "A", resSeq: 9, altLoc: "B" }),
+      atomLine(4, { record: "HETATM", resName: "MSE", chain: "A", resSeq: 10 }),
+      atomLine(5, { resName: "LYS", chain: "A", resSeq: 11 }),
+      atomLine(6, { resName: "LYS", chain: "A", resSeq: 11, insCode: "A" }),
+      atomLine(7, { resName: "SER", chain: "A", resSeq: 12 }),
+      atomLine(8, { resName: "ASN", chain: "B", resSeq: 8 }),
+    );
+
+    it("can pass one row by chance, on the wrong residue", () => {
+      // Index 4 is the LYS at 11, but the shifted read lands on the LYS at 11A.
+      expect(
+        mapMutationsToResidues(shifted, "A", [
+          { label: "K4R", position: 4, wildType: "K" },
+        ]),
+      ).toMatchObject({ ok: true, markers: [{ resSeq: 11, insCode: "A" }] });
+    });
+
+    it("is refused, with the reason, once a row the shift breaks is checked, even one that is not drawn", () => {
+      const result = mapMutationsToResidues(
+        shifted,
+        "A",
+        [
+          { label: "K4R", position: 4, wildType: "K" },
+          { label: "K5E", position: 5, wildType: "K" },
+        ],
+        1,
+      );
+      expect(result).toEqual({
+        ok: false,
+        reason: "K5E: residue 5 of chain A is SER, expected LYS",
+      });
+    });
   });
 
   it("compares the wild type case-insensitively", () => {

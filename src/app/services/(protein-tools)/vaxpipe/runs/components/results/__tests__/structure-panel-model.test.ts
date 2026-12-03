@@ -88,12 +88,29 @@ describe("residueMapping", () => {
     ]);
   });
 
-  it("looks only at the top rows: a row below them that would not match is not its business", () => {
+  it("checks every row, not only the top 8 it draws: a row below them that does not match refuses them all", () => {
     const withBadTail = rows.map((row) =>
-      row.rank === 9 ? { ...row, wildType: "W" } : row,
+      row.rank === 10 ? { ...row, wildType: "W" } : row,
     );
 
-    expect(matchedMapping(withBadTail).count).toBe(8);
+    expect(residueMapping(pdb, null, "A", withBadTail)).toEqual({
+      status: "unmatched",
+      reason: "N26G: residue 26 of chain A is ASN, expected TRP",
+    });
+  });
+
+  it("says how many rows were checked and how many could not be", () => {
+    const mapping = matchedMapping();
+    expect(mapping.checked).toBe(rows.length);
+    expect(mapping.unverified).toBe(0);
+
+    const noWildType = rows.map((row) =>
+      row.rank === 12 ? { ...row, wildType: "" } : row,
+    );
+    const partial = matchedMapping(noWildType);
+    expect(partial.unverified).toBe(1);
+    expect(partial.count).toBe(8);
+    expect(partial.markers).toEqual(mapping.markers);
   });
 
   it("counts substitutions, not markers, when two share a position", () => {

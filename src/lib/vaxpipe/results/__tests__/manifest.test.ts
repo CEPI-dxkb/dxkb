@@ -311,7 +311,7 @@ describe("buildResultsManifest: the strict gate", () => {
     }
   });
 
-  it("orders the reasons: state, outputs, keys, entry shape, delivery", () => {
+  it("orders the reasons: state, outputs, keys, entry shape, delivery, matching", () => {
     const { problems } = buildResultsManifest(
       submission({
         state: "FAILED",
@@ -325,12 +325,16 @@ describe("buildResultsManifest: the strict gate", () => {
         },
       }),
     );
-    expect(problems).toHaveLength(4);
+    expect(problems).toHaveLength(5);
     expect(problems[0]).toMatch(/FAILED.*not COMPLETED/);
     expect(problems[1]).toContain("frequency_csvs");
     expect(problems[2]).toMatch(/z\.csv.*empty file/);
     expect(problems[3]).toBe(
       "s.csv has not been delivered to the workspace yet",
+    );
+    // One file for two methods, and its name does not say which.
+    expect(problems[4]).toBe(
+      "Required output `energy_samples_csvs` lists 1 file for 2 design methods, and p.csv is not named after its method, so the files cannot be matched to design branches.",
     );
   });
 
@@ -472,6 +476,93 @@ describe("buildResultsManifest: matching files to branches", () => {
     expect(manifest.branches[0].frequency?.basename).toBe("one.csv");
     expect(manifest.branches[1].energySummary?.basename).toBe("four.csv");
     expect(manifest.branches[1].energySamples?.basename).toBe("six.csv");
+  });
+
+  it("matches by the end of the name when the prefix is not the sample (a renamed label)", () => {
+    // labels.sample was renamed after submission, so no file starts with it.
+    const manifest = buildResultsManifest(
+      submission({
+        labels: { sample: "S-renamed" },
+        submitted_inputs: { sample: "S", variants: ["esm", "pmpnn", "indes"] },
+        outputs: outputsFor(["esm", "indes"], { sample: "S" }),
+      }),
+    );
+    expect(manifest.sample).toBe("S-renamed");
+    expect(manifest.problems).toEqual([]);
+    expect(
+      manifest.branches.map((branch) => [
+        branch.branch,
+        branch.frequency?.basename ?? null,
+        branch.energySummary?.basename ?? null,
+        branch.energySamples?.basename ?? null,
+      ]),
+    ).toEqual([
+      [
+        "esm",
+        "S_esm_frequency.csv",
+        "S_esm_energy_delta_by_mutation.csv",
+        "S_esm_energy_delta_samples.csv",
+      ],
+      // ProteinMPNN produced nothing: it must not be handed the indes files.
+      ["pmpnn", null, null, null],
+      [
+        "indes",
+        "S_indes_frequency.csv",
+        "S_indes_energy_delta_by_mutation.csv",
+        "S_indes_energy_delta_samples.csv",
+      ],
+    ]);
+  });
+
+  it("matches a bare branch name with no prefix at all", () => {
+    const named = (n: string) => file(`ws:///${home}/${n}`, n);
+    const manifest = buildResultsManifest(
+      submission({
+        submitted_inputs: { sample: "3ft7", variants: ["esm", "pmpnn"] },
+        outputs: {
+          frequency_csvs: [named("pmpnn_frequency.csv")],
+          energy_summary_csvs: [named("pmpnn_energy_delta_by_mutation.csv")],
+          energy_samples_csvs: [named("pmpnn_energy_delta_samples.csv")],
+        },
+      }),
+    );
+    expect(manifest.problems).toEqual([]);
+    expect(manifest.branches[0].frequency).toBeNull();
+    expect(manifest.branches[1].frequency?.basename).toBe(
+      "pmpnn_frequency.csv",
+    );
+  });
+
+  it("does not guess by position when the list is shorter than variants and a name does not say its branch", () => {
+    const named = (n: string) => file(`ws:///${home}/${n}`, n);
+    const manifest = buildResultsManifest(
+      submission({
+        submitted_inputs: {
+          sample: "3ft7",
+          variants: ["esm", "pmpnn", "indes"],
+        },
+        outputs: {
+          frequency_csvs: [named("3ft7_esm_frequency.csv"), named("two.csv")],
+          energy_summary_csvs: [
+            named("3ft7_esm_energy_delta_by_mutation.csv"),
+            named("3ft7_indes_energy_delta_by_mutation.csv"),
+          ],
+          energy_samples_csvs: [
+            named("3ft7_esm_energy_delta_samples.csv"),
+            named("3ft7_indes_energy_delta_samples.csv"),
+          ],
+        },
+      }),
+    );
+    expect(manifest.problems).toEqual([
+      "Required output `frequency_csvs` lists 2 files for 3 design methods, and two.csv is not named after its method, so the files cannot be matched to design branches.",
+    ]);
+    // The unnamed file went nowhere, least of all to ProteinMPNN by position.
+    expect(manifest.branches.map((branch) => branch.frequency?.basename ?? null)).toEqual([
+      "3ft7_esm_frequency.csv",
+      null,
+      null,
+    ]);
   });
 
   it("uses the last path segment when there is no basename", () => {

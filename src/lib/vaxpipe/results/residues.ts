@@ -84,6 +84,15 @@ function failure(reason: string): { ok: false; reason: string } {
  * of the chain is used, and its wild type must match the table's, which makes
  * the mapping verified rather than assumed.
  *
+ * Every row is checked, but only the first `markedCount` rows (all by
+ * default) become markers: a shifted index (a `HETATM` residue such as MSE,
+ * which this reader skips, moves every later residue up one) can match a few
+ * rows by chance, and the more rows are checked the less likely that is, so
+ * a caller that draws only the top rows still checks the rest. A row on a
+ * non-standard residue, or with no wild type, cannot be checked; it is
+ * counted in `unverified` so the caller can say so instead of claiming every
+ * wild type matched.
+ *
  * All or nothing: one row that fails returns `ok: false` naming the first
  * failure, because a half-right overlay reads as a complete one. Several
  * substitutions at one position share one marker ("G7T/G7S").
@@ -92,7 +101,10 @@ export function mapMutationsToResidues(
   pdbText: string,
   chain: string,
   rows: readonly Pick<BranchMutationRow, "label" | "position" | "wildType">[],
-): { ok: true; markers: ResidueMarker[] } | { ok: false; reason: string } {
+  markedCount: number = rows.length,
+):
+  | { ok: true; markers: ResidueMarker[]; unverified: number }
+  | { ok: false; reason: string } {
   const residues = readChainResidues(pdbText, chain);
   if (residues.length === 0) {
     return failure(
@@ -101,7 +113,8 @@ export function mapMutationsToResidues(
   }
 
   const markers = new Map<number, ResidueMarker>();
-  for (const row of rows) {
+  let unverified = 0;
+  for (const [index, row] of rows.entries()) {
     const { position, label } = row;
     if (!Number.isInteger(position) || position < 1) {
       return failure(
@@ -115,12 +128,15 @@ export function mapMutationsToResidues(
     }
     const residue = residues[position - 1];
     const expected = row.wildType.toUpperCase();
-    if (expected !== "" && residue.aa !== null && residue.aa !== expected) {
+    if (expected === "" || residue.aa === null) {
+      unverified += 1;
+    } else if (residue.aa !== expected) {
       return failure(
         `${label}: residue ${String(position)} of chain ${chain} is ` +
           `${aaOneToThree[residue.aa] ?? residue.aa}, expected ${aaOneToThree[expected] ?? expected}`,
       );
     }
+    if (index >= markedCount) continue;
     const existing = markers.get(position);
     if (existing === undefined) {
       markers.set(position, {
@@ -134,5 +150,5 @@ export function mapMutationsToResidues(
       existing.label = `${existing.label}/${label}`;
     }
   }
-  return { ok: true, markers: [...markers.values()] };
+  return { ok: true, markers: [...markers.values()], unverified };
 }

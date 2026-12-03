@@ -79,6 +79,23 @@ function residueNumber(marker: ResidueMarker): string {
   return `${String(marker.resSeq)}${marker.insCode}`;
 }
 
+/**
+ * What the wild-type check proved, for the caption: every substitution of
+ * the branch is checked, and one on a non-standard residue cannot be, which
+ * is said rather than folded into "matched".
+ */
+function wildTypeCheck({
+  checked,
+  unverified,
+}: Extract<ResidueMapping, { status: "matched" }>): string {
+  if (unverified === 0) return "every wild-type residue matched.";
+  const of = `${String(unverified)} of ${String(checked)} ${checked === 1 ? "substitution" : "substitutions"}`;
+  if (unverified === checked) {
+    return `the wild type of ${unverified === 1 ? "its substitution" : `all ${String(checked)} substitutions`} could not be checked (a non-standard residue in the structure, or no wild type in the table).`;
+  }
+  return `${of} could not be checked (a non-standard residue in the structure, or no wild type in the table); every other wild-type residue matched.`;
+}
+
 function MarkedResidues({
   mapping,
   focus,
@@ -92,13 +109,12 @@ function MarkedResidues({
 }) {
   const { markers, count } = mapping;
   const label = branchLabels[branch];
+  const marking = `Marking the top ${String(count)} ${count === 1 ? "substitution" : "substitutions"} of ${label} on chain ${chain}`;
   const focusedPosition =
     focus.status === "top" ? focus.marker.sequencePosition : null;
   return (
     <>
-      <p>
-        {`Marking the top ${String(count)} ${count === 1 ? "substitution" : "substitutions"} of ${label} on chain ${chain}; every wild-type residue matched.`}
-      </p>
+      <p>{`${marking}; ${wildTypeCheck(mapping)}`}</p>
       <ul
         role="list"
         aria-label={`Marked residues, ${label}`}

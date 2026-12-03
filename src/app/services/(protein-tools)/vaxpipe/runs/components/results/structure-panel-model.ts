@@ -23,6 +23,10 @@ export type ResidueMapping =
       markers: ResidueMarker[];
       /** The substitutions the markers stand for (two at one position share a marker). */
       count: number;
+      /** Every substitution of the branch, all checked against the structure, marked or not. */
+      checked: number;
+      /** Of `checked`, those on a non-standard residue (or with no wild type), whose wild type could not be compared. */
+      unverified: number;
     };
 
 /** What the pick means for the structure. */
@@ -38,7 +42,9 @@ export type Focus =
 
 /**
  * Where the top rows sit on the structure, all or nothing: one row whose wild
- * type the chain does not have marks none. It depends on the file, the chain
+ * type the chain does not have marks none. Every row of the branch is
+ * checked, not only the top rows that are drawn, so a shifted chain cannot
+ * pass by matching eight rows by chance. It depends on the file, the chain
  * and the rows only, never on the pick, so the PDB is parsed once for them.
  */
 export function residueMapping(
@@ -58,11 +64,17 @@ export function residueMapping(
           ),
         };
   }
-  const top = rows.slice(0, markedRowCount);
-  if (top.length === 0) return { status: "no-rows" };
-  const mapped = mapMutationsToResidues(text, chain, top);
+  const count = Math.min(rows.length, markedRowCount);
+  if (count === 0) return { status: "no-rows" };
+  const mapped = mapMutationsToResidues(text, chain, rows, markedRowCount);
   if (!mapped.ok) return { status: "unmatched", reason: mapped.reason };
-  return { status: "matched", markers: mapped.markers, count: top.length };
+  return {
+    status: "matched",
+    markers: mapped.markers,
+    count,
+    checked: rows.length,
+    unverified: mapped.unverified,
+  };
 }
 
 /**

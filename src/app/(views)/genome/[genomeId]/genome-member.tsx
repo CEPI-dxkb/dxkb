@@ -21,6 +21,7 @@ import { eq } from "@/lib/data-api";
 import { featureListDefaultFilters } from "@/lib/feature-view";
 import type { LineageCrumb } from "@/lib/taxonomy-view";
 import { taxonomyHref } from "@/lib/views/hrefs";
+import { formatInteger } from "@/lib/number-format";
 import {
   genomeAmrRql,
   genomeDomainsRql,
@@ -191,10 +192,16 @@ export function GenomeMember({
         activeTab === "overview" ? (
           <div className="mt-flow flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
             <span>
-              <strong>Length:</strong> {genome.genome_length ?? "Not available"}
+              <strong>Length:</strong>{" "}
+              {genome.genome_length == null
+                ? "Not available"
+                : formatInteger(genome.genome_length)}
             </span>
             <span>
-              <strong>Contigs:</strong> {genome.contigs ?? "Not available"}
+              <strong>Contigs:</strong>{" "}
+              {genome.contigs == null
+                ? "Not available"
+                : formatInteger(genome.contigs)}
             </span>
             <span>
               <strong>Status:</strong> {genome.genome_status ?? "Not available"}

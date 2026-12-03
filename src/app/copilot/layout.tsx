@@ -5,7 +5,7 @@ import { copilotPagePath } from "@/lib/copilot/paths";
 import { copilotName } from "@/lib/copilot/name";
 
 export const metadata: Metadata = {
-  title: `${copilotName} | DXKB`,
+  title: copilotName,
 };
 
 export default async function CopilotLayout({

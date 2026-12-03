@@ -14,7 +14,6 @@ import { transformVaxpipeParams, vaxpipeRerunValues } from "./vaxpipe-form-utils
 export const vaxpipeService = createServiceDefinition<VaxpipeFormData>({
   // Names the service in the debug dialog; no BV-BRC app of this name is called.
   serviceName: "Vaxpipe",
-  displayName: "Vaxpipe",
   defaultValues: defaultVaxpipeFormValues,
   transformParams: transformVaxpipeParams,
   // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server,

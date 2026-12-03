@@ -491,7 +491,7 @@ function useWorkspaceBrowser({
         onRefresh: retry.retry,
         isRefreshing: isFetching,
         showHiddenFiles: isJobResultView ? true : showHiddenFiles,
-        onShowHiddenFilesChange: isJobResultView ? noop : setShowHiddenFiles,
+        onShowHiddenFilesChange: isJobResultView ? undefined : setShowHiddenFiles,
         onNewFolder: canCreateItems
           ? () => {
               dialogDispatch({ type: "OPEN_CREATE_FOLDER" });

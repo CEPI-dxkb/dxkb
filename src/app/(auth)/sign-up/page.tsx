@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { redirectSignedInUser } from "@/lib/auth/server/page-auth";
 import { SignupView } from "./sign-up-view";
+
+export const metadata: Metadata = {
+  title: "Sign Up",
+};
 
 export default async function SignupPage({
   searchParams,

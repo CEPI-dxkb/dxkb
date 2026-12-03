@@ -15,6 +15,7 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
 import type { JobListItem } from "@/types/workspace";
 import { formatDate } from "@/lib/services/workspace/helpers";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const outputErrorFallback = "The job service did not return this output.";
@@ -130,7 +131,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export function JobDetailsPanel({ job }: { job: JobListItem }) {
-  const appLabel = job.app_spec?.label ?? job.app;
+  const appLabel = serviceDisplayName(job.app, job.parameters);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">

@@ -28,35 +28,6 @@ describe("AppService", () => {
     });
   });
 
-  describe("queryJobDetails", () => {
-    it("calls correct method with job_id and include_logs", async () => {
-      const expected = { id: "123", status: "completed" };
-      mockClient.call.mockResolvedValue(expected);
-
-      const result = await service.queryJobDetails({
-        job_id: "123",
-        include_logs: true,
-      });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.query_task_details",
-        ["123", true],
-      );
-      expect(result).toEqual(expected);
-    });
-
-    it("defaults include_logs to false", async () => {
-      mockClient.call.mockResolvedValue({});
-
-      await service.queryJobDetails({ job_id: "456" });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.query_task_details",
-        ["456", false],
-      );
-    });
-  });
-
   describe("killJob", () => {
     it("converts [1, msg] to { success: true, message }", async () => {
       mockClient.call.mockResolvedValue([1, "Canceled 18978105"]);

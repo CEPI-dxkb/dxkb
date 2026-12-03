@@ -336,3 +336,33 @@ it("rejects an unknown resource rather than deriving an empty contract", () => {
     }),
   ).toThrow(/Unsupported data resource/);
 });
+
+describe("column number formats (DXKBCORE-407)", () => {
+  it("gives counts, GC content and e-values a display format, and leaves IDs and years as stored", () => {
+    const { columns } = deriveFieldMetadata(
+      map(
+        field("genome_length"),
+        field("gc_content"),
+        field("taxon_id"),
+        field("collection_year"),
+      ),
+      { resource: "genome" },
+    );
+    expect(
+      Object.fromEntries(columns.map((column) => [column.id, column.format])),
+    ).toEqual({
+      genome_length: "integer",
+      gc_content: "gcContent",
+      taxon_id: undefined,
+      collection_year: undefined,
+    });
+  });
+
+  it("keeps the format through an adapter that spreads the column", () => {
+    const { columns } = deriveFieldMetadata(map(field("e_value")), {
+      resource: "protein_feature",
+      adaptColumn: (column) => ({ ...column, displayValue: undefined }),
+    });
+    expect(columns[0]?.format).toBe("evalue");
+  });
+});

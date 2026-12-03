@@ -37,6 +37,8 @@ export const baseFormSchema = z.object({
           error: "blast_evalue_cutoff must be one of: 0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000"
     },
     ),
+  // UI-only: open the job page (`/jobs/<id>`) after submit. `transformBlastParams` never sends it.
+  viewResults: z.boolean(),
 });
 
 export const inputSourceFormSchema = z.discriminatedUnion("input_source", [
@@ -124,4 +126,5 @@ export const defaultBlastFormValues = {
   blast_evalue_cutoff: 0.0001,
   // DXKB is virus-focused, so BLAST searches the viral reference genomes unless the user picks otherwise.
   db_precomputed_database: "viral-reference" as const,
+  viewResults: true,
 } satisfies BlastFormData;

@@ -299,7 +299,10 @@ describe("JobStatusPill", () => {
     await waitFor(() =>
       expect(screen.getByText("Genome Assembly")).toBeInTheDocument(),
     );
-    expect(screen.queryByText("1m30s")).toBeNull();
+    // The row is the service name alone: no run time ("1m 30s") inside it or beside it.
+    expect(screen.getByText("Genome Assembly").parentElement).toHaveTextContent(
+      /^Genome Assembly$/,
+    );
   });
 
   it.each(["completed", "failed"] as const)(

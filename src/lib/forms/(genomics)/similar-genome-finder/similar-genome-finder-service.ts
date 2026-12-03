@@ -10,7 +10,6 @@ import { transformSimilarGenomeFinderParams } from "./similar-genome-finder-form
 export const similarGenomeFinderService =
   createServiceDefinition<SimilarGenomeFinderFormData>({
     serviceName: "SimilarGenomeFinder",
-    displayName: "Similar Genome Finder",
     defaultValues: defaultSimilarGenomeFinderFormValues,
     transformParams: transformSimilarGenomeFinderParams,
     rerun: {

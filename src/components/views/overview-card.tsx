@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formatNumber, type NumberFormat } from "@/lib/number-format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   formatOverviewValue,
@@ -26,6 +27,8 @@ export interface OverviewFieldProps {
   value?: unknown;
   available?: boolean;
   className?: string;
+  /** Writes a number with separators, as GC content, or as an e-value. */
+  format?: NumberFormat;
   children?: ReactNode;
 }
 
@@ -34,6 +37,7 @@ export function OverviewField({
   value,
   available,
   className = "mt-0.5 wrap-break-word",
+  format,
   children,
 }: OverviewFieldProps) {
   const fieldAvailable = available ?? isOverviewValueAvailable(value);
@@ -43,7 +47,12 @@ export function OverviewField({
       <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd className={className}>{children ?? formatOverviewValue(value)}</dd>
+      <dd className={className}>
+        {children ??
+          (format && !Array.isArray(value)
+            ? formatNumber(format, value)
+            : formatOverviewValue(value))}
+      </dd>
     </div>
   );
 }

@@ -9,7 +9,6 @@ import { transformGenomeAlignmentParams } from "./genome-alignment-form-utils";
 export const genomeAlignmentService =
   createServiceDefinition<GenomeAlignmentFormData>({
     serviceName: "GenomeAlignment",
-    displayName: "Genome Alignment",
     defaultValues: defaultGenomeAlignmentFormValues,
     transformParams: transformGenomeAlignmentParams,
     rerun: {

@@ -43,11 +43,8 @@ import {
   mergeRecentJobs,
 } from "@/lib/jobs/external-runs";
 import { CirclePlaySpinner } from "@/lib/jobs/icons";
-import {
-  formatServiceName,
-  getJobResultHref,
-  getOutputFile,
-} from "@/lib/jobs/formatting";
+import { getJobResultHref, getOutputFile } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 
 const summaryErrorFallback = "The job service did not answer.";
@@ -379,7 +376,7 @@ export function JobStatusPill() {
             jobs.map((job) => {
               const config = statusConfig[job.status];
               const Icon = config.icon;
-              const serviceName = formatServiceName(job.app);
+              const serviceName = serviceDisplayName(job.app, job.parameters);
               const jobName = getOutputFile(job);
               // A run's own page shows it at any stage; a BV-BRC job's result is a workspace folder.
               const resultHref = job.externalRun?.href ?? getJobResultHref(job);

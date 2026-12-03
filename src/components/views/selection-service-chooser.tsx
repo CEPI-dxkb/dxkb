@@ -12,6 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  geneTreeDisplayNames,
+  serviceDisplayNames,
+} from "@/lib/services/service-names";
+import {
   useSelectionServiceLaunch,
   type SelectionServiceKind,
   type ServiceChoice,
@@ -68,8 +72,8 @@ const genomeServiceOptions: readonly ServiceOption[] = [
   },
   {
     choice: "viral-tree",
-    label: "Viral Genome Tree",
-    pendingLabel: "Opening Viral Genome Tree...",
+    label: geneTreeDisplayNames.viralGenome,
+    pendingLabel: `Opening ${geneTreeDisplayNames.viralGenome}...`,
   },
   {
     choice: "viral-msa",
@@ -86,13 +90,13 @@ const featureServiceOptions: readonly ServiceOption[] = [
   },
   {
     choice: "gene-tree",
-    label: "Gene Tree",
-    pendingLabel: "Opening Gene Tree...",
+    label: geneTreeDisplayNames.geneProtein,
+    pendingLabel: `Opening ${geneTreeDisplayNames.geneProtein}...`,
   },
   {
     choice: "ha-subtype",
-    label: "HA Subtype Numbering Conversion",
-    pendingLabel: "Opening HA Subtype Numbering Conversion...",
+    label: serviceDisplayNames.HASubtypeNumberingConversion,
+    pendingLabel: `Opening ${serviceDisplayNames.HASubtypeNumberingConversion}...`,
   },
 ];
 

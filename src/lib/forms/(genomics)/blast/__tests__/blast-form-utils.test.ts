@@ -220,6 +220,17 @@ describe("transformBlastParams", () => {
     expect(result).not.toHaveProperty("db_taxon_list");
     expect(result).not.toHaveProperty("db_fasta_file");
   });
+
+  it.each([true, false])(
+    "never sends the UI-only View results choice (%s) to the job service",
+    (viewResults) => {
+      const result = transformBlastParams({ ...baseData, viewResults });
+      expect(
+        Object.keys(result).filter((key) => /view.?results|live.?job/i.test(key)),
+      ).toEqual([]);
+      expect(result).not.toHaveProperty("viewResults");
+    },
+  );
 });
 
 describe("resolveDbSource", () => {

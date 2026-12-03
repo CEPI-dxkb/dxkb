@@ -63,44 +63,21 @@ function taxonomyViews(
   return { config, navItems };
 }
 
-function activeTabLabel(
-  config: OrganismLandingConfig,
-  navItems: readonly OrganismLandingView[],
-  tab: string | undefined,
-): string | undefined {
-  const defaultView = config.defaultView ?? "overview";
-  const enabled = navItems.filter((view) => view.enabled !== false);
-  return (
-    enabled.find((view) => view.key === tab) ??
-    enabled.find((view) => view.key === defaultView) ??
-    enabled.at(0)
-  )?.label;
-}
-
 /**
- * Never throws: when the taxon cannot be shown the root layout's title stands
- * and the page reports why.
+ * Never throws. The title names the taxon, not the open tab ("Coronaviridae |
+ * Taxonomy | DXKB", DXKBCORE-408); when the taxon cannot be loaded it falls
+ * back to the ID, as the record pages do.
  */
 export async function generateMetadata({
   params,
-  searchParams,
 }: TaxonomyPageProps): Promise<Metadata> {
-  const [{ taxonId: rawTaxonId }, query] = await Promise.all([
-    params,
-    searchParams,
-  ]);
-  const taxonId = routeTaxonId(rawTaxonId);
+  const taxonId = routeTaxonId((await params).taxonId);
   if (taxonId === null) return {};
   try {
-    const [taxon, phyloManifest] = await Promise.all([
-      getOrganismTaxonomy(taxonId),
-      getPhyloManifest(),
-    ]);
-    const { config, navItems } = taxonomyViews(taxonId, taxon, phyloManifest);
-    const label = activeTabLabel(config, navItems, firstSearchParam(query, "tab"));
-    return label ? { title: `${taxon.taxonName}::Taxonomy ${label}` } : {};
+    const taxon = await getOrganismTaxonomy(taxonId);
+    return { title: `${taxon.taxonName} | Taxonomy` };
   } catch {
-    return {};
+    return { title: `${String(taxonId)} | Taxonomy` };
   }
 }
 

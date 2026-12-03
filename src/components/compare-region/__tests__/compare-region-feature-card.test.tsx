@@ -199,8 +199,8 @@ describe("FeatureCard", () => {
     answerMember(() => new Promise<Response>(() => undefined));
     renderCard({ at: { rowIndex: 1, featureIndex: 0 } });
     const view = within(card());
-    expect(view.getByText("4800")).toBeInTheDocument();
-    expect(view.getByText("5100")).toBeInTheDocument();
+    expect(view.getByText("4,800")).toBeInTheDocument();
+    expect(view.getByText("5,100")).toBeInTheDocument();
   });
 
   it("collapses to the tooltip's lines and expands again", async () => {

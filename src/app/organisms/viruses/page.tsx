@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { OrganismLandingShell } from "@/components/organisms/landing-shell/landing-shell";
@@ -7,6 +8,10 @@ import { resolveLandingTab } from "@/lib/taxon-view/landing-request";
 
 import { virusesLandingConfig } from "./_config";
 import { OverviewView } from "./views/overview";
+
+export const metadata: Metadata = {
+  title: "Viruses",
+};
 
 export const dynamic = "force-dynamic";
 

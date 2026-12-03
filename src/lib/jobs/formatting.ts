@@ -1,19 +1,6 @@
 import type { JobListItem } from "@/types/workspace";
 import { encodeWorkspaceSegment } from "@/lib/services/workspace/path-utils";
-import { activeJobStatuses, serviceNames } from "./constants";
-
-const serviceNameMap = new Map<string, string>(
-  serviceNames.map((entry) => [entry.value, entry.displayName]),
-);
-
-export function formatServiceName(app: string): string {
-  if (!app) return "";
-  const known = serviceNameMap.get(app);
-  if (known) return known;
-  return app
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
-}
+import { activeJobStatuses } from "./constants";
 
 export function getOutputFile(job: JobListItem): string {
   return (

@@ -35,6 +35,7 @@ describe("JobsPagination summary", () => {
     [undefined, 0, "No jobs found"],
     ["ready" as const, 0, "No jobs found"],
     ["ready" as const, 40, "Showing 1–25 of 40 jobs"],
+    ["ready" as const, 12345, "Showing 1–25 of 12,345 jobs"],
   ])("reports a loaded list (status %s, %d jobs)", (status, total, text) => {
     renderFooter(status, total);
     expect(screen.getByText(text)).toBeInTheDocument();

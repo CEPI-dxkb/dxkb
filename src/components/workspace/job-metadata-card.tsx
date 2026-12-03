@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { ChevronRight, ClipboardCopy, Dna, Eye, FileText, Globe } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Tooltip,
   TooltipContent,
@@ -20,10 +22,11 @@ import {
   formatElapsedSeconds,
   formatUnixTimestamp,
 } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 import { genomeHref } from "@/lib/views/hrefs";
-import { getProxyUrl } from "./file-viewer/file-viewer-registry";
+import { getReportViewerUrl } from "./file-viewer/file-viewer-registry";
 import { findReportPath, reportAppIds } from "./workspace-job-action-bar";
 
 interface JobMetadataCardProps {
@@ -47,15 +50,25 @@ export function JobMetadataCard({
       (entry) => typeof entry[0] === "string" && entry[0].endsWith(".html"),
     );
   const reportPath = isReportJob ? findReportPath(resolvedJobMeta) : null;
-  const reportUrl = reportPath ? getProxyUrl(reportPath) : null;
+  // The in-app report page, not the bare `/api/workspace/view/…` file (DXKBCORE-412).
+  // `pathname` is this job's page, so the report's Back returns here, in the same
+  // view (own, shared or public workspace) the user is browsing.
+  const pathname = usePathname();
+  const reportUrl = reportPath
+    ? getReportViewerUrl(reportPath, pathname)
+    : null;
   const taskData = resolvedJobMeta.taskData;
   const jobId = meta?.id ?? taskData?.task_id ?? "—";
   const startTime = meta?.start_time ?? taskData?.start_time;
   const endTime = meta?.end_time ?? taskData?.end_time;
   const elapsed = meta?.elapsed_time ?? taskData?.elapsed_time;
-  const appLabel =
-    meta?.app?.label ?? taskData?.app_id ?? resolvedJobMeta.name;
   const parameters = meta?.parameters ?? {};
+  // The app id's display name, never the backend's `app.label` description
+  // ("Perform homology searches"): one name per service (DXKBCORE-409).
+  const appId = meta?.app?.id ?? taskData?.app_id;
+  const appLabel = appId
+    ? serviceDisplayName(appId, parameters)
+    : resolvedJobMeta.name;
   const title = `${appLabel} Job Result`;
 
   return (
@@ -95,16 +108,16 @@ export function JobMetadataCard({
               )}
               {isReportJob && (
                 reportUrl ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      window.open(reportUrl, "_blank", "noopener,noreferrer");
-                    }}
+                  <Link
+                    href={reportUrl}
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
                   >
-                    <FileText className="size-4" />
+                    <FileText className="size-4" aria-hidden="true" />
                     Report
-                  </Button>
+                  </Link>
                 ) : (
                   <Tooltip>
                     <TooltipTrigger

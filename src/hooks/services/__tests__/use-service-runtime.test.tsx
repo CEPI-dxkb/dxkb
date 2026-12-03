@@ -39,7 +39,6 @@ const noopSetters: DebugSetters = {
 
 const exampleDefinition = createServiceDefinition<ExampleFormData>({
   serviceName: "GenomeAssembly2",
-  displayName: "Genome Assembly",
   defaultValues: { output_path: "", output_file: "", flag: false },
   transformParams: (data) => ({
     output_path: data.output_path,
@@ -54,7 +53,6 @@ const exampleDefinition = createServiceDefinition<ExampleFormData>({
 
 const defaultPathDefinition = createServiceDefinition<ExampleFormData>({
   serviceName: "GenomeAssembly2",
-  displayName: "Genome Assembly",
   defaultValues: { output_path: "", output_file: "", flag: false },
   transformParams: (data) => ({
     output_path: data.output_path,
@@ -199,7 +197,6 @@ describe("useServiceRuntime", () => {
     const overrideOnApply = vi.fn();
     const definition = createServiceDefinition<ExampleFormData>({
       serviceName: "GenomeAssembly2",
-      displayName: "Genome Assembly",
       defaultValues: { output_path: "", output_file: "", flag: false },
       transformParams: (data) => exampleDefinition.transformParams(data),
       rerun: {

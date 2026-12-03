@@ -1,4 +1,5 @@
 import {
+  isDirectoryReference,
   parseDuResult,
   parseListPermissions,
   parseLsResult,
@@ -58,6 +59,43 @@ describe("workspace adapters/parsers", () => {
 
     it("returns empty when path is missing", () => {
       expect(parseLsResult([{ "/other": [] }], "/user")).toEqual([]);
+    });
+
+    it("drops '.' and '..' directory references but keeps dot-prefixed names", () => {
+      const parent = "/user@bvbrc/home/.Job-1/";
+      const folderTuple = (name: string) => [
+        name,
+        "folder",
+        parent,
+        "2026-12-02T15:27:05Z",
+        `id-${name}`,
+        "user@bvbrc",
+        0,
+        {},
+        { is_folder: 1 },
+        "o",
+        "n",
+        "",
+      ];
+      const raw = [
+        {
+          "/user@bvbrc/home/.Job-1": [
+            folderTuple("."),
+            folderTuple(".."),
+            folderTuple("raw"),
+            folderTuple(".annotation"),
+            folderTuple("..notes"),
+          ],
+        },
+      ];
+
+      const items = parseLsResult(raw, "/user@bvbrc/home/.Job-1");
+
+      expect(items.map((item) => item.name)).toEqual([
+        "raw",
+        ".annotation",
+        "..notes",
+      ]);
     });
 
     it("returns empty for malformed payloads", () => {
@@ -127,6 +165,20 @@ describe("workspace adapters/parsers", () => {
     it("returns [] for missing payloads", () => {
       expect(parseDuResult([])).toEqual([]);
       expect(parseDuResult(null)).toEqual([]);
+    });
+  });
+
+  describe("isDirectoryReference", () => {
+    it("matches a '.' or '..' name or final path segment", () => {
+      expect(isDirectoryReference({ name: ".", path: "/u/home/." })).toBe(true);
+      expect(isDirectoryReference({ name: "..", path: "/u/home/.." })).toBe(true);
+      expect(isDirectoryReference({ name: "x", path: "/u/home/./" })).toBe(true);
+    });
+
+    it("does not match ordinary or dot-prefixed names", () => {
+      expect(isDirectoryReference({ name: ".hidden", path: "/u/home/.hidden" })).toBe(false);
+      expect(isDirectoryReference({ name: "a.fa", path: "/u/home/a.fa" })).toBe(false);
+      expect(isDirectoryReference({ name: "...", path: "/u/home/..." })).toBe(false);
     });
   });
 });

@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { ServiceHeader } from "@/components/services/service-header";
+
+export const metadata: Metadata = {
+  title: "Services",
+};
 
 interface ServiceCategory {
   label: string;

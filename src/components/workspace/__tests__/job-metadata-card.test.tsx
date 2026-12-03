@@ -2,6 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { JobMetadataCard } from "../job-metadata-card";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/workspace/user/home/TestJob",
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("@/lib/jobs/formatting", () => ({
   formatElapsedSeconds: vi.fn((s: number | undefined) =>
     s != null ? `${String(s)}s` : "—",
@@ -56,7 +61,7 @@ function makeMeta(
     sysMeta: {},
     jobSysMeta: {
       id: "meta-id-1",
-      app: { label: "Genome Assembly" },
+      app: { id: "Homology", label: "Perform homology searches" },
       start_time: 1700000000,
       end_time: 1700003600,
       elapsed_time: 3600,
@@ -68,9 +73,21 @@ function makeMeta(
 }
 
 describe("JobMetadataCard", () => {
-  it("renders the job title from app label", () => {
+  it("titles the job with its app's display name, not the backend label (DXKBCORE-409)", () => {
     render(<JobMetadataCard resolvedJobMeta={makeMeta()} />);
-    expect(screen.getByText("Genome Assembly Job Result")).toBeInTheDocument();
+    expect(screen.getByText("BLAST Job Result")).toBeInTheDocument();
+    expect(screen.queryByText(/Perform homology searches/)).toBeNull();
+  });
+
+  it("names a Viral Genome Tree job by its tree_type", () => {
+    const meta = makeMeta({
+      jobSysMeta: {
+        app: { id: "GeneTree", label: "Gene tree" },
+        parameters: { tree_type: "viral_genome" },
+      },
+    });
+    render(<JobMetadataCard resolvedJobMeta={meta} />);
+    expect(screen.getByText("Viral Genome Tree Job Result")).toBeInTheDocument();
   });
 
   it("renders job ID from jobSysMeta", () => {
@@ -108,13 +125,13 @@ describe("JobMetadataCard", () => {
     expect(screen.getByText("ts:1700003600")).toBeInTheDocument();
   });
 
-  it("falls back to taskData for app label", () => {
+  it("falls back to taskData's app id for the name", () => {
     const meta = makeMeta({
       jobSysMeta: {},
       taskData: { app_id: "MetaCATS" },
     });
     render(<JobMetadataCard resolvedJobMeta={meta} />);
-    expect(screen.getByText("MetaCATS Job Result")).toBeInTheDocument();
+    expect(screen.getByText("Meta-CATS Job Result")).toBeInTheDocument();
   });
 
   it("falls back to resolvedJobMeta.name for app label", () => {
@@ -124,5 +141,32 @@ describe("JobMetadataCard", () => {
     });
     render(<JobMetadataCard resolvedJobMeta={meta} />);
     expect(screen.getByText("TestJob Job Result")).toBeInTheDocument();
+  });
+});
+
+describe("JobMetadataCard report link", () => {
+  it("opens the report in the in-app report page, not the bare file route", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "GenomeAssembly2", label: "Genome Assembly" },
+            output_files: [
+              ["/user/home/.TestJob/TestJob_contigs.fasta", "contigs"],
+              ["/user/home/.TestJob/TestJob_assembly_report.html", "html"],
+            ],
+          },
+        })}
+      />,
+    );
+
+    const report = screen.getByRole("link", { name: "Report" });
+    // `back` is this job's page, so the report returns to the view it came from.
+    expect(report).toHaveAttribute(
+      "href",
+      "/viewer/report/user/home/.TestJob/TestJob_assembly_report.html?back=/workspace/user/home/TestJob",
+    );
+    expect(report).not.toHaveAttribute("target");
   });
 });

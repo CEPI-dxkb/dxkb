@@ -1,0 +1,65 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_8cc96b2af14fb8::t_be162421f0ab57 15,45-90,93-102,118,128,164,176,178
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_8cc96b2af14fb8::t_be162421f0ab57 91-95,100-101
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-consensus-table.test.tsx
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 139-163,165-166,168-170
+  s_8cc96b2af14fb8::t_08afa246562c6c 164,167
+src/lib/vaxpipe/results/types.ts
+  s_8cc96b2af14fb8::t_be162421f0ab57 126
+src/lib/vaxpipe/results/box-plot.ts
+  s_8cc96b2af14fb8::t_be162421f0ab57 47-59
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card.test.tsx
+  s_8cc96b2af14fb8::t_8db2d591dd431b 488,493,572,579
+  s_8cc96b2af14fb8::t_ab5b402335992f 12-13
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_8cc96b2af14fb8::t_be162421f0ab57 10-14
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot.test.tsx
+  s_8cc96b2af14fb8::t_ab5b402335992f 8-9
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 390,393-401
+  s_8cc96b2af14fb8::t_ef0e8075da930c 391-392
+  s_8cc96b2af14fb8::t_8db2d591dd431b 364,368,387,409,413,421,426,431,442,450,453,466,471
+  s_8cc96b2af14fb8::t_760749c6ec5ac3 388-389
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/run-facts-card.tsx
+  s_8cc96b2af14fb8::t_be162421f0ab57 7,57
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-test-data.ts
+  s_8cc96b2af14fb8::t_8db2d591dd431b 1,38-48,50
+  s_8cc96b2af14fb8::t_6059bd18c1fc20 49,51
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-consensus-table.tsx
+  s_8cc96b2af14fb8::t_ab5b402335992f 73
+  s_8cc96b2af14fb8::t_be162421f0ab57 74-76
+src/lib/vaxpipe/results/__tests__/consensus.test.ts
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 269-282
+src/lib/vaxpipe/results/consensus.ts
+  s_8cc96b2af14fb8::t_be162421f0ab57 1,10,41
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot-section.test.tsx
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 42-54,220-305
+src/lib/vaxpipe/results/__tests__/box-plot.test.ts
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 5,109-131
+  s_8cc96b2af14fb8::t_d046c13e453fe2 132
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/run-facts-card.test.tsx
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 163-177
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/frequency-bar-chart.test.tsx
+  s_8cc96b2af14fb8::t_ab5b402335992f 6-7
+  s_8cc96b2af14fb8::t_8db2d591dd431b 147,151,159,181,185,226,231,235,246,254,257
+  s_8cc96b2af14fb8::t_d4013fc3128dd8 162-173
+  s_8cc96b2af14fb8::t_9678e55d180d63 160-161
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_8cc96b2af14fb8::t_be162421f0ab57 24,84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4c7af582b71535b7b3725c25b6d64d2e4e5eaefa",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

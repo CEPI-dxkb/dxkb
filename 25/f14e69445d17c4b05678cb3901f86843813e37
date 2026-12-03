@@ -1,0 +1,54 @@
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_8cc96b2af14fb8::t_d58f65c24d485e 4,22-24
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_0fad2b4423d77a 747
+  s_8cc96b2af14fb8::t_c97673d9fa8931 177-178,370-371
+  s_8cc96b2af14fb8::t_2498d79339dc6f 17,23,66,70,248-369,372-385,562-602,622,627,633-652,692,712-746,748-757
+src/app/api/vaxpipe/submissions/route.ts
+  s_8cc96b2af14fb8::t_3052e613195c56 3,7-12,33-38,41-42,47-51,54-62,67-68
+  s_8cc96b2af14fb8::t_2897b26e5420b1 52-53
+docs/architecture.md
+  s_8cc96b2af14fb8::t_371570527f262e 198,208
+src/hooks/services/vaxpipe/__tests__/use-cancel-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_70c68ba7145c33 8,135,137,145-146,148,150,152-153
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_371570527f262e 79
+  s_8cc96b2af14fb8::t_3b561d2f2142d7 57-60
+src/lib/vaxpipe/__tests__/run-progress.test.ts
+  s_8cc96b2af14fb8::t_0acc64178bc5e1 579,594
+  s_8cc96b2af14fb8::t_6b514e55faa0aa 5,83-91
+  s_8cc96b2af14fb8::t_15777541f9179e 92
+src/lib/vaxpipe/server.ts
+  s_8cc96b2af14fb8::t_3b561d2f2142d7 20,22
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-task-log.test.tsx
+  s_8cc96b2af14fb8::t_70c68ba7145c33 8,133-134
+src/lib/vaxpipe/__tests__/results-stage.test.ts
+  s_8cc96b2af14fb8::t_0acc64178bc5e1 19
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_69d9b8695b86be 1,10,226-319
+  s_8cc96b2af14fb8::t_9ddce5da6ebc73 320-321
+src/lib/vaxpipe/__tests__/server.test.ts
+  s_8cc96b2af14fb8::t_3b561d2f2142d7 330-333
+src/lib/vaxpipe/gowe-types.ts
+  s_8cc96b2af14fb8::t_d58f65c24d485e 85-90
+src/hooks/services/vaxpipe/use-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_6d290a12038c3c 21-22,43-53,55-61,63-65,73-74,79-93,108-109
+  s_8cc96b2af14fb8::t_81975f23c7e084 31-36,38-39,62
+  s_8cc96b2af14fb8::t_de309a3afa9bab 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "25f14e69445d17c4b05678cb3901f86843813e37",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

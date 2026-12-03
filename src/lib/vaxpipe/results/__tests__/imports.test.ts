@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
@@ -10,20 +10,19 @@ const resultsDir = resolve(__dirname, "..");
 // the dashboard parses the delivered files.
 const forbidden = /^csv-parse(?:\/|$)|^server-only$/;
 
-const pureModules = [
-  "consensus.ts",
-  "csv.ts",
-  "format.ts",
-  "join.ts",
-  "manifest.ts",
-  "parse.ts",
-  "residues.ts",
-  "stats.ts",
-  "types.ts",
-  "ws-location.ts",
-];
+// Every module in the folder, so one added later is checked without being
+// listed here.
+const pureModules = readdirSync(resultsDir).filter((name) =>
+  name.endsWith(".ts"),
+);
 
 describe("results library imports", () => {
+  it("checks every module, the ones a hand list once left out included", () => {
+    expect(pureModules).toEqual(
+      expect.arrayContaining(["branch.ts", "box-plot.ts", "csv.ts"]),
+    );
+  });
+
   it.each(pureModules)(
     "%s imports neither csv-parse nor server-only",
     (name) => {

@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import ContactForm from "./components/contact-form";
 import FooterHeader from "@/components/headers/footer-header";
+
+export const metadata: Metadata = {
+  title: "Contact Us",
+};
 
 const ContactUs = () => {
   return (

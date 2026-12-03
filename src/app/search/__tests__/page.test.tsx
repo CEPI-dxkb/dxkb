@@ -23,7 +23,7 @@ vi.mock("@/app/all-term-search-results", () => ({
   ),
 }));
 
-import GlobalSearch from "../page";
+import GlobalSearch, { generateMetadata } from "../page";
 
 describe("legacy search route", () => {
   beforeEach(() => {
@@ -193,5 +193,26 @@ describe("legacy search route", () => {
     );
     expect(link).not.toHaveTextContent('SARS CoV "2"');
     expect(link).toHaveAttribute("href", "/search?type=everything&q=SARS-CoV-2");
+  });
+});
+
+describe("search page title (DXKBCORE-408)", () => {
+  const titleFor = (q?: string) =>
+    generateMetadata({ searchParams: Promise.resolve(q === undefined ? {} : { q }) });
+
+  it("names the keyword the user typed", async () => {
+    await expect(titleFor("coronavirus")).resolves.toEqual({
+      title: "coronavirus | Search",
+    });
+  });
+
+  it("is just Search with no keyword", async () => {
+    await expect(titleFor()).resolves.toEqual({ title: "Search" });
+    await expect(titleFor("   ")).resolves.toEqual({ title: "Search" });
+  });
+
+  it("cuts a very long keyword so the tab stays readable", async () => {
+    const { title } = await titleFor("a".repeat(100));
+    expect(title).toBe(`${"a".repeat(59)}… | Search`);
   });
 });

@@ -58,8 +58,22 @@ function parseTupleToWorkspaceItem(tuple: unknown[]): WorkspaceItem {
 }
 
 /**
+ * `.` and `..` are directory self/parent references, never listable objects.
+ * The PredictStructure job upload registers its output directory as a folder
+ * named `.`, and the job result view shows hidden items, so it must be dropped
+ * here, ahead of the hidden-item filter. `.foo` and `..foo` stay hidden items.
+ */
+export function isDirectoryReference(
+  item: Pick<WorkspaceItem, "name" | "path">,
+): boolean {
+  const isReference = (segment: string) => segment === "." || segment === "..";
+  const lastSegment = item.path.split("/").filter(Boolean).pop() ?? "";
+  return isReference(item.name) || isReference(lastSegment);
+}
+
+/**
  * Parses a `Workspace.ls` result: only the listing for `requestedPath`, empty
- * when unmatched.
+ * when unmatched. Directory references (`.` / `..`) are dropped.
  */
 export function parseLsResult(
   rawResult: unknown,
@@ -70,7 +84,9 @@ export function parseLsResult(
   if (!pathsMap || typeof pathsMap !== "object") return [];
   const entries = (pathsMap as Record<string, unknown>)[requestedPath];
   if (!Array.isArray(entries)) return [];
-  return entries.map((tuple) => parseTupleToWorkspaceItem(tuple as unknown[]));
+  return entries
+    .map((tuple) => parseTupleToWorkspaceItem(tuple as unknown[]))
+    .filter((item) => !isDirectoryReference(item));
 }
 
 export function parseListPermissions(

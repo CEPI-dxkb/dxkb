@@ -302,49 +302,31 @@ describe("TaxonomyPage", () => {
   });
 
   describe("generateMetadata", () => {
-    it("titles the default tab as BV-BRC does", async () => {
-      await expect(
-        generateMetadata({
-          params: Promise.resolve({ taxonId: "234" }),
-          searchParams: Promise.resolve({}),
-        }),
-      ).resolves.toEqual({ title: "Brucella::Taxonomy Overview" });
-    });
-
-    it("names the tab ?tab= opens by its rail label", async () => {
-      await expect(
-        generateMetadata({
-          params: Promise.resolve({ taxonId: "234" }),
-          searchParams: Promise.resolve({ tab: "amr-phenotypes" }),
-        }),
-      ).resolves.toEqual({ title: "Brucella::Taxonomy AMR Phenotypes" });
-    });
-
-    it.each(["interactions", "no-such-tab"])(
-      "names Overview, which the page opens instead, for ?tab=%s on a viral taxon",
-      async (tab) => {
-        getSharedOrganismTaxonomyMock.mockResolvedValueOnce(viralTaxon);
+    // One title pattern (DXKBCORE-408): the taxon, then the kind; the root
+    // template adds "| DXKB", and the open tab is not part of it.
+    it.each([{}, { tab: "amr-phenotypes" }, { tab: "no-such-tab" }])(
+      "titles the taxon the same on every tab (%j)",
+      async (query) => {
         await expect(
           generateMetadata({
-            params: Promise.resolve({ taxonId: "11320" }),
-            searchParams: Promise.resolve({ tab }),
+            params: Promise.resolve({ taxonId: "234" }),
+            searchParams: Promise.resolve(query),
           }),
-        ).resolves.toEqual({ title: "Influenza A virus::Taxonomy Overview" });
+        ).resolves.toEqual({ title: "Brucella | Taxonomy" });
       },
     );
 
-    // `{}` leaves the root layout's title; the page reports the failure.
     it.each([
       ["a missing taxon", new TaxonomyNotFoundError(999)],
       ["an outage", new Error("The BV-BRC data service did not respond.")],
-    ])("keeps the app's title for %s without throwing", async (_, error) => {
+    ])("falls back to the taxon ID for %s without throwing", async (_, error) => {
       getSharedOrganismTaxonomyMock.mockRejectedValueOnce(error);
       await expect(
         generateMetadata({
           params: Promise.resolve({ taxonId: "999" }),
           searchParams: Promise.resolve({}),
         }),
-      ).resolves.toEqual({});
+      ).resolves.toEqual({ title: "999 | Taxonomy" });
     });
 
     it("keeps the app's title for an invalid taxon id without a lookup", async () => {

@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import FooterHeader from "@/components/headers/footer-header";
 import { Separator } from "@/components/ui/separator";
 import PrivacySidebar from "./components/privacy-sidebar";
 import { privacyPolicySections } from "./data/privacy-policy-sections";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+};
 
 const PrivacyPolicy = () => {
   return (

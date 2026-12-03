@@ -90,38 +90,3 @@ export const defaultJobsColumnOrder = [
   "completed_time",
 ];
 
-export interface ServiceNameEntry {
-  value: string;
-  displayName: string;
-}
-
-export const serviceNames: ServiceNameEntry[] = [
-  { value: "ComprehensiveSARS2Analysis", displayName: "SARS-CoV-2 Genome Analysis" },
-  { value: "SubspeciesClassification", displayName: "Subspecies Classification" },
-  { value: "Docking", displayName: "Docking" },
-  { value: "MetagenomicReadMapping", displayName: "Metagenomic Read Mapping" },
-  { value: "Homology", displayName: "BLAST" },
-  { value: "MetaCATS", displayName: "Meta-CATS" },
-  { value: "GenomeAlignment", displayName: "Genome Alignment" },
-  { value: "CodonTree", displayName: "Codon Tree" },
-  { value: "FastqUtils", displayName: "FastQ Utils" },
-  { value: "ComprehensiveGenomeAnalysis", displayName: "Comprehensive Genome Analysis" },
-  { value: "Variation", displayName: "Variation" },
-  { value: "Genomad", displayName: "geNomad" },
-  { value: "GenomeAssembly2", displayName: "Genome Assembly" },
-  { value: "HASubtypeNumberingConversion", displayName: "HA Subtype Number Conversion" },
-  { value: "PrimerDesign", displayName: "Primer Design" },
-  { value: "ViralAssembly", displayName: "Viral Assembly" },
-  { value: "SARS2Wastewater", displayName: "SARS2 Wastewater" },
-  { value: "MSA", displayName: "MSA" },
-  { value: "GeneTree", displayName: "Gene Tree" },
-  { value: "RNASeq", displayName: "RNA-Seq" },
-  { value: "GenomeAnnotation", displayName: "Genome Annotation" },
-  { value: "StabilityPrediction", displayName: "Stability Prediction" },
-  { value: "GenomeComparison", displayName: "Genome Comparison" },
-  { value: "ComparativeSystems", displayName: "Comparative Systems" },
-  { value: "TaxonomicClassification", displayName: "Taxonomic Classification" },
-  { value: "MobileElementDetection", displayName: "Mobile Element Detection" },
-  { value: "MetagenomeBinning", displayName: "Metagenome Binning" },
-  { value: "Vaxpipe", displayName: "Vaxpipe" },
-];

@@ -45,7 +45,8 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
 import type { JobListItem } from "@/types/workspace";
 import { encodeWorkspaceSegment } from "@/lib/services/workspace/path-utils";
-import { getJobResultHref } from "@/lib/jobs/formatting";
+import { getJobViewHref } from "@/lib/jobs/job-view-href";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { rerunJob } from "@/lib/rerun-utility";
 import {
   defaultJobsColumnOrder,
@@ -465,6 +466,7 @@ function useJobsBrowser() {
       const matches =
         job.id.toLowerCase().includes(q) ||
         job.app.toLowerCase().includes(q) ||
+        serviceDisplayName(job.app, job.parameters).toLowerCase().includes(q) ||
         outputName.toLowerCase().includes(q);
       if (!matches) return false;
     }
@@ -549,9 +551,9 @@ function useJobsBrowser() {
       router.push(job.externalRun.href);
       return;
     }
-    const resultHref = getJobResultHref(job);
-    if (resultHref) {
-      router.push(resultHref);
+    const viewHref = getJobViewHref(job);
+    if (viewHref) {
+      router.push(viewHref);
     } else {
       setShowJobNotFound(true);
     }
@@ -745,8 +747,7 @@ function useJobsBrowser() {
             </AlertDialogMedia>
             <AlertDialogTitle>Job not found</AlertDialogTitle>
             <AlertDialogDescription>
-              The job output could not be located. It may still be processing or
-              the output path is unavailable.
+              This job was deleted, or it recorded no output folder.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

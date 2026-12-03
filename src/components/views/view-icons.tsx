@@ -9,12 +9,14 @@ import {
   GitBranch,
   GitCompareArrows,
   Handshake,
+  ListChecks,
   ListTree,
   Microscope,
   Network,
   Puzzle,
   Radar,
   ScanLine,
+  ScrollText,
   Shapes,
   ShieldCheck,
   Shuffle,
@@ -51,6 +53,8 @@ export const viewIcons = {
   genomeBrowser: <ScanLine />,
   circularViewer: <CircleDashed />,
   compareRegion: <GitCompareArrows />,
+  hits: <ListChecks />,
+  logs: <ScrollText />,
 } as const satisfies Record<string, ReactNode>;
 
 export type ViewIconKey = keyof typeof viewIcons;

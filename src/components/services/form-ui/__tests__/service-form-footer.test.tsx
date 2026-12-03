@@ -95,7 +95,6 @@ describe("ServiceFormFooter", () => {
     function SubmittingForm() {
       const { submit, isSubmitting } = useServiceFormSubmission({
         serviceName: "BLAST",
-        displayName: "BLAST",
       });
       const form = useForm({
         defaultValues: { name: "" },

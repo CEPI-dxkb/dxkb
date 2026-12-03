@@ -8,7 +8,6 @@ import { transformMetaCatsParams } from "./meta-cats-form-utils";
 
 export const metaCatsService = createServiceDefinition<MetaCatsFormData>({
   serviceName: "MetaCATS",
-  displayName: "Meta-CATS",
   defaultValues: defaultMetaCatsFormValues,
   transformParams: transformMetaCatsParams,
   rerun: {

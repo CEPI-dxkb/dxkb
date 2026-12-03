@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FieldItem } from "@/components/ui/tanstack-form";
 import { Spinner } from "@/components/ui/spinner";
+import { ServiceFieldSubLabel } from "@/components/services/form-ui/service-field";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
+import { jobPageHref } from "@/lib/jobs/formatting";
 import { blastServiceInfo } from "@/lib/services/info/blast";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import { blastService } from "@/lib/forms/(genomics)/blast/blast-service";
@@ -42,6 +47,7 @@ function useBlastForm(submit: (value: BlastFormData) => Promise<void>) {
 export type BlastForm = ReturnType<typeof useBlastForm>;
 
 export default function BlastServicePage() {
+  const router = useRouter();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isOutputNameValid, setIsOutputNameValid] = useState(true);
   const submitRef = useRef<(data: BlastFormData) => Promise<void>>(() =>
@@ -84,6 +90,10 @@ export default function BlastServicePage() {
   const runtime = useServiceRuntime({
     definition: blastService,
     form,
+    // "View results" (checked by default) opens the job page, which shows the hits once the job completes.
+    onSuccess: (job) => {
+      if (job && form.state.values.viewResults) router.push(jobPageHref(job.id));
+    },
     rerun: {
       onApply: (data) => {
         const program =
@@ -214,6 +224,21 @@ export default function BlastServicePage() {
         />
         <ServiceSubmitError form={form} />
         <div className="service-form-controls">
+          <form.Field name="viewResults">
+            {(field) => (
+              <FieldItem className="flex items-center">
+                <Checkbox
+                  id="viewResults"
+                  name="viewResults"
+                  checked={field.state.value}
+                  onCheckedChange={field.handleChange}
+                />
+                <ServiceFieldSubLabel field={field} htmlFor="viewResults">
+                  View results
+                </ServiceFieldSubLabel>
+              </FieldItem>
+            )}
+          </form.Field>
           <div className="flex items-center gap-2">
             <Button
               type="button"

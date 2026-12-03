@@ -10,7 +10,6 @@ import { transformHaSubtypeParams } from "./influenza-ha-subtype-form-utils";
 export const influenzaHaSubtypeService =
   createServiceDefinition<InfluenzaHaSubtypeFormData>({
     serviceName: "HASubtypeNumberingConversion",
-    displayName: "HA Subtype Numbering Conversion",
     defaultValues: defaultInfluenzaHaSubtypeFormValues,
     transformParams: transformHaSubtypeParams,
     rerun: {

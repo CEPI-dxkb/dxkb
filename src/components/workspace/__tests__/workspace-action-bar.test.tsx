@@ -254,4 +254,14 @@ describe("WorkspaceActionBar", () => {
       expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
     });
   });
+
+  describe("Download label (DXKBCORE-410)", () => {
+    it("spells out DOWNLOAD, like the data grid rail's Download tile", () => {
+      render(
+        <WorkspaceActionBar {...defaultProps} selection={[makeItem({ type: "contigs" })]} />,
+      );
+      expect(screen.getByRole("button", { name: "DOWNLOAD" })).toBeInTheDocument();
+      expect(screen.queryByText("DWNLD")).not.toBeInTheDocument();
+    });
+  });
 });

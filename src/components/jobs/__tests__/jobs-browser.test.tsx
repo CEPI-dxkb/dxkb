@@ -15,11 +15,15 @@ import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
 import { JobsBrowser } from "../jobs-browser";
 
-vi.mock("next/navigation", async () =>
-  (await import("@/test-helpers/history-navigation")).historyNavigationMock({
-    pathname: "/jobs",
-  }),
-);
+const routerPush = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", async () => ({
+  ...(await (
+    await import("@/test-helpers/history-navigation")
+  ).historyNavigationMock({ pathname: "/jobs" })),
+  // One push for every render, so a test can see where a row opened.
+  useRouter: () => ({ push: routerPush }),
+}));
 
 // The jobs shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
@@ -452,6 +456,49 @@ describe("JobsBrowser failed filter", () => {
   });
 });
 
+describe("JobsBrowser service names (DXKBCORE-409)", () => {
+  it("shows each row's display name and finds it by that name", async () => {
+    history.replaceState(null, "", "/jobs?q=blast");
+    const rows = [
+      { ...job, id: "9000031", app: "Homology" },
+      { ...job, id: "9000032", app: "StabiliNNator" },
+    ];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+
+    renderBrowser();
+
+    const row = (await screen.findByText("9000031")).closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText("BLAST")).toHaveAttribute(
+      "title",
+      "BLAST",
+    );
+    expect(screen.queryByText("9000032")).toBeNull();
+  });
+
+  it("does not split StabiliNNator at its capitals", async () => {
+    history.replaceState(null, "", "/jobs");
+    const rows = [{ ...job, id: "9000033", app: "StabiliNNator" }];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+
+    renderBrowser();
+
+    const row = (await screen.findByText("9000033")).closest("tr");
+    expect(within(row as HTMLElement).getByText("StabiliNNator")).toBeInTheDocument();
+    expect(screen.queryByText("Stabili N Nator")).toBeNull();
+  });
+});
+
 describe("JobsBrowser queued filter", () => {
   it("keeps queued, pending and init rows and drops the rest", async () => {
     history.replaceState(null, "", "/jobs?status=queued");
@@ -587,5 +634,126 @@ describe("JobsBrowser background polls during an outage", () => {
     });
 
     expect(screen.getByText(note)).toBeInTheDocument();
+  });
+});
+
+describe("JobsBrowser opening a job", () => {
+  const runningJob = {
+    ...job,
+    id: "9000031",
+    status: "running",
+    parameters: { output_path: "/test-user/home", output_file: "live run" },
+  };
+  const completedAssembly = {
+    ...job,
+    id: "9000032",
+    output_path: "/test-user/home/My Jobs",
+    output_file: "my assembly",
+  };
+  const completedBlast = {
+    ...job,
+    id: "9000033",
+    app: "Homology",
+    output_path: "/test-user/home",
+    output_file: "blast run",
+  };
+
+  beforeEach(() => {
+    history.replaceState(null, "", "/jobs");
+    routerPush.mockClear();
+    const rows = [runningJob, completedAssembly, completedBlast];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+  });
+
+  async function findRow(id: string) {
+    return screen.findByRole("row", { name: new RegExp(id) });
+  }
+
+  it("opens the job page when a running job is double-clicked, with no Job not found dialog", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.dblClick(await findRow("9000031"));
+
+    expect(routerPush).toHaveBeenCalledWith("/jobs/9000031");
+    expect(screen.queryByRole("alertdialog", { name: "Job not found" })).toBeNull();
+  });
+
+  it("opens the job page when Enter is pressed on a selected running job", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.click(await findRow("9000031"));
+    screen.getByRole("region", { name: "Jobs list" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(routerPush).toHaveBeenCalledWith("/jobs/9000031");
+    expect(screen.queryByRole("alertdialog", { name: "Job not found" })).toBeNull();
+  });
+
+  it("opens the job page from VIEW for a running job", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.click(await findRow("9000031"));
+    await user.click(screen.getByRole("button", { name: "VIEW" }));
+
+    expect(routerPush).toHaveBeenCalledWith("/jobs/9000031");
+    expect(screen.queryByRole("alertdialog", { name: "Job not found" })).toBeNull();
+  });
+
+  it("opens the job page for a completed job whose app has a result view", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.dblClick(await findRow("9000033"));
+
+    expect(routerPush).toHaveBeenCalledWith("/jobs/9000033");
+  });
+
+  it("still opens the output folder for a completed job whose app has no result view", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.dblClick(await findRow("9000032"));
+
+    expect(routerPush).toHaveBeenCalledWith(
+      "/workspace/test-user/home/My%20Jobs/my%20assembly",
+    );
+  });
+
+  it("keeps SHOW opening the output folder of a job that has a job page", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.click(await findRow("9000033"));
+    await user.click(screen.getByRole("button", { name: "SHOW" }));
+
+    expect(routerPush).toHaveBeenCalledWith("/workspace/test-user/home");
+  });
+
+  it("explains a finished job with no output folder and no result view as deleted or folderless", async () => {
+    const folderless = { ...job, id: "9000034", parameters: {} };
+    server.use(
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: [folderless], totalTasks: 1 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBrowser();
+
+    await user.dblClick(await findRow("9000034"));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Job not found" });
+    expect(dialog).toHaveTextContent(
+      "This job was deleted, or it recorded no output folder.",
+    );
+    expect(dialog).not.toHaveTextContent(/still be processing/);
+    expect(routerPush).not.toHaveBeenCalled();
   });
 });

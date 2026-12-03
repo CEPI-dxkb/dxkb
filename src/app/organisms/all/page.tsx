@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { OrganismLandingShell } from "@/components/organisms/landing-shell/landing-shell";
@@ -7,6 +8,10 @@ import { resolveLandingTab } from "@/lib/taxon-view/landing-request";
 
 import { allOrganismRootIds, allOrganismsLandingConfig } from "./_config";
 import { OverviewView } from "./views/overview";
+
+export const metadata: Metadata = {
+  title: "All Organisms",
+};
 
 export const dynamic = "force-dynamic";
 

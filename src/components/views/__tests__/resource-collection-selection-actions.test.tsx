@@ -623,6 +623,14 @@ describe("ResourceCollection selection actions", () => {
       enabledActions: ["copyRows", "services", "group"],
       disabledActions: undefined,
     });
+    // FEATURES on genome_feature is opt-in: the Features collection's rail
+    // renders FEATURE and GENOME for this selection but not FEATURES.
+    expect(
+      screen.getByRole("button", { name: "Feature action" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^features/i }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "services" }));
     await waitFor(() => {

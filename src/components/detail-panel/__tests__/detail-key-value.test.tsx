@@ -23,6 +23,22 @@ describe("DetailKeyValueTable", () => {
     expect(screen.queryByText("2024-01-15T00:00:00Z")).not.toBeInTheDocument();
   });
 
+  it("writes numbers with the field's number format", () => {
+    render(
+      <DetailKeyValueTable
+        fields={[
+          { label: "Length", value: 25405, format: "integer" },
+          { label: "GC Content", value: 43.078133, format: "gcContent" },
+          { label: "E Value", value: "4.79974E-25", format: "evalue" },
+          { label: "Taxon ID", value: 1313 },
+        ]}
+      />,
+    );
+    for (const text of ["25,405", "43.08", "4.80e-25", "1313"]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+
   it("auto-detects an ISO date string even without an explicit format", () => {
     render(
       <DetailKeyValueTable

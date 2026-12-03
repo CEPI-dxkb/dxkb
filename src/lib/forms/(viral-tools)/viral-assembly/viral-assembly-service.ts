@@ -12,7 +12,6 @@ import {
 export const viralAssemblyService =
   createServiceDefinition<ViralAssemblyFormData>({
     serviceName: "ViralAssembly",
-    displayName: "Viral Assembly",
     defaultValues: defaultViralAssemblyFormValues,
     transformParams: transformViralAssemblyParams,
     rerun: {

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
-import { apiCall, apiGet } from "../client";
+import { apiCall, apiGet, apiGetText } from "../client";
 
 describe("API client", () => {
   it("sends credentialed JSON POST requests", async () => {
@@ -78,6 +78,45 @@ describe("API client", () => {
     ).resolves.toEqual({
       q: "test",
       hasLimit: false,
+    });
+  });
+
+  describe("apiGetText", () => {
+    it("returns the body as the exact text the route sent, even when it parses as JSON", async () => {
+      const body = '{\n  "queries": 1.0\n}\n';
+      server.use(
+        http.get("/api/log", ({ request }) => {
+          expect(request.credentials).toBe("include");
+          return new HttpResponse(body, {
+            headers: { "Content-Type": "text/plain" },
+          });
+        }),
+      );
+
+      await expect(apiGetText("/api/log")).resolves.toBe(body);
+    });
+
+    it("returns an empty body as an empty string", async () => {
+      server.use(http.get("/api/log", () => new HttpResponse("")));
+
+      await expect(apiGetText("/api/log")).resolves.toBe("");
+    });
+
+    it("rejects a failed response with the route's own message and status", async () => {
+      server.use(
+        http.get("/api/log", () =>
+          HttpResponse.json(
+            { error: "The BV-BRC job service did not respond" },
+            { status: 504 },
+          ),
+        ),
+      );
+
+      await expect(apiGetText("/api/log")).rejects.toMatchObject({
+        message: "The BV-BRC job service did not respond",
+        status: 504,
+        code: "upstream",
+      });
     });
   });
 });

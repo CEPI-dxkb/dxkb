@@ -190,6 +190,20 @@ export function vaxpipeCancelOverrides(
   before: VaxpipeRunSnapshot,
   after: VaxpipeRunSnapshot,
 ): JsonOverride[] {
+  // Decided here, so a run GoWe would refuse to cancel (not PENDING or
+  // RUNNING, or unknown) fails the spec's setup instead of answering a success
+  // production never gives. A spec for the 409 path declares its own override.
+  const outcome = goweCancel(id);
+  if (outcome.kind !== "cancelled") {
+    throw new Error(
+      `GoWe fixture run '${id}' cannot be cancelled: ${
+        outcome.kind === "conflict"
+          ? `it is ${outcome.state || "in no known state"} (conflict)`
+          : "it is unknown (missing)"
+      }`,
+    );
+  }
+  const counts = outcome.body;
   let cancelled = false;
   return [
     {
@@ -199,11 +213,6 @@ export function vaxpipeCancelOverrides(
       method: "POST",
       body: (): VaxpipeCancelResult => {
         cancelled = true;
-        const outcome = goweCancel(id);
-        const counts =
-          outcome.kind === "cancelled"
-            ? outcome.body
-            : { steps_cancelled: 0, tasks_cancelled: 0 };
         return {
           id,
           state: "CANCELLED",

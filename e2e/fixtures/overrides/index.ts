@@ -63,6 +63,22 @@ export {
 export { compareRegionScenarioOverrides } from "./compare-region";
 export { journeyOverrides } from "./journey";
 export {
+  vaxpipeCancelOverrides,
+  vaxpipeCancelledSnapshot,
+  vaxpipeCompletedSnapshot,
+  vaxpipeProgressedSnapshot,
+  vaxpipeRunIds,
+  vaxpipeRunList,
+  vaxpipeRunReadOverride,
+  vaxpipeRunSnapshot,
+  vaxpipeRunWith,
+  vaxpipeRunsListOverride,
+  vaxpipeScenarioOverrides,
+  vaxpipeTaskLogOverride,
+  type VaxpipeReadFailure,
+  type VaxpipeRunAnswer,
+} from "./vaxpipe";
+export {
   outagePassthroughOverrides,
   outageRecords,
   signInDuringOutage,

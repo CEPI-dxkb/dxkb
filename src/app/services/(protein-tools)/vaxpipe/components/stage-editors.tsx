@@ -95,7 +95,7 @@ function StructureEditor({ page }: { page: VaxpipePageState }) {
                 />
                 <p className="text-sm text-muted-foreground">
                   Prefix for every output file. Filled in from the structure
-                  name.
+                  name and the time you picked it, so each run is distinct.
                 </p>
                 <FieldErrors field={field} />
               </FieldItem>

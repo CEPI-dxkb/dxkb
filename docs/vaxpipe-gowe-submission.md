@@ -118,7 +118,11 @@ until it is seen with a real token.
    non-admin sees only their own runs, an admin sees everyone's. The app keeps a
    row whose `submitted_by` and the BV-BRC user id have the same bare name (the
    part before `@`, case-insensitive), because the two disagree on the realm. If
-   that comparison is wrong the failure is an empty list for admins only.
+   that comparison is wrong it empties every user's list, not only an admin's:
+   the route drops each row whose bare names differ, even one GoWe returned
+   because it is the user's own. Pass/fail on a live GoWe: a signed-in user who
+   has submitted a run sees it in `/services/vaxpipe/runs`. An empty list for
+   that user is a fail.
 3. **Task ids of child runs.** A sub-workflow's task must be asked for under the
    child run's `sub_` id (GoWe answers 404 under the parent's), so the page
    sends `ownerSubmissionId`. Whether `timing.tasks[]` of a run also lists the

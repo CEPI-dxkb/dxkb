@@ -6,6 +6,7 @@ import { server } from "@/test-helpers/msw-server";
 import {
   cancelVaxpipeRun,
   fetchVaxpipeRun,
+  fetchVaxpipeResultsManifest,
   fetchVaxpipeRuns,
   fetchVaxpipeTaskLog,
 } from "../client";
@@ -89,6 +90,41 @@ describe("fetchVaxpipeRuns", () => {
     );
 
     await expect(fetchVaxpipeRuns()).resolves.toEqual(body);
+  });
+});
+
+describe("fetchVaxpipeResultsManifest", () => {
+  it("reads the manifest under the submission's results route", async () => {
+    const manifest = { submissionId: "a/b", problems: [] };
+    let seen: { path: string; credentials: string } | null = null;
+    server.use(
+      http.get("/api/vaxpipe/submissions/:id/results", ({ request }) => {
+        seen = {
+          path: new URL(request.url).pathname,
+          credentials: request.credentials,
+        };
+        return HttpResponse.json(manifest);
+      }),
+    );
+
+    await expect(fetchVaxpipeResultsManifest("a/b")).resolves.toEqual(manifest);
+    expect(seen).toEqual({
+      path: "/api/vaxpipe/submissions/a%2Fb/results",
+      credentials: "include",
+    });
+  });
+
+  it("throws an ApiCallError that keeps the route's status and words", async () => {
+    server.use(
+      http.get("/api/vaxpipe/submissions/:id/results", () =>
+        HttpResponse.json({ error: "not your run" }, { status: 403 }),
+      ),
+    );
+
+    await expect(fetchVaxpipeResultsManifest("sub_root")).rejects.toMatchObject({
+      message: "not your run",
+      status: 403,
+    });
   });
 });
 

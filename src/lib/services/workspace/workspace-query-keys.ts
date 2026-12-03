@@ -44,6 +44,9 @@ export const workspaceQueryKeys = {
   jobResultResolved: (dotPath: string) =>
     [...workspaceQueryKeys.all, "job-result-resolved", dotPath] as const,
 
+  fileText: (path: string) =>
+    [...workspaceQueryKeys.all, "file-text", path] as const,
+
   du: (path: string) => [...workspaceQueryKeys.all, "du", path] as const,
 
   favorites: (userRoot: string) =>

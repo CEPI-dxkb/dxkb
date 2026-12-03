@@ -20,6 +20,7 @@ describe("workspaceQueryKeys", () => {
       workspaceQueryKeys.pathResolve("/a"),
       workspaceQueryKeys.jobResult("/a/.job"),
       workspaceQueryKeys.jobResultResolved("/a/.job"),
+      workspaceQueryKeys.fileText("/a/b.csv"),
       workspaceQueryKeys.du("/a"),
       workspaceQueryKeys.favorites("/a"),
       workspaceQueryKeys.miniBrowser("/a"),

@@ -1,0 +1,108 @@
+src/app/api/vaxpipe/submissions/[id]/tasks/[taskId]/logs/route.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-67
+src/lib/vaxpipe/__tests__/results-stage.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-171
+src/app/api/e2e-mock/[...path]/gowe.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 2-8,11-19,22-23,28,33-35,37-40,42,46-138,141-169
+src/app/api/vaxpipe/submissions/[id]/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-216
+src/app/api/vaxpipe/submissions/[id]/cancel/route.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-54
+src/lib/e2e-fixtures/__tests__/gowe-runs.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-387
+src/lib/vaxpipe/__tests__/run-progress.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-752
+src/app/api/vaxpipe/submissions/[id]/tasks/[taskId]/logs/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-177
+src/lib/vaxpipe/run-list.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-68
+src/lib/vaxpipe/run-progress.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-258
+src/lib/e2e-fixtures/__tests__/outages.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 14,21-25,55-56
+src/lib/vaxpipe/__tests__/gowe-types.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-36
+src/lib/vaxpipe/results/__tests__/ws-location.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-78
+src/lib/vaxpipe/__tests__/run-list.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-182
+src/test-helpers/gowe-route-failures.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-130
+src/app/api/e2e-mock/[...path]/__tests__/vaxpipe-routes.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-198
+e2e/README.md
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 101,103-107,109,122,125,193
+AGENTS.md
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 112
+README.md
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 46
+src/app/api/vaxpipe/submissions/[id]/cancel/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-159
+src/lib/vaxpipe/__tests__/format.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-132
+src/app/api/e2e-mock/[...path]/route.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 2,1068,1343-1344,1360-1362
+src/lib/vaxpipe/server.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 3,6,20,22
+src/app/api/vaxpipe/submissions/[id]/route.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-49
+e2e/fixtures/overrides/outage.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 49,67-70
+src/lib/vaxpipe/__tests__/gowe-http.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-122
+src/lib/vaxpipe/results/ws-location.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-20
+src/lib/vaxpipe/results-stage.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-63
+src/app/api/vaxpipe/submissions/route.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 3,7-14,17-110
+  s_8cc96b2af14fb8::t_1c7af92c036568 111
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1,8,10-11,13,110-642
+  s_8cc96b2af14fb8::t_1332900f64b7c2 643
+docs/architecture.md
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 53,55,86,182-201,360
+  s_8cc96b2af14fb8::t_98f634f278d546 85
+src/lib/vaxpipe/gowe-types.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-209
+src/lib/e2e-fixtures/gowe-runs.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-690
+src/lib/e2e-fixtures/outages.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 3,24
+src/lib/vaxpipe/__tests__/ids.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-51
+src/lib/vaxpipe/ids.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-15
+.example.env
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 36-38
+src/lib/vaxpipe/__tests__/server.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 330-333
+src/lib/vaxpipe/format.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-62
+src/lib/vaxpipe/gowe-http.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 1-142
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 1,4-12,14-18,52-60,65-141,156-164
+src/app/api/e2e-mock/[...path]/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 127-410
+src/app/api/e2e-mock/[...path]/__tests__/outage.test.ts
+  s_8cc96b2af14fb8::t_128b35c0f7a671 132-200,291-313
+.claude/rules/testing.md
+  s_8cc96b2af14fb8::t_af45f3e7b9180d 66,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37e1910fbe761e7328a9a28a3cebfa0ada413f57",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

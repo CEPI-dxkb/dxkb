@@ -1,10 +1,10 @@
 import { MetadataLink } from "@/components/detail-panel/metadata-link";
 import {
   OverviewSection,
-  formatOverviewValue,
   type OverviewSectionField,
 } from "@/components/views";
 import type { GenomeViewRecord } from "@/lib/genome-view";
+import { formatInteger } from "@/lib/number-format";
 import { genomeFeatureRql } from "@/lib/views/child-resources";
 import { featureListHref } from "@/lib/views/hrefs";
 
@@ -23,7 +23,7 @@ function featureCountField(
       <MetadataLink
         href={featureListHref({ rql: genomeFeatureRql(genomeId, type) })}
       >
-        {formatOverviewValue(value)}
+        {formatInteger(value)}
       </MetadataLink>
     ),
   };
@@ -36,11 +36,23 @@ export function GenomeOverview({ genome }: { genome: GenomeViewRecord }) {
       <OverviewSection
         title="Assembly summary"
         fields={[
-          { label: "Genome length", value: genome.genome_length },
-          { label: "Contigs", value: genome.contigs },
-          { label: "Chromosomes", value: genome.chromosomes },
-          { label: "Plasmids", value: genome.plasmids },
-          { label: "GC content", value: genome.gc_content },
+          {
+            label: "Genome length",
+            value: genome.genome_length,
+            format: "integer",
+          },
+          { label: "Contigs", value: genome.contigs, format: "integer" },
+          {
+            label: "Chromosomes",
+            value: genome.chromosomes,
+            format: "integer",
+          },
+          { label: "Plasmids", value: genome.plasmids, format: "integer" },
+          {
+            label: "GC content",
+            value: genome.gc_content,
+            format: "gcContent",
+          },
           { label: "Assembly accession", value: genome.assembly_accession },
           { label: "GenBank accessions", value: genome.genbank_accessions },
         ]}

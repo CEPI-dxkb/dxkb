@@ -67,6 +67,33 @@ describe("InfoPanel — search variant", () => {
       expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
     });
 
+    it("formats a linked number whether or not its link resolves (DXKBCORE-407)", () => {
+      const { unmount } = render(
+        <InfoPanel
+          selectedIds={["genome-1"]}
+          activeTab="genome"
+          selectedRow={{ genome_id: "83332.12", contigs: 1200, gc_content: 65.6123 }}
+        />,
+      );
+      expect(screen.getByRole("link", { name: "1,200" })).toHaveAttribute(
+        "href",
+        "/genome/83332.12?tab=sequences",
+      );
+      expect(screen.getByText("65.61")).toBeInTheDocument();
+      unmount();
+
+      // No genome_id: the Contigs link template cannot resolve, so it is text.
+      render(
+        <InfoPanel
+          selectedIds={["genome-1"]}
+          activeTab="genome"
+          selectedRow={{ genome_name: "No ID", contigs: 1200 }}
+        />,
+      );
+      expect(screen.queryByRole("link", { name: "1,200" })).toBeNull();
+      expect(screen.getByText("1,200")).toBeInTheDocument();
+    });
+
     it("renders Strain genome IDs and segment accessions as individual links", () => {
       render(
         <InfoPanel

@@ -42,6 +42,16 @@ interface CodeMirrorRuntime {
 let runtime: CodeMirrorRuntime | null = null;
 let runtimePromise: Promise<CodeMirrorRuntime> | null = null;
 
+/** Text editors whose `scrollToEnd` CodeMirror has not carried out yet, and that no reader has scrolled away from. */
+const pendingEnd = new WeakSet<EditorViewType>();
+/** Each text editor scroller's `scrollTop` as last seen, so a scroll event can tell up from down. */
+const lastScrollTop = new WeakMap<EditorViewType, number>();
+
+/** Within 4px of the bottom (CodeMirror's own slack), so rounding at a fractional zoom still counts. */
+function isAtBottom(scroller: HTMLElement): boolean {
+  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 4;
+}
+
 function isDarkTheme() {
   return (document.documentElement.getAttribute("data-theme") ?? "").endsWith(
     "-dark",
@@ -218,12 +228,31 @@ async function loadRuntime() {
     // `scrollToEnd` asks CodeMirror for the end of the text, which first draws and measures the lines there; its own
     // scroll would then move every scrollable ancestor too, the page included, to bring that line into view. Only the
     // editor's scroller moves to its bottom (CodeMirror keeps a scroller at its bottom as it measures more lines).
-    const endScrollHandler = EditorView.scrollHandler.of((view, range, options) => {
-      if (options.y !== "end" || range.head !== view.state.doc.length) {
-        return false;
+    // The request is only carried out while it is still pending (`pendingEnd`): CodeMirror applies it at its next
+    // measure, which a slow frame can put well after the call, and a reader who scrolled up in between stays where
+    // they are. It is the editor's only `y: "end"` scroll; its position is not checked, because an append maps it to
+    // the old end.
+    const endScrollHandler = EditorView.scrollHandler.of((view, _range, options) => {
+      if (options.y !== "end") return false;
+      if (pendingEnd.delete(view)) {
+        view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
+        lastScrollTop.set(view, view.scrollDOM.scrollTop);
       }
-      view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
       return true;
+    });
+    // A scroll up that leaves the scroller away from its bottom is the reader's, and cancels a pending scroll to the
+    // end. CodeMirror runs this before the measure the scroll triggers. Our own scrolls and CodeMirror's pin to the
+    // bottom move down, and the browser clamping the scroller as the measured lines come out shorter than estimated
+    // lands at the new bottom, so none of them cancels; a page scroll leaves the editor's scroller unmoved.
+    const endScrollObserver = EditorView.domEventObservers({
+      scroll: (_event, view) => {
+        const { scrollTop } = view.scrollDOM;
+        const previous = lastScrollTop.get(view) ?? scrollTop;
+        lastScrollTop.set(view, scrollTop);
+        if (scrollTop < previous - 1 && !isAtBottom(view.scrollDOM)) {
+          pendingEnd.delete(view);
+        }
+      },
     });
     const foldExtensions = [
       foldGutter({ openText: "▼", closedText: "▶" }),
@@ -257,6 +286,7 @@ async function loadRuntime() {
             structure,
             labelCompartment.of(labelExtension(label)),
             endScrollHandler,
+            endScrollObserver,
             editorClass ? EditorView.editorAttributes.of({ class: editorClass }) : [],
           ],
         });
@@ -279,8 +309,11 @@ async function loadRuntime() {
       },
       scrollToEnd: (view) => {
         // At once (the scroller's height as estimated now), then through CodeMirror, which measures the lines it
-        // has not drawn yet and lands exactly on the last one (`endScrollHandler`: the editor's scroller only).
+        // has not drawn yet and lands exactly on the last one (`endScrollHandler`: the editor's scroller only, unless
+        // the reader scrolls up first).
         view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
+        lastScrollTop.set(view, view.scrollDOM.scrollTop);
+        pendingEnd.add(view);
         view.dispatch({
           effects: EditorView.scrollIntoView(view.state.doc.length, { y: "end" }),
         });

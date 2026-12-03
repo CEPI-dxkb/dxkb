@@ -162,6 +162,36 @@ function scrollTo(scroller: HTMLElement, top: number) {
   scroller.dispatchEvent(new Event("scroll"));
 }
 
+/**
+ * jsdom has no layout: put the text's characters below the fold, where a log at the end of a long page sits, so a
+ * scroll that brings a line into view the way CodeMirror does by default would move the page (`window.scrollBy`).
+ * Assert on the spies before `restore`: `mockRestore` also clears their calls.
+ */
+function stubTextBelowTheFold(top = 2_000) {
+  const pageScrollBy = vi
+    .spyOn(window, "scrollBy")
+    .mockImplementation(() => undefined);
+  const textRects = vi
+    .spyOn(Range.prototype, "getClientRects")
+    .mockReturnValue([new DOMRect(0, top, 8, 16)] as unknown as DOMRectList);
+  return {
+    pageScrollBy,
+    textRects,
+    restore: () => {
+      textRects.mockRestore();
+      pageScrollBy.mockRestore();
+    },
+  };
+}
+
+/** CodeMirror carries out a requested scroll when it next measures, a frame later: wait past it. */
+async function nextMeasure() {
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+}
+
 afterEach(() => {
   document.documentElement.removeAttribute("data-theme");
 });
@@ -706,38 +736,150 @@ describe("CodeMirrorText", () => {
     expect(scroller.scrollTop).toBe(300);
   });
 
-  it("scrolls only its own scroller to the end, never the page or a scrolling box around it", async () => {
-    const pageScrollBy = vi
-      .spyOn(window, "scrollBy")
-      .mockImplementation(() => undefined);
-    // jsdom has no layout: the text's characters sit below the fold, where a log at the end of a long page does.
-    const textRects = vi
-      .spyOn(Range.prototype, "getClientRects")
-      .mockReturnValue([
-        new DOMRect(0, 2_000, 8, 16),
-      ] as unknown as DOMRectList);
-    const { container, update } = renderText("poll 1");
-    const region = await findCodeMirrorText(name);
-    // A scrolling box around the editor, as the job page's content region is.
-    const outer = container.firstElementChild as HTMLElement;
-    outer.style.overflowY = "auto";
-    Object.defineProperty(outer, "scrollHeight", { configurable: true, value: 3_000 });
-    Object.defineProperty(outer, "clientHeight", { configurable: true, value: 600 });
-    const scroller = stubScroller(region, 1_000);
-    scrollTo(scroller, 1_000 - 200);
+  describe("a scroll to the end CodeMirror has not finished yet", () => {
+    it("lands on the last line as CodeMirror measures it, for a reader who stays at the bottom", async () => {
+      const { update } = renderText("poll 1\n");
+      const region = await findCodeMirrorText(name);
+      const scroller = stubScroller(region, 1_000);
+      scrollTo(scroller, 1_000 - 200);
 
-    update("poll 1\npoll 2");
-    // CodeMirror finishes the scroll when it next measures, a frame later.
-    await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      update("poll 1\npoll 2\n");
+      // The lines CodeMirror draws at the end measure taller than it estimated.
+      stubScroller(region, 1_400);
+      await nextMeasure();
+
+      expect(scroller.scrollTop).toBe(1_400);
     });
-    textRects.mockRestore();
-    pageScrollBy.mockRestore();
 
-    expect(scroller.scrollTop).toBe(1_000);
-    expect(outer.scrollTop).toBe(0);
-    expect(pageScrollBy).not.toHaveBeenCalled();
+    it("is dropped when the reader scrolls up before CodeMirror measures", async () => {
+      const { update } = renderText("poll 1\n");
+      const region = await findCodeMirrorText(name);
+      const scroller = stubScroller(region, 1_000);
+      scrollTo(scroller, 1_000 - 200);
+
+      update("poll 1\npoll 2\n");
+      // A browser dispatches the reader's scroll event before the next frame's measure.
+      scrollTo(scroller, 300);
+      await nextMeasure();
+
+      expect(scroller.scrollTop).toBe(300);
+    });
+
+    it("is dropped when the reader scrolls up in an editor that has just opened, before CodeMirror measures", async () => {
+      const ui = (size: "fill" | "fit") => (
+        <div className="flex h-96 flex-col">
+          <CodeMirrorText
+            text={"poll 1\n"}
+            label="Standard output"
+            wrap={false}
+            size={size}
+          />
+        </div>
+      );
+      const scrollHeight = vi
+        .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.classList.contains("cm-scroller") ? 1_000 : 0;
+        });
+      const clientHeight = vi
+        .spyOn(HTMLElement.prototype, "clientHeight", "get")
+        .mockImplementation(function (this: HTMLElement) {
+          return this.classList.contains("cm-scroller") ? 200 : 0;
+        });
+      try {
+        const { rerender } = render(ui("fill"));
+        const region = await findCodeMirrorText(name);
+        // A new size builds a new editor, which opens at the end; it has seen no scroll event of its own yet.
+        rerender(ui("fit"));
+        const scroller = codeMirrorView(region).scrollDOM;
+        expect(scroller.scrollTop).toBe(1_000);
+
+        scrollTo(scroller, 0);
+        await nextMeasure();
+
+        expect(scroller.scrollTop).toBe(0);
+      } finally {
+        scrollHeight.mockRestore();
+        clientHeight.mockRestore();
+      }
+    });
+
+    it("stays dropped when more text arrives after the reader scrolled up and before CodeMirror measures", async () => {
+      const page = stubTextBelowTheFold();
+      try {
+        const { update } = renderText("poll 1\n");
+        const region = await findCodeMirrorText(name);
+        const scroller = stubScroller(region, 1_000);
+        scrollTo(scroller, 1_000 - 200);
+
+        update("poll 1\npoll 2\n");
+        scrollTo(scroller, 300);
+        // The append maps the pending scroll's target to the old end, which is no longer the last line: it must
+        // still be the editor's own (dropped) scroll, not CodeMirror's default one that moves the page.
+        update("poll 1\npoll 2\npoll 3\n");
+        await nextMeasure();
+
+        expect(codeMirrorText(region)).toContain("poll 3");
+        expect(page.textRects).toHaveBeenCalled();
+        expect(page.pageScrollBy).not.toHaveBeenCalled();
+        expect(scroller.scrollTop).toBe(300);
+      } finally {
+        page.restore();
+      }
+    });
+
+    it("still lands on the last line when the browser clamps the scroller to a shorter text's new bottom", async () => {
+      const { update } = renderText("poll 1\n");
+      const region = await findCodeMirrorText(name);
+      const scroller = stubScroller(region, 1_000);
+      scrollTo(scroller, 1_000 - 200);
+
+      update("poll 1\npoll 2\n");
+      // The drawn lines measure shorter than estimated: the scroller shrinks and the browser moves it up to its
+      // new bottom, which fires a scroll event that is not the reader's.
+      stubScroller(region, 900);
+      scrollTo(scroller, 900 - 200);
+      // Then they measure taller again.
+      stubScroller(region, 1_200);
+      await nextMeasure();
+
+      expect(scroller.scrollTop).toBe(1_200);
+    });
+  });
+
+  it("scrolls only its own scroller to the end, never the page or a scrolling box around it", async () => {
+    // Deeper than the box around the editor can scroll, so a scroll that brought it into view would move the page too.
+    const page = stubTextBelowTheFold(5_000);
+    try {
+      const { container, update } = renderText("poll 1");
+      const region = await findCodeMirrorText(name);
+      // A scrolling box around the editor, as the job page's content region is, which (as a browser does) stops at
+      // its bottom.
+      const outer = container.firstElementChild as HTMLElement;
+      outer.style.overflowY = "auto";
+      Object.defineProperty(outer, "scrollHeight", { configurable: true, value: 3_000 });
+      Object.defineProperty(outer, "clientHeight", { configurable: true, value: 600 });
+      let outerTop = 0;
+      Object.defineProperty(outer, "scrollTop", {
+        configurable: true,
+        get: () => outerTop,
+        set: (top: number) => {
+          outerTop = Math.min(Math.max(top, 0), 3_000 - 600);
+        },
+      });
+      const scroller = stubScroller(region, 1_000);
+      scrollTo(scroller, 1_000 - 200);
+
+      update("poll 1\npoll 2");
+      await nextMeasure();
+
+      expect(page.textRects).toHaveBeenCalled();
+      expect(page.pageScrollBy).not.toHaveBeenCalled();
+      expect(outer.scrollTop).toBe(0);
+      expect(scroller.scrollTop).toBe(1_000);
+    } finally {
+      page.restore();
+    }
   });
 
   it("keeps a reader who scrolled up where they are when the lines wrap", async () => {

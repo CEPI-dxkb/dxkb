@@ -1,0 +1,157 @@
+src/lib/jobs/__tests__/job-details.test.ts
+  s_eea3a8acbc17fe::t_58133c7c920f4b 175-179,407-410
+src/lib/jobs/formatting.ts
+  s_eea3a8acbc17fe::t_20c677eff56797 90-93
+  s_eea3a8acbc17fe::t_f94527ed9ebda3 95-96
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_eea3a8acbc17fe::t_e155ee765b589f 620,636-639
+  s_eea3a8acbc17fe::t_888fa5cbbb4f73 790-791,793
+  s_eea3a8acbc17fe::t_21fcfad72d321e 813-814,817-818,821-823,825-832
+e2e/README.md
+  s_eea3a8acbc17fe::t_b4b1cc27294b61 90
+e2e/fixtures/overrides/jobs.ts
+  s_eea3a8acbc17fe::t_34774949dcb459 465,473,523,592
+src/components/blast/__tests__/blast-alignment-dialog.test.tsx
+  s_eea3a8acbc17fe::t_9b270bfa7b402a 95-137
+src/components/views/__tests__/resource-collection-selection-actions.test.tsx
+  s_eea3a8acbc17fe::t_9ee1d5f0821151 632
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-text-load.test.tsx
+  s_eea3a8acbc17fe::t_d3983e75131032 1-62,64,66-75,77-86
+  s_eea3a8acbc17fe::t_fff50ba06f41f6 63,76
+  s_eea3a8acbc17fe::t_cdce17caf6c52c 65
+src/components/blast/__tests__/blast-hits-table.test.tsx
+  s_eea3a8acbc17fe::t_6d62348fb3e3c0 534-538,540-544
+  s_eea3a8acbc17fe::t_bfe4c74b877f76 889-939
+  s_eea3a8acbc17fe::t_b7ff2a4cfcc16f 2-9
+  s_eea3a8acbc17fe::t_a8b03321866dc9 407-410
+  s_eea3a8acbc17fe::t_377d43957cd888 595
+  s_eea3a8acbc17fe::t_477f181140a7bf 1017
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-text.test.tsx
+  s_eea3a8acbc17fe::t_c5a6af763514a1 2-8,367-374,376-383,391-396
+  s_eea3a8acbc17fe::t_b1ec00973377b3 170-171,755-772,796-803,805,807,810-815
+  s_eea3a8acbc17fe::t_9896bddf79e0c2 718-742
+  s_eea3a8acbc17fe::t_bd27cf729939bc 15,386,390
+  s_eea3a8acbc17fe::t_9639ccf65ec5ce 1,359-366,375,384-385,387-389,397-398
+e2e/pages/job-page.ts
+  s_eea3a8acbc17fe::t_05e36b9af6ed39 304,309-310,313-315,377-381,383-385
+src/components/jobs/__tests__/job-status-pill.test.tsx
+  s_eea3a8acbc17fe::t_ff376837579d96 282-285
+src/components/jobs/__tests__/job-status-badge.test.tsx
+  s_eea3a8acbc17fe::t_ff376837579d96 30,34-36
+src/components/blast/__tests__/blast-results-view.test.tsx
+  s_eea3a8acbc17fe::t_5c4517c00ca091 2
+  s_eea3a8acbc17fe::t_8dc7fcda554fbc 403-404
+  s_eea3a8acbc17fe::t_f059cc1fd732c8 903-904
+  s_eea3a8acbc17fe::t_fef55a013bbf46 642
+  s_eea3a8acbc17fe::t_3e6a098463b9cb 825-829,832
+  s_eea3a8acbc17fe::t_d0accdbd3b27d7 793-794
+  s_eea3a8acbc17fe::t_9ef116ff861b0b 535-548
+  s_eea3a8acbc17fe::t_1448fe68d5673b 780-789,791,795-804
+  s_eea3a8acbc17fe::t_f06c7ea7386d70 600-611,613,615-618,621-626,634-637
+  s_eea3a8acbc17fe::t_257f3ede174693 507-508
+  s_eea3a8acbc17fe::t_32356c351ae508 428-430,443
+  s_eea3a8acbc17fe::t_1ba07becc9c159 232-234,239,247-249
+  s_eea3a8acbc17fe::t_aa051c4dfd4bd4 764-765
+  s_eea3a8acbc17fe::t_f289d55d5833f5 367
+  s_eea3a8acbc17fe::t_a60ede9737258d 638,696-741
+e2e/tests/blast-live-view.spec.ts
+  s_eea3a8acbc17fe::t_0532ed110c7ca7 984-985
+  s_eea3a8acbc17fe::t_d92cd6d294f87e 464-472
+  s_eea3a8acbc17fe::t_a53db5cae77a00 130-132
+  s_eea3a8acbc17fe::t_f817d114986c11 556,559,565-566,571-577,588-590,592-593
+  s_eea3a8acbc17fe::t_d6c0c053128be9 591
+  s_eea3a8acbc17fe::t_36e600dfe66c73 611-613,617-618
+  s_eea3a8acbc17fe::t_1dc41e638085bc 225-226
+  s_eea3a8acbc17fe::t_12dd42837f151c 2
+  s_eea3a8acbc17fe::t_1d3fe1d6835dfe 871,879-901
+  s_eea3a8acbc17fe::t_869a80ec5a2b49 949-950
+  s_eea3a8acbc17fe::t_591d70dcb1cdf8 578-579
+  s_eea3a8acbc17fe::t_de7b5de8357592 270-294
+  s_eea3a8acbc17fe::t_faacf42afcc810 237
+  s_eea3a8acbc17fe::t_e3b6755a37aa3c 724-725,727-728
+  s_eea3a8acbc17fe::t_d895f321a410de 647
+src/lib/blast/__tests__/parse-blast-output.test.ts
+  s_eea3a8acbc17fe::t_e0b064a447f2ed 1049-1052,1054-1058
+  s_eea3a8acbc17fe::t_71ad48edae667e 488-502
+  s_eea3a8acbc17fe::t_bbd7f90e2d39a6 1023-1024,1032,1034-1036
+  s_eea3a8acbc17fe::t_50191301d7dc73 398-429
+  s_eea3a8acbc17fe::t_a4c72603091613 333-334,343-390
+  s_eea3a8acbc17fe::t_c0846cbe509188 889,891-893,900-902
+  s_eea3a8acbc17fe::t_c5a6af763514a1 9,240,246
+  s_eea3a8acbc17fe::t_44351889b85c8b 183-217,219,224,241-245,251-254,256-258
+  s_eea3a8acbc17fe::t_0f3fbe6381a59e 280-281
+  s_eea3a8acbc17fe::t_827a31018c29a4 523-545
+  s_eea3a8acbc17fe::t_d76573bdaef268 247-250
+src/components/jobs/__tests__/job-log-tail.test.tsx
+  s_eea3a8acbc17fe::t_b65b96006a1905 3,123-127,131-134,174-175,179-181,392,396-418,443-444,452,458-459,483-523,526
+e2e/tests/a11y/keyboard.spec.ts
+  s_eea3a8acbc17fe::t_d9accc3acff45c 2,284-298,309,318-341,385-386,429-435
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-output.test.ts
+  s_eea3a8acbc17fe::t_62ed2bca048e1c 165-168,225-226,240-241,466-468
+src/lib/blast/__tests__/hit-details.test.ts
+  s_eea3a8acbc17fe::t_d607a8064dd74e 34,36,142,149,157,164-198,358-359,377,382-391
+  s_eea3a8acbc17fe::t_2afe22bfbbb20c 93,392-393
+src/app/services/(genomics)/blast/__tests__/page-view-results.test.tsx
+  s_eea3a8acbc17fe::t_32bbbd9d41242d 103,116-118
+  s_eea3a8acbc17fe::t_7de650a96bbca3 112-115,119
+src/app/api/services/app-service/jobs/[id]/__tests__/route.test.ts
+  s_eea3a8acbc17fe::t_83f7d7c4f62c4d 31-34,106-119
+  s_eea3a8acbc17fe::t_bbf919f2408bcf 1,8,65,93-105
+  s_eea3a8acbc17fe::t_766fe9e906f03e 120
+src/lib/__tests__/app-service-query-task.test.ts
+  s_eea3a8acbc17fe::t_32bbbd9d41242d 106-133
+src/lib/blast/__tests__/hit-file.test.ts
+  s_eea3a8acbc17fe::t_ed1fa2cb73bfab 3,9-11,89,101-129,172,174,212-226
+src/components/jobs/__tests__/job-live-view.test.tsx
+  s_eea3a8acbc17fe::t_1c0683fdbcddfe 306-307,322,328,331
+  s_eea3a8acbc17fe::t_f374b489962c3f 13,122-131,162-163,167-168,223,239,248-250,256-257,259-265,275,291,315-317,323-327,329-330,332-333,356,365,384,395,397,635-638,640,642,669,671-672,677-679,681,726,728-730
+  s_eea3a8acbc17fe::t_889b95ae446fe0 688-693,695,705-708
+src/components/jobs/__tests__/job-workspace-header.test.tsx
+  s_eea3a8acbc17fe::t_66627fffe9b604 2,86-88
+src/components/jobs/__tests__/job-workspace-shell.test.tsx
+  s_eea3a8acbc17fe::t_66627fffe9b604 1,357,362-363,406-407,409
+src/components/jobs/__tests__/job-details-view.test.tsx
+  s_eea3a8acbc17fe::t_a8b1cab0cf7a7c 8,197-202,209-211,263-275,309,323-324,373,382,435-436,464-471,510-518,716,733-736
+src/components/blast/__tests__/blast-hit-filters.test.ts
+  s_eea3a8acbc17fe::t_84d2e8b8dc88da 294
+src/components/blast/__tests__/blast-hits-rail.test.tsx
+  s_eea3a8acbc17fe::t_84c9aad38474b0 134,146,158,264-265,290-306,308-351,353-354,463,465,467,470
+  s_eea3a8acbc17fe::t_c739e461ab63a6 307,352
+src/components/blast/__tests__/blast-hit-detail-panel.test.tsx
+  s_eea3a8acbc17fe::t_c3ac2015c22e93 26-27,222,230,276,291-293,304-307,403-406,411,413,416
+src/components/views/__tests__/open-member-tab.test.ts
+  s_eea3a8acbc17fe::t_a9338b28c0782b 1-34
+src/lib/blast/__tests__/hit-selection.test.ts
+  s_eea3a8acbc17fe::t_b99aaf06cc51fb 159-160,180-181,201-218,247-248,386-404,409
+src/lib/jobs/__tests__/formatting.test.ts
+  s_eea3a8acbc17fe::t_58133c7c920f4b 272-276,279,282-283
+src/components/search/__tests__/search-action-policy.test.tsx
+  s_eea3a8acbc17fe::t_9ee1d5f0821151 217,227-229,238-242
+  s_eea3a8acbc17fe::t_425a3b175c8241 237,243-244
+src/__tests__/workspace-lazy-imports.test.ts
+  s_eea3a8acbc17fe::t_b56eeb7c6314b4 14-15,17,96,100
+src/components/blast/__tests__/use-blast-hit-details.test.tsx
+  s_eea3a8acbc17fe::t_0ea17aa601b853 179,184,188,192,223,225,229-237,239-242,266-288
+src/components/jobs/__tests__/job-logs-view.test.tsx
+  s_eea3a8acbc17fe::t_8dd3cb9ff992bc 1,98-113,246-256
+src/hooks/services/jobs/__tests__/use-job-detail.test.tsx
+  s_eea3a8acbc17fe::t_99fa791f2aca46 67-89,346-360,362-374,376-380
+src/lib/jobs/__tests__/result-views.test.ts
+  s_eea3a8acbc17fe::t_51c79312f1d281 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "82dbb579251ecd89a5657b2d2514cd4a83567a67",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

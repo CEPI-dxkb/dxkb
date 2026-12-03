@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import {
   goweCancel,
   goweRunIds,
@@ -17,7 +20,13 @@ import {
   type VaxpipeTaskLog,
 } from "@/lib/vaxpipe/gowe-types";
 import { buildRunList } from "@/lib/vaxpipe/run-list";
-import type { ResultsManifest } from "@/lib/vaxpipe/results/types";
+import { buildResultsManifest } from "@/lib/vaxpipe/results/manifest";
+import type {
+  BranchFiles,
+  ResultFile,
+  ResultsManifest,
+  VaxpipeBranch,
+} from "@/lib/vaxpipe/results/types";
 import { wsLocationToPath } from "@/lib/vaxpipe/results/ws-location";
 import {
   buildRunSnapshot,
@@ -63,6 +72,14 @@ function withSteps(
     progress: summarizeProgress(steps),
     steps,
   };
+}
+
+/** A fixture run's snapshot with some of its run fields replaced (its sample, the delivery state). */
+export function vaxpipeRunWith(
+  snapshot: VaxpipeRunSnapshot,
+  run: Partial<VaxpipeRunSummary>,
+): VaxpipeRunSnapshot {
+  return withSteps(snapshot, snapshot.steps, run);
 }
 
 function stepsAs(
@@ -317,6 +334,31 @@ export function vaxpipeResultsManifest(id: string): ResultsManifest {
   };
 }
 
+/** `GET /api/vaxpipe/submissions/<id>/results`: the route's answer for a run. */
+export function vaxpipeManifestOverride(
+  id: string,
+  manifest: ResultsManifest,
+): JsonOverride {
+  return {
+    url: new RegExp(
+      `${escapeRegExp(`${submissionsPath}/${id}/results`)}(?:\\?|$)`,
+    ),
+    method: "GET",
+    body: manifest,
+  };
+}
+
+/**
+ * The manifest the route builds for a fixture run as it is: the production
+ * reducer applied to the raw GoWe record, so a run with `outputs: null` has
+ * the real `problems` text.
+ */
+export function vaxpipeRawManifest(id: string): ResultsManifest {
+  const submission = goweSubmission(id);
+  if (!submission) throw new Error(`No GoWe fixture run '${id}'`);
+  return buildResultsManifest(submission);
+}
+
 /**
  * `GET /api/vaxpipe/submissions/<id>/results` and the preview read of each of
  * the manifest's files, for a run that is COMPLETED and delivered.
@@ -324,13 +366,7 @@ export function vaxpipeResultsManifest(id: string): ResultsManifest {
 export function vaxpipeResultsOverrides(id: string): JsonOverride[] {
   const manifest = vaxpipeResultsManifest(id);
   return [
-    {
-      url: new RegExp(
-        `${escapeRegExp(`${submissionsPath}/${id}/results`)}(?:\\?|$)`,
-      ),
-      method: "GET",
-      body: manifest,
-    },
+    vaxpipeManifestOverride(id, manifest),
     ...resultSlots.map(
       (slot): JsonOverride => ({
         url: new RegExp(
@@ -344,13 +380,243 @@ export function vaxpipeResultsOverrides(id: string): JsonOverride[] {
   ];
 }
 
+// The 3ft7 results: real outputs of a 45-residue homodimer, three design
+// branches of 20 mutations each (plain copies of the unit fixtures in
+// `src/lib/vaxpipe/results/__tests__/fixtures` under
+// `e2e/fixtures/vaxpipe-results/`; e2e must not import them from `src`).
+// Every figure a spec pins comes from these files.
+
+const resultsFixtureDir = path.resolve(
+  process.cwd(),
+  "e2e/fixtures/vaxpipe-results",
+);
+const fixtureTexts = new Map<string, string>();
+
+/** A fixture file's text, read once. */
+function fixtureText(name: string): string {
+  let text = fixtureTexts.get(name);
+  if (text === undefined) {
+    text = readFileSync(path.join(resultsFixtureDir, name), "utf8");
+    fixtureTexts.set(name, text);
+  }
+  return text;
+}
+
+/** The sample of the 3ft7 runs: the title of the run page and the consensus banner's sample. */
+export const vaxpipe3ft7Sample = "3ft7";
+
+/** The branches the 3ft7 run delivered, in the order the backend lists them. */
+export const vaxpipe3ft7Branches: readonly VaxpipeBranch[] = [
+  "esm",
+  "pmpnn",
+  "indes",
+];
+
+/** The file the manifest names as the pipeline's relaxed structure; its bytes are `3ft7.pdb`. */
+const relaxedStructureName = "3ft7_relaxed.pdb";
+
+type BranchField = Exclude<keyof BranchFiles, "branch">;
+
+const branchFileSuffix: Record<BranchField, string> = {
+  frequency: "frequency",
+  energySummary: "energy_delta_by_mutation",
+  energySamples: "energy_delta_samples",
+};
+
+const branchFields = Object.keys(branchFileSuffix) as BranchField[];
+
+/** The delivered file name of a branch's file, which is also its fixture's. */
+export function vaxpipe3ft7FileName(
+  branch: VaxpipeBranch,
+  field: BranchField,
+): string {
+  return `3ft7_${branch}_${branchFileSuffix[field]}.csv`;
+}
+
+/** A fixture file's text. */
+function branchFileText(
+  branch: VaxpipeBranch,
+  field: BranchField,
+): string {
+  return fixtureText(vaxpipe3ft7FileName(branch, field));
+}
+
+/** A read of a file that fails `times` times, with `status` and GoWe's own `error`, before it succeeds. */
+export interface Vaxpipe3ft7ReadFailure {
+  times: number;
+  status: number;
+  error: string;
+}
+
+export interface Vaxpipe3ft7Options {
+  /** The branches the run delivered, in manifest order; all three by default. */
+  branches?: readonly VaxpipeBranch[];
+  /** The manifest's sample; `vaxpipe3ft7Sample` by default. */
+  sample?: string;
+  /**
+   * Lists `3ft7_relaxed.pdb` (the 3ft7 structure) as the pipeline's relaxed
+   * structure and serves it, which brings up the structure panel's Mol*
+   * viewer; off by default, so a spec that does not look at 3D never loads it.
+   */
+  structure?: boolean;
+  /** Preview reads that fail before they succeed, by file name. */
+  failures?: Record<string, Vaxpipe3ft7ReadFailure>;
+}
+
 /**
- * The list and the running fixture, for a page scan (`needsVaxpipe` in
- * `e2e/a11y/routes.ts`) or a spec that only needs the pages to load.
+ * A fixture run as a COMPLETED, delivered run of the 3ft7 structure: its
+ * snapshot with the 3ft7 sample, so the page's title, the consensus banner and
+ * the files agree.
+ */
+export function vaxpipe3ft7RunSnapshot(
+  id: string = goweRunIds.completed,
+  run: Partial<VaxpipeRunSummary> = {},
+): VaxpipeRunSnapshot {
+  return vaxpipeRunWith(vaxpipeRunSnapshot(id), {
+    sample: vaxpipe3ft7Sample,
+    ...run,
+  });
+}
+
+/**
+ * The usable manifest of a 3ft7 run: the production reducer's own facts for
+ * the fixture run (chain, output folder, parameters) with the three 3ft7 files
+ * of each delivered branch. Each file's `sizeBytes` is its served byte length:
+ * the results hook rejects a read that comes back at another size.
+ */
+export function vaxpipe3ft7Manifest(
+  id: string,
+  options: Vaxpipe3ft7Options = {},
+): ResultsManifest {
+  const {
+    branches = vaxpipe3ft7Branches,
+    sample = vaxpipe3ft7Sample,
+    structure = false,
+  } = options;
+  const base = vaxpipeRawManifest(id);
+  const { folderPath } = base;
+  if (folderPath === null) {
+    throw new Error(`GoWe fixture run '${id}' has no output folder`);
+  }
+  const file = (name: string): ResultFile => ({
+    path: `${folderPath}/${name}`,
+    basename: name,
+    sizeBytes: Buffer.byteLength(fixtureText(name)),
+  });
+  return {
+    ...base,
+    sample,
+    variants: [...branches],
+    branches: branches.map(
+      (branch): BranchFiles => ({
+        branch,
+        frequency: file(vaxpipe3ft7FileName(branch, "frequency")),
+        energySummary: file(vaxpipe3ft7FileName(branch, "energySummary")),
+        energySamples: file(vaxpipe3ft7FileName(branch, "energySamples")),
+      }),
+    ),
+    structure: structure
+      ? { path: `${folderPath}/${relaxedStructureName}`, source: "output" }
+      : null,
+    problems: [],
+  };
+}
+
+interface ServedFile {
+  name: string;
+  text: string;
+  contentType: string;
+}
+
+/**
+ * The preview read (what the results hook parses) and the view read (the
+ * download link, the Mol* viewer) of a delivered file, answered with its text.
+ * The preview read fails first when `failure` says so, as the route does:
+ * `{ error, code }` with the failure's status.
+ */
+function workspaceFileOverrides(
+  file: ServedFile,
+  failure: Vaxpipe3ft7ReadFailure | undefined,
+): JsonOverride[] {
+  const pattern = (route: "preview" | "view") =>
+    new RegExp(
+      `/api/workspace/${route}/.*${escapeRegExp(file.name)}(?:\\?|$)`,
+    );
+  const failing = ({ callIndex }: JsonOverrideBodyContext) =>
+    failure !== undefined && callIndex < failure.times;
+  return [
+    {
+      url: pattern("preview"),
+      method: "GET",
+      status: (context) =>
+        failure !== undefined && failing(context) ? failure.status : 200,
+      body: (context) =>
+        failure !== undefined && failing(context)
+          ? { error: failure.error, code: "upstream" }
+          : file.text,
+      contentType: file.contentType,
+    },
+    {
+      url: pattern("view"),
+      method: "GET",
+      body: file.text,
+      contentType: file.contentType,
+      // As the view route answers: shown inline, so a link must say `download`.
+      headers: {
+        "Content-Disposition": `inline; filename="${file.name}"`,
+        "X-Content-Type-Options": "nosniff",
+      },
+    },
+  ];
+}
+
+/**
+ * `GET /api/vaxpipe/submissions/<id>/results` for a 3ft7 run and the workspace
+ * reads of every file it lists. Put it before `workspaceOverrides`: that
+ * bundle answers every preview and view read with JSON, and the first match
+ * wins.
+ */
+export function vaxpipe3ft7Overrides(
+  id: string,
+  options: Vaxpipe3ft7Options = {},
+): JsonOverride[] {
+  const { branches = vaxpipe3ft7Branches, failures = {} } = options;
+  const files: ServedFile[] = [
+    ...branches.flatMap((branch) =>
+      branchFields.map((field) => ({
+        name: vaxpipe3ft7FileName(branch, field),
+        text: branchFileText(branch, field),
+        contentType: "text/csv",
+      })),
+    ),
+    ...(options.structure
+      ? [
+          {
+            name: relaxedStructureName,
+            text: fixtureText("3ft7.pdb"),
+            contentType: "text/plain",
+          },
+        ]
+      : []),
+  ];
+  return [
+    vaxpipeManifestOverride(id, vaxpipe3ft7Manifest(id, options)),
+    ...files.flatMap((file) =>
+      workspaceFileOverrides(file, failures[file.name]),
+    ),
+  ];
+}
+
+/**
+ * The list, the running fixture and a delivered 3ft7 run with its results, for
+ * a page scan (`needsVaxpipe` in `e2e/a11y/routes.ts`) or a spec that only
+ * needs the pages to load.
  */
 export const vaxpipeScenarioOverrides: JsonOverride[] = [
   vaxpipeRunsListOverride,
   vaxpipeRunReadOverride(goweRunIds.running, [
     vaxpipeRunSnapshot(goweRunIds.running),
   ]),
+  vaxpipeRunReadOverride(goweRunIds.completed, [vaxpipe3ft7RunSnapshot()]),
+  ...vaxpipe3ft7Overrides(goweRunIds.completed),
 ];

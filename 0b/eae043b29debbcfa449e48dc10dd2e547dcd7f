@@ -1,0 +1,19 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_8367ace4142f81 225-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0beae043b29debbcfa449e48dc10dd2e547dcd7f",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_7a3d84eb0ccc91 311
+  s_8cc96b2af14fb8::t_766bf4e0bb8bb3 305-306,310,312-315,327-330,332-337,386-388,390
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-delivery-state.tsx
+  s_8cc96b2af14fb8::t_384d4d73bb4630 66-68,87-89
+src/lib/vaxpipe/results/format.ts
+  s_8cc96b2af14fb8::t_d55bd8832cd22a 3-4
+  s_8cc96b2af14fb8::t_ab90c27bd02ed9 2
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_8cc96b2af14fb8::t_d55bd8832cd22a 170-182
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-section.test.tsx
+  s_8cc96b2af14fb8::t_766bf4e0bb8bb3 86-100
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-reu-value.tsx
+  s_8cc96b2af14fb8::t_d55bd8832cd22a 1
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-delivery-state.test.tsx
+  s_8cc96b2af14fb8::t_766bf4e0bb8bb3 34-35,45-53
+  s_8cc96b2af14fb8::t_fc32532accdd6a 54-57
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_c8aa5179359d72 263-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d04ce92252122076e37e479f8a5fae877d319455",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

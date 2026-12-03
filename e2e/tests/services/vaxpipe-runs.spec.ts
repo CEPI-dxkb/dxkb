@@ -19,7 +19,12 @@ import {
   vaxpipeTaskLogOverride,
   workspaceOverrides,
 } from "../../fixtures/overrides";
-import { JobsListPage, VaxpipeRunPage, VaxpipeRunsPage } from "../../pages";
+import {
+  JobsListPage,
+  Navbar,
+  VaxpipeRunPage,
+  VaxpipeRunsPage,
+} from "../../pages";
 
 // The run monitoring pages: a run's page polls GoWe through the app's
 // /api/vaxpipe routes and a list links to each run. Both are client-rendered
@@ -294,8 +299,8 @@ test.describe("vaxpipe runs on the Jobs page", () => {
     await expect(jobs.rowById("job-002")).toBeVisible();
 
     // The row's View button, the same action as Enter or a double-click on it.
-    await runRow.click();
-    await page.getByRole("button", { name: "VIEW", exact: true }).click();
+    await jobs.selectJob(vaxpipeRunIds.running);
+    await jobs.actionButton("VIEW").click();
 
     await expect(page).toHaveURL(
       new RegExp(`/services/vaxpipe/runs/${vaxpipeRunIds.running}$`),
@@ -317,7 +322,7 @@ test.describe("vaxpipe runs on the Jobs page", () => {
     await jobs.goto();
     await jobs.waitForJob("job-001");
 
-    const pill = page.getByRole("button", { name: /view job status/i });
+    const pill = new Navbar(page).jobStatusPill();
     // The BV-BRC mock has 1 running and 1 completed job; the run list adds 2 running, 3 completed
     // and 2 failed runs. Its cancelled run is not counted, as a cancelled job is not.
     await expect(pill).toHaveAccessibleName(

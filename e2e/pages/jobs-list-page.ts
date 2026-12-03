@@ -148,6 +148,11 @@ export class JobsListPage {
       .click();
   }
 
+  /** A button of the action bar for the selected row, such as "VIEW" or "KILL". */
+  actionButton(name: string): Locator {
+    return this.page.getByRole("button", { name, exact: true });
+  }
+
   async killSelected(): Promise<void> {
     await this.page.getByRole("button", { name: /^kill$/i }).click();
   }

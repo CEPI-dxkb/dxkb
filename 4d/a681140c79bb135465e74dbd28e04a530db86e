@@ -1,0 +1,110 @@
+src/hooks/services/jobs/use-jobs-data.ts
+  s_8cc96b2af14fb8::t_79f89a6ccf10c0 110-114,131,135
+src/types/workspace.ts
+  s_8cc96b2af14fb8::t_7c60c6b4101d62 55-59
+src/lib/jobs/external-runs.ts
+  s_8cc96b2af14fb8::t_99fb524973c69f 1-199
+src/components/jobs/__tests__/jobs-action-bar.test.tsx
+  s_8cc96b2af14fb8::t_d4328d19def2c6 42-71
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_8cc96b2af14fb8::t_0163c9ac6de550 20,64-69
+  s_8cc96b2af14fb8::t_4fb9d7d739a9b2 70
+src/components/jobs/jobs-browser.tsx
+  s_8cc96b2af14fb8::t_ed5c27a6c17ff1 26,123-126,128-131,136,138-141,297-301,315-316,381-382,388-394,644-672
+  s_8cc96b2af14fb8::t_e83ddbc68c22d5 24-25,58-62,74,127,132-135,137,144,295-296,302-314,317,319-321,375-376,379-380,383-387,395-422,438,546-550,585-586,622-624,737-738
+  s_8cc96b2af14fb8::t_f0e871c3acf1be 57,75,142-143,145-146,673
+src/components/jobs/jobs-detail-panel.tsx
+  s_8cc96b2af14fb8::t_8782bf871529a2 4,7,180-194
+AGENTS.md
+  s_8cc96b2af14fb8::t_87c26ca3c654ee 112
+src/lib/vaxpipe/job-rows.ts
+  s_8cc96b2af14fb8::t_1a5ef8aff102d0 1-51
+src/components/jobs/jobs-action-bar.tsx
+  s_8cc96b2af14fb8::t_8782bf871529a2 35-36
+src/hooks/services/vaxpipe/use-cancel-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_8cdd34a7939fd5 1-5,16-34,42,45-60
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_8cc96b2af14fb8::t_d1de8867e10a83 23,276-298,302-331,333
+  s_8cc96b2af14fb8::t_16fe52e947b5bf 301
+  s_8cc96b2af14fb8::t_e83ddbc68c22d5 299-300
+  s_8cc96b2af14fb8::t_d403dfbfe0e251 332,334-335
+src/components/jobs/__tests__/jobs-browser-vaxpipe.test.tsx
+  s_8cc96b2af14fb8::t_81f1769d8182e2 10,304,306,309-310,313-319,328,330-331,333-420,501-575
+  s_8cc96b2af14fb8::t_267cbee0147969 1-9,11-126,130-131,137-147,152,159-286,290-303,305,307-308,311-312,320-327,329,332,421-445,462-466,468-474,476-477,479,484-485,488,576-578,580-581,583-586,588-589
+  s_8cc96b2af14fb8::t_ebcd258169393a 127-129,132-136,153-158
+  s_8cc96b2af14fb8::t_133f88224e0c28 148-151,287-289,446-461,467,475,478,480-483,486-487,489-500,579,582,587
+src/hooks/services/__tests__/use-service-form-submission.test.tsx
+  s_8cc96b2af14fb8::t_f1e07fc9fe67a5 439
+  s_8cc96b2af14fb8::t_bc6334008410c6 323,397-437
+  s_8cc96b2af14fb8::t_3d6ac1d7bc7a9a 438
+e2e/tests/jobs-lifecycle.spec.ts
+  s_8cc96b2af14fb8::t_e83ddbc68c22d5 261-266
+src/hooks/services/vaxpipe/__tests__/use-cancel-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_de06367d944a73 10-13,162-258
+  s_8cc96b2af14fb8::t_0163c9ac6de550 111-114
+  s_8cc96b2af14fb8::t_61c40ead57f784 259
+src/components/jobs/__tests__/jobs-detail-panel.test.tsx
+  s_8cc96b2af14fb8::t_d4328d19def2c6 84-109
+src/components/jobs/__tests__/jobs-pagination.test.tsx
+  s_8cc96b2af14fb8::t_267cbee0147969 43-84
+src/lib/services/service-definition.ts
+  s_8cc96b2af14fb8::t_584f345fed4df6 1-2,54-57,67-68
+src/lib/vaxpipe/__tests__/job-rows.test.ts
+  s_8cc96b2af14fb8::t_eb26b27936b0c3 1-72
+src/lib/vaxpipe/gowe-types.ts
+  s_8cc96b2af14fb8::t_55a5c008a0297e 7-24
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-flow.test.tsx
+  s_8cc96b2af14fb8::t_22dd17ed5c0cd4 150,158-160
+src/lib/vaxpipe/__tests__/gowe-types.test.ts
+  s_8cc96b2af14fb8::t_81f1769d8182e2 1-36
+src/components/jobs/jobs-pagination.tsx
+  s_8cc96b2af14fb8::t_78f9eefb3001e7 31,33-36,72,74,78,81,83,94-95,110
+src/lib/jobs/__tests__/external-runs.test.ts
+  s_8cc96b2af14fb8::t_dc7ebfb1b26a70 1-143,146-202,204-210,213-217,245-360
+  s_8cc96b2af14fb8::t_c6d109edd959fa 144-145,203,211-212,218-244
+src/hooks/services/use-service-form-submission.ts
+  s_8cc96b2af14fb8::t_584f345fed4df6 82-83
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_8cc96b2af14fb8::t_584f345fed4df6 2,8
+e2e/fixtures/overrides/jobs.ts
+  s_8cc96b2af14fb8::t_d1de8867e10a83 98-99,115-121
+  s_8cc96b2af14fb8::t_0c7a2fdaf8c6dc 122
+docs/architecture.md
+  s_8cc96b2af14fb8::t_070098f3216216 85
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts
+  s_8cc96b2af14fb8::t_7c60c6b4101d62 21,25
+  s_8cc96b2af14fb8::t_584f345fed4df6 2-6,26-28
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_7da3aa2bf0c45d 131-145,148-151
+  s_8cc96b2af14fb8::t_070098f3216216 52-57,109,112-130,146-147,152,228-231
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-service.test.ts
+  s_8cc96b2af14fb8::t_d4328d19def2c6 4-5,40-47
+  s_8cc96b2af14fb8::t_0c8d3cbcbee586 48-50
+src/lib/vaxpipe/client.ts
+  s_8cc96b2af14fb8::t_584f345fed4df6 18-20
+  s_8cc96b2af14fb8::t_7c60c6b4101d62 21-25
+src/hooks/services/vaxpipe/use-vaxpipe-run-jobs.ts
+  s_8cc96b2af14fb8::t_ed5c27a6c17ff1 9-10,15
+  s_8cc96b2af14fb8::t_643afec3a98f5a 1-8,11-14,16
+src/lib/vaxpipe/gowe-http.ts
+  s_8cc96b2af14fb8::t_55a5c008a0297e 90
+  s_8cc96b2af14fb8::t_ed5c27a6c17ff1 13-14
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_8cc96b2af14fb8::t_22dd17ed5c0cd4 165-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4da681140c79bb135465e74dbd28e04a530db86e",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

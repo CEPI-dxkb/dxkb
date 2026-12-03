@@ -1,0 +1,30 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_8cc96b2af14fb8::t_8275d8b5d0c491 21,87,220-229
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_8cc96b2af14fb8::t_77c487d8b4171e 87
+  s_8cc96b2af14fb8::t_085cefa34a1867 74-86,88-89
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot.test.tsx
+  s_8cc96b2af14fb8::t_7c96d1253a57e8 232-256
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/chart-parts.test.ts
+  s_8cc96b2af14fb8::t_7c96d1253a57e8 1-33
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/frequency-bar-chart.test.tsx
+  s_8cc96b2af14fb8::t_7c96d1253a57e8 78-112
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_8cc96b2af14fb8::t_8275d8b5d0c491 23,279,391-400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4bb3a061faf3138da7415c2f397ea0dc36bfd4ef",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

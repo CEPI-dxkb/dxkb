@@ -249,11 +249,17 @@ describe("RunPageClient — a finished run", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Finished — uploading results…"),
+      await screen.findByText(
+        "Run finished — uploading results to your workspace…",
+      ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Uploading results to the workspace…"),
-    ).toBeInTheDocument();
+    // One message, in the results alert: neither the header nor the status line repeats it.
+    expect(screen.getAllByText(/uploading/i)).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Run finished — uploading results to your workspace…",
+    );
+    expect(screen.queryByText("Uploading results to the workspace…")).toBeNull();
+    expect(screen.queryByText("Finished — uploading results…")).toBeNull();
     expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
     expect(screen.queryByText(/no longer updating/)).toBeNull();
     expect(counter.calls).toBe(1);
@@ -318,16 +324,15 @@ describe("RunPageClient — a finished run", () => {
     );
     renderPage();
 
-    // The status line, the results alert and the header each say the files may
-    // still be arriving; none of them claims an upload.
-    expect(
-      await screen.findByText("Finished — results may still be arriving…"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("status"),
-    ).toHaveTextContent(
+    // The results alert says the files may still be arriving, once, and does
+    // not claim an upload; the status line leaves it to the alert.
+    expect(await screen.findByRole("status")).toHaveTextContent(
       "Run finished — results may still be arriving in your workspace…",
     );
+    expect(screen.getAllByText(/may still be arriving/i)).toHaveLength(1);
+    expect(
+      screen.queryByText("Finished — results may still be arriving…"),
+    ).toBeNull();
     expect(screen.queryByText(/uploading/i)).toBeNull();
   });
 

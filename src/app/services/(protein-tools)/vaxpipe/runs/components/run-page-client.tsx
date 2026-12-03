@@ -157,14 +157,7 @@ export function RunPageClient({ id }: { id: string }) {
       <RunHeader run={run} stage={stage} onCancelled={refresh} />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {terminal && stage === "delivering" && (
-          // `null` is "unknown" (a GoWe without server-side staging never says), so it makes no claim about an upload.
-          <span>
-            {run.outputState === "uploading"
-              ? "Finished — uploading results…"
-              : "Finished — results may still be arriving…"}
-          </span>
-        )}
+        {/* While the results are being delivered the results section's alert is the one message about it. */}
         {terminal && stage !== "delivering" && (
           <>
             <span>Finished — no longer updating</span>

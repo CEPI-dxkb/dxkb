@@ -117,10 +117,12 @@ test.describe("vaxpipe run results", () => {
 
     await expect(run.stateBadge(sample, "Completed")).toBeVisible();
     await expect(results.uploadingNotice).toBeVisible();
-    await expect(run.caption("Finished — uploading results…")).toBeVisible();
+    // The results alert is the one message about the upload: the header and
+    // the status line no longer repeat it.
     await expect(
       page.getByText("Uploading results to the workspace…"),
-    ).toBeVisible();
+    ).toHaveCount(0);
+    await expect(page.getByText("Finished — uploading results…")).toHaveCount(0);
     // GoWe is still copying: nothing to read yet, and no Refresh to press
     // anywhere on the page because it checks on its own.
     await expect(results.consensusTable).toHaveCount(0);

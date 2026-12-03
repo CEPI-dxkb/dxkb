@@ -25,10 +25,10 @@ function isCancellable(run: VaxpipeRunSummary): boolean {
 }
 
 /**
- * Where a COMPLETED run's files are: a link once delivered, or why not yet.
- * Nothing once the upload is overdue: the results section below says so and
- * carries the folder link, and "Uploading…" here would contradict the page's
- * "no longer updating".
+ * Where a COMPLETED run's files are: a link once delivered, a warning when the
+ * upload failed. Nothing while GoWe is still uploading (the results section's
+ * alert says so, once) or when the upload is overdue (the same section says
+ * that and carries the folder link).
  */
 function OutputLocation({
   run,
@@ -39,13 +39,7 @@ function OutputLocation({
 }) {
   if (run.normalizedState !== "COMPLETED") return null;
   if (stage === "delivery-slow") return null;
-  if (run.outputState === "uploading") {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Uploading results to the workspace…
-      </p>
-    );
-  }
+  if (run.outputState === "uploading") return null;
   if (run.outputState === "upload_failed") {
     return (
       <p className="text-sm text-warning">

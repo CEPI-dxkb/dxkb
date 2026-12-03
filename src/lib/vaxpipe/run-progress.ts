@@ -91,12 +91,16 @@ function childReportsOf(
   return { expand, elsewhere };
 }
 
-/** First FAILED task, else the first task, else null. */
+/**
+ * First FAILED task, else the first task, else null. A task without an id is
+ * malformed and skipped, so it cannot hide a later task that has one.
+ */
 export function pickLogTaskId(
   tasks: Record<string, unknown>[],
 ): string | null {
-  const failed = tasks.find((t) => normalizeStepState(t.state) === "FAILED");
-  return asString((failed ?? tasks.at(0))?.task_id);
+  const withId = tasks.filter((t) => asString(t.task_id) !== null);
+  const failed = withId.find((t) => normalizeStepState(t.state) === "FAILED");
+  return asString((failed ?? withId.at(0))?.task_id);
 }
 
 function walkReport(

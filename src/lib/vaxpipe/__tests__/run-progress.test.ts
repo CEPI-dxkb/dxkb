@@ -774,4 +774,12 @@ describe("pickLogTaskId", () => {
     expect(pickLogTaskId([{ task_id: "a" }, { task_id: "b" }])).toBe("a");
     expect(pickLogTaskId([])).toBeNull();
   });
+
+  it("does not let a failed task without an id hide a later failed task", () => {
+    expect(pickLogTaskId([{ state: "FAILED" }, { task_id: "b", state: "FAILED" }])).toBe("b");
+  });
+
+  it("does not let a first task without an id hide a later task", () => {
+    expect(pickLogTaskId([{ state: "COMPLETED" }, { task_id: "b" }])).toBe("b");
+  });
 });

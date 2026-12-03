@@ -90,18 +90,45 @@ interface JobsSummary {
   appSummary: Record<string, number>;
 }
 
+/** The BV-BRC per-status counts with the runs counted in. */
+export function addExternalRunStatusCounts(
+  taskSummary: Readonly<Record<string, number>>,
+  runs: readonly JobListItem[],
+): Record<string, number> {
+  const counts = { ...taskSummary };
+  for (const run of runs) {
+    counts[run.status] = (counts[run.status] ?? 0) + 1;
+  }
+  return counts;
+}
+
 /** The BV-BRC summary with the runs counted in, by status and by service. */
 export function addExternalRunCounts(
   summary: JobsSummary,
   runs: readonly JobListItem[],
 ): JobsSummary {
-  const taskSummary = { ...summary.taskSummary };
   const appSummary = { ...summary.appSummary };
   for (const run of runs) {
-    taskSummary[run.status] = (taskSummary[run.status] ?? 0) + 1;
     appSummary[run.app] = (appSummary[run.app] ?? 0) + 1;
   }
-  return { taskSummary, appSummary };
+  return {
+    taskSummary: addExternalRunStatusCounts(summary.taskSummary, runs),
+    appSummary,
+  };
+}
+
+/**
+ * The first `limit` rows of the BV-BRC list's first page and the runs together, for a short "recent
+ * jobs" list. A BV-BRC row sorts before a run it ties with, as on the Jobs page.
+ */
+export function mergeRecentJobs(
+  jobs: readonly JobListItem[],
+  runs: readonly JobListItem[],
+  limit: number,
+  compare: (a: JobListItem, b: JobListItem) => number,
+): JobListItem[] {
+  // `sort` is stable, so the BV-BRC rows keep the server's order among themselves and ahead of ties.
+  return [...jobs, ...runs].sort(compare).slice(0, limit);
 }
 
 export interface MergeExternalRunsInput {

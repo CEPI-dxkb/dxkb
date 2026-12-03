@@ -2,9 +2,11 @@ import type { JobListItem, JobStatus } from "@/types/workspace";
 
 import {
   addExternalRunCounts,
+  addExternalRunStatusCounts,
   compareJobsBy,
   filterExternalRuns,
   mergeExternalRuns,
+  mergeRecentJobs,
 } from "../external-runs";
 
 function job(
@@ -356,5 +358,70 @@ describe("a run's status", () => {
       );
       expect(counted.taskSummary).toEqual({ [status]: 1 });
     }
+  });
+});
+
+describe("addExternalRunStatusCounts", () => {
+  it("adds each run to its status and leaves the BV-BRC counts alone", () => {
+    const counts = { completed: 2, running: 1 };
+
+    expect(
+      addExternalRunStatusCounts(counts, [
+        run("a", "2026-12-01T08:00:00Z", { status: "cancelled" }),
+        run("b", "2026-12-01T09:00:00Z", { status: "running" }),
+      ]),
+    ).toEqual({ completed: 2, running: 2, cancelled: 1 });
+    expect(counts).toEqual({ completed: 2, running: 1 });
+  });
+});
+
+describe("mergeRecentJobs", () => {
+  const newestFirst = compareJobsBy({
+    field: "submit_time",
+    direction: "desc",
+  });
+
+  it("keeps the newest rows of the jobs and the runs together", () => {
+    const merged = mergeRecentJobs(
+      [job("j3", "2026-12-03T00:00:00Z"), job("j1", "2026-12-01T00:00:00Z")],
+      [run("r2", "2026-12-02T00:00:00Z"), run("r0", "2026-11-30T00:00:00Z")],
+      3,
+      newestFirst,
+    );
+
+    expect(merged.map((row) => row.id)).toEqual(["j3", "r2", "j1"]);
+  });
+
+  it("puts a job ahead of a run it ties with", () => {
+    const merged = mergeRecentJobs(
+      [job("j", "2026-12-02T00:00:00Z")],
+      [run("r", "2026-12-02T00:00:00Z")],
+      2,
+      newestFirst,
+    );
+
+    expect(merged.map((row) => row.id)).toEqual(["j", "r"]);
+  });
+
+  it("puts a run with no date last", () => {
+    const merged = mergeRecentJobs(
+      [job("j", "2026-12-02T00:00:00Z")],
+      [run("r", "")],
+      2,
+      newestFirst,
+    );
+
+    expect(merged.map((row) => row.id)).toEqual(["j", "r"]);
+  });
+
+  it("is the jobs, cut to the limit, when there are no runs", () => {
+    const merged = mergeRecentJobs(
+      [job("a", "2026-12-03T00:00:00Z"), job("b", "2026-12-02T00:00:00Z")],
+      [],
+      1,
+      newestFirst,
+    );
+
+    expect(merged.map((row) => row.id)).toEqual(["a"]);
   });
 });

@@ -307,6 +307,35 @@ test.describe("vaxpipe runs on the Jobs page", () => {
     await expect(run.heading("sample_running")).toBeVisible();
   });
 
+  test("counts the runs in the header job pill and lists them in its popover", async ({
+    page,
+  }) => {
+    await mockBackends(page, [
+      vaxpipeRunsListOverride,
+      vaxpipeRunReadOverride(vaxpipeRunIds.running, [
+        vaxpipeRunSnapshot(vaxpipeRunIds.running),
+      ]),
+    ]);
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    await jobs.waitForJob("job-001");
+
+    const pill = page.getByRole("button", { name: /view job status/i });
+    // The BV-BRC mock has 1 running and 1 completed job; the run list adds 2 running, 3 completed
+    // and 2 failed runs. Its cancelled run is not counted, as a cancelled job is not.
+    await expect(pill).toHaveAccessibleName(
+      "0 queued, 3 running, 4 completed, 2 failed, view job status",
+    );
+    await pill.click();
+
+    const popover = page.getByRole("dialog", { name: "My Jobs" });
+    await popover.getByRole("link", { name: /sample_running/ }).click();
+
+    await expect(page).toHaveURL(
+      new RegExp(`/services/vaxpipe/runs/${vaxpipeRunIds.running}$`),
+    );
+  });
+
   test("keeps the jobs and says the runs are missing when GoWe does not answer", async ({
     page,
   }) => {

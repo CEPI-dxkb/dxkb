@@ -150,6 +150,17 @@ answers 503 "is not configured" (`isGoweNotConfigured`), and the Jobs page then
 lists no runs and says nothing, since the reader cannot set it and most never
 meant to use Vaxpipe there (a malformed URL still gets the note).
 
+The header job pill (`src/components/jobs/job-status-pill.tsx`) reads the same
+runs query on every signed-in page: its queued, running, completed and failed
+counts include the runs (`addExternalRunStatusCounts`; a cancelled run is not
+counted, as a cancelled job is not), and its five newest entries are the
+BV-BRC page and the runs together (`mergeRecentJobs`), each run linking to its
+own page at any stage. The BV-BRC list is still refreshed at the fast rate only
+for BV-BRC jobs that are queued or running; the runs list polls itself every
+30 s while a run is going. When GoWe does not answer, the pill keeps its BV-BRC
+counts and its popover says the runs are not counted, with a Retry; an
+unconfigured GoWe is silent, as on the Jobs page.
+
 ### More assumptions to confirm
 
 1. **The list's row key.** The list route accepts the rows of

@@ -41,13 +41,17 @@ describe("goweCall", () => {
   });
 
   it("sends a JSON body with a Content-Type and the raw token", async () => {
-    let seen: { authorization: string | null; contentType: string | null } | null =
-      null;
+    let seen: {
+      authorization: string | null;
+      contentType: string | null;
+      body: unknown;
+    } | null = null;
     server.use(
-      http.post(`${goweUrl}/submissions`, ({ request }) => {
+      http.post(`${goweUrl}/submissions`, async ({ request }) => {
         seen = {
           authorization: request.headers.get("authorization"),
           contentType: request.headers.get("content-type"),
+          body: await request.json(),
         };
         return ok({ id: "sub_1" });
       }),
@@ -58,6 +62,7 @@ describe("goweCall", () => {
     expect(seen).toEqual({
       authorization: "tok",
       contentType: "application/json",
+      body: { a: 1 },
     });
   });
 

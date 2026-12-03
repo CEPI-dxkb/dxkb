@@ -510,6 +510,11 @@ export const routes: RouteEntry[] = [
     path: "/services/vaxpipe",
     pages: ["services/(protein-tools)/vaxpipe/page.tsx"],
   },
+  {
+    name: "vaxpipe-run",
+    path: "/services/vaxpipe/runs/sub_e2e_running",
+    pages: ["services/(protein-tools)/vaxpipe/runs/[id]/page.tsx"],
+  },
 
   {
     name: "fastq-utilities",

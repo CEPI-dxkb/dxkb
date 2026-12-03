@@ -1,0 +1,486 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
+
+import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
+import { vaxpipeRunKey } from "@/hooks/services/vaxpipe/use-vaxpipe-run";
+import type { VaxpipeRunSnapshot } from "@/lib/vaxpipe/gowe-types";
+import { server } from "@/test-helpers/msw-server";
+import { nextRefetchInterval } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
+
+import { RunPageClient } from "../run-page-client";
+import { formatClockTime } from "../run-page-utils";
+import {
+  cancelUrl,
+  childId,
+  deliveredSnapshot,
+  failedSnapshot,
+  runId,
+  runningSteps,
+  runUrl,
+  snapshot,
+  stepNode,
+  taskLog,
+} from "./run-test-data";
+
+function renderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+  }
+  return {
+    queryClient,
+    user: userEvent.setup(),
+    ...render(<RunPageClient id={runId} />, { wrapper: Wrapper }),
+  };
+}
+
+/** Answers the run read with each snapshot (or failure) in turn, repeating the last; counts reads. */
+function serveRun(...answers: (VaxpipeRunSnapshot | Response)[]) {
+  const counter = { calls: 0 };
+  server.use(
+    http.get(runUrl, () => {
+      const answer = answers[Math.min(counter.calls, answers.length - 1)];
+      counter.calls += 1;
+      return answer instanceof Response ? answer : HttpResponse.json(answer);
+    }),
+  );
+  return counter;
+}
+
+function failure(status: number, error: string) {
+  return HttpResponse.json({ error, code: "upstream" }, { status });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("RunPageClient — a running run", () => {
+  it("shows the progress caption, the progressbar values and the running chips", async () => {
+    serveRun(snapshot());
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        "2 of 5 workflow steps finished · 1 running · 1 failed",
+      ),
+    ).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Workflow progress" });
+    expect(bar).toHaveAttribute("aria-valuemin", "0");
+    expect(bar).toHaveAttribute("aria-valuemax", "5");
+    expect(bar).toHaveAttribute("aria-valuenow", "2");
+
+    const chips = screen.getByRole("list", { name: "Now running" });
+    expect(within(chips).getByText("esm_sample")).toBeInTheDocument();
+  });
+
+  it("shows the sample as the title, the state badge and a back link to the runs list", async () => {
+    serveRun(snapshot());
+    renderPage();
+
+    const title = await screen.findByRole("heading", {
+      level: 1,
+      name: "sample-a",
+    });
+    const titleRow = title.parentElement ?? document.body;
+    expect(within(titleRow).getByText("Running")).toBeInTheDocument();
+    expect(screen.getByText(runId)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Vaxpipe runs/ })).toHaveAttribute(
+      "href",
+      "/services/vaxpipe/runs",
+    );
+  });
+
+  it("falls back to a generic title when the run has no sample", async () => {
+    serveRun(snapshot({ sample: null }));
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Vaxpipe run" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lists the steps with their state as text and indents nested steps", async () => {
+    serveRun(snapshot());
+    renderPage();
+
+    const list = await screen.findByRole("list", { name: "Workflow steps" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(6);
+    const nested = rows.find((row) => within(row).queryByText("esm_energy"));
+    expect(nested?.querySelector("[style]")?.getAttribute("style")).toContain(
+      "--indent: 1rem",
+    );
+    expect(within(list).getAllByText("Waiting")).toHaveLength(2);
+    expect(within(list).getByText("Failed")).toBeInTheDocument();
+  });
+
+  it("keeps the last state on screen through a failed poll and clears the alert once a poll succeeds", async () => {
+    serveRun(
+      snapshot(),
+      failure(500, "GoWe answered 500: database is locked"),
+      snapshot(),
+    );
+    const { queryClient, user } = renderPage();
+    await screen.findByText(
+      "2 of 5 workflow steps finished · 1 running · 1 failed",
+    );
+    const updatedAt =
+      queryClient.getQueryState(vaxpipeRunKey(runId))?.dataUpdatedAt ?? 0;
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+
+    const alert = await screen.findByText(/Could not reach GoWe on the last update/);
+    expect(alert).toHaveTextContent(
+      `Could not reach GoWe on the last update — showing the last known state from ${formatClockTime(updatedAt)}. Retrying automatically.`,
+    );
+    expect(
+      screen.getByText("GoWe answered 500: database is locked"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("2 of 5 workflow steps finished · 1 running · 1 failed"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/Could not reach GoWe on the last update/),
+      ).toBeNull();
+    });
+    expect(
+      screen.getByText("2 of 5 workflow steps finished · 1 running · 1 failed"),
+    ).toBeInTheDocument();
+  });
+
+  it("ticks the elapsed time while the run is going", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setInterval", "clearInterval"],
+      shouldAdvanceTime: true,
+    });
+    vi.setSystemTime(new Date("2026-12-02T10:01:05Z"));
+    serveRun(snapshot());
+    renderPage();
+
+    expect(await screen.findByText("1m 5s")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(await screen.findByText("1m 7s")).toBeInTheDocument();
+  });
+});
+
+describe("RunPageClient — a finished run", () => {
+  it.each([
+    ["three slashes", "ws:///e2e@bvbrc/home/Vaxpipe/sample-a"],
+    ["two slashes", "ws://e2e@bvbrc/home/Vaxpipe/sample-a"],
+  ])(
+    "stops polling once COMPLETED and links the output folder (%s)",
+    async (_label, outputDestination) => {
+      const counter = serveRun(deliveredSnapshot({ outputDestination }));
+      const { queryClient } = renderPage();
+
+      const link = await screen.findByRole("link", {
+        name: "Open output folder",
+      });
+      expect(link).toHaveAttribute(
+        "href",
+        buildFolderHref("/e2e@bvbrc/home/Vaxpipe/sample-a"),
+      );
+      expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+
+      await settleBackgroundWork();
+      expect(counter.calls).toBe(1);
+      expect(nextRefetchInterval(queryClient, vaxpipeRunKey(runId))).toBe(false);
+    },
+  );
+
+  it("folds the progress and steps into a closed Workflow steps section once results are ready", async () => {
+    serveRun(deliveredSnapshot());
+    const { user } = renderPage();
+
+    const trigger = await screen.findByRole("button", {
+      name: /Workflow steps/,
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveTextContent("5 of 5 steps · 7m 0s");
+    expect(screen.queryByRole("list", { name: "Workflow steps" })).toBeNull();
+
+    await user.click(trigger);
+    expect(
+      screen.getByRole("list", { name: "Workflow steps" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says results are still uploading and keeps polling while GoWe delivers them", async () => {
+    serveRun(
+      deliveredSnapshot({
+        outputState: "uploading",
+        completedAt: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Finished — uploading results…"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Uploading results to the workspace…"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
+    expect(screen.queryByText(/no longer updating/)).toBeNull();
+  });
+
+  it("warns when the upload to the workspace failed", async () => {
+    serveRun(deliveredSnapshot({ outputState: "upload_failed" }));
+    renderPage();
+
+    expect(
+      await screen.findByText(/could not be copied to the workspace/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
+  });
+
+  it("links the output folder of a COMPLETED run that reports no delivery state", async () => {
+    serveRun(deliveredSnapshot({ outputState: null }));
+    renderPage();
+
+    expect(
+      await screen.findByRole("link", { name: "Open output folder" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["COMPLETED", deliveredSnapshot()],
+    ["FAILED", failedSnapshot()],
+    [
+      "CANCELLED",
+      snapshot({
+        state: "CANCELLED",
+        normalizedState: "CANCELLED",
+        completedAt: "2026-12-02T10:03:00Z",
+      }),
+    ],
+  ])("offers no Cancel for a %s run", async (state, answer) => {
+    serveRun(answer);
+    renderPage();
+
+    await screen.findByText(/Finished — no longer updating/);
+    expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+    expect(screen.getAllByText(new RegExp(state, "i")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("RunPageClient — failures", () => {
+  it("shows the run error and stderr, and one row per failed leaf", async () => {
+    serveRun(failedSnapshot());
+    renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    expect(
+      within(panel).getByText("step esm_energy failed with exit code 1"),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByText("Traceback: rosetta crashed"),
+    ).toBeInTheDocument();
+    expect(within(panel).getAllByRole("button", { name: /Log/ })).toHaveLength(1);
+  });
+
+  it("reads a failed step's log from the child submission that owns it", async () => {
+    serveRun(failedSnapshot());
+    const requested: string[] = [];
+    server.use(
+      http.get("/api/vaxpipe/submissions/:sub/tasks/:task/logs", ({ request }) => {
+        requested.push(new URL(request.url).pathname);
+        return HttpResponse.json(taskLog());
+      }),
+    );
+    const { user } = renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    await user.click(within(panel).getByRole("button", { name: /Log/ }));
+
+    expect(
+      await within(panel).findByText("Segmentation fault in relax"),
+    ).toBeInTheDocument();
+    expect(requested).toEqual([
+      `/api/vaxpipe/submissions/${childId}/tasks/task_child_energy/logs`,
+    ]);
+    expect(within(panel).getByText("Exit code 1")).toBeInTheDocument();
+    expect(within(panel).getByText("scoring 20 designs")).toBeInTheDocument();
+    expect(
+      within(panel).getByText("(output truncated to the last 200 KB)"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the log read's real error with a Retry", async () => {
+    serveRun(failedSnapshot());
+    server.use(
+      http.get("/api/vaxpipe/submissions/:sub/tasks/:task/logs", () =>
+        failure(502, "GoWe answered 502 for the task logs"),
+      ),
+    );
+    const { user } = renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    await user.click(within(panel).getByRole("button", { name: /Log/ }));
+
+    expect(
+      await within(panel).findByText("GoWe answered 502 for the task logs"),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole("button", { name: "Retry" }),
+    ).toBeInTheDocument();
+  });
+
+  it("explains a failed step that has no task to read a log from", async () => {
+    const steps = [
+      stepNode("prepare", "COMPLETED"),
+      stepNode("relax", "FAILED", { taskCount: 0, logTaskId: null }),
+    ];
+    serveRun(failedSnapshot(steps));
+    const { user } = renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    await user.click(within(panel).getByRole("button", { name: /Log/ }));
+
+    expect(
+      within(panel).getByText("No task recorded for this step"),
+    ).toBeVisible();
+  });
+
+  it("shows Run not found with a way back for a 404", async () => {
+    serveRun(failure(404, "GoWe reported: submission not found"));
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Run not found" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("GoWe reported: submission not found"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to Vaxpipe runs" }),
+    ).toHaveAttribute("href", "/services/vaxpipe/runs");
+  });
+
+  it("shows the real error and a Retry when the first read fails", async () => {
+    serveRun(failure(504, "GoWe did not respond within 30 s."), snapshot());
+    const { user } = renderPage();
+
+    expect(
+      await screen.findByText("GoWe did not respond within 30 s."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(
+      await screen.findByText(
+        "2 of 5 workflow steps finished · 1 running · 1 failed",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("RunPageClient — cancel", () => {
+  it("cancels after confirmation and shows CANCELLED on the next read", async () => {
+    let cancelled = false;
+    const posts: string[] = [];
+    server.use(
+      http.get(runUrl, () =>
+        HttpResponse.json(
+          cancelled
+            ? snapshot({
+                state: "CANCELLED",
+                normalizedState: "CANCELLED",
+                completedAt: "2026-12-02T10:03:00Z",
+              })
+            : snapshot(),
+        ),
+      ),
+      http.post(cancelUrl, ({ request }) => {
+        posts.push(new URL(request.url).pathname);
+        cancelled = true;
+        return HttpResponse.json({
+          id: runId,
+          state: "CANCELLED",
+          stepsCancelled: 2,
+          tasksCancelled: 1,
+        });
+      }),
+    );
+    const { user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "Cancel this run? Running steps stop and cannot be resumed.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancel run" }));
+
+    expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+    expect(posts).toEqual([cancelUrl]);
+    expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+  });
+});
+
+describe("RunPageClient — steps list shapes", () => {
+  it("renders a sub-workflow step with no rows beneath it as a plain row", async () => {
+    const steps = [
+      stepNode("prepare", "COMPLETED"),
+      // A child shown elsewhere: not a leaf, but nothing to expand.
+      stepNode("shared_branch", "COMPLETED", { isLeaf: false }),
+      stepNode("collect", "RUNNING"),
+    ];
+    serveRun(snapshot({}, steps));
+    renderPage();
+
+    const list = await screen.findByRole("list", { name: "Workflow steps" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(list).queryByRole("button")).toBeNull();
+  });
+
+  it("collapses a sub-workflow with nothing running or failed, and expands it on request", async () => {
+    const steps = runningSteps().map((node) =>
+      node.depth === 1 ? { ...node, state: "COMPLETED" as const } : node,
+    );
+    serveRun(snapshot({}, steps));
+    const { user } = renderPage();
+
+    const list = await screen.findByRole("list", { name: "Workflow steps" });
+    expect(within(list).queryByText("esm_sample")).toBeNull();
+    const toggle = within(list).getByRole("button", { name: /esm_branch/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(list).getByText("esm_sample")).toBeInTheDocument();
+  });
+
+  it("shows a waiting caption and no progress values before any step is known", async () => {
+    serveRun(snapshot({ state: "PENDING", normalizedState: "PENDING" }, []));
+    renderPage();
+
+    expect(
+      await screen.findByText("Waiting for the workflow to start…"),
+    ).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Workflow progress" });
+    expect(bar).not.toHaveAttribute("aria-valuenow");
+  });
+});

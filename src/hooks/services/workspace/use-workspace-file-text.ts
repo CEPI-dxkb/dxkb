@@ -62,5 +62,7 @@ export function useWorkspaceFileText(
     queryFn: () => readWorkspaceFileText(repository, path ?? ""),
     enabled: enabled && path !== null,
     staleTime: 5 * 60 * 1000,
+    // The Retry button is the retry: a failed read shows at once.
+    retry: false,
   });
 }

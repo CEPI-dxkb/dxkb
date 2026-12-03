@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
 import { previewMaxBytes } from "@/components/workspace/file-viewer/file-viewer-registry";
+import { shouldRetryQuery } from "@/lib/api/query-retry";
 import { invalidateWorkspace } from "@/lib/services/workspace/workspace-query-keys";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -80,6 +81,33 @@ describe("useWorkspaceFileText", () => {
       "3ft7_esm_frequency.csv is larger than 10 MB and was not loaded in full",
     );
     expect(result.current.data).toBeUndefined();
+  });
+
+  it("does not read a cut file again, though the app's default would retry it", async () => {
+    // A cut read fails the same way every time; reading up to 10 MB again
+    // only delays the error. The panel's Retry button is the retry.
+    const calls = vi.fn();
+    server.use(
+      http.get("/api/workspace/preview/*", () => {
+        calls();
+        return new HttpResponse("Position,WildType\n2,N\n", {
+          headers: { "X-Truncated": "true" },
+        });
+      }),
+    );
+    const retryingClient = new QueryClient({
+      defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: 0 } },
+    });
+
+    const { result } = renderHook(() => useWorkspaceFileText(path), {
+      wrapper: createWrapper(retryingClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    await settleBackgroundWork();
+    expect(calls).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the preview route's own error message", async () => {

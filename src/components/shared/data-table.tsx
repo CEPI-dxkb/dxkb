@@ -106,7 +106,9 @@ export interface DataTableColumn {
    * `fallbackValue`, or blank. An array result also feeds the `valueHref`
    * array branch, so return a string. Column auto-sizing
    * (`computeAutoColumnSizes`) still measures the stored value, so a column
-   * whose cells are all hidden may be a little wide.
+   * whose cells are all hidden may be a little wide. It may also return a
+   * React element: `formatCellValue` passes it through untouched and the cell
+   * renders it (a column's `href` still wraps it in a link).
    */
   displayValue?: (row: DataTableRow) => unknown;
   valueHref?: string;

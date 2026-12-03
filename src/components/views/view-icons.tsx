@@ -9,6 +9,7 @@ import {
   GitBranch,
   GitCompareArrows,
   Handshake,
+  ListChecks,
   ListTree,
   Microscope,
   Network,
@@ -52,6 +53,7 @@ export const viewIcons = {
   genomeBrowser: <ScanLine />,
   circularViewer: <CircleDashed />,
   compareRegion: <GitCompareArrows />,
+  hits: <ListChecks />,
   logs: <ScrollText />,
 } as const satisfies Record<string, ReactNode>;
 

@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { JobMetadataCard } from "../job-metadata-card";
-import { jobResultViews } from "@/lib/jobs/result-views";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 
 const routerPush = vi.hoisted(() => vi.fn());
@@ -137,14 +136,8 @@ describe("JobMetadataCard", () => {
   });
 
   describe("the job page button", () => {
-    // No app registers a result view yet, so the tests register a stub one for Homology.
     beforeEach(() => {
       routerPush.mockClear();
-      jobResultViews.Homology = { component: () => null, layout: "workspace" };
-    });
-
-    afterEach(() => {
-      delete jobResultViews.Homology;
     });
 
     it("opens the job page of an app that has a result view", async () => {

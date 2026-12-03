@@ -57,6 +57,7 @@ import {
 } from "./collection-selection-action-ids";
 import { CollectionDownloadAction } from "./collection-download/collection-download-action";
 import { CollectionSelectionActions } from "./collection-selection-actions";
+import { openMemberTab } from "./open-member-tab";
 import type { SelectionServiceKind } from "./selection-service-chooser";
 import { TaxonomyServiceChooser } from "./taxonomy-service-chooser";
 import {
@@ -282,19 +283,6 @@ async function readBiosetExperimentIds({
     experimentIds: biosetExperimentIds(read.rows),
     rowCount: read.rows.length,
   };
-}
-
-function openMemberTab(
-  href: string,
-  label: string,
-  onError: (message: string) => void,
-) {
-  const resultsWindow = window.open(href, "_blank");
-  if (!resultsWindow) {
-    onError(`Allow pop-ups to open the selected ${label}.`);
-    return;
-  }
-  resultsWindow.opener = null;
 }
 
 /**

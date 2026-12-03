@@ -1,6 +1,5 @@
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { getJobViewHref } from "../job-view-href";
-import { jobResultViews } from "../result-views";
 
 function makeJob(overrides: Partial<JobListItem>): JobListItem {
   return {
@@ -15,15 +14,6 @@ function makeJob(overrides: Partial<JobListItem>): JobListItem {
 }
 
 describe("getJobViewHref", () => {
-  // No app registers a result view yet, so the tests register a stub one for Homology.
-  beforeEach(() => {
-    jobResultViews.Homology = { component: () => null, layout: "workspace" };
-  });
-
-  afterEach(() => {
-    delete jobResultViews.Homology;
-  });
-
   it.each<JobStatus>(["queued", "pending", "init", "running", "in-progress"])(
     "opens the job page for a %s job of any app",
     (status) => {

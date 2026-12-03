@@ -22,7 +22,7 @@ import {
 const stdoutUrl = "/api/services/app-service/jobs/123/stdout";
 const stderrUrl = "/api/services/app-service/jobs/123/stderr";
 
-const hits: JobWorkspaceResults = { key: "hits", label: "Hits", icon: "features" };
+const hits: JobWorkspaceResults = { key: "hits", label: "Hits", icon: "hits" };
 
 function task(overrides: Partial<JobListItem> = {}): JobListItem {
   return {
@@ -127,7 +127,7 @@ describe("JobWorkspaceShell", () => {
     renderShell();
 
     expect(railButton("Hits").querySelector("svg")).toHaveClass(
-      "lucide-binary",
+      "lucide-list-checks",
     );
     expect(railButton("Logs").querySelector("svg")).toHaveClass(
       "lucide-scroll-text",
@@ -251,7 +251,7 @@ describe("JobWorkspaceShell", () => {
       const alignments: JobWorkspaceResults = {
         key: "alignments",
         label: "Alignments",
-        icon: "features",
+        icon: "hits",
       };
       searchParamsRef.current = new URLSearchParams("tab=alignments");
       renderShell({ results: alignments });
@@ -268,7 +268,7 @@ describe("JobWorkspaceShell", () => {
     it("treats ?tab=hits as unknown when the results view has another key", () => {
       searchParamsRef.current = new URLSearchParams("tab=hits");
       renderShell({
-        results: { key: "alignments", label: "Alignments", icon: "features" },
+        results: { key: "alignments", label: "Alignments", icon: "hits" },
       });
 
       expect(railButton("Alignments")).toHaveAttribute("aria-current", "page");

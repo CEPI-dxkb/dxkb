@@ -9,10 +9,23 @@ import { refreshJobsAfterSubmit } from "@/lib/jobs/recent-submit";
 import { submitServiceJob } from "@/lib/services/service-utils";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
+/** The job a successful submit queued, as the job service answered it. */
+export interface SubmittedJob {
+  id: string;
+}
+
+/**
+ * Runs after a successful submit with the queued job; `undefined` in the unexpected case that the job service
+ * answered without a job id. A callback that ignores the job (a form reset) stays assignable.
+ */
+export type ServiceSubmitSuccessHandler = (
+  job: SubmittedJob | undefined,
+) => void;
+
 interface UseServiceFormSubmissionOptions {
   serviceName: string;
   displayName: string;
-  onSuccess?: () => void;
+  onSuccess?: ServiceSubmitSuccessHandler;
 }
 
 /** First element of every service-submit mutation key, so `<ServiceSubmitError>` finds the submission by prefix. */
@@ -75,7 +88,7 @@ export function useServiceFormSubmission(
         }),
       });
       refreshJobsAfterSubmit(queryClient);
-      onSuccess?.();
+      onSuccess?.(jobId ? { id: jobId } : undefined);
     },
     onError: (error) => {
       console.error(`Failed to submit ${displayName} job:`, error);

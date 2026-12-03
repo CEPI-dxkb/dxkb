@@ -63,7 +63,7 @@ export function JobMetadataCard({
   const taskId = meta?.id ?? taskData?.task_id;
   const jobId = taskId ?? "—";
   const appId = meta?.app?.id ?? taskData?.app_id;
-  // The job page shows this app's results (its registered result view), so offer it when the task is known.
+  // The job page shows this app's results (a BLAST hit table), so offer it when the task is known.
   const resultsApp =
     taskId && appId && hasJobResultView(appId) ? formatServiceName(appId) : null;
   const startTime = meta?.start_time ?? taskData?.start_time;

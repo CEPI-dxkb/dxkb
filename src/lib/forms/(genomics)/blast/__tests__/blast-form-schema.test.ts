@@ -11,6 +11,16 @@ describe("blast completeFormSchema", () => {
     input_fasta_data: ">seq\nACGT\n",
   };
 
+  it("checks View results by default", () => {
+    expect(defaultBlastFormValues.viewResults).toBe(true);
+  });
+
+  it("safeParse succeeds with View results unchecked", () => {
+    expect(
+      completeFormSchema.safeParse({ ...valid, viewResults: false }).success,
+    ).toBe(true);
+  });
+
   it("safeParse succeeds for a filled-out happy-path payload", () => {
     const result = completeFormSchema.safeParse(valid);
     expect(result.success).toBe(true);

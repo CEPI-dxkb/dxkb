@@ -128,15 +128,15 @@ describe("ResultsConsensusTable — table", () => {
       within(firstCells[2])
         .getAllByText(/#/)
         .map((badge) => badge.textContent),
-    ).toEqual(["esm #13", "pmpnn #9"]);
+    ).toEqual(["ESM #13", "ProteinMPNN #9"]);
     expect(firstCells[3]).toHaveTextContent("95");
     expect(within(second).getAllByRole("cell")[0]).toHaveTextContent("N2K");
     expect(
-      within(within(second).getAllByRole("cell")[2]).getByText("esm #1"),
+      within(within(second).getAllByRole("cell")[2]).getByText("ESM #1"),
     ).toBeInTheDocument();
   });
 
-  it("gives each branch badge its full label as visually-hidden text, beside the compact visible one", () => {
+  it("shows each branch badge as its method label and rank, with the rank and count as visually-hidden text", () => {
     renderTable([
       consensusRow(
         19,
@@ -150,21 +150,21 @@ describe("ResultsConsensusTable — table", () => {
     ]);
 
     const branchesCell = within(bodyRows()[0]).getAllByRole("cell")[2];
-    // What is seen is unchanged...
+    // What is seen names the method as the rest of the page does...
     expect(
       within(branchesCell)
         .getAllByText(/#/)
         .map((badge) => badge.textContent),
-    ).toEqual(["esm #13", "pmpnn #9", "indes #3"]);
-    // ...and what is read out names the method in full.
+    ).toEqual(["ESM #13", "ProteinMPNN #9", "Interface design #3"]);
+    // ...and what is read out adds the rank and count, without the label twice.
     const hidden = [...branchesCell.querySelectorAll(".sr-only")];
     expect(hidden.map((item) => item.textContent)).toEqual([
-      " (ESM: rank 13, count 47)",
-      " (ProteinMPNN: rank 9, count 48)",
-      " (Interface design: rank 3, count 1,234)",
+      " (rank 13, count 47)",
+      " (rank 9, count 48)",
+      " (rank 3, count 1,234)",
     ]);
     expect(branchesCell).toHaveTextContent(
-      "esm #13 (ESM: rank 13, count 47)pmpnn #9 (ProteinMPNN: rank 9, count 48)indes #3 (Interface design: rank 3, count 1,234)",
+      "ESM #13 (rank 13, count 47)ProteinMPNN #9 (rank 9, count 48)Interface design #3 (rank 3, count 1,234)",
     );
   });
 

@@ -168,8 +168,8 @@ test.describe("vaxpipe run results", () => {
     await expect(first.nth(0)).toHaveText("M19K M → K");
     await expect(first.nth(1)).toHaveText("19");
     await expect(first.nth(2).getByText(/#/)).toHaveText([
-      "esm #13",
-      "pmpnn #9",
+      "ESM #13",
+      "ProteinMPNN #9",
     ]);
     await expect(first.nth(3)).toHaveText("95");
     await expect(first.nth(4)).toHaveText("0.35");

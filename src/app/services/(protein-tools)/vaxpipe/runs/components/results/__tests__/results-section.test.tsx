@@ -287,7 +287,7 @@ describe("ResultsSection — the results", () => {
       within(first[2])
         .getAllByText(/#/)
         .map((badge) => badge.textContent),
-    ).toEqual(["esm #13", "pmpnn #9"]);
+    ).toEqual(["ESM #13", "ProteinMPNN #9"]);
     expect(first[3]).toHaveTextContent("95");
     expect(first[4]).toHaveTextContent("0.35");
     expect(screen.getByText("Showing the top 20 of 37")).toBeInTheDocument();

@@ -70,9 +70,9 @@ function ConsensusTableRow({ row }: { row: ConsensusRow }) {
               variant="secondary"
               title={`${branchLabels[item.branch]}: rank ${String(item.rank)}, count ${formatCount(item.count)}`}
             >
-              <span>{`${item.branch} #${String(item.rank)}`}</span>
+              <span>{`${branchLabels[item.branch]} #${String(item.rank)}`}</span>
               <span className="sr-only">
-                {` (${branchLabels[item.branch]}: rank ${String(item.rank)}, count ${formatCount(item.count)})`}
+                {` (rank ${String(item.rank)}, count ${formatCount(item.count)})`}
               </span>
             </Badge>
           ))}

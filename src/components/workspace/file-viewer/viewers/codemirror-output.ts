@@ -53,8 +53,9 @@ const structureByText = new WeakMap<Text, OutputStructure>();
  *   fold ends before it, so it stays on screen beside the opener: `{…}`.
  * - A closer of the wrong kind, a block that never closes, or a closer after text on its line gives no block, so a
  *   stray bracket costs a fold (and its colors) and never folds or colors plain lines.
- * - Brackets inside a `"…"` or `'…'` string do not count. A string ends with its line, so an apostrophe in prose
- *   ("don't") does not hide the rest of the log.
+ * - Brackets inside a `"…"` or `'…'` string do not count, nor do those in a comment, from a `#` outside a string to
+ *   the end of its line. A string ends with its line, so an apostrophe in prose ("don't") does not hide the rest of
+ *   the log.
  */
 export function outputBlocks(doc: Text): OutputStructure {
   const cached = structureByText.get(doc);
@@ -84,6 +85,9 @@ export function outputBlocks(doc: Text): OutputStructure {
       } else if (char === '"' || char === "'") {
         quote = char;
         atLineStart = false;
+      } else if (char === "#") {
+        // A comment (`# ] from a previous attempt`) to the end of its line, as `outputTokens` reads it.
+        break;
       } else if (char === "{" || char === "[") {
         const endsLine = index === last;
         const head = endsLine ? perlHead.exec(text.slice(0, index)) : null;

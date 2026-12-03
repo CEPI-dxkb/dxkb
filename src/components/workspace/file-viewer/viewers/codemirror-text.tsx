@@ -83,40 +83,47 @@ function isNearBottom(element: HTMLElement): boolean {
   );
 }
 
-/** Mounts the editor in `host` and returns its teardown: the scroll listener goes, and the editor is destroyed. */
+/** Mounts the editor in `host` and returns its teardown, which destroys it. */
 function mountEditor(
   codeMirror: CodeMirrorModule,
   host: HTMLElement,
   options: TextEditorOptions,
   onMount: (view: EditorView | null) => void,
-  onScroll: (atEnd: boolean) => void,
 ): () => void {
   const view = codeMirror.createTextEditor(host, options);
   onMount(view);
   // The end of a log is where it says how the job went (or what it is doing now): open there.
   codeMirror.scrollToEnd(view);
-  const scroller = view.scrollDOM;
-  const handleScroll = () => {
-    onScroll(isNearBottom(scroller));
-  };
-  scroller.addEventListener("scroll", handleScroll, { passive: true });
   return () => {
-    scroller.removeEventListener("scroll", handleScroll);
     onMount(null);
     codeMirror.destroyTextEditor(view);
   };
 }
 
-/** Shows `next` where the editor shows `previous`, and keeps to the end if the reader was there. */
+/**
+ * Shows `next` where the editor shows `previous`, and keeps to the end if the reader is there. Where the reader is
+ * comes from the scroller itself, read before the text changes: a scroll's event may not have run yet.
+ */
 function showText(
   codeMirror: CodeMirrorModule,
   view: EditorView,
   previous: string,
   next: string,
-  follow: boolean,
 ): void {
   if (next === previous) return;
+  const follow = isNearBottom(view.scrollDOM);
   codeMirror.replaceText(view, previous, next);
+  if (follow) codeMirror.scrollToEnd(view);
+}
+
+/** Wraps the editor's lines or not, and keeps to the end if the reader is there (read before the lines reflow). */
+function showWrapped(
+  codeMirror: CodeMirrorModule,
+  view: EditorView,
+  wrap: boolean,
+): void {
+  const follow = isNearBottom(view.scrollDOM);
+  codeMirror.setLineWrapping(view, wrap);
   if (follow) codeMirror.scrollToEnd(view);
 }
 
@@ -179,20 +186,28 @@ export function CodeMirrorText({
   const shownRef = useRef(text);
   const wrapRef = useRef(wrap);
   const firstLineRef = useRef(firstLine);
-  const followRef = useRef(true);
+  const nameRef = useRef(accessibleName);
 
   useEffect(() => {
     if (load.status === "loading") loadCodeMirror();
   }, [load]);
 
-  // These three run before the mount below, so an editor mounted in the same commit starts from the latest props.
+  // These four run before the mount below, so an editor mounted in the same commit starts from the latest props.
   useLayoutEffect(() => {
     textRef.current = text;
     const view = viewRef.current;
     if (!view || load.status !== "ready") return;
-    showText(load.codeMirror, view, shownRef.current, text, followRef.current);
+    showText(load.codeMirror, view, shownRef.current, text);
     shownRef.current = text;
   }, [load, text]);
+
+  // A new name renames the text box in place: rebuilding the editor would drop a reader's focus and place.
+  useLayoutEffect(() => {
+    nameRef.current = accessibleName;
+    const view = viewRef.current;
+    if (!view || load.status !== "ready") return;
+    load.codeMirror.setLabel(view, accessibleName);
+  }, [load, accessibleName]);
 
   useLayoutEffect(() => {
     firstLineRef.current = firstLine;
@@ -205,8 +220,7 @@ export function CodeMirrorText({
     wrapRef.current = wrap;
     const view = viewRef.current;
     if (!view || load.status !== "ready") return;
-    load.codeMirror.setLineWrapping(view, wrap);
-    if (followRef.current) load.codeMirror.scrollToEnd(view);
+    showWrapped(load.codeMirror, view, wrap);
   }, [load, wrap]);
 
   // A layout effect, so an editor for a page that already loaded CodeMirror (the second log tab) is in place before
@@ -215,13 +229,12 @@ export function CodeMirrorText({
     const host = hostRef.current;
     if (!host || load.status !== "ready") return;
     shownRef.current = textRef.current;
-    followRef.current = true;
     return mountEditor(
       load.codeMirror,
       host,
       {
         text: textRef.current,
-        label: accessibleName,
+        label: nameRef.current,
         wrap: wrapRef.current,
         firstLine: firstLineRef.current,
         editorClass: size === "fill" ? undefined : fitEditorClasses[size],
@@ -229,11 +242,8 @@ export function CodeMirrorText({
       (view) => {
         viewRef.current = view;
       },
-      (atEnd) => {
-        followRef.current = atEnd;
-      },
     );
-  }, [accessibleName, load, size]);
+  }, [load, size]);
 
   return (
     <div

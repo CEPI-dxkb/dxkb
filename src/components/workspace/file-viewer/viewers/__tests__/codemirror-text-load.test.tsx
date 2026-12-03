@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { foldGutter } from "@codemirror/language";
 import {
   codeMirrorLineNumbers,
   codeMirrorText,
@@ -20,6 +21,12 @@ vi.mock("../codemirror-output", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../codemirror-output")>();
   return { ...actual, outputStructure: vi.fn(actual.outputStructure) };
 });
+// CodeMirror's own runtime is built once its modules have imported: a throw while building it (from `foldGutter`)
+// rejects the runtime's load from inside, as a failed import of one of them would.
+vi.mock("@codemirror/language", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@codemirror/language")>();
+  return { ...actual, foldGutter: vi.fn(actual.foldGutter) };
+});
 
 const name = "Standard output log";
 
@@ -38,10 +45,13 @@ function ui(text: string, wrap: boolean, firstLine: number) {
 
 describe("CodeMirrorText while CodeMirror loads", () => {
   it("shows a skeleton, the real message with a Retry if the load fails, the skeleton again on Retry, and mounts the editor with the props of the moment", async () => {
-    // The first load fails where a dropped connection would: the output structure's chunk.
-    vi.mocked(outputStructure).mockImplementationOnce(() => {
+    // The first load fails where a dropped connection would: every chunk, CodeMirror's own runtime and the output
+    // structure. Neither failure may stick, or the Retry below loads nothing.
+    const dropped = () => {
       throw new Error("Failed to fetch dynamically imported module");
-    });
+    };
+    vi.mocked(foldGutter).mockImplementationOnce(dropped);
+    vi.mocked(outputStructure).mockImplementationOnce(dropped);
     const { rerender } = render(ui("hello\n", false, 1));
 
     const region = screen.getByRole("region", { name });

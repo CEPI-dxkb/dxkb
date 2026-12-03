@@ -234,6 +234,16 @@ describe("outputStructure folds", () => {
     expect(folds("{  # the parameters\n  'a': 1\n}\n")).toEqual([]);
   });
 
+  it("ignores brackets in a `#` comment, which would otherwise close the block they sit in", () => {
+    expect(folds("{\n  # ] from a previous attempt\n  'a': 1\n}\n")).toEqual(["1->4"]);
+    expect(folds("{\n  'a': [  # { not a block\n    1\n  ]\n}\n")).toEqual(["1->5"]);
+  });
+
+  it("reads past a `#` inside a string, to the brackets after it", () => {
+    expect(folds("{\n  'color': '#fff', 'list': [\n    1\n  ]\n}\n")).toEqual(["1->5", "2->4"]);
+    expect(folds('{\n  "url": "a/#top", "ids": [\n    1\n  ]\n}\n')).toEqual(["1->5", "2->4"]);
+  });
+
   it("offers nothing for a block whose brackets do not nest, while a later block still folds", () => {
     expect(folds("{\n  'a': [1, 2\n}\n")).toEqual([]);
     expect(folds("[\n  1\n}\n{\n  'b': 2\n}\n")).toEqual(["4->6"]);

@@ -30,6 +30,7 @@ interface CodeMirrorRuntime {
   ) => EditorViewType;
   setLineWrapping: (view: EditorViewType, wrap: boolean) => void;
   setFirstLine: (view: EditorViewType, firstLine: number) => void;
+  setLabel: (view: EditorViewType, label: string) => void;
   scrollToEnd: (view: EditorViewType) => void;
   foldAll: (view: EditorViewType) => boolean;
   highlightCompartment: import("@codemirror/state").Compartment;
@@ -208,6 +209,22 @@ async function loadRuntime() {
           ? {}
           : { formatNumber: (line) => String(line + firstLine - 1) },
       );
+    // CodeMirror already marks the text box `role="textbox"`, multi-line and `aria-readonly`; it is named and
+    // reachable with Tab, so a keyboard can scroll it (its scroller holds no other focusable element). The name
+    // changes in place, so a reader in the text keeps their place and focus.
+    const labelCompartment = new Compartment();
+    const labelExtension = (label: string) =>
+      EditorView.contentAttributes.of({ "aria-label": label, tabindex: "0" });
+    // `scrollToEnd` asks CodeMirror for the end of the text, which first draws and measures the lines there; its own
+    // scroll would then move every scrollable ancestor too, the page included, to bring that line into view. Only the
+    // editor's scroller moves to its bottom (CodeMirror keeps a scroller at its bottom as it measures more lines).
+    const endScrollHandler = EditorView.scrollHandler.of((view, range, options) => {
+      if (options.y !== "end" || range.head !== view.state.doc.length) {
+        return false;
+      }
+      view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
+      return true;
+    });
     const foldExtensions = [
       foldGutter({ openText: "▼", closedText: "▶" }),
       keymap.of(foldKeymap),
@@ -238,12 +255,8 @@ async function loadRuntime() {
             // The folds and colors of the text's bracketed blocks (`outputStructure`); no language, so nothing else
             // colors the text.
             structure,
-            // CodeMirror already marks the text box `role="textbox"`, multi-line and `aria-readonly`; it is named
-            // and reachable with Tab, so a keyboard can scroll it (its scroller holds no other focusable element).
-            EditorView.contentAttributes.of({
-              "aria-label": label,
-              tabindex: "0",
-            }),
+            labelCompartment.of(labelExtension(label)),
+            endScrollHandler,
             editorClass ? EditorView.editorAttributes.of({ class: editorClass }) : [],
           ],
         });
@@ -261,9 +274,12 @@ async function loadRuntime() {
           ),
         });
       },
+      setLabel: (view, label) => {
+        view.dispatch({ effects: labelCompartment.reconfigure(labelExtension(label)) });
+      },
       scrollToEnd: (view) => {
         // At once (the scroller's height as estimated now), then through CodeMirror, which measures the lines it
-        // has not drawn yet and lands exactly on the last one.
+        // has not drawn yet and lands exactly on the last one (`endScrollHandler`: the editor's scroller only).
         view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
         view.dispatch({
           effects: EditorView.scrollIntoView(view.state.doc.length, { y: "end" }),
@@ -279,7 +295,13 @@ async function loadRuntime() {
       foldExtensions,
     };
   });
-  runtime = await runtimePromise;
+  // A failed load is not remembered, so a Retry loads it again.
+  try {
+    runtime = await runtimePromise;
+  } catch (error) {
+    runtimePromise = null;
+    throw error;
+  }
   return runtime;
 }
 
@@ -406,7 +428,12 @@ export function setFirstLine(view: EditorViewType, firstLine: number): void {
   requireRuntime().setFirstLine(view, firstLine);
 }
 
-/** Scrolls a text editor to its last line. */
+/** Renames a text editor's text box (its `aria-label`), in place. */
+export function setLabel(view: EditorViewType, label: string): void {
+  requireRuntime().setLabel(view, label);
+}
+
+/** Scrolls a text editor to its last line, moving only its own scroller (never the page). */
 export function scrollToEnd(view: EditorViewType): void {
   requireRuntime().scrollToEnd(view);
 }

@@ -673,6 +673,7 @@ describe("CodeMirrorText", () => {
     const { update } = renderText("poll 1\n");
     const region = await findCodeMirrorText(name);
     const scroller = stubScroller(region, 1_000);
+    scrollTo(scroller, 1_000 - 200);
 
     update("poll 1\npoll 2\n");
     expect(scroller.scrollTop).toBe(1_000);
@@ -689,11 +690,63 @@ describe("CodeMirrorText", () => {
     expect(scroller.scrollTop).toBe(1_000);
   });
 
+  it("leaves a reader who has just scrolled up where they are, when the text grows before their scroll's event runs", async () => {
+    const { update } = renderText("poll 1\n");
+    const region = await findCodeMirrorText(name);
+    const scroller = stubScroller(region, 1_000);
+    scrollTo(scroller, 1_000 - 200);
+    update("poll 1\npoll 2\n");
+    expect(scroller.scrollTop).toBe(1_000);
+
+    // The reader scrolls up, and the next poll commits before the browser has dispatched the scroll event.
+    scroller.scrollTop = 300;
+    update("poll 1\npoll 2\npoll 3\n");
+
+    expect(codeMirrorText(region)).toContain("poll 3");
+    expect(scroller.scrollTop).toBe(300);
+  });
+
+  it("scrolls only its own scroller to the end, never the page or a scrolling box around it", async () => {
+    const pageScrollBy = vi
+      .spyOn(window, "scrollBy")
+      .mockImplementation(() => undefined);
+    // jsdom has no layout: the text's characters sit below the fold, where a log at the end of a long page does.
+    const textRects = vi
+      .spyOn(Range.prototype, "getClientRects")
+      .mockReturnValue([
+        new DOMRect(0, 2_000, 8, 16),
+      ] as unknown as DOMRectList);
+    const { container, update } = renderText("poll 1");
+    const region = await findCodeMirrorText(name);
+    // A scrolling box around the editor, as the job page's content region is.
+    const outer = container.firstElementChild as HTMLElement;
+    outer.style.overflowY = "auto";
+    Object.defineProperty(outer, "scrollHeight", { configurable: true, value: 3_000 });
+    Object.defineProperty(outer, "clientHeight", { configurable: true, value: 600 });
+    const scroller = stubScroller(region, 1_000);
+    scrollTo(scroller, 1_000 - 200);
+
+    update("poll 1\npoll 2");
+    // CodeMirror finishes the scroll when it next measures, a frame later.
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    textRects.mockRestore();
+    pageScrollBy.mockRestore();
+
+    expect(scroller.scrollTop).toBe(1_000);
+    expect(outer.scrollTop).toBe(0);
+    expect(pageScrollBy).not.toHaveBeenCalled();
+  });
+
   it("keeps a reader who scrolled up where they are when the lines wrap", async () => {
     const { update } = renderText("a\nb\n", false);
     const region = await findCodeMirrorText(name);
     const scroller = stubScroller(region, 1_000);
-    scrollTo(scroller, 100);
+    scrollTo(scroller, 1_000 - 200);
+    // The reader scrolls up, and the switch flips before the browser has dispatched the scroll event.
+    scroller.scrollTop = 100;
 
     update("a\nb\n", true);
 
@@ -705,9 +758,11 @@ describe("CodeMirrorText", () => {
     const region = await findCodeMirrorText(name);
     const scroller = stubScroller(region, 1_000);
     scrollTo(scroller, 800);
+    // Wrapped, the lines are taller: the scroller grows once they reflow.
+    const { contentDOM } = codeMirrorView(region);
     Object.defineProperty(scroller, "scrollHeight", {
       configurable: true,
-      value: 1_400,
+      get: () => (contentDOM.classList.contains("cm-lineWrapping") ? 1_400 : 1_000),
     });
 
     update("a\nb\n", true);
@@ -726,18 +781,58 @@ describe("CodeMirrorText", () => {
         />
       </div>
     );
+    // Every editor scroller measures 500px a drawn line (a short text is drawn whole) in a 200px box.
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains("cm-scroller")
+          ? 500 * this.querySelectorAll(".cm-line").length
+          : 0;
+      });
+    const clientHeight = vi
+      .spyOn(HTMLElement.prototype, "clientHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains("cm-scroller") ? 200 : 0;
+      });
     const { rerender } = render(ui("poll 1\n", "fill"));
     const region = await findCodeMirrorText(name);
-    const first = stubScroller(region, 1_000);
+    const first = codeMirrorView(region).scrollDOM;
     scrollTo(first, 100);
 
-    // A new size builds a new editor in the same region.
+    // A new size builds a new editor in the same region, which opens at the end of the text.
     rerender(ui("poll 1\n", "fit"));
-    const scroller = stubScroller(region, 1_000);
+    const scroller = codeMirrorView(region).scrollDOM;
     expect(scroller).not.toBe(first);
+    expect(scroller.scrollTop).toBe(1_000);
     rerender(ui("poll 1\npoll 2\n", "fit"));
 
-    expect(scroller.scrollTop).toBe(1_000);
+    expect(scroller.scrollTop).toBe(1_500);
+    scrollHeight.mockRestore();
+    clientHeight.mockRestore();
+  });
+
+  it("renames the text box in place when its name changes, keeping the editor and the reader's focus", async () => {
+    const ui = (textName: string) => (
+      <div className="flex h-96 flex-col">
+        <CodeMirrorText text={"a\nb\n"} label="Parameters" name={textName} wrap />
+      </div>
+    );
+    const { rerender } = render(ui("Parameters JSON"));
+    const region = await findCodeMirrorText("Parameters JSON");
+    const view = codeMirrorView(region);
+    const textBox = within(region).getByRole("textbox", {
+      name: "Parameters JSON",
+    });
+    textBox.focus();
+
+    rerender(ui("Parameters YAML"));
+
+    expect(screen.getByRole("region", { name: "Parameters YAML" })).toBe(region);
+    expect(
+      within(region).getByRole("textbox", { name: "Parameters YAML" }),
+    ).toBe(textBox);
+    expect(codeMirrorView(region)).toBe(view);
+    expect(textBox).toHaveFocus();
   });
 
   it("destroys the editor when it unmounts", async () => {

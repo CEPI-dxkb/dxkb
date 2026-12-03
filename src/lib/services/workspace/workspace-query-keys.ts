@@ -57,6 +57,17 @@ export const workspaceQueryKeys = {
 };
 
 /**
+ * A workspace file's whole text (`useWorkspaceFileText`, up to 10 MB). Not under
+ * `workspaceQueryKeys.all` on purpose: every upload, folder, rename and delete
+ * (the Copilot's folder picker too, which sits on every page) invalidates that
+ * root, and an active read under it would then fetch the whole file again for a
+ * change that is about listings. An account change still drops it, because it
+ * calls `queryClient.clear()`.
+ */
+export const workspaceFileTextKey = (path: string) =>
+  ["workspace-file-text", path] as const;
+
+/**
  * Invalidates everything under the workspace root; pass a more specific key for
  * narrow invalidations.
  */

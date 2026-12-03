@@ -5,6 +5,7 @@ import {
 } from "@/lib/services/service-utils";
 import { encodePathSegment } from "@/lib/url";
 
+import type { ResultsManifest } from "./results/types";
 import type {
   VaxpipeCancelResult,
   VaxpipeRunListItem,
@@ -53,6 +54,18 @@ export function fetchVaxpipeRuns(
 ): Promise<{ runs: VaxpipeRunListItem[]; hasMore: boolean }> {
   return apiGet<{ runs: VaxpipeRunListItem[]; hasMore: boolean }>(
     submissionsPath,
+    undefined,
+    { signal },
+  );
+}
+
+/** Where the run's result files are in the workspace, or why they cannot be read (`problems`); never the raw GoWe outputs. */
+export function fetchVaxpipeResultsManifest(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ResultsManifest> {
+  return apiGet<ResultsManifest>(
+    `${submissionsPath}/${encodePathSegment(id)}/results`,
     undefined,
     { signal },
   );

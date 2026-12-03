@@ -5,14 +5,14 @@ its run to the GoWe workflow server instead, and follows it there. The code is i
 `src/lib/vaxpipe/` (`gowe-http.ts` is the one server-side GoWe call,
 `gowe-payload.ts` builds the submission, `server.ts` resolves the workflow and
 submits, `run-progress.ts` and `run-list.ts` reduce GoWe's answers for the run
-page, `client.ts` holds the browser
+page, `results/` reads a finished run's files, `client.ts` holds the browser
 calls). The routes are under `src/app/api/vaxpipe/submissions/`, and the module
 map entry and the route and page contracts are under "Backend communication" in
 `docs/architecture.md` ("Vaxpipe route contract", "Vaxpipe run page and
 results").
 
 Nothing here has been run against a live GoWe server. The submit contract comes
-from the legacy VaxpipeApp UI. The run, list, log and cancel shapes
+from the legacy VaxpipeApp UI. The run, list, log, cancel and results shapes
 under "Following a run" come from GoWe's source (`wilke/GoWe`, the deployed
 0.34.0) and from probing the gateway without a token, so each is an assumption
 until it is seen with a real token.
@@ -88,6 +88,23 @@ until it is seen with a real token.
   `/sse/submissions/{id}` with a 403, so the page polls (10 s for a running
   run, 20 s while a finished run's files are being delivered; back-off and the
   rest are in `docs/architecture.md`).
+- **Results.** A run is COMPLETED before GoWe copies its outputs to the
+  workspace; `output_state` then goes `uploading`, then `delivered` or
+  `upload_failed`. The page shows results only for `delivered`. The manifest
+  route reads `outputs.frequency_csvs`, `energy_summary_csvs` and
+  `energy_samples_csvs` (one `File` per design method, named
+  `{sample}_{esm|pmpnn|indes}_{frequency|energy_delta_by_mutation|energy_delta_samples}.csv`),
+  turns each delivered `ws:///user@realm/home/…` location into a workspace path,
+  and never returns the raw `outputs` (about 1 MB a run). The CSVs are read
+  through the existing workspace routes with the user's own session, never
+  through GoWe's `/files/download`, which has no per-submission ownership check.
+  Columns are read by name: frequency `Position, WildType, Mutation, Count`;
+  energy summary `mutation_index, mutation, n, delta_min, delta_median,
+  delta_max, delta_mean, delta_sd, lowest_design, lowest_control, lowest_delta`
+  with `delta_q1` and `delta_q3` optional (runs before 2026-09-02 lack them, and
+  the quartiles are then computed from the samples); energy samples
+  `mutation_index, mutation, struct, delta`. `Position` is a 1-based index into
+  the run's chain, not a PDB residue number.
 - **What the app does not do.** It does not export the run's `job.yml` or
   `submission.json`, show a per-step task table, or retry a failed run. A FAILED run can go back to RUNNING if it is retried outside
   DXKB; the page stops polling at FAILED, so it needs a reload to see that.

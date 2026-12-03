@@ -1,0 +1,38 @@
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-text-load.test.tsx
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1-86
+.claude/rules/testing.md
+  s_eea3a8acbc17fe::t_920005bfd87d9b 72
+src/components/workspace/file-viewer/viewers/codemirror-loader.ts
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1,6-20,26-33,66,178-214,221-271,276,279,298-303,332-336,343-433
+  s_eea3a8acbc17fe::t_2b23f7d0b77344 434
+src/test-helpers/codemirror-text.ts
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1-62
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-text.test.tsx
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1-817
+vitest.setup.ts
+  s_eea3a8acbc17fe::t_920005bfd87d9b 16-35
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-output.test.ts
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1-488
+src/components/workspace/file-viewer/viewers/codemirror-text.tsx
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1-291
+src/__tests__/workspace-lazy-imports.test.ts
+  s_eea3a8acbc17fe::t_920005bfd87d9b 14-17,33-35,48,94-100
+src/components/workspace/file-viewer/viewers/codemirror-output.ts
+  s_eea3a8acbc17fe::t_920005bfd87d9b 1-416
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f6d92d07d5b8aafa95d35fab64d73b1cc853dadc",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

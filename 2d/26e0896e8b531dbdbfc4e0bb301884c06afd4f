@@ -1,0 +1,21 @@
+src/lib/vaxpipe/gowe-http.ts
+  s_8cc96b2af14fb8::t_c2d3b8f365ff76 94-99
+src/lib/vaxpipe/__tests__/gowe-http.test.ts
+  s_8cc96b2af14fb8::t_cc1e399490a476 122-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2d26e0896e8b531dbdbfc4e0bb301884c06afd4f",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

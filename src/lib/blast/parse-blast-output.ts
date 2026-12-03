@@ -439,22 +439,37 @@ export function formatAlignment(
     .join("\n\n");
 }
 
-/** A TSV cell: a tab or line break would split the row, so each becomes a space. */
+/**
+ * A text cell with a leading `=`, `+`, `-`, `@`, tab or carriage return guarded
+ * with `'`, so a spreadsheet that opens the file does not run it as a formula
+ * (OWASP's list, as the collection downloads guard theirs in
+ * `resource-export.ts`). A hit's product, genome name, gene and locus tag come
+ * from other users' annotations and its ids from whatever a custom database's
+ * FASTA was named, so the Text file needs it as much as the CSV. Only text is
+ * guarded: a number is a number, never a formula.
+ */
+function guardFormula(text: string): string {
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+}
+
+/** A Text (TSV) cell: a tab or line break would split the row, so each becomes a space; a formula is guarded. */
 function tsvCell(value: string | number | null): string {
   if (value === null) return "";
-  return String(value).replace(/[\t\r\n]+/g, " ");
+  if (typeof value === "number") return String(value);
+  return guardFormula(value.replace(/[\t\r\n]+/g, " "));
 }
 
 /**
  * A CSV cell, quoted, with a line break made a space (one hit stays one row)
- * and a leading `=`, `+`, `-` or `@` guarded with `'` so a spreadsheet does not
- * run it as a formula, as the collection downloads do (`resource-export.ts`).
+ * and a formula guarded.
  */
 function csvCell(value: string | number | null): string {
   if (value === null) return '""';
-  const text = String(value).replace(/\r\n|\n|\r/g, " ");
-  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
-  return `"${safe.replaceAll('"', '""')}"`;
+  const text =
+    typeof value === "number"
+      ? String(value)
+      : guardFormula(value.replace(/\r\n|\n|\r/g, " "));
+  return `"${text.replaceAll('"', '""')}"`;
 }
 
 /**

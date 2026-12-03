@@ -1142,3 +1142,106 @@ describe("hitTableText as CSV", () => {
     },
   );
 });
+
+describe("hitTableText formula guard", () => {
+  const formulas = ["=HYPERLINK(1)", "+1+1", "-2+3", "@SUM(A1)"];
+  /** The columns a hit's text comes from: the lookup's names (other users' annotations) and the ids. */
+  const textColumns = [
+    "Query ID",
+    "Subject ID",
+    "Genome name",
+    "RefSeq locus tag",
+    "Gene",
+    "Product",
+  ];
+  const formats = ["tsv", "csv"] as const;
+
+  function firstHit(): BlastHit {
+    return parseBlastOutput(sample, null).hits[0];
+  }
+
+  /** The one data row's cells, unquoted (a CSV cell is quoted, and these values hold no quote or comma). */
+  function rowOf(
+    format: "tsv" | "csv",
+    hits: readonly BlastHit[],
+    details: ReadonlyMap<string, BlastHitDetail>,
+  ): string[] {
+    const line = hitTableText(hits, details, format).split("\n")[1];
+    return format === "tsv"
+      ? line.split("\t")
+      : line.slice(1, -1).split('","');
+  }
+
+  /** The first hit with `value` in `column`, and the lookup that goes with it (it is keyed by the hit's subject id). */
+  function withText(column: string, value: string) {
+    const hit: BlastHit = {
+      ...firstHit(),
+      ...(column === "Query ID" && { queryId: value }),
+      ...(column === "Subject ID" && { subjectId: value }),
+      ...(column === "Genome name" && { genomeName: value }),
+      ...(column === "Product" && { product: value }),
+    };
+    const details = new Map([
+      [
+        hit.subjectId,
+        {
+          ...exportDetail,
+          ...(column === "RefSeq locus tag" && { refseqLocusTag: value }),
+          ...(column === "Gene" && { gene: value }),
+        },
+      ],
+    ]);
+    return { hit, details };
+  }
+
+  it.each(
+    formats.flatMap((format) =>
+      textColumns.flatMap((column) =>
+        formulas.map((formula) => [format, column, formula] as const),
+      ),
+    ),
+  )(
+    "guards a %s %s cell that starts with %s, and no other cell",
+    (format, column, formula) => {
+      const plain = withText(column, "plain value");
+      const formulaic = withText(column, formula);
+
+      const cells = rowOf(format, [formulaic.hit], formulaic.details);
+      const expected = rowOf(format, [plain.hit], plain.details);
+      expected[exportHeader.indexOf(column)] = `'${formula}`;
+
+      expect(cells).toEqual(expected);
+    },
+  );
+
+  it.each(formats)(
+    "leaves a %s value that only contains formula characters, and numbers, as they are",
+    (format) => {
+      const hit: BlastHit = {
+        ...firstHit(),
+        product: "alpha=beta-1+2@x",
+        bitScore: -3.5,
+      };
+
+      const cells = rowOf(format, [hit], new Map());
+
+      expect(cells[exportHeader.indexOf("Product")]).toBe("alpha=beta-1+2@x");
+      // A negative number is a number, not a formula to defuse.
+      expect(cells[exportHeader.indexOf("Bit score")]).toBe("-3.5");
+      expect(cells[exportHeader.indexOf("Identity %")]).toBe(
+        String(hit.identityPercent),
+      );
+    },
+  );
+
+  it("guards a CSV cell that starts with a tab, which the CSV keeps, and the Text file has already turned it into a space", () => {
+    const hit: BlastHit = { ...firstHit(), product: "\t=1+1" };
+
+    const [csvProduct, tsvProduct] = (["csv", "tsv"] as const).map(
+      (format) => rowOf(format, [hit], new Map())[exportHeader.indexOf("Product")],
+    );
+
+    expect(csvProduct).toBe("'\t=1+1");
+    expect(tsvProduct).toBe(" =1+1");
+  });
+});

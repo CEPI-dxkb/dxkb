@@ -151,16 +151,14 @@ async function loadMetadata(
   }
 }
 
-/** `request`'s answer, or `fallback` (after calling `onExpire`) when it has not answered within `ms`. */
+/** `request`'s answer, or `fallback` when it has not answered within `ms`. */
 function answerWithin<T>(
   request: Promise<T>,
   ms: number,
   fallback: T,
-  onExpire: () => void,
 ): Promise<T> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
-      onExpire();
       resolve(fallback);
     }, ms);
     void request.then((value) => {
@@ -183,8 +181,11 @@ function answerWithin<T>(
  * `throwResponseError`, so an expired session reloads to sign in.
  *
  * The optional metadata loads beside the result file, and the hits wait for it
- * at most `metadataWaitMs` after the result file is read; past that its read is
- * stopped and the hits come without it.
+ * at most `metadataWaitMs` after the result file is read; past that the hits
+ * come without it. However the function exits (the hits, a failed or oversized
+ * or malformed result file, an abort), the metadata read is stopped and the
+ * listener on the caller's signal is removed, so a stalled metadata body is never
+ * left open (each Retry would add another).
  */
 export async function loadBlastResult(
   paths: { json: string; metadata: string },
@@ -192,32 +193,32 @@ export async function loadBlastResult(
   maxBytes = maxBlastResultBytes,
 ): Promise<BlastResultSet> {
   const jsonUrl = getProxyUrl(paths.json);
-  // Its own controller, so the bounded wait below can stop it; the caller's signal stops it too.
+  // Its own controller, so the exit below can stop it; the caller's signal stops it too.
   const metadataController = new AbortController();
   const stopMetadata = () => {
     metadataController.abort();
   };
   signal?.addEventListener("abort", stopMetadata, { once: true });
-  // Started now so the two files load together; it never rejects.
-  const metadataRequest = loadMetadata(
-    getProxyUrl(paths.metadata),
-    metadataController.signal,
-    maxBytes,
-  );
+  try {
+    // Started now so the two files load together; it never rejects.
+    const metadataRequest = loadMetadata(
+      getProxyUrl(paths.metadata),
+      metadataController.signal,
+      maxBytes,
+    );
 
-  const response = await fetch(jsonUrl, { credentials: "include", signal });
-  if (!response.ok) await throwResponseError(response);
+    const response = await fetch(jsonUrl, { credentials: "include", signal });
+    if (!response.ok) await throwResponseError(response);
 
-  const raw = parseJsonText(
-    await readTextWithinLimit(response, maxBytes, jsonUrl),
-    "blast_out.json",
-  );
-  const metadata = await answerWithin(
-    metadataRequest,
-    metadataWaitMs,
-    null,
-    stopMetadata,
-  );
-  signal?.removeEventListener("abort", stopMetadata);
-  return parseBlastOutput(raw, metadata);
+    const raw = parseJsonText(
+      await readTextWithinLimit(response, maxBytes, jsonUrl),
+      "blast_out.json",
+    );
+    const metadata = await answerWithin(metadataRequest, metadataWaitMs, null);
+    return parseBlastOutput(raw, metadata);
+  } finally {
+    signal?.removeEventListener("abort", stopMetadata);
+    // A read that finished is unaffected; one still running (the wait ran out, or the result file failed) is stopped.
+    stopMetadata();
+  }
 }

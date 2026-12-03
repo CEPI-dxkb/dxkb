@@ -55,6 +55,40 @@ function splitInto(bytes: Uint8Array, parts: number): Uint8Array[] {
   );
 }
 
+/**
+ * Whether the `abort` listener `loadBlastResult` adds to `signal` (the first one: `fetch` adds its own after it, and
+ * drops those by itself) has been removed again.
+ */
+function spyOnAbortListeners(signal: AbortSignal) {
+  const add = vi.spyOn(signal, "addEventListener");
+  const remove = vi.spyOn(signal, "removeEventListener");
+  return {
+    removed: () => {
+      const added = add.mock.calls.find(([type]) => type === "abort");
+      return (
+        added !== undefined &&
+        remove.mock.calls.some(
+          ([type, listener]) => type === "abort" && listener === added[1],
+        )
+      );
+    },
+  };
+}
+
+/** The `signal` of every `fetch` of `url` from now on, in call order (the request still goes through). */
+function spyOnFetchSignals(url: string) {
+  const original = globalThis.fetch;
+  const signals: AbortSignal[] = [];
+  vi.stubGlobal(
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input === url && init?.signal) signals.push(init.signal);
+      return original(input, init);
+    },
+  );
+  return () => signals;
+}
+
 describe("loadBlastResult size guard", () => {
   it("parses a body under the cap that arrives without a content-length", async () => {
     const bytes = encoder.encode(JSON.stringify(sample));
@@ -273,7 +307,7 @@ describe("loadBlastResult failures and the optional metadata", () => {
     expect(metadataAborted).toBe(true);
   });
 
-  it("applies metadata that answers within the wait", async () => {
+  it("applies metadata that answers within the wait, and leaves nothing on the caller's signal", async () => {
     const subject = "fig|1033744.3.peg.357";
     server.use(
       http.get(jsonUrl, () => HttpResponse.json(sample)),
@@ -281,12 +315,69 @@ describe("loadBlastResult failures and the optional metadata", () => {
         HttpResponse.json({ [subject]: { function: "Metadata product" } }),
       ),
     );
+    const caller = new AbortController();
+    const listeners = spyOnAbortListeners(caller.signal);
 
-    const result = await loadBlastResult(paths);
+    const result = await loadBlastResult(paths, caller.signal);
 
     expect(
       result.hits.find((hit) => hit.subjectId === subject)?.product,
     ).toBe("Metadata product");
+    expect(listeners.removed()).toBe(true);
+  });
+
+  describe("when the result file does not load", () => {
+    const stalledMetadata = () =>
+      http.get(metadataUrl, () => {
+        // The headers and the start of the body arrive, then nothing more.
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode('{"fig|1.1.peg.1": {"function": '));
+          },
+        });
+        return new HttpResponse(body);
+      });
+
+    it.each([
+      [
+        "answers with an error status",
+        () =>
+          HttpResponse.json(
+            { error: "The workspace service did not respond", code: "upstream" },
+            { status: 504 },
+          ),
+        ApiCallError,
+      ],
+      [
+        "is not valid JSON",
+        () => new HttpResponse("<html>oops</html>"),
+        BlastOutputFormatError,
+      ],
+      [
+        "is over the size limit",
+        () => new HttpResponse(" ".repeat(cap + 1)),
+        BlastResultTooLargeError,
+      ],
+    ])(
+      "stops the stalled metadata read and the caller-signal listener when the file %s",
+      async (_name, answer, failureType) => {
+        server.use(http.get(jsonUrl, answer), stalledMetadata());
+        const caller = new AbortController();
+        const listeners = spyOnAbortListeners(caller.signal);
+        const metadataSignals = spyOnFetchSignals(metadataUrl);
+
+        const failure = await loadBlastResult(paths, caller.signal, cap).then(
+          () => null,
+          (error: unknown) => error,
+        );
+
+        expect(failure).toBeInstanceOf(failureType);
+        // The metadata read was started beside the file, and it is stopped now, not left to stall.
+        expect(metadataSignals()).toHaveLength(1);
+        expect(metadataSignals()[0].aborted).toBe(true);
+        expect(listeners.removed()).toBe(true);
+      },
+    );
   });
 });
 

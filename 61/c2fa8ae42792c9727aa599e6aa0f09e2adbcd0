@@ -1,0 +1,21 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_b900dc6eac70d2 269-277,295-296
+  s_8cc96b2af14fb8::t_ff494c7631f373 278-281,285-294
+  s_8cc96b2af14fb8::t_4ecb7b65afde75 282-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61c2fa8ae42792c9727aa599e6aa0f09e2adbcd0",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

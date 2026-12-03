@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { pageSizeOptions } from "@/lib/jobs/constants";
+import { formatInteger } from "@/lib/number-format";
 
 const pageSizeItems = pageSizeOptions.map((size) => ({
   value: String(size),
@@ -73,9 +74,9 @@ function rangeSummary(
   if (totalTasks === 0) return "No jobs found";
   return (
     <>
-      Showing {offset + 1}
+      Showing {formatInteger(offset + 1)}
       {"\u2013"}
-      {offset + totalOnPage} of {totalTasks} jobs
+      {formatInteger(offset + totalOnPage)} of {formatInteger(totalTasks)} jobs
     </>
   );
 }

@@ -9,7 +9,6 @@ import { transformSarsCov2WastewaterParams } from "./sars-cov2-wastewater-analys
 export const sarsCov2WastewaterAnalysisService =
   createServiceDefinition<SarsCov2WastewaterAnalysisFormData>({
     serviceName: "SARS2Wastewater",
-    displayName: "SARS-CoV-2 Wastewater Analysis",
     defaultValues: defaultSarsCov2WastewaterAnalysisFormValues,
     transformParams: transformSarsCov2WastewaterParams,
     rerun: {

@@ -1,5 +1,9 @@
 import type { Page } from "@playwright/test";
-import { awaitSettled, type SettleOptions } from "./settle";
+import {
+  awaitPanelLayoutCommitted,
+  awaitSettled,
+  type SettleOptions,
+} from "./settle";
 
 /**
  * Runs after awaitSettled(); for page-specific readiness only. A redirect
@@ -34,6 +38,12 @@ export interface RouteEntry {
   redirectOnly?: boolean;
   needsWorkspace?: boolean;
   needsJobs?: boolean;
+  /**
+   * Serves the completed BLAST job `job-blast`: its task, logs, result files and names lookup. The task is
+   * `mockRealBlastJob`, so the Job details variant scans a task that has `_preflight` and fields beyond the ones the
+   * page reads.
+   */
+  needsBlastJob?: boolean;
   needsCopilot?: boolean;
   tripwire?: boolean;
   mobile?: boolean;
@@ -395,6 +405,82 @@ export const routes: RouteEntry[] = [
     needsJobs: true,
     tripwire: true,
   },
+  // A completed BLAST job: the workspace's header over a rail of three views (Hits, Logs, Job details). Each view is
+  // a variant, opened through its own `?tab=` link.
+  {
+    name: "job-blast",
+    path: "/jobs/job-blast",
+    pages: ["jobs/[id]/page.tsx"],
+    needsBlastJob: true,
+    // The Hits view is mounted whichever view is shown (its section is `hidden` on the others), and its names lookup
+    // answers last: the genome, product, gene and locus tag cells show skeletons until then. The skeletons of the
+    // Logs view (which mounts when first shown) are not waited for: its variant waits for the log text itself.
+    settle: {
+      skeletonSelector: 'section[aria-label="Hits"] [data-slot="skeleton"]',
+    },
+    prepare: async (page) => {
+      await page
+        .locator('section[aria-label="Hits"] table')
+        .waitFor({ state: "attached", timeout: 10_000 });
+    },
+    variants: [
+      {
+        nameSuffix: "hits",
+        path: "/jobs/job-blast",
+        prepare: async (page) => {
+          // One hit selected, so the scan covers the detail panel too: the BLAST hit section and the feature's
+          // sections (from the member read). The first row checkbox is the first hit; the header's is named
+          // differently.
+          await page
+            .getByRole("checkbox", { name: /^Select row / })
+            .first()
+            .check();
+          await page
+            .getByRole("region", { name: "Hits", exact: true })
+            .getByRole("button", { name: "Identifiers", exact: true })
+            .waitFor({ timeout: 10_000 });
+          // The panel opened a resizable split: scan once its layout is committed.
+          await awaitPanelLayoutCommitted(page);
+        },
+      },
+      {
+        nameSuffix: "logs",
+        path: "/jobs/job-blast?tab=logs",
+        prepare: async (page) => {
+          // The output tabs, their toolbar and the log text, with the loading skeletons gone: the output's, then
+          // CodeMirror's while it loads (the text box is CodeMirror's, inside the log's region).
+          await page
+            .getByRole("region", { name: "Standard output log", exact: true })
+            .getByRole("textbox", { name: "Standard output log", exact: true })
+            .waitFor({ timeout: 10_000 });
+        },
+      },
+      {
+        nameSuffix: "details",
+        path: "/jobs/job-blast?tab=details",
+        prepare: async (page) => {
+          const details = page.getByRole("region", {
+            name: "Job details",
+            exact: true,
+          });
+          await details
+            .getByText("Parameters", { exact: true })
+            .waitFor({ timeout: 10_000 });
+          // Both disclosures open, so the scan covers their rows as well as their buttons (they start collapsed).
+          await details
+            .getByRole("button", { name: /^Scheduler settings \(\d+\)$/ })
+            .click();
+          await details
+            .getByRole("button", { name: /^Other fields \(\d+\)$/ })
+            .click();
+          await details
+            .getByRole("term")
+            .filter({ hasText: /^Hostname$/ })
+            .waitFor({ timeout: 10_000 });
+        },
+      },
+    ],
+  },
 
   {
     name: "copilot",
@@ -615,6 +701,12 @@ export const routes: RouteEntry[] = [
     name: "structure-viewer",
     path: "/viewer/structure",
     pages: ["viewer/structure/[[...path]]/page.tsx"],
+  },
+
+  {
+    name: "report-viewer",
+    path: "/viewer/report",
+    pages: ["viewer/report/[[...path]]/page.tsx"],
   },
 ];
 

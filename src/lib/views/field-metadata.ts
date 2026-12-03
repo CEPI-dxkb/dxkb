@@ -2,6 +2,7 @@ import type { DataTableColumn } from "@/components/shared/data-table";
 import type { ResourceCollectionFacet } from "@/components/views/resource-collection";
 import type { DataField, DataFieldMap } from "@/constants/datafields/types";
 import { getResourceDefinition, type DataResource } from "@/lib/data-api";
+import { fieldNumberFormat } from "@/lib/number-format";
 
 /**
  * Derives columns, detail projection, facets and the URL sort allowlist in one
@@ -75,6 +76,7 @@ export function deriveFieldMetadata(
         label: field.label,
         visible: !field.hidden,
         sortable: isSortable(field.field),
+        format: fieldNumberFormat(field.field),
       };
       return policy.adaptColumn ? policy.adaptColumn(column, field) : column;
     });

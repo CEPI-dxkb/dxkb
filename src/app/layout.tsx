@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { siteTitle, siteTitleTemplate } from "@/lib/page-title";
 import { Geist, Geist_Mono } from "next/font/google";
 import { TailwindIndicator } from "@/components/ui/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -28,8 +29,13 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+/**
+ * One title pattern (DXKBCORE-408): a page names itself, most specific first
+ * ("Porcine deltacoronavirus HKU15 | Genome", "Genomes", "BLAST"), and the
+ * template appends the site. A page that sets nothing (the home page) is "DXKB".
+ */
 export const metadata: Metadata = {
-  title: "DXKB V2",
+  title: { default: siteTitle, template: siteTitleTemplate },
   description: "Next-generation Disease X Knowledge Base",
 };
 

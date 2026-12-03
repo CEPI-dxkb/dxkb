@@ -63,6 +63,39 @@ describe("WorkspaceToolbar", () => {
     );
   });
 
+  it("keeps the hidden-files toggle enabled when it has a handler", () => {
+    renderToolbar({ showHiddenFiles: false });
+
+    const button = screen.getByRole("button", { name: "Show hidden" });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("title", "Show hidden files (e.g. .folder)");
+  });
+
+  it("disables the hidden-files toggle and says why when it does not apply", async () => {
+    renderToolbar({ showHiddenFiles: true, onShowHiddenFilesChange: undefined });
+
+    const button = screen.getByRole("button", { name: "Hide hidden" });
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute("title");
+    // The disabled button takes no focus; its wrapper is the keyboard tab stop
+    // that opens the reason tooltip.
+    expect(button.parentElement).toHaveAttribute("tabindex", "0");
+    // The tooltip is visual only, so the tab stop carries the reason as its name.
+    expect(
+      screen.getByRole("group", {
+        name: "Hide hidden: Job results always show hidden outputs",
+      }),
+    ).toBe(button.parentElement);
+
+    const { menu } = await openActionsMenu();
+    expect(
+      within(menu).getByText("Job results always show hidden outputs"),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("menuitemcheckbox", { name: "Show hidden" }),
+    ).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("disables write actions in the menu and says why", async () => {
     renderToolbar({ onNewFolder: undefined, onUpload: undefined });
     const { menu } = await openActionsMenu();

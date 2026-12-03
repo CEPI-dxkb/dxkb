@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { formatDate } from "@/lib/services/workspace/helpers";
+import { formatNumber, type NumberFormat } from "@/lib/number-format";
 
 export interface DetailField {
   label: string;
   value: unknown;
-  format?: "date";
+  /** `"date"`, or a `NumberFormat` (separators, GC content, e-value) for a number. */
+  format?: "date" | NumberFormat;
   render?: () => ReactNode;
 }
 
@@ -31,6 +33,8 @@ export function DetailKeyValueTable({ fields }: { fields: DetailField[] }) {
             display = render();
           } else if (format === "date" && typeof value === "string") {
             display = formatDate(value);
+          } else if (format && format !== "date" && !Array.isArray(value)) {
+            display = formatNumber(format, value);
           } else if (
             typeof value === "string" &&
             /^\d{4}-\d{2}-\d{2}T/.test(value)

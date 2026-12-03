@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { formatServiceName } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import {
   failedJobStatuses,
   queuedJobStatuses,
@@ -115,8 +115,8 @@ export function JobsToolbar({
             ...availableServices.map((s) => ({
               value: s,
               label: appSummary?.[s] != null
-                ? `${formatServiceName(s)} (${String(appSummary[s])})`
-                : formatServiceName(s),
+                ? `${serviceDisplayName(s)} (${String(appSummary[s])})`
+                : serviceDisplayName(s),
             })),
           ]}
           value={serviceFilter}
@@ -132,7 +132,7 @@ export function JobsToolbar({
               <SelectItem value="all">All Services</SelectItem>
               {availableServices.map((app) => (
                 <SelectItem key={app} value={app}>
-                  {formatServiceName(app)}
+                  {serviceDisplayName(app)}
                   {appSummary?.[app] != null && ` (${String(appSummary[app])})`}
                 </SelectItem>
               ))}

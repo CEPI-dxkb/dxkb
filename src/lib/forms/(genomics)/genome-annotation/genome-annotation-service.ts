@@ -14,7 +14,6 @@ import {
 export const genomeAnnotationService =
   createServiceDefinition<GenomeAnnotationFormData>({
     serviceName: "GenomeAnnotation",
-    displayName: "Genome Annotation",
     defaultValues: defaultGenomeAnnotationFormValues,
     transformParams: transformGenomeAnnotationParams,
     rerun: {

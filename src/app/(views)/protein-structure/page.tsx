@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   canonicalProteinStructureQuery,
   parseProteinStructureCollectionState,
   parseProteinStructureMode,
+  proteinStructurePageTitle,
 } from "@/lib/protein-structure-view";
 import { getProteinStructures } from "@/lib/protein-structure-view/server";
 import { ProteinStructureCollection } from "./protein-structure-collection";
@@ -13,6 +15,17 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/** "Protein Structures" for the collection; a member view names its structure. */
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  return {
+    title: proteinStructurePageTitle(
+      parseProteinStructureMode(await searchParams),
+    ),
+  };
 }
 
 export default async function ProteinStructurePage({

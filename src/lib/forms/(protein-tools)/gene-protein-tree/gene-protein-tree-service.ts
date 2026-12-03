@@ -9,7 +9,6 @@ import { transformGeneProteinTreeParams } from "./gene-protein-tree-form-utils";
 export const geneProteinTreeService =
   createServiceDefinition<GeneProteinTreeFormData>({
     serviceName: "GeneTree",
-    displayName: "Gene/Protein Tree",
     defaultValues: defaultGeneProteinTreeFormValues,
     transformParams: transformGeneProteinTreeParams,
     rerun: {

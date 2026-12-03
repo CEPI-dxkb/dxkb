@@ -1,9 +1,12 @@
-"use client";
+import { serviceMetadata } from "@/lib/services/catalog";
 
-import { VaxpipePipeline } from "./components/vaxpipe-pipeline";
-import { useVaxpipePage } from "./use-vaxpipe-page";
+import { VaxpipePageClient } from "./components/vaxpipe-page-client";
+
+// The page carries its own title (not a layout): the run pages below it set
+// theirs, and a plain-string layout title above them would clear the site
+// suffix the root template adds.
+export const metadata = serviceMetadata("vaxpipe");
 
 export default function VaxpipePage() {
-  const page = useVaxpipePage();
-  return <VaxpipePipeline page={page} />;
+  return <VaxpipePageClient />;
 }

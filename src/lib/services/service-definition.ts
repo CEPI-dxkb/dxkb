@@ -62,8 +62,8 @@ export interface ServiceDefinition<
   TForm,
   TRerun extends Record<string, unknown> = Record<string, unknown>,
 > {
+  /** The backend app id; its display name comes from `serviceDisplayName`. */
   serviceName: string;
-  displayName: string;
   defaultValues: TForm;
   transformParams(data: TForm): Record<string, unknown>;
   rerun?: ServiceRerunConfig<TForm, TRerun>;

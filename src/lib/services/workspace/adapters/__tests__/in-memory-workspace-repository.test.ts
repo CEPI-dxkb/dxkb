@@ -317,10 +317,14 @@ describe("InMemoryWorkspaceRepository", () => {
 
     await expect(
       repo.readTextStart("/user@bvbrc/home/seqs.fa", 100),
-    ).resolves.toEqual({ text: ">a\nACGT\n>b\nACGA\n", truncated: false });
+    ).resolves.toEqual({
+      text: ">a\nACGT\n>b\nACGA\n",
+      bytes: 16,
+      truncated: false,
+    });
     await expect(
       repo.readTextStart("/user@bvbrc/home/seqs.fa", 10),
-    ).resolves.toEqual({ text: ">a\nACGT\n", truncated: true });
+    ).resolves.toEqual({ text: ">a\nACGT\n", bytes: 8, truncated: true });
     await expect(
       repo.readTextStart("/user@bvbrc/home/missing.fa", 10),
     ).rejects.toBeInstanceOf(WorkspaceApiError);
@@ -339,12 +343,16 @@ describe("InMemoryWorkspaceRepository", () => {
 
     await expect(
       repo.readTextStart("/user@bvbrc/home/lines.txt", 10),
-    ).resolves.toEqual({ text: "é\né\n", truncated: true });
+    ).resolves.toEqual({ text: "é\né\n", bytes: 6, truncated: true });
     await expect(
       repo.readTextStart("/user@bvbrc/home/lines.txt", 15),
-    ).resolves.toEqual({ text: "é\né\néééé\n", truncated: false });
+    ).resolves.toEqual({
+      text: "é\né\néééé\n",
+      bytes: 15,
+      truncated: false,
+    });
     await expect(
       repo.readTextStart("/user@bvbrc/home/line.txt", 3),
-    ).resolves.toEqual({ text: "é�", truncated: true });
+    ).resolves.toEqual({ text: "é�", bytes: 3, truncated: true });
   });
 });

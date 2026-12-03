@@ -10,7 +10,7 @@ import {
 import { useCallback } from "react";
 
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
-import { readWorkspaceFileText } from "@/hooks/services/workspace/use-workspace-file-text";
+import { readWorkspaceFile } from "@/hooks/services/workspace/use-workspace-file-text";
 import {
   assembleBranch,
   type BranchResult,
@@ -53,28 +53,25 @@ function filesToRead(manifest: ResultsManifest | undefined): ResultFile[] {
   return manifest.branches.flatMap((branch) => completeFiles(branch) ?? []);
 }
 
-const utf8BomBytes = 3;
-
 /**
  * The file's text, which must be the whole file. The preview route's own
  * `truncated` flag is not enough: a read cut at a line end, or a file that
  * differs from what GoWe listed, can still parse into a shorter table. So the
- * UTF-8 length of the text is compared with the listed size; a missing or zero
- * size (nothing to compare with) is skipped. A UTF-8 byte-order mark counts
- * toward the listed size but is dropped when the text is decoded, so a text
- * exactly one mark short of the listed size is the whole file.
+ * number of bytes read (before decoding) is compared exactly with the listed
+ * size; a missing or zero size (nothing to compare with) is skipped.
  */
 async function readResultFile(
   repository: Pick<WorkspaceRepository, "readTextStart">,
   file: ResultFile,
 ): Promise<string> {
-  const text = await readWorkspaceFileText(repository, file.path);
-  const bytesRead = new TextEncoder().encode(text).length;
+  const { text, bytes: bytesRead } = await readWorkspaceFile(
+    repository,
+    file.path,
+  );
   if (
     file.sizeBytes !== null &&
     file.sizeBytes > 0 &&
-    bytesRead !== file.sizeBytes &&
-    bytesRead + utf8BomBytes !== file.sizeBytes
+    bytesRead !== file.sizeBytes
   ) {
     throw new Error(
       `${file.basename} was not loaded in full ` +

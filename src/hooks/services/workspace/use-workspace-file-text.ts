@@ -13,16 +13,17 @@ function fileName(path: string): string {
 
 /**
  * A workspace file's whole text through `/api/workspace/preview`, which cuts a
- * read at `previewMaxBytes`. A cut read is an error, never a shorter text: a
- * caller that parses what it gets would otherwise show a partial table as if it
- * were the whole file. A module-level function, so a hook with its own query
- * (one that also checks the size it expects) can share the read.
+ * read at `previewMaxBytes`, with the number of bytes read (before decoding).
+ * A cut read is an error, never a shorter text: a caller that parses what it
+ * gets would otherwise show a partial table as if it were the whole file. A
+ * module-level function, so a hook with its own query (one that also checks
+ * the size it expects against `bytes`) can share the read.
  */
-export async function readWorkspaceFileText(
+export async function readWorkspaceFile(
   repository: Pick<WorkspaceRepository, "readTextStart">,
   path: string,
-): Promise<string> {
-  const { text, truncated } = await repository.readTextStart(
+): Promise<{ text: string; bytes: number }> {
+  const { text, bytes, truncated } = await repository.readTextStart(
     path,
     previewMaxBytes,
   );
@@ -32,7 +33,15 @@ export async function readWorkspaceFileText(
       `${fileName(path)} is larger than ${limit} MB and was not loaded in full`,
     );
   }
-  return text;
+  return { text, bytes };
+}
+
+/** `readWorkspaceFile`'s text alone. */
+export async function readWorkspaceFileText(
+  repository: Pick<WorkspaceRepository, "readTextStart">,
+  path: string,
+): Promise<string> {
+  return (await readWorkspaceFile(repository, path)).text;
 }
 
 /**

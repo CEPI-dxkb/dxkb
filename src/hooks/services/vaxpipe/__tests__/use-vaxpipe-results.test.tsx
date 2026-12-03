@@ -398,6 +398,56 @@ describe("useVaxpipeResults", () => {
       expect(branchOf(result, "esm").status).toBe("ready");
     });
 
+    it("fails a file 3 bytes short without a byte-order mark, though what was read still parses", async () => {
+      // "Count 500" cut to "5": the size is the only sign, and a BOM's
+      // allowance must not excuse it.
+      const whole = "Position,WildType,Mutation,Count\n2,K,R,500\n";
+      const cut = whole.slice(0, -3);
+      serveWorkspaceFiles({
+        override: (basename) =>
+          basename === esmFrequency ? new HttpResponse(cut) : null,
+      });
+      const manifest = bothBranches({
+        frequency: resultFile("esm", "frequency", Buffer.byteLength(whole)),
+      });
+
+      const { result } = render(manifest);
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(branchOf(result, "esm")).toMatchObject({
+        status: "fetch-error",
+        error:
+          `${esmFrequency} was not loaded in full ` +
+          `(read ${String(Buffer.byteLength(cut))} of ${String(Buffer.byteLength(whole))} bytes)`,
+      });
+    });
+
+    it("reads a whole file with a byte that is not UTF-8 as whole", async () => {
+      // A Latin-1 "é" (0xE9) decodes to U+FFFD, three bytes when encoded
+      // again: the raw byte count, not the decoded text, is compared.
+      const bytes = new Uint8Array([
+        ...Buffer.from("Position,WildType,Mutation,Count\n2,"),
+        0xe9,
+        ...Buffer.from(",K,50\n"),
+      ]);
+      serveWorkspaceFiles({
+        override: (basename) =>
+          basename === esmFrequency ? new HttpResponse(bytes) : null,
+      });
+      const manifest = bothBranches({
+        frequency: resultFile("esm", "frequency", bytes.byteLength),
+      });
+
+      const { result } = render(manifest);
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(branchOf(result, "esm").status).toBe("ready");
+    });
+
     it("fails a file that is longer than listed", async () => {
       serveWorkspaceFiles();
       const listed = Buffer.byteLength(readFixture(esmFrequency)) - 5;

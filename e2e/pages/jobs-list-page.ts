@@ -62,6 +62,11 @@ export class JobsListPage {
     await this.rowById(jobId).click();
   }
 
+  /** Double-clicks the row, which opens the job (`/jobs/<id>` or its output folder). */
+  async openJob(jobId: string): Promise<void> {
+    await this.rowById(jobId).dblclick();
+  }
+
   /**
    * The trigger is matched by its accessible name, which stays "Filter by
    * status" once a status is chosen, so a second call works.

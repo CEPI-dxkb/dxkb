@@ -1,60 +1,66 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 
 import { normalizeLegacyKeyword } from "@/app/search/legacy-keyword-normalization";
 import Footer from "@/components/footers/footer";
-import { LandingMobileNav } from "@/components/organisms/landing-shell/landing-mobile-nav";
-import { LandingNav } from "@/components/organisms/landing-shell/landing-nav";
-import { LandingNavSkeleton } from "@/components/organisms/landing-shell/landing-nav-skeleton";
-import { SearchResultsHeader } from "@/components/search/all-types/search-results-header";
 import { moveResultFocus } from "@/components/search/all-types/result-focus";
-import { searchTypeIcon } from "@/components/search/all-types/search-type-icon";
-import { TypeResultsCard } from "@/components/search/all-types/type-results-card";
 import {
-  sectionAnchorId,
-  useSectionNav,
-} from "@/components/search/all-types/use-section-nav";
+  ResultsTimeline,
+  ResultsTimelineSkeleton,
+} from "@/components/search/all-types/results-timeline";
+import {
+  ResultsTimelineBar,
+  ResultsTimelineBarSkeleton,
+} from "@/components/search/all-types/results-timeline-bar";
+import { SearchResultsHeader } from "@/components/search/all-types/search-results-header";
+import {
+  TypeResultsCard,
+  TypeResultsCardSkeleton,
+} from "@/components/search/all-types/type-results-card";
+import { useReadingPosition } from "@/components/search/all-types/use-reading-position";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { useAuth } from "@/lib/auth/provider";
+import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
+import { isSearchableKeyword } from "@/lib/search/all-types-query";
 import {
   allTypesSearchQueryOptions,
-  formatCompact,
   formatCount,
   toAllTypesResults,
+  type TypeResults,
 } from "@/lib/search/all-types-search";
-import { cn, formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const genericSearchErrorMessage =
   "The search could not be completed. Please try again.";
 
-/**
- * A concave corner in the page color that rounds a card's cut under the pinned
- * header; it reaches 4 units past the card edge to cover its side shadow.
- */
-function HeaderFillet({ side }: { side: "left" | "right" }) {
-  const corner = "M-4 0H10A10 10 0 0 0 0 10H-4Z";
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 10 10"
-      className={cn(
-        "pointer-events-none absolute top-full size-(--radius) overflow-visible",
-        side === "left" ? "left-2" : "right-2 -scale-x-100",
-      )}
-    >
-      <path d={corner} className="fill-background" />
-      <path d={corner} className="fill-muted/30" />
-    </svg>
-  );
+function summaryText({
+  isLoading,
+  error,
+  busy,
+  found,
+  total,
+}: {
+  isLoading: boolean;
+  error: unknown;
+  busy: boolean;
+  found: readonly TypeResults[];
+  total: number;
+}): string {
+  if (isLoading) return "Searching every DXKB data type…";
+  if (error) return busy ? "Retrying the search…" : "Search unavailable";
+  if (found.length === 0) return "No records in any DXKB data type";
+  return `${formatCount(total)} records across ${String(found.length)} data type${found.length === 1 ? "" : "s"}`;
+}
+
+/** "Epitopes, Serology or Strains". */
+function listNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} or ${names.at(-1) ?? ""}`;
 }
 
 interface SearchResultsProps {
@@ -65,22 +71,26 @@ interface SearchResultsProps {
    * not how the user wrote it. Without it, the normalized keyword is shown.
    */
   displayQuery?: string;
-  /** With `false` the header scrolls away; the Data types rail stays pinned either way. */
-  pinnedHeader?: boolean;
 }
 
-export function SearchResults({
-  query,
-  displayQuery,
-  pinnedHeader = true,
-}: SearchResultsProps) {
+/**
+ * The All Data Types search page: one long page that scrolls (this root is
+ * the only scroller under the navbar) and ends in the site footer. A white
+ * card per data type with matches sits on the grey page under the header card
+ * (the search, its summary and the best-matching taxon); at the left, a scroll timeline (one icon node per data
+ * type on a track that fills as the page scrolls) shows where you are and
+ * jumps to a card. It collapses like the view rail and shares its preference;
+ * below `lg` it becomes a bar pinned at the top of the page.
+ */
+export function SearchResults({ query, displayQuery }: SearchResultsProps) {
   const keyword = normalizeLegacyKeyword(query);
   // Display only: the query key, request and list links stay on `keyword`.
   const label = displayQuery?.trim() ? displayQuery : keyword;
   const { user } = useAuth();
-  const search = useQuery(
-    allTypesSearchQueryOptions(keyword, user?.id ?? "anonymous"),
-  );
+  const search = useQuery({
+    ...allTypesSearchQueryOptions(keyword, user?.id ?? "anonymous"),
+    enabled: isSearchableKeyword(keyword),
+  });
   const { data, isFetching } = search;
   const { error, retrying, retry } = useRetryKeepingError(search, keyword);
   // Any read in flight while an error shows is a retry: the error stays.
@@ -89,121 +99,39 @@ export function SearchResults({
   const { types, total, bestMatch } = toAllTypesResults(data, keyword);
   const found = types.filter((type) => type.count > 0);
   const ready = !isLoading && !error;
+  const showTimeline = ready && found.length > 0;
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
+  // Back and forward return the page to where it was scrolled, as the
+  // landing and entity shells' scroll regions do. Stable on purpose (the
+  // compiler does not memoize a callback that writes a ref): a new one each
+  // render would re-attach it on every commit, and after a back step each
+  // re-attach writes the saved offset again, cancelling a jump in flight.
+  const attachScroller = useCallback((node: HTMLDivElement) => {
+    scrollRef.current = node;
+    const stopRestoring = restoreHistoryScroll(node);
+    return () => {
+      stopRestoring?.();
+      scrollRef.current = null;
+    };
+  }, []);
+  const barRef = useRef<HTMLDivElement>(null);
   const { collapsed, toggle } = useViewNavCollapsed();
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const [scrolled, setScrolled] = useState(false);
-  const nav = useSectionNav({
-    ref: scrollRef,
-    topInset: pinnedHeader ? headerRef : undefined,
-    offset: pinnedHeader ? 0 : 16,
-    ids: ready ? found.map((type) => type.id) : [],
+  const { activeIndex, select, toTop } = useReadingPosition({
+    scrollRef,
+    barRef,
+    types,
+    found,
+    enabled: showTimeline,
   });
 
-  const setOpen = (id: string, open: boolean) => {
-    const next = new Set(closed);
-    if (open) next.delete(id);
-    else next.add(id);
-    setClosed(next);
-  };
+  const missing = types.filter((type) => type.count === 0);
 
-  const select = (id: string) => {
-    if (!closed.has(id)) {
-      nav.select(id);
-      return;
-    }
-    setOpen(id, true);
-    requestAnimationFrame(() => {
-      nav.select(id);
-    });
-  };
-
-  const allClosed = found.length > 0 && found.every((type) => closed.has(type.id));
-
-  const navItems = types.map((type) => ({
-    key: type.id,
-    label: type.label,
-    icon: searchTypeIcon(type.id),
-    count: formatCompact(type.count),
-    enabled: type.count > 0,
-    disabledReason: type.count > 0 ? undefined : "No matches",
-  }));
-
-  const mobileNav =
-    ready && found.length > 0 ? (
-      <div className="lg:hidden">
-        <LandingMobileNav
-          items={navItems}
-          activeView={nav.active ?? ""}
-          title="Data types"
-          variant="sections"
-          onChange={select}
-        />
-      </div>
-    ) : null;
-
-  const rail = isLoading ? (
-    <div className="hidden pt-flow lg:block">
-      <LandingNavSkeleton />
-    </div>
-  ) : error ? null : (
-    <div className="hidden pt-flow lg:block">
-      <LandingNav
-        items={navItems}
-        activeView={nav.active ?? ""}
-        ariaLabel="Data types"
-        title="Data types"
-        variant="sections"
-        toggleLabel="data type navigation"
-        collapsed={collapsed}
-        onChange={select}
-        onCollapseToggle={toggle}
-      />
-    </div>
-  );
-
-  const header = (
-    <SearchResultsHeader
-      keyword={label}
-      summary={
-        isLoading
-          ? "Searching every DXKB data type…"
-          : error
-            ? busy
-              ? "Retrying the search…"
-              : "Search unavailable"
-            : found.length === 0
-              ? "No records in any DXKB data type"
-              : `${formatCount(total)} records across ${String(found.length)} data type${found.length === 1 ? "" : "s"}`
-      }
-      bestMatch={ready ? bestMatch : null}
-      raised={pinnedHeader && scrolled}
-      actions={
-        ready && found.length > 0 ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setClosed(
-                allClosed ? new Set() : new Set(found.map((type) => type.id)),
-              );
-            }}
-          >
-            {allClosed ? <ChevronsUpDown /> : <ChevronsDownUp />}
-            {allClosed ? "Expand all" : "Collapse all"}
-          </Button>
-        ) : null
-      }
-    />
-  );
-
-  const results = isLoading ? (
-    Array.from({ length: 3 }, (_, index) => (
-      <Skeleton key={index} className="h-64 w-full rounded-lg" />
-    ))
+  const body = isLoading ? (
+    <>
+      <TypeResultsCardSkeleton />
+      <TypeResultsCardSkeleton />
+    </>
   ) : error ? (
     <Alert variant="destructive" aria-busy={busy || undefined}>
       <AlertTitle>Search results could not be loaded</AlertTitle>
@@ -213,80 +141,76 @@ export function SearchResults({
       </AlertDescription>
     </Alert>
   ) : found.length === 0 ? (
-    <Card variant="raised" className="px-6 py-12">
-      <div className="text-center">
-        <h2 className="text-lg font-semibold">No results found</h2>
-        <p className="text-sm text-muted-foreground">
-          No DXKB data type matches &ldquo;{label}&rdquo;. Try different
-          search terms.
-        </p>
-      </div>
-    </Card>
+    <div className="rounded-lg border bg-card px-6 py-12 text-center shadow-sm">
+      <h2 className="text-lg font-semibold">No results found</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        No DXKB data type matches &ldquo;{label}&rdquo;. Check the spelling or
+        try a broader term.
+      </p>
+    </div>
   ) : (
-    found.map((type) => (
-      // Outlined on an inner overlay: an outline on the target itself would
-      // paint under the table's positioned scroll area and header fill.
-      <div
-        key={type.id}
-        id={sectionAnchorId(type.id)}
-        className="relative rounded-lg after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:outline-2 after:-outline-offset-2 after:outline-transparent after:transition-colors after:duration-500 data-flash:after:outline-secondary"
-      >
-        <TypeResultsCard
-          type={type}
-          open={!closed.has(type.id)}
-          onOpenChange={(open) => {
-            setOpen(type.id, open);
-          }}
-        />
+    <>
+      {/* The arrow keys move between results across every card. The
+          header's best match stays outside: its menu is portaled, and its
+          key presses would bubble here through the React tree. */}
+      <div className="flex flex-col gap-flow" onKeyDown={moveResultFocus}>
+        {found.map((type) => (
+          <TypeResultsCard key={type.id} type={type} />
+        ))}
       </div>
-    ))
+      {missing.length > 0 ? (
+        <p className="px-1 text-sm text-muted-foreground">
+          No matches in {listNames(missing.map((type) => type.label))}.
+        </p>
+      ) : null}
+    </>
   );
 
-  // Rendered here, not passed in by the server page: a server-rendered element
-  // prop made React DevTools log a "children should not have changed" warning
-  // on every load.
-  const footer = <Footer />;
-
-  // `relative` keeps the footer's absolutely positioned parts inside the scroll
-  // area, or they stretch the page past the viewport.
+  // `relative` keeps the footer's absolutely positioned parts inside the
+  // scroller; the fills start at 0 so the first paint shows an empty track.
+  // Without results there is no timeline, so an error or an empty state takes
+  // the whole content width. Below `lg` the scroll padding keeps a result that
+  // takes focus clear of the pinned phone bar (77px). The footer is rendered here, not passed in by
+  // the server page: a server-rendered element prop made React DevTools log a
+  // "children should not have changed" warning on every load.
   return (
     <div
-      ref={scrollRef}
-      onScroll={(event) => {
-        setScrolled(event.currentTarget.scrollTop > 0);
-      }}
-      className="scrollbar-themed relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-muted/30"
+      ref={attachScroller}
+      style={{ "--progress": 0, "--progress-bar": 0 } as CSSProperties}
+      className="group/page scrollbar-themed relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-muted/30 max-lg:scroll-pt-20"
     >
-      {mobileNav}
-      <div className="flex w-full flex-1 gap-flow px-gutter pb-flow">
-        {rail}
-        <div className="min-w-0 flex-1">
-          {/* Opaque in the page's own color so results scroll out of sight under
-              it; 8px wider than the column per side to cover shadows. */}
-          <div
-            ref={headerRef}
-            className={cn(
-              pinnedHeader && "sticky top-0 z-10 -mx-2 bg-background",
-            )}
-          >
-            <div
-              className={cn("pt-flow pb-1.5", pinnedHeader && "bg-muted/30 px-2")}
-            >
-              {header}
-            </div>
-            {pinnedHeader && scrolled ? (
-              <>
-                <HeaderFillet side="left" />
-                <HeaderFillet side="right" />
-              </>
-            ) : null}
-          </div>
-          <div className="mt-1.5 space-y-flow" onKeyDown={moveResultFocus}>
-            {results}
-          </div>
+      {isLoading ? <ResultsTimelineBarSkeleton /> : null}
+      {showTimeline ? (
+        <ResultsTimelineBar
+          ref={barRef}
+          types={types}
+          activeIndex={activeIndex}
+          onSelect={select}
+        />
+      ) : null}
+      <div className="flex w-full flex-1 gap-flow px-gutter pb-10">
+        {isLoading ? <ResultsTimelineSkeleton collapsed={collapsed} /> : null}
+        {showTimeline ? (
+          <ResultsTimeline
+            types={types}
+            activeIndex={activeIndex}
+            collapsed={collapsed}
+            onToggle={toggle}
+            onSelect={select}
+            onTop={toTop}
+          />
+        ) : null}
+        <div className="flex min-w-0 flex-1 flex-col gap-flow pt-flow">
+          <SearchResultsHeader
+            label={label}
+            summary={summaryText({ isLoading, error, busy, found, total })}
+            match={showTimeline ? bestMatch : null}
+            loading={isLoading}
+          />
+          {body}
         </div>
       </div>
-      {footer}
+      <Footer />
     </div>
   );
 }

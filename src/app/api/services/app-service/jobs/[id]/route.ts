@@ -6,8 +6,9 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+/** The task as the job list shows it (status, parameters, times), for the live job page to poll. */
 export const GET = withAuth<RouteParams>(
-  async (request: NextRequest, { token, params }) => {
+  async (_request: NextRequest, { token, params }) => {
     const { id: jobId } = await params;
 
     if (!jobId) {
@@ -17,16 +18,10 @@ export const GET = withAuth<RouteParams>(
       );
     }
 
-    const { searchParams } = new URL(request.url);
-    const includeLogs = searchParams.get("include_logs") === "true";
-
     const appService = createAppService(token);
 
-    const jobDetails = await appService.queryJobDetails({
-      job_id: jobId,
-      include_logs: includeLogs,
-    });
+    const task = await appService.queryTask(jobId);
 
-    return NextResponse.json(jobDetails);
+    return NextResponse.json(task);
   },
 );

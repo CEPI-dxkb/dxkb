@@ -2,6 +2,8 @@ import {
   resolveViewer,
   isViewableType,
   getStructureViewerUrl,
+  getReportViewerUrl,
+  isHtmlFile,
   getMimeType,
   getProxyUrl,
   getPreviewUrl,
@@ -62,6 +64,36 @@ describe("isViewableType", () => {
 
   it("returns false for unknown types", () => {
     expect(isViewableType("unknown", "file.xyz")).toBe(false);
+  });
+});
+
+describe("getReportViewerUrl", () => {
+  it("builds the in-app report page URL", () => {
+    expect(
+      getReportViewerUrl("/user@bvbrc/home/.job/My Report.html"),
+    ).toBe("/viewer/report/user@bvbrc/home/.job/My%20Report.html");
+  });
+
+  it("carries the page it was opened from as a readable back parameter", () => {
+    expect(
+      getReportViewerUrl(
+        "/owner@bvbrc/Data/.job/report.html",
+        "/workspace/public/owner@bvbrc/Data/job",
+      ),
+    ).toBe(
+      "/viewer/report/owner@bvbrc/Data/.job/report.html?back=/workspace/public/owner@bvbrc/Data/job",
+    );
+  });
+});
+
+describe("isHtmlFile", () => {
+  it.each([
+    ["report.html", true],
+    ["REPORT.HTM", true],
+    ["report.pdf", false],
+    ["html", false],
+  ])("%s → %s", (name, expected) => {
+    expect(isHtmlFile(name)).toBe(expected);
   });
 });
 

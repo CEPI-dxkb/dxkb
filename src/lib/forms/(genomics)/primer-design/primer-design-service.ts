@@ -9,7 +9,6 @@ import { transformPrimerDesignParams } from "./primer-design-form-utils";
 export const primerDesignService =
   createServiceDefinition<PrimerDesignFormData>({
     serviceName: "PrimerDesign",
-    displayName: "Primer Design",
     defaultValues: defaultPrimerDesignFormValues as PrimerDesignFormData,
     transformParams: transformPrimerDesignParams,
     rerun: {

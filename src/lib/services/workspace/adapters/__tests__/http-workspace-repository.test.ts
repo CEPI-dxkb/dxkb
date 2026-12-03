@@ -79,6 +79,28 @@ describe("HttpWorkspaceRepository", () => {
     );
   });
 
+  it("omits a '.' folder from a directory listing", async () => {
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({
+          result: [
+            {
+              "/user@bvbrc/home/.Job-1": [
+                lsTuple({ 0: ".", 1: "folder", 2: "/user@bvbrc/home/.Job-1/", 4: "id-dot" }),
+                lsTuple({ 0: "model_1.pdb", 1: "pdb", 2: "/user@bvbrc/home/.Job-1/", 4: "id-pdb" }),
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+
+    const items = await repository.listDirectory({
+      path: "/user@bvbrc/home/.Job-1",
+    });
+    expect(items.map((item) => item.name)).toEqual(["model_1.pdb"]);
+  });
+
   it("parses Workspace.get metadata into WorkspaceMetadata", async () => {
     server.use(
       http.post("/api/services/workspace", () =>
@@ -313,6 +335,29 @@ describe("HttpWorkspaceRepository", () => {
     });
     expect(items).toHaveLength(1);
     expect(items[0]?.type).toBe("reads");
+  });
+
+  it("omits a '.' folder from searchObjects results", async () => {
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({
+          result: [
+            {
+              "/user@bvbrc/home/": [
+                lsTuple({ 0: ".", 1: "folder", 2: "/user@bvbrc/home/", 4: "id-dot" }),
+                lsTuple({ 0: "raw", 1: "folder", 2: "/user@bvbrc/home/", 4: "id-raw" }),
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+
+    const items = await repository.searchObjects({
+      username: "user",
+      types: ["folder"],
+    });
+    expect(items.map((item) => item.name)).toEqual(["raw"]);
   });
 
   it("creates a legacy-compatible ID group without overwrite", async () => {

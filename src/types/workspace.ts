@@ -71,30 +71,6 @@ export interface JobSummary extends JobBase {
   wall_clock?: number;
 }
 
-export interface JobDetails extends JobSummary {
-  monitor_url?: string;
-  app_definition?: {
-    id: string;
-    script: string;
-    label: string;
-    description: string;
-    parameters: {
-      id: string;
-      label: string;
-      required: boolean;
-      default?: unknown;
-      type: string;
-    }[];
-  };
-  stdout?: string;
-  stderr?: string;
-}
-
-export interface QueryJobDetailsParams {
-  job_id: string;
-  include_logs?: boolean;
-}
-
 export interface KillJobParams {
   job_id: string;
 }
@@ -109,7 +85,6 @@ export interface SubmitServiceParams {
   app_params: Record<string, unknown>;
 }
 
-export type QueryJobDetailsResponse = JobDetails;
 // Raw JSON-RPC result is [status_code, message], e.g. [1, "Canceled 18978105"]
 export type KillJobRawResponse = [number, string];
 export interface KillJobResponse {

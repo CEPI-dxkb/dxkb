@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { NumberFormat } from "@/lib/number-format";
 import { OverviewCard, OverviewField } from "./overview-card";
 import { isOverviewValueAvailable } from "./overview-value-policy";
 
@@ -8,6 +9,7 @@ export interface OverviewSectionField {
   value?: unknown;
   available?: boolean;
   className?: string;
+  format?: NumberFormat;
   children?: ReactNode;
 }
 
@@ -37,6 +39,7 @@ export function OverviewSection({ title, fields }: OverviewSectionProps) {
               value={field.value}
               available
               className={field.className}
+              format={field.format}
             >
               {field.children}
             </OverviewField>

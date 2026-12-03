@@ -107,3 +107,37 @@ describe("JobDetailsPanel for a run that is not a BV-BRC job", () => {
     expect(screen.getAllByText("sub_74b49b49").length).toBeGreaterThan(0);
   });
 });
+
+describe("JobDetailsPanel service name (DXKBCORE-409)", () => {
+  it("names the service from its app id, not the backend's app_spec label", () => {
+    render(
+      <JobDetailsPanel
+        job={{
+          ...job,
+          app: "Homology",
+          app_spec: {
+            id: "Homology",
+            script: "App-Homology",
+            label: "Perform homology searches",
+            description: "Perform homology searches on sequence data",
+          },
+        }}
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
+    const service = screen.getByText("Service").nextElementSibling;
+    expect(service).toHaveTextContent("BLAST");
+    expect(screen.queryByText("Perform homology searches")).toBeNull();
+    // The raw id stays visible as the Application.
+    expect(screen.getByText("Homology")).toBeInTheDocument();
+  });
+
+  it("shows StabiliNNator as one word", () => {
+    render(<JobDetailsPanel job={{ ...job, app: "StabiliNNator" }} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    expect(screen.getByText("Service").nextElementSibling).toHaveTextContent(
+      /^StabiliNNator$/,
+    );
+  });
+});

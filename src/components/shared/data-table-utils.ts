@@ -1,3 +1,5 @@
+import { formatNumber, type NumberFormat } from "@/lib/number-format";
+
 export function computeShiftRangeIds(
   rows: { id: string }[],
   anchorId: string,
@@ -14,7 +16,20 @@ export function computeShiftRangeIds(
   return ids;
 }
 
-export function formatCellValue(value: unknown): unknown {
+/**
+ * What a cell shows. `format` (a column's `NumberFormat`) writes a count with
+ * separators, GC content to 2 decimals or an e-value in scientific notation;
+ * sorting and exports keep the stored value.
+ */
+export function formatCellValue(
+  value: unknown,
+  format?: NumberFormat,
+): unknown {
+  if (format && value !== undefined && value !== null && value !== "") {
+    return Array.isArray(value)
+      ? value.map((item) => formatNumber(format, item)).join(", ")
+      : formatNumber(format, value);
+  }
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
     const date = new Date(value);
     return `${String(date.getDate()).padStart(2, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getFullYear())}`;

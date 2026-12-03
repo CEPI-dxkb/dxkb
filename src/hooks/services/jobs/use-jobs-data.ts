@@ -4,6 +4,7 @@ import { useApiQuery } from "@/lib/api/hooks";
 import { apiCall } from "@/lib/api/client";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
 import type { JobListItem } from "@/types/workspace";
+import { elapsedClockPattern, elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
 
 const jobIdSchema = z.union([
   z.string().check(z.minLength(1)),
@@ -16,15 +17,10 @@ const jobIdSchema = z.union([
 const elapsedTimeSchema = z.pipe(
   z.union([
     z.number().check(z.nonnegative()),
-    z.string().check(z.regex(/^\d+:[0-5]\d:[0-5]\d$/)),
+    z.string().check(z.regex(elapsedClockPattern)),
     z.literal(""),
   ]),
-  z.transform((value) => {
-    if (typeof value === "number") return value;
-    if (!value) return undefined;
-    const [hours, minutes, seconds] = value.split(":").map(Number);
-    return hours * 3600 + minutes * 60 + seconds;
-  }),
+  z.transform((value) => elapsedTimeSeconds(value)),
 );
 
 const nonEmptyString = () => z.string().check(z.minLength(1));

@@ -13,6 +13,40 @@ beforeEach(() => {
 });
 
 
+// jsdom has no layout and no `scrollIntoView`; components call it unguarded, so give every test a no-op. A test that
+// asserts a scroll replaces it with a spy (`vi.spyOn(Element.prototype, "scrollIntoView")`). The `typeof` check is for
+// the suites that run in the node environment, which have no `Element`.
+if (
+  typeof Element !== "undefined" &&
+  typeof Element.prototype.scrollIntoView !== "function"
+) {
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
+}
+
+// jsdom's `Range` has no `getClientRects` or `getBoundingClientRect`; CodeMirror measures its text with them on the
+// animation frame after it draws (`CodeMirrorText`, `CodeMirrorViewer`), and would throw an uncaught error. Give
+// them the empty rects of a page with no layout.
+if (typeof Range !== "undefined") {
+  if (typeof Range.prototype.getClientRects !== "function") {
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      writable: true,
+      value: () => document.createElement("div").getClientRects(),
+    });
+  }
+  if (typeof Range.prototype.getBoundingClientRect !== "function") {
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      writable: true,
+      value: () => document.createElement("div").getBoundingClientRect(),
+    });
+  }
+}
+
 const { clearTestCookies, testCookieStore } = await import(
   "@/test-helpers/api-route-helpers"
 );

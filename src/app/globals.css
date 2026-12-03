@@ -204,6 +204,9 @@
   --color-info: var(--info);
   --color-link: var(--link);
   --color-highlight: var(--highlight);
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-destructive: var(--status-destructive);
   --color-border: var(--border);
   --color-input: var(--input);
   /* A literal per theme, not a color-mix(): see --color-primary-hover. */
@@ -276,6 +279,11 @@
   --info: oklch(0.488 0.243 264.376);
   --link: oklch(0.546 0.245 262.881);
   --highlight: oklch(0.828 0.189 84.429);
+  /* Status dots beside a value (search results): brighter than the text
+     tokens, since the value beside a dot carries its meaning. */
+  --status-success: oklch(0.723 0.219 149.579);
+  --status-warning: oklch(0.769 0.188 70.08);
+  --status-destructive: oklch(0.637 0.237 25.331);
   --border: oklch(0.922 0 0);
   --input: oklch(0.952 0 0);
   --disabled: oklch(0.94 0 0);
@@ -330,6 +338,11 @@
   --info: oklch(0.707 0.165 254.624);
   --link: oklch(0.707 0.165 254.624);
   --highlight: oklch(0.828 0.189 84.429);
+  /* Status dots beside a value (search results): the theme's own state
+     colors, already bright on a dark card. */
+  --status-success: oklch(0.792 0.209 151.711);
+  --status-warning: oklch(0.828 0.189 84.429);
+  --status-destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 10%);
   --disabled: oklch(0.246 0 0);

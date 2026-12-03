@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { SearchResults } from "@/app/all-term-search-results";
@@ -42,6 +43,28 @@ function UnsupportedSearchType({
       ) : null}
     </div>
   );
+}
+
+const maxTitleKeywordLength = 60;
+
+/**
+ * "coronavirus | Search | DXKB" (DXKBCORE-408), or "Search | DXKB" with no
+ * keyword. The keyword is what the user typed, cut so the tab stays readable;
+ * Next escapes it in the <title>.
+ */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamsRecord>;
+}): Promise<Metadata> {
+  const typed = firstSearchParamValue((await searchParams).q).trim();
+  if (!typed) return { title: "Search" };
+  const chars = Array.from(typed);
+  const keyword =
+    chars.length > maxTitleKeywordLength
+      ? `${chars.slice(0, maxTitleKeywordLength - 1).join("")}…`
+      : typed;
+  return { title: `${keyword} | Search` };
 }
 
 export default async function GlobalSearch({

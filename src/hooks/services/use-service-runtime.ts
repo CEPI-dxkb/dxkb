@@ -2,7 +2,10 @@
 
 import { useDebugParamsPreview } from "@/hooks/services/use-debug-params-preview";
 import { useRerunForm } from "@/hooks/services/use-rerun-form";
-import { useServiceFormSubmission } from "@/hooks/services/use-service-form-submission";
+import {
+  useServiceFormSubmission,
+  type ServiceSubmitSuccessHandler,
+} from "@/hooks/services/use-service-form-submission";
 import type { JobParamsDialogProps } from "@/components/services/job-params-dialog";
 import type {
   ServiceDefinition,
@@ -18,7 +21,7 @@ interface UseServiceRuntimeOptions<
 > {
   definition: ServiceDefinition<TForm, TRerun>;
   form: TFormApi;
-  onSuccess?: () => void;
+  onSuccess?: ServiceSubmitSuccessHandler;
   rerun?: ServiceRerunConfig<TForm, TRerun>;
 }
 
@@ -91,7 +94,6 @@ export function useServiceRuntime<
 }: UseServiceRuntimeOptions<TForm, TRerun, TFormApi>): ServiceRuntime<TForm> {
   const { submit, isSubmitting } = useServiceFormSubmission({
     serviceName: definition.serviceName,
-    displayName: definition.displayName,
     externalSubmission: definition.externalSubmission,
     onSuccess,
   });

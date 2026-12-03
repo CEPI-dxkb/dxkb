@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { parseFeatureListState } from "@/lib/feature-view";
 import type { SearchParamsRecord } from "@/lib/views/rql";
 import { FeatureCollection } from "./feature-collection";
 import FeatureLoading from "./loading";
+
+export const metadata: Metadata = {
+  title: "Features",
+};
 
 interface FeatureCollectionPageProps {
   searchParams: Promise<SearchParamsRecord>;

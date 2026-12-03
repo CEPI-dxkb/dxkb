@@ -4,17 +4,32 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { jobPageHref } from "@/lib/jobs/formatting";
 import { refreshJobsAfterSubmit } from "@/lib/jobs/recent-submit";
 import type { ServiceExternalSubmission } from "@/lib/services/service-definition";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { submitServiceJob } from "@/lib/services/service-utils";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
+/** The job a successful submit queued, as the job service answered it. */
+export interface SubmittedJob {
+  id: string;
+}
+
+/**
+ * Runs after a successful submit with the queued job; `undefined` in the unexpected case that the job service
+ * answered without a job id. A callback that ignores the job (a form reset) stays assignable.
+ */
+export type ServiceSubmitSuccessHandler = (
+  job: SubmittedJob | undefined,
+) => void;
+
 interface UseServiceFormSubmissionOptions {
+  /** The backend app id; the toast names it with `serviceDisplayName`. */
   serviceName: string;
-  displayName: string;
   /** Set for a service that does not run on the BV-BRC AppService. */
   externalSubmission?: ServiceExternalSubmission;
-  onSuccess?: () => void;
+  onSuccess?: ServiceSubmitSuccessHandler;
 }
 
 /** First element of every service-submit mutation key, so `<ServiceSubmitError>` finds the submission by prefix. */
@@ -47,7 +62,7 @@ export function useServiceFormSubmission(
   submit: (params: Record<string, unknown>) => Promise<void>;
   isSubmitting: boolean;
 } {
-  const { serviceName, displayName, externalSubmission, onSuccess } = options;
+  const { serviceName, externalSubmission, onSuccess } = options;
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -64,7 +79,8 @@ export function useServiceFormSubmission(
       }
       return result;
     },
-    onSuccess: (result) => {
+    onSuccess: (result, params) => {
+      const displayName = serviceDisplayName(serviceName, params);
       const jobId = result.job?.[0]?.id;
       const viewRun = externalSubmission?.viewRun;
       toast.success(`${displayName} job submitted successfully!`, {
@@ -76,19 +92,27 @@ export function useServiceFormSubmission(
         // so it links to the service's own run page when it has one.
         ...(jobId &&
           !externalSubmission && {
-            action: { label: "View Job", onClick: () => { router.push("/jobs"); } },
+            action: {
+              label: "View Job",
+              onClick: () => {
+                router.push(jobPageHref(jobId));
+              },
+            },
           }),
       });
       if (externalSubmission) externalSubmission.refreshAfterSubmit?.(queryClient);
       else refreshJobsAfterSubmit(queryClient);
-      onSuccess?.();
+      onSuccess?.(jobId ? { id: jobId } : undefined);
       // An external run has no Jobs row to land on, so the user is taken to the
       // service's own run page for the id the submit answered with. The toast
       // stays on screen across the navigation as the confirmation.
       if (jobId && viewRun) router.push(viewRun.href(jobId));
     },
-    onError: (error) => {
-      console.error(`Failed to submit ${displayName} job:`, error);
+    onError: (error, params) => {
+      console.error(
+        `Failed to submit ${serviceDisplayName(serviceName, params)} job:`,
+        error,
+      );
       const { title, message, mayHaveBeenQueued } =
         describeServiceSubmitError(error);
       // 504: the job may still have been queued; keep the error on screen and watch for it.

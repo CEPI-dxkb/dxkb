@@ -9,7 +9,6 @@ import { transformGenomeAssemblyParams } from "./genome-assembly-form-utils";
 export const genomeAssemblyService =
   createServiceDefinition<GenomeAssemblyFormData>({
     serviceName: "GenomeAssembly2",
-    displayName: "Genome Assembly",
     defaultValues: defaultGenomeAssemblyFormValues,
     transformParams: transformGenomeAssemblyParams,
     rerun: {

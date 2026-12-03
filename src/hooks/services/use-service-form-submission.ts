@@ -78,18 +78,13 @@ export function useServiceFormSubmission(
           !externalSubmission && {
             action: { label: "View Job", onClick: () => { router.push("/jobs"); } },
           }),
-        ...(jobId &&
-          viewRun && {
-            action: {
-              label: viewRun.label,
-              onClick: () => {
-                router.push(viewRun.href(jobId));
-              },
-            },
-          }),
       });
       if (!externalSubmission) refreshJobsAfterSubmit(queryClient);
       onSuccess?.();
+      // An external run has no Jobs row to land on, so the user is taken to the
+      // service's own run page for the id the submit answered with. The toast
+      // stays on screen across the navigation as the confirmation.
+      if (jobId && viewRun) router.push(viewRun.href(jobId));
     },
     onError: (error) => {
       console.error(`Failed to submit ${displayName} job:`, error);

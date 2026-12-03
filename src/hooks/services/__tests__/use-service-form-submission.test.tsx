@@ -303,7 +303,6 @@ describe("useServiceFormSubmission with an external submission", () => {
     submit: vi.fn(),
     idLabel: "Submission ID",
     viewRun: {
-      label: "View run",
       href: (id: string) => `/runs/${id}`,
     },
   };
@@ -365,7 +364,7 @@ describe("useServiceFormSubmission with an external submission", () => {
     expect(appServiceCalled).toBe(false);
   });
 
-  it("names the id by the service's label and offers the service's own link to the run, not Jobs", async () => {
+  it("names the id by the service's label and goes to the service's own run page, not Jobs", async () => {
     externalSubmission.submit.mockResolvedValue({
       success: true,
       job: [{ id: "sub_1" }],
@@ -384,20 +383,17 @@ describe("useServiceFormSubmission with an external submission", () => {
       "Vaxpipe job submitted successfully!",
       expect.objectContaining({ description: "Submission ID: sub_1" }),
     );
-    const action = vi.mocked(toast.success).mock.calls[0]?.[1]?.action as {
-      label: string;
-      onClick: () => void;
-    };
-    expect(action.label).toBe("View run");
-    expect(pushSpy).not.toHaveBeenCalled();
-    action.onClick();
+    // The submit itself takes the user there, so the toast carries no action.
+    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).not.toHaveProperty(
+      "action",
+    );
     expect(pushSpy).toHaveBeenCalledTimes(1);
     expect(pushSpy).toHaveBeenCalledWith("/runs/sub_1");
     expect(invalidate).not.toHaveBeenCalled();
     expect(isInSubmitWindow()).toBe(false);
   });
 
-  it("links nothing when the service defines no run link, since the Jobs page would not list the run", async () => {
+  it("goes nowhere when the service defines no run page, since the Jobs page would not list the run", async () => {
     externalSubmission.submit.mockResolvedValue({
       success: true,
       job: [{ id: "sub_1" }],
@@ -418,9 +414,10 @@ describe("useServiceFormSubmission with an external submission", () => {
     expect(vi.mocked(toast.success).mock.calls[0]?.[1]).not.toHaveProperty(
       "action",
     );
+    expect(pushSpy).not.toHaveBeenCalled();
   });
 
-  it("offers no run link when the answer carries no id to link", async () => {
+  it("stays on the form when the answer carries no id to open", async () => {
     externalSubmission.submit.mockResolvedValue({ success: true });
     const { result } = renderExternal();
 
@@ -435,6 +432,7 @@ describe("useServiceFormSubmission with an external submission", () => {
     expect(vi.mocked(toast.success).mock.calls[0]?.[1]).not.toHaveProperty(
       "action",
     );
+    expect(pushSpy).not.toHaveBeenCalled();
   });
 
   it("shows a failure without a link to Jobs or to a run", async () => {
@@ -458,5 +456,6 @@ describe("useServiceFormSubmission with an external submission", () => {
     expect(vi.mocked(toast.error).mock.calls[0]?.[1]).not.toHaveProperty(
       "action",
     );
+    expect(pushSpy).not.toHaveBeenCalled();
   });
 });

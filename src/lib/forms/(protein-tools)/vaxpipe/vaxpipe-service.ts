@@ -15,12 +15,11 @@ export const vaxpipeService = createServiceDefinition<VaxpipeFormData>({
   defaultValues: defaultVaxpipeFormValues,
   transformParams: transformVaxpipeParams,
   // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server,
-  // and the Jobs page does not list them, so the toast links to the run page.
+  // and the Jobs page does not list them, so a successful submit goes to the run page.
   externalSubmission: {
     submit: submitVaxpipeRun,
     idLabel: "Submission ID",
     viewRun: {
-      label: "View run",
       href: (id) => `/services/vaxpipe/runs/${encodePathSegment(id)}`,
     },
   },

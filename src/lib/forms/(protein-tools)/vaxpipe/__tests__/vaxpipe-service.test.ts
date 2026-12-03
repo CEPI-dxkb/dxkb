@@ -25,10 +25,9 @@ describe("vaxpipeService", () => {
     ]);
   });
 
-  it("offers a View run link to the run page, with the id escaped as a path segment", () => {
+  it("sends a submit to the run page, with the id escaped as a path segment", () => {
     const viewRun = vaxpipeService.externalSubmission?.viewRun;
 
-    expect(viewRun?.label).toBe("View run");
     expect(viewRun?.href("sub_74b49b49-ee7f")).toBe(
       "/services/vaxpipe/runs/sub_74b49b49-ee7f",
     );

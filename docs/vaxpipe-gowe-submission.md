@@ -51,9 +51,9 @@ until it is seen with a real token.
    GoWe creates that folder when it does not exist has not been exercised.
 3. **Runs are not on the Jobs page.** GoWe runs are not BV-BRC jobs (their
    states, paging and cancel differ), so the Jobs page does not list them and
-   the success toast has no "View Job" action. Its action is "View run", which
-   opens `/services/vaxpipe/runs/<id>` (see "Following a run"), and the Vaxpipe
-   page links to the user's list at `/services/vaxpipe/runs`. A submit that
+   the success toast has no "View Job" action. A successful submit instead goes
+   straight to `/services/vaxpipe/runs/<id>` (see "Following a run"), and the
+   Vaxpipe page links to the user's list at `/services/vaxpipe/runs`. A submit that
    times out after the POST was sent still tells the user the run may still
    have been created, and its text (`submitTimeoutNote` in
    `src/lib/vaxpipe/server.ts`) sends them to DXKB's own runs list at
@@ -69,8 +69,9 @@ until it is seen with a real token.
   Cancel, and, once GoWe has delivered them, the results dashboard.
   `ServiceExternalSubmission.viewRun` (`src/lib/services/service-definition.ts`),
   set in `src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts`, is what puts
-  the "View run" action on the submit toast; a service with an external submit
-  and no `viewRun` has no action.
+  the redirect after a successful submit (`useServiceFormSubmission` pushes it;
+  the success toast stays as the confirmation); a service with an external
+  submit and no `viewRun` stays on its form.
 - **What the app calls** (through `/api/vaxpipe/submissions/**`, each with the
   user's raw BV-BRC token):
 

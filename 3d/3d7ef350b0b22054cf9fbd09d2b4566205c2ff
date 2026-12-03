@@ -1,0 +1,52 @@
+src/app/api/vaxpipe/submissions/[id]/results/route.ts
+  s_8cc96b2af14fb8::t_5f41996f025a27 1-48
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_8cc96b2af14fb8::t_62d0c6d2738a5e 1-55
+src/hooks/services/vaxpipe/use-vaxpipe-results-manifest.ts
+  s_8cc96b2af14fb8::t_62d0c6d2738a5e 1-10,12-20
+  s_8cc96b2af14fb8::t_f688465a082ee2 11
+src/hooks/services/vaxpipe/use-vaxpipe-results.ts
+  s_8cc96b2af14fb8::t_10805c38a1bd8b 1-197
+src/lib/vaxpipe/results/__tests__/branch.test.ts
+  s_8cc96b2af14fb8::t_7997b052215046 1-5,7-10,23,26,30-32,38-44,47-48,57-79,81-92,97-108,112-113,115-122,125-133,136-149,151-165,170,172,178-187,189-203,207-215
+  s_8cc96b2af14fb8::t_dbefc8e919f803 6,11-22,24-25,27-29,33-37,45-46,49-56,80,93-96,109-111,114,123-124,134-135,150,166-169,171,173-177,188,204-206
+src/lib/vaxpipe/__tests__/client.test.ts
+  s_8cc96b2af14fb8::t_6c652bb021e2a3 9,96-128
+  s_8cc96b2af14fb8::t_7a074c6c65ff7c 129-130
+src/hooks/services/workspace/__tests__/use-workspace-file-text.test.tsx
+  s_8cc96b2af14fb8::t_6c652bb021e2a3 1-26,28-29,35-48,50-51,53-150
+  s_8cc96b2af14fb8::t_5d0021504262b6 27,30-34,49,52
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results-manifest.test.tsx
+  s_8cc96b2af14fb8::t_6c652bb021e2a3 1-125
+src/lib/services/workspace/workspace-query-keys.ts
+  s_8cc96b2af14fb8::t_fe924292c48c86 47-49
+src/lib/vaxpipe/client.ts
+  s_8cc96b2af14fb8::t_fe924292c48c86 8,54-60
+  s_8cc96b2af14fb8::t_102776e0bc66bd 61-65
+src/lib/services/workspace/__tests__/workspace-query-keys.test.ts
+  s_8cc96b2af14fb8::t_fe924292c48c86 23
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results.test.tsx
+  s_8cc96b2af14fb8::t_933878afc8990d 6,56-64,179-181,245,312-314,329-331,348-350
+  s_8cc96b2af14fb8::t_505224b9dd9ce7 1-5,7-55,65-178,182-244,246-311,315-328,332-347,351-402
+src/app/api/vaxpipe/submissions/[id]/results/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_2a850babfec3fe 1-264
+src/lib/vaxpipe/results/branch.ts
+  s_8cc96b2af14fb8::t_02c00dddc69a4f 78-81,95-108,124,129-132
+  s_8cc96b2af14fb8::t_be3741ccfa4350 1-77,82-94,109-123,125-128,133-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d3d7ef350b0b22054cf9fbd09d2b4566205c2ff",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -162,6 +162,9 @@ async function errorDetails(
   return text;
 }
 
+/** A picked structure's default sample name: its file name and the local date and time. */
+const derivedSample = /^model_1_\d{8}-\d{6}$/;
+
 const dimerFacts = "2 chains · 45 residues each · 100% identical";
 const trimerFacts = "3 chains · 30 residues each · 100% identical";
 
@@ -255,9 +258,9 @@ describe("Vaxpipe structure check", () => {
     ).toBeVisible();
     expect(selection()).toHaveValue("/testuser/home/model_1.pdb");
     expect(selection()).not.toHaveAttribute("aria-invalid");
-    expect(screen.getByRole("textbox", { name: "Sample name" })).toHaveValue(
-      "model_1",
-    );
+    expect(
+      screen.getByRole("textbox", { name: "Sample name" }),
+    ).toHaveDisplayValue(derivedSample);
 
     await user.click(await readyToLaunch(user));
     await waitFor(() => {
@@ -266,7 +269,7 @@ describe("Vaxpipe structure check", () => {
     expect(submissions[0]).toEqual(
       expect.objectContaining({
         structure: "/testuser/home/model_1.pdb",
-        sample: "model_1",
+        sample: expect.stringMatching(derivedSample),
       }),
     );
   });
@@ -358,7 +361,7 @@ describe("Vaxpipe structure check", () => {
     await user.click(pick("model_1.pdb"));
 
     expect(await screen.findByText(dimerFacts)).toBeVisible();
-    expect(sample).toHaveValue("model_1");
+    expect(sample).toHaveDisplayValue(derivedSample);
   });
 
   describe("a rerun's structure", () => {
@@ -379,7 +382,7 @@ describe("Vaxpipe structure check", () => {
       await waitFor(() => {
         expect(
           screen.getByRole("textbox", { name: "Sample name" }),
-        ).toHaveValue("model_1");
+        ).toHaveDisplayValue(derivedSample);
       });
     });
 

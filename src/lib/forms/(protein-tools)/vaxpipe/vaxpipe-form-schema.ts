@@ -51,7 +51,7 @@ const seedSchema = z
 
 // Length caps keep the submit route from forwarding an unbounded string to GoWe;
 // they are generous (a sample or file name, a workspace path), not backend limits.
-const maxSampleLength = 100;
+export const maxSampleLength = 100;
 const maxOutputNameLength = 255;
 const maxPathLength = 1024;
 

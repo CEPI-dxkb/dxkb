@@ -11,6 +11,10 @@ const csvViewer =
   /^@\/components\/workspace\/file-viewer\/viewers\/csv-viewer$|^csv-parse(?:\/|$)/;
 const zoomPan =
   /^@\/components\/workspace\/file-viewer\/viewers\/zoom-pan-frame$|^react-zoom-pan-pinch$/;
+// `codemirror-output` holds the text editors' folds and colors and imports @codemirror/* itself: the loader reaches it
+// through `import()`, so a static import of it from a viewer pulls CodeMirror into the page's first load too.
+const codeMirror =
+  /^@\/components\/workspace\/file-viewer\/viewers\/codemirror-(?:loader|output)$|^@codemirror\/|^@lezer\//;
 const chatMarkdown =
   /^@\/components\/copilot\/copilot-markdown$|^react-markdown$|^remark-gfm$/;
 const chatSurfaces =
@@ -26,6 +30,9 @@ const lazyImporters: [file: string, heavy: RegExp][] = [
   ["components/views/collection-selection-actions.tsx", groupDialog],
   ["components/workspace/file-viewer/file-viewer-content.tsx", csvViewer],
   ["components/workspace/file-viewer/viewers/zoomable-image.tsx", zoomPan],
+  // The file viewer's CodeMirror, and the job logs that show their text in it, load it with their first text.
+  ["components/workspace/file-viewer/viewers/codemirror-viewer.tsx", codeMirror],
+  ["components/workspace/file-viewer/viewers/codemirror-text.tsx", codeMirror],
   ["components/copilot/copilot-page.tsx", chatMarkdown],
   ["components/copilot/copilot-panel.tsx", chatMarkdown],
   ["components/copilot/copilot-transcript.tsx", chatMarkdown],
@@ -38,7 +45,7 @@ const lazyImporters: [file: string, heavy: RegExp][] = [
 ];
 
 describe("workspace lazy imports", () => {
-  it("keep the folder picker, group dialog, CSV viewer, zoom, chat markdown and chat surfaces out of the static graph", () => {
+  it("keep the folder picker, group dialog, CSV viewer, zoom, CodeMirror, chat markdown and chat surfaces out of the static graph", () => {
     const offenders = lazyImporters.flatMap(([file, heavy]) => {
       const path = resolve(srcDir, file);
       return valueImportsMatching(
@@ -84,6 +91,13 @@ describe("workspace lazy imports", () => {
         zoomPan,
       ),
     ).toEqual(["react-zoom-pan-pinch", "./zoom-pan-frame"]);
+    expect(
+      imports(
+        'import { createTextEditor } from "./codemirror-loader";\nimport { EditorView } from "@codemirror/view";\nimport { outputStructure } from "./codemirror-output";\nimport type { TextEditorOptions } from "./codemirror-loader";',
+        viewers,
+        codeMirror,
+      ),
+    ).toEqual(["./codemirror-loader", "@codemirror/view", "./codemirror-output"]);
     expect(
       imports(
         'import { CopilotMarkdown } from "./copilot-markdown";\nimport Markdown from "react-markdown";',

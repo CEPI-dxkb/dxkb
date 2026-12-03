@@ -13,6 +13,26 @@ beforeEach(() => {
 });
 
 
+// jsdom's `Range` has no `getClientRects` or `getBoundingClientRect`; CodeMirror measures its text with them on the
+// animation frame after it draws (`CodeMirrorText`, `CodeMirrorViewer`), and would throw an uncaught error. Give
+// them the empty rects of a page with no layout.
+if (typeof Range !== "undefined") {
+  if (typeof Range.prototype.getClientRects !== "function") {
+    Object.defineProperty(Range.prototype, "getClientRects", {
+      configurable: true,
+      writable: true,
+      value: () => document.createElement("div").getClientRects(),
+    });
+  }
+  if (typeof Range.prototype.getBoundingClientRect !== "function") {
+    Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+      configurable: true,
+      writable: true,
+      value: () => document.createElement("div").getBoundingClientRect(),
+    });
+  }
+}
+
 const { clearTestCookies, testCookieStore } = await import(
   "@/test-helpers/api-route-helpers"
 );

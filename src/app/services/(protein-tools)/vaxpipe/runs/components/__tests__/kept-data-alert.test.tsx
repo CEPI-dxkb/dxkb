@@ -35,7 +35,7 @@ describe("KeptDataAlert", () => {
     const { onRetry } = renderAlert();
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Could not reach GoWe on the last update — showing the last known state from 14:03:09. Retrying automatically.",
+      "The last update failed — showing the last known state from 14:03:09. Retrying automatically.",
     );
     expect(
       screen.getByText("GoWe did not respond within 30 s."),

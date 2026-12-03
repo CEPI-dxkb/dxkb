@@ -152,9 +152,9 @@ describe("RunPageClient — a running run", () => {
       queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
     );
 
-    const alert = await screen.findByText(/Could not reach GoWe on the last update/);
+    const alert = await screen.findByText(/The last update failed/);
     expect(alert).toHaveTextContent(
-      `Could not reach GoWe on the last update — showing the last known state from ${formatClockTime(updatedAt)}. Retrying automatically.`,
+      `The last update failed — showing the last known state from ${formatClockTime(updatedAt)}. Retrying automatically.`,
     );
     expect(
       screen.getByText("GoWe answered 500: database is locked"),
@@ -167,7 +167,7 @@ describe("RunPageClient — a running run", () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByText(/Could not reach GoWe on the last update/),
+        screen.queryByText(/The last update failed/),
       ).toBeNull();
     });
     expect(
@@ -214,6 +214,33 @@ describe("RunPageClient — a finished run", () => {
       expect(nextRefetchInterval(queryClient, vaxpipeRunKey(runId))).toBe(false);
     },
   );
+
+  it("keeps the output folder link once the delivery window has passed for a run that reports no delivery state", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));
+    serveRun(deliveredSnapshot({ outputState: null }));
+    renderPage();
+
+    expect(
+      await screen.findByRole("link", { name: "Open output folder" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
+  });
+
+  it("says the upload is taking longer than expected once the delivery window has passed with GoWe still uploading", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));
+    serveRun(deliveredSnapshot({ outputState: "uploading" }));
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        /the upload to your workspace is taking longer than expected/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
+  });
 
   it("says the results are being uploaded, with no Refresh, and reads the run again every 20 s until they are delivered", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });

@@ -38,7 +38,7 @@ export function KeptDataAlert({
       <CloudOff aria-hidden="true" />
       <AlertDescription>
         <p className="text-foreground">
-          {`Could not reach GoWe on the last update — showing the last known ${kept} from ${lastUpdated}.${retryingAutomatically ? " Retrying automatically." : ""}`}
+          {`The last update failed — showing the last known ${kept} from ${lastUpdated}.${retryingAutomatically ? " Retrying automatically." : ""}`}
         </p>
         <p>{formatUserFacingErrorMessage(error, fallbackMessage)}</p>
         <QueryRetryButton retrying={retrying} onRetry={onRetry} />

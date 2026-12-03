@@ -126,6 +126,16 @@ describe("RunsPageClient — a list of runs", () => {
     expect(screen.queryByRole("button", { name: "sample-a" })).toBeNull();
   });
 
+  it("does not say there are no runs when the page is empty but GoWe has more", async () => {
+    serveRuns({ runs: [], hasMore: true });
+    renderPage();
+
+    expect(
+      await screen.findByText(/None of the newest runs GoWe returned are yours/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No Vaxpipe runs yet/)).toBeNull();
+  });
+
   it("lists the runs in the order the route sent them", async () => {
     serveRuns({
       runs: [
@@ -292,9 +302,9 @@ describe("RunsPageClient — errors", () => {
 
     await act(() => queryClient.refetchQueries({ queryKey: vaxpipeRunsKey }));
 
-    const note = await screen.findByText(/Could not reach GoWe on the last update/);
+    const note = await screen.findByText(/The last update failed/);
     expect(note).toHaveTextContent(
-      `Could not reach GoWe on the last update — showing the last known list from ${formatClockTime(updatedAt)}.`,
+      `The last update failed — showing the last known list from ${formatClockTime(updatedAt)}.`,
     );
     expect(note).not.toHaveTextContent("Retrying automatically");
     expect(screen.getByText("GoWe did not respond within 30 s.")).toBeInTheDocument();
@@ -303,7 +313,7 @@ describe("RunsPageClient — errors", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
-      expect(screen.queryByText(/Could not reach GoWe on the last update/)).toBeNull();
+      expect(screen.queryByText(/The last update failed/)).toBeNull();
     });
     expect(screen.getByRole("link", { name: "sample-a (sub_a)" })).toBeInTheDocument();
   });
@@ -319,7 +329,7 @@ describe("RunsPageClient — errors", () => {
     await act(() => queryClient.refetchQueries({ queryKey: vaxpipeRunsKey }));
 
     expect(
-      await screen.findByText(/Could not reach GoWe on the last update/),
+      await screen.findByText(/The last update failed/),
     ).toHaveTextContent("Retrying automatically.");
   });
 });

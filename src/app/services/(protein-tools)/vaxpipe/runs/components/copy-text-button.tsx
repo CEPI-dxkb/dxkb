@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { formatPrefixedErrorMessage } from "@/lib/utils";
 
 const copiedMarkMs = 1500;
 
@@ -55,8 +56,10 @@ export function CopyTextButton({ text, label }: { text: string; label: string })
               setCopied(false);
             }, copiedMarkMs);
           },
-          () => {
-            toast.error("Could not copy to the clipboard");
+          (error: unknown) => {
+            toast.error(
+              formatPrefixedErrorMessage("Could not copy to the clipboard", error),
+            );
           },
         );
       }}

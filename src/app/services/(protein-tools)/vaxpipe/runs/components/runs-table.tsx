@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/services/workspace/helpers";
-import { encodePathSegment } from "@/lib/url";
+import { vaxpipeRunHref } from "@/lib/vaxpipe/client";
 import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
   isActiveRunState,
@@ -20,7 +20,7 @@ import {
   type VaxpipeRunListItem,
 } from "@/lib/vaxpipe/gowe-types";
 
-import { shortRunId, vaxpipeRunsPath } from "./run-page-utils";
+import { shortRunId } from "./run-page-utils";
 import { RunStateBadge } from "./run-state-badge";
 
 const columns = ["State", "Sample", "Created", "Duration", "Run id"] as const;
@@ -74,7 +74,7 @@ const RunRow = memo(function RunRow({
       <TableCell variant="wrap">
         {/* Runs of one sample share a name, and a links list shows no row: the id tells them apart. The name starts with the visible text. */}
         <Link
-          href={`${vaxpipeRunsPath}/${encodePathSegment(run.id)}`}
+          href={vaxpipeRunHref(run.id)}
           aria-label={`${sample} (${shortRunId(run.id)})`}
           className="font-medium text-link underline-offset-4 hover:underline dark:hover:text-foreground"
         >

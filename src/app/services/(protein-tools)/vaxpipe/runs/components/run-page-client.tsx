@@ -133,7 +133,7 @@ export function RunPageClient({ id }: { id: string }) {
       <span role="status" className="sr-only">
         {runStateLabel(run.state)}
       </span>
-      <RunHeader run={run} stage={stage} />
+      <RunHeader run={run} />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {terminal && stage === "delivering" && (
@@ -141,7 +141,11 @@ export function RunPageClient({ id }: { id: string }) {
         )}
         {terminal && stage !== "delivering" && (
           <>
-            <span>Finished — no longer updating</span>
+            <span>
+              {stage === "delivery-slow" && run.outputState === "uploading"
+                ? "Finished — the upload to your workspace is taking longer than expected"
+                : "Finished — no longer updating"}
+            </span>
             <Button
               type="button"
               variant="outline"

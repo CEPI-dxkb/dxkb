@@ -52,7 +52,7 @@ export class VaxpipeRunPage {
       .getByRole("button", { name: "Refresh" });
     this.staleNotice = page
       .getByRole("status")
-      .filter({ hasText: "Could not reach GoWe on the last update" });
+      .filter({ hasText: "The last update failed" });
     this.staleNoticeRetry = this.staleNotice.getByRole("button", {
       name: "Retry",
     });

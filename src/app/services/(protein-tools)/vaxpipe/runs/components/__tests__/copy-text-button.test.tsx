@@ -102,7 +102,9 @@ describe("CopyTextButton", () => {
 
     await clickCopy();
 
-    expect(toast.error).toHaveBeenCalledWith("Could not copy to the clipboard");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not copy to the clipboard: The clipboard is not available on this page",
+    );
     expect(container.querySelector(".text-success")).toBeNull();
   });
 
@@ -112,7 +114,9 @@ describe("CopyTextButton", () => {
 
     await clickCopy();
 
-    expect(toast.error).toHaveBeenCalledWith("Could not copy to the clipboard");
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not copy to the clipboard: denied",
+    );
   });
 
   it("clears its reset timer when it unmounts inside the 1.5 s", async () => {

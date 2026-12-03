@@ -2,7 +2,7 @@ import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
 import { deliveryDeadlineOf } from "@/lib/vaxpipe/results-stage";
 
-/** The runs list the run page links back to (Task 7 builds it). */
+/** The runs list the run page links back to. */
 export const vaxpipeRunsPath = "/services/vaxpipe/runs";
 
 /** "sub_" and the first 8 characters of the uuid: enough to tell two runs apart by ear. */

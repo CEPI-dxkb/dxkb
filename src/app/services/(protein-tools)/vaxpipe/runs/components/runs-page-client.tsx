@@ -82,7 +82,9 @@ export function RunsPageClient() {
           <CardContent>
             {data.runs.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No Vaxpipe runs yet — start one on the Vaxpipe page
+                {data.hasMore
+                  ? "None of the newest runs GoWe returned are yours, but older runs may exist"
+                  : "No Vaxpipe runs yet — start one on the Vaxpipe page"}
               </p>
             ) : (
               <RunsTable

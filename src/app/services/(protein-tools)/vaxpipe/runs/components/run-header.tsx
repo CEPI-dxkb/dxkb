@@ -13,7 +13,6 @@ import {
   isTerminalRunState,
   type VaxpipeRunSummary,
 } from "@/lib/vaxpipe/gowe-types";
-import type { ResultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { CancelRunDialog } from "./cancel-run-dialog";
 import { CopyTextButton } from "./copy-text-button";
@@ -31,20 +30,13 @@ function isCancellable(run: VaxpipeRunSummary): boolean {
 }
 
 /**
- * Where a COMPLETED run's files are: a link once delivered, a warning when the
- * upload failed. Nothing while GoWe is still uploading (the results section's
- * alert says so, once) or when the upload is overdue (the same section says
- * that and carries the folder link).
+ * Where a COMPLETED run's files are: a link once delivered (or when GoWe
+ * reports no delivery state, which is also how an overdue upload on a GoWe
+ * without server-side staging looks), a warning when the upload failed.
+ * Nothing while GoWe says it is still uploading: the status line says so.
  */
-function OutputLocation({
-  run,
-  stage,
-}: {
-  run: VaxpipeRunSummary;
-  stage: ResultsStage | undefined;
-}) {
+function OutputLocation({ run }: { run: VaxpipeRunSummary }) {
   if (run.normalizedState !== "COMPLETED") return null;
-  if (stage === "delivery-slow") return null;
   if (run.outputState === "uploading") return null;
   if (run.outputState === "upload_failed") {
     return (
@@ -78,12 +70,10 @@ export function RunFact({ label, children }: { label: string; children: ReactNod
 
 interface RunHeaderProps {
   run: VaxpipeRunSummary;
-  /** Where the run is on its way to showing results (`resultsStage`). */
-  stage?: ResultsStage;
 }
 
 /** The run's title, state, facts, live elapsed time and actions. */
-export function RunHeader({ run, stage }: RunHeaderProps) {
+export function RunHeader({ run }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
   const elapsed = formatRunDuration(runElapsedSeconds(run, now));
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -141,7 +131,7 @@ export function RunHeader({ run, stage }: RunHeaderProps) {
                 }}
               />
             )}
-            <OutputLocation run={run} stage={stage} />
+            <OutputLocation run={run} />
           </div>
         </div>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">

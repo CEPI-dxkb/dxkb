@@ -2,7 +2,11 @@ import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { serviceItems } from "@/components/navbars/navbar-links";
-import { serviceCatalog, serviceCatalogEntryForPath } from "../catalog";
+import {
+  serviceCatalog,
+  serviceCatalogEntryForPath,
+  serviceMetadata,
+} from "../catalog";
 
 /** Every `src/app/services/(<category>)/<slug>/` route folder. */
 function serviceRouteSlugs(): string[] {
@@ -56,5 +60,14 @@ describe("serviceCatalogEntryForPath", () => {
     "/jobs",
   ])("returns null for %s", (path) => {
     expect(serviceCatalogEntryForPath(path)).toBeNull();
+  });
+});
+
+describe("serviceMetadata", () => {
+  it("titles a service page with its catalog heading (DXKBCORE-408)", () => {
+    expect(serviceMetadata("blast")).toEqual({ title: "BLAST" });
+    expect(serviceMetadata("meta-cats")).toEqual({
+      title: serviceCatalog["meta-cats"].title,
+    });
   });
 });

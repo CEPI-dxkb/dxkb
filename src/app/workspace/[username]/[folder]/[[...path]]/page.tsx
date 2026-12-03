@@ -1,10 +1,19 @@
+import type { Metadata } from "next";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
 import { getRequiredEnv } from "@/lib/env";
+import { workspaceFolderTitle } from "@/lib/services/workspace/page-title";
 import { safeDecode } from "@/lib/url";
 
 interface WorkspaceFolderPageProps {
   params: Promise<{ username: string; folder: string; path?: string[] }>;
+}
+
+export async function generateMetadata({
+  params,
+}: WorkspaceFolderPageProps): Promise<Metadata> {
+  const { folder, path } = await params;
+  return { title: workspaceFolderTitle([folder, ...(path ?? [])], "Workspace") };
 }
 
 export default async function WorkspaceFolderPage({

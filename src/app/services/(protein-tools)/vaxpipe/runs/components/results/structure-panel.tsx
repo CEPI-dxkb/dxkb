@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 
@@ -17,14 +17,11 @@ import { QueryRetryButton } from "@/components/views/query-retry-button";
 import {
   applyResidueMarkers,
   clearResidueMarkers,
-  type ResidueMarkerTarget,
 } from "@/components/workspace/file-viewer/viewers/molstar-residues";
 import { StructureSourceViewer } from "@/components/workspace/file-viewer/viewers/structure-source-viewer";
 import type { MolstarLayoutSpec } from "@/components/workspace/file-viewer/viewers/use-molstar-plugin";
 import { useWorkspaceFileText } from "@/hooks/services/workspace/use-workspace-file-text";
 import { buildWorkspaceStructureSource } from "@/lib/protein-structure-view/source";
-import { formatUserFacingErrorMessage, noop } from "@/lib/utils";
-import { mapMutationsToResidues } from "@/lib/vaxpipe/results/residues";
 import {
   branchLabels,
   type BranchMutationRow,
@@ -34,9 +31,15 @@ import {
 } from "@/lib/vaxpipe/results/types";
 
 import type { ResultsSelection } from "./results-selection";
-
-/** How many of the active branch's top rows are marked on the structure. */
-export const markedRowCount = 8;
+import {
+  focusOf,
+  markedRowCount,
+  markerRequestOf,
+  parseMarkerRequest,
+  residueMapping,
+  type Focus,
+  type ResidueMapping,
+} from "./structure-panel-model";
 
 const sourceLabels: Record<
   NonNullable<ResultsManifest["structure"]>["source"],
@@ -53,103 +56,12 @@ const layout = {
   regionState: "hidden",
 } as const satisfies MolstarLayoutSpec;
 
-/** The marker the viewer picked, and whether it is one of the marked top rows. */
-interface FocusMarker {
-  marker: ResidueMarker;
-  inTop: boolean;
-}
-
-type ResidueMapping =
-  | { status: "loading" }
-  | { status: "read-error"; message: string }
-  | { status: "no-rows" }
-  | { status: "unmatched"; reason: string }
-  | {
-      status: "matched";
-      markers: ResidueMarker[];
-      /** The substitutions the markers stand for (two at one position share a marker). */
-      count: number;
-      focus: FocusMarker | null;
-    };
-
-/**
- * Where the top rows sit on the structure, all or nothing: one row whose wild
- * type the chain does not have marks none. The picked row is focused; one
- * below the top rows is mapped on its own, and only when the top rows matched.
- */
-function residueMapping(
-  text: string | undefined,
-  readError: Error | null,
-  chain: string,
-  rows: readonly BranchMutationRow[],
-  selectedRow: BranchMutationRow | undefined,
-): ResidueMapping {
-  if (text === undefined) {
-    return readError === null
-      ? { status: "loading" }
-      : {
-          status: "read-error",
-          message: formatUserFacingErrorMessage(
-            readError,
-            "The structure file could not be read.",
-          ),
-        };
-  }
-  const top = rows.slice(0, markedRowCount);
-  if (top.length === 0) return { status: "no-rows" };
-  const mapped = mapMutationsToResidues(text, chain, top);
-  if (!mapped.ok) return { status: "unmatched", reason: mapped.reason };
-  return {
-    status: "matched",
-    markers: mapped.markers,
-    count: top.length,
-    focus: focusMarkerOf(text, chain, mapped.markers, selectedRow),
-  };
-}
-
-function focusMarkerOf(
-  text: string,
-  chain: string,
-  markers: readonly ResidueMarker[],
-  selectedRow: BranchMutationRow | undefined,
-): FocusMarker | null {
-  if (selectedRow === undefined) return null;
-  const marker = markers.find(
-    (candidate) => candidate.sequencePosition === selectedRow.position,
-  );
-  if (marker !== undefined) return { marker, inTop: true };
-  const own = mapMutationsToResidues(text, chain, [selectedRow]);
-  return own.ok ? { marker: own.markers[0], inTop: false } : null;
-}
-
-function targetOf(marker: ResidueMarker): ResidueMarkerTarget {
-  return { chain: marker.chain, resSeq: marker.resSeq, insCode: marker.insCode };
-}
-
-interface MarkerRequest {
-  markers: ResidueMarkerTarget[];
-  focus: ResidueMarkerTarget | null;
-}
-
-/**
- * What the viewer should mark, as a string, so the effect that marks it runs
- * when what is marked changes (a branch, a pick), not on every render.
- */
-function markerRequestOf(mapping: ResidueMapping): string | null {
-  if (mapping.status !== "matched") return null;
-  const request: MarkerRequest = {
-    markers: mapping.markers.map(targetOf),
-    focus: mapping.focus === null ? null : targetOf(mapping.focus.marker),
-  };
-  return JSON.stringify(request);
-}
-
 function showMarkers(
   plugin: PluginUIContext,
   request: string,
   onError: (message: string) => void,
 ): void {
-  const { markers, focus } = JSON.parse(request) as MarkerRequest;
+  const { markers, focus } = parseMarkerRequest(request);
   void applyResidueMarkers(plugin, markers, focus ?? undefined).catch(
     (error: unknown) => {
       onError(error instanceof Error ? error.message : String(error));
@@ -169,16 +81,19 @@ function residueNumber(marker: ResidueMarker): string {
 
 function MarkedResidues({
   mapping,
+  focus,
   branch,
   chain,
 }: {
   mapping: Extract<ResidueMapping, { status: "matched" }>;
+  focus: Focus;
   branch: VaxpipeBranch;
   chain: string;
 }) {
-  const { markers, focus, count } = mapping;
+  const { markers, count } = mapping;
   const label = branchLabels[branch];
-  const focusedPosition = focus?.inTop ? focus.marker.sequencePosition : null;
+  const focusedPosition =
+    focus.status === "top" ? focus.marker.sequencePosition : null;
   return (
     <>
       <p>
@@ -201,7 +116,7 @@ function MarkedResidues({
             {`${marker.label} → residue ${residueNumber(marker)}${marker.sequencePosition === focusedPosition ? " (selected)" : ""}`}
           </li>
         ))}
-        {focus !== null && !focus.inTop && (
+        {focus.status === "outside" && (
           <li className="font-semibold">
             {`${focus.marker.label} → residue ${residueNumber(focus.marker)} (selected, outside the top ${String(markedRowCount)})`}
           </li>
@@ -217,6 +132,7 @@ function MarkedResidues({
 
 function ResidueNotes({
   mapping,
+  focus,
   branch,
   chain,
   fileName,
@@ -225,6 +141,7 @@ function ResidueNotes({
   onRetry,
 }: {
   mapping: ResidueMapping;
+  focus: Focus;
   branch: VaxpipeBranch;
   chain: string;
   fileName: string;
@@ -276,7 +193,21 @@ function ResidueNotes({
     case "matched":
       return (
         <>
-          <MarkedResidues mapping={mapping} branch={branch} chain={chain} />
+          <MarkedResidues
+            mapping={mapping}
+            focus={focus}
+            branch={branch}
+            chain={chain}
+          />
+          {focus.status === "unmatched" && (
+            <Alert variant="warning">
+              <TriangleAlert aria-hidden="true" />
+              <AlertTitle>The selected substitution is not marked</AlertTitle>
+              <AlertDescription>
+                <p className="wrap-break-word">{focus.reason}</p>
+              </AlertDescription>
+            </Alert>
+          )}
           {markerError !== null && (
             <p className="wrap-break-word text-destructive">
               {`Could not mark the residues in the viewer: ${markerError}`}
@@ -309,7 +240,7 @@ function StructurePanelBody({
     structure.path,
   );
   const [plugin, setPlugin] = useState<PluginUIContext | null>(null);
-  const [markerError, setMarkerError] = useState<{
+  const [markerFailure, setMarkerFailure] = useState<{
     plugin: PluginUIContext;
     request: string;
     message: string;
@@ -319,8 +250,17 @@ function StructurePanelBody({
     selected?.branch === branch
       ? rows.find((row) => row.rank === selected.rank)
       : undefined;
-  const mapping = residueMapping(text, error, chain, rows, selectedRow);
-  const markerRequest = markerRequestOf(mapping);
+  // The parse is the costly part: held across picks, which change neither the
+  // file, the chain nor the rows.
+  const mapping = useMemo(
+    () => residueMapping(text, error, chain, rows),
+    [text, error, chain, rows],
+  );
+  const focus = useMemo(
+    () => focusOf(text, chain, rows, mapping, selectedRow),
+    [text, chain, rows, mapping, selectedRow],
+  );
+  const markerRequest = markerRequestOf(mapping, focus);
 
   useEffect(() => {
     if (plugin === null) return;
@@ -331,26 +271,32 @@ function StructurePanelBody({
       return;
     }
     showMarkers(plugin, markerRequest, (message) => {
-      setMarkerError({ plugin, request: markerRequest, message });
+      setMarkerFailure({ plugin, request: markerRequest, message });
     });
   }, [plugin, markerRequest]);
 
   const onPluginReady = (ready: PluginUIContext) => {
     setPlugin(ready);
+    // The viewer disposes the plugin right after this runs, which takes the
+    // marker component and the selection with it: a clear queued here would
+    // only run on a disposed plugin.
     return () => {
       setPlugin(null);
-      // The viewer disposes the plugin (and its WebGL context) right after;
-      // a clear that fails on the disposed plugin has nothing left to clear.
-      void clearResidueMarkers(ready).catch(noop);
     };
   };
 
+  // A failure is the answer to one request on one plugin. It is dropped as soon
+  // as either changes, so asking for the same thing again later (unpick, pick)
+  // does not bring it back before the viewer has answered.
   const shownMarkerError =
-    markerError !== null &&
-    markerError.plugin === plugin &&
-    markerError.request === markerRequest
-      ? markerError.message
+    markerFailure !== null &&
+    markerFailure.plugin === plugin &&
+    markerFailure.request === markerRequest
+      ? markerFailure.message
       : null;
+  if (markerFailure !== null && shownMarkerError === null) {
+    setMarkerFailure(null);
+  }
 
   return (
     <Card size="sm">
@@ -376,6 +322,7 @@ function StructurePanelBody({
         <div className="grid content-start gap-2 text-sm">
           <ResidueNotes
             mapping={mapping}
+            focus={focus}
             branch={branch}
             chain={chain}
             fileName={source.label}

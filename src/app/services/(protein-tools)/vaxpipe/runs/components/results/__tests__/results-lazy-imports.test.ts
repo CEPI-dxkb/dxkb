@@ -91,6 +91,9 @@ describe("the Vaxpipe results shell", () => {
         "results-section.tsx",
         "results-selection.ts",
         "run-facts-card.tsx",
+        // The pure half of the structure panel: it is scanned like the shell,
+        // so it cannot grow a Mol* or viewer import.
+        "structure-panel-model.ts",
       ]),
     );
     for (const file of [...lazyWrappers, ...lazyModules]) {

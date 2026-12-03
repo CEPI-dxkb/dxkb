@@ -57,12 +57,23 @@ vi.mock("@/components/workspace/file-viewer/viewers/molstar-residues", () => ({
   applyResidueMarkers: vi.fn(() => Promise.resolve()),
   clearResidueMarkers: vi.fn(() => Promise.resolve()),
 }));
+// The real mapper, watched: it parses the whole PDB text on every call.
+vi.mock("@/lib/vaxpipe/results/residues", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/vaxpipe/results/residues")>();
+  return {
+    ...actual,
+    mapMutationsToResidues: vi.fn(actual.mapMutationsToResidues),
+  };
+});
 
 import {
   applyResidueMarkers,
   clearResidueMarkers,
 } from "@/components/workspace/file-viewer/viewers/molstar-residues";
 import { createPluginUI } from "molstar/lib/mol-plugin-ui";
+
+import { mapMutationsToResidues } from "@/lib/vaxpipe/results/residues";
 
 import { StructurePanel, type StructurePanelProps } from "../structure-panel";
 
@@ -250,7 +261,7 @@ describe("StructurePanel", () => {
     );
   });
 
-  it("clears the markers and disposes the viewer on unmount", async () => {
+  it("releases the plugin on unmount without queuing a clear on the plugin the viewer is disposing", async () => {
     serveStructure();
     const { unmount } = renderPanel();
     await waitFor(() => {
@@ -259,9 +270,12 @@ describe("StructurePanel", () => {
     vi.mocked(clearResidueMarkers).mockClear();
 
     unmount();
+    await settleBackgroundWork();
 
-    expect(clearResidueMarkers).toHaveBeenCalledWith(mockPlugin);
+    // Disposing the plugin takes its marker component and selection with it; a
+    // clear queued behind that would only run on a disposed plugin.
     expect(mockDispose).toHaveBeenCalledTimes(1);
+    expect(clearResidueMarkers).not.toHaveBeenCalled();
   });
 
   it("marks nothing and says why when a wild type does not match the chain", async () => {
@@ -345,5 +359,265 @@ describe("StructurePanel", () => {
     await user.click(screen.getByRole("button", { name: /Retry/ }));
     await screen.findByRole("list", { name: "Marked residues, ESM" });
     expect(counter.previews).toBe(reads + 1);
+  });
+});
+
+/** ESM rows where rank 10 proposes N2S at the residue rank 1 proposes N2K at. */
+function rowsWithSharedResidue(): BranchMutationRow[] {
+  return esm.rows.map((row) =>
+    row.rank === 10
+      ? { ...row, label: "N2S", position: 2, wildType: "N", mutant: "S" }
+      : row,
+  );
+}
+
+const topEntries = (rows: readonly BranchMutationRow[]) =>
+  rows
+    .slice(0, 8)
+    .map((row) => `${row.label} → residue ${String(row.position + 7)}`);
+
+describe("StructurePanel marker errors", () => {
+  it("does not bring a marker error back when the same request is made again", async () => {
+    serveStructure();
+    const { rerenderPanel } = renderPanel();
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+    const picked: ResultsSelection = { branch: "esm", rank: rowAt(3).rank };
+
+    vi.mocked(applyResidueMarkers).mockRejectedValueOnce(
+      new Error("Mol* could not add the component"),
+    );
+    rerenderPanel({ selected: picked });
+    expect(
+      await screen.findByText(
+        "Could not mark the residues in the viewer: Mol* could not add the component",
+      ),
+    ).toBeInTheDocument();
+
+    // Unpick: another request, no message.
+    rerenderPanel({ selected: null });
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(3);
+    });
+    expect(screen.queryByText(/Could not mark the residues/)).not.toBeInTheDocument();
+
+    // Pick it again, with the viewer slow to answer and then succeeding: the
+    // request is the one that failed, but the failure is not its answer.
+    let finish: () => void = () => undefined;
+    vi.mocked(applyResidueMarkers).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    rerenderPanel({ selected: picked });
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(4);
+    });
+    expect(screen.queryByText(/Could not mark the residues/)).not.toBeInTheDocument();
+    finish();
+    await settleBackgroundWork();
+    expect(screen.queryByText(/Could not mark the residues/)).not.toBeInTheDocument();
+  });
+
+  it("still shows a failure of the request that is current", async () => {
+    serveStructure();
+    const { rerenderPanel } = renderPanel();
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+
+    vi.mocked(applyResidueMarkers).mockRejectedValueOnce(new Error("first"));
+    rerenderPanel({ selected: { branch: "esm", rank: rowAt(2).rank } });
+    expect(
+      await screen.findByText("Could not mark the residues in the viewer: first"),
+    ).toBeInTheDocument();
+
+    vi.mocked(applyResidueMarkers).mockRejectedValueOnce(new Error("second"));
+    rerenderPanel({ selected: { branch: "esm", rank: rowAt(4).rank } });
+    expect(
+      await screen.findByText("Could not mark the residues in the viewer: second"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/viewer: first/)).not.toBeInTheDocument();
+  });
+});
+
+describe("StructurePanel picks", () => {
+  it("reads the structure for the top rows once, and again only for a pick below them", async () => {
+    serveStructure();
+    const { rerenderPanel } = renderPanel();
+    await screen.findByRole("list", { name: "Marked residues, ESM" });
+    const mapped = vi.mocked(mapMutationsToResidues);
+    expect(mapped).toHaveBeenCalledTimes(1);
+    mapped.mockClear();
+
+    for (const rank of [1, 2, 3, 8]) {
+      rerenderPanel({ selected: { branch: "esm", rank } });
+      await waitFor(() => {
+        expect(
+          screen.getByText(/→ residue \d+ \(selected\)$/),
+        ).toBeInTheDocument();
+      });
+    }
+    rerenderPanel({ selected: null });
+    await settleBackgroundWork();
+    expect(mapped).not.toHaveBeenCalled();
+
+    // Below the top 8 it is mapped on its own, once, however often it renders.
+    const below = rowAt(10);
+    rerenderPanel({ selected: { branch: "esm", rank: below.rank } });
+    await screen.findByText(/\(selected, outside the top 8\)/);
+    rerenderPanel({ selected: { branch: "esm", rank: below.rank } });
+    await settleBackgroundWork();
+    expect(mapped).toHaveBeenCalledTimes(1);
+    expect(mapped).toHaveBeenCalledWith(
+      expect.stringContaining("ATOM"),
+      "A",
+      [below],
+    );
+  });
+
+  it("names the substitution that was picked below the top 8, not the top row at the same residue", async () => {
+    serveStructure();
+    const rows = rowsWithSharedResidue();
+    renderPanel({ rows, selected: { branch: "esm", rank: 10 } });
+
+    await screen.findByRole("list", { name: "Marked residues, ESM" });
+    expect(listedEntries()).toEqual([
+      ...topEntries(rows),
+      "N2S → residue 9 (selected, outside the top 8)",
+    ]);
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[2]).toEqual(target(2));
+  });
+
+  it("marks only the top row as selected when that is the one picked, beside a lower row at the same residue", async () => {
+    serveStructure();
+    const rows = rowsWithSharedResidue();
+    renderPanel({ rows, selected: { branch: "esm", rank: 1 } });
+
+    await screen.findByRole("list", { name: "Marked residues, ESM" });
+    expect(listedEntries()).toEqual([
+      "N2K → residue 9 (selected)",
+      ...topEntries(rows).slice(1),
+    ]);
+  });
+
+  it("says why a pick below the top 8 is not marked when its own residue does not match, and keeps the rest", async () => {
+    serveStructure();
+    const rows = esm.rows.map((row) =>
+      row.rank === 10 ? { ...row, wildType: "W" } : row,
+    );
+    renderPanel({ rows, selected: { branch: "esm", rank: 10 } });
+
+    expect(
+      await screen.findByText("The selected substitution is not marked"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("N26G: residue 26 of chain A is ASN, expected TRP"),
+    ).toBeInTheDocument();
+    expect(listedEntries()).toEqual(topEntries(rows));
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[2]).toBeUndefined();
+  });
+
+  it("drops the not-marked notice when the pick moves on", async () => {
+    serveStructure();
+    const rows = esm.rows.map((row) =>
+      row.rank === 10 ? { ...row, wildType: "W" } : row,
+    );
+    const { rerenderPanel } = renderPanel({
+      rows,
+      selected: { branch: "esm", rank: 10 },
+    });
+    await screen.findByText("The selected substitution is not marked");
+
+    rerenderPanel({ rows, selected: { branch: "esm", rank: 2 } });
+
+    expect(
+      screen.queryByText("The selected substitution is not marked"),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("StructurePanel viewer lifecycle", () => {
+  it("clears the markers of the previous branch when the next one does not match", async () => {
+    serveStructure();
+    const { rerenderPanel } = renderPanel();
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+    expect(clearResidueMarkers).not.toHaveBeenCalled();
+
+    const mismatched = pmpnn.rows.map((row) =>
+      row.position === 2 ? { ...row, wildType: "W" } : row,
+    );
+    rerenderPanel({ branch: "pmpnn", rows: mismatched, selected: null });
+
+    expect(
+      await screen.findByText("The ProteinMPNN substitutions are not marked"),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(clearResidueMarkers).toHaveBeenCalledWith(mockPlugin);
+    });
+    expect(clearResidueMarkers).toHaveBeenCalledTimes(1);
+    expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("list", { name: "Marked residues, ProteinMPNN" }),
+    ).not.toBeInTheDocument();
+
+    // Back to a branch that matches: marked again.
+    rerenderPanel({ branch: "esm", rows: esm.rows, selected: null });
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(2);
+    });
+    expect(clearResidueMarkers).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the residues on the new plugin the viewer builds when Retry follows a failed start", async () => {
+    serveStructure();
+    const retried = { ...mockPlugin, dispose: vi.fn() };
+    vi.mocked(createPluginUI)
+      .mockRejectedValueOnce(new Error("WebGL not supported"))
+      .mockResolvedValueOnce(retried as never);
+    const { user } = renderPanel();
+    await screen.findByText("WebGL not supported");
+    await screen.findByRole("list", { name: "Marked residues, ESM" });
+    expect(applyResidueMarkers).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[0]).toBe(retried);
+    expect(
+      screen.queryByText("WebGL not supported"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("marks the residues on the new plugin when the structure file changes, and lets the old one go", async () => {
+    serveStructure();
+    const next = { ...mockPlugin, dispose: vi.fn() };
+    const { rerenderPanel } = renderPanel();
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
+    });
+    vi.mocked(createPluginUI).mockResolvedValueOnce(next as never);
+
+    rerenderPanel({
+      structure: { path: "/e2e@bvbrc/home/Vaxpipe/sample-a/3ft7_relaxed.pdb", source: "output" },
+    });
+
+    await waitFor(() => {
+      expect(applyResidueMarkers).toHaveBeenCalledTimes(2);
+    });
+    expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[0]).toBe(next);
+    expect(mockDispose).toHaveBeenCalledTimes(1);
   });
 });

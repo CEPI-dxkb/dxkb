@@ -1,6 +1,6 @@
 /**
  * Backend outages the e2e loopback mock can answer with, shared by the loopback and the specs so an outage's name cannot drift.
- * Workers share one Next server, so an outage rides on the request: a session token's `e2e-outage=` field ({@link outageSessionToken}) fails the user, workspace and job services for that test only, and a data request naming an {@link outageRecords} id or keyword fails the token-less Data API. Connect-level failures are not modelled (see `src/test-helpers/upstream-failures.ts`).
+ * Workers share one Next server, so an outage rides on the request: a session token's `e2e-outage=` field ({@link outageSessionToken}) fails the user, workspace, job and GoWe (Vaxpipe runs) services for that test only, and a data request naming an {@link outageRecords} id or keyword fails the token-less Data API. Connect-level failures are not modelled (see `src/test-helpers/upstream-failures.ts`).
  */
 
 /**
@@ -21,6 +21,7 @@ export const outageServiceNamespaces = {
   workspace: ["workspace"],
   "app-service": ["app-service"],
   data: ["data", "data-service", "bvbrc-website"],
+  gowe: ["gowe"],
 } as const satisfies Record<string, readonly string[]>;
 export type OutageService = keyof typeof outageServiceNamespaces;
 

@@ -1,13 +1,21 @@
-# Vaxpipe: submit through GoWe (DXKBCORE-425)
+# Vaxpipe: submit through GoWe and follow the run (DXKBCORE-425, DXKBCORE-431)
 
 The BV-BRC AppService has no `Vaxpipe` app, so the Vaxpipe service page submits
-its run to the GoWe workflow server instead. The code is in `src/lib/vaxpipe/`
-(`gowe-payload.ts` builds the submission, `server.ts` talks to GoWe, `client.ts`
-is the browser call), the route is `src/app/api/vaxpipe/submissions/route.ts`,
-and the module map entry is under "Backend communication" in
-`docs/architecture.md`.
+its run to the GoWe workflow server instead, and follows it there. The code is in
+`src/lib/vaxpipe/` (`gowe-http.ts` is the one server-side GoWe call,
+`gowe-payload.ts` builds the submission, `server.ts` resolves the workflow and
+submits, `run-progress.ts` and `run-list.ts` reduce GoWe's answers for the run
+page, `client.ts` holds the browser
+calls). The routes are under `src/app/api/vaxpipe/submissions/`, and the module
+map entry and the route and page contracts are under "Backend communication" in
+`docs/architecture.md` ("Vaxpipe route contract", "Vaxpipe run page and
+results").
 
-Nothing here has been run against a live GoWe server.
+Nothing here has been run against a live GoWe server. The submit contract comes
+from the legacy VaxpipeApp UI. The run, list, log and cancel shapes
+under "Following a run" come from GoWe's source (`wilke/GoWe`, the deployed
+0.34.0) and from probing the gateway without a token, so each is an assumption
+until it is seen with a real token.
 
 ## Contract (from the legacy VaxpipeApp UI: `ui/src/api/gowe.js`, `ui/src/config/pipeline.js`)
 
@@ -41,15 +49,95 @@ Nothing here has been run against a live GoWe server.
    by key over the defaults). A wrong path is a GoWe error at submit time.
 2. **Output folder.** `output_destination` is `output_path/output_file`; whether
    GoWe creates that folder when it does not exist has not been exercised.
-3. **Runs are not on the Jobs page.** GoWe runs are not BV-BRC jobs, so after a
-   submit the toast shows the GoWe submission id and has no "View Job" action.
-   A runs list and progress view (the legacy `RunOverview` / `/timing` polling)
-   is separate work (DXKBCORE-431). Until it exists, a submit that times out
-   after the POST was sent tells the user the run may already be queued and to
-   check the legacy Vaxpipe page's runs list before submitting again.
+3. **Runs are not BV-BRC jobs.** GoWe runs have their own states, paging and cancel,
+   so after a submit the toast shows the GoWe submission id and has no "View Job"
+   action. A successful submit instead goes straight to
+   `/services/vaxpipe/runs/<id>` (see "Following a run"), and the Vaxpipe page
+   links to the user's list at `/services/vaxpipe/runs`. A submit that
+   times out after the POST was sent still tells the user the run may still
+   have been created, and its text (`submitTimeoutNote` in
+   `src/lib/vaxpipe/server.ts`) sends them to DXKB's own runs list at
+   `/services/vaxpipe/runs` before they submit again.
 4. **Mode inputs.** `mutation_list_mode` and `control_mode` are sent as the CWL
    declares them (`vaxpipe.cwl:114-129`); the legacy UI omitted them and let the
    defaults apply.
+
+## Following a run (DXKBCORE-431)
+
+- **What the app calls** (through `/api/vaxpipe/submissions/**`, each with the
+  user's raw BV-BRC token):
+
+  | GoWe call | Used for |
+  | --- | --- |
+  | `GET /submissions?search=vaxpipe&sort=created_at&dir=desc&limit=100&offset=N` | The runs list, up to 5 pages within one 30 s budget (a later page the budget cuts short ends the list with `hasMore`) |
+  | `GET /submissions/{id}` | The run (state, `output_state`, `error`) and, by itself, the results manifest (`outputs`, `submitted_inputs`, `output_destination`) |
+  | `GET /submissions/{id}/timing?include_children=true` | Steps, tasks and sub-workflow children for the progress view |
+  | `GET /submissions/{id}/tasks/{taskId}/logs` | A task's stdout and stderr |
+  | `PUT /submissions/{id}/cancel` | Cancel |
+
+  The gateway in front of GoWe forwards these and blocks `/workers` and
+  `/sse/submissions/{id}` with a 403, so the page polls (10 s for a running
+  run, 20 s while a finished run's files are being delivered; back-off and the
+  rest are in `docs/architecture.md`).
+- **What the app does not do.** It does not export the run's `job.yml` or
+  `submission.json`, show a per-step task table, or retry a failed run. A FAILED run can go back to RUNNING if it is retried outside
+  DXKB; the page stops polling at FAILED, so it needs a reload to see that.
+
+### More assumptions to confirm
+
+1. **The list's row key.** The list route accepts the rows of
+   `GET /submissions` as a bare array in `data`, or under `submissions` or
+   `items`, because the real key has not been seen with a token (the loopback
+   answers a bare array).
+2. **Who the list shows.** GoWe has no owner filter on `GET /submissions`: a
+   non-admin sees only their own runs, an admin sees everyone's. The app keeps a
+   row whose `submitted_by` and the BV-BRC user id have the same bare name (the
+   part before `@`, case-insensitive), because the two disagree on the realm. If
+   that comparison is wrong it empties every user's list, not only an admin's:
+   the route drops each row whose bare names differ, even one GoWe returned
+   because it is the user's own. Pass/fail on a live GoWe: a signed-in user who
+   has submitted a run sees it in `/services/vaxpipe/runs`. An empty list for
+   that user is a fail.
+3. **Task ids of child runs.** A sub-workflow's task must be asked for under the
+   child run's `sub_` id (GoWe answers 404 under the parent's), so the page
+   sends `ownerSubmissionId`. Whether `timing.tasks[]` of a run also lists the
+   children's tasks is not known; the step walk accepts both layouts.
+4. **Gateway with a token.** The allowlist was checked only without a token
+   (GoWe's 401 shows the request got through). Timing, logs and cancel have not
+   been seen passing the gateway with a real token, and GoWe's rate limits on a
+   10 s poll are unknown.
+5. **Delivery.** A default run copies about 2,000 files one at a time, so
+   `uploading` can last a long time, and GoWe does not pick an `uploading` run
+   up again after a restart, so it can stay there. Without server-side staging
+   `output_state` is never set. The page polls for 15 minutes after
+   `completed_at`, then stops and offers Refresh. An `upload_failed` turns the
+   run FAILED (`OUTPUT_STAGING_FAILED`) although the science may have
+   succeeded; the page shows it as a delivery failure.
+6. **Workspace object type.** GoWe stores every delivered file with the type
+   `unspecified`, so the workspace's "3D viewer" tile does not appear for the
+   output PDB (it needs `pdb`), and the Input structure picker, which accepts
+   only type `pdb`, will not offer a delivered PDB as a new run's input. DXKB's
+   own viewer opens a file by its path. `repository.updateObjectType(path,
+   "pdb")` exists if retyping is wanted.
+7. **Residue marking.** The run's own `relaxed_structure` (or, failing that,
+   `cleaned_structure` or `renamed_structure`) is drawn on only when the
+   submitted structure is not a workspace path. Whether it renumbers residues or
+   holds one chain or two is not known; the page marks only the run's chain, by index into
+   the chain's sequence with a wild-type check, and shows a reason instead of
+   markers when a residue does not match.
+8. **Sample names.** A sample name with a comma makes pandas quote its CSV
+   fields. The results parser is quote-aware, but the form's sample-name limits
+   have not been checked against it.
+9. **The delivery window without `completed_at`.** The page waits 15 minutes
+   for the files after `completed_at`. When GoWe sends none (null, or Go's zero
+   time) the window is anchored to `created_at` plus `timing.submission.wall_s`
+   (to `created_at` alone when there is no `wall_s`), and with no usable time at
+   all the run is treated as delivery-slow at once, so nothing polls (a manual
+   Refresh still reads the run). What `wall_s` measures is not
+   verified: if it leaves out the time a run waited in the queue, that anchor
+   falls before the real completion and the window closes early. Question for
+   the GoWe owners: does `wall_s` include queue time, and is `completed_at`
+   always set for a COMPLETED run?
 
 ## Open questions for the GoWe owners
 
@@ -65,3 +153,12 @@ Nothing here has been run against a live GoWe server.
 - In what order does `GET /workflows` list workflows? The app reads up to 20
   pages and picks the newest `created_at` because the order is not documented; a
   newest-first listing, or a filter by name, would let it stop at the first page.
+- Can `GET /submissions/{id}` leave `outputs` out (a `fields` filter or a lean
+  mode)? Each read of a delivered run carries about 1 MB of it, and the page
+  reads it every 20 s while the files are being delivered.
+- Should GoWe set a workspace object type (`pdb`, `csv`) on what it delivers,
+  instead of `unspecified`?
+- Should GoWe register its runs with the BV-BRC AppService, so the Jobs page
+  would list them natively (with paging, sorting and counts of its own, and a
+  Rerun)? That is a backend decision; until then the app merges GoWe runs into
+  the Jobs list itself.

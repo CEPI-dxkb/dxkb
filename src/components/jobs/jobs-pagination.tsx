@@ -28,12 +28,8 @@ interface JobsPaginationProps {
   offset: number;
   limit: number;
   totalOnPage: number;
-  /** The total the page count comes from: the list the server pages. */
+  /** The list's length, which the range and the page count come from (BV-BRC's jobs and the merged-in runs). */
   totalTasks: number;
-  /** Rows an earlier page already showed that the server's offset does not count (merged-in runs), so the range starts after them. */
-  rowsBefore?: number;
-  /** The total the range names, when rows beyond the server's list are merged in. */
-  displayTotal?: number;
   onPrevious: () => void;
   onNext: () => void;
   onPageSizeChange: (size: number) => void;
@@ -91,8 +87,6 @@ export function JobsPagination({
   limit,
   totalOnPage,
   totalTasks,
-  rowsBefore = 0,
-  displayTotal = totalTasks,
   onPrevious,
   onNext,
   onPageSizeChange,
@@ -107,7 +101,7 @@ export function JobsPagination({
   return (
     <div className="flex items-center justify-between p-2">
       <span className="text-xs text-muted-foreground">
-        {rangeSummary(status, offset + rowsBefore, totalOnPage, displayTotal)}
+        {rangeSummary(status, offset, totalOnPage, totalTasks)}
       </span>
       <div className="flex items-center gap-1">
         <Select

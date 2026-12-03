@@ -58,7 +58,9 @@ import {
   addExternalRunCounts,
   compareJobsBy,
   filterExternalRuns,
+  jobsWindow,
   mergeExternalRuns,
+  type MergedJobs,
 } from "@/lib/jobs/external-runs";
 import {
   fromLocalDateParam,
@@ -326,9 +328,22 @@ function useJobsBrowser() {
   const statusSummary = summaryData?.taskSummary;
   const appSummary = summaryData?.appSummary;
 
+  // Only BV-BRC's own jobs set how often its list is read; the runs list polls itself while a run
+  // is going.
+  const bvbrcStatusSummary = summaryQuery.data?.taskSummary;
   const hasActiveJobs = activeJobStatuses.some(
-    (s) => (statusSummary?.[s] ?? 0) > 0,
+    (s) => (bvbrcStatusSummary?.[s] ?? 0) > 0,
   );
+  // The runs are filtered here by the local date they were submitted on, while BV-BRC applies the
+  // bare dates on its server (in its own time zone, unverified).
+  const pageRuns = filterExternalRuns(externalRuns, {
+    service: serviceFilter,
+    startTime,
+    endTime,
+  });
+  // The page is cut from BV-BRC's rows and the runs merged, so it reads the BV-BRC rows that can be
+  // on it and the ones before it that say how many runs came first (`jobsWindow`).
+  const bvbrcRead = jobsWindow(offset, pageSize, pageRuns.length);
   const {
     data: jobsResult,
     isPlaceholderData,
@@ -337,8 +352,8 @@ function useJobsBrowser() {
     refetch,
     dataUpdatedAt,
   } = useJobsData({
-    offset,
-    limit: pageSize,
+    offset: bvbrcRead.offset,
+    limit: bvbrcRead.limit,
     includeArchived,
     sortField: sort.field,
     sortOrder: sort.direction,
@@ -372,53 +387,39 @@ function useJobsBrowser() {
   const listError = listRetry.error;
   const listStatus: JobsListStatus =
     listError && !hasListData ? "error" : jobsResult ? "ready" : "loading";
-  const pageJobs = listStatus === "ready" ? (jobsResult?.jobs ?? []) : [];
-  const serverTotal =
-    listStatus === "ready" ? (jobsResult?.totalTasks ?? 0) : 0;
-
-  // The runs sort into the server's page by the list's own sort. A run that falls after the page's
-  // last row may belong to the next page, which the row after this page settles.
-  // While another page's rows stand in (`keepPreviousData`), they are not a page at this offset,
-  // so no run is placed against them.
-  const mergeInput = {
-    jobs: pageJobs,
-    offset,
-    limit: pageSize,
-    totalTasks: serverTotal,
-    runs: isPlaceholderData
-      ? []
-      : filterExternalRuns(externalRuns, {
-          service: serviceFilter,
-          startTime,
-          endTime,
-        }),
-    compare: compareJobsBy(sort),
-  };
-  const settledMerge = mergeExternalRuns(mergeInput);
-  const nextRowQuery = useJobsData({
-    offset: offset + pageSize,
-    limit: 1,
-    nextRow: true,
-    includeArchived,
-    sortField: sort.field,
-    sortOrder: sort.direction,
-    app: serviceFilter !== "all" ? serviceFilter : undefined,
-    startTime,
-    endTime,
-    enabled: settledMerge.needsNext,
-    refetchInterval: hasActiveJobs ? 10_000 : 30_000,
-  });
-  // `keepPreviousData` would hand back another page's next row.
-  const nextRow =
-    nextRowQuery.data && !nextRowQuery.isPlaceholderData
-      ? (nextRowQuery.data.jobs[0] ?? null)
-      : undefined;
-  const merged =
-    settledMerge.needsNext && nextRow !== undefined
-      ? mergeExternalRuns({ ...mergeInput, next: nextRow })
-      : settledMerge;
+  const compare = compareJobsBy(sort);
+  let merged: MergedJobs = { jobs: [], total: 0 };
+  if (listStatus === "ready" && jobsResult) {
+    merged = isPlaceholderData
+      ? // Another read's rows stand in while this one loads (`keepPreviousData`): its last page's
+        // worth as they are, since the runs were placed for another window.
+        {
+          jobs: jobsResult.jobs.slice(-pageSize),
+          total: jobsResult.totalTasks + pageRuns.length,
+        }
+      : mergeExternalRuns({
+          jobs: jobsResult.jobs,
+          windowStart: bvbrcRead.offset,
+          offset,
+          limit: pageSize,
+          totalTasks: jobsResult.totalTasks,
+          runs: pageRuns,
+          compare,
+        });
+  } else if (listStatus === "error") {
+    // BV-BRC's list failed, but the runs did not: they are still listed (paged on their own), so a
+    // run can be opened or cancelled.
+    merged = mergeExternalRuns({
+      jobs: [],
+      windowStart: offset,
+      offset,
+      limit: pageSize,
+      totalTasks: 0,
+      runs: pageRuns,
+      compare,
+    });
+  }
   const jobs = merged.jobs;
-  const totalTasks = merged.pageTotal;
 
   // The toolbar skips noting a failed summary when the list's own alert already gives the same
   // reason.
@@ -652,18 +653,6 @@ function useJobsBrowser() {
               retry={{ retrying: runsRetry.retrying, onRetry: runsRetry.retry }}
             />
           ) : null}
-          {nextRowQuery.error && settledMerge.needsNext ? (
-            <JobsRunsNote
-              title="Could not place Vaxpipe runs"
-              message={`${formatUserFacingErrorMessage(nextRowQuery.error, jobsErrorFallback)} Vaxpipe runs between this page and the next are not shown.`}
-              retry={{
-                retrying: nextRowQuery.isFetching,
-                onRetry: () => {
-                  void nextRowQuery.refetch();
-                },
-              }}
-            />
-          ) : null}
           {runsHasMore && !runsNote ? (
             <JobsRunsNote
               title="Some Vaxpipe runs are not listed"
@@ -682,7 +671,11 @@ function useJobsBrowser() {
             appSummary={appSummary}
             includeArchived={includeArchived}
             onIncludeArchivedChange={handleArchivedChange}
-            onRefresh={listRetry.retry}
+            onRefresh={() => {
+              listRetry.retry();
+              // The runs list stops polling once no run is going, so Refresh reads it too.
+              runsRetry.retry();
+            }}
             isRefreshing={isFetching}
             statusSummary={statusSummary}
             summaryError={toolbarSummaryError}
@@ -693,38 +686,41 @@ function useJobsBrowser() {
           />
         </div>
 
-        <div className="min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col gap-flow">
           {listStatus === "error" ? (
             <JobsLoadError
               error={listError}
               retrying={listRetry.retrying}
               onRetry={listRetry.retry}
             />
-          ) : (
-            <DataTable<JobListItem>
-              data={filteredJobs}
-              columns={columns}
-              defaultColumnOrder={defaultJobsColumnOrder}
-              layoutKey="jobs"
-              isLoading={listStatus === "loading"}
-              getRowId={(row) => row.id}
-              sort={sort}
-              onSort={handleSort}
-              dndId="jobs-table-dnd"
-              onKeyDown={handleKeyDown}
-              ariaLabel="Jobs list"
-              tabIndex={0}
-            >
-              <JobsTableBody
-                selectedIds={selectedIds}
-                searchQuery={searchQuery}
-                statusFilter={statusFilter}
-                serviceFilter={serviceFilter}
-                onSelect={handleSelect}
-                onDoubleClick={handleDoubleClick}
-              />
-            </DataTable>
-          )}
+          ) : null}
+          {listStatus !== "error" || jobs.length > 0 ? (
+            <div className="min-h-0 flex-1">
+              <DataTable<JobListItem>
+                data={filteredJobs}
+                columns={columns}
+                defaultColumnOrder={defaultJobsColumnOrder}
+                layoutKey="jobs"
+                isLoading={listStatus === "loading"}
+                getRowId={(row) => row.id}
+                sort={sort}
+                onSort={handleSort}
+                dndId="jobs-table-dnd"
+                onKeyDown={handleKeyDown}
+                ariaLabel="Jobs list"
+                tabIndex={0}
+              >
+                <JobsTableBody
+                  selectedIds={selectedIds}
+                  searchQuery={searchQuery}
+                  statusFilter={statusFilter}
+                  serviceFilter={serviceFilter}
+                  onSelect={handleSelect}
+                  onDoubleClick={handleDoubleClick}
+                />
+              </DataTable>
+            </div>
+          ) : null}
         </div>
 
         <div className="shrink-0 border-t">
@@ -733,9 +729,7 @@ function useJobsBrowser() {
             offset={offset}
             limit={pageSize}
             totalOnPage={filteredJobs.length}
-            totalTasks={totalTasks}
-            rowsBefore={merged.rowsBefore}
-            displayTotal={merged.total}
+            totalTasks={merged.total}
             onPrevious={handlePrevious}
             onNext={handleNext}
             onPageSizeChange={handlePageSizeChange}

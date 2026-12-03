@@ -107,11 +107,6 @@ interface UseJobsDataParams {
   app?: string;
   startTime?: string;
   endTime?: string;
-  /**
-   * The read is the single row after a page, not a page of its own: it keeps its own cache key, so
-   * a lookup of "the page at offset N" never finds it.
-   */
-  nextRow?: boolean;
   refetchInterval?: number | false;
   enabled?: boolean;
   staleTime?: number;
@@ -122,33 +117,58 @@ interface UseJobsDataResult {
   totalTasks: number;
 }
 
+/** The most rows one `enumerate-tasks-filtered` request may ask for (its route's cap). */
+export const maxJobsReadLimit = 1000;
+
+/**
+ * The BV-BRC rows from `offset`, `limit` of them. A `limit` over the route's cap (a Jobs page also
+ * reads the rows before it to place the Vaxpipe runs) is read in parallel requests of at most
+ * `maxJobsReadLimit` rows, joined in order; the total is the first answer's.
+ */
 export function jobsDataQueryOptions(
   params: Omit<UseJobsDataParams, "refetchInterval" | "enabled" | "staleTime">,
 ) {
   const {
     offset, limit, includeArchived,
     sortField, sortOrder, app,
-    startTime, endTime, nextRow = false,
+    startTime, endTime,
   } = params;
+  const readRows = async (from: number, count: number) => {
+    const data = await apiCall<unknown>(
+      "/api/services/app-service/jobs/enumerate-tasks-filtered",
+      {
+        offset: from,
+        limit: count,
+        include_archived: includeArchived,
+        sort_field: sortField,
+        sort_order: sortOrder,
+        app,
+        start_time: startTime,
+        end_time: endTime,
+      },
+    );
+    return parseJobsResponse(data);
+  };
   return {
     queryKey: [
-      "jobs-filtered", ...(nextRow ? ["next-row"] : []), offset, limit, includeArchived,
+      "jobs-filtered", offset, limit, includeArchived,
       sortField, sortOrder, app, startTime, endTime,
     ],
-    queryFn: async () => {
-      const data = await apiCall<unknown>(
-        "/api/services/app-service/jobs/enumerate-tasks-filtered",
-        {
-          offset, limit,
-          include_archived: includeArchived,
-          sort_field: sortField,
-          sort_order: sortOrder,
-          app,
-          start_time: startTime,
-          end_time: endTime,
-        },
+    queryFn: async (): Promise<UseJobsDataResult> => {
+      const starts = Array.from(
+        { length: Math.ceil(limit / maxJobsReadLimit) },
+        (_, index) => offset + index * maxJobsReadLimit,
       );
-      return parseJobsResponse(data);
+      const answers = await Promise.all(
+        starts.map((from) =>
+          readRows(from, Math.min(maxJobsReadLimit, offset + limit - from)),
+        ),
+      );
+      if (answers.length === 1) return answers[0];
+      return {
+        jobs: answers.flatMap((answer) => answer.jobs),
+        totalTasks: answers[0].totalTasks,
+      };
     },
   };
 }

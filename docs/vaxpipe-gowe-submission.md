@@ -107,27 +107,41 @@ has none of those. Double-click and View open the run's page (at any stage),
 Kill cancels it through GoWe, and Rerun and Show are not offered. The counts
 (status summary and the service filter) include the runs.
 
-The BV-BRC list is paged by its server and GoWe's is not, so the runs are
-placed into each BV-BRC page by where they sort (`src/lib/jobs/external-runs.ts`):
-a run sorts after a job it ties with; the first page also owns the runs before
-its first row, the last page the runs after its last row, and a run between two
-pages belongs to the earlier page. That needs the row after the page, which the
-page reads on its own (one row from `offset + pageSize`), and a run after the
-page's last row waits for it (if that read fails, a note says runs between the
-pages are not shown, with a Retry). The page count is the BV-BRC list's, so the
-"Showing a-b of n" range counts the runs and the page buttons do not, and the
-first and last pages can hold more rows than the page size, by up to the
-number of runs. The placement assumes BV-BRC orders its rows the way
-`compareJobsBy` does (times numerically; `app` and `status` as lower-case
-strings): unverified for `app` and `status`, where a different server collation
-could misplace a run at a page boundary. While another page's rows stand in for
-a loading one, no run is placed against them. With no BV-BRC row for the
-filters (the service filter is Vaxpipe, or the account has no jobs) the runs
-are the list and are paged by the app. A run without the sorted field (no start
-time) sorts last in both directions. GoWe's list is capped at 500 runs
-(`hasMore`); the Jobs page then says older runs are not listed. The archived
-toggle does not apply to runs, and the status and search filters run on the
-merged rows.
+The BV-BRC list is paged by its server and GoWe's is not, so a page is cut
+from the merged list (`src/lib/jobs/external-runs.ts`): BV-BRC's rows in the
+server's order with the runs, sorted by `compareJobsBy`, placed between them (a
+run after a job it ties with). Every page holds exactly the page size (the last
+fewer), the page count and the "Showing a-b of n" range come from BV-BRC's
+total plus the runs, and paging through every page shows each row once. For R
+runs (after the service and date filters), the page from merged row `s` reads
+BV-BRC's rows from `s - R` (no earlier than 0) to `s + pageSize` in one query
+(`jobsWindow`; over the route's cap of 1000 rows it is split into parallel
+requests, `maxJobsReadLimit`): the runs before row `s` are counted against the
+R rows before it, so two pages that meet count the same runs on either side.
+While another read's rows stand in for a loading page (`keepPreviousData`), no
+run is placed against them. With no BV-BRC row for the filters (the service
+filter is Vaxpipe, or the account has no jobs) the same rule pages the runs
+alone, and when the BV-BRC list fails the runs are still listed under its
+error, so a run can be opened or cancelled.
+
+That placement assumes BV-BRC orders its rows the way `compareJobsBy` does: times
+numerically, a row without the sorted time last in both directions, `app` as a
+lower-case string, `status` as a string. That is **unverified**: BV-BRC sorts on
+its own server, and a database that puts NULL times first when ascending, or
+collates `app` another way, disagrees. The page never reorders BV-BRC's rows,
+so whatever the server does, every BV-BRC row is on exactly one page, in the
+server's order, and every run is on at least one page. Where the server returns
+two neighbouring rows in the other order, a page near them can hold the BV-BRC
+rows the disagreement leaves over and no run, and a run can show on two pages
+(never on none): a window-local rule cannot rule that out without reading
+every row before the page. A run without the sorted field (no start time) sorts
+last in both directions. GoWe's list is capped at 500 runs (`hasMore`); the Jobs
+page then says older runs are not listed. The archived toggle does not apply to
+runs, and the status and search filters run on the merged rows. The date filter
+keeps a run by the local date it was submitted on, while BV-BRC applies the
+bare dates on its server (its time zone is unverified). Refresh reads the runs
+again along with the jobs, and only BV-BRC's own queued and running jobs make
+the BV-BRC list poll fast: the runs list polls itself while a run is going.
 
 If GoWe does not answer, the BV-BRC jobs still list and a note says the runs
 are missing, with a Retry. A server with no `GOWE_API_URL` is the exception: it

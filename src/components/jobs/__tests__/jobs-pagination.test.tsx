@@ -41,44 +41,27 @@ describe("JobsPagination summary", () => {
   });
 });
 
-describe("JobsPagination summary with runs merged into the list", () => {
-  function renderMerged(props: {
-    offset: number;
-    totalOnPage: number;
-    totalTasks: number;
-    rowsBefore?: number;
-    displayTotal?: number;
-  }) {
-    return render(
+describe("JobsPagination on a later page", () => {
+  it("starts the range at the page's offset and counts pages from the total", () => {
+    render(
       <JobsPagination
+        offset={25}
         limit={25}
+        totalOnPage={17}
+        totalTasks={42}
         onPrevious={vi.fn()}
         onNext={vi.fn()}
         onPageSizeChange={vi.fn()}
         onPageChange={vi.fn()}
-        {...props}
       />,
     );
-  }
 
-  it("names the merged total while the page count stays the server's", () => {
-    renderMerged({ offset: 0, totalOnPage: 27, totalTasks: 40, displayTotal: 42 });
-
-    expect(screen.getByText("Showing 1–27 of 42 jobs")).toBeInTheDocument();
-    // 40 jobs at 25 a page are two pages, whatever the runs add.
-    expect(screen.getByRole("button", { name: "Page 2" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 26–42 of 42 jobs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.queryByRole("button", { name: "Page 3" })).toBeNull();
-  });
-
-  it("starts a later page's range after the runs earlier pages showed", () => {
-    renderMerged({
-      offset: 25,
-      totalOnPage: 15,
-      totalTasks: 40,
-      rowsBefore: 2,
-      displayTotal: 42,
-    });
-
-    expect(screen.getByText("Showing 28–42 of 42 jobs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 });

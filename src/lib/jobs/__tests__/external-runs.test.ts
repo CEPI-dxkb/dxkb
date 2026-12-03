@@ -5,6 +5,7 @@ import {
   addExternalRunStatusCounts,
   compareJobsBy,
   filterExternalRuns,
+  jobsWindow,
   mergeExternalRuns,
   mergeRecentJobs,
 } from "../external-runs";
@@ -131,6 +132,15 @@ describe("addExternalRunCounts", () => {
   });
 });
 
+describe("jobsWindow", () => {
+  it("reads one row before the page per run, from no further back than the first row", () => {
+    expect(jobsWindow(0, 25, 3)).toEqual({ offset: 0, limit: 25 });
+    expect(jobsWindow(2, 25, 3)).toEqual({ offset: 0, limit: 27 });
+    expect(jobsWindow(50, 25, 3)).toEqual({ offset: 47, limit: 28 });
+    expect(jobsWindow(50, 25, 0)).toEqual({ offset: 50, limit: 25 });
+  });
+});
+
 describe("mergeExternalRuns", () => {
   // Five BV-BRC jobs, newest first, two to a page; the runs fall between them.
   const j1 = job("j1", "2026-12-01T12:00:00Z");
@@ -138,194 +148,104 @@ describe("mergeExternalRuns", () => {
   const j3 = job("j3", "2026-12-01T08:00:00Z");
   const j4 = job("j4", "2026-12-01T06:00:00Z");
   const j5 = job("j5", "2026-12-01T04:00:00Z");
+  const allJobs = [j1, j2, j3, j4, j5];
   const newest = run("newest", "2026-12-01T13:00:00Z");
   const gap = run("gap", "2026-12-01T09:00:00Z");
   const inside = run("inside", "2026-12-01T11:00:00Z");
   const tie = run("tie", "2026-12-01T10:00:00Z");
   const oldest = run("oldest", "2026-12-01T03:00:00Z");
-  // Ties j3, the first row of the second page.
+  // Ties j3.
   const tieNext = run("tieNext", "2026-12-01T08:00:00Z");
 
+  /** A page as the Jobs page cuts it: from the BV-BRC rows `jobsWindow` reads. */
   const page = (
-    jobs: JobListItem[],
     offset: number,
     runs: JobListItem[],
-    next?: JobListItem | null,
-  ) =>
-    mergeExternalRuns({
-      jobs,
+    { jobs = allJobs, limit = 2, compare = newestFirst } = {},
+  ) => {
+    const read = jobsWindow(offset, limit, runs.length);
+    return mergeExternalRuns({
+      jobs: jobs.slice(read.offset, read.offset + read.limit),
+      windowStart: read.offset,
       offset,
-      limit: 2,
-      totalTasks: 5,
+      limit,
+      totalTasks: jobs.length,
       runs,
-      compare: newestFirst,
-      next,
+      compare,
     });
+  };
 
   it("is the server's page, untouched, when there are no runs", () => {
-    expect(page([j1, j2], 0, [])).toEqual({
-      jobs: [j1, j2],
-      rowsBefore: 0,
-      total: 5,
-      pageTotal: 5,
-      needsNext: false,
-    });
+    expect(page(0, [])).toEqual({ jobs: [j1, j2], total: 5 });
+    expect(page(4, [])).toEqual({ jobs: [j5], total: 5 });
   });
 
-  it("puts a run among the page's rows by the sort, and a run that ties a job after it", () => {
-    const merged = page([j1, j2], 0, [inside, tie], j3);
+  it("puts a run among the rows by the sort, after a job it ties, and keeps the page to its size", () => {
+    const merged = page(0, [inside, tie], { limit: 4 });
 
     expect(ids(merged.jobs)).toEqual(["j1", "inside", "j2", "tie"]);
     expect(merged.total).toBe(7);
-    expect(merged.pageTotal).toBe(5);
-    expect(merged.rowsBefore).toBe(0);
-    expect(merged.needsNext).toBe(false);
   });
 
-  it("gives the first page the runs before its first row", () => {
-    expect(ids(page([j1, j2], 0, [newest], j3).jobs)).toEqual([
-      "newest",
-      "j1",
-      "j2",
-    ]);
+  it("holds exactly a page of rows when the runs sort before every job", () => {
+    expect(ids(page(0, [newest, inside]).jobs)).toEqual(["newest", "j1"]);
+    expect(ids(page(2, [newest, inside]).jobs)).toEqual(["inside", "j2"]);
+    expect(ids(page(4, [newest, inside]).jobs)).toEqual(["j3", "j4"]);
   });
 
-  it("holds back a run after the page's last row until the next page's first row is known", () => {
-    const pending = page([j1, j2], 0, [gap, oldest]);
-    expect(ids(pending.jobs)).toEqual(["j1", "j2"]);
-    expect(pending.needsNext).toBe(true);
+  it("shows every row exactly once across the pages, in sort order", () => {
+    const runs = [oldest, tieNext, gap, newest, tie, inside];
+    const shown = [0, 2, 4, 6, 8, 10].flatMap((offset) => {
+      const merged = page(offset, runs);
+      expect(merged.total).toBe(11);
+      expect(merged.jobs.length).toBe(offset === 10 ? 1 : 2);
+      return merged.jobs;
+    });
 
-    // gap sorts between j2 and j3, so it belongs here; oldest sorts after j3, so it is for later.
-    const settled = page([j1, j2], 0, [gap, oldest], j3);
-    expect(ids(settled.jobs)).toEqual(["j1", "j2", "gap"]);
-    expect(settled.needsNext).toBe(false);
-  });
-
-  it("shows a run on exactly one page, even one that falls between two pages", () => {
-    const runs = [newest, inside, gap, tie, tieNext, oldest];
-    const first = page([j1, j2], 0, runs, j3);
-    const second = page([j3, j4], 2, runs, j5);
-    const third = page([j5], 4, runs, null);
-
-    const shown = [...first.jobs, ...second.jobs, ...third.jobs];
     expect(ids(shown)).toEqual([
       "newest", "j1", "inside", "j2", "tie", "gap",
-      // A run that ties the next page's first row goes with that row, after it.
-      "j3", "tieNext", "j4",
-      "j5", "oldest",
+      // A run that ties a job goes after it.
+      "j3", "tieNext", "j4", "j5", "oldest",
     ]);
-    expect(new Set(ids(shown)).size).toBe(shown.length);
-    // The list reads in sort order across the pages.
-    expect([...shown].sort(newestFirst).map((row) => row.id)).toEqual(ids(shown));
   });
 
-  it("shows a run on exactly one page of an oldest-first list too", () => {
+  it("shows every row exactly once across the pages of an oldest-first list too", () => {
     const a = (id: string, hour: number) =>
       job(id, `2026-12-01T${String(hour).padStart(2, "0")}:00:00Z`);
-    const [a1, a2, a3, a4, a5] = [a("a1", 4), a("a2", 6), a("a3", 8), a("a4", 10), a("a5", 12)];
-    const early = run("early", "2026-12-01T03:00:00Z");
-    const between = run("between", "2026-12-01T07:00:00Z");
-    const tiesA3 = run("tiesA3", "2026-12-01T08:00:00Z");
-    const late = run("late", "2026-12-01T13:00:00Z");
-    const runs = [late, tiesA3, between, early];
-    const asc = (jobs: JobListItem[], offset: number, next?: JobListItem | null) =>
-      mergeExternalRuns({
-        jobs, offset, limit: 2, totalTasks: 5, runs, compare: oldestFirst, next,
-      });
-
-    const shown = [
-      ...asc([a1, a2], 0, a3).jobs,
-      ...asc([a3, a4], 2, a5).jobs,
-      ...asc([a5], 4, null).jobs,
+    const ascJobs = [a("a1", 4), a("a2", 6), a("a3", 8), a("a4", 10), a("a5", 12)];
+    const runs = [
+      run("late", "2026-12-01T13:00:00Z"),
+      run("tiesA3", "2026-12-01T08:00:00Z"),
+      run("between", "2026-12-01T07:00:00Z"),
+      run("early", "2026-12-01T03:00:00Z"),
     ];
+    const shown = [0, 3, 6].flatMap(
+      (offset) =>
+        page(offset, runs, { jobs: ascJobs, limit: 3, compare: oldestFirst }).jobs,
+    );
 
     expect(ids(shown)).toEqual([
-      "early", "a1", "a2", "between",
-      "a3", "tiesA3", "a4",
-      "a5", "late",
+      "early", "a1", "a2",
+      "between", "a3", "tiesA3",
+      "a4", "a5", "late",
     ]);
-  });
-
-  it("counts the runs earlier pages showed, so the range carries on from them", () => {
-    const runs = [newest, inside, gap, tie];
-    expect(page([j1, j2], 0, runs, j3).rowsBefore).toBe(0);
-    // newest, inside, tie and gap all sort before j3.
-    expect(page([j3, j4], 2, runs, j5).rowsBefore).toBe(4);
-  });
-
-  it("does not need the next page's first row on the last page, or when no row follows", () => {
-    const last = page([j5], 4, [oldest]);
-    expect(last.needsNext).toBe(false);
-    expect(ids(last.jobs)).toEqual(["j5", "oldest"]);
-
-    const none = page([j1, j2], 0, [gap, oldest], null);
-    expect(ids(none.jobs)).toEqual(["j1", "j2", "gap", "oldest"]);
-  });
-
-  it("does not ask for the next row when no run sorts after the page's last row", () => {
-    expect(page([j3, j4], 2, [newest, inside]).needsNext).toBe(false);
   });
 
   it("pages the runs itself when BV-BRC has no row, and counts the runs as the total", () => {
-    const only = (offset: number, limit: number) =>
-      mergeExternalRuns({
-        jobs: [],
-        offset,
-        limit,
-        totalTasks: 0,
-        runs: [oldest, newest, gap],
-        compare: newestFirst,
-      });
-
-    expect(ids(only(0, 2).jobs)).toEqual(["newest", "gap"]);
-    expect(ids(only(2, 2).jobs)).toEqual(["oldest"]);
-    expect(only(0, 2)).toMatchObject({
-      total: 3,
-      pageTotal: 3,
-      rowsBefore: 0,
-      needsNext: false,
-    });
+    const runs = [oldest, newest, gap];
+    expect(ids(page(0, runs, { jobs: [] }).jobs)).toEqual(["newest", "gap"]);
+    expect(page(2, runs, { jobs: [] })).toEqual({ jobs: [oldest], total: 3 });
   });
 
-  it("adds the runs to the total but shows none on a page past the end of BV-BRC's list", () => {
-    const past = mergeExternalRuns({
-      jobs: [],
-      offset: 10,
-      limit: 2,
-      totalTasks: 5,
-      runs: [gap],
-      compare: newestFirst,
-    });
-
-    expect(past.jobs).toEqual([]);
-    expect(past.total).toBe(6);
-    expect(past.pageTotal).toBe(5);
-  });
-
-  it("follows the list's direction for an oldest-first sort", () => {
-    const a = job("a", "2026-12-01T04:00:00Z");
-    const b = job("b", "2026-12-01T08:00:00Z");
-    const early = run("early", "2026-12-01T01:00:00Z");
-    const between = run("between", "2026-12-01T06:00:00Z");
-
-    const merged = mergeExternalRuns({
-      jobs: [a, b],
-      offset: 0,
-      limit: 2,
-      totalTasks: 2,
-      runs: [between, early],
-      compare: oldestFirst,
-    });
-
-    expect(ids(merged.jobs)).toEqual(["early", "a", "between", "b"]);
+  it("shows nothing on a page past the end of the merged list", () => {
+    expect(page(10, [gap])).toEqual({ jobs: [], total: 6 });
   });
 
   it("never mutates its inputs", () => {
-    const jobs = [j1, j2];
     const runs = [gap, inside];
-    page(jobs, 0, runs, j3);
+    page(0, runs);
 
-    expect(ids(jobs)).toEqual(["j1", "j2"]);
+    expect(ids(allJobs)).toEqual(["j1", "j2", "j3", "j4", "j5"]);
     expect(ids(runs)).toEqual(["gap", "inside"]);
   });
 
@@ -334,16 +254,42 @@ describe("mergeExternalRuns", () => {
       start_time: "2026-12-01T08:05:00Z",
     });
     const unstarted = run("unstarted", "2026-12-01T09:00:00Z");
-    const merged = mergeExternalRuns({
-      jobs: [started],
-      offset: 0,
-      limit: 25,
-      totalTasks: 1,
-      runs: [unstarted],
-      compare: compareJobsBy({ field: "start_time", direction: "desc" }),
-    });
 
-    expect(ids(merged.jobs)).toEqual(["started", "unstarted"]);
+    expect(
+      ids(
+        page(0, [unstarted], {
+          jobs: [started],
+          limit: 25,
+          compare: compareJobsBy({ field: "start_time", direction: "desc" }),
+        }).jobs,
+      ),
+    ).toEqual(["started", "unstarted"]);
+  });
+
+  it("keeps every BV-BRC row once and loses no run when the server orders rows its own way", () => {
+    // The server puts the job with no completed time first, where `compareJobsBy` puts it last.
+    const byCompleted = compareJobsBy({ field: "completed_time", direction: "asc" });
+    const done = (id: string, hour: number) =>
+      job(id, "2026-12-01T00:00:00Z", {
+        completed_time: `2026-12-01T${String(hour).padStart(2, "0")}:00:00Z`,
+      });
+    const serverJobs = [
+      job("queued", "2026-12-01T00:00:00Z"),
+      done("d1", 1),
+      done("d2", 2),
+      done("d3", 3),
+    ];
+    const runs = [
+      run("r", "2026-12-01T00:00:00Z", { completed_time: "2026-12-01T01:30:00Z" }),
+    ];
+    const pages = [0, 1, 2, 3, 4].map(
+      (offset) =>
+        page(offset, runs, { jobs: serverJobs, limit: 1, compare: byCompleted }).jobs,
+    );
+
+    // Against "queued" the run comes first, against d1 after it: the second page takes the
+    // BV-BRC rows the dip leaves over and no run, and the run shows twice, never not at all.
+    expect(pages.map(ids)).toEqual([["r"], ["queued", "d1"], ["r"], ["d2"], ["d3"]]);
   });
 });
 

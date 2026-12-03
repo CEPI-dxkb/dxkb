@@ -5,7 +5,10 @@ import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
-import { createUiPreferencesWrapper } from "@/test-helpers/react";
+import {
+  createUiPreferencesWrapper,
+  nextRefetchInterval,
+} from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { JobsBrowser } from "../jobs-browser";
@@ -442,9 +445,8 @@ describe("JobsBrowser with Vaxpipe runs", () => {
   });
 });
 
-describe("JobsBrowser placing runs between server pages", () => {
-  // 32 jobs, newest first, an hour apart from 23:00 on the 2nd: a page of 25 ends at 23:00 on the
-  // 1st and the next page starts an hour before.
+describe("JobsBrowser paging the jobs and the runs together", () => {
+  // 30 jobs, newest first, an hour apart from 23:00 on the 2nd: job 25 is at 23:00 on the 1st.
   const rows = Array.from({ length: 30 }, (_, index) =>
     bvbrcJob(
       String(9000100 - index),
@@ -457,20 +459,22 @@ describe("JobsBrowser placing runs between server pages", () => {
   // Between job 26 (22:00) and job 27 (21:00).
   const lateRun = goweRun("sub_late", "COMPLETED", "2026-12-01T21:30:00Z", "late run");
 
-  function serveRows(options: { holdNextRow?: boolean } = {}) {
+  function serveRows(
+    runs: ReturnType<typeof goweRun>[],
+    jobs: ReturnType<typeof bvbrcJob>[] = rows,
+  ) {
     const requested: { offset: number; limit: number }[] = [];
     server.use(
       http.post(summaryUrl, summary()),
       http.post(listUrl, async ({ request }) => {
         const body = (await request.json()) as { offset: number; limit: number };
         requested.push({ offset: body.offset, limit: body.limit });
-        if (options.holdNextRow && body.limit === 1) await delay("infinite");
         return HttpResponse.json({
-          jobs: rows.slice(body.offset, body.offset + body.limit),
-          totalTasks: rows.length,
+          jobs: jobs.slice(body.offset, body.offset + body.limit),
+          totalTasks: jobs.length,
         });
       }),
-      http.get(runsUrl, runsAnswer([gapRun, lateRun])),
+      http.get(runsUrl, runsAnswer(runs)),
     );
     return requested;
   }
@@ -479,62 +483,54 @@ describe("JobsBrowser placing runs between server pages", () => {
     history.replaceState(null, "", "/jobs?pageSize=25");
   });
 
-  it("shows a run that falls between two pages on the first, and the next run on the second", async () => {
-    const requested = serveRows();
+  it("carries a page on from the runs before it, reading the jobs that say how many there were", async () => {
+    const requested = serveRows([gapRun, lateRun]);
     renderBrowser();
 
-    expect(await screen.findByText("gap run")).toBeInTheDocument();
-    expect(screen.getByText("job 25")).toBeInTheDocument();
-    expect(screen.queryByText("late run")).toBeNull();
-    // 25 jobs and the run between them and the next page.
-    expect(screen.getByText("Showing 1–26 of 32 jobs")).toBeInTheDocument();
-    // The row after the page is read on its own: one row, from where the next page starts.
-    expect(requested).toContainEqual({ offset: 25, limit: 1 });
+    await waitFor(() => {
+      expect(screen.getByText("Showing 1–25 of 32 jobs")).toBeInTheDocument();
+    });
+    expect(rowNames()).toEqual(rows.slice(0, 25).map((row) => row.parameters.output_file));
 
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
 
-    expect(await screen.findByText("late run")).toBeInTheDocument();
-    expect(screen.queryByText("gap run")).toBeNull();
-    expect(screen.getByText("job 26")).toBeInTheDocument();
-    // 25 jobs and one run came first, so this page's six rows are 27 to 32.
-    expect(screen.getByText("Showing 27–32 of 32 jobs")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(rowNames()).toEqual([
+        "gap run", "job 26", "late run", "job 27", "job 28", "job 29", "job 30",
+      ]);
+    });
+    expect(screen.getByText("Showing 26–32 of 32 jobs")).toBeInTheDocument();
+    // The page's own rows from 25 on, and one row before it for each run.
+    expect(requested).toContainEqual({ offset: 23, limit: 27 });
   });
 
-  it("says so, and shows the run once Retry reads the next row, when that read fails", async () => {
-    let nextRowUp = false;
-    server.use(
-      http.post(summaryUrl, summary()),
-      http.post(listUrl, async ({ request }) => {
-        const body = (await request.json()) as { offset: number; limit: number };
-        if (body.limit === 1 && !nextRowUp) {
-          return HttpResponse.json(
-            { error: "The BV-BRC job service did not respond.", code: "upstream" },
-            { status: 504 },
-          );
-        }
-        return HttpResponse.json({
-          jobs: rows.slice(body.offset, body.offset + body.limit),
-          totalTasks: rows.length,
-        });
-      }),
-      http.get(runsUrl, runsAnswer([gapRun])),
+  it("keeps every page to the page size when the runs outnumber the jobs", async () => {
+    const runs = Array.from({ length: 30 }, (_, index) =>
+      goweRun(
+        `sub_${String(index)}`,
+        "COMPLETED",
+        new Date(Date.UTC(2026, 11, 3, 23, 59 - index)).toISOString(),
+        `run ${String(index + 1)}`,
+      ),
     );
+    serveRows(runs, rows.slice(0, 3));
     renderBrowser();
 
-    expect(
-      await screen.findByText("Could not place Vaxpipe runs"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("job 25")).toBeInTheDocument();
-    expect(screen.queryByText("gap run")).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByText("Showing 1–25 of 33 jobs")).toBeInTheDocument();
+    });
+    expect(rowNames()).toHaveLength(25);
+    expect(screen.getByRole("button", { name: "Page 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Page 3" })).toBeNull();
 
-    nextRowUp = true;
-    const alert = screen.getByText("Could not place Vaxpipe runs").closest("[role=status]");
-    await userEvent.click(
-      within(alert as HTMLElement).getByRole("button", { name: "Retry" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Page 2" }));
 
-    expect(await screen.findByText("gap run")).toBeInTheDocument();
-    expect(screen.queryByText("Could not place Vaxpipe runs")).toBeNull();
+    await waitFor(() => {
+      expect(rowNames()).toEqual([
+        "run 26", "run 27", "run 28", "run 29", "run 30", "job 1", "job 2", "job 3",
+      ]);
+    });
+    expect(screen.getByText("Showing 26–33 of 33 jobs")).toBeInTheDocument();
   });
 
   it("places no run against another page's rows that stand in while a page loads", async () => {
@@ -558,32 +554,119 @@ describe("JobsBrowser placing runs between server pages", () => {
     );
     renderBrowser();
 
-    expect(await screen.findByText("job 30")).toBeInTheDocument();
-    expect(screen.queryByText("top run")).toBeNull();
+    // The run is the first row of all, so this page starts at job 25.
+    await waitFor(() => {
+      expect(rowNames()).toEqual(["job 25", "job 26", "job 27", "job 28", "job 29", "job 30"]);
+    });
 
     await userEvent.click(screen.getByRole("button", { name: "Page 1" }));
-    // Page two's rows stand in for page one, and the newest run sorts before all of them: placed
-    // against them as a first page, it would flash here.
+    // Page two's rows stand in for page one, and the run sorts before all of them: placed against
+    // them as a first page, it would flash here.
     await act(async () => {
       await settleBackgroundWork();
     });
-    expect(screen.getByText("job 30")).toBeInTheDocument();
+    expect(rowNames()).toContain("job 30");
     expect(screen.queryByText("top run")).toBeNull();
 
     release();
     expect(await screen.findByText("top run")).toBeInTheDocument();
     expect(screen.getByText("job 1")).toBeInTheDocument();
+    expect(screen.queryByText("job 25")).toBeNull();
   });
+});
 
-  it("holds the run back until the next page's first row answers", async () => {
-    serveRows({ holdNextRow: true });
+describe("JobsBrowser reads", () => {
+  it("still lists the runs, under the error, when the BV-BRC list fails", async () => {
+    history.replaceState(null, "", "/jobs?service=Vaxpipe");
+    server.use(
+      http.post(summaryUrl, summary()),
+      http.post(listUrl, () =>
+        HttpResponse.json(
+          { error: "The BV-BRC job service did not respond.", code: "upstream" },
+          { status: 504 },
+        ),
+      ),
+      http.get(
+        runsUrl,
+        runsAnswer([goweRun("sub_run1", "RUNNING", "2026-12-02T10:00:00Z", "3ft7")]),
+      ),
+    );
     renderBrowser();
 
-    expect(await screen.findByText("job 25")).toBeInTheDocument();
-    await act(async () => {
-      await delay(50);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Could not load jobs")).toBeInTheDocument();
+    const row = await screen.findByRole("row", { name: /sub_run1/ });
+    await userEvent.dblClick(row);
+    expect(pushSpy).toHaveBeenCalledWith("/services/vaxpipe/runs/sub_run1");
+  });
+
+  it("reads the runs again on Refresh, which stop polling once none is going", async () => {
+    let runsServed = 0;
+    server.use(
+      http.post(summaryUrl, summary()),
+      http.post(listUrl, () =>
+        HttpResponse.json({
+          jobs: [bvbrcJob("9000001", "2026-12-02T08:00:00Z", "an assembly")],
+          totalTasks: 1,
+        }),
+      ),
+      http.get(runsUrl, () => {
+        runsServed += 1;
+        return HttpResponse.json({
+          runs: [goweRun("sub_run1", "COMPLETED", "2026-12-02T10:00:00Z", "3ft7")],
+          hasMore: false,
+        });
+      }),
+    );
+    renderBrowser();
+
+    expect(await screen.findByText("3ft7")).toBeInTheDocument();
+    const served = runsServed;
+    await userEvent.click(screen.getByRole("button", { name: "Refresh jobs" }));
+
+    await waitFor(() => {
+      expect(runsServed).toBe(served + 1);
     });
-    expect(screen.queryByText("gap run")).toBeNull();
-    expect(screen.queryByText("late run")).toBeNull();
+  });
+
+  it("reads the BV-BRC list at the slow rate when only a run is going", async () => {
+    server.use(
+      http.post(summaryUrl, summary({ completed: 1 })),
+      http.post(listUrl, () =>
+        HttpResponse.json({
+          jobs: [bvbrcJob("9000001", "2026-12-02T08:00:00Z", "an assembly")],
+          totalTasks: 1,
+        }),
+      ),
+      http.get(
+        runsUrl,
+        runsAnswer([goweRun("sub_run1", "RUNNING", "2026-12-02T10:00:00Z", "3ft7")]),
+      ),
+    );
+    const { queryClient } = renderBrowser();
+
+    expect(await screen.findByText("3ft7")).toBeInTheDocument();
+    // The run counts as running on the page, but BV-BRC has nothing going.
+    expect(screen.getByText(/^running:/)).toHaveTextContent("running: 1");
+    expect(nextRefetchInterval(queryClient, ["jobs-filtered"])).toBe(30_000);
+  });
+
+  it("reads the BV-BRC list at the fast rate while a BV-BRC job is going", async () => {
+    server.use(
+      http.post(summaryUrl, summary({ running: 1 })),
+      http.post(listUrl, () =>
+        HttpResponse.json({
+          jobs: [bvbrcJob("9000001", "2026-12-02T08:00:00Z", "an assembly")],
+          totalTasks: 1,
+        }),
+      ),
+      http.get(runsUrl, runsAnswer([])),
+    );
+    const { queryClient } = renderBrowser();
+
+    expect(await screen.findByText("an assembly")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(nextRefetchInterval(queryClient, ["jobs-filtered"])).toBe(10_000);
+    });
   });
 });

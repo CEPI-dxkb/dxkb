@@ -110,7 +110,13 @@ export function vaxpipeProgressedSnapshot(
   );
 }
 
-/** The running fixture finished and delivered to the workspace. */
+/**
+ * The running fixture finished and delivered to the workspace. Its `outputState`
+ * is "delivered", so the page goes on to read the run's results (the manifest
+ * and the workspace preview of each file): a spec that lets a run reach this
+ * snapshot must also install `vaxpipeResultsOverrides` (or
+ * `vaxpipe3ft7Overrides`), or those reads are unmocked and fail the test.
+ */
 export function vaxpipeCompletedSnapshot(
   snapshot = vaxpipeRunSnapshot(goweRunIds.running),
 ): VaxpipeRunSnapshot {

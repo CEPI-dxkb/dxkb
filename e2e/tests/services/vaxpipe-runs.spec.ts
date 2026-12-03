@@ -34,6 +34,7 @@ const clockStart = new Date("2026-12-02T08:07:00Z");
 const runningCaption = "2 of 4 workflow steps finished · 1 running · 0 failed";
 const progressedCaption =
   "3 of 4 workflow steps finished · 1 running · 0 failed";
+const cancelledCaption = "Stopped at 2 of 4 workflow steps · 2 skipped";
 
 async function mockBackends(
   page: Page,
@@ -218,6 +219,13 @@ test.describe("vaxpipe run page", () => {
     await expect(run.cancelDialog).toHaveCount(0);
     await expect(run.cancelButton).toHaveCount(0);
     await expect(run.finishedNotice).toBeVisible();
+    // The Cancel button is gone, so focus moves to the page title rather than
+    // falling to the page.
+    await expect(run.heading("sample_running")).toBeFocused();
+    // A stopped run says where it stopped, not "4 of 4 finished" (100%).
+    await expect(run.caption(cancelledCaption)).toBeVisible();
+    await expect(run.progressBar).toHaveAttribute("aria-valuenow", "2");
+    await expect(run.progressBar).toHaveAttribute("aria-valuemax", "4");
   });
 });
 
@@ -244,6 +252,10 @@ test.describe("vaxpipe runs list", () => {
       "sample_failed",
       "sample_cancelled",
     ]);
+    // Runs of one sample share a name, so each link's name carries its run id.
+    await expect(runs.sampleLink("sample_running")).toHaveAccessibleName(
+      `sample_running (${vaxpipeRunIds.running.slice(0, 12)})`,
+    );
     await expect(runs.row("sample_running")).toContainText("Running");
     await expect(runs.row("sample_failed")).toContainText("Failed");
     await expect(runs.row("sample_cancelled")).toContainText("Cancelled");
@@ -288,6 +300,9 @@ test.describe("vaxpipe run page during a GoWe outage", () => {
     // Not the page of a run with nothing to show.
     await expect(run.steps).toHaveCount(0);
     await expect(run.progressBar).toHaveCount(0);
+    // The page's own poll (20 s after a failed first read) has not fired, so
+    // the one read so far is the first; the click must be what sends the next.
+    expect(run.runReads).toHaveLength(1);
 
     const retried = page.waitForResponse(
       (response) =>
@@ -296,6 +311,7 @@ test.describe("vaxpipe run page during a GoWe outage", () => {
     );
     await run.loadError.retryButton.click();
     expect((await retried).status()).toBe(503);
+    expect(run.runReads).toHaveLength(2);
     await expect(run.loadError.root).toBeVisible();
     await expect(run.loadError.retryButton).toHaveText("Retry");
   });

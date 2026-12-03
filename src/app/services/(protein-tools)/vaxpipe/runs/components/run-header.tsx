@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, FolderOpen } from "lucide-react";
 
@@ -88,6 +88,16 @@ interface RunHeaderProps {
 export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
   const elapsed = formatRunDuration(runElapsedSeconds(run, now));
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [cancelRequested, setCancelRequested] = useState(false);
+  const cancellable = isCancellable(run);
+
+  // The Cancel button unmounts once a read shows the run stopped, taking
+  // focus (still on the button the dialog handed it back to) with it; the
+  // page title is the nearest stable place to put it.
+  useEffect(() => {
+    if (cancelRequested && !cancellable) titleRef.current?.focus();
+  }, [cancelRequested, cancellable]);
 
   return (
     <Card size="sm">
@@ -103,14 +113,25 @@ export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
         </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h1 className="min-w-0 truncate text-xl font-semibold" title={run.sample ?? undefined}>
+            <h1
+              ref={titleRef}
+              tabIndex={-1}
+              className="min-w-0 truncate text-xl font-semibold"
+              title={run.sample ?? undefined}
+            >
               {run.sample ?? "Vaxpipe run"}
             </h1>
             <RunStateBadge state={run.state} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {isCancellable(run) && (
-              <CancelRunDialog runId={run.id} onCancelled={onCancelled} />
+            {cancellable && (
+              <CancelRunDialog
+                runId={run.id}
+                onCancelled={() => {
+                  setCancelRequested(true);
+                  onCancelled();
+                }}
+              />
             )}
             <OutputLocation run={run} stage={stage} />
           </div>

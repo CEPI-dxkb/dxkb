@@ -110,7 +110,7 @@ export function FailedStepsPanel({
       <Card variant="panel-error" size="sm">
         <CardHeader>
           <CardTitle id={titleId}>
-            {failed.length > 0 ? "Failed steps" : "Run error"}
+            <h2>{failed.length > 0 ? "Failed steps" : "Run error"}</h2>
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">

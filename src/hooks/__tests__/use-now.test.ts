@@ -85,6 +85,58 @@ describe("useNow", () => {
     expect(result.current).toBe(start + 32_000);
   });
 
+  it("stops for good at the first tick at or after stopAt", () => {
+    const { result } = renderHook(() => useNow(true, 1_000, start + 2_500));
+
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(result.current).toBe(start + 2_000);
+    expect(vi.getTimerCount()).toBe(1);
+
+    // This tick is the first at or after stopAt: it is the last value, and its timer is gone.
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(result.current).toBe(start + 3_000);
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(result.current).toBe(start + 3_000);
+  });
+
+  it("stops on a tick that lands exactly on stopAt", () => {
+    const { result } = renderHook(() => useNow(true, 1_000, start + 2_000));
+
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+
+    expect(result.current).toBe(start + 2_000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("schedules no timer when stopAt has already passed", () => {
+    const { result } = renderHook(() => useNow(true, 1_000, start - 1));
+
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(result.current).toBe(start);
+  });
+
+  it("keeps ticking without a stopAt", () => {
+    renderHook(() => useNow(true, 1_000));
+
+    act(() => {
+      vi.advanceTimersByTime(3_600_000);
+    });
+
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
   it("clears its timer on unmount", () => {
     const { unmount } = renderHook(() => useNow(true));
     expect(vi.getTimerCount()).toBe(1);

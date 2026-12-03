@@ -183,10 +183,7 @@ describe("RunPageClient — a running run", () => {
   });
 
   it("ticks the elapsed time while the run is going", async () => {
-    vi.useFakeTimers({
-      toFake: ["Date", "setInterval", "clearInterval"],
-      shouldAdvanceTime: true,
-    });
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date("2026-12-02T10:01:05Z"));
     serveRun(snapshot());
     renderPage();
@@ -242,12 +239,12 @@ describe("RunPageClient — a finished run", () => {
     ).toBeInTheDocument();
   });
 
-  it("says results are still uploading and keeps polling while GoWe delivers them", async () => {
-    serveRun(
-      deliveredSnapshot({
-        outputState: "uploading",
-        completedAt: new Date(Date.now() - 60_000).toISOString(),
-      }),
+  it("says results are still uploading and reads the run again every 20 s while GoWe delivers them", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-02T10:08:00Z"));
+    const counter = serveRun(
+      deliveredSnapshot({ outputState: "uploading" }),
+      deliveredSnapshot({ outputState: "delivered" }),
     );
     renderPage();
 
@@ -259,6 +256,25 @@ describe("RunPageClient — a finished run", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
     expect(screen.queryByText(/no longer updating/)).toBeNull();
+    expect(counter.calls).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(19_000);
+    });
+    await settleBackgroundWork();
+    expect(counter.calls).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    await vi.waitFor(() => {
+      expect(counter.calls).toBe(2);
+    });
+    // The second read says delivered: the page moves on and polling stops.
+    expect(
+      await screen.findByRole("link", { name: "Open output folder" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
   });
 
   it("warns when the upload to the workspace failed", async () => {
@@ -393,27 +409,61 @@ describe("RunPageClient — a finished run", () => {
   });
 
   it.each([
-    ["COMPLETED", deliveredSnapshot()],
-    ["FAILED", failedSnapshot()],
+    ["Completed", deliveredSnapshot()],
+    ["Failed", failedSnapshot()],
     [
-      "CANCELLED",
+      "Cancelled",
       snapshot({
         state: "CANCELLED",
         normalizedState: "CANCELLED",
         completedAt: "2026-12-02T10:03:00Z",
       }),
     ],
-  ])("offers no Cancel for a %s run", async (state, answer) => {
+  ])("offers no Cancel for a run whose badge says %s", async (label, answer) => {
     serveRun(answer);
     renderPage();
 
     await screen.findByText(/Finished — no longer updating/);
-    expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
-    expect(screen.getAllByText(new RegExp(state, "i")).length).toBeGreaterThan(0);
+    const titleRow =
+      screen.getByRole("heading", { level: 1 }).parentElement ?? document.body;
+    expect(within(titleRow).getByText(label)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Cancel run$/ })).toBeNull();
   });
 });
 
 describe("RunPageClient — failures", () => {
+  it("titles the failed-steps and run-error panels with h2 headings, like Workflow steps", async () => {
+    serveRun(failedSnapshot());
+    const first = renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    expect(
+      within(panel).getByRole("heading", { level: 2, name: "Failed steps" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Workflow steps" }),
+    ).toBeInTheDocument();
+    first.unmount();
+
+    // A run error with no failed leaf: the panel is titled "Run error".
+    serveRun(
+      snapshot(
+        {
+          state: "FAILED",
+          normalizedState: "FAILED",
+          completedAt: "2026-12-02T10:05:00Z",
+          error: runError({ code: "SCHEDULER_ERROR", stepId: null, exitCode: null, stderr: null }),
+        },
+        [stepNode("prepare", "COMPLETED")],
+      ),
+    );
+    renderPage();
+    const errorPanel = await screen.findByRole("region", { name: "Run error" });
+    expect(
+      within(errorPanel).getByRole("heading", { level: 2, name: "Run error" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the run error and stderr, and one row per failed leaf", async () => {
     serveRun(failedSnapshot());
     renderPage();
@@ -491,8 +541,8 @@ describe("RunPageClient — failures", () => {
     ).toBeVisible();
   });
 
-  it("shows Run not found with a way back for a 404", async () => {
-    serveRun(failure(404, "GoWe reported: submission not found"));
+  it("shows Run not found with a way back and no Retry for a 404", async () => {
+    const counter = serveRun(failure(404, "GoWe reported: submission not found"));
     renderPage();
 
     expect(
@@ -504,6 +554,53 @@ describe("RunPageClient — failures", () => {
     expect(
       screen.getByRole("link", { name: "Back to Vaxpipe runs" }),
     ).toHaveAttribute("href", "/services/vaxpipe/runs");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    await settleBackgroundWork();
+    expect(counter.calls).toBe(1);
+  });
+
+  it("shows GoWe's own words under Run not found, with no Retry, when the run is not the user's (403)", async () => {
+    const counter = serveRun(
+      HttpResponse.json(
+        { error: "GoWe refused: this submission belongs to another user", code: "forbidden" },
+        { status: 403 },
+      ),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Run not found" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("GoWe refused: this submission belongs to another user"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Back to Vaxpipe runs" }),
+    ).toBeInTheDocument();
+    await settleBackgroundWork();
+    expect(counter.calls).toBe(1);
+  });
+
+  it("reads a malformed id (400) as Run not found too, with the route's message and no Retry", async () => {
+    const counter = serveRun(
+      HttpResponse.json(
+        { error: "Invalid submission id", code: "validation" },
+        { status: 400 },
+      ),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Run not found" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Invalid submission id")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Could not load this run" }),
+    ).toBeNull();
+    await settleBackgroundWork();
+    expect(counter.calls).toBe(1);
   });
 
   it("shows the real error and a Retry when the first read fails", async () => {
@@ -562,6 +659,99 @@ describe("RunPageClient — cancel", () => {
     expect(await screen.findByText("Cancelled")).toBeInTheDocument();
     expect(posts).toEqual([cancelUrl]);
     expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+    // The Cancel button is gone: focus moves to the page title rather than the page.
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
+  });
+
+  it("keeps focus on Cancel run while the next read still says the run is going", async () => {
+    server.use(
+      http.get(runUrl, () => HttpResponse.json(snapshot())),
+      http.post(cancelUrl, () =>
+        HttpResponse.json({
+          id: runId,
+          state: "CANCELLED",
+          stepsCancelled: 2,
+          tasksCancelled: 1,
+        }),
+      ),
+    );
+    const { user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel run" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    // GoWe has not shown CANCELLED yet, so the button is still there and still the focus.
+    expect(screen.getByRole("button", { name: "Cancel run" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
+  });
+
+  it("does not move focus to the title when a run finishes without a cancel from this page", async () => {
+    const counter = serveRun(snapshot(), deliveredSnapshot());
+    const { queryClient } = renderPage();
+    await screen.findByRole("button", { name: "Cancel run" });
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await screen.findByText(/Finished — no longer updating/);
+
+    expect(counter.calls).toBe(2);
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
+  });
+});
+
+describe("RunPageClient — a cancelled run's progress", () => {
+  /** `prepare` done, everything else skipped: how a stopped run reads, so every step is "finished". */
+  function cancelledSnapshot() {
+    return snapshot(
+      {
+        state: "CANCELLED",
+        normalizedState: "CANCELLED",
+        completedAt: "2026-12-02T10:03:00Z",
+      },
+      [
+        stepNode("prepare", "COMPLETED"),
+        stepNode("esm_sample", "SKIPPED"),
+        stepNode("esm_energy", "SKIPPED"),
+        stepNode("collect", "SKIPPED"),
+        stepNode("report", "SKIPPED"),
+      ],
+    );
+  }
+
+  it("says where the run stopped and does not read 100%", async () => {
+    serveRun(cancelledSnapshot());
+    renderPage();
+
+    expect(
+      await screen.findByText("Stopped at 1 of 5 workflow steps · 4 skipped"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/steps finished/)).toBeNull();
+    const bar = screen.getByRole("progressbar", { name: "Workflow progress" });
+    expect(bar).toHaveAttribute("aria-valuemax", "5");
+    expect(bar).toHaveAttribute("aria-valuenow", "1");
+    expect(bar).toHaveAttribute(
+      "aria-valuetext",
+      "Stopped at 1 of 5 workflow steps · 4 skipped",
+    );
+  });
+
+  it("keeps the finished wording for a run that is going or failed", async () => {
+    serveRun(failedSnapshot());
+    renderPage();
+
+    expect(
+      await screen.findByText(/workflow steps finished · 0 running · 1 failed/),
+    ).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Workflow progress" });
+    expect(bar).not.toHaveAttribute("aria-valuetext");
+    expect(screen.queryByText(/Stopped at/)).toBeNull();
   });
 });
 

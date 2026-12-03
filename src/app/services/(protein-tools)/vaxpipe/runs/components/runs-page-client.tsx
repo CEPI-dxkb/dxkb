@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CloudOff, Plus, RotateCw } from "lucide-react";
+import { Plus, RotateCw } from "lucide-react";
 
 import { ErrorPanel } from "@/components/errors/error-panel";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,9 +12,11 @@ import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
 import { useVaxpipeRuns } from "@/hooks/services/vaxpipe/use-vaxpipe-runs";
 import { useNow } from "@/hooks/use-now";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { isActiveRunState } from "@/lib/vaxpipe/gowe-types";
 
+import { KeptDataAlert } from "./kept-data-alert";
 import { formatClockTime } from "./run-page-utils";
-import { isActiveRun, RunsTable, RunsTableSkeleton } from "./runs-table";
+import { RunsTable, RunsTableSkeleton } from "./runs-table";
 
 const runsErrorFallback = "GoWe did not return your runs.";
 
@@ -27,7 +28,7 @@ export function RunsPageClient() {
   const { data, error, dataUpdatedAt, isFetching, refetch } = useVaxpipeRuns();
   // TanStack drops a data-less query's error on every refetch; this keeps it on screen.
   const shownError = useKeptQueryError({ error, hasData: data !== undefined });
-  const hasActiveRun = data?.runs.some(isActiveRun) ?? false;
+  const hasActiveRun = data?.runs.some((run) => isActiveRunState(run.state)) ?? false;
   const now = useNow(hasActiveRun);
   const refresh = () => {
     void refetch();
@@ -65,16 +66,15 @@ export function RunsPageClient() {
       </div>
 
       {data && error && (
-        <Alert size="sm" role="status">
-          <CloudOff aria-hidden="true" />
-          <AlertDescription>
-            <p className="text-foreground">
-              {`Could not reach GoWe on the last update — showing the last known list from ${lastUpdated}.${hasActiveRun ? " Retrying automatically." : ""}`}
-            </p>
-            <p>{formatUserFacingErrorMessage(error, runsErrorFallback)}</p>
-            <QueryRetryButton retrying={isFetching} onRetry={refresh} />
-          </AlertDescription>
-        </Alert>
+        <KeptDataAlert
+          error={error}
+          fallbackMessage={runsErrorFallback}
+          kept="list"
+          lastUpdated={lastUpdated}
+          retryingAutomatically={hasActiveRun}
+          retrying={isFetching}
+          onRetry={refresh}
+        />
       )}
 
       {data ? (

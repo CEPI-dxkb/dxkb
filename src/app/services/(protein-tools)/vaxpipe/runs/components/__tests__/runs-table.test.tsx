@@ -30,14 +30,35 @@ describe("RunsTable", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "sample-a" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "sample-a (sub_a)" })).toHaveAttribute(
       "href",
       "/services/vaxpipe/runs/sub_a",
     );
-    expect(screen.getByRole("link", { name: "sample-b" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "sample-b (sub/b c)" })).toHaveAttribute(
       "href",
       "/services/vaxpipe/runs/sub%2Fb%20c",
     );
+  });
+
+  it("tells links to runs of the same sample apart by the run id in each link's name", () => {
+    render(
+      <RunsTable
+        runs={[
+          listItem({ id: "sub_9f1c2b7e-aaaa-4bbb", sample: "3ft7" }),
+          listItem({ id: "sub_0d4e8a61-cccc-4ddd", sample: "3ft7" }),
+        ]}
+        now={tenAmFiveMinutesIn}
+      />,
+    );
+
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["3ft7", "3ft7"]);
+    expect(
+      screen.getByRole("link", { name: "3ft7 (sub_9f1c2b7e)" }),
+    ).toHaveAttribute("href", "/services/vaxpipe/runs/sub_9f1c2b7e-aaaa-4bbb");
+    expect(
+      screen.getByRole("link", { name: "3ft7 (sub_0d4e8a61)" }),
+    ).toHaveAttribute("href", "/services/vaxpipe/runs/sub_0d4e8a61-cccc-4ddd");
   });
 
   it("keeps the order it was given, which is newest first from the route", () => {
@@ -64,7 +85,7 @@ describe("RunsTable", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Vaxpipe run" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Vaxpipe run (sub_x)" })).toHaveAttribute(
       "href",
       "/services/vaxpipe/runs/sub_x",
     );
@@ -126,6 +147,51 @@ describe("RunsTable", () => {
       expect(within(rowFor("going")).getByText("5m 0s so far")).toBeInTheDocument();
     },
   );
+
+  it("says 'just started' instead of '0s so far' for an active run's first second", () => {
+    const created = Date.parse("2026-12-02T10:00:00Z");
+    const going = listItem({
+      sample: "fresh",
+      state: "RUNNING",
+      completedAt: null,
+      createdAt: "2026-12-02T10:00:00Z",
+    });
+    const { rerender } = render(<RunsTable runs={[going]} now={created + 400} />);
+
+    const row = rowFor("fresh");
+    expect(within(row).getByText("just started")).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("so far");
+
+    // A clock a little behind the server's: never negative, still just started.
+    rerender(<RunsTable runs={[going]} now={created - 5_000} />);
+    expect(within(rowFor("fresh")).getByText("just started")).toBeInTheDocument();
+
+    rerender(<RunsTable runs={[going]} now={created + 999} />);
+    expect(within(rowFor("fresh")).getByText("just started")).toBeInTheDocument();
+
+    rerender(<RunsTable runs={[going]} now={created + 1_000} />);
+    expect(within(rowFor("fresh")).getByText("1s so far")).toBeInTheDocument();
+  });
+
+  it("still shows a finished run's zero duration as 0s", () => {
+    render(
+      <RunsTable
+        runs={[
+          listItem({
+            sample: "instant",
+            state: "FAILED",
+            createdAt: "2026-12-02T10:00:00Z",
+            completedAt: "2026-12-02T10:00:00Z",
+          }),
+        ]}
+        now={tenAmFiveMinutesIn}
+      />,
+    );
+
+    const row = rowFor("instant");
+    expect(within(row).getByText("0s")).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("just started");
+  });
 
   it("shows a dash for a duration that cannot be known", () => {
     render(

@@ -1,8 +1,14 @@
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
+import { deliveryWindowMs } from "@/lib/vaxpipe/results-stage";
 
 /** The runs list the run page links back to (Task 7 builds it). */
 export const vaxpipeRunsPath = "/services/vaxpipe/runs";
+
+/** "sub_" and the first 8 characters of the uuid: enough to tell two runs apart by ear. */
+export function shortRunId(id: string): string {
+  return id.slice(0, 12);
+}
 
 const clockFormat = new Intl.DateTimeFormat("en-US", {
   hour: "2-digit",
@@ -32,4 +38,16 @@ export function awaitsDelivery(run: VaxpipeRunSummary | undefined): boolean {
     run.outputState !== "delivered" &&
     run.outputState !== "upload_failed"
   );
+}
+
+/**
+ * When a COMPLETED run's delivery window ends (epoch ms): from then on
+ * `resultsStage` no longer changes with the clock, so a ticker can stop.
+ * `undefined` without a usable `completedAt` (such a run stays "delivering").
+ */
+export function deliveryDeadlineMs(
+  run: VaxpipeRunSummary | undefined,
+): number | undefined {
+  const completedMs = run?.completedAt ? Date.parse(run.completedAt) : Number.NaN;
+  return Number.isFinite(completedMs) ? completedMs + deliveryWindowMs : undefined;
 }

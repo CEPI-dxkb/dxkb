@@ -122,7 +122,11 @@ export class VaxpipeRunPage {
   /**
    * Jumps the clock ahead and checks that no read was sent. A timer that was
    * due fires inside `fastForward` and sends its request at once, so a short
-   * real wait is enough to see one.
+   * real wait is enough to see one. The 500 ms is a real wait on purpose: the
+   * clock is faked, so it cannot be advanced, and an absence has nothing to
+   * wait for. It is long enough for a request fired by the jump to leave the
+   * browser and be counted, not a proof of absence beyond that; it costs half a
+   * second per call, so keep the calls few.
    */
   async expectNoPollAfter(ms = 10_000): Promise<void> {
     const reads = this.runReads.length;
@@ -155,13 +159,18 @@ export class VaxpipeRunsPage {
     await expect(this.heading).toBeVisible();
   }
 
+  /** A link's name is the sample and the short run id, "sample_running (sub_e2e_runn)": the pattern needs the sample followed by that. */
+  private sampleLinkName(sample: string): RegExp {
+    return new RegExp(`^${sample.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\(`);
+  }
+
   sampleLink(sample: string): Locator {
-    return this.table.getByRole("link", { name: sample, exact: true });
+    return this.table.getByRole("link", { name: this.sampleLinkName(sample) });
   }
 
   row(sample: string): Locator {
     return this.table.getByRole("row").filter({
-      has: this.page.getByRole("link", { name: sample, exact: true }),
+      has: this.page.getByRole("link", { name: this.sampleLinkName(sample) }),
     });
   }
 }

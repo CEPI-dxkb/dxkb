@@ -14,33 +14,28 @@ import { formatDate } from "@/lib/services/workspace/helpers";
 import { encodePathSegment } from "@/lib/url";
 import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
+  isActiveRunState,
   isTerminalRunState,
-  normalizeRunState,
   type VaxpipeRunListItem,
 } from "@/lib/vaxpipe/gowe-types";
 
-import { vaxpipeRunsPath } from "./run-page-utils";
+import { shortRunId, vaxpipeRunsPath } from "./run-page-utils";
 import { RunStateBadge } from "./run-state-badge";
 
 const columns = ["State", "Sample", "Created", "Duration", "Run id"] as const;
 
-/** PENDING or RUNNING: the runs the list polls for, and whose duration is still growing. */
-export function isActiveRun(run: Pick<VaxpipeRunListItem, "state">): boolean {
-  const state = normalizeRunState(run.state);
-  return state === "PENDING" || state === "RUNNING";
-}
-
 /**
  * A finished run's wall time, an active run's time since creation with "so
- * far", and a dash for a state this page does not know (nothing is polling it,
- * so a time that grew from creation would be stale on screen).
+ * far" ("just started" for its first second, instead of "0s so far"), and a
+ * dash for a state this page does not know (nothing is polling it, so a time
+ * that grew from creation would be stale on screen).
  */
 function durationLabel(run: VaxpipeRunListItem, now: number): string {
-  const active = isActiveRun(run);
+  const active = isActiveRunState(run.state);
   if (!active && !isTerminalRunState(run.state)) return "—";
-  const elapsed = formatRunDuration(
-    runElapsedSeconds({ ...run, wallSeconds: null }, now),
-  );
+  const seconds = runElapsedSeconds({ ...run, wallSeconds: null }, now);
+  if (active && seconds !== null && seconds < 1) return "just started";
+  const elapsed = formatRunDuration(seconds);
   return active && elapsed !== "—" ? `${elapsed} so far` : elapsed;
 }
 
@@ -57,17 +52,20 @@ function RunsTableHead() {
 }
 
 function RunRow({ run, now }: { run: VaxpipeRunListItem; now: number }) {
+  const sample = run.sample ?? "Vaxpipe run";
   return (
     <TableRow variant="static-striped">
       <TableCell>
         <RunStateBadge state={run.state} />
       </TableCell>
       <TableCell variant="wrap">
+        {/* Runs of one sample share a name, and a links list shows no row: the id tells them apart. The name starts with the visible text. */}
         <Link
           href={`${vaxpipeRunsPath}/${encodePathSegment(run.id)}`}
+          aria-label={`${sample} (${shortRunId(run.id)})`}
           className="font-medium text-link underline-offset-4 hover:underline dark:hover:text-foreground"
         >
-          {run.sample ?? "Vaxpipe run"}
+          {sample}
         </Link>
       </TableCell>
       <TableCell>{run.createdAt ? formatDate(run.createdAt) : "—"}</TableCell>

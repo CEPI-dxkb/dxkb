@@ -115,11 +115,11 @@ describe("RunsPageClient — a list of runs", () => {
     });
     renderPage();
 
-    expect(await screen.findByRole("link", { name: "sample-a" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "sample-a (sub_a)" })).toHaveAttribute(
       "href",
       "/services/vaxpipe/runs/sub_a",
     );
-    expect(screen.getByRole("link", { name: "sample-b" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "sample-b (sub_b)" })).toHaveAttribute(
       "href",
       "/services/vaxpipe/runs/sub_b",
     );
@@ -135,9 +135,9 @@ describe("RunsPageClient — a list of runs", () => {
     });
     renderPage();
 
-    await screen.findByRole("link", { name: "zeta" });
+    await screen.findByRole("link", { name: "zeta (sub_1)" });
     const samples = screen
-      .getAllByRole("link", { name: /^(zeta|alpha)$/ })
+      .getAllByRole("link", { name: /^(zeta|alpha) \(sub_\d\)$/ })
       .map((link) => link.textContent);
     expect(samples).toEqual(["zeta", "alpha"]);
   });
@@ -158,7 +158,7 @@ describe("RunsPageClient — a list of runs", () => {
   it("says when the list was last updated and refreshes on demand", async () => {
     const counter = serveRuns({ runs: [listItem()] });
     const { queryClient, user } = renderPage();
-    await screen.findByRole("link", { name: "sample-a" });
+    await screen.findByRole("link", { name: "sample-a (sub_a)" });
     const updatedAt = queryClient.getQueryState(vaxpipeRunsKey)?.dataUpdatedAt ?? 0;
 
     expect(screen.getByText(`Last updated ${formatClockTime(updatedAt)}`)).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("RunsPageClient — a list of runs", () => {
     serveRuns({ runs: [listItem()], hasMore: false });
     renderPage();
 
-    await screen.findByRole("link", { name: "sample-a" });
+    await screen.findByRole("link", { name: "sample-a (sub_a)" });
     expect(screen.queryByText(/Showing the newest/)).toBeNull();
   });
 });
@@ -231,7 +231,7 @@ describe("RunsPageClient — active runs", () => {
     });
     const { queryClient } = renderPage();
 
-    await screen.findByRole("link", { name: "sample-a" });
+    await screen.findByRole("link", { name: "sample-a (sub_a)" });
     expect(vi.getTimerCount()).toBe(0);
     expect(nextRefetchInterval(queryClient, vaxpipeRunsKey)).toBe(false);
   });
@@ -276,7 +276,7 @@ describe("RunsPageClient — errors", () => {
 
     await user.click(within(alert).getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findByRole("link", { name: "sample-a" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "sample-a (sub_a)" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -287,7 +287,7 @@ describe("RunsPageClient — errors", () => {
       { runs: [listItem()] },
     );
     const { queryClient, user } = renderPage();
-    await screen.findByRole("link", { name: "sample-a" });
+    await screen.findByRole("link", { name: "sample-a (sub_a)" });
     const updatedAt = queryClient.getQueryState(vaxpipeRunsKey)?.dataUpdatedAt ?? 0;
 
     await act(() => queryClient.refetchQueries({ queryKey: vaxpipeRunsKey }));
@@ -298,14 +298,14 @@ describe("RunsPageClient — errors", () => {
     );
     expect(note).not.toHaveTextContent("Retrying automatically");
     expect(screen.getByText("GoWe did not respond within 30 s.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "sample-a" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "sample-a (sub_a)" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
       expect(screen.queryByText(/Could not reach GoWe on the last update/)).toBeNull();
     });
-    expect(screen.getByRole("link", { name: "sample-a" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "sample-a (sub_a)" })).toBeInTheDocument();
   });
 
   it("says it keeps retrying while an active run is on the list", async () => {
@@ -314,7 +314,7 @@ describe("RunsPageClient — errors", () => {
       failure(500, "GoWe answered 500: database is locked"),
     );
     const { queryClient } = renderPage();
-    await screen.findByRole("link", { name: "sample-a" });
+    await screen.findByRole("link", { name: "sample-a (sub_a)" });
 
     await act(() => queryClient.refetchQueries({ queryKey: vaxpipeRunsKey }));
 

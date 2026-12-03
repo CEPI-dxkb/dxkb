@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, CloudOff, RotateCw } from "lucide-react";
+import { ChevronDown, ChevronRight, RotateCw } from "lucide-react";
 
 import { ErrorPanel } from "@/components/errors/error-panel";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -15,9 +14,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
-import { useVaxpipeRun } from "@/hooks/services/vaxpipe/use-vaxpipe-run";
+import {
+  isRunNotFoundError,
+  useVaxpipeRun,
+} from "@/hooks/services/vaxpipe/use-vaxpipe-run";
 import { useNow } from "@/hooks/use-now";
-import { ApiCallError } from "@/lib/api/types";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
@@ -27,10 +28,12 @@ import {
 import { resultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { FailedStepsPanel, failedLeafSteps } from "./failed-steps-panel";
+import { KeptDataAlert } from "./kept-data-alert";
 import { ResultsSection } from "./results/results-section";
 import { RunHeader } from "./run-header";
 import {
   awaitsDelivery,
+  deliveryDeadlineMs,
   formatClockTime,
   vaxpipeRunsPath,
 } from "./run-page-utils";
@@ -38,13 +41,6 @@ import { RunProgress, RunProgressCard } from "./run-progress-card";
 import { RunStepsList } from "./run-steps-list";
 
 const runErrorFallback = "GoWe did not return this run.";
-
-/** A 404 or 403: the run is not there or not the user's. */
-function isNotFound(error: unknown): boolean {
-  return (
-    error instanceof ApiCallError && (error.status === 404 || error.status === 403)
-  );
-}
 
 function RunPageSkeleton() {
   return (
@@ -116,7 +112,12 @@ export function RunPageClient({ id }: { id: string }) {
     { error, hasData: data !== undefined },
     id,
   );
-  const now = useNow(awaitsDelivery(data?.run), 10_000);
+  // Stops at the end of the delivery window: after it nothing on the page depends on the clock.
+  const now = useNow(
+    awaitsDelivery(data?.run),
+    10_000,
+    deliveryDeadlineMs(data?.run),
+  );
   const refresh = () => {
     void refetch();
   };
@@ -124,7 +125,7 @@ export function RunPageClient({ id }: { id: string }) {
   if (!data) {
     if (shownError === null) return <RunPageSkeleton />;
     const message = formatUserFacingErrorMessage(shownError, runErrorFallback);
-    return isNotFound(shownError) ? (
+    return isRunNotFoundError(shownError) ? (
       <ErrorPanel
         title="Run not found"
         message={message}
@@ -186,16 +187,15 @@ export function RunPageClient({ id }: { id: string }) {
       </div>
 
       {error && (
-        <Alert size="sm" role="status">
-          <CloudOff aria-hidden="true" />
-          <AlertDescription>
-            <p className="text-foreground">
-              {`Could not reach GoWe on the last update — showing the last known state from ${lastUpdated}.${stillPolling ? " Retrying automatically." : ""}`}
-            </p>
-            <p>{formatUserFacingErrorMessage(error, runErrorFallback)}</p>
-            <QueryRetryButton retrying={isFetching} onRetry={refresh} />
-          </AlertDescription>
-        </Alert>
+        <KeptDataAlert
+          error={error}
+          fallbackMessage={runErrorFallback}
+          kept="state"
+          lastUpdated={lastUpdated}
+          retryingAutomatically={stillPolling}
+          retrying={isFetching}
+          onRetry={refresh}
+        />
       )}
 
       {stage !== "none" && (
@@ -209,7 +209,7 @@ export function RunPageClient({ id }: { id: string }) {
         </>
       ) : (
         <>
-          <RunProgressCard progress={progress} />
+          <RunProgressCard progress={progress} stopped={run.normalizedState === "CANCELLED"} />
           {showFailures && <FailedStepsPanel error={run.error} steps={steps} />}
           <StepsCard steps={steps} />
         </>

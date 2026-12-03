@@ -46,7 +46,7 @@ export async function signInDuringOutage(
  * Same-origin routes an outage spec lets through to the app's route handler
  * so the server-side failure is what the page shows. Put a bundle first in
  * `overrides`, ahead of any healthy bundle for the same route
- * (`journeyOverrides` mocks all three).
+ * (`journeyOverrides` mocks the workspace and jobs routes, not the search or the Vaxpipe reads).
  */
 export const outagePassthroughOverrides = {
   workspace: [

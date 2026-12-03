@@ -1,0 +1,55 @@
+src/lib/api/poll-backoff.ts
+  s_8cc96b2af14fb8::t_621b61eed33a67 10,13-16,18-20,22-25
+  s_8cc96b2af14fb8::t_9230e6cfbc1a9b 28-30
+  s_8cc96b2af14fb8::t_9df9258f4189cb 26-27
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_17e770d48225a4 405
+  s_8cc96b2af14fb8::t_14d38e07113e04 366-368,378-380
+  s_8cc96b2af14fb8::t_b40501eb3c51e0 1-244,270-365,369-377,381-404,406-517
+  s_8cc96b2af14fb8::t_0dcf596efcac45 245-269
+src/hooks/services/vaxpipe/__tests__/vaxpipe-test-data.ts
+  s_8cc96b2af14fb8::t_b40501eb3c51e0 1-42
+src/lib/vaxpipe/__tests__/client.test.ts
+  s_8cc96b2af14fb8::t_a5c58fc340b48f 1-152
+src/hooks/use-now.ts
+  s_8cc96b2af14fb8::t_354b42dd0e7440 1-23
+src/hooks/services/vaxpipe/use-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_063d76e27ee1e4 1-77
+src/lib/api/__tests__/poll-backoff.test.ts
+  s_8cc96b2af14fb8::t_a5c58fc340b48f 5,58-89
+  s_8cc96b2af14fb8::t_8a7bea4a84172e 90
+src/lib/vaxpipe/client.ts
+  s_8cc96b2af14fb8::t_354b42dd0e7440 1,6-15,21-71
+src/hooks/services/vaxpipe/__tests__/use-cancel-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_a5c58fc340b48f 1-149
+src/hooks/__tests__/use-now.test.ts
+  s_8cc96b2af14fb8::t_a5c58fc340b48f 1-80,82-84,86-96
+  s_8cc96b2af14fb8::t_14d38e07113e04 81,85
+src/hooks/services/vaxpipe/use-cancel-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_063d76e27ee1e4 1-15,17-31
+  s_8cc96b2af14fb8::t_13eabd37874df7 16
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_8cc96b2af14fb8::t_063d76e27ee1e4 1-39
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-task-log.test.tsx
+  s_8cc96b2af14fb8::t_a5c58fc340b48f 1-154
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-runs.test.tsx
+  s_8cc96b2af14fb8::t_a5c58fc340b48f 1-133
+src/hooks/services/vaxpipe/use-vaxpipe-task-log.ts
+  s_8cc96b2af14fb8::t_063d76e27ee1e4 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e13eaf9504761b633f4586b51462990d79363d3f",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

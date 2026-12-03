@@ -1,0 +1,37 @@
+src/lib/jobs/__tests__/external-runs-paging.test.ts
+  s_8cc96b2af14fb8::t_efc0c20c24ec72 1-229
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_e7bda923eba50d 110-144
+src/components/jobs/__tests__/jobs-browser-vaxpipe.test.tsx
+  s_8cc96b2af14fb8::t_b65634d791830a 8-11,448-449,462-465,473-474,477,486-487,490-493,497-504,507-514,516,519-524,526,528-533,557-560,563-564,568,574,576,578-593,596-669
+src/components/jobs/__tests__/jobs-pagination.test.tsx
+  s_8cc96b2af14fb8::t_0c94e5ce0af86a 44-46,48,50-51,59-63,65
+src/components/jobs/jobs-browser.tsx
+  s_8cc96b2af14fb8::t_1e82f7f5cd9208 61,63,331-333,335,337-346,355-356,390-421,674-678,689,696-723,732
+src/components/jobs/jobs-pagination.tsx
+  s_8cc96b2af14fb8::t_2adea0b0bc3d3d 31,104
+src/hooks/services/jobs/__tests__/use-jobs-data.test.tsx
+  s_8cc96b2af14fb8::t_062af8ed24e6e1 200-233
+src/hooks/services/jobs/use-jobs-data.ts
+  s_8cc96b2af14fb8::t_85191cddabb2cf 120-127,134,136-151,154,157-165,167-171
+src/lib/jobs/__tests__/external-runs.test.ts
+  s_8cc96b2af14fb8::t_ef1bca66d876d1 8,135-143,151,157,160,164-169,171-172,174,176,179-180,183-184,190-193,196-203,207-208,212,215-220,222-225,228-230,235-237,240-241,246,248,258-292
+src/lib/jobs/external-runs.ts
+  s_8cc96b2af14fb8::t_578df5b0caf4d6 7-9,11-28,146-189,191,193-194,197,206,211-214,216-223,228,230-233,235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bcf815d81108d3d7976f1fc433c666a681a47731",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -31,6 +31,7 @@ import {
   ResultsDeliveryState,
 } from "./results-delivery-state";
 import { ResultsDownloads } from "./results-downloads";
+import { LazyStructurePanel } from "./lazy-structure-panel";
 import {
   selectedMutationOf,
   type ResultsSelection,
@@ -141,6 +142,15 @@ function LoadedResults({
         branches={branches}
         selected={selected}
         onSelect={setSelected}
+        renderActiveBranch={(active) => (
+          <LazyStructurePanel
+            structure={manifest.structure}
+            chain={manifest.chain}
+            branch={active.branch}
+            rows={active.rows}
+            selected={selected}
+          />
+        )}
       />
       <div className="grid gap-flow lg:grid-cols-2">
         <RunFactsCard

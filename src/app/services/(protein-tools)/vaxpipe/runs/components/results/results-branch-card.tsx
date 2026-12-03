@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -211,6 +211,11 @@ interface ResultsBranchCardProps {
   selected: ResultsSelection | null;
   /** Picks a mutation, or `null` to clear the pick. */
   onSelect: (selection: ResultsSelection | null) => void;
+  /**
+   * Drawn after the card for the branch whose tab is shown (the structure
+   * panel), so what follows the tab keeps no tab state of its own.
+   */
+  renderActiveBranch?: (active: BranchResult) => ReactNode;
 }
 
 /**
@@ -225,6 +230,7 @@ export function ResultsBranchCard({
   branches,
   selected,
   onSelect,
+  renderActiveBranch,
 }: ResultsBranchCardProps) {
   // The viewer's tab, `null` until a branch has rows. The branch shown is this
   // one while it has rows, else the first that does.
@@ -237,52 +243,55 @@ export function ResultsBranchCard({
   if (tab !== active.branch) setTab(active.branch);
 
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>
-          <h3>Mutations by design branch</h3>
-        </CardTitle>
-        <CardDescription>
-          Pick a substitution in the table or a chart to see its details under
-          Run facts.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Tabs
-          value={active.branch}
-          onValueChange={(value) => {
-            const next = ready.find((item) => item.branch === value);
-            if (next === undefined) return;
-            setTab(next.branch);
-            onSelect(null);
-          }}
-        >
-          <TabsList variant="line">
+    <>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>
+            <h3>Mutations by design branch</h3>
+          </CardTitle>
+          <CardDescription>
+            Pick a substitution in the table or a chart to see its details under
+            Run facts.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs
+            value={active.branch}
+            onValueChange={(value) => {
+              const next = ready.find((item) => item.branch === value);
+              if (next === undefined) return;
+              setTab(next.branch);
+              onSelect(null);
+            }}
+          >
+            <TabsList variant="line">
+              {ready.map((item) => (
+                <TabsTrigger key={item.branch} value={item.branch}>
+                  {branchLabels[item.branch]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
             {ready.map((item) => (
-              <TabsTrigger key={item.branch} value={item.branch}>
-                {branchLabels[item.branch]}
-              </TabsTrigger>
+              <TabsContent key={item.branch} value={item.branch}>
+                <BranchPanel
+                  result={item}
+                  selectedRank={
+                    selected?.branch === item.branch ? selected.rank : null
+                  }
+                  onToggle={(rank) => {
+                    onSelect(
+                      selected?.branch === item.branch && selected.rank === rank
+                        ? null
+                        : { branch: item.branch, rank },
+                    );
+                  }}
+                />
+              </TabsContent>
             ))}
-          </TabsList>
-          {ready.map((item) => (
-            <TabsContent key={item.branch} value={item.branch}>
-              <BranchPanel
-                result={item}
-                selectedRank={
-                  selected?.branch === item.branch ? selected.rank : null
-                }
-                onToggle={(rank) => {
-                  onSelect(
-                    selected?.branch === item.branch && selected.rank === rank
-                      ? null
-                      : { branch: item.branch, rank },
-                  );
-                }}
-              />
-            </TabsContent>
-          ))}
-        </Tabs>
-      </CardContent>
-    </Card>
+          </Tabs>
+        </CardContent>
+      </Card>
+      {renderActiveBranch?.(active)}
+    </>
   );
 }

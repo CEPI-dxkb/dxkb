@@ -16,6 +16,17 @@ const shellFiles = [
   "delta-box-plot-section.tsx",
 ];
 
+const viewersDir = resolve(
+  __dirname,
+  "../../../../../../../../components/workspace/file-viewer/viewers",
+);
+
+// The structure panel brings in the Mol* viewer's hook and skin, and Mol*
+// itself: none of it may be a static import of the shell or of the lazy
+// wrapper, which reaches the panel through `dynamic`.
+const structureModule =
+  /^(?:@\/app\/services\/\(protein-tools\)\/vaxpipe\/runs\/components\/results\/structure-panel|@\/components\/workspace\/file-viewer\/viewers\/(?:structure-source-viewer|use-molstar-plugin|molstar-residues|molstar-loader)|molstar\/.*)$/;
+
 describe("the Vaxpipe results shell", () => {
   it("recognizes a static import of a chart module, relative or aliased, and lets type imports and the lazy wrapper through", () => {
     const source = [
@@ -71,6 +82,62 @@ describe("the Vaxpipe results shell", () => {
 
     expect(card).toMatch(/from "\.\/lazy-results-charts"/);
     expect(section).toMatch(/from "\.\/lazy-results-charts"/);
+  });
+
+  it("recognizes a static import of the structure panel, the viewer or Mol*, and lets the lazy wrapper and type imports through", () => {
+    const source = [
+      'import { StructurePanel } from "./structure-panel";',
+      'import { StructureSourceViewer } from "@/components/workspace/file-viewer/viewers/structure-source-viewer";',
+      'import { applyResidueMarkers } from "@/components/workspace/file-viewer/viewers/molstar-residues";',
+      'import "molstar/lib/mol-plugin-ui/skin/light.scss";',
+      'import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";',
+      'import type { StructurePanelProps } from "./structure-panel";',
+      'import { LazyStructurePanel } from "./lazy-structure-panel";',
+    ].join("\n");
+
+    expect(valueImportsMatching(source, resultsDir, structureModule)).toEqual([
+      "./structure-panel",
+      "@/components/workspace/file-viewer/viewers/structure-source-viewer",
+      "@/components/workspace/file-viewer/viewers/molstar-residues",
+      "molstar/lib/mol-plugin-ui/skin/light.scss",
+    ]);
+  });
+
+  it("reaches the structure panel only through lazy-structure-panel, with ssr off", () => {
+    const offenders = [...shellFiles, "lazy-structure-panel.tsx"].flatMap(
+      (file) =>
+        valueImportsMatching(
+          readFileSync(join(resultsDir, file), "utf8"),
+          resultsDir,
+          structureModule,
+        ).map((specifier) => `${file}: ${specifier}`),
+    );
+    const wrapper = readFileSync(
+      join(resultsDir, "lazy-structure-panel.tsx"),
+      "utf8",
+    );
+    const section = readFileSync(join(resultsDir, "results-section.tsx"), "utf8");
+
+    expect(offenders).toEqual([]);
+    expect(wrapper).toMatch(/import\("\.\/structure-panel"\)/);
+    expect(wrapper).toMatch(/\{\s*ssr:\s*false,\s*loading/);
+    expect(section).toMatch(/from "\.\/lazy-structure-panel"/);
+  });
+
+  it("keeps Mol* behind dynamic import() in the residue markers and the loader", () => {
+    const molstar = /^molstar\//;
+    const offenders = ["molstar-residues.ts", "molstar-loader.ts"].flatMap(
+      (file) =>
+        valueImportsMatching(
+          readFileSync(join(viewersDir, file), "utf8"),
+          viewersDir,
+          molstar,
+        ).map((specifier) => `${file}: ${specifier}`),
+    );
+    const loader = readFileSync(join(viewersDir, "molstar-loader.ts"), "utf8");
+
+    expect(offenders).toEqual([]);
+    expect(loader).toMatch(/import\("molstar\/lib\/mol-script\/language\/builder"\)/);
   });
 
   it("keeps the organisms helpers that read env out of the chart modules", () => {

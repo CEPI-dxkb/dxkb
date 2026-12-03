@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 
 import { FrequencyBarChart } from "../frequency-bar-chart";
 import {
+  chartTooltip,
+  findChartTooltip,
   focusWithKeyboard,
   focusWithMouse,
   readyBranch,
@@ -142,11 +144,11 @@ describe("FrequencyBarChart", () => {
   it("shows the bar's details while it has focus, and hides them on blur", async () => {
     renderChart();
     const bar = screen.getByRole("graphics-symbol", { name: /^Rank 13,/ });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
 
     focusWithKeyboard(bar);
 
-    const tooltip = await screen.findByRole("status");
+    const tooltip = await findChartTooltip();
     expect(tooltip).toHaveTextContent("M19K");
     expect(tooltip).toHaveTextContent("Rank 13");
     expect(tooltip).toHaveTextContent("45 models");
@@ -154,7 +156,21 @@ describe("FrequencyBarChart", () => {
     act(() => {
       bar.blur();
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
+  });
+
+  it("keeps its tooltip out of the accessibility tree, because the mark's own name says the same", async () => {
+    renderChart();
+    const mark = screen.getAllByRole("graphics-symbol")[12];
+
+    focusWithKeyboard(mark);
+
+    const tooltip = await findChartTooltip();
+    expect(tooltip).toHaveAttribute("aria-hidden", "true");
+    // Not a live region: it would announce the mark's name a second time.
+    expect(tooltip).not.toHaveAttribute("role");
+    expect(screen.queryByRole("status", { hidden: true })).toBeNull();
+    expect(mark).toHaveAccessibleName(/Rank 13/);
   });
 
   it("shows no tooltip and draws no ring for the focus a click gives, only for a Tab's", async () => {
@@ -162,11 +178,11 @@ describe("FrequencyBarChart", () => {
     const [first, second] = screen.getAllByRole("graphics-symbol");
 
     focusWithMouse(first);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
     expect(container.querySelector('[data-part="focus-ring"]')).toBeNull();
 
     focusWithKeyboard(second);
-    expect(await screen.findByRole("status")).toHaveTextContent("Rank 2");
+    expect(await findChartTooltip()).toHaveTextContent("Rank 2");
     expect(container.querySelector('[data-part="focus-ring"]')).not.toBeNull();
   });
 
@@ -207,16 +223,16 @@ describe("FrequencyBarChart", () => {
     const { user } = renderChart();
     const bar = screen.getByRole("graphics-symbol", { name: /^Rank 13,/ });
     focusWithKeyboard(bar);
-    expect(await screen.findByRole("status")).toHaveTextContent("M19K");
+    expect(await findChartTooltip()).toHaveTextContent("M19K");
 
     await user.hover(bar);
     await user.unhover(bar);
 
-    expect(screen.getByRole("status")).toHaveTextContent("M19K");
+    expect(chartTooltip()).toHaveTextContent("M19K");
     act(() => {
       bar.blur();
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("still hides the details when the pointer leaves a bar the keyboard is not on", async () => {
@@ -227,7 +243,7 @@ describe("FrequencyBarChart", () => {
     await user.hover(second);
     await user.unhover(second);
 
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("shows the details on hover too, and hides them when the pointer leaves", async () => {
@@ -235,10 +251,10 @@ describe("FrequencyBarChart", () => {
     const bar = screen.getByRole("graphics-symbol", { name: /^Rank 14,/ });
 
     await user.hover(bar);
-    expect(await screen.findByRole("status")).toHaveTextContent("C33V");
+    expect(await findChartTooltip()).toHaveTextContent("C33V");
 
     await user.unhover(bar);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("formats the counts with a thousands separator", () => {

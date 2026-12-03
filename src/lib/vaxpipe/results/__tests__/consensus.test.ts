@@ -266,6 +266,20 @@ describe("buildConsensus ordering and aggregation", () => {
     );
   });
 
+  it("uses a branch's energy row median when its row has no box, as the table does", () => {
+    const withEnergyOnly: BranchMutationRow = {
+      ...row(1, 12, "C", "W", 30, null),
+      energy: { deltaMedian: -6 } as NonNullable<BranchMutationRow["energy"]>,
+    };
+    const [entry] = buildConsensus([
+      { branch: "esm", rows: [withEnergyOnly] },
+      { branch: "pmpnn", rows: [row(1, 12, "C", "W", 20, 4)] },
+    ]);
+
+    // -6 from the esm row's own median, 4 from the pmpnn box: the lowest wins.
+    expect(entry.bestMedianDelta).toBe(-6);
+  });
+
   it("has no best median when no branch has a box", () => {
     expect(
       result.find((entry) => entry.label === "Y9R")?.bestMedianDelta,

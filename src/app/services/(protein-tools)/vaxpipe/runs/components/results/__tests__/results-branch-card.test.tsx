@@ -9,6 +9,8 @@ import { ResultsBranchCard } from "../results-branch-card";
 import type { ResultsSelection } from "../results-selection";
 import {
   branchWithoutRows,
+  chartTooltip,
+  findChartTooltip,
   focusWithKeyboard,
   readyBranch,
 } from "./results-test-data";
@@ -483,12 +485,12 @@ describe("ResultsBranchCard — selecting a mutation", () => {
     focusWithKeyboard(
       within(chart).getByRole("graphics-symbol", { name: /^Rank 2,/ }),
     );
-    expect(await screen.findByRole("status")).toHaveTextContent("G3K");
+    expect(await findChartTooltip()).toHaveTextContent("G3K");
 
     await user.click(screen.getByRole("tab", { name: "ProteinMPNN" }));
 
     await screen.findByRole("group", { name: "Mutation frequency, ProteinMPNN" });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("draws the box plot of the active branch under the frequency chart, and swaps it with the tab", async () => {
@@ -567,13 +569,13 @@ describe("ResultsBranchCard — selecting a mutation", () => {
     focusWithKeyboard(
       within(plot).getByRole("graphics-symbol", { name: /^Rank 2,/ }),
     );
-    expect(await screen.findByRole("status")).toHaveTextContent("G3K");
+    expect(await findChartTooltip()).toHaveTextContent("G3K");
 
     await user.click(screen.getByRole("tab", { name: "ProteinMPNN" }));
 
     await screen.findByRole("group", {
       name: "ΔREU distribution by mutation, ProteinMPNN",
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 });

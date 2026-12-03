@@ -1,3 +1,4 @@
+import { rowMedianDelta } from "./box-plot";
 import type { BranchMutationRow, ConsensusRow, VaxpipeBranch } from "./types";
 
 /**
@@ -6,7 +7,7 @@ import type { BranchMutationRow, ConsensusRow, VaxpipeBranch } from "./types";
  * frequency rows; nothing is modelled. Sorted by the number of branches, then
  * by the summed count, then in the order the substitutions were first seen.
  * A branch is counted once per substitution, by its first row.
- * `bestMedianDelta` is the lowest `box.med`, the same figure the tables show.
+ * `bestMedianDelta` is the lowest `rowMedianDelta`, the same figure the tables show.
  */
 export function buildConsensus(
   branches: { branch: VaxpipeBranch; rows: BranchMutationRow[] }[],
@@ -37,7 +38,7 @@ export function buildConsensus(
         box: row.box,
       });
       entry.totalCount += row.count;
-      const median = row.box?.med ?? null;
+      const median = rowMedianDelta(row);
       if (
         median !== null &&
         (entry.bestMedianDelta === null || median < entry.bestMedianDelta)

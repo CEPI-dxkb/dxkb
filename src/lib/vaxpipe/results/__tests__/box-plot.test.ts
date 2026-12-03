@@ -2,6 +2,7 @@ import {
   boxPlotYDomain,
   boxedRows,
   medianSampleCount,
+  rowMedianDelta,
   yDomainPadding,
 } from "../box-plot";
 import type { BoxStats, BranchMutationRow } from "../types";
@@ -103,5 +104,29 @@ describe("boxedRows", () => {
 
     expect(kept.map((row) => row.rank)).toEqual([1, 3]);
     expect(kept[1].box.med).toBe(3);
+  });
+});
+
+describe("rowMedianDelta", () => {
+  const energy = { deltaMedian: 2.5 } as NonNullable<BranchMutationRow["energy"]>;
+  const boxed = { lo: 0, q1: 1, med: 1.75, q3: 3, hi: 4, n: 20 };
+
+  it("is the box's median, the figure the chart draws", () => {
+    expect(rowMedianDelta({ energy, box: boxed })).toBe(1.75);
+    expect(rowMedianDelta({ energy: null, box: boxed })).toBe(1.75);
+  });
+
+  it("falls back to the energy row's own median for a row with no box", () => {
+    expect(rowMedianDelta({ energy, box: null })).toBe(2.5);
+  });
+
+  it("keeps a median of 0 rather than falling through to the energy row", () => {
+    expect(
+      rowMedianDelta({ energy, box: { ...boxed, med: 0 } }),
+    ).toBe(0);
+  });
+
+  it("is null for a row with no energy data at all", () => {
+    expect(rowMedianDelta({ energy: null, box: null })).toBeNull();
   });
 });

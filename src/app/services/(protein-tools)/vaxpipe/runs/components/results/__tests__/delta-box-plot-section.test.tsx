@@ -39,6 +39,19 @@ function withoutEnergy(row: BranchMutationRow): BranchMutationRow {
   return { ...row, energy: null, box: null, boxSource: null, deltas: [] };
 }
 
+/** An energy row is there, but there are no quartiles and no samples to draw a box from. */
+function withoutQuartiles(row: BranchMutationRow): BranchMutationRow {
+  return { ...row, box: null, boxSource: null, deltas: [] };
+}
+
+/** The frequency row's energy row was for another mutation, so it was dropped. */
+function withMismatch(row: BranchMutationRow): BranchMutationRow {
+  return {
+    ...withoutEnergy(row),
+    joinMismatch: `Energy row ${String(row.rank)} is at position 99, but frequency rank ${String(row.rank)} is at position ${String(row.position)}.`,
+  };
+}
+
 function trigger() {
   return screen.getByRole("button", { name: "ΔREU distribution by mutation" });
 }
@@ -203,6 +216,92 @@ describe("DeltaBoxPlotSection", () => {
 
     renderSection();
     expect(screen.queryByText(/no energy data/)).toBeNull();
+  });
+
+  it("says a mutation with an energy row but no box has no quartiles to draw, not that it has no energy data", () => {
+    renderSection({
+      result: withRows(esm, (row) =>
+        row.rank === 5 || row.rank === 6 ? withoutQuartiles(row) : row,
+      ),
+    });
+
+    expect(
+      screen.getByText("2 mutations have no quartiles to draw and are not drawn."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no energy data/)).toBeNull();
+  });
+
+  it("says '1 mutation has no quartiles to draw' for a single one", () => {
+    renderSection({
+      result: withRows(esm, (row) => (row.rank === 5 ? withoutQuartiles(row) : row)),
+    });
+
+    expect(
+      screen.getByText("1 mutation has no quartiles to draw and is not drawn."),
+    ).toBeInTheDocument();
+  });
+
+  it("says the energy row did not match for a mutation whose energy row was for another mutation", () => {
+    const { unmount } = renderSection({
+      result: withRows(esm, (row) => (row.rank === 5 ? withMismatch(row) : row)),
+    });
+    expect(
+      screen.getByText(
+        "1 mutation has an energy row that did not match and is not drawn.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no energy data/)).toBeNull();
+    unmount();
+
+    renderSection({
+      result: withRows(esm, (row) =>
+        row.rank === 5 || row.rank === 6 ? withMismatch(row) : row,
+      ),
+    });
+    expect(
+      screen.getByText(
+        "2 mutations have energy rows that did not match and are not drawn.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("gives one sentence per reason when the undrawn mutations differ", () => {
+    renderSection({
+      result: withRows(esm, (row) => {
+        if (row.rank === 3) return withoutEnergy(row);
+        if (row.rank === 4) return withMismatch(row);
+        if (row.rank === 5 || row.rank === 6) return withoutQuartiles(row);
+        return row;
+      }),
+    });
+
+    expect(
+      screen.getByText(
+        "1 mutation has no energy data and is not drawn. 1 mutation has an energy row that did not match and is not drawn. 2 mutations have no quartiles to draw and are not drawn.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the reason, not missing energy data, when no mutation has a box to draw", () => {
+    renderSection({ result: withRows(esm, withoutQuartiles) });
+
+    expect(
+      screen.getByText(
+        "20 mutations have no quartiles to draw and are not drawn. There is no distribution to draw.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no energy data/)).toBeNull();
+    expect(screen.queryByRole("group", { name: chartName })).toBeNull();
+  });
+
+  it("says the energy rows did not match when none of the mutations has one that did", () => {
+    renderSection({ result: withRows(esm, withMismatch) });
+
+    expect(
+      screen.getByText(
+        "20 mutations have energy rows that did not match and are not drawn. There is no distribution to draw.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("draws no chart when no mutation has energy data, and says why", () => {

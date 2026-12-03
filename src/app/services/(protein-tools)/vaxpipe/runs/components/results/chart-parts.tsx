@@ -88,14 +88,17 @@ interface ChartTooltipProps {
 
 /**
  * A chart's own tooltip, so a focused mark shows it as well as a hovered one
- * (the shared hover tooltips do not open on focus). It is a polite status
- * region and takes no pointer events. Its position goes through static-key
- * custom properties, never a computed style.
+ * (the shared hover tooltips do not open on focus). It is hidden from
+ * assistive technology: a status region that mounts with its content
+ * duplicates the mark's accessible name, which already says all of it. It
+ * takes no pointer events. Its position goes through static-key custom
+ * properties, never a computed style.
  */
 export function ChartTooltip({ position, children }: ChartTooltipProps) {
   return (
     <div
-      role="status"
+      aria-hidden="true"
+      data-slot="chart-tooltip"
       className="pointer-events-none fixed top-(--tip-top) right-(--tip-right) left-(--tip-left) z-50 grid rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
       style={
         {

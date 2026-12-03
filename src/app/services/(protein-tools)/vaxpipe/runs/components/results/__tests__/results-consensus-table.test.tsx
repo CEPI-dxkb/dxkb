@@ -136,6 +136,38 @@ describe("ResultsConsensusTable — table", () => {
     ).toBeInTheDocument();
   });
 
+  it("gives each branch badge its full label as visually-hidden text, beside the compact visible one", () => {
+    renderTable([
+      consensusRow(
+        19,
+        { label: "M19K", wildType: "M", mutation: "K", totalCount: 95 },
+        [
+          { branch: "esm", rank: 13, count: 47 },
+          { branch: "pmpnn", rank: 9, count: 48 },
+          { branch: "indes", rank: 3, count: 1234 },
+        ],
+      ),
+    ]);
+
+    const branchesCell = within(bodyRows()[0]).getAllByRole("cell")[2];
+    // What is seen is unchanged...
+    expect(
+      within(branchesCell)
+        .getAllByText(/#/)
+        .map((badge) => badge.textContent),
+    ).toEqual(["esm #13", "pmpnn #9", "indes #3"]);
+    // ...and what is read out names the method in full.
+    const hidden = [...branchesCell.querySelectorAll(".sr-only")];
+    expect(hidden.map((item) => item.textContent)).toEqual([
+      " (ESM: rank 13, count 47)",
+      " (ProteinMPNN: rank 9, count 48)",
+      " (Interface design: rank 3, count 1,234)",
+    ]);
+    expect(branchesCell).toHaveTextContent(
+      "esm #13 (ESM: rank 13, count 47)pmpnn #9 (ProteinMPNN: rank 9, count 48)indes #3 (Interface design: rank 3, count 1,234)",
+    );
+  });
+
   it("formats a large total with thousands separators", () => {
     renderTable([consensusRow(2, { totalCount: 12345 })]);
 

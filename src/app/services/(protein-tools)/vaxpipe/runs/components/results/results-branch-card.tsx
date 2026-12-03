@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
+import { rowMedianDelta } from "@/lib/vaxpipe/results/box-plot";
 import {
   formatCount,
   formatDeltaReu,
@@ -80,7 +81,7 @@ function EnergyCells({ row }: { row: BranchMutationRow }) {
   return (
     <>
       <TableCell>
-        <DeltaReuValue value={row.box?.med ?? energy.deltaMedian} />
+        <DeltaReuValue value={rowMedianDelta(row)} />
       </TableCell>
       <TableCell>
         <DeltaReuValue value={energy.lowestDelta} />

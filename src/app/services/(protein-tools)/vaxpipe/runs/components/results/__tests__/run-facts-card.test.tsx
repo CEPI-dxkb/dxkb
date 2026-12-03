@@ -160,6 +160,21 @@ describe("RunFactsCard", () => {
     });
   });
 
+  it("shows the energy row's own median for a mutation that has no box, as the table does", () => {
+    renderCard(manifestOf(), {
+      branch: "esm",
+      row: { ...selectedRow, box: null, boxSource: null },
+    });
+
+    const group = screen.getByRole("group", { name: "Selected mutation" });
+    expect(within(group).getByText("Median ΔREU").nextElementSibling).toHaveTextContent(
+      "−1.80",
+    );
+    expect(within(group).getByText("SD ΔREU").nextElementSibling).toHaveTextContent(
+      "2.35",
+    );
+  });
+
   it("shows dashes for the energy figures of a mutation without an energy row", () => {
     renderCard(manifestOf(), {
       branch: "pmpnn",

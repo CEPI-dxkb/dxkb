@@ -12,6 +12,7 @@ import {
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
 import { boxedRows, medianSampleCount } from "@/lib/vaxpipe/results/box-plot";
 import { formatCount } from "@/lib/vaxpipe/results/format";
+import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import { LazyDeltaBoxPlot } from "./lazy-results-charts";
 
@@ -41,16 +42,64 @@ function recomputedNoteOf(recomputed: number, drawn: number): string {
   return `${scope} ${recomputedReason}`;
 }
 
-function noDistributionNote(mutations: number): string {
-  const scope =
-    mutations === 1
-      ? "The only mutation has no"
-      : `None of the ${formatCount(mutations)} mutations has`;
-  return `${scope} energy data, so there is no distribution to draw.`;
+/** Why a mutation has no box: it has no energy row, its energy row belongs to another mutation, or its row has no quartiles and no samples to compute them from. */
+interface UndrawnCounts {
+  noEnergy: number;
+  mismatched: number;
+  noQuartiles: number;
 }
 
-function noEnergyNote(missing: number): string {
-  return `${formatCount(missing)} ${missing === 1 ? "mutation has" : "mutations have"} no energy data and ${missing === 1 ? "is" : "are"} not drawn.`;
+function countUndrawn(rows: readonly BranchMutationRow[]): UndrawnCounts {
+  const counts: UndrawnCounts = { noEnergy: 0, mismatched: 0, noQuartiles: 0 };
+  for (const row of rows) {
+    if (row.box !== null) continue;
+    if (row.energy !== null) counts.noQuartiles += 1;
+    else if (row.joinMismatch !== null) counts.mismatched += 1;
+    else counts.noEnergy += 1;
+  }
+  return counts;
+}
+
+function undrawnSentence(
+  count: number,
+  one: string,
+  many: string,
+): string | null {
+  if (count === 0) return null;
+  return count === 1
+    ? `1 mutation ${one} and is not drawn.`
+    : `${formatCount(count)} mutations ${many} and are not drawn.`;
+}
+
+/** One sentence per reason that applies, so a mutation is never blamed on missing energy data when its energy row is there. */
+function undrawnNote(counts: UndrawnCounts): string {
+  return [
+    undrawnSentence(counts.noEnergy, "has no energy data", "have no energy data"),
+    undrawnSentence(
+      counts.mismatched,
+      "has an energy row that did not match",
+      "have energy rows that did not match",
+    ),
+    undrawnSentence(
+      counts.noQuartiles,
+      "has no quartiles to draw",
+      "have no quartiles to draw",
+    ),
+  ]
+    .filter((sentence) => sentence !== null)
+    .join(" ");
+}
+
+function noDistributionNote(counts: UndrawnCounts): string {
+  const mutations = counts.noEnergy + counts.mismatched + counts.noQuartiles;
+  if (counts.noEnergy === mutations) {
+    const scope =
+      mutations === 1
+        ? "The only mutation has no"
+        : `None of the ${formatCount(mutations)} mutations has`;
+    return `${scope} energy data, so there is no distribution to draw.`;
+  }
+  return `${undrawnNote(counts)} There is no distribution to draw.`;
 }
 
 interface DeltaBoxPlotSectionProps {
@@ -66,7 +115,7 @@ interface DeltaBoxPlotSectionProps {
  * also the button that collapses it (open to start with), a line saying what
  * is plotted and which way the sign goes (kept visible when collapsed), a note
  * when the quartiles had to be recomputed, a count of the mutations with
- * nothing to draw, and a caption naming the whiskers. The text lives here, not
+ * nothing to draw (and why), and a caption naming the whiskers. The text lives here, not
  * in the lazy chart, so the page does not jump when the chart's chunk arrives.
  */
 export function DeltaBoxPlotSection({
@@ -76,7 +125,7 @@ export function DeltaBoxPlotSection({
 }: DeltaBoxPlotSectionProps) {
   const boxed = boxedRows(result.rows);
   const drawn = boxed.length;
-  const missing = result.rows.length - drawn;
+  const undrawn = countUndrawn(result.rows);
   const recomputed = boxed.filter((row) => row.boxSource === "recomputed").length;
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -112,7 +161,7 @@ export function DeltaBoxPlotSection({
         <div className="grid gap-2 pt-2">
           {drawn === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {noDistributionNote(missing)}
+              {noDistributionNote(undrawn)}
             </p>
           ) : (
             <>
@@ -124,9 +173,9 @@ export function DeltaBoxPlotSection({
                   </AlertDescription>
                 </Alert>
               )}
-              {missing > 0 && (
+              {result.rows.length > drawn && (
                 <p className="text-xs text-muted-foreground">
-                  {noEnergyNote(missing)}
+                  {undrawnNote(undrawn)}
                 </p>
               )}
               <LazyDeltaBoxPlot

@@ -123,7 +123,7 @@ export interface ConsensusRow {
     box: BoxStats | null;
   }[];
   totalCount: number;
-  /** Lowest `box.med` across the branches; `null` when none has a box. */
+  /** Lowest `rowMedianDelta` across the branches (`box.med`, else the energy row's median); `null` when none has either. */
   bestMedianDelta: number | null;
 }
 

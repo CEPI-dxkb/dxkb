@@ -5,6 +5,8 @@ import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import { DeltaBoxPlot } from "../delta-box-plot";
 import {
+  chartTooltip,
+  findChartTooltip,
   focusWithKeyboard,
   focusWithMouse,
   readyBranch,
@@ -359,11 +361,11 @@ describe("DeltaBoxPlot", () => {
       rows: [plotRow(1, { lo: -3.456, q1: -2.1, med: -1.234, q3: 0.5, hi: 2.5 })],
     });
     const mark = marks()[0];
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
 
     focusWithKeyboard(mark);
 
-    const tooltip = await screen.findByRole("status");
+    const tooltip = await findChartTooltip();
     expect(tooltip).toHaveTextContent("A1B");
     expect(tooltip).toHaveTextContent("Rank 1");
     expect(tooltip).toHaveTextContent("n = 20");
@@ -382,7 +384,21 @@ describe("DeltaBoxPlot", () => {
     act(() => {
       mark.blur();
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
+  });
+
+  it("keeps its tooltip out of the accessibility tree, because the mark's own name says the same", async () => {
+    renderPlot();
+    const mark = marks()[12];
+
+    focusWithKeyboard(mark);
+
+    const tooltip = await findChartTooltip();
+    expect(tooltip).toHaveAttribute("aria-hidden", "true");
+    // Not a live region: it would announce the mark's name a second time.
+    expect(tooltip).not.toHaveAttribute("role");
+    expect(screen.queryByRole("status", { hidden: true })).toBeNull();
+    expect(mark).toHaveAccessibleName(/Rank 13/);
   });
 
   it("shows no tooltip and draws no ring for the focus a click gives, only for a Tab's", async () => {
@@ -390,11 +406,11 @@ describe("DeltaBoxPlot", () => {
     const [first, second] = marks();
 
     focusWithMouse(first);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
     expect(part(chartOf(), "focus-ring")).toHaveLength(0);
 
     focusWithKeyboard(second);
-    expect(await screen.findByRole("status")).toHaveTextContent("Rank 2");
+    expect(await findChartTooltip()).toHaveTextContent("Rank 2");
     expect(part(second, "focus-ring")).toHaveLength(1);
   });
 
@@ -402,17 +418,17 @@ describe("DeltaBoxPlot", () => {
     const { user } = renderPlot();
     const mark = screen.getByRole("graphics-symbol", { name: /^Rank 14,/ });
     focusWithKeyboard(mark);
-    expect(await screen.findByRole("status")).toHaveTextContent("C33V");
+    expect(await findChartTooltip()).toHaveTextContent("C33V");
 
     await user.hover(mark);
     await user.unhover(mark);
 
-    expect(screen.getByRole("status")).toHaveTextContent("C33V");
+    expect(chartTooltip()).toHaveTextContent("C33V");
     expect(part(mark, "focus-ring")).toHaveLength(1);
     act(() => {
       mark.blur();
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("still hides the numbers when the pointer leaves a box the keyboard is not on", async () => {
@@ -423,7 +439,7 @@ describe("DeltaBoxPlot", () => {
     await user.hover(second);
     await user.unhover(second);
 
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("shows the details on hover too, and hides them when the pointer leaves", async () => {
@@ -431,10 +447,10 @@ describe("DeltaBoxPlot", () => {
     const mark = screen.getByRole("graphics-symbol", { name: /^Rank 14,/ });
 
     await user.hover(mark);
-    expect(await screen.findByRole("status")).toHaveTextContent("C33V");
+    expect(await findChartTooltip()).toHaveTextContent("C33V");
 
     await user.unhover(mark);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(chartTooltip()).toBeNull();
   });
 
   it("flags recomputed quartiles in the tooltip, and only for such a row", async () => {
@@ -447,12 +463,12 @@ describe("DeltaBoxPlot", () => {
     const [recomputed, summary] = marks();
 
     focusWithKeyboard(recomputed);
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await findChartTooltip()).toHaveTextContent(
       "quartiles recomputed from samples",
     );
 
     focusWithKeyboard(summary);
-    expect(await screen.findByRole("status")).not.toHaveTextContent(
+    expect(await findChartTooltip()).not.toHaveTextContent(
       "recomputed",
     );
   });

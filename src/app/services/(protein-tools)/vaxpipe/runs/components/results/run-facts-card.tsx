@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
+import { rowMedianDelta } from "@/lib/vaxpipe/results/box-plot";
 import { formatCount } from "@/lib/vaxpipe/results/format";
 import {
   branchLabels,
@@ -53,7 +54,7 @@ function SelectedMutationFacts({ selected }: { selected: SelectedMutation }) {
       <RunFact label="Branch">{branchLabels[branch]}</RunFact>
       <RunFact label="Count">{formatCount(row.count)}</RunFact>
       <RunFact label="Median ΔREU">
-        <DeltaReuValue value={row.box?.med ?? null} />
+        <DeltaReuValue value={rowMedianDelta(row)} />
       </RunFact>
       <RunFact label="SD ΔREU">
         <DeltaReuValue value={row.energy?.deltaSd ?? null} />

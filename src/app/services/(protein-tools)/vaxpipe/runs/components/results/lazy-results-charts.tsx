@@ -7,12 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { frequencyChartHeight, frequencyChartWidth } from "./chart-sizes";
 
-/**
- * The results charts, one chunk each, so only a run page with results ships
- * visx. `ssr: false`: they draw from data read in the browser. A new chart is
- * one more `dynamic` export; `__tests__/results-lazy-imports.test.ts` keeps the
- * shell from importing a chart module any other way.
- */
+// The results charts, one chunk each, so only a run page with results ships
+// visx. `ssr: false`: they draw from data read in the browser. A new chart is
+// one more `dynamic` export; `__tests__/results-lazy-imports.test.ts` keeps the
+// shell from importing a chart module any other way.
+
 /** The frequency chart's view box, shared with the chart (`chart-sizes`), so the skeleton is as tall as the chart and nothing shifts when it arrives. */
 function ChartLoading() {
   return (

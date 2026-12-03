@@ -1,4 +1,4 @@
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
 import {
@@ -32,6 +32,20 @@ export function focusWithKeyboard(element: HTMLElement): void {
   fireEvent.keyDown(element.ownerDocument.body, { key: "Tab" });
   act(() => {
     element.focus();
+  });
+}
+
+/** A chart's own tooltip (`ChartTooltip`). It is hidden from assistive technology, so it is not found by role. */
+export function chartTooltip(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-slot="chart-tooltip"]');
+}
+
+/** Waits for a chart's tooltip to be shown. */
+export function findChartTooltip(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const tooltip = chartTooltip();
+    if (tooltip === null) throw new Error("No chart tooltip is shown");
+    return tooltip;
   });
 }
 

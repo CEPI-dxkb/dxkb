@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { formatInteger } from "@/lib/number-format";
 import type { DataTableInstance } from "./data-table";
 
 function getPageRange(
@@ -77,13 +78,13 @@ export function DataTableFooter({
             <span>
               {isCounting
                 ? "Loading results…"
-                : `Showing ${String(start)}-${String(end)} of ${String(totalItems)} results`}
+                : `Showing ${formatInteger(start)}-${formatInteger(end)} of ${formatInteger(totalItems)} results`}
             </span>
             {selectedCount > 0 && (
               <span className="font-semibold text-info">
                 {isAllPagesSelected
-                  ? `All ${String(totalItems)} results selected`
-                  : `${String(selectedCount)} selected`}
+                  ? `All ${formatInteger(totalItems)} results selected`
+                  : `${formatInteger(selectedCount)} selected`}
               </span>
             )}
           </div>
@@ -118,7 +119,7 @@ export function DataTableFooter({
                   size="pager"
                   aria-current={pageIndex === page ? "page" : undefined}
                 >
-                  {page + 1}
+                  {formatInteger(page + 1)}
                 </Button>
               </span>
             );

@@ -161,6 +161,120 @@ describe("visibleSearchActions", () => {
     }
   });
 
+  describe("the opt-in FEATURES entry for genome_feature", () => {
+    const ids = (
+      searchType: string,
+      selectedCount: number,
+      enabledActions?: readonly SearchActionId[],
+    ) =>
+      visibleSearchActions({
+        searchType,
+        selectedCount,
+        hasGuideUrl: true,
+        enabledActions,
+      }).map((action) => action.id);
+
+    it("is hidden from a genome_feature consumer that does not list it", () => {
+      expect(ids("genome_feature", 2)).not.toContain("features");
+      expect(ids("genome_feature", 1)).not.toContain("features");
+      // What the Features collection's rail passes.
+      expect(
+        ids("genome_feature", 2, ["copyRows", "services", "group"]),
+      ).not.toContain("features");
+      expect(ids("genome_feature", 2)).toStrictEqual([
+        "guide",
+        "copyRows",
+        "services",
+        "fasta",
+        "idMap",
+        "group",
+      ]);
+    });
+
+    it("shows after FEATURE, before GENOME, once a consumer lists it", () => {
+      expect(ids("genome_feature", 1, ["features"])).toStrictEqual([
+        "guide",
+        "copyRows",
+        "services",
+        "feature",
+        "features",
+        "genome",
+        "fasta",
+        "idMap",
+        "group",
+      ]);
+      expect(ids("genome_feature", 2, ["features"])).toStrictEqual([
+        "guide",
+        "copyRows",
+        "services",
+        "features",
+        "fasta",
+        "idMap",
+        "group",
+      ]);
+    });
+
+    it("needs a selection, and runs enabled for a multiple selection where a consumer lists it", () => {
+      expect(ids("genome_feature", 0, ["features"])).toStrictEqual(["guide"]);
+
+      const entry = visibleSearchActions({
+        searchType: "genome_feature",
+        selectedCount: 2,
+        hasGuideUrl: false,
+        enabledActions: ["features"],
+      }).find(byId("features"));
+
+      // Not "coming soon", and not capped to one row.
+      expect(entry?.disabledWithTooltip).toBeUndefined();
+      expect(entry?.maxSelection).toBeUndefined();
+      expect(
+        isSearchActionDisabled(entry as SearchActionConfig, {
+          enabledActions: ["features"],
+        }),
+      ).toBe(false);
+    });
+
+    it("keys each of the three FEATURES entries apart from every other action's, for the bar's React keys", () => {
+      const keys = searchActionConfig.map(
+        (action) => action.configKey ?? action.id,
+      );
+
+      expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    it("leaves FEATURES on genome_sequence and taxonomy as they were", () => {
+      const featuresEntry = (searchType: string, selectedCount: number) =>
+        visibleSearchActions({
+          searchType,
+          selectedCount,
+          hasGuideUrl: false,
+        }).filter(byId("features"));
+
+      expect(featuresEntry("genome_sequence", 1)).toStrictEqual([
+        expect.objectContaining({
+          configKey: "features:genome_sequence",
+          maxSelection: 1,
+          disabledWithTooltip: notReady,
+        }),
+      ]);
+      expect(featuresEntry("genome_sequence", 2)).toStrictEqual([]);
+      expect(featuresEntry("taxonomy", 1)).toStrictEqual([
+        expect.objectContaining({
+          maxSelection: 1,
+          disabledWithTooltip: notReady,
+        }),
+      ]);
+      expect(featuresEntry("taxonomy", 2)).toStrictEqual([]);
+      for (const searchType of ["genome_sequence", "taxonomy"]) {
+        expect(featuresEntry(searchType, 1)[0]?.optIn).toBeUndefined();
+        // Listing it beside a genome_sequence / taxonomy table changes nothing.
+        expect(ids(searchType, 1, ["features"])).toStrictEqual(
+          ids(searchType, 1),
+        );
+      }
+    });
+  });
+
   it("drops SHOW IN GRAPH until a row is selected, even when enabled", () => {
     expect(
       visibleSearchActions({

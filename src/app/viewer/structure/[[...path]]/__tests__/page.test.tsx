@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import type { StructureSource } from "@/lib/protein-structure-view/source";
 import type { MolstarLayoutSpec } from "@/components/workspace/file-viewer/viewers/use-molstar-plugin";
-import StructureViewerPage from "../page";
+import StructureViewerPage, { generateMetadata } from "../page";
 
 const viewer = vi.hoisted(() => ({
   source: undefined as StructureSource | undefined,
@@ -37,34 +37,26 @@ beforeEach(() => {
 });
 
 /**
- * `page.tsx` reads `params` through `use()`, which resolves a fulfilled
- * thenable (`status: "fulfilled"` plus `value`) synchronously, so no Suspense
- * boundary is needed.
+ * `page.tsx` is an async server component that hands the still-encoded
+ * segments to the client viewer: resolve it, then render what it returns.
  */
-function renderPage(path?: string[]) {
-  const value = { path };
-  const params = Promise.resolve(value) as Promise<typeof value> & {
-    status?: "fulfilled";
-    value?: typeof value;
-  };
-  params.status = "fulfilled";
-  params.value = value;
-  render(<StructureViewerPage params={params} />);
+async function renderPage(path?: string[]) {
+  render(await StructureViewerPage({ params: Promise.resolve({ path }) }));
 }
 
 describe("/viewer/structure/[[...path]] route composition", () => {
   it.each([
     ["a bare /viewer/structure", undefined],
     ["an empty segment array", []],
-  ])("renders the empty state and no viewer for %s", (_name, path) => {
-    renderPage(path);
+  ])("renders the empty state and no viewer for %s", async (_name, path) => {
+    await renderPage(path);
     expect(screen.getByText("No file path provided.")).toBeVisible();
     expect(screen.queryByTestId("structure-viewer")).not.toBeInTheDocument();
     expect(viewer.renders).toBe(0);
   });
 
-  it("gives the viewer full Mol* panels, not the workspace preview layout", () => {
-    renderPage(["alice%40bvbrc", "home", "model.cif"]);
+  it("gives the viewer full Mol* panels, not the workspace preview layout", async () => {
+    await renderPage(["alice%40bvbrc", "home", "model.cif"]);
     expect(screen.getByTestId("structure-viewer")).toBeInTheDocument();
 
     // `regionState: "full"` is the standalone route's reason to exist (the
@@ -75,10 +67,10 @@ describe("/viewer/structure/[[...path]] route composition", () => {
     expect(viewer.containerClassName).toBe("isolate size-full");
   });
 
-  it("decodes the per-segment encoding Next gives a page component", () => {
+  it("decodes the per-segment encoding Next gives a page component", async () => {
     // Next hands page components each segment percent-encoded, so a file named
     // "model 1.cif" under "alice@bvbrc" arrives encoded.
-    renderPage(["alice%40bvbrc", "home", "model%201.cif"]);
+    await renderPage(["alice%40bvbrc", "home", "model%201.cif"]);
 
     // Decoded once, then re-encoded once; forwarding `params` raw would
     // double-encode.
@@ -91,10 +83,10 @@ describe("/viewer/structure/[[...path]] route composition", () => {
     expect(screen.getByText("model 1.cif")).toBeVisible();
   });
 
-  it("keeps a literal %2F in a filename as text, not an extra path segment", () => {
+  it("keeps a literal %2F in a filename as text, not an extra path segment", async () => {
     // Decoding exactly once recovers the real name; decoding twice would
     // request ".../weird/file.pdb".
-    renderPage(["alice%40bvbrc", "home", "weird%252Ffile.pdb"]);
+    await renderPage(["alice%40bvbrc", "home", "weird%252Ffile.pdb"]);
 
     expect(viewer.source).toEqual({
       url: "/api/workspace/view/alice%40bvbrc/home/weird%252Ffile.pdb",
@@ -102,5 +94,17 @@ describe("/viewer/structure/[[...path]] route composition", () => {
       label: "weird%2Ffile.pdb",
       kind: "workspace",
     });
+  });
+
+  it("titles the tab with the structure file's name", async () => {
+    await expect(
+      generateMetadata({
+        // generateMetadata gets decoded segments (route-params.ts).
+        params: Promise.resolve({ path: ["alice@bvbrc", "home", "model 1.cif"] }),
+      }),
+    ).resolves.toEqual({ title: "model 1.cif | Structure Viewer" });
+    await expect(
+      generateMetadata({ params: Promise.resolve({ path: undefined }) }),
+    ).resolves.toEqual({ title: "Structure Viewer" });
   });
 });

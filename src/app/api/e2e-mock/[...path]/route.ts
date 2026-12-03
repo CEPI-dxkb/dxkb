@@ -25,6 +25,7 @@ import {
   taxonomyRecord,
   virusesSummaryRecord,
 } from "@/lib/e2e-fixtures/records";
+import { jobTaskRecords } from "@/lib/e2e-fixtures/jobs";
 import {
   e2eDownloadFixture,
   isE2eDownloadAccept,
@@ -1130,6 +1131,30 @@ function findStatusCountResult(
   return typeof status === "string" && status !== "" ? { result: [[], 0] } : undefined;
 }
 
+const queryTasksMethod = "AppService.query_tasks";
+
+// `AppService.queryTask` reads a task as `query_tasks([[id]])`, answered as an
+// array holding an id-to-task mapping. A known id maps to its `jobTaskRecords`
+// task; an unknown one is left out, as the service leaves out a job that does
+// not exist or is not the caller's (the jobs route answers that as a 404).
+// Params that are not a list of ids have no fixture and stay fail-closed.
+function findQueryTasksResult(
+  endpoint: string,
+  method: string,
+  params: unknown,
+): { result: unknown } | undefined {
+  if (endpoint !== "app-service" || method !== queryTasksMethod) return undefined;
+  const ids: unknown = Array.isArray(params) ? params[0] : undefined;
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+    return undefined;
+  }
+  const mapping: Record<string, unknown> = {};
+  for (const id of ids) {
+    if (Object.hasOwn(jobTaskRecords, id)) mapping[id] = jobTaskRecords[id];
+  }
+  return { result: [mapping] };
+}
+
 function findRpcResult(
   endpoint: string,
   method: string,
@@ -1327,7 +1352,8 @@ export async function POST(
 
   const matched =
     findRpcResult(endpoint, rpcMethod) ??
-    findStatusCountResult(endpoint, rpcMethod, rpcParams);
+    findStatusCountResult(endpoint, rpcMethod, rpcParams) ??
+    findQueryTasksResult(endpoint, rpcMethod, rpcParams);
   if (!matched) {
     const reason = !Object.hasOwn(loopbackRpcResults, endpoint)
       ? `no JSON-RPC endpoint '${endpoint}' is mocked`

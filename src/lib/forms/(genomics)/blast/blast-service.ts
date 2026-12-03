@@ -8,7 +8,6 @@ import { transformBlastParams } from "./blast-form-utils";
 
 export const blastService = createServiceDefinition<BlastFormData>({
   serviceName: "Homology",
-  displayName: "BLAST",
   defaultValues: defaultBlastFormValues,
   transformParams: transformBlastParams,
   rerun: {

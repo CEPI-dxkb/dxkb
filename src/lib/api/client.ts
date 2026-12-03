@@ -19,7 +19,14 @@ async function handleResponse<T>(response: Response): Promise<T> {
       return text as T;
     }
   }
+  return throwResponseError(response);
+}
 
+/**
+ * A failed response as an `ApiCallError` carrying the route's own message, reloading once on an expired session.
+ * Exported for a caller that must read a response's stream itself (`loadBlastResult`) and so cannot use `apiGet`.
+ */
+export async function throwResponseError(response: Response): Promise<never> {
   const body = (await response.json().catch(() => ({}))) as {
     error?: unknown;
     message?: unknown;
@@ -69,6 +76,19 @@ export async function apiCall<T>(
     body: JSON.stringify(body),
   });
   return handleResponse<T>(response);
+}
+
+/**
+ * A GET whose successful body is returned as the exact text the route sent (`""` when empty), never parsed as JSON,
+ * for text such as a job log. Failures are handled as `apiGet` handles them.
+ */
+export async function apiGetText(
+  url: string,
+  init?: Omit<RequestInit, "method" | "body" | "credentials">,
+): Promise<string> {
+  const response = await credentialedFetch(url, { ...init, method: "GET" });
+  if (response.ok) return response.text();
+  return throwResponseError(response);
 }
 
 export async function apiGet<T>(

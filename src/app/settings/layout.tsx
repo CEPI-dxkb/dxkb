@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import Navbar from "@/components/navbars/navbar";
 import Footer from "@/components/footers/footer";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
+
+export const metadata: Metadata = {
+  title: "Settings",
+};
 
 interface SettingsLayoutProps {
   children: React.ReactNode;

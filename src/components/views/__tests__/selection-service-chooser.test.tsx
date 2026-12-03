@@ -268,8 +268,8 @@ describe("SelectionServiceChooser", () => {
 
       for (const name of [
         "BLAST",
-        "Gene Tree",
-        "HA Subtype Numbering Conversion",
+        "Gene/Protein Tree",
+        "Influenza HA Subtype Conversion",
       ]) {
         expect(screen.getByRole("button", { name })).toBeVisible();
       }
@@ -324,10 +324,10 @@ describe("SelectionServiceChooser", () => {
       );
     });
 
-    it("creates a temporary feature group and opens Gene Tree", async () => {
+    it("creates a temporary feature group and opens Gene/Protein Tree", async () => {
       renderFeatureChooser();
 
-      await userEvent.click(screen.getByRole("button", { name: "Gene Tree" }));
+      await userEvent.click(screen.getByRole("button", { name: "Gene/Protein Tree" }));
 
       expect(mocks.rerunJob).toHaveBeenCalledWith(
         {
@@ -339,12 +339,12 @@ describe("SelectionServiceChooser", () => {
       );
     });
 
-    it("creates a temporary feature group and opens HA Subtype Numbering Conversion", async () => {
+    it("creates a temporary feature group and opens Influenza HA Subtype Conversion", async () => {
       renderFeatureChooser();
 
       await userEvent.click(
         screen.getByRole("button", {
-          name: "HA Subtype Numbering Conversion",
+          name: "Influenza HA Subtype Conversion",
         }),
       );
 
@@ -577,7 +577,7 @@ describe("SelectionServiceChooser", () => {
       <SelectionServiceChooser {...chooserProps(vi.fn(), featureOverrides)} />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Gene Tree" }));
+    await userEvent.click(screen.getByRole("button", { name: "Gene/Protein Tree" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
       rerunPopupBlockedMessage,
     );
@@ -691,7 +691,7 @@ describe("SelectionServiceChooser", () => {
 
       expect(screen.queryByRole("alert")).toBeNull();
       expect(screen.queryByText("Select the BLAST source")).toBeNull();
-      expect(screen.getByRole("button", { name: "Gene Tree" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Gene/Protein Tree" })).toBeVisible();
     });
   });
 });

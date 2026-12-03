@@ -61,7 +61,7 @@ const actionConfig: ActionConfig[] = [
     validTypes: ["genome_group"],
     singleOnly: true,
   },
-  { id: "download", label: "DWNLD", icon: Download, validTypes: "*" },
+  { id: "download", label: "DOWNLOAD", icon: Download, validTypes: "*" },
   {
     id: "delete",
     label: "DELETE",
@@ -229,7 +229,7 @@ export function WorkspaceActionBar({
               ) : (
                 <Icon className="size-4 shrink-0" />
               )}
-              <span className="text-2xs leading-tight font-medium">
+              <span className="text-[9px] leading-tight font-medium">
                 {action.label}
               </span>
             </Button>

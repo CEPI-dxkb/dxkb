@@ -16,7 +16,7 @@ import {
   type TupleItem,
 } from "../../fixtures/overrides";
 import {
-  JobsListPage,
+  JobPage,
   ServiceFormPage,
   ViralGenomeTreePage,
 } from "../../pages";
@@ -50,7 +50,7 @@ test.describe("viral genome tree submission (representative for tree-services fa
     });
   }
 
-  test("submitting a tree job POSTs the expected payload and lands the new job in /jobs", async ({ page }) => {
+  test("submitting a tree job POSTs the expected payload and the toast opens the new job's page", async ({ page }) => {
     const submittedJob = {
       id: "job-new-tree",
       app: "GeneTree",
@@ -111,10 +111,9 @@ test.describe("viral genome tree submission (representative for tree-services fa
     });
 
     await page.getByRole("button", { name: "View Job", exact: true }).click();
-    await expect(page).toHaveURL(/\/jobs(?:\?|$|\/)/);
-    const jobs = new JobsListPage(page);
-    await jobs.waitForRows();
-    await expect(jobs.rowById(submittedJob.id)).toBeVisible();
+    const job = new JobPage(page);
+    await job.expectAt(submittedJob.id);
+    await job.expectStatus("Queued");
   });
 });
 

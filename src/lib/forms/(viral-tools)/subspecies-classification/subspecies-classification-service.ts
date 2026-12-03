@@ -9,7 +9,6 @@ import { transformSubspeciesClassificationParams } from "./subspecies-classifica
 export const subspeciesClassificationService =
   createServiceDefinition<SubspeciesClassificationFormData>({
     serviceName: "SubspeciesClassification",
-    displayName: "Subspecies Classification",
     defaultValues: defaultSubspeciesClassificationFormValues,
     transformParams: transformSubspeciesClassificationParams,
     rerun: {

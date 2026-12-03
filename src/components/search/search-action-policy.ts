@@ -45,8 +45,9 @@ export type SearchActionId =
 
 export interface SearchActionConfig {
   /**
-   * Three ids appear twice with disjoint validSearchTypes (`copyRows`,
-   * `features`, `group`); React keys come from configKey instead.
+   * Three ids appear more than once with disjoint validSearchTypes (`copyRows`
+   * and `group` twice, `features` three times); React keys come from configKey
+   * instead.
    */
   id: SearchActionId;
   configKey?: string;
@@ -147,6 +148,18 @@ export const searchActionConfig: SearchActionConfig[] = [
     ],
     requiresSelection: true,
     maxSelection: 1,
+  },
+  {
+    id: "features",
+    configKey: "features:genome_feature",
+    label: "FEATURES",
+    letter: "F",
+    validSearchTypes: ["genome_feature"],
+    requiresSelection: true,
+    // Opens the selection as a features list. The Features collection is
+    // already that list, so only a consumer showing feature hits elsewhere
+    // lists it in `enabledActions`.
+    optIn: true,
   },
   {
     id: "variantTypes",

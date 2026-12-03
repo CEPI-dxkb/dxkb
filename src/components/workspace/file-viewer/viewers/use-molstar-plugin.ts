@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 // The site's overrides of Mol*'s skin load with the viewer, not in globals.css
 // on every route. Imported before the skin so the skin still comes after them
 // (as it did when they sat in globals.css), so a tie of equal specificity
@@ -11,6 +11,7 @@ import type {
   PluginConfig,
   PluginConfigItem,
 } from "molstar/lib/mol-plugin/config";
+import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import type { Color } from "molstar/lib/mol-util/color";
 
 import type { StructureSource } from "@/lib/protein-structure-view/source";
@@ -48,8 +49,31 @@ export interface UseMolstarPluginResult {
   resetError: () => void;
 }
 
+/**
+ * Called with the plugin once its structure is shown, before the viewer reports
+ * ready. A function it returns runs before that plugin is disposed (the
+ * source changes, a Retry, unmount).
+ */
+export type MolstarPluginReady = (
+  plugin: PluginUIContext,
+) => (() => void) | undefined;
+
+export interface UseMolstarPluginOptions {
+  onPluginReady?: MolstarPluginReady;
+}
+
 interface MolstarPluginHandle {
   dispose: (opts?: object) => void;
+}
+
+/** Runs an `onPluginReady` cleanup; a throw there never keeps the plugin from being disposed. */
+function releasePlugin(release: (() => void) | undefined): void {
+  if (!release) return;
+  try {
+    release();
+  } catch (releaseError) {
+    console.error("Failed to release the Mol* plugin", releaseError);
+  }
 }
 
 /** The canvas props that paint it in the theme's background; none where that could not be read. */
@@ -109,6 +133,7 @@ function disposePlugin(plugin: MolstarPluginHandle | null): void {
 export function useMolstarPlugin(
   source: StructureSource,
   layout: MolstarLayoutSpec,
+  options: UseMolstarPluginOptions = {},
 ): UseMolstarPluginResult {
   const containerRef = useRef<HTMLDivElement>(null);
   const pluginRef = useRef<MolstarPluginHandle | null>(null);
@@ -119,11 +144,19 @@ export function useMolstarPlugin(
   // every render.
   const { left, top, right, bottom } = panelStates(layout.regionState);
   const hiddenControls = (layout.hideControls ?? []).join(",");
+  // An effect event, so a caller's new callback on each render does not
+  // rebuild the plugin; the latest one is called.
+  const { onPluginReady } = options;
+  const notifyPluginReady = useEffectEvent((plugin: PluginUIContext) =>
+    onPluginReady === undefined ? undefined : onPluginReady(plugin),
+  );
 
   useEffect(() => {
     // isDisposed is a function call so TypeScript cannot narrow it to false after a guard;
     // cleanup can set it at any await boundary.
-    const lifecycle = { disposed: false };
+    const lifecycle: { disposed: boolean; release?: () => void } = {
+      disposed: false,
+    };
     const isDisposed = (): boolean => lifecycle.disposed;
     const downloadController = new AbortController();
 
@@ -209,9 +242,12 @@ export function useMolstarPlugin(
         );
 
         if (isDisposed()) return;
+        lifecycle.release = notifyPluginReady(plugin);
         setStatus("ready");
       } catch (err) {
         if (isDisposed()) return;
+        releasePlugin(lifecycle.release);
+        lifecycle.release = undefined;
         // Dispose immediately so the scarce WebGL context is released while the error
         // shows; clearing the ref makes the final cleanup a no-op for this instance.
         disposePlugin(pluginRef.current);
@@ -230,6 +266,8 @@ export function useMolstarPlugin(
       // dispose.
       lifecycle.disposed = true;
       downloadController.abort();
+      releasePlugin(lifecycle.release);
+      lifecycle.release = undefined;
       disposePlugin(pluginRef.current);
       pluginRef.current = null;
     };

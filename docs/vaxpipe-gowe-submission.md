@@ -67,7 +67,7 @@ until it is seen with a real token.
 
 - **Where.** `/services/vaxpipe/runs` lists the signed-in user's runs and
   `/services/vaxpipe/runs/<id>` follows one: progress, the step tree, task logs,
-  and Cancel.
+  Cancel, and, once GoWe has delivered them, the results dashboard.
   `ServiceExternalSubmission.viewRun` (`src/lib/services/service-definition.ts`),
   set in `src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts`, is what puts
   the redirect after a successful submit (`useServiceFormSubmission` pushes it;

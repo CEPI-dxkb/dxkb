@@ -12,6 +12,7 @@ import {
   vaxpipeCancelledSnapshot,
   vaxpipeCompletedSnapshot,
   vaxpipeProgressedSnapshot,
+  vaxpipeResultsOverrides,
   vaxpipeRunIds,
   vaxpipeRunReadOverride,
   vaxpipeRunSnapshot,
@@ -67,6 +68,8 @@ test.describe("vaxpipe run page", () => {
         vaxpipeProgressedSnapshot(running),
         vaxpipeCompletedSnapshot(running),
       ]),
+      // COMPLETED and delivered, the page reads the run's results too.
+      ...vaxpipeResultsOverrides(runId),
     ]);
     await page.clock.install({ time: clockStart });
     const run = new VaxpipeRunPage(page, runId);

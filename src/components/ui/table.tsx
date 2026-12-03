@@ -54,6 +54,23 @@ const tableRowVariants = cva(
   }
 )
 
+const tableCaptionVariants = cva("mt-4 text-sm text-muted-foreground", {
+  variants: {
+    variant: {
+      default: "",
+      // A caption is as wide as its table, so in a table that scrolls sideways
+      // it is centred across the whole width, mostly off screen. This one
+      // starts at the left edge, in line with the cells' text (the span's
+      // `ml-2`), and stays there (`left-2`) while the table scrolls under it.
+      // For a short caption: it does not wrap at the scroller's width.
+      "sticky-start": "text-left",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+  },
+})
+
 const tableDividerVariants = {
   divider: "border-r",
   "divider-strong": "border-r border-foreground/20",
@@ -220,14 +237,22 @@ function TableCell({
 
 function TableCaption({
   className,
+  variant,
+  children,
   ...props
-}: React.ComponentProps<"caption">) {
+}: React.ComponentProps<"caption"> & VariantProps<typeof tableCaptionVariants>) {
   return (
     <caption
       data-slot="table-caption"
-      className={cn("mt-4 text-sm text-muted-foreground", className)}
+      className={cn(tableCaptionVariants({ variant }), className)}
       {...props}
-    />
+    >
+      {variant === "sticky-start" ? (
+        <span className="sticky left-2 ml-2 inline-block">{children}</span>
+      ) : (
+        children
+      )}
+    </caption>
   )
 }
 

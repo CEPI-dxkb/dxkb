@@ -64,4 +64,8 @@ export const outagePassthroughOverrides = {
     },
   ],
   search: [{ url: /\/api\/data\/search(?:$|\?)/, method: "POST", passthrough: true }],
+  // The Vaxpipe run pages' reads, for a session whose `gowe` service is down.
+  vaxpipe: [
+    { url: /\/api\/vaxpipe\/submissions(?:\/|\?|$)/, passthrough: true },
+  ],
 } satisfies Record<string, JsonOverride[]>;

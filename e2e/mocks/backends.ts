@@ -22,7 +22,11 @@ export type JsonOverrideBody =
 export interface JsonOverride {
   url: string | RegExp;
   method?: string;
-  status?: number;
+  /**
+   * Static code, or a function of the same context as `body` for a mock whose
+   * answer changes between calls (a poll that fails once, then recovers).
+   */
+  status?: number | ((ctx: JsonOverrideBodyContext) => number);
   /**
    * Static value, or a function of `{ parsedBody, callIndex }` for mocks that
    * change between calls.
@@ -180,17 +184,20 @@ export async function applyBackendMocks(
         typeof override.body === "function"
           ? (override.body as (ctx: JsonOverrideBodyContext) => unknown)
           : null;
-      const resolvedBody: unknown = bodyFn
-        ? bodyFn({
-            parsedBody,
-            callIndex: counter.value,
-            requestUrl: request.url(),
-            method: request.method(),
-          })
-        : override.body;
+      const context: JsonOverrideBodyContext = {
+        parsedBody,
+        callIndex: counter.value,
+        requestUrl: request.url(),
+        method: request.method(),
+      };
+      const resolvedBody: unknown = bodyFn ? bodyFn(context) : override.body;
+      const status =
+        typeof override.status === "function"
+          ? override.status(context)
+          : override.status;
       counter.value += 1;
       await route.fulfill({
-        status: override.status ?? 200,
+        status: status ?? 200,
         contentType: override.contentType ?? "application/json",
         headers: override.headers ?? {},
         body:

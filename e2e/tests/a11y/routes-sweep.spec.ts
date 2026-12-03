@@ -7,6 +7,7 @@ import {
   a11yBackendOverrides,
   circularViewerFixture,
   circularViewerScenarioOverrides,
+  vaxpipeScenarioOverrides,
 } from "../../fixtures/overrides";
 import { awaitSettled } from "../../a11y/settle";
 import { scanPage, formatBlocking, logWarnings } from "../../a11y/axe-scan";
@@ -218,6 +219,7 @@ function buildOverrides(route: RouteEntry): JsonOverride[] {
     ...(route.needsWorkspace ? workspaceOverrides : []),
     ...(route.needsJobs ? jobsOverrides : []),
     ...(route.needsCopilot ? copilotOverrides : []),
+    ...(route.needsVaxpipe ? vaxpipeScenarioOverrides : []),
     ...a11yBackendOverrides,
   ];
 }

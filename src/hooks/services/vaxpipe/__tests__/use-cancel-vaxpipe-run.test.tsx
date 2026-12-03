@@ -1,0 +1,149 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
+import { toast } from "sonner";
+
+import { server } from "@/test-helpers/msw-server";
+
+import { useCancelVaxpipeRun } from "../use-cancel-vaxpipe-run";
+import { vaxpipeRunsKey } from "../use-vaxpipe-runs";
+import { vaxpipeRunKey } from "../use-vaxpipe-run";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const cancelUrl = "/api/vaxpipe/submissions/sub_root/cancel";
+
+function setup() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+  }
+  const hook = renderHook(() => useCancelVaxpipeRun("sub_root"), {
+    wrapper: Wrapper,
+  });
+  const invalidatedKeys = () =>
+    invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+  return { ...hook, invalidatedKeys };
+}
+
+afterEach(() => {
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
+});
+
+describe("useCancelVaxpipeRun", () => {
+  it("POSTs the cancellation, toasts, and refreshes the run and the list", async () => {
+    let method = "";
+    server.use(
+      http.post(cancelUrl, ({ request }) => {
+        method = request.method;
+        return HttpResponse.json({
+          id: "sub_root",
+          state: "CANCELLED",
+          stepsCancelled: 3,
+          tasksCancelled: 1,
+        });
+      }),
+    );
+    const { result, invalidatedKeys } = setup();
+
+    act(() => {
+      result.current.mutate();
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(method).toBe("POST");
+    expect(result.current.data).toEqual({
+      id: "sub_root",
+      state: "CANCELLED",
+      stepsCancelled: 3,
+      tasksCancelled: 1,
+    });
+    expect(toast.success).toHaveBeenCalledWith(
+      "Cancel requested for run sub_root",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(invalidatedKeys()).toEqual(
+      expect.arrayContaining([vaxpipeRunKey("sub_root"), vaxpipeRunsKey]),
+    );
+  });
+
+  it("toasts GoWe's own words for a 409 and re-reads the run, which already finished", async () => {
+    server.use(
+      http.post(cancelUrl, () =>
+        HttpResponse.json(
+          {
+            error: "GoWe refused: cannot cancel a COMPLETED submission.",
+            code: "validation",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { result, invalidatedKeys } = setup();
+
+    act(() => {
+      result.current.mutate();
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not cancel the run: GoWe refused: cannot cancel a COMPLETED submission.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(invalidatedKeys()).toEqual([vaxpipeRunKey("sub_root")]);
+  });
+
+  it("toasts the real message for any other failure and leaves the caches alone", async () => {
+    server.use(
+      http.post(cancelUrl, () =>
+        HttpResponse.json(
+          { error: "GoWe did not respond within 30 s.", code: "upstream" },
+          { status: 504 },
+        ),
+      ),
+    );
+    const { result, invalidatedKeys } = setup();
+
+    act(() => {
+      result.current.mutate();
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not cancel the run: GoWe did not respond within 30 s.",
+    );
+    expect(invalidatedKeys()).toEqual([]);
+  });
+
+  it("shows only the prefix when the failure carries no message", async () => {
+    server.use(http.post(cancelUrl, () => HttpResponse.error()));
+    const { result } = setup();
+
+    act(() => {
+      result.current.mutate();
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^Could not cancel the run/),
+    );
+  });
+});

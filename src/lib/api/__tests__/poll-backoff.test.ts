@@ -2,6 +2,7 @@ import type { QueryState } from "@tanstack/react-query";
 
 import {
   errorBackoffPollInterval,
+  failedPollsInARow,
   firstErrorPollIntervalMs,
   maxErrorPollIntervalMs,
 } from "@/lib/api/poll-backoff";
@@ -52,5 +53,38 @@ describe("errorBackoffPollInterval", () => {
 
     expect(errorBackoffPollInterval(recovered)).toBe(firstErrorPollIntervalMs);
     expect(errorBackoffPollInterval(makeQuery("error", 4))).toBe(240_000);
+  });
+});
+
+describe("failedPollsInARow", () => {
+  it("is 0 while the query is pending or succeeding", () => {
+    expect(failedPollsInARow(makeQuery("pending"))).toBe(0);
+    expect(failedPollsInARow(makeQuery("success", 3))).toBe(0);
+  });
+
+  it("counts failed polls since the last success, not since the query began", () => {
+    const query = makeQuery("success", 3);
+    failedPollsInARow(query);
+
+    query.state = { status: "error", errorUpdateCount: 4 };
+    expect(failedPollsInARow(query)).toBe(1);
+    query.state = { status: "error", errorUpdateCount: 6 };
+    expect(failedPollsInARow(query)).toBe(3);
+  });
+
+  it("counts from the first error of a query that never succeeded", () => {
+    expect(failedPollsInARow(makeQuery("error", 2))).toBe(2);
+  });
+
+  it("restarts after a success and tracks each query separately", () => {
+    const query = makeQuery("error", 5);
+    expect(failedPollsInARow(query)).toBe(5);
+
+    query.state = { status: "success", errorUpdateCount: 5 };
+    expect(failedPollsInARow(query)).toBe(0);
+    query.state = { status: "error", errorUpdateCount: 6 };
+    expect(failedPollsInARow(query)).toBe(1);
+
+    expect(failedPollsInARow(makeQuery("error", 6))).toBe(6);
   });
 });

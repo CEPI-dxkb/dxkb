@@ -1,0 +1,517 @@
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
+
+import { ApiCallError } from "@/lib/api/types";
+import { server } from "@/test-helpers/msw-server";
+import { nextRefetchInterval } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
+
+import {
+  useVaxpipeRun,
+  vaxpipeDeliveryPollMs,
+  vaxpipePollMaxMs,
+  vaxpipePollMs,
+  vaxpipeRunKey,
+  vaxpipeRunRefetchInterval,
+} from "../use-vaxpipe-run";
+import { runSnapshot } from "./vaxpipe-test-data";
+
+const runUrl = "/api/vaxpipe/submissions/sub_root";
+
+function createWrapper(queryClient: QueryClient) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+  };
+}
+
+function newQueryClient(retry: number | false = false) {
+  return new QueryClient({ defaultOptions: { queries: { retry } } });
+}
+
+type PollState = Parameters<typeof vaxpipeRunRefetchInterval>[0]["state"];
+
+/** A query whose state is the given overrides on a healthy success. */
+function pollQuery(overrides: Partial<PollState> = {}) {
+  return {
+    state: {
+      data: runSnapshot(),
+      error: null,
+      status: "success",
+      errorUpdateCount: 0,
+      ...overrides,
+    } satisfies PollState,
+  };
+}
+
+function apiError(status: number, message = "boom") {
+  return new ApiCallError({ message, status, code: "upstream" });
+}
+
+afterEach(() => {
+  focusManager.setFocused(undefined);
+  vi.useRealTimers();
+});
+
+describe("poll timing constants", () => {
+  it("polls every 10 s, caps failure back-off at 30 s, and polls delivery every 20 s", () => {
+    expect(vaxpipePollMs).toBe(10_000);
+    expect(vaxpipePollMaxMs).toBe(30_000);
+    expect(vaxpipeDeliveryPollMs).toBe(20_000);
+    expect(vaxpipeRunKey("sub_root")).toEqual(["vaxpipe", "run", "sub_root"]);
+  });
+});
+
+describe("vaxpipeRunRefetchInterval", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+  });
+
+  it("polls a running run every 10 s", () => {
+    expect(vaxpipeRunRefetchInterval(pollQuery())).toBe(10_000);
+    expect(
+      vaxpipeRunRefetchInterval(
+        pollQuery({
+          data: runSnapshot({ state: "PENDING", normalizedState: "PENDING" }),
+        }),
+      ),
+    ).toBe(10_000);
+  });
+
+  it("keeps the 10 s rate while the first read is in flight", () => {
+    expect(
+      vaxpipeRunRefetchInterval(pollQuery({ data: undefined, status: "pending" })),
+    ).toBe(10_000);
+  });
+
+  it.each(["COMPLETED", "FAILED", "CANCELLED"] as const)(
+    "stops at %s once nothing more is expected",
+    (state) => {
+      const run = {
+        state,
+        normalizedState: state,
+        completedAt: "2026-12-02T11:00:00Z",
+        // A cancelled or failed run has no delivery to wait for.
+        outputState: state === "COMPLETED" ? ("delivered" as const) : null,
+      };
+      expect(
+        vaxpipeRunRefetchInterval(pollQuery({ data: runSnapshot(run) })),
+      ).toBe(false);
+    },
+  );
+
+  it("stops at a terminal state spelled in lower case", () => {
+    expect(
+      vaxpipeRunRefetchInterval(
+        pollQuery({
+          data: runSnapshot({
+            state: "cancelled",
+            normalizedState: "CANCELLED",
+          }),
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps polling at 20 s while a COMPLETED run is still being delivered", () => {
+    const delivering = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      completedAt: "2026-12-02T11:59:00Z",
+      outputState: "uploading",
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: delivering }))).toBe(
+      20_000,
+    );
+  });
+
+  it("gives up on delivery 15 minutes after completion", () => {
+    const slow = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      completedAt: "2026-12-02T11:44:00Z",
+      outputState: "uploading",
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: slow }))).toBe(false);
+  });
+
+  it("stops once delivery failed, whichever way GoWe reports it", () => {
+    const stagingFailed = runSnapshot({
+      state: "FAILED",
+      normalizedState: "FAILED",
+      completedAt: "2026-12-02T11:59:00Z",
+      error: {
+        code: "OUTPUT_STAGING_FAILED",
+        message: "copy failed",
+        stepId: null,
+        taskId: null,
+        exitCode: null,
+        stderr: null,
+      },
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: stagingFailed }))).toBe(
+      false,
+    );
+    const uploadFailed = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      completedAt: "2026-12-02T11:59:00Z",
+      outputState: "upload_failed",
+    });
+    expect(vaxpipeRunRefetchInterval(pollQuery({ data: uploadFailed }))).toBe(
+      false,
+    );
+  });
+
+  it("does not poll an initial 404 or 403: polling cannot fix them", () => {
+    for (const status of [404, 403]) {
+      expect(
+        vaxpipeRunRefetchInterval(
+          pollQuery({
+            data: undefined,
+            status: "error",
+            error: apiError(status),
+            errorUpdateCount: 1,
+          }),
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it("keeps polling an initial 502 (and a plain Error), slower", () => {
+    expect(
+      vaxpipeRunRefetchInterval(
+        pollQuery({
+          data: undefined,
+          status: "error",
+          error: apiError(502),
+          errorUpdateCount: 1,
+        }),
+      ),
+    ).toBe(20_000);
+    expect(
+      vaxpipeRunRefetchInterval(
+        pollQuery({
+          data: undefined,
+          status: "error",
+          error: new Error("Failed to fetch"),
+          errorUpdateCount: 1,
+        }),
+      ),
+    ).toBe(20_000);
+  });
+
+  it("keeps polling a failed refetch that still has data, even for a 404", () => {
+    expect(
+      vaxpipeRunRefetchInterval(
+        pollQuery({ status: "error", error: apiError(502), errorUpdateCount: 1 }),
+      ),
+    ).toBe(20_000);
+    expect(
+      vaxpipeRunRefetchInterval(
+        pollQuery({ status: "error", error: apiError(404), errorUpdateCount: 1 }),
+      ),
+    ).toBe(20_000);
+  });
+
+  it("backs off 20 s, 30 s, 30 s over failed polls in a row and restarts after a success", () => {
+    const query = pollQuery({ status: "error", error: apiError(502) });
+    const intervals = [1, 2, 3, 9].map((failures) => {
+      query.state.errorUpdateCount = failures;
+      return vaxpipeRunRefetchInterval(query);
+    });
+    expect(intervals).toEqual([20_000, 30_000, 30_000, 30_000]);
+
+    query.state = { ...query.state, status: "success", error: null };
+    expect(vaxpipeRunRefetchInterval(query)).toBe(10_000);
+    query.state = {
+      ...query.state,
+      status: "error",
+      error: apiError(502),
+      errorUpdateCount: 10,
+    };
+    expect(vaxpipeRunRefetchInterval(query)).toBe(20_000);
+  });
+});
+
+describe("vaxpipeRunRefetchInterval success bookkeeping", () => {
+  it("counts failures from a success that returned early (delivery slows polling, a terminal state stops it)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    const delivering = runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      completedAt: "2026-12-02T11:59:00Z",
+      outputState: "uploading",
+    });
+    const query = pollQuery({ data: delivering, errorUpdateCount: 3 });
+    expect(vaxpipeRunRefetchInterval(query)).toBe(20_000);
+
+    // The record of that success must hold, so one failure after it is the first, not the fourth.
+    query.state = {
+      ...query.state,
+      data: runSnapshot(),
+      status: "error",
+      error: apiError(502),
+      errorUpdateCount: 4,
+    };
+    expect(vaxpipeRunRefetchInterval(query)).toBe(20_000);
+  });
+});
+
+describe("useVaxpipeRun", () => {
+  it("reads the run snapshot and exposes it under the run key", async () => {
+    const snapshot = runSnapshot();
+    server.use(http.get(runUrl, () => HttpResponse.json(snapshot)));
+    const queryClient = newQueryClient();
+
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(result.current.data).toEqual(snapshot);
+    expect(queryClient.getQueryData(vaxpipeRunKey("sub_root"))).toEqual(
+      snapshot,
+    );
+    expect(nextRefetchInterval(queryClient, vaxpipeRunKey("sub_root"))).toBe(
+      10_000,
+    );
+  });
+
+  it("stops polling once the run is COMPLETED and delivered", async () => {
+    server.use(
+      http.get(runUrl, () =>
+        HttpResponse.json(
+          runSnapshot({
+            state: "COMPLETED",
+            normalizedState: "COMPLETED",
+            completedAt: "2026-12-02T11:00:00Z",
+            outputState: "delivered",
+          }),
+        ),
+      ),
+    );
+    const queryClient = newQueryClient();
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(nextRefetchInterval(queryClient, vaxpipeRunKey("sub_root"))).toBe(
+      false,
+    );
+  });
+
+  it("does not poll a run that answered 404", async () => {
+    server.use(
+      http.get(runUrl, () =>
+        HttpResponse.json(
+          { error: "GoWe reported: submission not found", code: "not_found" },
+          { status: 404 },
+        ),
+      ),
+    );
+    const queryClient = newQueryClient();
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(result.current.error?.message).toBe(
+      "GoWe reported: submission not found",
+    );
+    expect(nextRefetchInterval(queryClient, vaxpipeRunKey("sub_root"))).toBe(
+      false,
+    );
+  });
+
+  it("keeps the last good snapshot and the real error when a poll fails, and clears the error on the next success", async () => {
+    const snapshot = runSnapshot();
+    let failing = false;
+    server.use(
+      http.get(runUrl, () =>
+        failing
+          ? HttpResponse.json(
+              { error: "GoWe did not respond within 30 s.", code: "upstream" },
+              { status: 504 },
+            )
+          : HttpResponse.json(snapshot),
+      ),
+    );
+    const queryClient = newQueryClient();
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    failing = true;
+    await act(() => result.current.refetch());
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(result.current.data).toEqual(snapshot);
+    expect(result.current.error).toBeInstanceOf(ApiCallError);
+    expect(result.current.error?.message).toBe(
+      "GoWe did not respond within 30 s.",
+    );
+    expect(result.current.error?.status).toBe(504);
+
+    failing = false;
+    await act(() => result.current.refetch());
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.data).toEqual(snapshot);
+  });
+
+  it("backs off 20 s, 30 s, 30 s over consecutive failed polls and returns to 10 s after a success", async () => {
+    let failing = false;
+    server.use(
+      http.get(runUrl, () =>
+        failing
+          ? HttpResponse.json({ error: "down", code: "upstream" }, { status: 503 })
+          : HttpResponse.json(runSnapshot()),
+      ),
+    );
+    const queryClient = newQueryClient();
+    const key = vaxpipeRunKey("sub_root");
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(nextRefetchInterval(queryClient, key)).toBe(10_000);
+
+    failing = true;
+    const seen: unknown[] = [];
+    for (let poll = 0; poll < 3; poll += 1) {
+      await act(() => result.current.refetch());
+      seen.push(nextRefetchInterval(queryClient, key));
+    }
+    expect(seen).toEqual([20_000, 30_000, 30_000]);
+
+    failing = false;
+    await act(() => result.current.refetch());
+    expect(nextRefetchInterval(queryClient, key)).toBe(10_000);
+
+    failing = true;
+    await act(() => result.current.refetch());
+    expect(nextRefetchInterval(queryClient, key)).toBe(20_000);
+  });
+
+  it("makes one request per poll even when the app default retries failures", async () => {
+    let calls = 0;
+    server.use(
+      http.get(runUrl, () => {
+        calls += 1;
+        return HttpResponse.json({ error: "down", code: "upstream" }, { status: 500 });
+      }),
+    );
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(newQueryClient(3)),
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(calls).toBe(1);
+  });
+
+  describe("window focus and hidden tabs", () => {
+    function countRequests() {
+      const counter = { calls: 0 };
+      server.use(
+        http.get(runUrl, () => {
+          counter.calls += 1;
+          return HttpResponse.json(runSnapshot());
+        }),
+      );
+      return counter;
+    }
+
+    // Only the interval and the clock are faked, so MSW and `waitFor` keep their real timers; `shouldAdvanceTime` lets the faked interval inside `waitFor` run.
+    function fakeIntervalClock() {
+      vi.useFakeTimers({
+        toFake: ["setInterval", "clearInterval", "Date"],
+        shouldAdvanceTime: true,
+      });
+    }
+
+    it("polls on the interval while the tab is visible and pauses it while hidden", async () => {
+      fakeIntervalClock();
+      const counter = countRequests();
+      const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+        wrapper: createWrapper(newQueryClient()),
+      });
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+      expect(counter.calls).toBe(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(vaxpipePollMs);
+      });
+      await waitFor(() => {
+        expect(counter.calls).toBe(2);
+      });
+
+      act(() => {
+        focusManager.setFocused(false);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(vaxpipePollMs * 3);
+      });
+      await settleBackgroundWork();
+      expect(counter.calls).toBe(2);
+    });
+
+    it("refetches at once on return to the tab, even when the last read is fresh", async () => {
+      const counter = countRequests();
+      const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+        wrapper: createWrapper(
+          new QueryClient({
+            defaultOptions: {
+              queries: { retry: false, staleTime: 60_000, refetchOnWindowFocus: false },
+            },
+          }),
+        ),
+      });
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+      expect(counter.calls).toBe(1);
+
+      act(() => {
+        focusManager.setFocused(false);
+      });
+      await settleBackgroundWork();
+      expect(counter.calls).toBe(1);
+
+      act(() => {
+        focusManager.setFocused(true);
+      });
+      await waitFor(() => {
+        expect(counter.calls).toBe(2);
+      });
+    });
+  });
+});

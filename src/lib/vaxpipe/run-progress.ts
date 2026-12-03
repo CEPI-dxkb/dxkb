@@ -126,7 +126,7 @@ function walkReport(
     const tasks = tasksByStep.get(stepId) ?? [];
     const { expand, elsewhere } = childReportsOf(tasks, byId, visited, ancestors);
     const key = `${keyPrefix}${stepId}`;
-    out.push({
+    const node: VaxpipeStepNode = {
       key,
       stepId,
       depth,
@@ -137,7 +137,9 @@ function walkReport(
       isLeaf: expand.length === 0 && !elsewhere,
       ownerSubmissionId: report.id,
       logTaskId: pickLogTaskId(tasks),
-    });
+    };
+    out.push(node);
+    const rowsBeforeChildren = out.length;
     // Claim every child before walking any, so each report is walked at most once.
     for (const child of expand) visited.add(child.id);
     for (const child of expand) {
@@ -150,6 +152,12 @@ function walkReport(
         new Set([...ancestors, child.id]),
         out,
       );
+    }
+    // A sub-workflow that has no steps yet (just created, or past the depth
+    // cap) shows no children, so its proxy step stands for it: left as a
+    // non-leaf it would drop out of the count and a running run could read 100%.
+    if (expand.length > 0 && !elsewhere && out.length === rowsBeforeChildren) {
+      node.isLeaf = true;
     }
   }
 }

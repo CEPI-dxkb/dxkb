@@ -173,6 +173,31 @@ describe("buildRunSnapshot", () => {
     );
   });
 
+  it("keeps a proxy step whose child has no steps yet as one running leaf", () => {
+    const timing = report(
+      "sub_root",
+      [step("prepare", "COMPLETED"), step("consensus", "RUNNING")],
+      [task("t_prep", "prepare"), proxy("t_proxy", "consensus", "sub_c1")],
+      [report("sub_c1", [])],
+    );
+
+    const { progress, steps } = buildRunSnapshot(submission, timing);
+
+    expect(steps.map((node) => [node.key, node.isLeaf])).toEqual([
+      ["prepare", true],
+      ["consensus", true],
+    ]);
+    expect(progress).toEqual(
+      expect.objectContaining({
+        total: 2,
+        completed: 1,
+        running: 1,
+        percent: 50,
+        runningStepIds: ["consensus"],
+      }),
+    );
+  });
+
   it("expands every child of a step with two proxy tasks (case 3)", () => {
     const timing = report(
       "sub_root",

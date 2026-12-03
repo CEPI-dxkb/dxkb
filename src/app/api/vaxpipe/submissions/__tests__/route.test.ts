@@ -164,6 +164,7 @@ describe("GET /api/vaxpipe/submissions", () => {
           id: "sub_1",
           state: "COMPLETED",
           sample: "sub_1",
+          outputName: null,
           workflowName: "vaxpipe",
           createdAt: "2026-12-01T00:00:00Z",
           completedAt: null,
@@ -177,6 +178,28 @@ describe("GET /api/vaxpipe/submissions", () => {
         authorization: token,
       },
     ]);
+  });
+
+  it("answers the output name the user gave, from the row's output folder", async () => {
+    server.use(
+      http.get(listUrl, () =>
+        page(
+          [
+            row("sub_1", "2026-12-01T00:00:00Z", {
+              output_destination: "ws:///u@bvbrc/home/Vaxpipe/t045_second_try",
+            }),
+          ],
+          false,
+        ),
+      ),
+    );
+
+    const response = await invoke();
+
+    await expect(response.json()).resolves.toEqual({
+      runs: [expect.objectContaining({ id: "sub_1", outputName: "t045_second_try" })],
+      hasMore: false,
+    });
   });
 
   it("merges the pages while GoWe says there are more", async () => {

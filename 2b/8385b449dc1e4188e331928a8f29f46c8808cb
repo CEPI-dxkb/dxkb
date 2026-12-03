@@ -1,0 +1,26 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_1df373ff905d68 218-235
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-utils.ts
+  s_8cc96b2af14fb8::t_1df373ff905d68 4,27-31,33-35
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_8cc96b2af14fb8::t_1df373ff905d68 49-50,53
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-utils.test.ts
+  s_8cc96b2af14fb8::t_1df373ff905d68 1,4,7-33
+  s_8cc96b2af14fb8::t_d3929b92b9883d 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b8385b449dc1e4188e331928a8f29f46c8808cb",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

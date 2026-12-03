@@ -1,0 +1,66 @@
+e2e/pages/vaxpipe-run-page.ts
+  s_8cc96b2af14fb8::t_1c43d26ecc8e09 4,19-20,30,37-38,55-59,67,70,72-75
+  s_8cc96b2af14fb8::t_e482b859c37da7 28-29,54
+e2e/fixtures/vaxpipe-results/3ft7.pdb
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-1476
+e2e/fixtures/vaxpipe-results/3ft7_pmpnn_energy_delta_by_mutation.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-21
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_8cc96b2af14fb8::t_bdc7903a8f044b 182-184,203-205,217-219,260-263,367-372,437-439
+  s_8cc96b2af14fb8::t_d1aa598effa29b 619
+  s_8cc96b2af14fb8::t_bdfaa5a9bbb562 1-181,185-202,206-216,220-259,264-366,373-436,440-452,454-482,484-498,500-503,505-527,529-530,535-538,542-618,620-662
+  s_8cc96b2af14fb8::t_39b818a5c9fbe0 453,483,504,528
+  s_8cc96b2af14fb8::t_d1b3e992f24a6b 499,531-534,539-541
+e2e/fixtures/vaxpipe-results/3ft7_pmpnn_energy_delta_samples.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-401
+e2e/fixtures/vaxpipe-results/3ft7_esm_energy_delta_by_mutation.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-21
+e2e/fixtures/vaxpipe-results/3ft7_indes_frequency.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-21
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_dd0b0c259ac7a5 23-29
+  s_8cc96b2af14fb8::t_00c6deb45598cf 1-3
+  s_8cc96b2af14fb8::t_075b36a4b3bd4e 77-84,337-361,369
+  s_8cc96b2af14fb8::t_e2557e72ae123e 383-435,438-563,569-587,589-609,611-613,620-621
+  s_8cc96b2af14fb8::t_d1b3e992f24a6b 436
+  s_8cc96b2af14fb8::t_5ef363c93663e1 437,588
+  s_8cc96b2af14fb8::t_7a8c3906cc0eec 564-568
+e2e/fixtures/vaxpipe-results/3ft7_indes_energy_delta_samples.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-401
+e2e/fixtures/vaxpipe-results/3ft7_pmpnn_frequency.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-21
+e2e/fixtures/vaxpipe-results/3ft7_esm_frequency.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-21
+e2e/pages/index.ts
+  s_8cc96b2af14fb8::t_1c43d26ecc8e09 52
+e2e/a11y/routes.ts
+  s_8cc96b2af14fb8::t_b534cc3562abcc 39-41,530-554
+e2e/fixtures/vaxpipe-results/3ft7_esm_energy_delta_samples.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-401
+e2e/pages/vaxpipe-results.ts
+  s_8cc96b2af14fb8::t_39b818a5c9fbe0 132
+  s_8cc96b2af14fb8::t_c13b4529b9bf88 1-80,82-131,133-182
+  s_8cc96b2af14fb8::t_bdc7903a8f044b 81
+e2e/fixtures/overrides/index.ts
+  s_8cc96b2af14fb8::t_319f64af643089 56-61,65,67,74,78-79
+e2e/README.md
+  s_8cc96b2af14fb8::t_103399917d8b04 85
+e2e/fixtures/vaxpipe-results/3ft7_indes_energy_delta_by_mutation.csv
+  s_8cc96b2af14fb8::t_8d8844ee3b43ca 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7263edc6e3c33441b7430948d033dafa3f0b88be",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

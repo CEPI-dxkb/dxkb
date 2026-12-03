@@ -7,6 +7,7 @@ import {
   jobsOverrides,
   workspaceOverrides,
 } from "../../fixtures/overrides";
+import { VaxpipePage } from "../../pages";
 
 // The Vaxpipe page breaks out of the services layout to use the whole viewport
 // width, with a hero that meets the navbar. It once pulled the hero 40px too far
@@ -31,22 +32,17 @@ test.describe("vaxpipe page layout", () => {
         ...emptyBackendFallbackOverrides,
       ],
     });
-    await page.goto("/services/vaxpipe");
-    const navbar = page.getByRole("banner");
-    const heading = page.getByRole("heading", { level: 1, name: "Vaxpipe" });
-    await expect(heading).toBeVisible();
+    const vaxpipe = new VaxpipePage(page);
+    await vaxpipe.goto();
 
-    const navbarBox = await boxOf(navbar);
-    const headingBox = await boxOf(heading);
-    expect(headingBox.y).toBeGreaterThanOrEqual(navbarBox.y + navbarBox.height);
+    // The hero band itself, not its heading: the band pads 20px above the title,
+    // so a band pulled up under the navbar by less than that would pass on the h1.
+    const navbarBox = await boxOf(vaxpipe.navbar.header());
+    const heroBox = await boxOf(vaxpipe.hero);
+    expect(heroBox.y).toBeGreaterThanOrEqual(navbarBox.y + navbarBox.height);
 
     // The account button sits at the navbar's right edge, in its lower half too:
-    // what is painted at its centre is the button, not the hero.
-    const box = await boxOf(navbar.getByRole("button", { name: "Account menu" }));
-    const paintedInNavbar = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.closest("header") != null,
-      { x: box.x + box.width / 2, y: box.y + box.height - 2 },
-    );
-    expect(paintedInNavbar).toBe(true);
+    // what is painted at its lower edge is the header, not the hero.
+    expect(await vaxpipe.isAccountButtonLowerEdgePaintedByHeader()).toBe(true);
   });
 });

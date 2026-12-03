@@ -1,23 +1,32 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
 import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import { ResultsBranchCard } from "../results-branch-card";
 import type { ResultsSelection } from "../results-selection";
-import { branchWithoutRows, readyBranch } from "./results-test-data";
+import {
+  branchWithoutRows,
+  focusWithKeyboard,
+  readyBranch,
+} from "./results-test-data";
 
 interface HarnessProps {
   branches: BranchResult[];
   initial?: ResultsSelection | null;
   onSelect?: (selection: ResultsSelection | null) => void;
+  /** Told the held selection after every change: what the section would hand to Run facts. */
+  track?: (selection: ResultsSelection | null) => void;
 }
 
 /** Holds the selection the way `ResultsSection` does. */
-function Harness({ branches, initial = null, onSelect }: HarnessProps) {
+function Harness({ branches, initial = null, onSelect, track }: HarnessProps) {
   const [selected, setSelected] = useState<ResultsSelection | null>(initial);
+  useEffect(() => {
+    track?.(selected);
+  }, [selected, track]);
   return (
     <ResultsBranchCard
       branches={branches}
@@ -125,6 +134,63 @@ describe("ResultsBranchCard — tabs", () => {
     expect(
       bodyRows(esmTable()).some((row) => row.hasAttribute("data-state")),
     ).toBe(false);
+  });
+
+  it("clears the pick when the branch it belongs to loses its rows and the card falls back, so the pick cannot return when that branch recovers", async () => {
+    const onSelect = vi.fn();
+    const track = vi.fn();
+    const { user, rerender } = renderCard({
+      branches: [esm, pmpnn],
+      onSelect,
+      track,
+    });
+    await user.click(within(esmTable()).getByRole("button", { name: "G3K" }));
+    expect(track).toHaveBeenLastCalledWith({ branch: "esm", rank: 2 });
+
+    rerender(
+      <Harness
+        branches={[branchWithoutRows("esm", "loading"), pmpnn]}
+        onSelect={onSelect}
+        track={track}
+      />,
+    );
+
+    expect(
+      screen.getByRole("table", { name: "Top mutations, ProteinMPNN" }),
+    ).toBeInTheDocument();
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(track).toHaveBeenLastCalledWith(null);
+
+    // ESM recovers: the card stays on ProteinMPNN, and the old pick is gone.
+    rerender(<Harness branches={[esm, pmpnn]} onSelect={onSelect} track={track} />);
+
+    expect(
+      screen.getByRole("table", { name: "Top mutations, ProteinMPNN" }),
+    ).toBeInTheDocument();
+    expect(track).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps the pick of the branch that is shown when another branch loses its rows", async () => {
+    const onSelect = vi.fn();
+    const track = vi.fn();
+    const { user, rerender } = renderCard({
+      branches: [esm, pmpnn],
+      onSelect,
+      track,
+    });
+    await user.click(within(esmTable()).getByRole("button", { name: "G3K" }));
+    onSelect.mockClear();
+
+    rerender(
+      <Harness
+        branches={[esm, branchWithoutRows("pmpnn", "loading")]}
+        onSelect={onSelect}
+        track={track}
+      />,
+    );
+
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(track).toHaveBeenLastCalledWith({ branch: "esm", rank: 2 });
   });
 
   it("falls back to the first branch with rows when the active one loses its rows", () => {
@@ -405,7 +471,9 @@ describe("ResultsBranchCard — selecting a mutation", () => {
     const chart = await screen.findByRole("group", {
       name: "Mutation frequency, ESM",
     });
-    within(chart).getByRole("graphics-symbol", { name: /^Rank 2,/ }).focus();
+    focusWithKeyboard(
+      within(chart).getByRole("graphics-symbol", { name: /^Rank 2,/ }),
+    );
     expect(await screen.findByRole("status")).toHaveTextContent("G3K");
 
     await user.click(screen.getByRole("tab", { name: "ProteinMPNN" }));
@@ -487,7 +555,9 @@ describe("ResultsBranchCard — selecting a mutation", () => {
     const plot = await screen.findByRole("group", {
       name: "ΔREU distribution by mutation, ESM",
     });
-    within(plot).getByRole("graphics-symbol", { name: /^Rank 2,/ }).focus();
+    focusWithKeyboard(
+      within(plot).getByRole("graphics-symbol", { name: /^Rank 2,/ }),
+    );
     expect(await screen.findByRole("status")).toHaveTextContent("G3K");
 
     await user.click(screen.getByRole("tab", { name: "ProteinMPNN" }));

@@ -51,7 +51,7 @@ export class VaxpipeResults {
     this.consensusRows = this.bodyRows(this.consensusTable);
     this.tabs = page.getByRole("tablist").getByRole("tab");
     this.recomputedNote = page.getByRole("note").filter({
-      hasText: "Some quartiles are recomputed from the per-model samples",
+      hasText: "All quartiles are recomputed from the per-model samples",
     });
     this.runFacts = this.card("Run facts");
     this.selectedFacts = page.getByRole("group", {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { ChevronRight, TriangleAlert } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -17,8 +18,8 @@ import { LazyDeltaBoxPlot } from "./lazy-results-charts";
 const signSentence =
   "Negative = design scored lower (more stable) than the relaxed wild type.";
 
-const recomputedNote =
-  "Some quartiles are recomputed from the per-model samples, because the energy summary has no Q1 and Q3 for them. The samples are rounded to 3 decimals, so a recomputed value can differ from the tool's by about 0.001 REU.";
+const recomputedReason =
+  "recomputed from the per-model samples, because the energy summary has no Q1 and Q3 for them. The samples are rounded to 3 decimals, so a recomputed value can differ from the tool's by about 0.001 REU.";
 
 const legendCaption =
   "Box: Q1 to Q3. Line across the box: median. Whiskers: the minimum and maximum of the models (not Tukey's 1.5 × IQR whiskers). Dashed line: zero, no change from the wild type. Pick a box to see its details under Run facts.";
@@ -29,6 +30,23 @@ function subtitleOf(sampleCount: number | null): string {
       ? ""
       : `, over a median of ${formatCount(sampleCount)} models per mutation`;
   return `Δ total score of each design against the relaxed wild type${scope}. ${signSentence}`;
+}
+
+/** Says how many of the drawn boxes had their quartiles recomputed: all of them (a run from before the summary had them) or some. */
+function recomputedNoteOf(recomputed: number, drawn: number): string {
+  const scope =
+    recomputed === drawn
+      ? "All quartiles are"
+      : `The quartiles of ${formatCount(recomputed)} of the ${formatCount(drawn)} drawn mutations are`;
+  return `${scope} ${recomputedReason}`;
+}
+
+function noDistributionNote(mutations: number): string {
+  const scope =
+    mutations === 1
+      ? "The only mutation has no"
+      : `None of the ${formatCount(mutations)} mutations has`;
+  return `${scope} energy data, so there is no distribution to draw.`;
 }
 
 function noEnergyNote(missing: number): string {
@@ -56,14 +74,29 @@ export function DeltaBoxPlotSection({
   selectedRank,
   onSelect,
 }: DeltaBoxPlotSectionProps) {
-  const drawn = boxedRows(result.rows).length;
+  const boxed = boxedRows(result.rows);
+  const drawn = boxed.length;
   const missing = result.rows.length - drawn;
+  const recomputed = boxed.filter((row) => row.boxSource === "recomputed").length;
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <Collapsible defaultOpen className="grid gap-2">
+    <Collapsible
+      defaultOpen
+      className="grid gap-2"
+      onOpenChange={(open) => {
+        // A hidden panel cannot hold focus. A click on the button moves focus
+        // there in most browsers, but not in Safari, where it would stay on a
+        // box inside the panel and drop to the page when the panel hides.
+        if (!open) triggerRef.current?.focus();
+      }}
+    >
       <div className="grid gap-1">
         <h4 className="text-sm font-medium">
-          <CollapsibleTrigger className="group flex items-center gap-1 rounded-sm text-left hover:text-muted-foreground">
+          <CollapsibleTrigger
+            ref={triggerRef}
+            className="group flex items-center gap-1 rounded-sm text-left hover:text-muted-foreground"
+          >
             <ChevronRight
               className="size-4 shrink-0 transition-transform group-data-panel-open:rotate-90"
               aria-hidden="true"
@@ -79,14 +112,16 @@ export function DeltaBoxPlotSection({
         <div className="grid gap-2 pt-2">
           {drawn === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {`None of the ${formatCount(missing)} mutations has energy data, so there is no distribution to draw.`}
+              {noDistributionNote(missing)}
             </p>
           ) : (
             <>
-              {result.quartilesRecomputed && (
+              {recomputed > 0 && (
                 <Alert variant="warning" size="sm" role="note">
                   <TriangleAlert aria-hidden="true" />
-                  <AlertDescription>{recomputedNote}</AlertDescription>
+                  <AlertDescription>
+                    {recomputedNoteOf(recomputed, drawn)}
+                  </AlertDescription>
                 </Alert>
               )}
               {missing > 0 && (

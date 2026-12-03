@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Group } from "@visx/group";
 import { scaleBand, scaleLinear } from "@visx/scale";
 import { useTooltip } from "@visx/tooltip";
@@ -12,7 +14,13 @@ import {
   type VaxpipeBranch,
 } from "@/lib/vaxpipe/results/types";
 
-import { ChartTooltip, isActivationKey, ValueTicks } from "./chart-parts";
+import {
+  ChartTooltip,
+  isActivationKey,
+  isKeyboardFocus,
+  ValueTicks,
+} from "./chart-parts";
+import { frequencyChartHeight, frequencyChartWidth } from "./chart-sizes";
 
 type FrequencyDatum = Pick<BranchMutationRow, "rank" | "label" | "count">;
 
@@ -25,8 +33,8 @@ export interface FrequencyBarChartProps {
   onSelect: (rank: number) => void;
 }
 
-const chartWidth = 640;
-const chartHeight = 270;
+const chartWidth = frequencyChartWidth;
+const chartHeight = frequencyChartHeight;
 const marginTop = 12;
 const marginRight = 12;
 // Fits the -45° rotated mutation labels.
@@ -37,6 +45,7 @@ const plotHeight = chartHeight - marginTop - marginBottom;
 const tickCount = 4;
 /** A branch with a handful of rows would otherwise draw bars as wide as the plot. */
 const maxBarWidth = 36;
+const ringGap = 3;
 const tooltipWidth = 150;
 const tooltipHeight = 40;
 
@@ -52,10 +61,12 @@ function barName(row: FrequencyDatum, selected: boolean): string {
 /**
  * How many design models carry each of a branch's mutations: one bar per row,
  * in rank order. The branch's table is the text alternative, so the bars carry
- * short names only. A bar is picked by click, Enter or Space, and a focused or
- * hovered one shows its details. Chart tokens fill the bars; the selected bar
- * is also outlined in the foreground color, since a fill alone is not a 3:1
- * cue on a card.
+ * short names only. A bar is picked by click, Enter or Space, and a hovered or
+ * keyboard-focused one shows its details (a click's focus does not: the pointer
+ * is already on it). Chart tokens fill the bars; the selected bar is also
+ * outlined in the foreground color, since a fill alone is not a 3:1 cue on a
+ * card. A keyboard-focused bar draws its own dashed ring, as a browser's
+ * outline on an SVG element is not reliable (Safari draws none).
  */
 export function FrequencyBarChart({
   branch,
@@ -65,6 +76,7 @@ export function FrequencyBarChart({
 }: FrequencyBarChartProps) {
   const { tooltipData, tooltipLeft, tooltipTop, showTooltip, hideTooltip } =
     useTooltip<FrequencyDatum>();
+  const [focusedRank, setFocusedRank] = useState<number | null>(null);
 
   const xScale = scaleBand<number>({
     domain: rows.map((row) => row.rank),
@@ -129,7 +141,10 @@ export function FrequencyBarChart({
                     tooltipTop: event.clientY,
                   });
                 }}
-                onMouseLeave={hideTooltip}
+                onMouseLeave={() => {
+                  // The bar the keyboard is on keeps its details until it is left.
+                  if (focusedRank !== row.rank) hideTooltip();
+                }}
               >
                 {/* The whole band is a pointer target, so a short bar is as easy to hit as a tall one. */}
                 <rect
@@ -159,15 +174,35 @@ export function FrequencyBarChart({
                     onSelect(row.rank);
                   }}
                   onFocus={(event) => {
+                    if (!isKeyboardFocus(event.currentTarget)) return;
                     const box = event.currentTarget.getBoundingClientRect();
+                    setFocusedRank(row.rank);
                     showTooltip({
                       tooltipData: row,
                       tooltipLeft: box.left + box.width / 2,
                       tooltipTop: box.top + box.height / 2,
                     });
                   }}
-                  onBlur={hideTooltip}
+                  onBlur={() => {
+                    setFocusedRank(null);
+                    hideTooltip();
+                  }}
                 />
+                {row.rank === focusedRank && (
+                  <rect
+                    data-part="focus-ring"
+                    aria-hidden="true"
+                    x={barX - ringGap}
+                    y={barY - ringGap}
+                    width={barWidth + ringGap * 2}
+                    height={plotHeight - barY + ringGap * 2}
+                    rx={3}
+                    fill="none"
+                    stroke="var(--foreground)"
+                    strokeWidth={1.5}
+                    strokeDasharray="3 2"
+                  />
+                )}
               </g>
             );
           })}

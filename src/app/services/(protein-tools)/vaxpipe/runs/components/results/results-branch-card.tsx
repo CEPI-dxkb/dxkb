@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -222,8 +222,8 @@ interface ResultsBranchCardProps {
  * One tab per design branch that has rows, in the order given: its top
  * mutations as a table (the frequency chart's text alternative), the frequency
  * of all of them as a bar chart and the spread of their ΔREU as a box plot.
- * Table and charts pick the same mutation; the pick is cleared when the viewer
- * changes tab, since a pick belongs to one branch.
+ * Table and charts pick the same mutation; the pick is cleared when the shown
+ * branch changes, by a tab or by a fallback, since a pick belongs to one branch.
  * A branch with nothing to show is the shell's own alert, not a tab here.
  */
 export function ResultsBranchCard({
@@ -236,8 +236,17 @@ export function ResultsBranchCard({
   // one while it has rows, else the first that does.
   const [tab, setTab] = useState<VaxpipeBranch | null>(null);
   const ready = branches.filter((item) => item.status === "ready");
-  if (ready.length === 0) return null;
-  const active = ready.find((item) => item.branch === tab) ?? ready[0];
+  const active = ready.find((item) => item.branch === tab) ?? ready.at(0);
+  const activeBranch = active?.branch ?? null;
+
+  // A pick belongs to the branch shown. A tab click clears it (below); this is
+  // the other way the shown branch changes, a fallback after the chosen one
+  // lost its rows, so the pick cannot come back when that branch recovers.
+  useEffect(() => {
+    if (selected !== null && selected.branch !== activeBranch) onSelect(null);
+  }, [selected, activeBranch, onSelect]);
+
+  if (active === undefined) return null;
   // Whatever is shown becomes the tab, so a branch that recovers later (a
   // Retry) adds its tab without moving the viewer off the one they are on.
   if (tab !== active.branch) setTab(active.branch);

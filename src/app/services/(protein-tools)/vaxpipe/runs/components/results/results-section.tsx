@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CircleAlert, TriangleAlert } from "lucide-react";
 
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
@@ -22,7 +22,7 @@ import {
 } from "@/lib/vaxpipe/results/types";
 import { resultsStage } from "@/lib/vaxpipe/results-stage";
 
-import { awaitsDelivery } from "../run-page-utils";
+import { awaitsDelivery, deliveryDeadlineMs } from "../run-page-utils";
 import { ResultsBranchCard } from "./results-branch-card";
 import { ResultsConsensusTable } from "./results-consensus-table";
 import {
@@ -69,6 +69,7 @@ function BranchNotice({
           </AlertTitle>
           <AlertDescription>
             <p className="wrap-break-word">{result.error}</p>
+            {/* Never retrying here: while the reads run the branch is "loading", which this alert gives way to. */}
             <QueryRetryButton retrying={false} onRetry={onRetry} />
           </AlertDescription>
         </Alert>
@@ -112,54 +113,68 @@ function LoadedResults({
 }) {
   const titleId = useId();
   const { branches, retry } = useVaxpipeResults(manifest);
-  // The branch card picks it (from the table or the chart) and clears it on a tab change.
+  // The branch card picks it (from the table or the chart) and clears it when the shown branch changes.
   const [selected, setSelected] = useState<ResultsSelection | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  if (branches.length > 0 && branches.every((item) => item.status === "loading")) {
-    return <ResultsSkeleton />;
-  }
+  // A branch's Retry button leaves with its alert as soon as the reads start
+  // (the alert gives way to "Reading the … results"), and focus would go with
+  // it. The section heading outlives the reads, the all-loading skeleton
+  // included, so focus waits there until the viewer moves it.
+  const retryReads = () => {
+    headingRef.current?.focus();
+    retry();
+  };
 
+  const allLoading =
+    branches.length > 0 && branches.every((item) => item.status === "loading");
   const ready = branches.filter((item) => item.status === "ready");
   const consensus = buildConsensus(
     ready.map(({ branch, rows }) => ({ branch, rows })),
   );
   return (
     <section className="flex flex-col gap-flow" aria-labelledby={titleId}>
-      <h2 id={titleId} className="sr-only">
+      <h2 id={titleId} ref={headingRef} tabIndex={-1} className="sr-only">
         Results
       </h2>
-      {branches.map((item) => (
-        <BranchNotice key={item.branch} result={item} onRetry={retry} />
-      ))}
-      {ready.length > 0 && (
-        <ResultsConsensusTable
-          rows={consensus}
-          branchCount={ready.length}
-          sample={manifest.sample ?? run.sample}
-        />
-      )}
-      <ResultsBranchCard
-        branches={branches}
-        selected={selected}
-        onSelect={setSelected}
-        renderActiveBranch={(active) => (
-          <LazyStructurePanel
-            structure={manifest.structure}
-            chain={manifest.chain}
-            branch={active.branch}
-            rows={active.rows}
+      {allLoading ? (
+        <ResultsSkeleton />
+      ) : (
+        <>
+          {branches.map((item) => (
+            <BranchNotice key={item.branch} result={item} onRetry={retryReads} />
+          ))}
+          {ready.length > 0 && (
+            <ResultsConsensusTable
+              rows={consensus}
+              branchCount={ready.length}
+              sample={manifest.sample ?? run.sample}
+            />
+          )}
+          <ResultsBranchCard
+            branches={branches}
             selected={selected}
+            onSelect={setSelected}
+            renderActiveBranch={(active) => (
+              <LazyStructurePanel
+                structure={manifest.structure}
+                chain={manifest.chain}
+                branch={active.branch}
+                rows={active.rows}
+                selected={selected}
+              />
+            )}
           />
-        )}
-      />
-      <div className="grid gap-flow lg:grid-cols-2">
-        <RunFactsCard
-          run={run}
-          manifest={manifest}
-          selected={selectedMutationOf(branches, selected)}
-        />
-        <ResultsDownloads manifest={manifest} />
-      </div>
+          <div className="grid gap-flow lg:grid-cols-2">
+            <RunFactsCard
+              run={run}
+              manifest={manifest}
+              selected={selectedMutationOf(branches, selected)}
+            />
+            <ResultsDownloads manifest={manifest} />
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -249,7 +264,8 @@ export function ResultsSection({
   onRefresh,
   refreshing,
 }: ResultsSectionProps) {
-  const now = useNow(awaitsDelivery(run), 10_000);
+  // Stops at the end of the delivery window: after it the stage no longer changes with the clock.
+  const now = useNow(awaitsDelivery(run), 10_000, deliveryDeadlineMs(run));
   const stage = resultsStage(run, now);
   if (stage === "none") return null;
   if (stage === "ready") return <ReadyResults run={run} />;

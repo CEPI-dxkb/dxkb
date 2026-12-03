@@ -1,11 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { BranchResult } from "@/lib/vaxpipe/results/branch";
 import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import { DeltaBoxPlotSection } from "../delta-box-plot-section";
-import { readyBranch } from "./results-test-data";
+import { focusWithKeyboard, readyBranch } from "./results-test-data";
 
 const esm = readyBranch("esm");
 const signSentence =
@@ -66,6 +66,34 @@ describe("DeltaBoxPlotSection", () => {
     expect(await screen.findByRole("group", { name: chartName })).toBeVisible();
   });
 
+  it("keeps focus on the button when the section collapses while focus is on a box inside it", async () => {
+    renderSection();
+    const chart = await screen.findByRole("group", { name: chartName });
+    const box = within(chart).getAllByRole("graphics-symbol")[3];
+    focusWithKeyboard(box);
+    expect(box).toHaveFocus();
+
+    // A click that does not move focus to the button, as in Safari.
+    fireEvent.click(trigger());
+
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(trigger()).toHaveFocus();
+  });
+
+  it("keeps focus on the button when it is the keyboard that collapses and expands the section", async () => {
+    const { user } = renderSection();
+
+    await user.tab();
+    expect(trigger()).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(trigger()).toHaveFocus();
+
+    await user.keyboard(" ");
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    expect(trigger()).toHaveFocus();
+  });
+
   it("explains the sign next to the heading, and keeps doing so while collapsed", async () => {
     const { user } = renderSection();
 
@@ -119,6 +147,40 @@ describe("DeltaBoxPlotSection", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
+  const recomputedTail =
+    "recomputed from the per-model samples, because the energy summary has no Q1 and Q3 for them. The samples are rounded to 3 decimals, so a recomputed value can differ from the tool's by about 0.001 REU.";
+
+  it("says all quartiles are recomputed when every drawn box is, as for a run that predates the summary's Q1 and Q3", () => {
+    renderSection();
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      `All quartiles are ${recomputedTail}`,
+    );
+  });
+
+  it("says how many of the drawn boxes are recomputed when some come from the summary", () => {
+    renderSection({
+      result: withRows(esm, (row) =>
+        row.rank <= 3 ? { ...row, boxSource: "summary" } : row,
+      ),
+    });
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      `The quartiles of 17 of the 20 drawn mutations are ${recomputedTail}`,
+    );
+  });
+
+  it("counts only the drawn boxes, so a mutation with no energy data does not turn 'all' into 'some'", () => {
+    renderSection({
+      result: withRows(esm, (row) => (row.rank > 15 ? withoutEnergy(row) : row)),
+    });
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      `All quartiles are ${recomputedTail}`,
+    );
+    expect(screen.getByRole("note")).not.toHaveTextContent("Some quartiles");
+  });
+
   it("counts the mutations that have no energy data, and says they are not drawn", () => {
     const result = withRows(esm, (row) =>
       row.rank === 5 || row.rank === 6 ? withoutEnergy(row) : row,
@@ -153,6 +215,19 @@ describe("DeltaBoxPlotSection", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: chartName })).toBeNull();
     expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("says 'the only mutation' rather than 'none of the 1 mutations' when the lone mutation has no energy data", () => {
+    renderSection({
+      result: { ...esm, rows: esm.rows.slice(0, 1).map(withoutEnergy) },
+    });
+
+    expect(
+      screen.getByText(
+        "The only mutation has no energy data, so there is no distribution to draw.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/None of the/)).toBeNull();
   });
 
   it("captions the chart: whiskers are the minimum and maximum, not Tukey's, and what the dashed line is", async () => {

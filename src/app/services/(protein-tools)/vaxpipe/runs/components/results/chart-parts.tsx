@@ -56,6 +56,21 @@ export function ValueTicks({
   );
 }
 
+/**
+ * Whether a focus that just landed on `element` is one the browser would draw
+ * a focus ring for: a Tab or an arrow, not a click or a tap. A mark shows its
+ * ring and its tooltip for that kind only, as a click picks the mark and the
+ * pointer already shows its details. A browser without `:focus-visible` counts
+ * every focus as one.
+ */
+export function isKeyboardFocus(element: Element): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}
+
 /** Enter or Space, the keys that pick a focused mark. */
 export function isActivationKey(event: KeyboardEvent): boolean {
   return event.key === "Enter" || event.key === " ";

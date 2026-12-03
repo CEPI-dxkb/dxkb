@@ -150,6 +150,61 @@ describe("ResultsSection — before the results are ready", () => {
     ).toBeInTheDocument();
   });
 
+  it("stops its own ticker once the delivery window has ended, so nothing keeps firing on a page that no longer updates", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setInterval", "clearInterval"],
+      shouldAdvanceTime: true,
+    });
+    vi.setSystemTime(new Date("2026-12-02T10:08:00Z"));
+    serveManifest();
+    renderSection(
+      deliveredSnapshot({
+        outputState: "uploading",
+        completedAt: "2026-12-02T10:00:00Z",
+      }).run,
+    );
+    expect(
+      await screen.findByText(
+        "Run finished — uploading results to your workspace…",
+      ),
+    ).toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(1);
+
+    // The window ends at 10:15; the first tick after it shows the slow state and stops.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8 * 60_000);
+    });
+
+    expect(
+      await screen.findByText(
+        "Results are taking longer than expected to upload",
+      ),
+    ).toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts no ticker for a run whose delivery window is already over", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setInterval", "clearInterval"],
+      shouldAdvanceTime: true,
+    });
+    vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));
+    serveManifest();
+    renderSection(
+      deliveredSnapshot({
+        outputState: "uploading",
+        completedAt: "2026-12-02T10:00:00Z",
+      }).run,
+    );
+
+    expect(
+      await screen.findByText(
+        "Results are taking longer than expected to upload",
+      ),
+    ).toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("shows GoWe's own failure text for a failed delivery, and no results", async () => {
     const manifests = serveManifest();
     renderSection(
@@ -454,6 +509,148 @@ describe("ResultsSection — a branch that fails alone", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Could not read the ESM results")).toBeNull();
     expect(files.get(esmSamples)).toBe(2);
+  });
+
+  it("puts focus on the Results heading when a Retry succeeds, since the button it was on is gone", async () => {
+    let healthy = false;
+    serveResultFiles({
+      override: (basename) =>
+        basename === esmSamples && !healthy
+          ? failure(500, "samples store is down")
+          : null,
+    });
+    serveManifest();
+    const { user } = renderSection();
+    const panel = (
+      await screen.findByText("Could not read the ESM results")
+    ).closest("[role='alert']") as HTMLElement;
+    const retry = within(panel).getByRole("button", { name: "Retry" });
+    retry.focus();
+    expect(retry).toHaveFocus();
+
+    healthy = true;
+    await user.click(retry);
+
+    await screen.findByText(
+      "37 distinct substitutions proposed across 2 design branches for sample sample-a",
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Results" })).toHaveFocus();
+    });
+  });
+
+  it("keeps focus on the very same Results heading when the retry puts every branch back to loading and the skeleton stands in for the section", async () => {
+    let healthy = false;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serveManifest();
+    server.use(
+      http.get("/api/workspace/preview/*", async ({ request }) => {
+        const basename = decodeURIComponent(
+          new URL(request.url).pathname.split("/").pop() ?? "",
+        );
+        if (basename.endsWith("_energy_delta_samples.csv")) {
+          if (!healthy) return failure(500, "samples store is down");
+          await gate;
+        }
+        return new HttpResponse(readFixture(basename));
+      }),
+    );
+    const { user } = renderSection();
+    const heading = await screen.findByRole("heading", { name: "Results" });
+    const panel = (
+      await screen.findByText("Could not read the ESM results")
+    ).closest("[role='alert']") as HTMLElement;
+
+    healthy = true;
+    await user.click(within(panel).getByRole("button", { name: "Retry" }));
+
+    // Both branches retry, so nothing but the skeleton is on screen.
+    expect(await screen.findByText("Loading the results…")).toBeInTheDocument();
+    expect(screen.queryByText(/^Reading the/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Results" })).toBe(heading);
+    expect(heading).toHaveFocus();
+
+    release();
+    await screen.findByText(
+      "37 distinct substitutions proposed across 2 design branches for sample sample-a",
+    );
+    expect(screen.getByRole("heading", { name: "Results" })).toBe(heading);
+    expect(heading).toHaveFocus();
+  });
+
+  it("puts focus on the Results heading when a Retry fails again, so it is not left on the removed button", async () => {
+    let attempts = 0;
+    serveResultFiles({
+      override: (basename) => {
+        if (basename !== esmSamples) return null;
+        attempts += 1;
+        return failure(500, `samples store is down (${String(attempts)})`);
+      },
+    });
+    serveManifest();
+    const { user } = renderSection();
+    const first = (
+      await screen.findByText("Could not read the ESM results")
+    ).closest("[role='alert']") as HTMLElement;
+    expect(first).toHaveTextContent("samples store is down (1)");
+
+    await user.click(within(first).getByRole("button", { name: "Retry" }));
+
+    expect(
+      await screen.findByText(
+        new RegExp(`${esmSamples}: samples store is down \\(2\\)`),
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Results" })).toHaveFocus();
+    });
+  });
+
+  it("leaves focus where the viewer put it when they moved it while the retry ran", async () => {
+    let attempts = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serveManifest();
+    server.use(
+      http.get("/api/workspace/preview/*", async ({ request }) => {
+        const basename = decodeURIComponent(
+          new URL(request.url).pathname.split("/").pop() ?? "",
+        );
+        if (basename === esmSamples) {
+          attempts += 1;
+          if (attempts === 1) return failure(500, "samples store is down");
+          await gate;
+        }
+        return new HttpResponse(readFixture(basename));
+      }),
+    );
+    const { user } = renderSection();
+    const panel = (
+      await screen.findByText("Could not read the ESM results")
+    ).closest("[role='alert']") as HTMLElement;
+    await user.click(within(panel).getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("Reading the ESM results…"),
+    ).toBeInTheDocument();
+
+    // ProteinMPNN's rows are already showing: the viewer moves on to its tab.
+    const tab = screen.getByRole("tab", { name: "ProteinMPNN" });
+    act(() => {
+      tab.focus();
+    });
+    release();
+    await screen.findByText(
+      "37 distinct substitutions proposed across 2 design branches for sample sample-a",
+    );
+    await settleBackgroundWork();
+
+    expect(tab).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Results" })).not.toHaveFocus();
   });
 
   it("warns that a branch's output is malformed, with the parser's reason", async () => {

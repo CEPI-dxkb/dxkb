@@ -2,7 +2,11 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { FrequencyBarChart } from "../frequency-bar-chart";
-import { readyBranch } from "./results-test-data";
+import {
+  focusWithKeyboard,
+  focusWithMouse,
+  readyBranch,
+} from "./results-test-data";
 
 const esmRows = readyBranch("esm").rows;
 
@@ -140,9 +144,7 @@ describe("FrequencyBarChart", () => {
     const bar = screen.getByRole("graphics-symbol", { name: /^Rank 13,/ });
     expect(screen.queryByRole("status")).toBeNull();
 
-    act(() => {
-      bar.focus();
-    });
+    focusWithKeyboard(bar);
 
     const tooltip = await screen.findByRole("status");
     expect(tooltip).toHaveTextContent("M19K");
@@ -152,6 +154,79 @@ describe("FrequencyBarChart", () => {
     act(() => {
       bar.blur();
     });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows no tooltip and draws no ring for the focus a click gives, only for a Tab's", async () => {
+    const { container } = renderChart();
+    const [first, second] = screen.getAllByRole("graphics-symbol");
+
+    focusWithMouse(first);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.querySelector('[data-part="focus-ring"]')).toBeNull();
+
+    focusWithKeyboard(second);
+    expect(await screen.findByRole("status")).toHaveTextContent("Rank 2");
+    expect(container.querySelector('[data-part="focus-ring"]')).not.toBeNull();
+  });
+
+  it("draws a dashed foreground ring around the keyboard-focused bar only, and takes it away on blur", () => {
+    const { container } = renderChart(2);
+    const bars = screen.getAllByRole("graphics-symbol");
+    const rings = () => [...container.querySelectorAll('[data-part="focus-ring"]')];
+    expect(rings()).toHaveLength(0);
+
+    focusWithKeyboard(bars[2]);
+
+    expect(rings()).toHaveLength(1);
+    const [ring] = rings();
+    expect(bars[2].parentElement).toContainElement(ring as HTMLElement);
+    expect(ring).toHaveAttribute("stroke", "var(--foreground)");
+    expect(ring.getAttribute("stroke-dasharray")).toMatch(/\d/);
+    expect(ring).toHaveAttribute("fill", "none");
+    expect(ring).toHaveAttribute("aria-hidden", "true");
+    // It encloses the bar, and the selected bar's own outline is not it.
+    expect(Number(ring.getAttribute("x"))).toBeLessThan(
+      Number(bars[2].getAttribute("x")),
+    );
+    expect(Number(ring.getAttribute("width"))).toBeGreaterThan(
+      Number(bars[2].getAttribute("width")),
+    );
+
+    focusWithKeyboard(bars[3]);
+    expect(rings()).toHaveLength(1);
+    expect(bars[3].parentElement).toContainElement(rings()[0] as HTMLElement);
+
+    act(() => {
+      bars[3].blur();
+    });
+    expect(rings()).toHaveLength(0);
+  });
+
+  it("keeps the details of the keyboard-focused bar when the pointer leaves it", async () => {
+    const { user } = renderChart();
+    const bar = screen.getByRole("graphics-symbol", { name: /^Rank 13,/ });
+    focusWithKeyboard(bar);
+    expect(await screen.findByRole("status")).toHaveTextContent("M19K");
+
+    await user.hover(bar);
+    await user.unhover(bar);
+
+    expect(screen.getByRole("status")).toHaveTextContent("M19K");
+    act(() => {
+      bar.blur();
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("still hides the details when the pointer leaves a bar the keyboard is not on", async () => {
+    const { user } = renderChart();
+    const [first, second] = screen.getAllByRole("graphics-symbol");
+    focusWithKeyboard(first);
+
+    await user.hover(second);
+    await user.unhover(second);
+
     expect(screen.queryByRole("status")).toBeNull();
   });
 

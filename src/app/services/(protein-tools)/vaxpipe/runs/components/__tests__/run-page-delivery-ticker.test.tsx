@@ -52,7 +52,9 @@ describe("RunPageClient's delivery ticker", () => {
       ),
     );
     renderPage();
-    await screen.findByText("Finished — uploading results…");
+    await screen.findByText(
+      "Run finished — uploading results to your workspace…",
+    );
 
     expect(pageTickerCalls()).toContainEqual([
       true,

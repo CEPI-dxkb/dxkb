@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+
+import ts from "typescript";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
@@ -10,11 +12,59 @@ const resultsDir = resolve(__dirname, "..");
 const chartModule =
   /^@\/app\/services\/\(protein-tools\)\/vaxpipe\/runs\/components\/results\/(?:frequency-bar-chart|delta-box-plot)$/;
 
-const shellFiles = [
-  "results-section.tsx",
-  "results-branch-card.tsx",
-  "delta-box-plot-section.tsx",
+// What the shell may not import statically is everything the lazy wrappers
+// stand in for; the wrappers and those modules are the ones that may.
+const lazyWrappers = ["lazy-results-charts.tsx", "lazy-structure-panel.tsx"];
+const lazyModules = [
+  "frequency-bar-chart.tsx",
+  "delta-box-plot.tsx",
+  "structure-panel.tsx",
 ];
+
+/** Every non-test source file of the results folder that is not a lazy wrapper or a module behind one: a new file is scanned without anyone remembering to list it. */
+function listShellFiles(): string[] {
+  return readdirSync(resultsDir)
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    .filter((file) => ![...lazyWrappers, ...lazyModules].includes(file))
+    .sort();
+}
+
+const shellFiles = listShellFiles();
+
+/** The `dynamic(...)` calls in `source`, each with whether its options say `ssr: false`, however they are laid out; a comment that mentions it is not an option. */
+function dynamicCalls(source: string): { ssrOff: boolean }[] {
+  const file = ts.createSourceFile(
+    "wrapper.tsx",
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TSX,
+  );
+  const calls: { ssrOff: boolean }[] = [];
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "dynamic"
+    ) {
+      const options = node.arguments.at(1);
+      calls.push({
+        ssrOff:
+          options !== undefined &&
+          ts.isObjectLiteralExpression(options) &&
+          options.properties.some(
+            (property) =>
+              ts.isPropertyAssignment(property) &&
+              property.name.getText(file) === "ssr" &&
+              property.initializer.kind === ts.SyntaxKind.FalseKeyword,
+          ),
+      });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return calls;
+}
 
 const viewersDir = resolve(
   __dirname,
@@ -28,6 +78,51 @@ const structureModule =
   /^(?:@\/app\/services\/\(protein-tools\)\/vaxpipe\/runs\/components\/results\/structure-panel|@\/components\/workspace\/file-viewer\/viewers\/(?:structure-source-viewer|use-molstar-plugin|molstar-residues|molstar-loader)|molstar\/.*)$/;
 
 describe("the Vaxpipe results shell", () => {
+  it("scans every source file of the results folder but the lazy wrappers and the modules behind them", () => {
+    expect(shellFiles).toEqual(
+      expect.arrayContaining([
+        "chart-parts.tsx",
+        "chart-sizes.ts",
+        "delta-box-plot-section.tsx",
+        "results-branch-card.tsx",
+        "results-consensus-table.tsx",
+        "results-delivery-state.tsx",
+        "results-downloads.tsx",
+        "results-section.tsx",
+        "results-selection.ts",
+        "run-facts-card.tsx",
+      ]),
+    );
+    for (const file of [...lazyWrappers, ...lazyModules]) {
+      expect(shellFiles).not.toContain(file);
+    }
+    expect(shellFiles.some((file) => file.includes("test"))).toBe(false);
+    expect(shellFiles.some((file) => file.startsWith("__"))).toBe(false);
+  });
+
+  it("recognizes a dynamic() call and whether it turns server rendering off, however its options are laid out", () => {
+    const source = [
+      'import dynamic from "next/dynamic";',
+      "// `ssr: false` in a comment is not an option.",
+      'const a = dynamic(() => import("./a"), { loading: Spinner, ssr: false });',
+      'const b = dynamic(() => import("./b"), {',
+      "  ssr:",
+      "    false,",
+      "});",
+      'const c = dynamic(() => import("./c"), { loading: Spinner });',
+      'const d = dynamic(() => import("./d"), { ssr: true });',
+      'const e = dynamic(() => import("./e"));',
+    ].join("\n");
+
+    expect(dynamicCalls(source).map((call) => call.ssrOff)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it("recognizes a static import of a chart module, relative or aliased, and lets type imports and the lazy wrapper through", () => {
     const source = [
       'import { FrequencyBarChart } from "./frequency-bar-chart";',
@@ -70,7 +165,7 @@ describe("the Vaxpipe results shell", () => {
     expect(wrapper).toMatch(/import\("\.\/frequency-bar-chart"\)/);
     expect(wrapper).toMatch(/import\("\.\/delta-box-plot"\)/);
     // Every chart is its own `dynamic` call with `ssr: false`.
-    expect(wrapper.match(/\{\s*ssr:\s*false,\s*loading/g)).toHaveLength(2);
+    expect(dynamicCalls(wrapper)).toEqual([{ ssrOff: true }, { ssrOff: true }]);
   });
 
   it("reaches the lazy wrapper from the branch card and from the box plot section", () => {
@@ -120,7 +215,7 @@ describe("the Vaxpipe results shell", () => {
 
     expect(offenders).toEqual([]);
     expect(wrapper).toMatch(/import\("\.\/structure-panel"\)/);
-    expect(wrapper).toMatch(/\{\s*ssr:\s*false,\s*loading/);
+    expect(dynamicCalls(wrapper)).toEqual([{ ssrOff: true }]);
     expect(section).toMatch(/from "\.\/lazy-structure-panel"/);
   });
 

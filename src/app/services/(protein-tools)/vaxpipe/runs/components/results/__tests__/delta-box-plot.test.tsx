@@ -4,7 +4,11 @@ import userEvent from "@testing-library/user-event";
 import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import { DeltaBoxPlot } from "../delta-box-plot";
-import { readyBranch } from "./results-test-data";
+import {
+  focusWithKeyboard,
+  focusWithMouse,
+  readyBranch,
+} from "./results-test-data";
 
 type PlotRow = Pick<BranchMutationRow, "rank" | "label" | "box" | "boxSource">;
 
@@ -154,13 +158,13 @@ describe("DeltaBoxPlot", () => {
     expect(within(chartOf()).getByText("0.00")).toBeInTheDocument();
   });
 
-  it("draws the dashed zero line in the border color across the plot", () => {
+  it("draws the dashed zero line in the muted foreground color across the plot, which the border color is too faint to be", () => {
     const { container } = renderPlot();
 
     const zeroLines = part(container, "zero-line");
     expect(zeroLines).toHaveLength(1);
     const [zeroLine] = zeroLines;
-    expect(zeroLine).toHaveAttribute("stroke", "var(--border)");
+    expect(zeroLine).toHaveAttribute("stroke", "var(--muted-foreground)");
     expect(zeroLine.getAttribute("stroke-dasharray")).toMatch(/\d/);
     expect(numberAttr(zeroLine, "x1")).toBe(0);
     expect(numberAttr(zeroLine, "x2")).toBeGreaterThan(300);
@@ -357,9 +361,7 @@ describe("DeltaBoxPlot", () => {
     const mark = marks()[0];
     expect(screen.queryByRole("status")).toBeNull();
 
-    act(() => {
-      mark.focus();
-    });
+    focusWithKeyboard(mark);
 
     const tooltip = await screen.findByRole("status");
     expect(tooltip).toHaveTextContent("A1B");
@@ -383,6 +385,47 @@ describe("DeltaBoxPlot", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("shows no tooltip and draws no ring for the focus a click gives, only for a Tab's", async () => {
+    renderPlot();
+    const [first, second] = marks();
+
+    focusWithMouse(first);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(part(chartOf(), "focus-ring")).toHaveLength(0);
+
+    focusWithKeyboard(second);
+    expect(await screen.findByRole("status")).toHaveTextContent("Rank 2");
+    expect(part(second, "focus-ring")).toHaveLength(1);
+  });
+
+  it("keeps the numbers of the keyboard-focused box when the pointer leaves it", async () => {
+    const { user } = renderPlot();
+    const mark = screen.getByRole("graphics-symbol", { name: /^Rank 14,/ });
+    focusWithKeyboard(mark);
+    expect(await screen.findByRole("status")).toHaveTextContent("C33V");
+
+    await user.hover(mark);
+    await user.unhover(mark);
+
+    expect(screen.getByRole("status")).toHaveTextContent("C33V");
+    expect(part(mark, "focus-ring")).toHaveLength(1);
+    act(() => {
+      mark.blur();
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("still hides the numbers when the pointer leaves a box the keyboard is not on", async () => {
+    const { user } = renderPlot();
+    const [first, second] = marks();
+    focusWithKeyboard(first);
+
+    await user.hover(second);
+    await user.unhover(second);
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("shows the details on hover too, and hides them when the pointer leaves", async () => {
     const { user } = renderPlot();
     const mark = screen.getByRole("graphics-symbol", { name: /^Rank 14,/ });
@@ -403,16 +446,12 @@ describe("DeltaBoxPlot", () => {
     });
     const [recomputed, summary] = marks();
 
-    act(() => {
-      recomputed.focus();
-    });
+    focusWithKeyboard(recomputed);
     expect(await screen.findByRole("status")).toHaveTextContent(
       "quartiles recomputed from samples",
     );
 
-    act(() => {
-      summary.focus();
-    });
+    focusWithKeyboard(summary);
     expect(await screen.findByRole("status")).not.toHaveTextContent(
       "recomputed",
     );
@@ -423,17 +462,13 @@ describe("DeltaBoxPlot", () => {
     const [first, second] = marks();
     expect(part(chartOf(), "focus-ring")).toHaveLength(0);
 
-    act(() => {
-      first.focus();
-    });
+    focusWithKeyboard(first);
     const [ring] = part(first, "focus-ring");
     expect(ring).toHaveAttribute("stroke", "var(--foreground)");
     expect(ring.getAttribute("stroke-dasharray")).toMatch(/\d/);
     expect(part(chartOf(), "focus-ring")).toHaveLength(1);
 
-    act(() => {
-      second.focus();
-    });
+    focusWithKeyboard(second);
     expect(part(first, "focus-ring")).toHaveLength(0);
     expect(part(second, "focus-ring")).toHaveLength(1);
 

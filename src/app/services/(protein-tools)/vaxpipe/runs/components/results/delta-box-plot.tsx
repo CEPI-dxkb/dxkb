@@ -16,7 +16,12 @@ import {
   type VaxpipeBranch,
 } from "@/lib/vaxpipe/results/types";
 
-import { ChartTooltip, isActivationKey, ValueTicks } from "./chart-parts";
+import {
+  ChartTooltip,
+  isActivationKey,
+  isKeyboardFocus,
+  ValueTicks,
+} from "./chart-parts";
 
 type PlotRow = Pick<BranchMutationRow, "rank" | "label" | "box" | "boxSource">;
 type BoxedPlotRow = PlotRow & { box: BoxStats };
@@ -244,10 +249,12 @@ function BoxMark({
  * The spread of ΔREU over the design models, one box per mutation in rank
  * order: whiskers to the minimum and maximum (not Tukey's 1.5 IQR), the Q1 to
  * Q3 box and the median. The y scale always includes zero, drawn as a dashed
- * line, because "below zero" is what the chart is about. A box is picked by
- * click, Enter or Space, and a focused or hovered one shows its numbers; a
- * focused one also draws its own ring, as a browser's outline on an SVG
- * element is not reliable. The table beside it is not the text alternative
+ * line (muted foreground: the border color is too faint on a light card),
+ * because "below zero" is what the chart is about. A box is picked by click,
+ * Enter or Space, and a hovered or keyboard-focused one shows its numbers (a
+ * click's focus does not: the pointer is already on it); a keyboard-focused one
+ * also draws its own ring, as a browser's outline on an SVG element is not
+ * reliable. The table beside it is not the text alternative
  * for these numbers (it has no quartiles), so each box's name carries them.
  */
 export function DeltaBoxPlot({
@@ -309,7 +316,7 @@ export function DeltaBoxPlot({
             x2={plotWidth}
             y1={yScale(0)}
             y2={yScale(0)}
-            stroke="var(--border)"
+            stroke="var(--muted-foreground)"
             strokeWidth={1.5}
             strokeDasharray="5 3"
           />
@@ -339,8 +346,12 @@ export function DeltaBoxPlot({
                     tooltipTop: event.clientY,
                   });
                 }}
-                onMouseLeave={hideTooltip}
+                onMouseLeave={() => {
+                  // The box the keyboard is on keeps its numbers until it is left.
+                  if (focusedRank !== row.rank) hideTooltip();
+                }}
                 onFocus={(event) => {
+                  if (!isKeyboardFocus(event.currentTarget)) return;
                   const bounds = event.currentTarget.getBoundingClientRect();
                   setFocusedRank(row.rank);
                   showTooltip({

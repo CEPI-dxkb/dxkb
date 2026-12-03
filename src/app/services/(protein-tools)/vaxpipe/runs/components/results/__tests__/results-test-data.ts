@@ -1,3 +1,4 @@
+import { act, fireEvent } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
 import {
@@ -21,6 +22,26 @@ import type {
 import { server } from "@/test-helpers/msw-server";
 
 import { runId } from "../../__tests__/run-test-data";
+
+/**
+ * Focuses `element` the way a Tab does. jsdom, like a browser, counts a focus
+ * that follows a key press as `:focus-visible` and one that follows a press of
+ * the mouse as not, and a mark shows its ring and tooltip only for the first.
+ */
+export function focusWithKeyboard(element: HTMLElement): void {
+  fireEvent.keyDown(element.ownerDocument.body, { key: "Tab" });
+  act(() => {
+    element.focus();
+  });
+}
+
+/** Focuses `element` the way a click does: a press of the mouse, then the focus it gives. */
+export function focusWithMouse(element: HTMLElement): void {
+  fireEvent.mouseDown(element);
+  act(() => {
+    element.focus();
+  });
+}
 
 export const resultsUrl = `/api/vaxpipe/submissions/${runId}/results`;
 /** The run's own output folder (`runSummary().outputDestination`, without `ws://`). */

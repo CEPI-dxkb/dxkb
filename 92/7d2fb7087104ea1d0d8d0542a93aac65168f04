@@ -1,0 +1,69 @@
+src/lib/blast/hit-selection.ts
+  s_eea3a8acbc17fe::t_12da682b771166 112-126,132-136,142,147,151,154
+  s_eea3a8acbc17fe::t_c2fa23b984f37e 111
+src/lib/blast/__tests__/hit-selection.test.ts
+  s_eea3a8acbc17fe::t_a0321dcf4627e8 4,438,449,460,471,482,487,493,495,504,509-533
+  s_eea3a8acbc17fe::t_f009f6ac334db5 534
+e2e/tests/blast-live-view.spec.ts
+  s_eea3a8acbc17fe::t_538eb631f6d4b8 686-693,698-700
+src/components/blast/__tests__/blast-results-view.test.tsx
+  s_eea3a8acbc17fe::t_2d38d58e4c835c 1141-1144
+  s_eea3a8acbc17fe::t_49ee51b2ccc91f 935,940-943,957-963
+  s_eea3a8acbc17fe::t_3fb9d5f5c4d31a 1140
+  s_eea3a8acbc17fe::t_64c82112bd0b95 1137-1139,1145
+src/lib/blast/parse-blast-output.ts
+  s_eea3a8acbc17fe::t_affb0dcf676870 466-468
+  s_eea3a8acbc17fe::t_4506a10e2105f4 89-120
+  s_eea3a8acbc17fe::t_d7c38625ceaf51 242,244-247,251-254
+src/lib/api/client.ts
+  s_eea3a8acbc17fe::t_5d0f3bcdb29793 25-29
+docs/architecture.md
+  s_eea3a8acbc17fe::t_3575dfbec2caaf 207-208
+src/lib/blast/types.ts
+  s_eea3a8acbc17fe::t_e1eaf0daf590a9 31
+src/components/blast/use-blast-hit-details.ts
+  s_eea3a8acbc17fe::t_7df61cf6de0490 61-62,64-74
+  s_eea3a8acbc17fe::t_f392dc8435d0a4 2
+src/components/blast/blast-hits-rail.tsx
+  s_eea3a8acbc17fe::t_8ba18d40aee702 15,255,264-268,271
+  s_eea3a8acbc17fe::t_6144c6084304c6 67,216-219
+src/components/blast/load-blast-result.ts
+  s_eea3a8acbc17fe::t_82fff28cd8291e 2,14-20,154-172,182-187,195-200,204,209,215-222
+src/components/blast/__tests__/load-blast-result.test.ts
+  s_eea3a8acbc17fe::t_8707789ceeab49 10,189-290
+  s_eea3a8acbc17fe::t_4342b0b78bf16a 291-292
+src/components/blast/__tests__/blast-alignment-dialog.test.tsx
+  s_eea3a8acbc17fe::t_655d5a59ddc70c 1,167-173
+  s_eea3a8acbc17fe::t_14f68177abd61c 158-166,174-194
+src/components/blast/__tests__/blast-hits-table.test.tsx
+  s_eea3a8acbc17fe::t_6907d1e37af1d1 95,97-98,309-312,370,373-375,379-385,388,393-396
+  s_eea3a8acbc17fe::t_fc5a9b32ff58a6 389
+  s_eea3a8acbc17fe::t_efea48942dd20f 386-387,390-392
+src/components/blast/__tests__/use-blast-hit-details.test.tsx
+  s_eea3a8acbc17fe::t_a8076139db7502 245-278
+src/components/blast/blast-hits-table.tsx
+  s_eea3a8acbc17fe::t_8fbe5647126b22 52-54
+src/components/blast/__tests__/blast-hits-rail.test.tsx
+  s_eea3a8acbc17fe::t_c045e00dc5b94b 274-306,761-775,781-782
+  s_eea3a8acbc17fe::t_1f8e1313ec6434 776-780,783
+src/components/blast/blast-alignment-dialog.tsx
+  s_eea3a8acbc17fe::t_e12e598a81b019 3,69-71,80-82,91,97,101-102,106,111,116
+src/lib/blast/__tests__/parse-blast-output.test.ts
+  s_eea3a8acbc17fe::t_0d4d2c01626bf1 472-556
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "927d2fb7087104ea1d0d8d0542a93aac65168f04",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

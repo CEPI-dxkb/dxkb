@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ChevronDown, ChevronRight, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -175,10 +177,21 @@ export function JobDetailsPanel({ job }: { job: JobListItem }) {
             )}
           </dl>
         </div>
-        <div className="mt-3 overflow-hidden rounded-md border">
-          <OutputSection label="Standard Output" jobId={job.id} outputType="stdout" />
-          <OutputSection label="Error Output" jobId={job.id} outputType="stderr" />
-        </div>
+        {job.externalRun ? (
+          // Not a BV-BRC job, so there is no stdout or stderr to fetch by its id: its steps and logs
+          // are on its run page.
+          <Link
+            href={job.externalRun.href}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}
+          >
+            Open run page
+          </Link>
+        ) : (
+          <div className="mt-3 overflow-hidden rounded-md border">
+            <OutputSection label="Standard Output" jobId={job.id} outputType="stdout" />
+            <OutputSection label="Error Output" jobId={job.id} outputType="stderr" />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -162,8 +162,9 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
         <BlockerList flow={flow} />
         <p className="text-sm text-muted-foreground">
           A full run launches hundreds of Rosetta design jobs and takes hours.
-          Launching opens its run page, where you follow it. It is also in Your
-          runs. Results are written to the output folder when the run finishes.
+          Launching opens its run page, where you follow it. It is also on the
+          Jobs page and in Your runs. Results are written to the output folder
+          when the run finishes.
         </p>
       </div>
     </div>

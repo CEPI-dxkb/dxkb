@@ -21,6 +21,9 @@ import { useKillJob } from "@/hooks/services/workspace/use-workspace";
 import { useJobsData } from "@/hooks/services/jobs/use-jobs-data";
 import { useJobsSummary } from "@/hooks/services/jobs/use-jobs-summary";
 import { useJobsUrlState } from "@/hooks/services/jobs/use-jobs-url-state";
+import { useCancelVaxpipeRunById } from "@/hooks/services/vaxpipe/use-cancel-vaxpipe-run";
+import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs";
+import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
 import {
   DataTable,
@@ -52,6 +55,12 @@ import {
   failedJobStatuses,
 } from "@/lib/jobs/constants";
 import {
+  addExternalRunCounts,
+  compareJobsBy,
+  filterExternalRuns,
+  mergeExternalRuns,
+} from "@/lib/jobs/external-runs";
+import {
   fromLocalDateParam,
   toLocalDateParam,
 } from "@/lib/jobs/jobs-url-state";
@@ -61,6 +70,8 @@ import { clsx } from "cn";
 const jobsErrorFallback = "The job list could not be loaded. Please try again.";
 
 const summaryErrorFallback = "The job summary could not be loaded.";
+
+const runsErrorFallback = "The Vaxpipe runs could not be loaded.";
 
 function JobsLoadError({
   error,
@@ -104,6 +115,30 @@ function JobsRefreshError({
           shows the last update.
         </p>
         <QueryRetryButton retrying={retrying} onRetry={onRetry} />
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function JobsRunsNote({
+  title,
+  message,
+  retry,
+}: {
+  title: string;
+  message: string;
+  /** Left out when there is nothing to retry. */
+  retry?: { retrying: boolean; onRetry: () => void };
+}) {
+  return (
+    <Alert size="sm" role="status">
+      <TriangleAlert />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <p>{message}</p>
+        {retry ? (
+          <QueryRetryButton retrying={retry.retrying} onRetry={retry.onRetry} />
+        ) : null}
       </AlertDescription>
     </Alert>
   );
@@ -257,8 +292,33 @@ function useJobsBrowser() {
     setSelectedIds(new Set());
   };
 
+  // Vaxpipe runs are GoWe's, not BV-BRC jobs: they are read apart and merged into the rows and the
+  // counts below.
+  const {
+    runs: externalRuns,
+    hasMore: runsHasMore,
+    query: runsQuery,
+  } = useVaxpipeRunJobs();
+  const runsHasData = runsQuery.data !== undefined;
+  const runsError = useKeptQueryError(
+    { error: runsQuery.error, hasData: runsHasData },
+    "vaxpipe-runs",
+  );
+  const runsRetry = useRetryKeepingError(
+    {
+      error: runsError,
+      isFetching: runsQuery.isFetching,
+      refetch: runsQuery.refetch,
+    },
+    "vaxpipe-runs",
+  );
+  // A deployment without GoWe has no Vaxpipe runs, and nobody reading this can fix that.
+  const runsNote = isGoweNotConfigured(runsRetry.error) ? null : runsRetry.error;
+
   const summaryQuery = useJobsSummary(includeArchived);
-  const summaryData = summaryQuery.data;
+  const summaryData = summaryQuery.data
+    ? addExternalRunCounts(summaryQuery.data, externalRuns)
+    : undefined;
   const summaryError = useKeptQueryError(
     { error: summaryQuery.error, hasData: summaryData !== undefined },
     String(includeArchived),
@@ -312,9 +372,53 @@ function useJobsBrowser() {
   const listError = listRetry.error;
   const listStatus: JobsListStatus =
     listError && !hasListData ? "error" : jobsResult ? "ready" : "loading";
-  const jobs = listStatus === "ready" ? (jobsResult?.jobs ?? []) : [];
-  const totalTasks =
+  const pageJobs = listStatus === "ready" ? (jobsResult?.jobs ?? []) : [];
+  const serverTotal =
     listStatus === "ready" ? (jobsResult?.totalTasks ?? 0) : 0;
+
+  // The runs sort into the server's page by the list's own sort. A run that falls after the page's
+  // last row may belong to the next page, which the row after this page settles.
+  // While another page's rows stand in (`keepPreviousData`), they are not a page at this offset,
+  // so no run is placed against them.
+  const mergeInput = {
+    jobs: pageJobs,
+    offset,
+    limit: pageSize,
+    totalTasks: serverTotal,
+    runs: isPlaceholderData
+      ? []
+      : filterExternalRuns(externalRuns, {
+          service: serviceFilter,
+          startTime,
+          endTime,
+        }),
+    compare: compareJobsBy(sort),
+  };
+  const settledMerge = mergeExternalRuns(mergeInput);
+  const nextRowQuery = useJobsData({
+    offset: offset + pageSize,
+    limit: 1,
+    nextRow: true,
+    includeArchived,
+    sortField: sort.field,
+    sortOrder: sort.direction,
+    app: serviceFilter !== "all" ? serviceFilter : undefined,
+    startTime,
+    endTime,
+    enabled: settledMerge.needsNext,
+    refetchInterval: hasActiveJobs ? 10_000 : 30_000,
+  });
+  // `keepPreviousData` would hand back another page's next row.
+  const nextRow =
+    nextRowQuery.data && !nextRowQuery.isPlaceholderData
+      ? (nextRowQuery.data.jobs[0] ?? null)
+      : undefined;
+  const merged =
+    settledMerge.needsNext && nextRow !== undefined
+      ? mergeExternalRuns({ ...mergeInput, next: nextRow })
+      : settledMerge;
+  const jobs = merged.jobs;
+  const totalTasks = merged.pageTotal;
 
   // The toolbar skips noting a failed summary when the list's own alert already gives the same
   // reason.
@@ -331,6 +435,7 @@ function useJobsBrowser() {
       : undefined;
 
   const killMutation = useKillJob();
+  const cancelRunMutation = useCancelVaxpipeRunById();
 
   // Keep the selected service in the list so the filter still names it when the summary failed.
   const availableServices = Object.keys(appSummary ?? {});
@@ -438,6 +543,11 @@ function useJobsBrowser() {
   };
 
   const handleDoubleClick = (job: JobListItem) => {
+    // A run is followed on its own page at any stage, not only once it has output.
+    if (job.externalRun) {
+      router.push(job.externalRun.href);
+      return;
+    }
     const resultHref = getJobResultHref(job);
     if (resultHref) {
       router.push(resultHref);
@@ -472,7 +582,8 @@ function useJobsBrowser() {
         break;
       case "kill":
         for (const selectedJob of selection) {
-          killMutation.mutate(selectedJob.id);
+          if (selectedJob.externalRun) cancelRunMutation.mutate(selectedJob.id);
+          else killMutation.mutate(selectedJob.id);
         }
         break;
     }
@@ -508,7 +619,9 @@ function useJobsBrowser() {
       actionBar={
         <JobsActionBar
           selection={selectedJobs}
-          loadingActionIds={killMutation.isPending ? ["kill"] : []}
+          loadingActionIds={
+            killMutation.isPending || cancelRunMutation.isPending ? ["kill"] : []
+          }
           onAction={handleAction}
         />
       }
@@ -525,6 +638,36 @@ function useJobsBrowser() {
               error={listError}
               retrying={listRetry.retrying}
               onRetry={listRetry.retry}
+            />
+          ) : null}
+
+          {runsNote ? (
+            <JobsRunsNote
+              title="Could not load Vaxpipe runs"
+              message={`${formatUserFacingErrorMessage(runsNote, runsErrorFallback)} ${
+                runsHasData
+                  ? "The list shows the last update of your Vaxpipe runs."
+                  : "Your Vaxpipe runs are not in this list."
+              }`}
+              retry={{ retrying: runsRetry.retrying, onRetry: runsRetry.retry }}
+            />
+          ) : null}
+          {nextRowQuery.error && settledMerge.needsNext ? (
+            <JobsRunsNote
+              title="Could not place Vaxpipe runs"
+              message={`${formatUserFacingErrorMessage(nextRowQuery.error, jobsErrorFallback)} Vaxpipe runs between this page and the next are not shown.`}
+              retry={{
+                retrying: nextRowQuery.isFetching,
+                onRetry: () => {
+                  void nextRowQuery.refetch();
+                },
+              }}
+            />
+          ) : null}
+          {runsHasMore && !runsNote ? (
+            <JobsRunsNote
+              title="Some Vaxpipe runs are not listed"
+              message="Only your newest Vaxpipe runs are read, so older ones are not in this list."
             />
           ) : null}
 
@@ -591,6 +734,8 @@ function useJobsBrowser() {
             limit={pageSize}
             totalOnPage={filteredJobs.length}
             totalTasks={totalTasks}
+            rowsBefore={merged.rowsBefore}
+            displayTotal={merged.total}
             onPrevious={handlePrevious}
             onNext={handleNext}
             onPageSizeChange={handlePageSizeChange}

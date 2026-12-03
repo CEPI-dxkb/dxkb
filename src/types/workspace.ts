@@ -52,6 +52,11 @@ export interface JobListItem extends JobBase {
   req_memory?: string;
   req_cpu?: number;
   req_runtime?: string;
+  /**
+   * Set on a row the Jobs page adds for a run that is not a BV-BRC job (a GoWe
+   * run): `href` is the service's own page for it. A BV-BRC row never has it.
+   */
+  externalRun?: { href: string };
 }
 
 export interface JobSummary extends JobBase {

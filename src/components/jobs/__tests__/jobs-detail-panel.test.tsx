@@ -81,3 +81,29 @@ describe("JobDetailsPanel output sections", () => {
     );
   });
 });
+
+describe("JobDetailsPanel for a run that is not a BV-BRC job", () => {
+  const run: JobListItem = {
+    id: "sub_74b49b49",
+    app: "Vaxpipe",
+    status: "running",
+    submit_time: "2026-12-02T10:00:00Z",
+    owner: "",
+    parameters: {},
+    externalRun: { href: "/services/vaxpipe/runs/sub_74b49b49" },
+  };
+
+  it("links to the run's own page and offers no BV-BRC output to fetch by its id", () => {
+    render(<JobDetailsPanel job={run} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+
+    expect(screen.getByRole("link", { name: "Open run page" })).toHaveAttribute(
+      "href",
+      "/services/vaxpipe/runs/sub_74b49b49",
+    );
+    expect(screen.queryByRole("button", { name: /standard output/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /error output/i })).toBeNull();
+    expect(screen.getAllByText("sub_74b49b49").length).toBeGreaterThan(0);
+  });
+});

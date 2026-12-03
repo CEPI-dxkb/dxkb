@@ -60,6 +60,12 @@ const defaultOverrides: JsonOverride[] = [
     method: "POST",
     body: { summary: {} },
   },
+  // The header job pill counts the user's Vaxpipe runs with their jobs, on every page.
+  {
+    url: /\/api\/vaxpipe\/submissions(?:\?|$)/,
+    method: "GET",
+    body: { runs: [], hasMore: false },
+  },
 ];
 
 // WeakMap so entries are GC'd when Playwright retires the page.

@@ -28,7 +28,12 @@ interface JobsPaginationProps {
   offset: number;
   limit: number;
   totalOnPage: number;
+  /** The total the page count comes from: the list the server pages. */
   totalTasks: number;
+  /** Rows an earlier page already showed that the server's offset does not count (merged-in runs), so the range starts after them. */
+  rowsBefore?: number;
+  /** The total the range names, when rows beyond the server's list are merged in. */
+  displayTotal?: number;
   onPrevious: () => void;
   onNext: () => void;
   onPageSizeChange: (size: number) => void;
@@ -64,18 +69,18 @@ function getPageNumbers(current: number, total: number): (number | "ellipsis")[]
 
 function rangeSummary(
   status: JobsListStatus,
-  offset: number,
+  start: number,
   totalOnPage: number,
-  totalTasks: number,
+  total: number,
 ) {
   if (status === "loading") return "Loading jobs…";
   if (status === "error") return null;
-  if (totalTasks === 0) return "No jobs found";
+  if (total === 0) return "No jobs found";
   return (
     <>
-      Showing {offset + 1}
+      Showing {start + 1}
       {"\u2013"}
-      {offset + totalOnPage} of {totalTasks} jobs
+      {start + totalOnPage} of {total} jobs
     </>
   );
 }
@@ -86,6 +91,8 @@ export function JobsPagination({
   limit,
   totalOnPage,
   totalTasks,
+  rowsBefore = 0,
+  displayTotal = totalTasks,
   onPrevious,
   onNext,
   onPageSizeChange,
@@ -100,7 +107,7 @@ export function JobsPagination({
   return (
     <div className="flex items-center justify-between p-2">
       <span className="text-xs text-muted-foreground">
-        {rangeSummary(status, offset, totalOnPage, totalTasks)}
+        {rangeSummary(status, offset + rowsBefore, totalOnPage, displayTotal)}
       </span>
       <div className="flex items-center gap-1">
         <Select

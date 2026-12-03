@@ -157,8 +157,12 @@ BV-BRC page and the runs together (`mergeRecentJobs`), each run linking to its
 own page at any stage. The BV-BRC list is still refreshed at the fast rate only
 for BV-BRC jobs that are queued or running; the runs list polls itself every
 30 s while a run is going. When GoWe does not answer, the pill keeps its BV-BRC
-counts and its popover says the runs are not counted, with a Retry; an
-unconfigured GoWe is silent, as on the Jobs page.
+counts and its popover says the runs are not counted, with a Retry, and stays
+up for that note even when there is nothing to count; an unconfigured GoWe is
+silent, as on the Jobs page. When the BV-BRC counts never loaded, runs that did
+load are still counted and listed, the popover says the job status is
+unavailable (with a Retry), and the BV-BRC list is not read; with no run to
+show, the pill is the "Job status unavailable" one.
 
 ### More assumptions to confirm
 

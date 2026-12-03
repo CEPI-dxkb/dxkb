@@ -836,6 +836,57 @@ describe("JobStatusPill", () => {
       expect(screen.queryByText(/Could not load Vaxpipe runs/)).toBeNull();
     });
 
+    it("stays up to say the runs could not be read when there is nothing else to count", async () => {
+      mockRunsOutage();
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "0 queued, 0 running, view job status",
+        }),
+      );
+
+      expect(
+        await screen.findByText(
+          `Could not load Vaxpipe runs: ${goweDown} They are not counted here.`,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(screen.getByText("No recent jobs")).toBeInTheDocument();
+      expect(screen.queryByText("Loading…")).toBeNull();
+    });
+
+    it("shows the runs that loaded and says the job status is unavailable when the BV-BRC summary fails", async () => {
+      mockSummaryOutage();
+      mockVaxpipeRuns([
+        fixtureRun({ id: "sub_live", state: "RUNNING", sample: "3ft7", completedAt: null }),
+      ]);
+      let listReads = 0;
+      server.use(
+        http.post("/api/services/app-service/jobs/enumerate-tasks-filtered", () => {
+          listReads += 1;
+          return HttpResponse.json({ jobs: [], totalTasks: 0 });
+        }),
+      );
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "0 queued, 1 running, view job status",
+        }),
+      );
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(`Job status unavailable: ${outageMessage}`);
+      expect(within(alert).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("link", { name: /3ft7/ }),
+      ).toHaveAttribute("href", "/services/vaxpipe/runs/sub_live");
+      await settleBackgroundWork();
+      // The job service did not answer its counts; its list is not read on top.
+      expect(listReads).toBe(0);
+    });
+
     it("says nothing when this deployment has no GoWe", async () => {
       mockSummary({ completed: 2 });
       server.use(

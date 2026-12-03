@@ -178,17 +178,21 @@ export function JobStatusPill() {
       ? 3_000
       : 30_000;
 
+  // BV-BRC's counts never loaded. Runs that did load are still shown, with the reason beside them,
+  // and the BV-BRC list is not read.
+  const jobServiceUnavailable = summaryRetry.error != null && !summary;
+  const readsRecentJobs = displayableCount > 0 && !jobServiceUnavailable;
   const { data: jobsResult, isPending } = useJobsData({
     ...recentJobsParams,
     refetchInterval: polls ? activeRefetchInterval : false,
-    enabled: isOpen && displayableCount > 0,
+    enabled: isOpen && readsRecentJobs,
     staleTime: recentJobsWarmMs,
   });
 
   const warmRecentJobs = () => {
     // Base UI returns focus to the trigger after close, so a close may fire one extra read when the
     // list is >10 s old (accepted).
-    if (isOpen) return;
+    if (isOpen || !readsRecentJobs) return;
     void queryClient
       .query({
         ...jobsDataQueryOptions(recentJobsParams),
@@ -206,7 +210,7 @@ export function JobStatusPill() {
     ? formatUserFacingErrorMessage(summaryRetry.error, summaryErrorFallback)
     : undefined;
 
-  if (summaryErrorMessage && !summary) {
+  if (summaryErrorMessage && jobServiceUnavailable && displayableCount === 0) {
     return (
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger
@@ -248,7 +252,7 @@ export function JobStatusPill() {
     );
   }
 
-  if (!summary) {
+  if (!summary && !jobServiceUnavailable) {
     return (
       <span
         role="status"
@@ -260,7 +264,8 @@ export function JobStatusPill() {
     );
   }
 
-  if (displayableCount === 0) return null;
+  // With nothing to count the pill is hidden, unless it has to say the runs could not be read.
+  if (displayableCount === 0 && !runsNote) return null;
 
   const jobs = mergeRecentJobs(
     jobsResult?.jobs ?? [],
@@ -302,7 +307,23 @@ export function JobStatusPill() {
       >
         <MyJobsHeader onNavigate={closePopover} />
 
-        {summaryErrorMessage && (
+        {jobServiceUnavailable ? (
+          <div
+            role="alert"
+            className="grid justify-items-start gap-2 border-b px-3 py-2"
+          >
+            <p className="text-xs text-destructive">
+              <span className="font-medium">Job status unavailable: </span>
+              {summaryErrorMessage} Your BV-BRC jobs are not counted or listed
+              here.
+            </p>
+            <QueryRetryButton
+              retrying={summaryRetry.retrying}
+              onRetry={summaryRetry.retry}
+            />
+          </div>
+        ) : null}
+        {summaryErrorMessage && !jobServiceUnavailable && (
           <div
             role="status"
             className="grid justify-items-start gap-2 border-b px-3 py-2"
@@ -346,7 +367,7 @@ export function JobStatusPill() {
         ) : null}
 
         <div className="divide-y">
-          {isPending ? (
+          {isPending && readsRecentJobs ? (
             <p className="px-3 py-4 text-center text-sm text-muted-foreground">
               Loading…
             </p>

@@ -69,11 +69,15 @@ export function useJobsColumns(
       id: "app",
       accessorKey: "app",
       header: "Service",
-      cell: ({ row }) => (
-        <span className="block truncate font-medium" title={row.original.app}>
-          {serviceDisplayName(row.original.app, row.original.parameters)}
-        </span>
-      ),
+      cell: ({ row }) => {
+        // The tooltip repeats the name, which the narrow column may truncate.
+        const name = serviceDisplayName(row.original.app, row.original.parameters);
+        return (
+          <span className="block truncate font-medium" title={name}>
+            {name}
+          </span>
+        );
+      },
       meta: { className: "", sortField: "app" },
       size: 160,
       enableResizing: true,

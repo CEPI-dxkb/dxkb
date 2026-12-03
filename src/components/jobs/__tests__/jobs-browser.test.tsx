@@ -450,7 +450,10 @@ describe("JobsBrowser service names (DXKBCORE-409)", () => {
 
     const row = (await screen.findByText("9000031")).closest("tr");
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText("BLAST")).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText("BLAST")).toHaveAttribute(
+      "title",
+      "BLAST",
+    );
     expect(screen.queryByText("9000032")).toBeNull();
   });
 

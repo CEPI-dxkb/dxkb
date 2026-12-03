@@ -11,13 +11,18 @@ describe("outageSessionToken / parseOutageDirective", () => {
     const token = outageSessionToken("e2e-test-user@patricbrc.org", {
       workspace: "maintenance",
       "app-service": "hang",
+      gowe: "maintenance",
     });
 
     expect(token).toMatch(/^un=e2e-test-user@patricbrc\.org\|/);
     expect(token).not.toMatch(/[\s,;"\\]/);
     expect(parseOutageDirective(token)).toEqual({
       kind: "outages",
-      outages: { workspace: "maintenance", "app-service": "hang" },
+      outages: {
+        workspace: "maintenance",
+        "app-service": "hang",
+        gowe: "maintenance",
+      },
     });
   });
 
@@ -47,6 +52,8 @@ describe("outageServiceFor", () => {
     ["workspace", "workspace"],
     ["app-service", "app-service"],
     ["data/genome", "data"],
+    ["gowe/workflows", "gowe"],
+    ["gowe/submissions/sub_e2e_running/timing", "gowe"],
     ["bvbrc-website/taxonomy/1", "data"],
     ["phylo-manifest", undefined],
   ])("%s belongs to %s", (path, service) => {

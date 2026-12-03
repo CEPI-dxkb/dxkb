@@ -1,0 +1,44 @@
+src/components/jobs/job-logs-view.tsx
+  s_eea3a8acbc17fe::t_eeed7bec29da24 18-23,117-118,120
+src/components/blast/blast-hits-table.tsx
+  s_eea3a8acbc17fe::t_3219797417fd0f 158-163,166
+src/components/blast/__tests__/blast-hits-table.test.tsx
+  s_eea3a8acbc17fe::t_e85deabb5365b4 1015-1017,1023,1036-1037
+  s_eea3a8acbc17fe::t_daf17bb59c4a6d 1019-1022,1026-1034
+  s_eea3a8acbc17fe::t_3219797417fd0f 968-1014,1018,1024-1025,1035,1038-1040
+src/components/jobs/job-log-tail.tsx
+  s_eea3a8acbc17fe::t_eeed7bec29da24 238-246
+src/components/blast/load-blast-result.ts
+  s_eea3a8acbc17fe::t_0f586bc1795fdf 74,79-81,91-95
+  s_eea3a8acbc17fe::t_adc5ae9267ba84 82,88
+  s_eea3a8acbc17fe::t_b33e493229c02c 21-28,69-73,75-78,83-87,89-90,103-104,110,127,222-224,255-258
+  s_eea3a8acbc17fe::t_4270caf28ab268 96-97
+docs/architecture.md
+  s_eea3a8acbc17fe::t_57a35d9295d471 205
+  s_eea3a8acbc17fe::t_c0fd8ad2209c81 207
+src/components/blast/__tests__/load-blast-result.test.ts
+  s_eea3a8acbc17fe::t_4c96cba6cc3925 397,399,430-432,445
+  s_eea3a8acbc17fe::t_d440b372adbd5b 391,394,433-435
+  s_eea3a8acbc17fe::t_adc5ae9267ba84 517,519-529
+  s_eea3a8acbc17fe::t_458031a58f35dd 11,385-390,392-393,395-396,398,400-429,436-444,446-472,474-516,518,530-540
+  s_eea3a8acbc17fe::t_6e2d6097604b53 473
+  s_eea3a8acbc17fe::t_7525ce552ef9ee 541-542
+src/components/jobs/__tests__/job-logs-view.test.tsx
+  s_eea3a8acbc17fe::t_f339763316f9ea 114-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "87f07b2d8bf3a0ac8343ee130396c2e359b5cc67",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

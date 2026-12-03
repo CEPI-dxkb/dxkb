@@ -76,6 +76,7 @@ e2e/pages/jobs-list-page.ts
 e2e/pages/job-page.ts
   s_eea3a8acbc17fe::t_effe717b75eb1d 25-27,31-38,43-95,134-143,537
   s_eea3a8acbc17fe::t_5b4a3abf9d4df5 1-24,28-30,39-42,129-133,144-536
+  s_eea3a8acbc17fe::t_6df730f5a345c9 97-98,101,109
 src/lib/jobs/__tests__/result-views.test.ts
   s_eea3a8acbc17fe::t_f9758d5d8f0570 6-9,10-11,14-15,16-33,39-40,46,49-50,52,120-121
   s_eea3a8acbc17fe::t_5b4a3abf9d4df5 1-5,12-13,34-38,41-45,47-48,51,53-119

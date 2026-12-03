@@ -1,0 +1,21 @@
+src/app/api/vaxpipe/submissions/route.ts
+  s_8cc96b2af14fb8::t_ab1ca82f7d9dc4 90-91,94-95,98-100
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_06e550c6c849dc 366-385
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80a55dcd5a5bdbdcf26ad69878ec4299f869cec5",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

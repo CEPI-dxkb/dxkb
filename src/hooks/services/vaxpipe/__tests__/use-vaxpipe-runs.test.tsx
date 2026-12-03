@@ -12,6 +12,7 @@ import {
   vaxpipeRunsKey,
   vaxpipeRunsPollMs,
   vaxpipeRunsRefetchInterval,
+  vaxpipeRunsRefetchOnFocus,
 } from "../use-vaxpipe-runs";
 
 function item(state: string, id = "sub_a"): VaxpipeRunListItem {
@@ -71,6 +72,32 @@ describe("vaxpipeRunsRefetchInterval", () => {
   });
 });
 
+describe("vaxpipeRunsRefetchOnFocus", () => {
+  function query(runs: VaxpipeRunListItem[] | undefined) {
+    return { state: { data: runs && { runs, hasMore: false } } };
+  }
+
+  it("re-reads on every focus while a run is pending or running", () => {
+    expect(
+      vaxpipeRunsRefetchOnFocus(query([item("COMPLETED"), item("RUNNING", "b")])),
+    ).toBe("always");
+    expect(vaxpipeRunsRefetchOnFocus(query([item("PENDING")]))).toBe("always");
+  });
+
+  it("re-reads on focus only once stale when every run is finished, so it still sees a run started elsewhere", () => {
+    expect(
+      vaxpipeRunsRefetchOnFocus(
+        query([item("COMPLETED"), item("FAILED", "b"), item("CANCELLED", "c")]),
+      ),
+    ).toBe(true);
+    expect(vaxpipeRunsRefetchOnFocus(query([]))).toBe(true);
+  });
+
+  it("re-reads on focus only once stale when nothing was read", () => {
+    expect(vaxpipeRunsRefetchOnFocus(query(undefined))).toBe(true);
+  });
+});
+
 describe("useVaxpipeRuns", () => {
   it("reads the runs list and whether it is cut short", async () => {
     const runs = [item("RUNNING")];
@@ -107,6 +134,25 @@ describe("useVaxpipeRuns", () => {
     });
 
     expect(nextRefetchInterval(queryClient, vaxpipeRunsKey)).toBe(false);
+  });
+
+  it("decides a window-focus re-read from the list, not always", async () => {
+    serveRuns([item("COMPLETED")]);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(() => useVaxpipeRuns(), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    const cached = queryClient.getQueryCache().find({ queryKey: vaxpipeRunsKey });
+    const onFocus = cached?.observers[0]?.options.refetchOnWindowFocus;
+    expect(typeof onFocus === "function" && cached && onFocus(cached)).toBe(
+      true,
+    );
   });
 
   it("surfaces the route's own error message", async () => {

@@ -24,6 +24,19 @@ export function vaxpipeRunsRefetchInterval(query: {
     : false;
 }
 
+/**
+ * Whether a tab that comes back re-reads the list at once: always while a run
+ * is going, else only once the list is stale. A read is up to five GoWe pages,
+ * so an idle list does not re-read on every focus. It is not `false` either:
+ * the list has stopped polling then, and focus is the only way it learns of a
+ * run started elsewhere.
+ */
+export function vaxpipeRunsRefetchOnFocus(query: {
+  state: { data: RunsList | undefined };
+}): true | "always" {
+  return vaxpipeRunsRefetchInterval(query) === false ? true : "always";
+}
+
 /** The signed-in user's Vaxpipe runs, newest first; `hasMore` says the list is cut short. */
 export function useVaxpipeRuns() {
   return useApiQuery<RunsList>({
@@ -31,6 +44,6 @@ export function useVaxpipeRuns() {
     queryFn: ({ signal }) => fetchVaxpipeRuns(signal),
     refetchInterval: vaxpipeRunsRefetchInterval,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: "always",
+    refetchOnWindowFocus: vaxpipeRunsRefetchOnFocus,
   });
 }

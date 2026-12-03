@@ -540,10 +540,11 @@ const listKeys = [
   "created_at",
   "completed_at",
   "labels",
+  "output_destination",
   "output_state",
 ] as const;
 
-/** A list row: the submission without its bulky `inputs`, `submitted_inputs` and `outputs`. */
+/** A list row: the submission without its bulky `inputs`, `submitted_inputs` and `outputs`; it keeps `output_destination`, which the app reads for a run's output name. */
 function listRow(record: GoweRecord): GoweRecord {
   return Object.fromEntries(listKeys.map((key) => [key, record[key]]));
 }

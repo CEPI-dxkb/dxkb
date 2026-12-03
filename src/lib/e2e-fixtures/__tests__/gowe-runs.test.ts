@@ -279,6 +279,23 @@ describe("GoWe run fixtures, list", () => {
     );
   });
 
+  it("gives a run's row the output folder of the run itself, as GoWe's list does", () => {
+    const rows = goweSubmissionRows();
+
+    for (const id of Object.values(goweRunIds)) {
+      const outputDestination = goweSubmission(id)?.output_destination;
+      expect(outputDestination, id).toEqual(expect.stringMatching(/^ws:\/\/\//));
+      expect(rows.find((row) => row.id === id)?.output_destination, id).toBe(
+        outputDestination,
+      );
+    }
+    expect(
+      buildRunList(rows, { userId: e2eUser }).find(
+        (item) => item.id === "sub_e2e_completed",
+      )?.outputName,
+    ).toBe("sample");
+  });
+
   it("is reduced by the app to the user's Vaxpipe runs, newest first", () => {
     const items = buildRunList(goweSubmissionRows(), { userId: e2eUser });
 

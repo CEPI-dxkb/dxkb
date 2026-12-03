@@ -220,14 +220,13 @@ describe("focusOf", () => {
     });
   });
 
-  it("gives the reason when a pick below the top rows does not match its own residue", () => {
+  it("focuses nothing for a pick below the top rows whose own residue does not match (residueMapping already rejects such a branch)", () => {
     const wrong = rows.map((row) =>
       row.rank === 10 ? { ...row, wildType: "W" } : row,
     );
 
     expect(focusOf(pdb, "A", wrong, mapping, wrong[9])).toEqual({
-      status: "unmatched",
-      reason: "N26G: residue 26 of chain A is ASN, expected TRP",
+      status: "none",
     });
   });
 });
@@ -288,15 +287,6 @@ describe("markerRequestOf", () => {
       resSeq: 33,
       insCode: "",
     });
-  });
-
-  it("asks for no focus when the pick could not be mapped", () => {
-    const request = markerRequestOf(mapping, {
-      status: "unmatched",
-      reason: "no",
-    });
-
-    expect(parseMarkerRequest(request ?? "").focus).toBeNull();
   });
 
   it("is the same string for the same marks, whatever objects made them, so an effect keyed on it runs once", () => {

@@ -215,15 +215,6 @@ function ResidueNotes({
             branch={branch}
             chain={chain}
           />
-          {focus.status === "unmatched" && (
-            <Alert variant="warning">
-              <TriangleAlert aria-hidden="true" />
-              <AlertTitle>The selected substitution is not marked</AlertTitle>
-              <AlertDescription>
-                <p className="wrap-break-word">{focus.reason}</p>
-              </AlertDescription>
-            </Alert>
-          )}
           {markerError !== null && (
             <p className="wrap-break-word text-destructive">
               {`Could not mark the residues in the viewer: ${markerError}`}

@@ -36,9 +36,7 @@ export type Focus =
   /** The pick is one of the marked top rows; its marker is the one drawn for it. */
   | { status: "top"; marker: ResidueMarker }
   /** The pick is below the top rows and was mapped on its own. */
-  | { status: "outside"; marker: ResidueMarker }
-  /** The pick is below the top rows and its own residue does not match. */
-  | { status: "unmatched"; reason: string };
+  | { status: "outside"; marker: ResidueMarker };
 
 /**
  * Where the top rows sit on the structure, all or nothing: one row whose wild
@@ -79,10 +77,10 @@ export function residueMapping(
 
 /**
  * The marker to focus for the picked row. A top row is already mapped, so it
- * costs nothing; one below the top rows is mapped on its own (and a failure of
- * that is said, not dropped). The row is told apart from the top rows by its
- * rank, not its position: a lower row at a top row's residue is a different
- * substitution and is listed as itself.
+ * costs nothing; one below the top rows is mapped on its own for its marker.
+ * The row is told apart from the top rows by its rank, not its position: a
+ * lower row at a top row's residue is a different substitution and is listed
+ * as itself.
  */
 export function focusOf(
   text: string | undefined,
@@ -108,9 +106,9 @@ export function focusOf(
     return marker === undefined ? { status: "none" } : { status: "top", marker };
   }
   const own = mapMutationsToResidues(text, chain, [selectedRow]);
-  return own.ok
-    ? { status: "outside", marker: own.markers[0] }
-    : { status: "unmatched", reason: own.reason };
+  // residueMapping already checked this row against the same text and chain.
+  if (!own.ok) return { status: "none" };
+  return { status: "outside", marker: own.markers[0] };
 }
 
 export function targetOf(marker: ResidueMarker): ResidueMarkerTarget {

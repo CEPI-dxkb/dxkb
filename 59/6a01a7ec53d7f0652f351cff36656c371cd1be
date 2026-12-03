@@ -1,0 +1,47 @@
+src/components/search/all-types/__tests__/search-results-header.test.tsx
+  s_e64084a837a70a::t_96f63e4c3ea645 95-98
+src/components/search/all-types/reading-position.ts
+  s_e64084a837a70a::t_3eeedb8ad17705 135-171,175-177,195-204,217-218,246-248,252,262,278-279
+  s_e64084a837a70a::t_7dd59cebb6f6d7 191,219-222
+src/components/search/all-types/use-reading-position.ts
+  s_e64084a837a70a::t_3eeedb8ad17705 65-67
+src/lib/search/all-types-search.ts
+  s_e64084a837a70a::t_f317ae96a77c60 234-252,363,474-475
+src/components/search/all-types/__tests__/type-results-card.test.tsx
+  s_e64084a837a70a::t_ee44609879a7f1 99,102-112,114-127
+  s_e64084a837a70a::t_a030e990be7b6a 98,113
+src/components/search/all-types/results-timeline-bar.tsx
+  s_e64084a837a70a::t_fb4afd32309384 1,4,64-71,99-103,112-115
+src/components/search/all-types/__tests__/reading-position.test.ts
+  s_e64084a837a70a::t_eb517457b7d652 1-2,13-14,399-446
+  s_e64084a837a70a::t_dcf9b9405b5e47 314-380
+  s_e64084a837a70a::t_bc276a4f7552c5 447
+src/components/search/all-types/type-results-card.tsx
+  s_e64084a837a70a::t_96f63e4c3ea645 2,71-88,94,122-123,125-146,280,352,354
+src/lib/search/__tests__/all-types-search.test.ts
+  s_e64084a837a70a::t_f317ae96a77c60 507-522
+src/components/search/all-types/results-timeline.tsx
+  s_e64084a837a70a::t_ed7b3354c0ff69 230
+  s_e64084a837a70a::t_7dd59cebb6f6d7 119,148-151
+  s_e64084a837a70a::t_1866465d86db3f 221
+src/app/__tests__/all-term-search-results.test.tsx
+  s_e64084a837a70a::t_18b0b6b499d92b 749-773
+docs/architecture.md
+  s_e64084a837a70a::t_fbee9c6e42d00e 302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "596a01a7ec53d7f0652f351cff36656c371cd1be",
+  "prompts": {},
+  "sessions": {
+    "s_e64084a837a70a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e5db50f-49df-49a1-a941-1e1ca5804074",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

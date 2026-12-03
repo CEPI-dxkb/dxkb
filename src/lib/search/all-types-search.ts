@@ -93,15 +93,26 @@ export async function fetchTypeMatches(
   return (await response.json()) as TypeMatches;
 }
 
+/** The theme color a status value is marked with: a record's completeness or quality, a test's result. */
+export type FactTone = "success" | "warning" | "destructive" | "muted";
+
 export interface RowFact {
   label: string;
   value: string;
+  /** A status value, drawn with a colored marker. */
+  tone?: FactTone;
+  /** A count or measure, right-aligned in a column. */
+  numeric?: boolean;
+  /** An outside record (PubMed, GEO, GenBank), opened in a new tab. */
+  href?: string;
 }
 
 export interface ResultRow {
   key: string;
   title: string;
   monoTitle: boolean;
+  /** A second name line: other names, the strain, the record's gene. */
+  subtitle: string;
   context: string;
   facts: RowFact[];
   id: string;
@@ -170,10 +181,59 @@ function join(parts: string[], separator = " · "): string {
   return parts.filter(Boolean).join(separator);
 }
 
-function facts(entries: [string, string][]): RowFact[] {
+type FactEntry = readonly [string, string] | RowFact;
+
+function facts(entries: FactEntry[]): RowFact[] {
   return entries
-    .filter(([, value]) => value !== "")
-    .map(([label, value]) => ({ label, value }));
+    .map((entry): RowFact =>
+      "label" in entry ? entry : { label: entry[0], value: entry[1] },
+    )
+    .filter((fact) => fact.value !== "");
+}
+
+function status(label: string, value: string): RowFact {
+  const tone: FactTone | undefined = /^(complete|good)$/i.test(value)
+    ? "success"
+    : /^(partial|fair)$/i.test(value)
+      ? "warning"
+      : /^poor$/i.test(value)
+        ? "destructive"
+        : undefined;
+  return { label, value, tone };
+}
+
+/** A positive result is the one to notice: a pathogen found, an epitope recognized. */
+function result(label: string, value: string): RowFact {
+  const tone: FactTone | undefined = /positive/i.test(value)
+    ? "destructive"
+    : /negative/i.test(value)
+      ? "muted"
+      : undefined;
+  return { label, value, tone };
+}
+
+function numeric(label: string, value: string): RowFact {
+  return { label, value, numeric: true };
+}
+
+function linked(label: string, value: string, href: string): RowFact {
+  return { label, value, href: value ? href : undefined };
+}
+
+function day(value: unknown): string {
+  return first(value).slice(0, 10);
+}
+
+/** "Lee, K.K. et al." */
+function authorsOf(value: unknown): string {
+  const names = stringList(value);
+  if (names.length === 0) return "";
+  return names.length === 1 ? names[0] : `${names[0]} et al.`;
+}
+
+function percent(value: unknown): string {
+  const raw = Number(text(value));
+  return text(value) && Number.isFinite(raw) ? `${raw.toFixed(1)}%` : "";
 }
 
 const countFormat = new Intl.NumberFormat("en-US");
@@ -237,7 +297,11 @@ function describe(
   index: number,
   taxonGenomeCounts: TaxonGenomeCounts,
 ): ResultRow {
-  const base = { key: `${id}-${String(index)}`, monoTitle: false };
+  const base = {
+    key: `${id}-${String(index)}`,
+    monoTitle: false,
+    subtitle: "",
+  };
   switch (id) {
     case "taxonomy": {
       const taxonId = text(doc.taxon_id);
@@ -247,12 +311,14 @@ function describe(
         key: taxonId || base.key,
         title: text(doc.taxon_name),
         context: searchLineage(doc).join(" › "),
+        subtitle: otherNamesOf(doc).slice(0, 3).join(", "),
         facts: facts([
           ["Rank", text(doc.taxon_rank)],
-          [
+          numeric(
             "Genomes",
             genomes === undefined ? "" : counted(genomes, "genome"),
-          ],
+          ),
+          ["Genetic code", text(doc.genetic_code)],
         ]),
         id: taxonId,
         href: isTaxonId(taxonId) ? taxonomyHref(taxonId) : null,
@@ -271,9 +337,16 @@ function describe(
         ]),
         facts: facts([
           ["Subtype", text(doc.subtype) || text(doc.serovar)],
-          ["Status", text(doc.genome_status)],
-          ["Length", measured(doc.genome_length, "bp")],
-          ["Contigs", counted(doc.contigs, "contig")],
+          status("Status", text(doc.genome_status)),
+          status("Quality", text(doc.genome_quality)),
+          numeric("Length", measured(doc.genome_length, "bp")),
+          numeric("Contigs", counted(doc.contigs, "contig")),
+          linked(
+            "GenBank",
+            first(doc.genbank_accessions),
+            `https://www.ncbi.nlm.nih.gov/nuccore/${first(doc.genbank_accessions)}`,
+          ),
+          numeric("GC content", percent(doc.gc_content)),
         ]),
         id: genomeId ?? "",
         href: genomeId ? genomeHref(genomeId) : null,
@@ -287,11 +360,18 @@ function describe(
         ...base,
         key: strainId ?? base.key,
         title: text(doc.strain),
-        context: join([text(doc.species), text(doc.host_name)]),
+        subtitle: text(doc.subtype) || text(doc.h_type),
+        context: join([
+          text(doc.species),
+          text(doc.host_common_name) || text(doc.host_name),
+          text(doc.isolation_country),
+        ]),
         facts: facts([
           ["Year", text(doc.collection_year)],
-          ["Segments", counted(doc.segment_count, "segment")],
-          ["Status", text(doc.status)],
+          numeric("Segments", counted(doc.segment_count, "segment")),
+          status("Status", text(doc.status)),
+          ["Host group", text(doc.host_group)],
+          ["Region", text(doc.geographic_group)],
         ]),
         id: first(doc.genbank_accessions),
         href: strainId ? strainHref(strainId) : null,
@@ -312,11 +392,23 @@ function describe(
           ],
           " | ",
         ),
+        subtitle: text(doc.location)
+          ? join([
+              text(doc.location),
+              text(doc.strand) && `${text(doc.strand)} strand`,
+            ])
+          : "",
         context: text(doc.genome_name),
         facts: facts([
           ["Type", featureType],
           ["Source", text(doc.annotation)],
-          ["Length", measured(doc.na_length, "nt")],
+          numeric("Length", measured(doc.na_length, "nt")),
+          numeric("Protein", measured(doc.aa_length, "aa")),
+          linked(
+            "Accession",
+            text(doc.accession),
+            `https://www.ncbi.nlm.nih.gov/nuccore/${text(doc.accession)}`,
+          ),
         ]),
         id: text(doc.patric_id) || (featureId ?? ""),
         href: featureId ? featureHref(featureId) : null,
@@ -339,8 +431,11 @@ function describe(
             "Position",
             doc.start != null ? `${text(doc.start)}–${text(doc.end)}` : "",
           ],
-          ["E-value", cleanProteinFeatureValue(doc.e_value)],
+          numeric("E-value", cleanProteinFeatureValue(doc.e_value)),
+          ["Signature", cleanProteinFeatureValue(doc.description)],
+          ["Evidence", text(doc.evidence)],
         ]),
+        subtitle: text(doc.gene),
         id: cleanProteinFeatureValue(doc.interpro_id) || text(doc.source_id),
         href: featureId ? featureHref(featureId) : null,
       };
@@ -353,10 +448,16 @@ function describe(
         monoTitle: true,
         title: text(doc.epitope_sequence),
         context: join([text(doc.protein_name), text(doc.organism)]),
+        subtitle:
+          doc.start != null
+            ? `Residues ${text(doc.start)}–${text(doc.end)}`
+            : "",
         facts: facts([
           ["Type", text(doc.epitope_type)],
-          ["Assay", first(doc.assay_results)],
+          result("Assay", first(doc.assay_results)),
           ["Host", first(doc.host_name)],
+          ["T-cell assays", text(doc.tcell_assays)],
+          ["B-cell assays", text(doc.bcell_assays)],
         ]),
         id: epitopeId ? `IEDB ${epitopeId}` : "",
         href: epitopeId ? epitopeHref(epitopeId) : null,
@@ -372,12 +473,24 @@ function describe(
         context: text(doc.organism_name),
         facts: facts([
           ["Method", first(doc.method)],
-          [
+          numeric(
             "Resolution",
             doc.resolution != null ? `${text(doc.resolution)} Å` : "",
-          ],
+          ),
           ["Released", year(doc.release_date)],
+          ["Authors", authorsOf(doc.authors)],
+          linked(
+            "PubMed",
+            first(doc.pmid),
+            `https://pubmed.ncbi.nlm.nih.gov/${first(doc.pmid)}/`,
+          ),
+          linked(
+            "UniProt",
+            first(doc.uniprotkb_accession),
+            `https://www.uniprot.org/uniprotkb/${first(doc.uniprotkb_accession)}`,
+          ),
         ]),
+        subtitle: join([first(doc.gene), first(doc.product)]),
         id: pdbId,
         href: pdbId ? proteinStructureHref(pdbId) : null,
       };
@@ -402,10 +515,22 @@ function describe(
         context:
           text(doc.collector_institution) ||
           text(doc.contributing_institution),
+        subtitle: text(doc.host_species),
         facts: facts([
           ["Pathogen", text(doc.pathogen_type)],
           ["Test", first(doc.pathogen_test_type)],
-          ["Result", first(doc.pathogen_test_result)],
+          result("Result", first(doc.pathogen_test_result)),
+          ["Collected", day(doc.collection_date)],
+          [
+            "Location",
+            join(
+              [
+                text(doc.collection_state_province),
+                text(doc.collection_country),
+              ],
+              ", ",
+            ),
+          ],
         ]),
         id: sampleId ?? "",
         href: sampleId
@@ -428,10 +553,13 @@ function describe(
           text(doc.collection_country),
           year(doc.collection_date),
         ]),
+        subtitle: text(doc.strain),
         facts: facts([
           ["Test", testType],
-          ["Result", text(doc.test_result)],
+          result("Result", text(doc.test_result)),
           ["Serotype", first(doc.serotype)],
+          ["Pathogen", text(doc.test_pathogen)],
+          ["Collected", day(doc.collection_date)],
         ]),
         id: sampleId ?? "",
         href: sampleId ? serologyHref(sampleId, testType || undefined) : null,
@@ -445,10 +573,19 @@ function describe(
         key: experimentId ?? base.key,
         title: text(doc.exp_title) || text(doc.exp_name),
         context: text(doc.exp_description),
+        subtitle: text(doc.organism),
         facts: facts([
           ["Technique", text(doc.measurement_technique)],
-          ["Biosets", counted(doc.biosets, "bioset")],
-          ["Accession", text(doc.public_identifier)],
+          numeric("Biosets", counted(doc.biosets, "bioset")),
+          text(doc.public_repository) === "GEO"
+            ? linked(
+                "Accession",
+                text(doc.public_identifier),
+                `https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=${text(doc.public_identifier)}`,
+              )
+            : ["Accession", text(doc.public_identifier)],
+          ["Type", text(doc.exp_type)],
+          ["Study PI", text(doc.study_pi)],
         ]),
         id: experimentId ?? "",
         href: experimentId ? experimentHref(experimentId) : null,

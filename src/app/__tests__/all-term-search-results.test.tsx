@@ -12,10 +12,14 @@ import type { ReactNode } from "react";
 vi.mock("@/components/footers/footer", () => ({
   default: () => <footer>Site footer</footer>,
 }));
+vi.mock("@/lib/history-scroll-restoration", () => ({
+  restoreHistoryScroll: vi.fn(() => vi.fn()),
+}));
 
 import { SearchResults } from "../all-term-search-results";
 import { allTypesSearchQueries } from "@/lib/search/all-types-query";
 import { AuthBoundary } from "@/lib/auth/provider";
+import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
 import { allTypesSearchPath } from "@/lib/search/all-types-search";
 import { server } from "@/test-helpers/msw-server";
 import {
@@ -113,9 +117,10 @@ function respondWith(
 function renderResults(
   query: string,
   props: Partial<Parameters<typeof SearchResults>[0]> = {},
+  preferences: Parameters<typeof createUiPreferencesWrapper>[0] = {},
 ) {
   const Queries = createQueryClientWrapper();
-  const Preferences = createUiPreferencesWrapper();
+  const Preferences = createUiPreferencesWrapper(preferences);
   return render(<SearchResults query={query} {...props} />, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <AuthBoundary user={null}>
@@ -129,11 +134,11 @@ function renderResults(
   });
 }
 
-function rail() {
+function timeline() {
   return within(screen.getByRole("navigation", { name: "Data types" }));
 }
 
-async function findRail() {
+async function findTimeline() {
   return within(
     await screen.findByRole("navigation", { name: "Data types" }),
   );
@@ -145,6 +150,35 @@ function header() {
   return within(element);
 }
 
+/** The page's one scroller: the root `SearchResults` renders into `main`. */
+function scroller(): HTMLElement {
+  const area = screen.getByRole("main").firstElementChild;
+  if (!(area instanceof HTMLElement)) throw new Error("No scroll area");
+  return area;
+}
+
+/** jsdom lays nothing out: give the scroller and a card a geometry. */
+function layOut(area: HTMLElement, cardId: string, cardTop: number) {
+  Object.defineProperty(area, "scrollHeight", {
+    configurable: true,
+    value: 5000,
+  });
+  Object.defineProperty(area, "clientHeight", {
+    configurable: true,
+    value: 800,
+  });
+  const card = document.getElementById(cardId);
+  if (!card) throw new Error(`No card ${cardId}`);
+  card.getBoundingClientRect = () => ({ top: cardTop }) as DOMRect;
+  return card;
+}
+
+function timelineNodes() {
+  return timeline()
+    .getAllByRole("button")
+    .filter((button) => button.hasAttribute("data-node"));
+}
+
 describe("SearchResults", () => {
   const scrollTo = vi.fn();
   // Restored exactly as found: jsdom may not define element scrolling at all.
@@ -152,15 +186,25 @@ describe("SearchResults", () => {
     Element.prototype,
     "scrollTo",
   );
+  let reducedMotion = false;
 
   beforeEach(() => {
     scrollTo.mockClear();
+    reducedMotion = false;
     Element.prototype.scrollTo = scrollTo;
-    // jsdom has no matchMedia; a rail jump reads the motion preference.
+    // jsdom has no matchMedia; a timeline jump reads the motion preference.
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
-      value: () => ({ matches: false }),
+      value: () => ({ matches: reducedMotion }),
     });
+    // Nor ResizeObserver, which the timeline uses to follow "Show more".
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
   });
 
   afterEach(() => {
@@ -168,9 +212,10 @@ describe("SearchResults", () => {
       Object.defineProperty(Element.prototype, "scrollTo", ownScrollTo);
     else Reflect.deleteProperty(Element.prototype, "scrollTo");
     Reflect.deleteProperty(window, "matchMedia");
+    vi.unstubAllGlobals();
   });
 
-  it("shows a card for each type with matches, and greys out the rest in the rail", async () => {
+  it("shows a card for each type with matches, and greys out the rest in the timeline", async () => {
     respondWith(influenzaMatches);
 
     renderResults("influenza");
@@ -181,13 +226,19 @@ describe("SearchResults", () => {
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["Data types", "Taxa", "Genomes", "Experiments"]);
-    expect(rail().getByRole("button", { name: /Genomes/ })).toHaveTextContent(
-      "12",
-    );
-    expect(rail().getByLabelText("Epitopes: No matches")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Genomes" }),
+      timeline().getByRole("button", { name: "Genomes 12 matches" }),
+    ).toHaveTextContent("12");
+    expect(
+      timeline().getByRole("button", { name: "Epitopes No matches" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(
+      screen.getByRole("link", { name: "View all genomes" }),
     ).toHaveAttribute("href", "/genome?keyword=influenza");
+    // A type without matches has no card, so the page says so in words.
+    expect(screen.getByText(/^No matches in /)).toHaveTextContent(
+      /^No matches in Strains, .*Epitopes, .* or Serology\.$/,
+    );
   });
 
   it("leads with the best-matching taxon and links into its views", async () => {
@@ -196,24 +247,26 @@ describe("SearchResults", () => {
 
     renderResults("influenza");
 
-    await screen.findByRole("heading", { name: "Taxa" });
-    expect(header().getByText(/1,870,000 genomes/)).toHaveTextContent(
-      "1,870,000 genomes · Species · Taxon ID 11320",
+    // The best match is the header card's foot, not a card of its own.
+    await screen.findByRole("region", { name: "Best match" });
+    const match = within(header().getByRole("region", { name: "Best match" }));
+    expect(match.getByText(/1,870,000 genomes/)).toHaveTextContent(
+      "Species · 1,870,000 genomes · Taxon ID 11320",
     );
-    expect(header().getByText("Orthomyxoviridae")).toBeInTheDocument();
+    expect(match.getByTitle(/› Orthomyxoviridae ›/)).toBeInTheDocument();
     // The Taxa table's Lineage cell carries the taxon breadcrumb's trail: only
     // the phylum-to-species ranks, so the root, realm, kingdom, subphylum and
     // the unranked leaf are dropped.
     expect(
-      screen.getByTitle(
+      within(screen.getByRole("region", { name: "Taxa" })).getAllByTitle(
         "Negarnaviricota › Insthoviricetes › Articulavirales › Orthomyxoviridae › Alphainfluenzavirus › Alphainfluenzavirus influenzae",
-      ),
-    ).toBeInTheDocument();
+      ).length,
+    ).toBeGreaterThan(0);
     expect(
-      header().getByRole("link", { name: /Open taxon view/ }),
+      match.getByRole("link", { name: /Open taxon view/ }),
     ).toHaveAttribute("href", "/taxonomy/11320");
 
-    await user.click(header().getByRole("button", { name: /Explore taxon/ }));
+    await user.click(match.getByRole("button", { name: /Explore taxon/ }));
     expect(
       await screen.findByRole("menuitem", { name: "Genomes" }),
     ).toHaveAttribute("href", "/taxonomy/11320?tab=genomes");
@@ -266,7 +319,7 @@ describe("SearchResults", () => {
       renderResults(query);
 
       expect(
-        await screen.findByRole("link", { name: "Features" }),
+        await screen.findByRole("link", { name: "View all features" }),
       ).toHaveAttribute("href", expectedHref);
       expect(payload.genome_feature?.query.split("&")[0]).toBe(expectedRql);
     },
@@ -292,8 +345,12 @@ describe("SearchResults", () => {
     renderResults("zzznoresults");
 
     expect(await screen.findByText("No results found")).toBeInTheDocument();
+    // Without a card there is nothing to track, so no timeline either.
     expect(
-      screen.queryByRole("button", { name: "Collapse all" }),
+      screen.queryByRole("navigation", { name: "Data types" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Jump to a data type" }),
     ).not.toBeInTheDocument();
   });
 
@@ -561,7 +618,7 @@ describe("SearchResults", () => {
     expect(requests).toBe(1);
   });
 
-  it("moves between the shown results with the arrow keys", async () => {
+  it("moves between the shown results with the arrow keys, across cards", async () => {
     respondWith({
       genome: solr(
         Array.from({ length: 6 }, (_, index) => ({
@@ -581,11 +638,14 @@ describe("SearchResults", () => {
     await user.keyboard("{ArrowUp}");
     expect(screen.getByText("Genome 5")).toHaveFocus();
 
-    const heading = screen.getByRole("heading", { name: "Experiments" });
-    within(heading).getByRole("link").focus();
+    // From a card's own controls, to the nearest shown result.
+    const openList = screen.getByRole("link", {
+      name: "View all experiments",
+    });
+    openList.focus();
     await user.keyboard("{ArrowUp}");
     expect(screen.getByText("Genome 5")).toHaveFocus();
-    screen.getByRole("button", { name: "Collapse Experiments" }).focus();
+    openList.focus();
     await user.keyboard("{ArrowDown}");
     expect(screen.getByText("RNA response")).toHaveFocus();
 
@@ -602,145 +662,199 @@ describe("SearchResults", () => {
     ).toBe(true);
   });
 
-  it("folds a type to its header, and all of them at once", async () => {
+  it("scrolls one area that ends in the site footer, with the timeline pinned in it", async () => {
     respondWith(influenzaMatches);
-    const user = userEvent.setup();
 
     renderResults("influenza");
+    await findTimeline();
 
-    await user.click(
-      await screen.findByRole("button", { name: "Collapse Genomes" }),
-    );
-    expect(
-      screen.queryByRole("link", { name: "Influenza A virus A/Ohio/1/2020" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Expand Genomes" }),
-    ).toHaveAttribute("aria-expanded", "false");
-
-    await user.click(screen.getByRole("button", { name: "Collapse all" }));
-    expect(screen.queryAllByRole("table")).toHaveLength(0);
-
-    await user.click(screen.getByRole("button", { name: "Expand all" }));
-    expect(screen.getAllByRole("table")).toHaveLength(3);
-  });
-
-  it("jumps to a type from the rail, opening it if folded", async () => {
-    respondWith(influenzaMatches);
-    const user = userEvent.setup();
-
-    renderResults("influenza");
-
-    await user.click(
-      await screen.findByRole("button", { name: "Collapse Experiments" }),
-    );
-    await user.click(rail().getByRole("button", { name: /Experiments/ }));
-
-    expect(
-      await screen.findByRole("link", { name: "RNA response" }),
-    ).toBeInTheDocument();
-    await waitFor(() => {
-      expect(scrollTo).toHaveBeenCalledWith(
-        expect.objectContaining({ behavior: "smooth" }),
-      );
-    });
-    // The rail jumps within one page, so it is a section list, not a tab rail.
+    const area = scroller();
+    expect(area).toHaveClass("overflow-y-auto");
+    expect(area.lastElementChild).toBe(screen.getByText("Site footer"));
     expect(
       screen.getByRole("navigation", { name: "Data types" }),
-    ).toHaveAttribute("data-variant", "sections");
-    expect(rail().getByRole("button", { name: /Experiments/ })).toHaveAttribute(
-      "aria-current",
-      "location",
-    );
-    expect(document.getElementById("search-experiment")).toHaveAttribute(
-      "data-flash",
-    );
-  });
-
-  it("lists the types as section rows in the phone sheet, the one in view as the current location", async () => {
-    respondWith(influenzaMatches);
-    const user = userEvent.setup();
-
-    renderResults("influenza");
-
-    await user.click(
-      await screen.findByRole("button", { name: /^Data types: / }),
-    );
-    // Picking a row jumps to that type and closes the sheet, so reopening it
-    // shows Experiments as the one in view.
-    const dialog = screen.getByRole("dialog", { name: "Data types" });
-    await user.click(within(dialog).getByRole("button", { name: /Experiments/ }));
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Data types: Experiments" }),
-      ).toBeInTheDocument();
-    });
-
-    await user.click(
-      screen.getByRole("button", { name: "Data types: Experiments" }),
-    );
-    const reopened = screen.getByRole("dialog", { name: "Data types" });
+    ).toHaveClass("sticky");
     expect(
-      within(reopened).getByRole("button", { name: /Experiments/ }),
-    ).toHaveAttribute("aria-current", "location");
-    expect(reopened.querySelector('[aria-current="page"]')).toBeNull();
-    expect(reopened.querySelector(".grid-cols-4")).toBeNull();
+      screen.getByRole("button", { name: "Jump to a data type" }).closest(".sticky"),
+    ).not.toBeNull();
   });
 
-  it("scrolls one area, the header pinned at its top and the footer spanning its end", async () => {
+  it("jumps to a card from the timeline, leaving a gap above it, and marks it current", async () => {
     respondWith(influenzaMatches);
     const user = userEvent.setup();
 
     renderResults("influenza");
-    const rail = await findRail();
+    const nav = await findTimeline();
+    const area = scroller();
+    const genomes = layOut(area, "search-genome", 600);
 
-    const area = screen.getByRole("main").firstElementChild;
-    expect(area?.lastElementChild).toBe(screen.getByText("Site footer"));
-    const pinned = screen.getByRole("heading", { level: 1 }).closest(".sticky");
-    expect(pinned).not.toBeNull();
-    Object.defineProperty(pinned, "offsetHeight", { value: 150 });
-    const genomes = document.getElementById("search-genome");
-    if (genomes) genomes.getBoundingClientRect = () => ({ top: 600 }) as DOMRect;
+    await user.click(nav.getByRole("button", { name: "Genomes 12 matches" }));
 
-    await user.click(rail.getByRole("button", { name: /Genomes/ }));
-
-    expect(scrollTo).toHaveBeenCalledWith({ top: 450, behavior: "smooth" });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 588, behavior: "smooth" });
     expect(scrollTo.mock.contexts).toContain(area);
+    expect(
+      nav.getByRole("button", { name: "Genomes 12 matches" }),
+    ).toHaveAttribute("aria-current", "location");
+    expect(nav.getAllByRole("button", { current: "location" })).toHaveLength(1);
+    expect(genomes).toHaveAttribute("data-flash");
+    // A pointer jump leaves focus where it was.
+    expect(screen.getByRole("heading", { name: "Genomes" })).not.toHaveFocus();
   });
 
-  it("raises the pinned header once results scroll under it", async () => {
-    respondWith(influenzaMatches);
-
-    renderResults("influenza");
-    await findRail();
-
-    const area = screen.getByRole("main").firstElementChild;
-    const header = screen.getByRole("heading", { level: 1 }).closest("header");
-    if (!area) throw new Error("No scroll area");
-    expect(header).not.toHaveClass("shadow-md");
-    area.scrollTop = 200;
-    fireEvent.scroll(area);
-    expect(header).toHaveClass("shadow-md");
-    area.scrollTop = 0;
-    fireEvent.scroll(area);
-    expect(header).not.toHaveClass("shadow-md");
-  });
-
-  it("lets the header scroll away when it is not pinned", async () => {
+  it("does nothing for a data type without matches", async () => {
     respondWith(influenzaMatches);
     const user = userEvent.setup();
 
-    renderResults("influenza", { pinnedHeader: false });
-    const rail = await findRail();
+    renderResults("influenza");
+    const nav = await findTimeline();
 
+    await user.click(nav.getByRole("button", { name: "Epitopes No matches" }));
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("jumps without the smooth scroll for a user who asks for reduced motion", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+    reducedMotion = true;
+
+    renderResults("influenza");
+    const nav = await findTimeline();
+    layOut(scroller(), "search-genome", 600);
+
+    await user.click(nav.getByRole("button", { name: "Genomes 12 matches" }));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 588, behavior: "auto" });
+  });
+
+  it("stops a jump from the phone bar's menu below the bar", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    renderResults("influenza");
+    await findTimeline();
+    layOut(scroller(), "search-genome", 600);
+    const jumpMenu = screen.getByRole("button", { name: "Jump to a data type" });
+    const bar = jumpMenu.closest(".sticky");
+    if (!(bar instanceof HTMLElement)) throw new Error("No phone bar");
+    Object.defineProperty(bar, "offsetHeight", { configurable: true, value: 76 });
+
+    await user.click(jumpMenu);
     expect(
-      screen.getByRole("heading", { level: 1 }).closest(".sticky"),
-    ).toBeNull();
-    const genomes = document.getElementById("search-genome");
-    if (genomes) genomes.getBoundingClientRect = () => ({ top: 600 }) as DOMRect;
+      await screen.findByRole("menuitem", { name: /Epitopes/ }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await user.click(screen.getByRole("menuitem", { name: /Genomes/ }));
 
-    await user.click(rail.getByRole("button", { name: /Genomes/ }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 512, behavior: "smooth" });
+  });
 
-    expect(scrollTo).toHaveBeenCalledWith({ top: 584, behavior: "smooth" });
+  it("names the card being read in the phone bar and jumps from its nodes", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    renderResults("influenza");
+    await findTimeline();
+    layOut(scroller(), "search-taxonomy", 300);
+    const nodes = within(
+      screen.getByRole("list", { name: "Data types on this page" }),
+    );
+
+    await user.click(nodes.getByRole("button", { name: "Taxa, 2 matches" }));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 288, behavior: "smooth" });
+    const bar = nodes.getByRole("button", { name: "Taxa, 2 matches" }).closest(".sticky");
+    expect(bar).toHaveTextContent("Taxa · 1 of 3");
+    expect(nodes.getByRole("img", { name: "Epitopes, no matches" })).toBeInTheDocument();
+  });
+
+  it("is one tab stop whose nodes the arrow keys move between, and Enter jumps to the card's heading", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    renderResults("influenza");
+    await findTimeline();
+    layOut(scroller(), "search-genome", 600);
+
+    const nodes = timelineNodes();
+    expect(nodes.filter((node) => node.tabIndex === 0)).toHaveLength(1);
+    nodes[0].focus();
+    await user.keyboard("{ArrowDown}");
+    expect(nodes[1]).toHaveFocus();
+    expect(nodes[1]).toHaveAttribute("tabindex", "0");
+    expect(nodes[0]).toHaveAttribute("tabindex", "-1");
+    await user.keyboard("{End}");
+    expect(nodes[9]).toHaveFocus();
+    await user.keyboard("{Home}{ArrowDown}");
+    expect(nodes[1]).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 588, behavior: "smooth" });
+    expect(screen.getByRole("heading", { name: "Genomes" })).toHaveFocus();
+  });
+
+  it("collapses the timeline to its icons, and starts collapsed from the shared preference", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    const { unmount } = renderResults("influenza");
+    const nav = await screen.findByRole("navigation", { name: "Data types" });
+    expect(nav).not.toHaveAttribute("data-collapsed");
+
+    await user.click(
+      within(nav).getByRole("button", { name: "Collapse the data type timeline" }),
+    );
+
+    await waitFor(() => {
+      expect(nav).toHaveAttribute("data-collapsed");
+    });
+    expect(
+      within(nav).getByRole("button", { name: "Expand the data type timeline" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    unmount();
+
+    renderResults("influenza", {}, { viewNavCollapsed: true });
+    expect(
+      await screen.findByRole("navigation", { name: "Data types" }),
+    ).toHaveAttribute("data-collapsed");
+  });
+
+  it("hands its scroller to the back/forward restore once, however often it re-renders", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+    const restore = vi.mocked(restoreHistoryScroll);
+    restore.mockClear();
+
+    renderResults("influenza");
+    const nav = await findTimeline();
+    layOut(scroller(), "search-genome", 600);
+    await user.click(nav.getByRole("button", { name: "Genomes 12 matches" }));
+    await user.click(
+      nav.getByRole("button", { name: "Collapse the data type timeline" }),
+    );
+
+    // A re-attach after a back step writes the saved offset again, which
+    // would cancel the jump above.
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(restore).toHaveBeenCalledWith(scroller());
+  });
+
+  it("marks the page scrolled, and goes back to the top from the timeline", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    renderResults("influenza");
+    const nav = await findTimeline();
+    const area = scroller();
+    expect(area).not.toHaveAttribute("data-scrolled");
+
+    area.scrollTop = 300;
+    fireEvent.scroll(area);
+
+    await waitFor(() => {
+      expect(area).toHaveAttribute("data-scrolled");
+    });
+    await user.click(nav.getByRole("button", { name: "Back to top" }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
 });

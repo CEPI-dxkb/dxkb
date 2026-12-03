@@ -266,10 +266,11 @@ describe("describeRows", () => {
         key: "s1",
         title: "A/Ohio/1/2020",
         monoTitle: false,
+        subtitle: "",
         context: "Influenza A virus · Human",
         facts: [
           { label: "Year", value: "2020" },
-          { label: "Segments", value: "8 segments" },
+          { label: "Segments", value: "8 segments", numeric: true },
         ],
         id: "CY000001",
         href: "/strain/s1",
@@ -353,7 +354,11 @@ describe("describeRows", () => {
     const [real] = describeRows("protein_feature", [
       { id: "pf2", source: "CDD", source_id: "cd1", e_value: "7.9E-34" },
     ]);
-    expect(real.facts).toContainEqual({ label: "E-value", value: "7.9E-34" });
+    expect(real.facts).toContainEqual({
+      label: "E-value",
+      value: "7.9E-34",
+      numeric: true,
+    });
   });
 
   it("links a Domain or Motif by its PATRIC ID when it has no feature ID", () => {
@@ -470,6 +475,171 @@ describe("describeRows", () => {
       context: "Human · Australia · 2024",
       href: "/serology/SR-1?test_type=HI",
     });
+  });
+
+  it("marks a Genome's status and quality, right-aligns its counts and links its GenBank record", () => {
+    const [row] = describeRows("genome", [
+      {
+        genome_id: "11320.1",
+        genome_name: "Influenza A virus",
+        genome_status: "Complete",
+        genome_quality: "Poor",
+        genome_length: 13588,
+        contigs: 8,
+        gc_content: 42.808453,
+        genbank_accessions: "CY000001",
+      },
+    ]);
+    expect(row.facts).toEqual([
+      { label: "Status", value: "Complete", tone: "success" },
+      { label: "Quality", value: "Poor", tone: "destructive" },
+      { label: "Length", value: "13,588 bp", numeric: true },
+      { label: "Contigs", value: "8 contigs", numeric: true },
+      {
+        label: "GenBank",
+        value: "CY000001",
+        href: "https://www.ncbi.nlm.nih.gov/nuccore/CY000001",
+      },
+      { label: "GC content", value: "42.8%", numeric: true },
+    ]);
+  });
+
+  it("marks a partial Strain amber and adds its host group and region", () => {
+    const [row] = describeRows("strain", [
+      {
+        id: "s1",
+        strain: "A/pintail/Alberta/358/1979",
+        subtype: "H3N8",
+        status: "Partial",
+        host_group: "Avian",
+        geographic_group: "North America",
+      },
+    ]);
+    expect(row.subtitle).toBe("H3N8");
+    expect(row.facts).toEqual([
+      { label: "Status", value: "Partial", tone: "warning" },
+      { label: "Host group", value: "Avian" },
+      { label: "Region", value: "North America" },
+    ]);
+  });
+
+  it("subtitles a Taxon with its first three other names", () => {
+    const [row] = describeRows("taxonomy", [
+      {
+        taxon_id: 11320,
+        taxon_name: "Influenza A virus",
+        other_names: ["FLUAV", "Human Influenza A Virus", "influenza A", "IAV"],
+      },
+    ]);
+    expect(row.subtitle).toBe("FLUAV, Human Influenza A Virus, influenza A");
+  });
+
+  it("subtitles a Feature with its location and strand, and links its accession", () => {
+    const [row] = describeRows("genome_feature", [
+      {
+        feature_id: "f1",
+        product: "hemagglutinin",
+        location: "26..1726",
+        strand: "+",
+        aa_length: 566,
+        accession: "MK788327",
+      },
+    ]);
+    expect(row.subtitle).toBe("26..1726 · + strand");
+    expect(row.facts).toContainEqual({ label: "Protein", value: "566 aa", numeric: true });
+    expect(row.facts).toContainEqual({
+      label: "Accession",
+      value: "MK788327",
+      href: "https://www.ncbi.nlm.nih.gov/nuccore/MK788327",
+    });
+    const [bare] = describeRows("genome_feature", [{ feature_id: "f2", strand: "+" }]);
+    expect(bare.subtitle).toBe("");
+  });
+
+  it("credits a Protein Structure's first author and links PubMed and UniProt", () => {
+    const [row] = describeRows("protein_structure", [
+      {
+        pdb_id: "6UR5",
+        title: "Resurfaced influenza hemagglutinin",
+        gene: ["HA"],
+        product: ["Hemagglutinin"],
+        authors: ["Tian, M.", "Bajic, G."],
+        pmid: ["32267676"],
+        uniprotkb_accession: ["P03437"],
+      },
+    ]);
+    expect(row.subtitle).toBe("HA · Hemagglutinin");
+    expect(row.facts).toEqual(
+      expect.arrayContaining([
+        { label: "Authors", value: "Tian, M. et al." },
+        {
+          label: "PubMed",
+          value: "32267676",
+          href: "https://pubmed.ncbi.nlm.nih.gov/32267676/",
+        },
+        {
+          label: "UniProt",
+          value: "P03437",
+          href: "https://www.uniprot.org/uniprotkb/P03437",
+        },
+      ]),
+    );
+    const [solo] = describeRows("protein_structure", [
+      { pdb_id: "1RUZ", authors: ["Wiley, D.C."] },
+    ]);
+    expect(solo.facts).toContainEqual({ label: "Authors", value: "Wiley, D.C." });
+  });
+
+  it("marks a positive Surveillance result red and a negative one grey, with its date and place", () => {
+    const [positive, negative] = describeRows("surveillance", [
+      {
+        id: "row-1",
+        sample_identifier: "S-1",
+        host_species: "Anas platyrhynchos",
+        pathogen_test_result: ["Positive"],
+        collection_date: "2022-01-24T00:00:00Z",
+        collection_state_province: "Kampala",
+        collection_country: "Uganda",
+      },
+      { id: "row-2", sample_identifier: "S-2", pathogen_test_result: ["Negative"] },
+    ]);
+    expect(positive.subtitle).toBe("Anas platyrhynchos");
+    expect(positive.facts).toEqual([
+      { label: "Result", value: "Positive", tone: "destructive" },
+      { label: "Collected", value: "2022-01-24" },
+      { label: "Location", value: "Kampala, Uganda" },
+    ]);
+    expect(negative.facts).toEqual([
+      { label: "Result", value: "Negative", tone: "muted" },
+    ]);
+  });
+
+  it("subtitles a Serology sample with its strain", () => {
+    const [row] = describeRows("serology", [
+      {
+        sample_identifier: "512475",
+        strain: "A/ruddy turnstone/Delaware Bay/48/2014(H16N3)",
+        test_pathogen: "Influenza A virus",
+      },
+    ]);
+    expect(row.subtitle).toBe("A/ruddy turnstone/Delaware Bay/48/2014(H16N3)");
+    expect(row.facts).toContainEqual({ label: "Pathogen", value: "Influenza A virus" });
+  });
+
+  it("links an Experiment's accession to GEO only when GEO holds it", () => {
+    const [geo, other] = describeRows("experiment", [
+      { exp_id: "261", public_identifier: "GSE98527", public_repository: "GEO", study_pi: "Garcia-Sastre, Adolfo" },
+      { exp_id: "262", public_identifier: "E-MTAB-1", public_repository: "ArrayExpress" },
+    ]);
+    expect(geo.facts).toEqual([
+      {
+        label: "Accession",
+        value: "GSE98527",
+        href: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98527",
+      },
+      { label: "Study PI", value: "Garcia-Sastre, Adolfo" },
+    ]);
+    expect(other.facts).toEqual([{ label: "Accession", value: "E-MTAB-1" }]);
   });
 
   it("leaves a row without an ID unlinked, keyed by its place", () => {
@@ -800,6 +970,7 @@ describe("toAllTypesResults", () => {
     expect(taxa?.rows[0].facts).toContainEqual({
       label: "Genomes",
       value: "9,471,991 genomes",
+      numeric: true,
     });
   });
 
@@ -825,6 +996,7 @@ describe("toAllTypesResults", () => {
     expect(taxa?.rows[0].facts).toContainEqual({
       label: "Genomes",
       value: "0 genomes",
+      numeric: true,
     });
   });
 

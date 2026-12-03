@@ -28,6 +28,24 @@ import { VaxpipeRunPage, minusSign } from "../../pages";
 // carry. The axe pass over this state is the `vaxpipe-run/results` entry of
 // e2e/a11y/routes.ts. Polls are driven with `page.clock`, never waited out.
 
+// Chromium only, like the other Vaxpipe specs of this task: the chart marks are
+// found by `aria-label` and the figures pinned here were measured on Chromium,
+// and Firefox and WebKit run the same dashboard code through the axe sweep.
+// `playwright.config.ts` matches this file in every project, so the skip is
+// here, for the whole file.
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "The results dashboard is checked on Chromium only",
+);
+
+/**
+ * The delivery poll of a finished run whose files GoWe is still copying, in
+ * ms. e2e may not import it: it mirrors `vaxpipeDeliveryPollMs` in
+ * `src/hooks/services/vaxpipe/use-vaxpipe-run.ts` (the running poll is
+ * `vaxpipePollMs`, 10 s).
+ */
+const deliveryPollMs = 20_000;
+
 const sample = vaxpipe3ft7Sample;
 
 const allBranchesSummary =
@@ -104,15 +122,15 @@ test.describe("vaxpipe run results", () => {
       page.getByText("Uploading results to the workspace…"),
     ).toBeVisible();
     // GoWe is still copying: nothing to read yet, and no Refresh to press
-    // because the page checks on its own.
+    // anywhere on the page because it checks on its own.
     await expect(results.consensusTable).toHaveCount(0);
-    await expect(run.refreshButton).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
     expect(run.runReads).toHaveLength(1);
     expect(run.manifestReads).toHaveLength(0);
 
-    // A delivery poll is 20 s. The answer is still `uploading`.
+    // A delivery poll is `deliveryPollMs`. The answer is still `uploading`.
     const updated = await run.lastUpdated.textContent();
-    await run.advancePoll(20_000);
+    await run.advancePoll(deliveryPollMs);
     await expect(run.lastUpdated).not.toHaveText(updated ?? "");
     await expect(results.uploadingNotice).toBeVisible();
     await expect(results.consensusTable).toHaveCount(0);
@@ -120,7 +138,7 @@ test.describe("vaxpipe run results", () => {
     expect(run.manifestReads).toHaveLength(0);
 
     // The next one finds the files delivered: the dashboard replaces the notice.
-    await run.advancePoll(20_000);
+    await run.advancePoll(deliveryPollMs);
     await expect(results.consensusSummary(allBranchesSummary)).toBeVisible();
     await expect(results.uploadingNotice).toHaveCount(0);
     await expect(run.finishedNotice).toBeVisible();
@@ -128,8 +146,8 @@ test.describe("vaxpipe run results", () => {
     expect(run.manifestReads).toHaveLength(1);
 
     // That was the last read of the run: two more intervals send nothing.
-    await run.expectNoPollAfter(20_000);
-    await run.expectNoPollAfter(20_000);
+    await run.expectNoPollAfter(deliveryPollMs);
+    await run.expectNoPollAfter(deliveryPollMs);
     expect(run.runReads).toHaveLength(3);
   });
 
@@ -378,7 +396,7 @@ test.describe("vaxpipe run results", () => {
     const failedFile = "3ft7_pmpnn_energy_delta_samples.csv";
     const run = await openDeliveredRun(page, {
       failures: {
-        [failedFile]: { times: 1, status: 500, error: "samples store is down" },
+        [failedFile]: { times: 1, status: 502, error: "samples store is down" },
       },
     });
     const { results } = run;
@@ -425,8 +443,10 @@ test.describe("vaxpipe run results", () => {
     page,
   }) => {
     const runId = vaxpipeRunIds.uploadFailed;
-    // No manifest or workspace override: a read of either would be an
-    // unmocked request, which fails the test.
+    // No manifest override, so a manifest read would be an unmocked request
+    // (the generic workspace fallbacks would answer a file read, so only that
+    // one is truly unmocked). The test guards it through the `manifestReads`
+    // count below.
     await mockBackends(page, [
       vaxpipeRunReadOverride(runId, [vaxpipeRunSnapshot(runId)]),
     ]);

@@ -386,10 +386,9 @@ export function vaxpipeResultsOverrides(id: string): JsonOverride[] {
 // `e2e/fixtures/vaxpipe-results/`; e2e must not import them from `src`).
 // Every figure a spec pins comes from these files.
 
-const resultsFixtureDir = path.resolve(
-  process.cwd(),
-  "e2e/fixtures/vaxpipe-results",
-);
+// Resolved from this module, not the working directory. Playwright loads the
+// e2e files as CJS, where `__dirname` is the folder of this file.
+const resultsFixtureDir = path.resolve(__dirname, "../vaxpipe-results");
 const fixtureTexts = new Map<string, string>();
 
 /** A fixture file's text, read once. */

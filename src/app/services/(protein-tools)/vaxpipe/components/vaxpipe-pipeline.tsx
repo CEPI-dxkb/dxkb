@@ -1,6 +1,9 @@
 import { useEffect } from "react";
+import Link from "next/link";
+import { History } from "lucide-react";
 
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 import type { VaxpipePageState } from "../use-vaxpipe-page";
 import {
@@ -64,6 +67,14 @@ export function VaxpipePipeline({ page }: { page: VaxpipePageState }) {
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
               <StepKeysHint className="hidden md:flex" />
               <PresetPicker page={page} run={flow.run} />
+              {/* A real link (not `Button render={<Link />}`, which gives the anchor role="button"). */}
+              <Link
+                href="/services/vaxpipe/runs"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <History data-icon="inline-start" aria-hidden="true" />
+                Your runs
+              </Link>
             </div>
           </div>
           <PipelineCanvas flow={flow} onPick={reveal} />

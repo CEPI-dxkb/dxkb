@@ -146,6 +146,29 @@ describe("Vaxpipe pipeline", () => {
       // The licence is still open, so Submit is there but held back.
       expect(submit()).toBeDisabled();
     });
+
+    it("tells the user on the last step to follow a launched run on its run page, not the Jobs page", async () => {
+      rerun(rerunJob);
+      const user = userEvent.setup();
+      render(<VaxpipePage />, { wrapper: Providers });
+      await screen.findByRole("textbox", { name: "Sample name" });
+      await user.click(await screen.findByRole("button", { name: /Review & launch$/ }));
+
+      expect(inspectorTitle("Output & launch")).toBeVisible();
+      const note = screen.getByText(/follow it on its run page/);
+      expect(note).toHaveTextContent(/not listed on the Jobs page/);
+      expect(note).not.toHaveTextContent(/follow it on the Jobs page/);
+    });
+  });
+
+  describe("runs list", () => {
+    it("links to the user's runs from the header as a real link", () => {
+      render(<VaxpipePage />, { wrapper: Providers });
+
+      const link = screen.getByRole("link", { name: "Your runs" });
+      expect(link).toHaveAttribute("href", "/services/vaxpipe/runs");
+      expect(link).toBeVisible();
+    });
   });
 
   describe("things left", () => {

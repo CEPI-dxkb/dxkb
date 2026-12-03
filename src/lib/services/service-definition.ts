@@ -50,12 +50,17 @@ export type ServiceRerunConfig<
 /**
  * A service the BV-BRC AppService does not run: its params go to its own route.
  * Its runs are not BV-BRC jobs, so the Jobs page does not list them and the
- * success toast carries no link to it.
+ * success toast does not link to it; `viewRun` is the service's own link.
  */
 export interface ServiceExternalSubmission {
   submit(params: Record<string, unknown>): Promise<ServiceSubmitResult>;
   /** What the id in the success toast is called, such as "Submission ID". */
   idLabel: string;
+  /** The success toast's action: where the new run can be followed, from the id the submit answered with. */
+  viewRun?: {
+    label: string;
+    href: (submissionId: string) => string;
+  };
 }
 
 export interface ServiceDefinition<

@@ -1,4 +1,5 @@
 import { createServiceDefinition } from "@/lib/services/service-definition";
+import { encodePathSegment } from "@/lib/url";
 import { submitVaxpipeRun } from "@/lib/vaxpipe/client";
 
 import {
@@ -13,8 +14,16 @@ export const vaxpipeService = createServiceDefinition<VaxpipeFormData>({
   displayName: "Vaxpipe",
   defaultValues: defaultVaxpipeFormValues,
   transformParams: transformVaxpipeParams,
-  // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server.
-  externalSubmission: { submit: submitVaxpipeRun, idLabel: "Submission ID" },
+  // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server,
+  // and the Jobs page does not list them, so the toast links to the run page.
+  externalSubmission: {
+    submit: submitVaxpipeRun,
+    idLabel: "Submission ID",
+    viewRun: {
+      label: "View run",
+      href: (id) => `/services/vaxpipe/runs/${encodePathSegment(id)}`,
+    },
+  },
   rerun: {
     fields: ["sample", "output_path", "output_file"],
     onApply: (rerunData, form) => {

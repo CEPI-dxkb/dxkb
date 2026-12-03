@@ -511,6 +511,11 @@ export const routes: RouteEntry[] = [
     pages: ["services/(protein-tools)/vaxpipe/page.tsx"],
   },
   {
+    name: "vaxpipe-runs",
+    path: "/services/vaxpipe/runs",
+    pages: ["services/(protein-tools)/vaxpipe/runs/page.tsx"],
+  },
+  {
     name: "vaxpipe-run",
     path: "/services/vaxpipe/runs/sub_e2e_running",
     pages: ["services/(protein-tools)/vaxpipe/runs/[id]/page.tsx"],

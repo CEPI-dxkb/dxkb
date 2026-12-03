@@ -17,13 +17,20 @@ import { server } from "@/test-helpers/msw-server";
 import { nextRefetchInterval } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
+import {
+  manifestOf,
+  serveManifest,
+  serveResultFiles,
+} from "../results/__tests__/results-test-data";
 import { RunPageClient } from "../run-page-client";
 import { formatClockTime } from "../run-page-utils";
 import {
   cancelUrl,
   childId,
+  completedSteps,
   deliveredSnapshot,
   failedSnapshot,
+  runError,
   runId,
   runningSteps,
   runUrl,
@@ -64,6 +71,12 @@ function serveRun(...answers: (VaxpipeRunSnapshot | Response)[]) {
 function failure(status: number, error: string) {
   return HttpResponse.json({ error, code: "upstream" }, { status });
 }
+
+beforeEach(() => {
+  // A delivered run reads its results; most tests here are about the page around them.
+  serveManifest(manifestOf(["esm", "pmpnn"]));
+  serveResultFiles();
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -255,16 +268,112 @@ describe("RunPageClient — a finished run", () => {
     expect(
       await screen.findByText(/could not be copied to the workspace/),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
+    // The header offers no link; the failure panel below is the one place that does.
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Results could not be delivered");
+    expect(
+      screen.getAllByRole("link", { name: "Open output folder" }),
+    ).toHaveLength(1);
+    expect(
+      within(alert).getByRole("link", { name: "Open output folder" }),
+    ).toBeInTheDocument();
   });
 
   it("links the output folder of a COMPLETED run that reports no delivery state", async () => {
-    serveRun(deliveredSnapshot({ outputState: null }));
+    serveRun(
+      deliveredSnapshot({
+        outputState: null,
+        completedAt: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    );
     renderPage();
 
     expect(
       await screen.findByRole("link", { name: "Open output folder" }),
     ).toBeInTheDocument();
+  });
+
+  it("does not claim an upload for a COMPLETED run that reports no delivery state", async () => {
+    serveRun(
+      deliveredSnapshot({
+        outputState: null,
+        completedAt: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Finished — results may still be arriving…"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Finished — uploading results…")).toBeNull();
+  });
+
+  it("stops saying the results are uploading once the delivery window has passed", async () => {
+    serveRun(
+      deliveredSnapshot({
+        outputState: "uploading",
+        completedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Results are taking longer than expected to upload"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
+    expect(screen.queryByText("Uploading results to the workspace…")).toBeNull();
+    expect(screen.queryByText("Finished — uploading results…")).toBeNull();
+    expect(
+      screen.getAllByRole("link", { name: "Open output folder" }),
+    ).toHaveLength(1);
+  });
+
+  it("shows the results of a delivered run beside the folded workflow steps", async () => {
+    serveRun(deliveredSnapshot());
+    renderPage();
+
+    expect(
+      await screen.findByRole("table", { name: "Consensus substitutions" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Workflow steps/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("reads no results for a run that is still going", async () => {
+    const manifests = serveManifest();
+    serveRun(snapshot());
+    renderPage();
+
+    await screen.findByRole("list", { name: "Workflow steps" });
+    await settleBackgroundWork();
+    expect(manifests.calls).toBe(0);
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows GoWe's failure text when the delivery failed, with no results", async () => {
+    serveRun(
+      snapshot(
+        {
+          state: "FAILED",
+          normalizedState: "FAILED",
+          completedAt: "2026-12-02T10:07:00Z",
+          outputState: "upload_failed",
+          error: runError({
+            code: "OUTPUT_STAGING_FAILED",
+            message: "ws upload failed: quota exceeded",
+          }),
+        },
+        completedSteps(),
+      ),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText("Results could not be delivered"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("ws upload failed: quota exceeded").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it.each([

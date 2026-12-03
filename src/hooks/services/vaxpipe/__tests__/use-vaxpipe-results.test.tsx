@@ -68,7 +68,10 @@ const esmSamples = fixtureName("esm", "samples");
 
 interface ServeOptions {
   /** Answers a request itself, by file name and how many times it has been asked; `null` serves the fixture. */
-  override?: (basename: string, count: number) => Response | null;
+  override?: (
+    basename: string,
+    count: number,
+  ) => Response | null | Promise<Response | null>;
   /** Holds every answer until this many requests have arrived. */
   barrier?: number;
 }
@@ -93,7 +96,10 @@ function serveWorkspaceFiles({ override, barrier }: ServeOptions = {}) {
         if (arrived >= barrier) release();
         await gate;
       }
-      return override?.(basename, count) ?? new HttpResponse(readFixture(basename));
+      return (
+        (await override?.(basename, count)) ??
+        new HttpResponse(readFixture(basename))
+      );
     }),
   );
   return counts;
@@ -223,6 +229,73 @@ describe("useVaxpipeResults", () => {
     for (const [basename, count] of counts) {
       if (basename !== esmSamples) expect(count).toBe(1);
     }
+  });
+
+  it("shows the branch as loading, not failed, while a failed read is retried", async () => {
+    let phase: "down" | "held" = "down";
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serveWorkspaceFiles({
+      override: async (basename) => {
+        if (basename !== esmSamples) return null;
+        if (phase === "down") {
+          return HttpResponse.json({ error: "samples store is down" }, { status: 500 });
+        }
+        await gate;
+        return null;
+      },
+    });
+
+    const { result } = render(bothBranches());
+    await waitFor(() => {
+      expect(branchOf(result, "esm").status).toBe("fetch-error");
+    });
+
+    phase = "held";
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => {
+      expect(branchOf(result, "esm").status).toBe("loading");
+    });
+    expect(branchOf(result, "esm").error).toBeNull();
+    expect(result.current.isLoading).toBe(true);
+
+    release();
+    await waitFor(() => {
+      expect(branchOf(result, "esm").status).toBe("ready");
+    });
+  });
+
+  it("returns to a fetch error with the new message when the retried read fails again", async () => {
+    serveWorkspaceFiles({
+      override: (basename, count) =>
+        basename === esmSamples
+          ? HttpResponse.json(
+              { error: count === 1 ? "first failure" : "second failure" },
+              { status: 500 },
+            )
+          : null,
+    });
+
+    const { result } = render(bothBranches());
+    await waitFor(() => {
+      expect(branchOf(result, "esm").error).toBe(`${esmSamples}: first failure`);
+    });
+
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => {
+      expect(branchOf(result, "esm")).toMatchObject({
+        status: "fetch-error",
+        error: `${esmSamples}: second failure`,
+      });
+    });
   });
 
   it("does not request anything when nothing failed and retry is called", async () => {

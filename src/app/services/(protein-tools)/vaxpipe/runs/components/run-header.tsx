@@ -13,6 +13,7 @@ import {
   isTerminalRunState,
   type VaxpipeRunSummary,
 } from "@/lib/vaxpipe/gowe-types";
+import type { ResultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { CancelRunDialog } from "./cancel-run-dialog";
 import { CopyTextButton } from "./copy-text-button";
@@ -23,9 +24,21 @@ function isCancellable(run: VaxpipeRunSummary): boolean {
   return run.normalizedState === "PENDING" || run.normalizedState === "RUNNING";
 }
 
-/** Where a COMPLETED run's files are: a link once delivered, or why not yet. */
-function OutputLocation({ run }: { run: VaxpipeRunSummary }) {
+/**
+ * Where a COMPLETED run's files are: a link once delivered, or why not yet.
+ * Nothing once the upload is overdue: the results section below says so and
+ * carries the folder link, and "Uploading…" here would contradict the page's
+ * "no longer updating".
+ */
+function OutputLocation({
+  run,
+  stage,
+}: {
+  run: VaxpipeRunSummary;
+  stage: ResultsStage | undefined;
+}) {
   if (run.normalizedState !== "COMPLETED") return null;
+  if (stage === "delivery-slow") return null;
   if (run.outputState === "uploading") {
     return (
       <p className="text-sm text-muted-foreground">
@@ -53,7 +66,8 @@ function OutputLocation({ run }: { run: VaxpipeRunSummary }) {
   );
 }
 
-function RunFact({ label, children }: { label: string; children: ReactNode }) {
+/** One labelled fact of a `<dl>`; the label is the term and the value the definition. */
+export function RunFact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid min-w-0 gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -64,12 +78,14 @@ function RunFact({ label, children }: { label: string; children: ReactNode }) {
 
 interface RunHeaderProps {
   run: VaxpipeRunSummary;
+  /** Where the run is on its way to showing results (`resultsStage`). */
+  stage?: ResultsStage;
   /** Called after GoWe accepted a cancel. */
   onCancelled: () => void;
 }
 
 /** The run's title, state, facts, live elapsed time and actions. */
-export function RunHeader({ run, onCancelled }: RunHeaderProps) {
+export function RunHeader({ run, stage, onCancelled }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
   const elapsed = formatRunDuration(runElapsedSeconds(run, now));
 
@@ -96,7 +112,7 @@ export function RunHeader({ run, onCancelled }: RunHeaderProps) {
             {isCancellable(run) && (
               <CancelRunDialog runId={run.id} onCancelled={onCancelled} />
             )}
-            <OutputLocation run={run} />
+            <OutputLocation run={run} stage={stage} />
           </div>
         </div>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -6,16 +6,19 @@ import {
   goweTaskLog,
   goweTiming,
 } from "@/lib/e2e-fixtures/gowe-runs";
-import type {
-  VaxpipeCancelResult,
-  VaxpipeRunListItem,
-  VaxpipeRunSnapshot,
-  VaxpipeRunSummary,
-  VaxpipeStepNode,
-  VaxpipeStepState,
-  VaxpipeTaskLog,
+import {
+  sampleOf,
+  type VaxpipeCancelResult,
+  type VaxpipeRunListItem,
+  type VaxpipeRunSnapshot,
+  type VaxpipeRunSummary,
+  type VaxpipeStepNode,
+  type VaxpipeStepState,
+  type VaxpipeTaskLog,
 } from "@/lib/vaxpipe/gowe-types";
 import { buildRunList } from "@/lib/vaxpipe/run-list";
+import type { ResultsManifest } from "@/lib/vaxpipe/results/types";
+import { wsLocationToPath } from "@/lib/vaxpipe/results/ws-location";
 import {
   buildRunSnapshot,
   summarizeProgress,
@@ -254,6 +257,92 @@ export const vaxpipeRunsListOverride: JsonOverride = {
   body: { runs: vaxpipeRunList, hasMore: false },
 };
 
+// Results mocks live here too, as `vaxpipeResultsOverrides(id)`: the manifest
+// route and the workspace preview reads of the delivered files. A page for a
+// run that is COMPLETED and delivered reads both, so a spec that ends in that
+// state lists them.
+
+/** One tiny, joinable design branch: one substitution, two models. */
+const resultCsvs = {
+  frequency: "Position,WildType,Mutation,Count\n2,N,K,50\n",
+  energySummary:
+    "branch,sample,mutation_index,mutation,n,delta_min,delta_median,delta_mean,delta_max,delta_sd,lowest_design,lowest_control,lowest_delta\n" +
+    "esm,sample,1,2A_LYS,2,7.5,8.5,8.5,9.5,1.41,-219.5,-226.9,7.4\n",
+  energySamples:
+    "branch,sample,mutation_index,mutation,struct,design_total_score,control_total_score,delta\n" +
+    "esm,sample,1,2A_LYS,1,-219.4,-226.9,7.5\n" +
+    "esm,sample,1,2A_LYS,2,-217.4,-226.9,9.5\n",
+} as const;
+
+const resultFileNames = {
+  frequency: "esm_frequency.csv",
+  energySummary: "esm_energy_delta_by_mutation.csv",
+  energySamples: "esm_energy_delta_samples.csv",
+} as const;
+
+type ResultSlot = keyof typeof resultCsvs;
+const resultSlots = Object.keys(resultCsvs) as ResultSlot[];
+
+/** The run's usable results manifest: one ESM branch whose three files sit in its output folder. */
+export function vaxpipeResultsManifest(id: string): ResultsManifest {
+  const submission = goweSubmission(id);
+  if (!submission) throw new Error(`No GoWe fixture run '${id}'`);
+  const folderPath = wsLocationToPath(submission.output_destination);
+  if (folderPath === null) {
+    throw new Error(`GoWe fixture run '${id}' has no output folder`);
+  }
+  const file = (slot: ResultSlot) => ({
+    path: `${folderPath}/${resultFileNames[slot]}`,
+    basename: resultFileNames[slot],
+    sizeBytes: Buffer.byteLength(resultCsvs[slot]),
+  });
+  return {
+    submissionId: id,
+    sample: sampleOf(submission),
+    chain: "A",
+    variants: ["esm"],
+    folderPath,
+    branches: [
+      {
+        branch: "esm",
+        frequency: file("frequency"),
+        energySummary: file("energySummary"),
+        energySamples: file("energySamples"),
+      },
+    ],
+    structure: null,
+    problems: [],
+    parameters: [],
+  };
+}
+
+/**
+ * `GET /api/vaxpipe/submissions/<id>/results` and the preview read of each of
+ * the manifest's files, for a run that is COMPLETED and delivered.
+ */
+export function vaxpipeResultsOverrides(id: string): JsonOverride[] {
+  const manifest = vaxpipeResultsManifest(id);
+  return [
+    {
+      url: new RegExp(
+        `${escapeRegExp(`${submissionsPath}/${id}/results`)}(?:\\?|$)`,
+      ),
+      method: "GET",
+      body: manifest,
+    },
+    ...resultSlots.map(
+      (slot): JsonOverride => ({
+        url: new RegExp(
+          `/api/workspace/preview/.*${escapeRegExp(resultFileNames[slot])}`,
+        ),
+        method: "GET",
+        body: resultCsvs[slot],
+        contentType: "text/csv",
+      }),
+    ),
+  ];
+}
+
 /**
  * The list and the running fixture, for a page scan (`needsVaxpipe` in
  * `e2e/a11y/routes.ts`) or a spec that only needs the pages to load.
@@ -263,4 +352,5 @@ export const vaxpipeScenarioOverrides: JsonOverride[] = [
   vaxpipeRunReadOverride(goweRunIds.running, [
     vaxpipeRunSnapshot(goweRunIds.running),
   ]),
+  ...vaxpipeResultsOverrides(goweRunIds.running),
 ];

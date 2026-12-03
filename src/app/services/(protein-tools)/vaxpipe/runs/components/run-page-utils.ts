@@ -1,4 +1,5 @@
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
+import type { VaxpipeRunSummary } from "@/lib/vaxpipe/gowe-types";
 
 /** The runs list the run page links back to (Task 7 builds it). */
 export const vaxpipeRunsPath = "/services/vaxpipe/runs";
@@ -22,4 +23,13 @@ export function formatClockTime(ms: number): string {
  */
 export function outputFolderHref(destination: string): string {
   return buildFolderHref(destination.replace(/^ws:\/\//, ""));
+}
+
+/** A COMPLETED run whose files GoWe may still be copying: the results stage moves on with the clock. */
+export function awaitsDelivery(run: VaxpipeRunSummary | undefined): boolean {
+  return (
+    run?.normalizedState === "COMPLETED" &&
+    run.outputState !== "delivered" &&
+    run.outputState !== "upload_failed"
+  );
 }

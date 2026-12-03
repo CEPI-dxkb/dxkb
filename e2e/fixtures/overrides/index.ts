@@ -57,6 +57,8 @@ export {
   vaxpipeCancelledSnapshot,
   vaxpipeCompletedSnapshot,
   vaxpipeProgressedSnapshot,
+  vaxpipeResultsManifest,
+  vaxpipeResultsOverrides,
   vaxpipeRunIds,
   vaxpipeRunList,
   vaxpipeRunReadOverride,

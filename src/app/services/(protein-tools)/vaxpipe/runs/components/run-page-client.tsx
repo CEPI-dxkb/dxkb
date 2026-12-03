@@ -29,7 +29,11 @@ import { resultsStage } from "@/lib/vaxpipe/results-stage";
 import { FailedStepsPanel, failedLeafSteps } from "./failed-steps-panel";
 import { ResultsSection } from "./results/results-section";
 import { RunHeader } from "./run-header";
-import { formatClockTime, vaxpipeRunsPath } from "./run-page-utils";
+import {
+  awaitsDelivery,
+  formatClockTime,
+  vaxpipeRunsPath,
+} from "./run-page-utils";
 import { RunProgress, RunProgressCard } from "./run-progress-card";
 import { RunStepsList } from "./run-steps-list";
 
@@ -39,16 +43,6 @@ const runErrorFallback = "GoWe did not return this run.";
 function isNotFound(error: unknown): boolean {
   return (
     error instanceof ApiCallError && (error.status === 404 || error.status === 403)
-  );
-}
-
-/** A COMPLETED run whose files GoWe may still be copying: the results stage moves on with the clock. */
-function awaitsDelivery(data: VaxpipeRunSnapshot | undefined): boolean {
-  const run = data?.run;
-  return (
-    run?.normalizedState === "COMPLETED" &&
-    run.outputState !== "delivered" &&
-    run.outputState !== "upload_failed"
   );
 }
 
@@ -122,7 +116,7 @@ export function RunPageClient({ id }: { id: string }) {
     { error, hasData: data !== undefined },
     id,
   );
-  const now = useNow(awaitsDelivery(data), 10_000);
+  const now = useNow(awaitsDelivery(data?.run), 10_000);
   const refresh = () => {
     void refetch();
   };
@@ -159,11 +153,16 @@ export function RunPageClient({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-flow">
-      <RunHeader run={run} onCancelled={refresh} />
+      <RunHeader run={run} stage={stage} onCancelled={refresh} />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {terminal && stage === "delivering" && (
-          <span>Finished — uploading results…</span>
+          // `null` is "unknown" (a GoWe without server-side staging never says), so it makes no claim about an upload.
+          <span>
+            {run.outputState === "uploading"
+              ? "Finished — uploading results…"
+              : "Finished — results may still be arriving…"}
+          </span>
         )}
         {terminal && stage !== "delivering" && (
           <>
@@ -196,7 +195,9 @@ export function RunPageClient({ id }: { id: string }) {
         </Alert>
       )}
 
-      {stage !== "none" && <ResultsSection run={run} />}
+      {stage !== "none" && (
+        <ResultsSection run={run} onRefresh={refresh} refreshing={isFetching} />
+      )}
 
       {stage === "ready" ? (
         <>

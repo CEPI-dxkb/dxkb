@@ -37,13 +37,18 @@ export function vaxpipeRunsRefetchOnFocus(query: {
   return vaxpipeRunsRefetchInterval(query) === false ? true : "always";
 }
 
+interface UseVaxpipeRunsOptions {
+  /** `false` reads the list once, then only on demand (`refetch`). */
+  poll?: boolean;
+}
+
 /** The signed-in user's Vaxpipe runs, newest first; `hasMore` says the list is cut short. */
-export function useVaxpipeRuns() {
+export function useVaxpipeRuns({ poll = true }: UseVaxpipeRunsOptions = {}) {
   return useApiQuery<RunsList>({
     queryKey: vaxpipeRunsKey,
     queryFn: ({ signal }) => fetchVaxpipeRuns(signal),
-    refetchInterval: vaxpipeRunsRefetchInterval,
+    refetchInterval: poll ? vaxpipeRunsRefetchInterval : false,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: vaxpipeRunsRefetchOnFocus,
+    refetchOnWindowFocus: poll ? vaxpipeRunsRefetchOnFocus : false,
   });
 }

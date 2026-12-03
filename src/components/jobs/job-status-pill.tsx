@@ -14,6 +14,7 @@ import {
 import { cn, formatUserFacingErrorMessage, noop } from "@/lib/utils";
 import { useAuth } from "@/lib/auth/provider";
 import { useJobsTaskSummary } from "@/hooks/services/jobs/use-jobs-summary";
+import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs";
 import {
   jobsDataQueryOptions,
   useJobsData,
@@ -36,11 +37,18 @@ import {
   statusConfig,
   sumStatusCounts,
 } from "@/lib/jobs/constants";
+import {
+  addExternalRunStatusCounts,
+  compareJobsBy,
+  mergeRecentJobs,
+} from "@/lib/jobs/external-runs";
 import { CirclePlaySpinner } from "@/lib/jobs/icons";
 import { getJobResultHref, getOutputFile } from "@/lib/jobs/formatting";
 import { serviceDisplayName } from "@/lib/services/service-names";
+import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 
 const summaryErrorFallback = "The job service did not answer.";
+const runsErrorFallback = "GoWe did not return your runs.";
 
 const recentJobsWarmMs = 10_000;
 
@@ -51,6 +59,11 @@ const recentJobsParams = {
   sortField: "submit_time",
   sortOrder: "desc",
 } as const;
+
+const recentJobsCompare = compareJobsBy({
+  field: recentJobsParams.sortField,
+  direction: recentJobsParams.sortOrder,
+});
 
 function MyJobsHeader({ onNavigate }: { onNavigate: () => void }) {
   return (
@@ -73,7 +86,7 @@ export function JobStatusPill() {
   const queryClient = useQueryClient();
 
   // While the session is unverified the job service may reject the token too: fetch once, then only
-  // on request.
+  // on request. The Vaxpipe runs below follow the same rule.
   const polls = !isSessionUnverified;
   const summaryQuery = useJobsTaskSummary(false, { poll: polls });
   const summary = summaryQuery.data;
@@ -88,7 +101,34 @@ export function JobStatusPill() {
     isFetching: summaryQuery.isFetching,
     refetch: summaryQuery.refetch,
   });
-  const taskSummary = summary?.taskSummary ?? {};
+  // Vaxpipe runs are GoWe's, not BV-BRC jobs: they are read apart and counted and listed with the
+  // jobs, as on the Jobs page.
+  const {
+    runs: externalRuns,
+    hasMore: runsHasMore,
+    query: runsQuery,
+  } = useVaxpipeRunJobs({ poll: polls });
+  const runsHasData = runsQuery.data !== undefined;
+  const runsError = useKeptQueryError(
+    { error: runsQuery.error, hasData: runsHasData },
+    "vaxpipe-runs",
+  );
+  const runsRetry = useRetryKeepingError(
+    {
+      error: runsError,
+      isFetching: runsQuery.isFetching,
+      refetch: runsQuery.refetch,
+    },
+    "vaxpipe-runs",
+  );
+  // A deployment without GoWe has no Vaxpipe runs, and nobody reading this can fix that.
+  const runsNote = isGoweNotConfigured(runsRetry.error)
+    ? null
+    : runsRetry.error;
+  // The runs list polls itself while a run is going; only the BV-BRC counts decide how fast the
+  // BV-BRC list below is read.
+  const jobServiceCounts = summary?.taskSummary ?? {};
+  const taskSummary = addExternalRunStatusCounts(jobServiceCounts, externalRuns);
 
   const completedCount = taskSummary["completed"] ?? 0;
   const runningCount = sumStatusCounts(taskSummary, runningJobStatuses);
@@ -130,19 +170,26 @@ export function JobStatusPill() {
   ].filter(({ count, alwaysShown }) => alwaysShown || count > 0);
 
   const activeRefetchInterval =
-    runningCount > 0 || queuedCount > 0 ? 3_000 : 30_000;
+    sumStatusCounts(jobServiceCounts, runningJobStatuses) > 0 ||
+    sumStatusCounts(jobServiceCounts, queuedJobStatuses) > 0
+      ? 3_000
+      : 30_000;
 
+  // BV-BRC's counts never loaded. Runs that did load are still shown, with the reason beside them,
+  // and the BV-BRC list is not read.
+  const jobServiceUnavailable = summaryRetry.error != null && !summary;
+  const readsRecentJobs = displayableCount > 0 && !jobServiceUnavailable;
   const { data: jobsResult, isPending } = useJobsData({
     ...recentJobsParams,
     refetchInterval: polls ? activeRefetchInterval : false,
-    enabled: isOpen && displayableCount > 0,
+    enabled: isOpen && readsRecentJobs,
     staleTime: recentJobsWarmMs,
   });
 
   const warmRecentJobs = () => {
     // Base UI returns focus to the trigger after close, so a close may fire one extra read when the
     // list is >10 s old (accepted).
-    if (isOpen) return;
+    if (isOpen || !readsRecentJobs) return;
     void queryClient
       .query({
         ...jobsDataQueryOptions(recentJobsParams),
@@ -160,7 +207,7 @@ export function JobStatusPill() {
     ? formatUserFacingErrorMessage(summaryRetry.error, summaryErrorFallback)
     : undefined;
 
-  if (summaryErrorMessage && !summary) {
+  if (summaryErrorMessage && jobServiceUnavailable && displayableCount === 0) {
     return (
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger
@@ -202,7 +249,7 @@ export function JobStatusPill() {
     );
   }
 
-  if (!summary) {
+  if (!summary && !jobServiceUnavailable) {
     return (
       <span
         role="status"
@@ -214,9 +261,15 @@ export function JobStatusPill() {
     );
   }
 
-  if (displayableCount === 0) return null;
+  // With nothing to count the pill is hidden, unless it has to say the runs could not be read.
+  if (displayableCount === 0 && !runsNote) return null;
 
-  const jobs = jobsResult?.jobs ?? [];
+  const jobs = mergeRecentJobs(
+    jobsResult?.jobs ?? [],
+    externalRuns,
+    recentJobsParams.limit,
+    recentJobsCompare,
+  );
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -251,7 +304,23 @@ export function JobStatusPill() {
       >
         <MyJobsHeader onNavigate={closePopover} />
 
-        {summaryErrorMessage && (
+        {jobServiceUnavailable ? (
+          <div
+            role="alert"
+            className="grid justify-items-start gap-2 border-b px-3 py-2"
+          >
+            <p className="text-xs text-destructive">
+              <span className="font-medium">Job status unavailable: </span>
+              {summaryErrorMessage} Your BV-BRC jobs are not counted or listed
+              here.
+            </p>
+            <QueryRetryButton
+              retrying={summaryRetry.retrying}
+              onRetry={summaryRetry.retry}
+            />
+          </div>
+        ) : null}
+        {summaryErrorMessage && !jobServiceUnavailable && (
           <div
             role="status"
             className="grid justify-items-start gap-2 border-b px-3 py-2"
@@ -267,8 +336,35 @@ export function JobStatusPill() {
           </div>
         )}
 
+        {runsNote ? (
+          <div
+            role="status"
+            className="grid justify-items-start gap-2 border-b px-3 py-2"
+          >
+            <p className="text-xs text-muted-foreground">
+              Could not load Vaxpipe runs:{" "}
+              {formatUserFacingErrorMessage(runsNote, runsErrorFallback)}{" "}
+              {runsHasData
+                ? "Their counts are from the last update."
+                : "They are not counted here."}
+            </p>
+            <QueryRetryButton
+              retrying={runsRetry.retrying}
+              onRetry={runsRetry.retry}
+            />
+          </div>
+        ) : null}
+        {runsHasMore && !runsNote ? (
+          <p
+            role="status"
+            className="border-b px-3 py-2 text-xs text-muted-foreground"
+          >
+            Only your newest Vaxpipe runs are counted.
+          </p>
+        ) : null}
+
         <div className="divide-y">
-          {isPending ? (
+          {isPending && readsRecentJobs ? (
             <p className="px-3 py-4 text-center text-sm text-muted-foreground">
               Loading…
             </p>
@@ -282,7 +378,8 @@ export function JobStatusPill() {
               const Icon = config.icon;
               const serviceName = serviceDisplayName(job.app, job.parameters);
               const jobName = getOutputFile(job);
-              const resultHref = getJobResultHref(job);
+              // A run's own page shows it at any stage; a BV-BRC job's result is a workspace folder.
+              const resultHref = job.externalRun?.href ?? getJobResultHref(job);
               const label = (
                 <>
                   {serviceName}

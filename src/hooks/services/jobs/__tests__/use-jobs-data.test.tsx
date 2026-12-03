@@ -197,6 +197,40 @@ describe("useJobsData", () => {
     );
   });
 
+  it("reads more rows than one request may ask for in requests of at most 1000, joined in order", async () => {
+    const requested: { offset: number; limit: number }[] = [];
+    server.use(
+      http.post("/api/services/app-service/jobs/enumerate-tasks-filtered", async ({ request }) => {
+        const body = (await request.json()) as { offset: number; limit: number };
+        requested.push({ offset: body.offset, limit: body.limit });
+        // Rows run out at 1600: the second request gets fewer than it asked for.
+        const count = Math.max(0, Math.min(body.limit, 1600 - body.offset));
+        const jobs = Array.from({ length: count }, (_, index) => ({
+          ...validJob,
+          id: String(body.offset + index),
+        }));
+        return HttpResponse.json({ jobs, totalTasks: 1600 });
+      }),
+    );
+
+    const { result } = renderHook(
+      () => useJobsData({ ...defaultParams, offset: 100, limit: 1700 }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
+
+    expect([...requested].sort((a, b) => a.offset - b.offset)).toEqual([
+      { offset: 100, limit: 1000 },
+      { offset: 1100, limit: 700 },
+    ]);
+    const ids = result.current.data?.jobs.map((row) => row.id) ?? [];
+    expect(ids).toHaveLength(1500);
+    expect(ids[0]).toBe("100");
+    expect(ids[1499]).toBe("1599");
+    expect(result.current.data?.totalTasks).toBe(1600);
+  });
+
   it("unwraps nested array when raw[0] is an array", async () => {
     const jobs = [validJob];
 

@@ -4,10 +4,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
   createQueryClientWrapper,
   nextRefetchInterval,
 } from "@/test-helpers/react";
+import { vaxpipeRunsKey } from "@/hooks/services/vaxpipe/use-vaxpipe-runs";
 import type { JobListItem } from "@/types/workspace";
 
 const { mockAuth } = vi.hoisted(() => ({
@@ -72,6 +74,23 @@ function mockJobsList(jobs: Partial<JobListItem>[]) {
   );
 }
 
+interface FixtureRun {
+  id: string;
+  state: string;
+  sample: string | null;
+  workflowName: string;
+  createdAt: string | null;
+  completedAt: string | null;
+}
+
+function mockVaxpipeRuns(runs: FixtureRun[], hasMore = false) {
+  server.use(
+    http.get("/api/vaxpipe/submissions", () =>
+      HttpResponse.json({ runs, hasMore }),
+    ),
+  );
+}
+
 function setAuth(authed: boolean) {
   Object.assign(mockAuth, {
     isAuthenticated: authed,
@@ -85,6 +104,7 @@ describe("JobStatusPill", () => {
     mockAuth.isSessionUnverified = false;
     mockSummary({});
     mockJobsList([]);
+    mockVaxpipeRuns([]);
   });
 
   it("renders nothing when unauthenticated", async () => {
@@ -650,5 +670,309 @@ describe("JobStatusPill", () => {
         expect(screen.queryByText("No recent jobs")).toBeNull();
       },
     );
+  });
+
+  describe("Vaxpipe runs", () => {
+    function fixtureRun(overrides: Partial<FixtureRun>): FixtureRun {
+      return {
+        id: "sub_a",
+        state: "COMPLETED",
+        sample: "t045",
+        workflowName: "vaxpipe",
+        createdAt: "2026-12-02T10:00:00Z",
+        completedAt: "2026-12-02T11:00:00Z",
+        ...overrides,
+      };
+    }
+
+    const goweDown = "The GoWe workflow service did not respond: connection timed out after 10 s.";
+
+    function mockRunsOutage() {
+      server.use(
+        http.get("/api/vaxpipe/submissions", () =>
+          HttpResponse.json(
+            { error: goweDown, code: "upstream_timeout" },
+            { status: 504 },
+          ),
+        ),
+      );
+    }
+
+    it("counts the runs with the jobs, by status", async () => {
+      mockSummary({ completed: 2, failed: 1 });
+      mockVaxpipeRuns([
+        fixtureRun({ id: "sub_done" }),
+        fixtureRun({ id: "sub_bad", state: "FAILED" }),
+        fixtureRun({ id: "sub_go", state: "RUNNING", completedAt: null }),
+        fixtureRun({ id: "sub_wait", state: "PENDING", completedAt: null }),
+        fixtureRun({ id: "sub_stop", state: "CANCELLED" }),
+      ]);
+
+      renderPill();
+
+      expect(
+        await screen.findByRole("button", {
+          name: "1 queued, 1 running, 3 completed, 2 failed, view job status",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the pill for a user whose only jobs are runs", async () => {
+      mockVaxpipeRuns([fixtureRun({})]);
+
+      renderPill();
+
+      expect(
+        await screen.findByRole("button", {
+          name: "0 queued, 0 running, 1 completed, view job status",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("does not count a cancelled run, as it does not count a cancelled job", async () => {
+      mockVaxpipeRuns([fixtureRun({ state: "CANCELLED" })]);
+
+      renderPill();
+      await settleBackgroundWork();
+
+      expect(
+        screen.queryByRole("button", { name: /view job status/i }),
+      ).toBeNull();
+    });
+
+    it("lists the runs among the newest jobs, each run linked to its own page", async () => {
+      mockSummary({ completed: 2 });
+      mockJobsList([
+        {
+          id: "job-new",
+          app: "Homology",
+          status: "completed",
+          submit_time: "2026-12-03T09:00:00Z",
+          owner: "test",
+          output_path: "/test@bvbrc/home/Results",
+          output_file: "newest blast",
+          parameters: {},
+        },
+        {
+          id: "job-old",
+          app: "Homology",
+          status: "completed",
+          submit_time: "2026-12-01T09:00:00Z",
+          owner: "test",
+          output_path: "/test@bvbrc/home/Results",
+          output_file: "oldest blast",
+          parameters: {},
+        },
+      ]);
+      mockVaxpipeRuns([
+        fixtureRun({
+          id: "sub_live",
+          state: "RUNNING",
+          sample: "3ft7",
+          createdAt: "2026-12-02T09:00:00Z",
+          completedAt: null,
+        }),
+      ]);
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", { name: /view job status/i }),
+      );
+
+      const run = await screen.findByRole("link", { name: /3ft7/ });
+      expect(run).toHaveTextContent("Vaxpipe · 3ft7");
+      // A run's page shows it at any stage, so a running one is linked too.
+      expect(run).toHaveAttribute("href", "/services/vaxpipe/runs/sub_live");
+      const names = screen
+        .getAllByRole("link")
+        .map((link) => link.textContent)
+        .filter((text) => text.includes(" · "));
+      expect(names).toEqual([
+        "BLAST · newest blast",
+        "Vaxpipe · 3ft7",
+        "BLAST · oldest blast",
+      ]);
+    });
+
+    it("lists a run when the account has no BV-BRC job", async () => {
+      mockVaxpipeRuns([fixtureRun({})]);
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", { name: /view job status/i }),
+      );
+
+      expect(
+        await screen.findByRole("link", { name: /t045/ }),
+      ).toHaveAttribute("href", "/services/vaxpipe/runs/sub_a");
+      expect(screen.queryByText("No recent jobs")).toBeNull();
+    });
+
+    it("keeps the jobs and says the runs are missing when GoWe does not answer", async () => {
+      mockSummary({ completed: 2 });
+      mockRunsOutage();
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "0 queued, 0 running, 2 completed, view job status",
+        }),
+      );
+
+      expect(
+        await screen.findByText(
+          `Could not load Vaxpipe runs: ${goweDown} They are not counted here.`,
+        ),
+      ).toBeInTheDocument();
+
+      server.use(
+        http.get("/api/vaxpipe/submissions", () =>
+          HttpResponse.json({ runs: [fixtureRun({ state: "RUNNING" })], hasMore: false }),
+        ),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+      expect(
+        await screen.findByRole("button", {
+          name: "0 queued, 1 running, 2 completed, view job status",
+        }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Could not load Vaxpipe runs/)).toBeNull();
+    });
+
+    it("stays up to say the runs could not be read when there is nothing else to count", async () => {
+      mockRunsOutage();
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "0 queued, 0 running, view job status",
+        }),
+      );
+
+      expect(
+        await screen.findByText(
+          `Could not load Vaxpipe runs: ${goweDown} They are not counted here.`,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(screen.getByText("No recent jobs")).toBeInTheDocument();
+      expect(screen.queryByText("Loading…")).toBeNull();
+    });
+
+    it("shows the runs that loaded and says the job status is unavailable when the BV-BRC summary fails", async () => {
+      mockSummaryOutage();
+      mockVaxpipeRuns([
+        fixtureRun({ id: "sub_live", state: "RUNNING", sample: "3ft7", completedAt: null }),
+      ]);
+      let listReads = 0;
+      server.use(
+        http.post("/api/services/app-service/jobs/enumerate-tasks-filtered", () => {
+          listReads += 1;
+          return HttpResponse.json({ jobs: [], totalTasks: 0 });
+        }),
+      );
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "0 queued, 1 running, view job status",
+        }),
+      );
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(`Job status unavailable: ${outageMessage}`);
+      expect(within(alert).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("link", { name: /3ft7/ }),
+      ).toHaveAttribute("href", "/services/vaxpipe/runs/sub_live");
+      await settleBackgroundWork();
+      // The job service did not answer its counts; its list is not read on top.
+      expect(listReads).toBe(0);
+    });
+
+    it("says nothing when this deployment has no GoWe", async () => {
+      mockSummary({ completed: 2 });
+      server.use(
+        http.get("/api/vaxpipe/submissions", () =>
+          HttpResponse.json(
+            {
+              error:
+                "The GoWe workflow service is not configured: set GOWE_API_URL on this server to its base URL.",
+              code: "upstream",
+            },
+            { status: 503 },
+          ),
+        ),
+      );
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", { name: /view job status/i }),
+      );
+      await settleBackgroundWork();
+
+      expect(screen.queryByText(/Vaxpipe runs/)).toBeNull();
+    });
+
+    it("says when only the newest runs are counted", async () => {
+      mockSummary({ completed: 2 });
+      mockVaxpipeRuns([fixtureRun({})], true);
+
+      renderPill();
+      await userEvent.click(
+        await screen.findByRole("button", { name: /view job status/i }),
+      );
+
+      expect(
+        await screen.findByText("Only your newest Vaxpipe runs are counted."),
+      ).toBeInTheDocument();
+    });
+
+    it("reads the runs once and does not poll them while the session is unverified", async () => {
+      mockAuth.isSessionUnverified = true;
+      mockSummary({ completed: 1 });
+      let runsCalls = 0;
+      server.use(
+        http.get("/api/vaxpipe/submissions", () => {
+          runsCalls += 1;
+          return HttpResponse.json({
+            runs: [fixtureRun({ state: "RUNNING", completedAt: null })],
+            hasMore: false,
+          });
+        }),
+      );
+
+      const { queryClient } = renderPillWithClient();
+      await screen.findByRole("button", { name: /1 running/i });
+      await settleBackgroundWork();
+
+      expect(runsCalls).toBe(1);
+      expect(nextRefetchInterval(queryClient, vaxpipeRunsKey)).toBe(false);
+      const runsObserver = queryClient
+        .getQueryCache()
+        .find({ queryKey: vaxpipeRunsKey })?.observers[0];
+      expect(runsObserver?.options.refetchOnWindowFocus).toBe(false);
+    });
+
+    it("does not read the jobs list at the fast rate for a run that is going", async () => {
+      mockSummary({ completed: 1 });
+      mockVaxpipeRuns([fixtureRun({ state: "RUNNING", completedAt: null })]);
+
+      const { queryClient } = renderPillWithClient();
+      await userEvent.click(
+        await screen.findByRole("button", { name: /1 running/i }),
+      );
+      await waitFor(() => {
+        expect(
+          queryClient
+            .getQueryCache()
+            .find({ queryKey: ["jobs-filtered"], exact: false })?.state.status,
+        ).toBe("success");
+      });
+
+      // The runs list polls itself; the job service's list has nothing new to fetch for a run.
+      expect(nextRefetchInterval(queryClient, ["jobs-filtered"])).toBe(30_000);
+    });
   });
 });

@@ -147,7 +147,7 @@ describe("Vaxpipe pipeline", () => {
       expect(submit()).toBeDisabled();
     });
 
-    it("tells the user on the last step that launching opens the run page and that the run is in Your runs", async () => {
+    it("tells the user on the last step that launching opens the run page and that the run is on the Jobs page too", async () => {
       rerun(rerunJob);
       const user = userEvent.setup();
       render(<VaxpipePage />, { wrapper: Providers });
@@ -156,7 +156,8 @@ describe("Vaxpipe pipeline", () => {
 
       expect(inspectorTitle("Output & launch")).toBeVisible();
       const note = screen.getByText(/Launching opens its run page/);
-      expect(note).toHaveTextContent(/also in Your runs/);
+      expect(note).toHaveTextContent(/also on the Jobs page and in Your runs/);
+      expect(note).not.toHaveTextContent(/not listed on the Jobs page/);
     });
   });
 

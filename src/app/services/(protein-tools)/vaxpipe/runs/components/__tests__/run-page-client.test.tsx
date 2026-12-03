@@ -427,6 +427,18 @@ describe("RunPageClient — failures", () => {
     expect(within(panel).getAllByRole("button", { name: /Log/ })).toHaveLength(1);
   });
 
+  it("makes the run error's stderr a named tab stop, so a long one can be scrolled by keyboard", async () => {
+    serveRun(failedSnapshot());
+    renderPage();
+
+    const panel = await screen.findByRole("region", { name: "Failed steps" });
+    const stderr = within(panel).getByRole("group", {
+      name: "Run error stderr (scrollable)",
+    });
+    expect(stderr).toHaveTextContent("Traceback: rosetta crashed");
+    expect(stderr).toHaveAttribute("tabindex", "0");
+  });
+
   it("reads a failed step's log from the child submission that owns it", async () => {
     serveRun(failedSnapshot());
     const requested: string[] = [];
@@ -449,6 +461,15 @@ describe("RunPageClient — failures", () => {
     ]);
     expect(within(panel).getByText("Exit code 1")).toBeInTheDocument();
     expect(within(panel).getByText("scoring 20 designs")).toBeInTheDocument();
+    // Each stream is a named tab stop, so a long log can be scrolled by keyboard.
+    for (const [name, text] of [
+      ["stderr (scrollable)", "Segmentation fault in relax"],
+      ["stdout (scrollable)", "scoring 20 designs"],
+    ]) {
+      const stream = within(panel).getByRole("group", { name });
+      expect(stream).toHaveTextContent(text);
+      expect(stream).toHaveAttribute("tabindex", "0");
+    }
     expect(
       within(panel).getByText("(output truncated to the last 200 KB)"),
     ).toBeInTheDocument();

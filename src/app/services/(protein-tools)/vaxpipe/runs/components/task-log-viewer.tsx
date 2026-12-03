@@ -39,7 +39,12 @@ function LogStream({
       <span className="text-xs font-semibold">{label}</span>
       {text ? (
         <div className="rounded-md bg-muted/40 p-2">
-          <pre className="scrollbar-themed max-h-128 overflow-auto font-mono text-3xs leading-relaxed whitespace-pre">
+          <pre
+            tabIndex={0}
+            role="group"
+            aria-label={`${label} (scrollable)`}
+            className="scrollbar-themed max-h-128 overflow-auto font-mono text-3xs leading-relaxed whitespace-pre"
+          >
             {text}
           </pre>
         </div>

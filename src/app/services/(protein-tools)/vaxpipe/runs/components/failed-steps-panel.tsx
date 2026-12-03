@@ -60,7 +60,12 @@ function RunErrorDetails({ error }: { error: VaxpipeRunError }) {
       )}
       {error.stderr && (
         <div className="rounded-md bg-muted/40 p-2">
-          <pre className="scrollbar-themed max-h-128 overflow-auto font-mono text-3xs leading-relaxed whitespace-pre">
+          <pre
+            tabIndex={0}
+            role="group"
+            aria-label="Run error stderr (scrollable)"
+            className="scrollbar-themed max-h-128 overflow-auto font-mono text-3xs leading-relaxed whitespace-pre"
+          >
             {error.stderr}
           </pre>
         </div>

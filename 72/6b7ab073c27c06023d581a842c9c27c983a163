@@ -1,0 +1,142 @@
+e2e/pages/vaxpipe-results.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-187
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-437
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card-flow.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-230
+e2e/README.md
+  s_8cc96b2af14fb8::t_75ccf1eddb85cd 85
+AGENTS.md
+  s_8cc96b2af14fb8::t_f06bf53129cc99 118
+e2e/pages/vaxpipe-run-page.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 4,19-20,30,37-38,55-56,67,70,75
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-393
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/run-facts-card.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-120
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/structure-panel-model.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-326
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-structure-panel.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-21
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-section.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-673
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-delivery-ticker.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-151
+src/components/ui/table.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 57-73,240-241,243,247,249-255
+docs/architecture.md
+  s_8cc96b2af14fb8::t_f06bf53129cc99 205,209,211,213-214,413
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-consensus-table.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-254
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-delivery-state.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-131
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-selection.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-33
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/lazy-results-charts.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-34
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-496
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_8cc96b2af14fb8::t_3dfd52e838a5c4 34-37,39-45,47,81-82,86,144
+  s_8cc96b2af14fb8::t_aea8af42edb18d 16
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-260
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-downloads.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-83
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_8cc96b2af14fb8::t_c32039bcab4bd0 573,577-585,587-589
+  s_8cc96b2af14fb8::t_eedc306da6e4dd 570-572,574-576,586,590-592,597-603,658-663
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-569,593-596,604-657,664-783
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/structure-panel.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-622
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_a1f760263cc0b1 20-24,30,80-84,230-232,234-239,241,243,247,257-259,261-270,286,293,300-471
+  s_8cc96b2af14fb8::t_f06bf53129cc99 85
+src/components/workspace/file-viewer/viewers/__tests__/structure-source-viewer.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 530-632
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel-model.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-146
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/run-facts-card.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-195
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_f06bf53129cc99 70
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-section.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-282
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-49
+src/components/workspace/file-viewer/viewers/structure-source-viewer.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 6-10,17-18,29,40,45,73,89
+e2e/fixtures/overrides/index.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 56-61,65,67-69,78-79
+e2e/pages/index.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 52
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-114
+src/components/workspace/file-viewer/viewers/molstar-residues.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-162
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_8cc96b2af14fb8::t_bd2cdd317fa484 41,44-50,203,207-211
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-40,42-43,51-202,204-206,212-319
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot-section.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-361
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-downloads.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-88
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-3,13,23-30,114-118,283-389,393-396,401-538,540-621,628-629
+  s_8cc96b2af14fb8::t_bd2cdd317fa484 397-400
+  s_8cc96b2af14fb8::t_28735c0a3e2f0d 390-392
+e2e/a11y/routes.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 530-531,535,537-552
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_8cc96b2af14fb8::t_a1f760263cc0b1 3-4,9-13,24,33,41,73-100,107,117-121,168,176,179,182-195,213-233
+  s_8cc96b2af14fb8::t_f06bf53129cc99 101-104
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card.test.tsx
+  s_8cc96b2af14fb8::t_bd2cdd317fa484 459,478-508
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-458,460-477,509-612
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-test-data.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-181
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-246
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-delivery-state.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-131
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-sizes.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-8
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-selection.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-45
+src/components/workspace/file-viewer/viewers/molstar-loader.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 16-32
+src/components/ui/alert.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 13-18
+src/components/workspace/file-viewer/viewers/__tests__/molstar-residues.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-164
+src/components/ui/__tests__/table-caption.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-56
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-reu-value.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-20
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/frequency-bar-chart.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-274
+src/components/workspace/file-viewer/viewers/use-molstar-plugin.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 3,14,52-64,69-78,136,147-152,157-159,245,249-250,269-270
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-consensus-table.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-150
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-194
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 15,66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "726b7ab073c27c06023d581a842c9c27c983a163",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

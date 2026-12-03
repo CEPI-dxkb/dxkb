@@ -4,6 +4,7 @@ import { upstreamServices, upstreamTimeoutMs } from "@/lib/api/upstream-failure"
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { withAuth } from "@/lib/auth/server/route";
 import { vaxpipeSubmitSchema } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
+import { asRecord, asString } from "@/lib/vaxpipe/gowe-types";
 import {
   goweCall,
   goweFailure,
@@ -16,6 +17,10 @@ import { submitVaxpipeRun } from "@/lib/vaxpipe/server";
 /** Pages of 100 read per list: GoWe's search also matches other users' runs (an admin sees everyone's), so the count a page can hold is not the user's. */
 const maxListPages = 5;
 const listPageSize = 100;
+
+function rowId(row: unknown): string | null {
+  return asString(asRecord(row)?.id);
+}
 
 function submissionRows(data: unknown): unknown[] | null {
   const rows: unknown = Array.isArray(data)
@@ -42,6 +47,7 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
   const signal = AbortSignal.any([request.signal, budget]);
   try {
     const rows: unknown[] = [];
+    const seenIds = new Set<string>();
     let hasMore = false;
     for (let page = 0; page < maxListPages; page += 1) {
       let answer: GoweResult;
@@ -73,6 +79,14 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
         hasMore = true;
         break;
       }
+      const addsRun = pageRows.some((row) => {
+        const id = rowId(row);
+        return id !== null && !seenIds.has(id);
+      });
+      for (const row of pageRows) {
+        const id = rowId(row);
+        if (id !== null) seenIds.add(id);
+      }
       // A full page with no boolean `has_more` may well have a next one.
       const reported = property(answer.pagination, "has_more");
       hasMore =
@@ -80,6 +94,10 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
         (reported === true ||
           (typeof reported !== "boolean" && pageRows.length === listPageSize));
       if (!hasMore) break;
+      // A GoWe that honours `limit` but not `offset` answers the same rows for
+      // every page, and a page with no run not read before cannot be followed
+      // by a useful one: stop, and say the list may be cut short.
+      if (!addsRun) break;
     }
     return NextResponse.json(
       { runs: buildRunList(rows, { userId }), hasMore },

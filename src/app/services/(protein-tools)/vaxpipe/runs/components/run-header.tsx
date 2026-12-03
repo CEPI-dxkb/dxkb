@@ -90,17 +90,18 @@ export function RunHeader({ run, stage }: RunHeaderProps) {
   // Set when the viewer opens the cancel confirmation, not when the cancel
   // succeeds: a read can show the run stopped while the dialog is still open
   // or its request is in flight, and that unmounts the dialog before any
-  // success callback runs.
+  // success callback runs. Cleared when the dialog is closed without a cancel
+  // (Keep running), so a run that ends later moves nothing.
   const [cancelEngaged, setCancelEngaged] = useState(false);
   const cancellable = isCancellable(run);
 
   // The Cancel button (or the open dialog) unmounts once a read shows the run
   // stopped, taking focus with it; the page title is the nearest stable place
-  // to put it. Only focus that was lost moves: a viewer who chose "Keep
-  // running" and went on elsewhere keeps their place.
+  // to put it, without scrolling the page back up to it. Only focus that was
+  // lost moves.
   useEffect(() => {
     if (cancelEngaged && !cancellable && focusWasLost()) {
-      titleRef.current?.focus();
+      titleRef.current?.focus({ preventScroll: true });
     }
   }, [cancelEngaged, cancellable]);
 
@@ -134,6 +135,9 @@ export function RunHeader({ run, stage }: RunHeaderProps) {
                 runId={run.id}
                 onOpen={() => {
                   setCancelEngaged(true);
+                }}
+                onDismiss={() => {
+                  setCancelEngaged(false);
                 }}
               />
             )}

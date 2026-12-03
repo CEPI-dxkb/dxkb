@@ -568,6 +568,65 @@ describe("buildResultsManifest: matching files to branches", () => {
     );
   });
 
+  it("says so when an unnamed file's position is a branch a named file already holds, instead of dropping it", () => {
+    const named = (n: string) => file(`ws:///${home}/${n}`, n);
+    const manifest = buildResultsManifest(
+      submission({
+        outputs: {
+          ...outputsFor(["esm", "pmpnn"]),
+          frequency_csvs: [named("s_pmpnn_frequency.csv"), named("x.csv")],
+        },
+      }),
+    );
+
+    expect(manifest.problems).toEqual([
+      "Required output `frequency_csvs` lists s_pmpnn_frequency.csv and x.csv for the same design method (ProteinMPNN), so the files cannot be matched to design branches.",
+    ]);
+    // The named file keeps its branch; ESM has no frequency file.
+    expect(manifest.branches.map((branch) => branch.frequency?.basename ?? null)).toEqual([
+      null,
+      "s_pmpnn_frequency.csv",
+    ]);
+  });
+
+  it("says so when two files are named for the same branch, and keeps the first", () => {
+    const named = (n: string) => file(`ws:///${home}/${n}`, n);
+    const manifest = buildResultsManifest(
+      submission({
+        outputs: {
+          ...outputsFor(["esm", "pmpnn"]),
+          frequency_csvs: [
+            named("3ft7_esm_frequency.csv"),
+            named("old_esm_frequency.csv"),
+          ],
+        },
+      }),
+    );
+
+    expect(manifest.problems).toEqual([
+      "Required output `frequency_csvs` lists 3ft7_esm_frequency.csv and old_esm_frequency.csv for the same design method (ESM), so the files cannot be matched to design branches.",
+    ]);
+    expect(manifest.branches[0].frequency?.basename).toBe("3ft7_esm_frequency.csv");
+  });
+
+  it("does not add a collision problem for a file that was not delivered (its own problem says so)", () => {
+    const manifest = buildResultsManifest(
+      submission({
+        outputs: {
+          ...outputsFor(["esm", "pmpnn"]),
+          frequency_csvs: [
+            file(`ws:///${home}/3ft7_esm_frequency.csv`, "3ft7_esm_frequency.csv"),
+            file("file:///scout/old_esm_frequency.csv", "old_esm_frequency.csv"),
+          ],
+        },
+      }),
+    );
+
+    expect(manifest.problems).toEqual([
+      "old_esm_frequency.csv has not been delivered to the workspace yet",
+    ]);
+  });
+
   it("does not guess by position when the list is shorter than variants and a name does not say its branch", () => {
     const named = (n: string) => file(`ws:///${home}/${n}`, n);
     const manifest = buildResultsManifest(

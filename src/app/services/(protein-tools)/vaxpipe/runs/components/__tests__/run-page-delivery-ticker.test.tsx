@@ -62,8 +62,10 @@ describe("RunPageClient's delivery ticker", () => {
       "Run finished — uploading results to your workspace…",
     );
 
-    // Every active call carries the deadline: a second clock (the results
-    // section's, as it once had) or a page call without it would show here.
+    // Every active 10 s call carries the deadline, so none of them can keep
+    // ticking past the window. That there is one clock is pinned elsewhere: by
+    // the results section's required `stage` prop (it has no clock to call)
+    // and by the page regression test for a read that lands after the window.
     const active = stageTickerCalls().filter(([isActive]) => isActive);
     expect(active.length).toBeGreaterThan(0);
     for (const call of active) {

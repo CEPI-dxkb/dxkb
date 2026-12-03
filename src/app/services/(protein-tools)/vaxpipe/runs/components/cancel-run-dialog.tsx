@@ -26,6 +26,12 @@ interface CancelRunDialogProps {
    * cancel request has answered yet.
    */
   onOpen: () => void;
+  /**
+   * Called when the viewer closes the confirmation without confirming (Keep
+   * running, Escape, a click outside): no cancel was sent, so whatever
+   * `onOpen` set up for one is no longer wanted.
+   */
+  onDismiss: () => void;
 }
 
 /**
@@ -34,7 +40,11 @@ interface CancelRunDialogProps {
  * the page reads the new state at once with that one request; the dialog
  * closes either way.
  */
-export function CancelRunDialog({ runId, onOpen }: CancelRunDialogProps) {
+export function CancelRunDialog({
+  runId,
+  onOpen,
+  onDismiss,
+}: CancelRunDialogProps) {
   const [open, setOpen] = useState(false);
   const cancel = useCancelVaxpipeRun(runId);
 
@@ -56,7 +66,9 @@ export function CancelRunDialog({ runId, onOpen }: CancelRunDialogProps) {
         open={open}
         onOpenChange={(next) => {
           // Stays open while the request is in flight.
-          if (!cancel.isPending) setOpen(next);
+          if (cancel.isPending) return;
+          setOpen(next);
+          if (!next) onDismiss();
         }}
       >
         <AlertDialogContent size="sm">

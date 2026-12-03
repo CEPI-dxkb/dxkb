@@ -958,6 +958,89 @@ describe("RunPageClient — cancel", () => {
     expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
   });
 
+  it("does not pull focus to the title when the run ends after Keep running, even with nothing focused", async () => {
+    serveRun(snapshot(), deliveredSnapshot());
+    const { queryClient, user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Keep running" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    // A click on plain text: nothing is focused any more.
+    await user.click(screen.getByText(runId));
+    expect(document.body).toHaveFocus();
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await screen.findByText(/Finished — no longer updating/);
+
+    expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
+  it("forgets the dismissed cancel, but a cancel opened again is engaged again", async () => {
+    serveRun(snapshot(), snapshot(), deliveredSnapshot());
+    const { queryClient, user } = renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Keep running",
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    // Opened again and left open when the run ends.
+    await user.click(screen.getByRole("button", { name: "Cancel run" }));
+    await screen.findByRole("alertdialog");
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+    await screen.findByText(/Finished — no longer updating/);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
+  });
+
+  it("moves focus to the title without scrolling the page back up to it", async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    serveRun(
+      snapshot(),
+      snapshot({
+        state: "CANCELLED",
+        normalizedState: "CANCELLED",
+        completedAt: "2026-12-02T10:03:00Z",
+      }),
+    );
+    const { queryClient, user } = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
+    await screen.findByRole("alertdialog");
+
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+
+    const title = screen.getByRole("heading", { level: 1, hidden: true });
+    await waitFor(() => {
+      expect(title).toHaveFocus();
+    });
+    const onTitle = focus.mock.contexts.flatMap((context, index) =>
+      context === title ? [focus.mock.calls[index]] : [],
+    );
+    expect(onTitle).toEqual([[{ preventScroll: true }]]);
+    focus.mockRestore();
+  });
+
   it("does not move focus to the title when a run finishes without a cancel from this page", async () => {
     const counter = serveRun(snapshot(), deliveredSnapshot());
     const { queryClient } = renderPage();

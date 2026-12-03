@@ -153,6 +153,16 @@ until it is seen with a real token.
 8. **Sample names.** A sample name with a comma makes pandas quote its CSV
    fields. The results parser is quote-aware, but the form's sample-name limits
    have not been checked against it.
+9. **The delivery window without `completed_at`.** The page waits 15 minutes
+   for the files after `completed_at`. When GoWe sends none (null, or Go's zero
+   time) the window is anchored to `created_at` plus `timing.submission.wall_s`
+   (to `created_at` alone when there is no `wall_s`), and with no usable time at
+   all the run is treated as delivery-slow at once, so nothing polls (a manual
+   Refresh still reads the run). What `wall_s` measures is not
+   verified: if it leaves out the time a run waited in the queue, that anchor
+   falls before the real completion and the window closes early. Question for
+   the GoWe owners: does `wall_s` include queue time, and is `completed_at`
+   always set for a COMPLETED run?
 
 ## Open questions for the GoWe owners
 

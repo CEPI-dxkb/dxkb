@@ -43,6 +43,36 @@ describe("buildRunList", () => {
     ]);
   });
 
+  it("lists a run once, from the first row of its id, in the order the rows were read", () => {
+    const runs = buildRunList(
+      [
+        row("sub_a", { created_at: "2026-11-01T00:00:00Z", state: "RUNNING" }),
+        row("sub_b", { created_at: "2026-12-01T00:00:00Z" }),
+        // The same page read again, as a GoWe that ignores `offset` answers it.
+        row("sub_a", { created_at: "2026-11-01T00:00:00Z", state: "COMPLETED" }),
+        row("sub_b", { created_at: "2026-12-01T00:00:00Z" }),
+        row("sub_undated"),
+        row("sub_undated"),
+      ],
+      user,
+    );
+
+    expect(runs.map((run) => run.id)).toEqual(["sub_b", "sub_a", "sub_undated"]);
+    expect(runs.find((run) => run.id === "sub_a")?.state).toBe("RUNNING");
+  });
+
+  it("keeps the first row of an id that passes the filters, not one that was dropped", () => {
+    const runs = buildRunList(
+      [
+        row("sub_x", { submitted_by: "someone@bvbrc" }),
+        row("sub_x", { submitted_by: "user@bvbrc" }),
+      ],
+      user,
+    );
+
+    expect(runs.map((run) => run.id)).toEqual(["sub_x"]);
+  });
+
   it("drops other users' runs by bare name and keeps runs without an owner", () => {
     const rows = [
       row("sub_mine_realm", { submitted_by: "user@patricbrc.org" }),

@@ -18,7 +18,8 @@ function createdMs(item: VaxpipeRunListItem): number | null {
 /**
  * The runs list from `GET /submissions?search=vaxpipe` rows: Vaxpipe workflows
  * only (the search also matches ids), the user's own runs only (a GoWe admin
- * sees everyone's), newest first with undated runs last.
+ * sees everyone's), each run once (the first row of its id), newest first with
+ * undated runs last.
  */
 export function buildRunList(
   rows: readonly unknown[],
@@ -26,6 +27,9 @@ export function buildRunList(
 ): VaxpipeRunListItem[] {
   const owner = bareName(user.userId);
   const items: VaxpipeRunListItem[] = [];
+  // A GoWe that honours `limit` but not `offset` answers the same rows for
+  // every page; the first of a run's rows is the one kept, in the order read.
+  const seen = new Set<string>();
   for (const raw of rows) {
     const row = asRecord(raw);
     const id = asString(row?.id);
@@ -34,6 +38,8 @@ export function buildRunList(
     if (!workflowName?.toLowerCase().startsWith("vaxpipe")) continue;
     const submittedBy = asString(row.submitted_by);
     if (submittedBy !== null && bareName(submittedBy) !== owner) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
     items.push({
       id,
       state: asString(row.state) ?? "UNKNOWN",

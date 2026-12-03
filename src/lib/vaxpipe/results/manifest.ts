@@ -1,6 +1,7 @@
 import { asRecord, asString, normalizeRunState, sampleOf } from "../gowe-types";
 
 import {
+  branchLabels,
   branchOrder,
   type BranchFiles,
   type ResultFile,
@@ -137,7 +138,9 @@ function branchFromName(basename: string): VaxpipeBranch | null {
  * Assigns a slot's delivered files to the submitted branches: by file name
  * first (`variants` order is the display order, not the list order), then by
  * position in GoWe's list, which `vaxpipe.cwl` orders like `variants`. The
- * first file to claim a branch keeps it.
+ * first file to claim a branch keeps it, and any other file that lands on it
+ * (the same name twice, or an unnamed file whose position is a branch a named
+ * one holds) is a `problems` entry, not silently dropped.
  *
  * Position says nothing once the list is not one file per variant: with
  * variants esm, pmpnn, indes and files for esm and indes only, the second
@@ -170,7 +173,16 @@ function assignToBranches(
   }
   const place = (entry: OutputEntry, branch: VaxpipeBranch | undefined) => {
     const path = deliveredPath(entry);
-    if (branch === undefined || path === null || assigned.has(branch)) return;
+    // An undelivered file is already a problem of its own.
+    if (branch === undefined || path === null) return;
+    const claimed = assigned.get(branch);
+    if (claimed !== undefined) {
+      problems.push(
+        `Required output \`${key}\` lists ${claimed.basename} and ${entry.basename} for the same design method (${branchLabels[branch]}), ` +
+          "so the files cannot be matched to design branches.",
+      );
+      return;
+    }
     assigned.set(branch, {
       path,
       basename: entry.basename,

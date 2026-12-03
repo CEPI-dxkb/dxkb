@@ -300,6 +300,86 @@ describe("GET /api/vaxpipe/submissions", () => {
       expect(body.hasMore).toBe(true);
     });
 
+    it("stops at a page that adds no run it has not already read, and says there may be more (limit honoured, offset ignored)", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
+          // The same 100 rows whatever the offset.
+          return withoutPagination(rowsOf(100, "same"));
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0", "100"]);
+      expect(body.runs).toHaveLength(100);
+      expect(new Set(body.runs.map((run) => run.id)).size).toBe(100);
+      expect(body.hasMore).toBe(true);
+    });
+
+    it("stops the same way when GoWe says has_more on every repeated page", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          offsets.push(new URL(request.url).searchParams.get("offset") ?? "");
+          return page(rowsOf(3, "same"), true);
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0", "100"]);
+      expect(body.runs).toHaveLength(3);
+      expect(body.hasMore).toBe(true);
+    });
+
+    it("keeps paging while each page adds a run, even when it also repeats one", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          const offset = new URL(request.url).searchParams.get("offset") ?? "";
+          offsets.push(offset);
+          // Each page repeats the last row of the one before and adds one.
+          return page(
+            offset === "0"
+              ? rowsOf(2, "a")
+              : offset === "100"
+                ? [...rowsOf(2, "a").slice(1), ...rowsOf(1, "b")]
+                : rowsOf(1, "b"),
+            offset !== "200",
+          );
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0", "100", "200"]);
+      expect(body.runs.map((run) => run.id).sort()).toEqual(["a_0", "a_1", "b_0"]);
+      expect(body.hasMore).toBe(false);
+    });
+
+    it("lists a run once when one page repeats its row", async () => {
+      server.use(
+        http.get(listUrl, () => page([...rowsOf(1, "dup"), ...rowsOf(1, "dup")], false)),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+
+      expect(body.runs.map((run) => run.id)).toEqual(["dup_0"]);
+    });
+
     it("stops after a short page that has no has_more", async () => {
       const offsets: string[] = [];
       server.use(

@@ -5,10 +5,17 @@ import {
   sampleOf,
   type VaxpipeRunListItem,
 } from "./gowe-types";
+import { wsLocationToPath } from "./results/ws-location";
 
 /** "user@patricbrc.org" and "User" are the same person: GoWe and BV-BRC disagree on the realm. */
 function bareName(name: string): string {
   return (name.split("@")[0] ?? "").toLowerCase();
+}
+
+/** The last segment of the row's `output_destination` folder: the output name the user typed. */
+function outputNameOf(row: Record<string, unknown>): string | null {
+  const path = wsLocationToPath(row.output_destination);
+  return path?.split("/").filter(Boolean).pop() ?? null;
 }
 
 function createdMs(item: VaxpipeRunListItem): number | null {
@@ -44,6 +51,7 @@ export function buildRunList(
       id,
       state: asString(row.state) ?? "UNKNOWN",
       sample: sampleOf(row),
+      outputName: outputNameOf(row),
       workflowName,
       createdAt: asTimestamp(row.created_at),
       completedAt: asTimestamp(row.completed_at),

@@ -173,6 +173,11 @@ export interface VaxpipeRunListItem {
   id: string;
   state: string;
   sample: string | null;
+  /**
+   * The name the user gave the run's output, the last segment of its `output_destination` (GoWe has
+   * no output-name field of its own). `null` when the list's row does not carry the destination.
+   */
+  outputName: string | null;
   workflowName: string | null;
   createdAt: string | null;
   completedAt: string | null;

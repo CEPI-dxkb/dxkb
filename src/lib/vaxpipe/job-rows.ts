@@ -32,10 +32,12 @@ export function jobStatusOfRunState(state: unknown): JobStatus {
 /**
  * A runs-list row as a Jobs-page row. GoWe's list has no start time, output
  * folder or parameters, so a row has none: the Jobs page's Show and Rerun need
- * them and are hidden for `externalRun` rows, and its Output Name column shows
- * the run's sample.
+ * them and are hidden for `externalRun` rows. Its Output Name column shows the
+ * name the user gave the output, which is the last segment of the run's
+ * `output_destination` when the list carries it, else the run's sample.
  */
 export function vaxpipeRunToJob(run: VaxpipeRunListItem): JobListItem {
+  const outputName = run.outputName ?? run.sample;
   return {
     id: run.id,
     app: vaxpipeJobApp,
@@ -45,7 +47,7 @@ export function vaxpipeRunToJob(run: VaxpipeRunListItem): JobListItem {
     // GoWe names the owner `submitted_by` and the list keeps only the user's own runs.
     owner: "",
     parameters: {},
-    ...(run.sample === null ? {} : { output_file: run.sample }),
+    ...(outputName === null ? {} : { output_file: outputName }),
     externalRun: { href: vaxpipeRunHref(run.id) },
   };
 }

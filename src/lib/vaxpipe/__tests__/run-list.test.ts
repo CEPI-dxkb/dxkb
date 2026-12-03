@@ -119,6 +119,7 @@ describe("buildRunList", () => {
         id: "sub_1",
         state: "COMPLETED",
         sample: "from-labels",
+        outputName: null,
         workflowName: "vaxpipe",
         createdAt: "2026-12-01T10:00:00Z",
         completedAt: "2026-12-01T11:00:00Z",
@@ -127,6 +128,7 @@ describe("buildRunList", () => {
         id: "sub_2",
         state: "RUNNING",
         sample: "from-inputs",
+        outputName: null,
         workflowName: "vaxpipe",
         createdAt: "2026-11-01T10:00:00Z",
         completedAt: null,
@@ -135,11 +137,39 @@ describe("buildRunList", () => {
         id: "sub_3",
         state: "UNKNOWN",
         sample: null,
+        outputName: null,
         workflowName: "vaxpipe",
         createdAt: "2026-10-01T00:00:00Z",
         completedAt: null,
       },
     ]);
+  });
+
+  it("names the output after the last segment of the row's output folder", () => {
+    const runs = buildRunList(
+      [
+        row("sub_three", {
+          output_destination: "ws:///user@bvbrc/home/Vaxpipe/my output/",
+        }),
+        row("sub_two", { output_destination: "ws://user@bvbrc/home/run2" }),
+        row("sub_none"),
+        row("sub_other", { output_destination: "file:///tmp/out" }),
+        row("sub_walk", { output_destination: "ws:///user@bvbrc/../x" }),
+        row("sub_number", { output_destination: 7 }),
+      ],
+      user,
+    );
+
+    expect(
+      Object.fromEntries(runs.map((run) => [run.id, run.outputName])),
+    ).toEqual({
+      sub_three: "my output",
+      sub_two: "run2",
+      sub_none: null,
+      sub_other: null,
+      sub_walk: null,
+      sub_number: null,
+    });
   });
 
   it("skips rows that are not records or have no id", () => {

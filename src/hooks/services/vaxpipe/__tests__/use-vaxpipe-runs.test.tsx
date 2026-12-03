@@ -19,6 +19,7 @@ function item(state: string, id = "sub_a"): VaxpipeRunListItem {
     id,
     state,
     sample: "sample-a",
+    outputName: null,
     workflowName: "vaxpipe",
     createdAt: "2026-12-02T10:00:00Z",
     completedAt: null,

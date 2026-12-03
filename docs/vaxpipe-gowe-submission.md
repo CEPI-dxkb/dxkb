@@ -116,7 +116,9 @@ the same `GET /api/vaxpipe/submissions` as the runs list (one query, one
 request). A run is a row with the service "Vaxpipe", its state mapped to a job
 status (`PENDING` is pending, `RUNNING` running, `COMPLETED` completed, `FAILED`
 failed, `CANCELLED` cancelled; a state the app does not know is `error`), the
-sample as its Output Name, GoWe's `created_at` as Submit and `completed_at` as
+name the user gave the output as its Output Name (the last segment of the
+row's `output_destination`, since GoWe has no output-name field; the sample when
+the list's row does not carry the destination), GoWe's `created_at` as Submit and `completed_at` as
 Completed; GoWe's list has no start time, output folder or parameters, so a run
 has none of those. Double-click and View open the run's page (at any stage),
 Kill cancels it through GoWe, and Rerun and Show are not offered. The counts
@@ -163,6 +165,10 @@ unconfigured GoWe is silent, as on the Jobs page.
 
 ### More assumptions to confirm
 
+0. **The list rows' `output_destination`.** The Jobs page and the header pill
+   name a run's output from it (`outputName` in `src/lib/vaxpipe/run-list.ts`).
+   The single-run read returns it, but whether `GET /submissions` rows carry it
+   has not been seen with a token; without it the rows show the sample.
 1. **The list's row key.** The list route accepts the rows of
    `GET /submissions` as a bare array in `data`, or under `submissions` or
    `items`, because the real key has not been seen with a token (the loopback

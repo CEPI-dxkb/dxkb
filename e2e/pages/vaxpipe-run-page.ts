@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { ErrorAlert } from "./error-alert";
+import { VaxpipeResults } from "./vaxpipe-results";
 
 const runsPath = "/services/vaxpipe/runs";
 const runsApiPath = "/api/vaxpipe/submissions";
@@ -15,6 +16,8 @@ export class VaxpipeRunPage {
   readonly runId: string;
   /** Every GET of this run's snapshot the page has made, in order. */
   readonly runReads: string[] = [];
+  /** Every GET of this run's results manifest the page has made, in order. */
+  readonly manifestReads: string[] = [];
   readonly progressBar: Locator;
   readonly nowRunning: Locator;
   readonly steps: Locator;
@@ -24,13 +27,15 @@ export class VaxpipeRunPage {
   readonly finishedNotice: Locator;
   /** "Last updated 08:07:30": the time of the last good read, which a poll that lands moves on. */
   readonly lastUpdated: Locator;
-  /** The Refresh beside "Finished — no longer updating". */
+  /** The Refresh beside "Finished — no longer updating"; a problems alert has its own, in `results`. */
   readonly refreshButton: Locator;
   /** The note a failed poll leaves above the last known state. */
   readonly staleNotice: Locator;
   readonly staleNoticeRetry: Locator;
   /** The panel that replaces the page when the first read fails. */
   readonly loadError: ErrorAlert;
+  /** What the page shows of a finished run's results. */
+  readonly results: VaxpipeResults;
 
   constructor(page: Page, runId: string) {
     this.page = page;
@@ -47,6 +52,8 @@ export class VaxpipeRunPage {
     this.cancelDialog = page.getByRole("alertdialog");
     this.finishedNotice = page.getByText("Finished — no longer updating");
     this.lastUpdated = page.getByText(/^Last updated /);
+    // The status line holds the notice and its Refresh; the results section
+    // can carry another Refresh (a manifest with problems, a slow delivery).
     this.refreshButton = this.finishedNotice
       .locator("xpath=..")
       .getByRole("button", { name: "Refresh" });
@@ -57,12 +64,15 @@ export class VaxpipeRunPage {
       name: "Retry",
     });
     this.loadError = new ErrorAlert(page, "Could not load this run");
+    this.results = new VaxpipeResults(page);
 
     const readPath = `${runsApiPath}/${runId}`;
+    const manifestPath = `${readPath}/results`;
     page.on("request", (request) => {
       if (request.method() !== "GET") return;
       const { pathname } = new URL(request.url());
       if (pathname === readPath) this.runReads.push(request.url());
+      if (pathname === manifestPath) this.manifestReads.push(request.url());
     });
   }
 

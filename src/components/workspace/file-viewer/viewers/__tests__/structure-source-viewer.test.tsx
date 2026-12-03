@@ -527,6 +527,109 @@ describe("StructureSourceViewer", () => {
     });
   });
 
+  it("hands the plugin to onPluginReady once the structure is shown, and runs its cleanup before disposing on unmount", async () => {
+    const order: string[] = [];
+    const release = vi.fn(() => {
+      order.push("release");
+    });
+    mockDispose.mockImplementation(() => {
+      order.push("dispose");
+    });
+    const onPluginReady = vi.fn(() => {
+      order.push(`ready after ${String(mockApplyPreset.mock.calls.length)} preset`);
+      return release;
+    });
+
+    const { unmount } = render(
+      <StructureSourceViewer
+        source={directSource()}
+        layout={testLayout}
+        onPluginReady={onPluginReady}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(onPluginReady).toHaveBeenCalledWith(mockPlugin);
+    });
+    await settleBackgroundWork();
+    expect(onPluginReady).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["ready after 1 preset", "release", "dispose"]);
+    mockDispose.mockImplementation(() => undefined);
+  });
+
+  it("calls onPluginReady once per source, releasing the previous plugin first", async () => {
+    const releases = [vi.fn(), vi.fn()];
+    const onPluginReady = vi
+      .fn()
+      .mockReturnValueOnce(releases[0])
+      .mockReturnValueOnce(releases[1]);
+
+    const { rerender } = render(
+      <StructureSourceViewer
+        source={directSource()}
+        layout={testLayout}
+        onPluginReady={onPluginReady}
+      />,
+    );
+    await waitFor(() => {
+      expect(onPluginReady).toHaveBeenCalledTimes(1);
+    });
+
+    // A new callback on the same source neither rebuilds nor re-announces.
+    const sameSourceCallback = vi.fn();
+    rerender(
+      <StructureSourceViewer
+        source={directSource()}
+        layout={testLayout}
+        onPluginReady={sameSourceCallback}
+      />,
+    );
+    await settleBackgroundWork();
+    expect(sameSourceCallback).not.toHaveBeenCalled();
+    expect(releases[0]).not.toHaveBeenCalled();
+
+    rerender(
+      <StructureSourceViewer
+        source={directSource({
+          url: "https://structures.example/next.cif",
+          label: "next.cif",
+        })}
+        layout={testLayout}
+        onPluginReady={onPluginReady}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(onPluginReady).toHaveBeenCalledTimes(2);
+    });
+    expect(releases[0]).toHaveBeenCalledTimes(1);
+    expect(releases[1]).not.toHaveBeenCalled();
+  });
+
+  it("does not call onPluginReady when the structure fails to load", async () => {
+    mockApplyPreset.mockRejectedValueOnce(new Error("Unsupported file"));
+    const onPluginReady = vi.fn();
+
+    render(
+      <StructureSourceViewer
+        source={directSource()}
+        layout={testLayout}
+        onPluginReady={onPluginReady}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Unsupported file")).toBeInTheDocument();
+    });
+    expect(onPluginReady).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
   it("disposes the plugin on unmount", async () => {
     const { unmount } = render(
       <StructureSourceViewer source={directSource()} layout={testLayout} />,

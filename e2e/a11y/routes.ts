@@ -527,12 +527,29 @@ export const routes: RouteEntry[] = [
     path: "/services/vaxpipe/runs/sub_e2e_running",
     pages: ["services/(protein-tools)/vaxpipe/runs/[id]/page.tsx"],
     needsVaxpipe: true,
-    // One page.tsx, two states: a running run, and a delivered one.
+    // One page.tsx, two states: a running run, and a delivered one with its
+    // results (the 3ft7 files `vaxpipeScenarioOverrides` serves).
     variants: [
       { nameSuffix: "running", path: "/services/vaxpipe/runs/sub_e2e_running" },
       {
-        nameSuffix: "completed",
+        nameSuffix: "results",
         path: "/services/vaxpipe/runs/sub_e2e_completed",
+        prepare: async (page) => {
+          // The lazy charts are in, and one mutation is picked, so the scan
+          // covers the selected row, bar and box and the Run facts group of
+          // the pick as well as the resting state.
+          await page
+            .getByRole("table", { name: "Consensus substitutions" })
+            .waitFor();
+          await page
+            .getByRole("group", { name: "Mutation frequency, ESM" })
+            .waitFor();
+          await page
+            .getByRole("group", { name: "ΔREU distribution by mutation, ESM" })
+            .waitFor();
+          await page.getByRole("button", { name: "N2K", exact: true }).click();
+          await page.getByRole("group", { name: "Selected mutation" }).waitFor();
+        },
       },
     ],
   },

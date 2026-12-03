@@ -17,11 +17,17 @@ import { server } from "@/test-helpers/msw-server";
 import { nextRefetchInterval } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
+import {
+  manifestOf,
+  serveManifest,
+  serveResultFiles,
+} from "../results/__tests__/results-test-data";
 import { RunPageClient } from "../run-page-client";
 import { formatClockTime } from "../run-page-utils";
 import {
   cancelUrl,
   childId,
+  completedSteps,
   deliveredSnapshot,
   failedSnapshot,
   runError,
@@ -70,6 +76,12 @@ function titleRow(): HTMLElement {
 function failure(status: number, error: string) {
   return HttpResponse.json({ error, code: "upstream" }, { status });
 }
+
+beforeEach(() => {
+  // A delivered run reads its results; most tests here are about the page around them.
+  serveManifest(manifestOf(["esm", "pmpnn"]));
+  serveResultFiles();
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -233,34 +245,24 @@ describe("RunPageClient — a finished run", () => {
     },
   );
 
-  it("keeps the output folder link once the delivery window has passed for a run that reports no delivery state", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));
-    serveRun(deliveredSnapshot({ outputState: null }));
-    renderPage();
+  it("folds the progress and steps into a closed Workflow steps section once results are ready", async () => {
+    serveRun(deliveredSnapshot());
+    const { user } = renderPage();
 
+    const trigger = await screen.findByRole("button", {
+      name: /Workflow steps/,
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveTextContent("5 of 5 steps · 7m 0s");
+    expect(screen.queryByRole("list", { name: "Workflow steps" })).toBeNull();
+
+    await user.click(trigger);
     expect(
-      await screen.findByRole("link", { name: "Open output folder" }),
+      screen.getByRole("list", { name: "Workflow steps" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
   });
 
-  it("says the upload is taking longer than expected once the delivery window has passed with GoWe still uploading", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-02T10:30:00Z"));
-    serveRun(deliveredSnapshot({ outputState: "uploading" }));
-    renderPage();
-
-    expect(
-      await screen.findByText(
-        /the upload to your workspace is taking longer than expected/,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
-  });
-
-  it("says the results are being uploaded, with no Refresh, and reads the run again every 20 s until they are delivered", async () => {
+  it("says results are still uploading and reads the run again every 20 s while GoWe delivers them", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date("2026-12-02T10:08:00Z"));
     const counter = serveRun(
@@ -270,9 +272,20 @@ describe("RunPageClient — a finished run", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Finished — uploading results to your workspace…"),
+      await screen.findByText(
+        "Run finished — uploading results to your workspace…",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
+    // One message, in the results alert: neither the header nor the status line repeats it.
+    expect(screen.getAllByText(/uploading/i)).toHaveLength(1);
+    expect(
+      screen
+        .getByText("Run finished — uploading results to your workspace…")
+        .closest('[role="status"]'),
+    ).not.toBeNull();
+    expect(screen.queryByText("Uploading results to the workspace…")).toBeNull();
+    expect(screen.queryByText("Finished — uploading results…")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
     expect(screen.queryByText(/no longer updating/)).toBeNull();
     expect(counter.calls).toBe(1);
 
@@ -288,20 +301,192 @@ describe("RunPageClient — a finished run", () => {
     await vi.waitFor(() => {
       expect(counter.calls).toBe(2);
     });
+    // The second read says delivered: the page moves on and polling stops.
     expect(
       await screen.findByRole("link", { name: "Open output folder" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
   });
 
-  it("says the upload to the workspace failed and offers no folder link", async () => {
+  it("warns when the upload to the workspace failed", async () => {
     serveRun(deliveredSnapshot({ outputState: "upload_failed" }));
     renderPage();
 
     expect(
       await screen.findByText(/could not be copied to the workspace/),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Open output folder" })).toBeNull();
+    // The header offers no link; the failure panel below is the one place that does.
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Results could not be delivered");
+    expect(
+      screen.getAllByRole("link", { name: "Open output folder" }),
+    ).toHaveLength(1);
+    expect(
+      within(alert).getByRole("link", { name: "Open output folder" }),
+    ).toBeInTheDocument();
+  });
+
+  it("links the output folder of a COMPLETED run that reports no delivery state", async () => {
+    serveRun(
+      deliveredSnapshot({
+        outputState: null,
+        completedAt: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("link", { name: "Open output folder" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not claim an upload for a COMPLETED run that reports no delivery state", async () => {
+    serveRun(
+      deliveredSnapshot({
+        outputState: null,
+        completedAt: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    );
+    renderPage();
+
+    // The results alert says the files may still be arriving, once, and does
+    // not claim an upload; the status line leaves it to the alert.
+    expect(
+      (
+        await screen.findByText(
+          "Run finished — results may still be arriving in your workspace…",
+        )
+      ).closest('[role="status"]'),
+    ).not.toBeNull();
+    expect(screen.getAllByText(/may still be arriving/i)).toHaveLength(1);
+    expect(
+      screen.queryByText("Finished — results may still be arriving…"),
+    ).toBeNull();
+    expect(screen.queryByText(/uploading/i)).toBeNull();
+  });
+
+  it("stops saying the results are uploading once the delivery window has passed", async () => {
+    serveRun(
+      deliveredSnapshot({
+        outputState: "uploading",
+        completedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+      }),
+    );
+    renderPage();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Results are taking longer than expected to upload",
+    );
+    expect(screen.getByText(/Finished — no longer updating/)).toBeInTheDocument();
+    // One Refresh, in the alert: the status line leaves it to the alert.
+    const refreshes = screen.getAllByRole("button", { name: "Refresh" });
+    expect(refreshes).toHaveLength(1);
+    expect(within(alert).getByRole("button", { name: "Refresh" })).toBe(
+      refreshes[0],
+    );
+    expect(screen.queryByText("Uploading results to the workspace…")).toBeNull();
+    expect(screen.queryByText("Finished — uploading results…")).toBeNull();
+    expect(
+      screen.getAllByRole("link", { name: "Open output folder" }),
+    ).toHaveLength(1);
+  });
+
+  it("shows a slow delivery everywhere at once when the first read after the window comes long after the page mounted", async () => {
+    // The page mounts at 10:01 while the run is going, so its clock is not
+    // ticking; the next read (the tab was hidden, or GoWe was down) comes at
+    // 13:00 and is the first to say COMPLETED, still uploading since 10:07.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T10:01:00Z"));
+    const counter = serveRun(
+      snapshot(),
+      deliveredSnapshot({ outputState: "uploading" }),
+      failure(502, "GoWe answered 502: bad gateway"),
+    );
+    const { queryClient, user } = renderPage();
+    await screen.findByRole("button", { name: "Cancel run" });
+
+    vi.setSystemTime(new Date("2026-12-02T13:00:00Z"));
+    await act(() =>
+      queryClient.refetchQueries({ queryKey: vaxpipeRunKey(runId) }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Results are taking longer than expected to upload",
+    );
+    // The page's status line agrees with the section, and polling has stopped.
+    expect(
+      await screen.findByText(/Finished — no longer updating/),
+    ).toBeInTheDocument();
+    expect(nextRefetchInterval(queryClient, vaxpipeRunKey(runId))).toBe(false);
+    // The header leaves the folder link to the slow-delivery alert.
+    const folderLinks = screen.getAllByRole("link", {
+      name: "Open output folder",
+    });
+    expect(folderLinks).toHaveLength(1);
+    expect(within(alert).getByRole("link", { name: "Open output folder" })).toBe(
+      folderLinks[0],
+    );
+    expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1);
+
+    // A manual Refresh that fails does not promise an automatic retry: nothing polls.
+    await user.click(within(alert).getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText(/The last update failed/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Retrying automatically/)).toBeNull();
+    expect(counter.calls).toBe(3);
+  });
+
+  it("shows the results of a delivered run beside the folded workflow steps", async () => {
+    serveRun(deliveredSnapshot());
+    renderPage();
+
+    expect(
+      await screen.findByRole("table", { name: "Consensus substitutions" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Workflow steps/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("reads no results for a run that is still going", async () => {
+    const manifests = serveManifest();
+    serveRun(snapshot());
+    renderPage();
+
+    await screen.findByRole("list", { name: "Workflow steps" });
+    await settleBackgroundWork();
+    expect(manifests.calls).toBe(0);
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows GoWe's failure text when the delivery failed, with no results", async () => {
+    serveRun(
+      snapshot(
+        {
+          state: "FAILED",
+          normalizedState: "FAILED",
+          completedAt: "2026-12-02T10:07:00Z",
+          outputState: "upload_failed",
+          error: runError({
+            code: "OUTPUT_STAGING_FAILED",
+            message: "ws upload failed: quota exceeded",
+          }),
+        },
+        completedSteps(),
+      ),
+    );
+    renderPage();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Results could not be delivered");
+    // GoWe's text is in the delivery alert itself, not only in the failed-steps panel.
+    expect(
+      within(alert).getByText("ws upload failed: quota exceeded"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it.each([

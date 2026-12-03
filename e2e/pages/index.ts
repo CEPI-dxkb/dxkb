@@ -50,3 +50,4 @@ export {
 } from "./folder-picker-dialog";
 export { VaxpipeRunPage, VaxpipeRunsPage } from "./vaxpipe-run-page";
 export { VaxpipePage } from "./vaxpipe-page";
+export { VaxpipeResults, minusSign } from "./vaxpipe-results";

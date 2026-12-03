@@ -1,10 +1,16 @@
 "use client";
 
-import { RotateCw } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, RotateCw } from "lucide-react";
 
 import { ErrorPanel } from "@/components/errors/error-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
@@ -15,6 +21,7 @@ import {
 } from "@/hooks/services/vaxpipe/use-vaxpipe-run";
 import { useNow } from "@/hooks/use-now";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatRunDuration, runElapsedSeconds } from "@/lib/vaxpipe/format";
 import {
   isTerminalRunState,
   type VaxpipeRunSnapshot,
@@ -23,6 +30,7 @@ import { resultsStage } from "@/lib/vaxpipe/results-stage";
 
 import { FailedStepsPanel, failedLeafSteps } from "./failed-steps-panel";
 import { KeptDataAlert } from "./kept-data-alert";
+import { ResultsSection } from "./results/results-section";
 import { RunHeader } from "./run-header";
 import {
   awaitsDelivery,
@@ -30,7 +38,7 @@ import {
   formatClockTime,
   vaxpipeRunsPath,
 } from "./run-page-utils";
-import { RunProgressCard } from "./run-progress-card";
+import { RunProgress, RunProgressCard } from "./run-progress-card";
 import { runStateLabel } from "./run-state-badge";
 import { RunStepsList } from "./run-steps-list";
 
@@ -62,10 +70,41 @@ function StepsCard({ steps }: { steps: VaxpipeRunSnapshot["steps"] }) {
   );
 }
 
+/** Once results are the page's content, the progress and the steps fold into one closed section. */
+function FoldedWorkflowSteps({
+  snapshot,
+  summary,
+}: {
+  snapshot: VaxpipeRunSnapshot;
+  summary: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card size="sm">
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <CollapsibleTrigger className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-3 text-left">
+          {open ? (
+            <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+          )}
+          <span className="font-medium">Workflow steps</span>
+          <span className="text-xs text-muted-foreground">{summary}</span>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="mt-3 grid gap-4 px-3 pt-3">
+            <RunProgress progress={snapshot.progress} />
+            <RunStepsList steps={snapshot.steps} />
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </Card>
+  );
+}
+
 /**
  * The Vaxpipe run page: polls the run until it is over, keeps the last good
- * state on screen through a failed poll, and says when the results are being
- * delivered to the workspace.
+ * state on screen through a failed poll, and shows results once delivered.
  */
 export function RunPageClient({ id }: { id: string }) {
   const query = useVaxpipeRun(id);
@@ -75,11 +114,11 @@ export function RunPageClient({ id }: { id: string }) {
     { error, hasData: data !== undefined },
     id,
   );
-  // The page's one clock for the results stage: the header and the status
-  // line both get the stage computed from it below. It stops at the end of
-  // the delivery window, after which nothing on the page depends on the
-  // clock, and catches up at once when a read first shows a window that is
-  // already over (useNow's `stopAt`).
+  // The page's one clock for the results stage: the header, the status line
+  // and the results section all get the stage computed from it below. It
+  // stops at the end of the delivery window, after which nothing on the page
+  // depends on the clock, and catches up at once when a read first shows a
+  // window that is already over (useNow's `stopAt`).
   const now = useNow(
     awaitsDelivery(data?.run),
     10_000,
@@ -126,6 +165,7 @@ export function RunPageClient({ id }: { id: string }) {
   const stillPolling = !terminal || stage === "delivering";
   const showFailures = run.error !== null || failedLeafSteps(steps).length > 0;
   const lastUpdated = formatClockTime(dataUpdatedAt);
+  const foldedSummary = `${String(progress.finished)} of ${String(progress.total)} steps · ${formatRunDuration(runElapsedSeconds(run, now))}`;
 
   return (
     <div className="flex flex-col gap-flow">
@@ -133,29 +173,26 @@ export function RunPageClient({ id }: { id: string }) {
       <span role="status" className="sr-only">
         {runStateLabel(run.state)}
       </span>
-      <RunHeader run={run} />
+      <RunHeader run={run} stage={stage} />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {terminal && stage === "delivering" && (
-          <span>Finished — uploading results to your workspace…</span>
-        )}
+        {/* While the results are being delivered the results section's alert is the one message about it. */}
         {terminal && stage !== "delivering" && (
           <>
-            <span>
-              {stage === "delivery-slow" && run.outputState === "uploading"
-                ? "Finished — the upload to your workspace is taking longer than expected"
-                : "Finished — no longer updating"}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={isFetching}
-              onClick={refresh}
-            >
-              <RotateCw data-icon="inline-start" aria-hidden="true" />
-              Refresh
-            </Button>
+            <span>Finished — no longer updating</span>
+            {/* A slow delivery's alert below carries the Refresh, so there is one. */}
+            {stage !== "delivery-slow" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={isFetching}
+                onClick={refresh}
+              >
+                <RotateCw data-icon="inline-start" aria-hidden="true" />
+                Refresh
+              </Button>
+            )}
           </>
         )}
         <span>Last updated {lastUpdated}</span>
@@ -173,12 +210,27 @@ export function RunPageClient({ id }: { id: string }) {
         />
       )}
 
-      <RunProgressCard
-        progress={progress}
-        stopped={run.normalizedState === "CANCELLED"}
-      />
-      {showFailures && <FailedStepsPanel error={run.error} steps={steps} />}
-      <StepsCard steps={steps} />
+      {stage !== "none" && (
+        <ResultsSection
+          run={run}
+          stage={stage}
+          onRefresh={refresh}
+          refreshing={isFetching}
+        />
+      )}
+
+      {stage === "ready" ? (
+        <>
+          {showFailures && <FailedStepsPanel error={run.error} steps={steps} />}
+          <FoldedWorkflowSteps snapshot={data} summary={foldedSummary} />
+        </>
+      ) : (
+        <>
+          <RunProgressCard progress={progress} stopped={run.normalizedState === "CANCELLED"} />
+          {showFailures && <FailedStepsPanel error={run.error} steps={steps} />}
+          <StepsCard steps={steps} />
+        </>
+      )}
     </div>
   );
 }

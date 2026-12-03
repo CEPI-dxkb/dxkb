@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { server } from "@/test-helpers/msw-server";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
-import { jobResultViews } from "@/lib/jobs/result-views";
 import { JobsBrowser } from "../jobs-browser";
 
 const routerPush = vi.hoisted(() => vi.fn());
@@ -595,15 +594,6 @@ describe("JobsBrowser opening a job", () => {
     output_path: "/test-user/home",
     output_file: "blast run",
   };
-
-  // No app registers a result view yet, so the tests register a stub one for Homology.
-  beforeEach(() => {
-    jobResultViews.Homology = { component: () => null, layout: "workspace" };
-  });
-
-  afterEach(() => {
-    delete jobResultViews.Homology;
-  });
 
   beforeEach(() => {
     history.replaceState(null, "", "/jobs");

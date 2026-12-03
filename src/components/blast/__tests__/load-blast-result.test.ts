@@ -1,0 +1,228 @@
+import { http, HttpResponse } from "msw";
+import { server } from "@/test-helpers/msw-server";
+import sample from "@/lib/blast/__tests__/fixtures/blast-out.sample.json";
+import { BlastOutputFormatError } from "@/lib/blast/parse-blast-output";
+import { ApiCallError } from "@/lib/api/types";
+import { formatFileSize } from "@/lib/services/workspace/helpers";
+import {
+  BlastResultTooLargeError,
+  loadBlastResult,
+  shouldRetryBlastResult,
+} from "../load-blast-result";
+
+const paths = {
+  json: "/u@bvbrc/home/.b1/blast_out.json",
+  metadata: "/u@bvbrc/home/.b1/blast_out.metadata.json",
+};
+const jsonUrl = `/api/workspace/view${paths.json}`;
+const metadataUrl = `/api/workspace/view${paths.metadata}`;
+const encoder = new TextEncoder();
+const cap = 4_096;
+
+/** A body that reaches the reader chunk by chunk, with no `content-length`, as a compressed production response does. */
+function streamed(chunks: Uint8Array[]) {
+  const state = { pulled: 0 };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (state.pulled >= chunks.length) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(chunks[state.pulled]);
+      state.pulled += 1;
+    },
+  });
+  return { body, state };
+}
+
+/** Valid JSON (an empty result list) padded past `cap`, so a parse of the whole body would succeed. */
+function paddedEmptyResult(totalBytes: number, chunkBytes = 1_024): Uint8Array[] {
+  const padding = " ".repeat(totalBytes - 2);
+  const text = `[${padding}]`;
+  const bytes = encoder.encode(text);
+  const chunks: Uint8Array[] = [];
+  for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
+    chunks.push(bytes.slice(offset, offset + chunkBytes));
+  }
+  return chunks;
+}
+
+function splitInto(bytes: Uint8Array, parts: number): Uint8Array[] {
+  const size = Math.ceil(bytes.length / parts);
+  return Array.from({ length: parts }, (_, index) =>
+    bytes.slice(index * size, (index + 1) * size),
+  );
+}
+
+describe("loadBlastResult size guard", () => {
+  it("parses a body under the cap that arrives without a content-length", async () => {
+    const bytes = encoder.encode(JSON.stringify(sample));
+    const { body } = streamed(splitInto(bytes, 3));
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(body)),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    const result = await loadBlastResult(paths, undefined, bytes.length + 1);
+
+    expect(result.hits).toHaveLength(6);
+  });
+
+  it("parses a body exactly at the cap", async () => {
+    const bytes = encoder.encode(JSON.stringify(sample));
+    const { body } = streamed(splitInto(bytes, 2));
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(body)),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    const result = await loadBlastResult(paths, undefined, bytes.length);
+
+    expect(result.hits).toHaveLength(6);
+  });
+
+  it("decodes a multi-byte character that a chunk boundary splits", async () => {
+    const raw = [
+      {
+        report: {
+          program: "blastp",
+          results: {
+            search: { query_id: "qé", query_len: 10, hits: [] },
+          },
+        },
+      },
+    ];
+    const bytes = encoder.encode(JSON.stringify(raw));
+    // Cut inside the two bytes of "é".
+    const cut = bytes.indexOf(0xc3) + 1;
+    const { body } = streamed([bytes.slice(0, cut), bytes.slice(cut)]);
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(body)),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    const result = await loadBlastResult(paths, undefined, cap);
+
+    expect(result.queriesWithoutHits).toEqual(["qé"]);
+  });
+
+  it("stops reading and refuses a streamed body that passes the cap, though it carries no content-length", async () => {
+    const chunks = paddedEmptyResult(cap * 4);
+    const { body, state } = streamed(chunks);
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(body)),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    const failure = await loadBlastResult(paths, undefined, cap).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    // The padded body is valid JSON that would parse to an empty result: refusing it proves it was not parsed.
+    expect(failure).toBeInstanceOf(BlastResultTooLargeError);
+    const tooLarge = failure as BlastResultTooLargeError;
+    expect(tooLarge.sizeBytes).toBeGreaterThan(cap);
+    expect(tooLarge.sizeBytes).toBeLessThan(cap * 4);
+    expect(tooLarge.rawUrl).toBe(jsonUrl);
+    // The real size is unknown once the reader stops, so the message names only the limit.
+    expect(tooLarge.message).toBe(
+      `blast_out.json is over the ${formatFileSize(cap)} this page can show.`,
+    );
+    // The reader stopped early: the rest of the body was never pulled.
+    expect(state.pulled).toBeLessThan(chunks.length);
+  });
+
+  it("refuses a declared size over the cap without reading the body", async () => {
+    const chunks = paddedEmptyResult(cap * 4);
+    const { body, state } = streamed(chunks);
+    server.use(
+      http.get(
+        jsonUrl,
+        () =>
+          new HttpResponse(body, {
+            headers: { "content-length": String(cap * 4) },
+          }),
+      ),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+
+    const failure = await loadBlastResult(paths, undefined, cap).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(BlastResultTooLargeError);
+    expect((failure as BlastResultTooLargeError).sizeBytes).toBe(cap * 4);
+    expect((failure as BlastResultTooLargeError).message).toBe(
+      `blast_out.json is ${formatFileSize(cap * 4)}, over the ${formatFileSize(cap)} this page can show.`,
+    );
+    expect(state.pulled).toBeLessThan(chunks.length);
+  });
+
+  it("treats an oversized metadata file as no metadata, not as a failure", async () => {
+    const bytes = encoder.encode(JSON.stringify(sample));
+    const subject = "fig|1033744.3.peg.357";
+    const metadata = {
+      [subject]: { function: "Metadata product" },
+    };
+    const limit = bytes.length + 1;
+    const padded = encoder.encode(
+      `${JSON.stringify(metadata).slice(0, -1)}${" ".repeat(limit * 2)}}`,
+    );
+    const metadataChunks = splitInto(padded, 16);
+    const metadataStream = streamed(metadataChunks);
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(bytes)),
+      http.get(metadataUrl, () => new HttpResponse(metadataStream.body)),
+    );
+
+    const result = await loadBlastResult(paths, undefined, limit);
+
+    expect(result.hits).toHaveLength(6);
+    expect(result.hits.every((hit) => hit.product === null)).toBe(true);
+    expect(metadataStream.state.pulled).toBeLessThan(metadataChunks.length);
+  });
+});
+
+describe("shouldRetryBlastResult", () => {
+  async function failureFor(body: string): Promise<unknown> {
+    server.use(
+      http.get(jsonUrl, () => new HttpResponse(body)),
+      http.get(metadataUrl, () => HttpResponse.json({})),
+    );
+    return loadBlastResult(paths, undefined, cap).then(
+      () => null,
+      (error: unknown) => error,
+    );
+  }
+
+  it("does not retry a file that is not JSON, keeping the parse message", async () => {
+    const failure = await failureFor("<html>oops</html>");
+    expect(failure).toBeInstanceOf(BlastOutputFormatError);
+    expect((failure as Error).message).toMatch(/^blast_out\.json is not valid JSON: /);
+    expect(shouldRetryBlastResult(0, failure)).toBe(false);
+  });
+
+  it("does not retry a file that is not a BLAST result", async () => {
+    const failure = await failureFor(JSON.stringify({ not: "a list" }));
+    expect(failure).toBeInstanceOf(BlastOutputFormatError);
+    expect(shouldRetryBlastResult(0, failure)).toBe(false);
+  });
+
+  it("does not retry a file over the size limit", async () => {
+    const failure = await failureFor(" ".repeat(cap + 1));
+    expect(failure).toBeInstanceOf(BlastResultTooLargeError);
+    expect(shouldRetryBlastResult(0, failure)).toBe(false);
+  });
+
+  it("leaves other failures to the app's default: one retry, none for an upstream outage", () => {
+    const network = new TypeError("Failed to fetch");
+    expect(shouldRetryBlastResult(0, network)).toBe(true);
+    expect(shouldRetryBlastResult(1, network)).toBe(false);
+    const serverError = new ApiCallError({ message: "boom", status: 500, code: "upstream" });
+    expect(shouldRetryBlastResult(0, serverError)).toBe(true);
+    const outage = new ApiCallError({ message: "down", status: 503, code: "upstream" });
+    expect(shouldRetryBlastResult(0, outage)).toBe(false);
+  });
+});

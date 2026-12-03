@@ -1,9 +1,30 @@
-import type { ComponentType } from "react";
+import dynamic from "next/dynamic";
+import { createElement, type ComponentType } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { JobListItem } from "@/types/workspace";
 
 /** What the job page hands an app's result view once the task is `completed`. */
 export interface JobResultViewProps {
   task: JobListItem;
+}
+
+/**
+ * Holds the page's place while a workspace view's chunk loads. Built with `createElement` because this is a `.ts`
+ * module. A `workspace` view is the whole page body and its Frame has no padding, so the placeholder pads itself with
+ * `JobWorkspaceShell`'s gutters (`pt-4` and `px-2 sm:px-3 lg:px-4`), and the shell that replaces it starts where it
+ * did.
+ */
+function WorkspaceViewLoading() {
+  return createElement(
+    "div",
+    {
+      role: "status",
+      "aria-label": "Loading results",
+      className: "grid gap-3 px-2 pt-4 sm:px-3 lg:px-4",
+    },
+    createElement(Skeleton, { className: "h-8 w-full" }),
+    createElement(Skeleton, { className: "h-64 w-full" }),
+  );
 }
 
 /**
@@ -28,9 +49,16 @@ export interface JobResultViewEntry {
  * (`task.app`). An app without an entry gets the "Open results folder" link instead. Each `component` is a
  * `next/dynamic` component created here at module scope (as in
  * `src/components/organisms/taxon-views/lazy-tab-roots.tsx`), so a view's code loads only on its own job page.
- * No app registers a view yet, so every completed job links to its results folder.
  */
-export const jobResultViews: Partial<Record<string, JobResultViewEntry>> = {};
+export const jobResultViews: Partial<Record<string, JobResultViewEntry>> = {
+  // BLAST: the job's page as a `JobWorkspaceShell` whose Hits view is a table of hits with each hit's alignments.
+  Homology: {
+    component: dynamic(() => import("@/components/blast/blast-results-view"), {
+      loading: WorkspaceViewLoading,
+    }),
+    layout: "workspace",
+  },
+};
 
 export function getJobResultView(appId: string): JobResultViewEntry | null {
   // An own-key check: a plain lookup would answer `constructor` or `toString` with Object.prototype's.

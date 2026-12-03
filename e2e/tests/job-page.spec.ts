@@ -59,16 +59,16 @@ test.describe("the job page's logs", () => {
     await job.goto("job-running");
 
     await expect(
-      job.logRegion("Standard output log").getByText("log row 2999", { exact: true }),
+      job.logRegion("Standard output").getByText("log row 2999", { exact: true }),
     ).toBeAttached();
     await expect
       .poll(async () => {
         const { scrolls, fromBottom, lastShownLine } =
-          await job.logScroll("Standard output log");
+          await job.logScroll();
         return { scrolls, atBottom: fromBottom <= 2, lastShownLine };
       })
       .toEqual({ scrolls: true, atBottom: true, lastShownLine: "log row 2999" });
-    const scroll = await job.logScroll("Standard output log");
+    const scroll = await job.logScroll();
     expect(scroll.mainScrolls).toBe(true);
     expect(scroll.mainScrollTop).toBe(0);
     expect(scroll.windowScrollY).toBe(0);

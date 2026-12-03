@@ -1,0 +1,50 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_8cc96b2af14fb8::t_0a0642f9d325e7 1-32,35-426
+  s_8cc96b2af14fb8::t_1a71082fcde05c 33-34
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_8cc96b2af14fb8::t_22cd63d672c6fe 35,40,199-203,218-221
+  s_8cc96b2af14fb8::t_6e6104e2da1b34 246
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_8cc96b2af14fb8::t_1e88a2b79e6126 17-25,31-34
+  s_8cc96b2af14fb8::t_8ca2e80e2a9d0b 35
+src/lib/vaxpipe/results/__tests__/box-plot.test.ts
+  s_8cc96b2af14fb8::t_f8b150445df8ce 1-107
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot-section.test.tsx
+  s_8cc96b2af14fb8::t_e5f41c60a23412 72,75,102
+  s_8cc96b2af14fb8::t_d4b3736633f3db 1-71,73-74,76-101,103-187
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card.test.tsx
+  s_8cc96b2af14fb8::t_f9684f3636f9f6 416-499
+src/lib/vaxpipe/results/box-plot.ts
+  s_8cc96b2af14fb8::t_0e22e4c240816a 1-52
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_8cc96b2af14fb8::t_6e60bc3f0012af 1-96
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_61deb1f62cda8d 76-91,93
+  s_8cc96b2af14fb8::t_19062ee5af88c0 13-17,60-61,65,67-70,73-75,92
+  s_8cc96b2af14fb8::t_02abc99b062a34 62
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_8cc96b2af14fb8::t_72064b794237ac 15-16,97-102,204,207
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_8cc96b2af14fb8::t_7df6df3404a649 1-110
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot.test.tsx
+  s_8cc96b2af14fb8::t_c6508ce84b3c98 1-445
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card-flow.test.tsx
+  s_8cc96b2af14fb8::t_ddbe49732b8c6b 124,128
+  s_8cc96b2af14fb8::t_f9684f3636f9f6 125-127,129-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "259d608d8d7059060ebed382831be568b425143b",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

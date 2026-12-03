@@ -1,0 +1,19 @@
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_2b16b33e574cf4 193-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e14327ef6731f5131983d55b3584fa3a4bb460ff",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

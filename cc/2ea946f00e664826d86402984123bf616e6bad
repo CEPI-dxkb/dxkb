@@ -1,0 +1,47 @@
+e2e/README.md
+  s_8cc96b2af14fb8::t_621c813ed2a10a 126,194
+  s_8cc96b2af14fb8::t_3e592dcb98c1dd 85
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_4096c21f296992 154,160,164
+  s_8cc96b2af14fb8::t_0604c329aa5d83 1-153,155-159,161-163,165-190,192-266
+  s_8cc96b2af14fb8::t_a21fb137fa1c14 191
+e2e/pages/vaxpipe-run-page.ts
+  s_8cc96b2af14fb8::t_f3cc832e60aa11 89,132-135
+  s_8cc96b2af14fb8::t_dbbdaf449195cc 1-5,7-88,90-131,136-149,153-154
+  s_8cc96b2af14fb8::t_81a8d5fee3d6cd 6
+  s_8cc96b2af14fb8::t_13c0e145fc1634 150-152
+e2e/a11y/routes.ts
+  s_8cc96b2af14fb8::t_d25f0cc5fa6077 38-42,522,528
+e2e/tests/a11y/routes-sweep.spec.ts
+  s_8cc96b2af14fb8::t_d25f0cc5fa6077 10,222
+e2e/mocks/backends.ts
+  s_8cc96b2af14fb8::t_2df26264e5cfb3 26-29,187-197,200
+  s_8cc96b2af14fb8::t_0ef72164eb4ff3 25
+e2e/pages/index.ts
+  s_8cc96b2af14fb8::t_81a8d5fee3d6cd 51
+e2e/fixtures/overrides/index.ts
+  s_8cc96b2af14fb8::t_a21fb137fa1c14 56-69
+  s_8cc96b2af14fb8::t_0da4c1a82e72cf 55
+e2e/fixtures/overrides/outage.ts
+  s_8cc96b2af14fb8::t_a21fb137fa1c14 67-70
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_8cc96b2af14fb8::t_7f3fc19333ce5d 1-127,130-272,275-279,283-290,293-299
+  s_8cc96b2af14fb8::t_f3cc832e60aa11 128-129,273-274,291-292
+  s_8cc96b2af14fb8::t_13c0e145fc1634 280-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc2ea946f00e664826d86402984123bf616e6bad",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

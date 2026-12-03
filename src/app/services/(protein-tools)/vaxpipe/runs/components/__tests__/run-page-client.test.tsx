@@ -254,6 +254,10 @@ describe("RunPageClient — a finished run", () => {
     });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveTextContent("5 of 5 steps · 7m 0s");
+    // Folded, the section keeps its place in the page's heading outline.
+    expect(
+      screen.getByRole("heading", { level: 2, name: /Workflow steps/ }),
+    ).toContainElement(trigger);
     expect(screen.queryByRole("list", { name: "Workflow steps" })).toBeNull();
 
     await user.click(trigger);

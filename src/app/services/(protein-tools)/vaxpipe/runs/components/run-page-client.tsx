@@ -82,15 +82,18 @@ function FoldedWorkflowSteps({
   return (
     <Card size="sm">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-3 text-left">
-          {open ? (
-            <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-          )}
-          <span className="font-medium">Workflow steps</span>
-          <span className="text-xs text-muted-foreground">{summary}</span>
-        </CollapsibleTrigger>
+        {/* An h2 like the unfolded card's title, so the section stays in the page's outline. */}
+        <h2>
+          <CollapsibleTrigger className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-3 text-left">
+            {open ? (
+              <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="font-medium">Workflow steps</span>
+            <span className="text-xs text-muted-foreground">{summary}</span>
+          </CollapsibleTrigger>
+        </h2>
         <CollapsibleContent>
           <div className="mt-3 grid gap-4 px-3 pt-3">
             <RunProgress progress={snapshot.progress} />

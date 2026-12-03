@@ -89,7 +89,7 @@ export function JobStatusPill() {
   const queryClient = useQueryClient();
 
   // While the session is unverified the job service may reject the token too: fetch once, then only
-  // on request.
+  // on request. The Vaxpipe runs below follow the same rule.
   const polls = !isSessionUnverified;
   const summaryQuery = useJobsTaskSummary(false, { poll: polls });
   const summary = summaryQuery.data;
@@ -110,7 +110,7 @@ export function JobStatusPill() {
     runs: externalRuns,
     hasMore: runsHasMore,
     query: runsQuery,
-  } = useVaxpipeRunJobs();
+  } = useVaxpipeRunJobs({ poll: polls });
   const runsHasData = runsQuery.data !== undefined;
   const runsError = useKeptQueryError(
     { error: runsQuery.error, hasData: runsHasData },

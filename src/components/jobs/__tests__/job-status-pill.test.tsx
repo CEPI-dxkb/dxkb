@@ -9,6 +9,7 @@ import {
   createQueryClientWrapper,
   nextRefetchInterval,
 } from "@/test-helpers/react";
+import { vaxpipeRunsKey } from "@/hooks/services/vaxpipe/use-vaxpipe-runs";
 import type { JobListItem } from "@/types/workspace";
 
 const { mockAuth } = vi.hoisted(() => ({
@@ -923,6 +924,32 @@ describe("JobStatusPill", () => {
       expect(
         await screen.findByText("Only your newest Vaxpipe runs are counted."),
       ).toBeInTheDocument();
+    });
+
+    it("reads the runs once and does not poll them while the session is unverified", async () => {
+      mockAuth.isSessionUnverified = true;
+      mockSummary({ completed: 1 });
+      let runsCalls = 0;
+      server.use(
+        http.get("/api/vaxpipe/submissions", () => {
+          runsCalls += 1;
+          return HttpResponse.json({
+            runs: [fixtureRun({ state: "RUNNING", completedAt: null })],
+            hasMore: false,
+          });
+        }),
+      );
+
+      const { queryClient } = renderPillWithClient();
+      await screen.findByRole("button", { name: /1 running/i });
+      await settleBackgroundWork();
+
+      expect(runsCalls).toBe(1);
+      expect(nextRefetchInterval(queryClient, vaxpipeRunsKey)).toBe(false);
+      const runsObserver = queryClient
+        .getQueryCache()
+        .find({ queryKey: vaxpipeRunsKey })?.observers[0];
+      expect(runsObserver?.options.refetchOnWindowFocus).toBe(false);
     });
 
     it("does not read the jobs list at the fast rate for a run that is going", async () => {

@@ -155,6 +155,23 @@ describe("useVaxpipeRuns", () => {
     );
   });
 
+  it("reads once and neither polls nor re-reads on focus when poll is false", async () => {
+    serveRuns([item("RUNNING")]);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(() => useVaxpipeRuns({ poll: false }), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(nextRefetchInterval(queryClient, vaxpipeRunsKey)).toBe(false);
+    const cached = queryClient.getQueryCache().find({ queryKey: vaxpipeRunsKey });
+    expect(cached?.observers[0]?.options.refetchOnWindowFocus).toBe(false);
+  });
+
   it("surfaces the route's own error message", async () => {
     server.use(
       http.get("/api/vaxpipe/submissions", () =>

@@ -76,8 +76,11 @@ describe("compareJobsBy", () => {
   it("orders by service name without regard to case, and by status", () => {
     const vaxpipe = run("r", "2026-12-01T08:00:00Z");
     const assembly = job("j", "2026-12-01T08:00:00Z");
+    // Lower case sorts after upper case in a raw comparison, so only a case-folded one puts it first.
+    const blast = job("b", "2026-12-01T08:00:00Z", { app: "blast" });
     const byApp = compareJobsBy({ field: "app", direction: "asc" });
     expect(ids([vaxpipe, assembly].sort(byApp))).toEqual(["j", "r"]);
+    expect(ids([vaxpipe, assembly, blast].sort(byApp))).toEqual(["b", "j", "r"]);
 
     const failed = job("f", "2026-12-01T08:00:00Z", { status: "failed" });
     const running = job("g", "2026-12-01T08:00:00Z", { status: "running" });

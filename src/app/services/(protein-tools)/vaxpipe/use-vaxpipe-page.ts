@@ -62,7 +62,7 @@ export function useVaxpipePage() {
 
   /**
    * Runs the structure check for `path` and, once it passes, sets the form's
-   * structure. `deriveSample` fills the sample name from the file name (a pick);
+   * structure. `deriveSample` fills the sample name from the file name and the time (a pick);
    * a rerun restores the saved name instead, so it passes false.
    */
   function checkStructure(

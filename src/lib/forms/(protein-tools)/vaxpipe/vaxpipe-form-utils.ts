@@ -3,6 +3,7 @@ import { normalizeToArray } from "@/lib/rerun-utility";
 import {
   controlModeSchema,
   iterationsRange,
+  maxSampleLength,
   mutationListModeSchema,
   mutationsRange,
   nstructRange,
@@ -100,12 +101,30 @@ export function formatCount(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
-/** The default sample name for a picked structure: its file name without the extension. */
-export function deriveSampleName(path: string): string {
+function twoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+/** `20261203-110527`: the local date and time to the second, in characters a sample name allows. */
+export function sampleTimestamp(now: Date): string {
+  const date = `${String(now.getFullYear())}${twoDigits(now.getMonth() + 1)}${twoDigits(now.getDate())}`;
+  const time = `${twoDigits(now.getHours())}${twoDigits(now.getMinutes())}${twoDigits(now.getSeconds())}`;
+  return `${date}-${time}`;
+}
+
+/**
+ * The default sample name for a picked structure: its file name without the extension and a
+ * date-and-time stamp, so two runs of one structure never share a name unless the user types one.
+ * The file name is cut to leave room for the stamp within the schema's length cap.
+ */
+export function deriveSampleName(path: string, now: Date = new Date()): string {
   const fileName = path.split("/").pop() ?? "";
-  return fileName
+  const stamp = sampleTimestamp(now);
+  const base = fileName
     .replace(/\.(pdb|ent)$/i, "")
-    .replace(/[^A-Za-z0-9._-]+/g, "_");
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .slice(0, maxSampleLength - stamp.length - 1);
+  return base === "" ? stamp : `${base}_${stamp}`;
 }
 
 export function transformVaxpipeParams(

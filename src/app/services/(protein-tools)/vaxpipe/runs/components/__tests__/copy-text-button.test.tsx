@@ -1,0 +1,155 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { toast } from "sonner";
+
+import { CopyTextButton } from "../copy-text-button";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const clipboardDescriptor = Object.getOwnPropertyDescriptor(
+  navigator,
+  "clipboard",
+);
+
+function setClipboard(value: unknown) {
+  Object.defineProperty(navigator, "clipboard", {
+    value,
+    configurable: true,
+  });
+}
+
+async function clickCopy() {
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Copy submission id|Copied)$/ }),
+    );
+    // Lets the click's clipboard promise settle inside the act.
+    await Promise.resolve();
+  });
+}
+
+afterEach(() => {
+  if (clipboardDescriptor) {
+    Object.defineProperty(navigator, "clipboard", clipboardDescriptor);
+  } else {
+    Reflect.deleteProperty(navigator, "clipboard");
+  }
+  vi.mocked(toast.error).mockClear();
+  vi.useRealTimers();
+});
+
+describe("CopyTextButton", () => {
+  it("copies the text, shows a check for a moment, then the copy icon again", async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    setClipboard({ writeText });
+    const { container } = render(
+      <CopyTextButton text="sub_root" label="Copy submission id" />,
+    );
+    expect(container.querySelector(".text-success")).toBeNull();
+
+    await clickCopy();
+
+    expect(writeText).toHaveBeenCalledWith("sub_root");
+    expect(container.querySelector(".text-success")).not.toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1_500);
+    });
+    expect(container.querySelector(".text-success")).toBeNull();
+  });
+
+  it("names the button Copied while the check shows, then its label again", async () => {
+    vi.useFakeTimers();
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    render(<CopyTextButton text="sub_root" label="Copy submission id" />);
+    expect(
+      screen.getByRole("button", { name: "Copy submission id" }),
+    ).toBeInTheDocument();
+
+    await clickCopy();
+
+    // The check icon is hidden from a screen reader, so the name carries it.
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy submission id" })).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1_500);
+    });
+    expect(
+      screen.getByRole("button", { name: "Copy submission id" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
+
+  it("keeps its label as the tooltip while it is named Copied", async () => {
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    render(<CopyTextButton text="sub_root" label="Copy submission id" />);
+
+    await clickCopy();
+
+    expect(screen.getByRole("button", { name: "Copied" })).toHaveAttribute(
+      "title",
+      "Copy submission id",
+    );
+  });
+
+  it("shows the failure toast, and does not throw, when the browser has no clipboard", async () => {
+    setClipboard(undefined);
+    const { container } = render(
+      <CopyTextButton text="sub_root" label="Copy submission id" />,
+    );
+
+    await clickCopy();
+
+    expect(toast.error).toHaveBeenCalledWith("Could not copy to the clipboard");
+    expect(container.querySelector(".text-success")).toBeNull();
+  });
+
+  it("shows the failure toast when the browser refuses the write", async () => {
+    setClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
+    render(<CopyTextButton text="sub_root" label="Copy submission id" />);
+
+    await clickCopy();
+
+    expect(toast.error).toHaveBeenCalledWith("Could not copy to the clipboard");
+  });
+
+  it("clears its reset timer when it unmounts inside the 1.5 s", async () => {
+    vi.useFakeTimers();
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    const { unmount } = render(
+      <CopyTextButton text="sub_root" label="Copy submission id" />,
+    );
+    await clickCopy();
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("restarts the 1.5 s on a second click rather than keeping two timers", async () => {
+    vi.useFakeTimers();
+    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
+    const { container } = render(
+      <CopyTextButton text="sub_root" label="Copy submission id" />,
+    );
+    await clickCopy();
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    await clickCopy();
+    expect(vi.getTimerCount()).toBe(1);
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    // 1 s after the second click, still inside its own 1.5 s.
+    expect(container.querySelector(".text-success")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(container.querySelector(".text-success")).toBeNull();
+  });
+});

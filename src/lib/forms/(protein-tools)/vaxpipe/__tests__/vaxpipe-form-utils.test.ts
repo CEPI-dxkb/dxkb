@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   controlModeSchema,
   defaultVaxpipeFormValues,
+  maxSampleLength,
   mutationListModeSchema,
+  vaxpipeFormSchema,
   type VaxpipeFormData,
 } from "../vaxpipe-form-schema";
 import {
@@ -32,14 +34,55 @@ const form: VaxpipeFormData = {
 };
 
 describe("deriveSampleName", () => {
+  // Local time, so the stamp reads the same wherever the suite runs.
+  const now = new Date(2026, 11, 3, 9, 5, 7);
+
   it.each([
-    ["/user@bvbrc/home/3ft7.pdb", "3ft7"],
-    ["/user@bvbrc/home/my model.PDB", "my_model"],
-    ["/user@bvbrc/home/café.pdb", "caf_"],
-    ["/user@bvbrc/home/complex.ent", "complex"],
-    ["", ""],
+    ["/user@bvbrc/home/3ft7.pdb", "3ft7_20261203-090507"],
+    ["/user@bvbrc/home/my model.PDB", "my_model_20261203-090507"],
+    ["/user@bvbrc/home/café.pdb", "caf__20261203-090507"],
+    ["/user@bvbrc/home/complex.ent", "complex_20261203-090507"],
+    // No file name to start from: the stamp alone is still a valid, distinct name.
+    ["", "20261203-090507"],
   ])("%j gives %j", (path, expected) => {
-    expect(deriveSampleName(path)).toBe(expected);
+    expect(deriveSampleName(path, now)).toBe(expected);
+  });
+
+  it("gives a different name to a pick a second later", () => {
+    const path = "/user@bvbrc/home/3ft7.pdb";
+
+    expect(deriveSampleName(path, new Date(2026, 11, 3, 9, 5, 8))).not.toBe(
+      deriveSampleName(path, now),
+    );
+  });
+
+  it("cuts a long file name so the name still passes the form's rules", () => {
+    const name = deriveSampleName(`/user@bvbrc/home/${"a".repeat(300)}.pdb`, now);
+
+    expect(name).toHaveLength(maxSampleLength);
+    expect(name.endsWith("_20261203-090507")).toBe(true);
+    expect(
+      vaxpipeFormSchema.shape.sample.safeParse(name).success,
+    ).toBe(true);
+  });
+
+  it("is valid for the form's rules for every kind of file name", () => {
+    for (const path of ["/h/3ft7.pdb", "/h/my model.PDB", "/h/café.pdb", "/h/.pdb", ""]) {
+      expect(
+        vaxpipeFormSchema.shape.sample.safeParse(deriveSampleName(path, now))
+          .success,
+      ).toBe(true);
+    }
+  });
+
+  it("defaults to the current time", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2027, 0, 2, 3, 4, 5));
+      expect(deriveSampleName("/h/3ft7.pdb")).toBe("3ft7_20270102-030405");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

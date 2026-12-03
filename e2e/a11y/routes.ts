@@ -35,6 +35,12 @@ export interface RouteEntry {
   needsWorkspace?: boolean;
   needsJobs?: boolean;
   needsCopilot?: boolean;
+  /**
+   * Mocks the `/api/vaxpipe/submissions` reads (the runs list, the running
+   * fixture run and the delivered 3ft7 run with its results), which the
+   * Vaxpipe run pages make from the browser.
+   */
+  needsVaxpipe?: boolean;
   tripwire?: boolean;
   mobile?: boolean;
   variants?: RouteVariant[];
@@ -509,6 +515,26 @@ export const routes: RouteEntry[] = [
     name: "vaxpipe",
     path: "/services/vaxpipe",
     pages: ["services/(protein-tools)/vaxpipe/page.tsx"],
+  },
+  {
+    name: "vaxpipe-runs",
+    path: "/services/vaxpipe/runs",
+    pages: ["services/(protein-tools)/vaxpipe/runs/page.tsx"],
+    needsVaxpipe: true,
+  },
+  {
+    name: "vaxpipe-run",
+    path: "/services/vaxpipe/runs/sub_e2e_running",
+    pages: ["services/(protein-tools)/vaxpipe/runs/[id]/page.tsx"],
+    needsVaxpipe: true,
+    // One page.tsx, two states: a running run, and a delivered one.
+    variants: [
+      { nameSuffix: "running", path: "/services/vaxpipe/runs/sub_e2e_running" },
+      {
+        nameSuffix: "completed",
+        path: "/services/vaxpipe/runs/sub_e2e_completed",
+      },
+    ],
   },
 
   {

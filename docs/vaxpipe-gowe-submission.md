@@ -64,6 +64,14 @@ until it is seen with a real token.
 
 ## Following a run (DXKBCORE-431)
 
+- **Where.** `/services/vaxpipe/runs` lists the signed-in user's runs and
+  `/services/vaxpipe/runs/<id>` follows one: progress, the step tree, task logs,
+  and Cancel.
+  `ServiceExternalSubmission.viewRun` (`src/lib/services/service-definition.ts`),
+  set in `src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts`, is what puts
+  the redirect after a successful submit (`useServiceFormSubmission` pushes it;
+  the success toast stays as the confirmation); a service with an external
+  submit and no `viewRun` stays on its form.
 - **What the app calls** (through `/api/vaxpipe/submissions/**`, each with the
   user's raw BV-BRC token):
 

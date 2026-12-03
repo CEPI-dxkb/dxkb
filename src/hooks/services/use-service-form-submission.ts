@@ -66,19 +66,26 @@ export function useServiceFormSubmission(
     },
     onSuccess: (result) => {
       const jobId = result.job?.[0]?.id;
+      const viewRun = externalSubmission?.viewRun;
       toast.success(`${displayName} job submitted successfully!`, {
         description: jobId
           ? `${externalSubmission?.idLabel ?? "Job ID"}: ${jobId}`
           : "Job submitted successfully",
         closeButton: true,
-        // An external run is not a BV-BRC job: the Jobs page would not show it.
+        // An external run is not a BV-BRC job: the Jobs page would not show it,
+        // so it links to the service's own run page when it has one.
         ...(jobId &&
           !externalSubmission && {
             action: { label: "View Job", onClick: () => { router.push("/jobs"); } },
           }),
       });
-      if (!externalSubmission) refreshJobsAfterSubmit(queryClient);
+      if (externalSubmission) externalSubmission.refreshAfterSubmit?.(queryClient);
+      else refreshJobsAfterSubmit(queryClient);
       onSuccess?.();
+      // An external run has no Jobs row to land on, so the user is taken to the
+      // service's own run page for the id the submit answered with. The toast
+      // stays on screen across the navigation as the confirmation.
+      if (jobId && viewRun) router.push(viewRun.href(jobId));
     },
     onError: (error) => {
       console.error(`Failed to submit ${displayName} job:`, error);

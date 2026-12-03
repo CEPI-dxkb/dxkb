@@ -1,5 +1,9 @@
 import { createServiceDefinition } from "@/lib/services/service-definition";
-import { submitVaxpipeRun } from "@/lib/vaxpipe/client";
+import {
+  submitVaxpipeRun,
+  vaxpipeRunHref,
+  vaxpipeRunsKey,
+} from "@/lib/vaxpipe/client";
 
 import {
   defaultVaxpipeFormValues,
@@ -13,8 +17,17 @@ export const vaxpipeService = createServiceDefinition<VaxpipeFormData>({
   displayName: "Vaxpipe",
   defaultValues: defaultVaxpipeFormValues,
   transformParams: transformVaxpipeParams,
-  // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server.
-  externalSubmission: { submit: submitVaxpipeRun, idLabel: "Submission ID" },
+  // The BV-BRC AppService has no Vaxpipe app: runs go to the GoWe workflow server,
+  // so a successful submit goes to the run page (the Jobs page lists the run too, once GoWe has it).
+  externalSubmission: {
+    submit: submitVaxpipeRun,
+    idLabel: "Submission ID",
+    viewRun: { href: vaxpipeRunHref },
+    // The runs page and the Jobs page both read this list, and it is fresh for a minute.
+    refreshAfterSubmit: (queryClient) => {
+      void queryClient.invalidateQueries({ queryKey: vaxpipeRunsKey });
+    },
+  },
   rerun: {
     fields: ["sample", "output_path", "output_file"],
     onApply: (rerunData, form) => {

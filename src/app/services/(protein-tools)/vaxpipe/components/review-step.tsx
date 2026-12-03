@@ -162,8 +162,8 @@ export function ReviewStep({ flow }: { flow: StageFlow }) {
         <BlockerList flow={flow} />
         <p className="text-sm text-muted-foreground">
           A full run launches hundreds of Rosetta design jobs and takes hours.
-          Vaxpipe runs are not listed on the Jobs page; results are written to
-          the output folder when the run finishes.
+          Launching opens its run page, where you follow it. It is also in Your
+          runs. Results are written to the output folder when the run finishes.
         </p>
       </div>
     </div>

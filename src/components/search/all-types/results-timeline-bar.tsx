@@ -1,6 +1,7 @@
-import type { MouseEvent, Ref } from "react";
+import { useRef, type MouseEvent, type Ref } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { sectionHeadingId } from "@/components/search/all-types/reading-position";
 import {
   matchesLabel,
   nodeState,
@@ -60,6 +61,14 @@ export function ResultsTimelineBar({
   const found = types.filter((type) => type.count > 0);
   const current = types.at(activeIndex);
   const position = found.findIndex((type) => type.id === current?.id) + 1;
+  // A type picked by keyboard: the closing menu hands focus to its card's
+  // heading (as a timeline node does) instead of back to "Jump to".
+  const keyboardPick = useRef<string | null>(null);
+  const finalFocus = () => {
+    const id = keyboardPick.current;
+    keyboardPick.current = null;
+    return (id && document.getElementById(sectionHeadingId(id))) || true;
+  };
 
   return (
     <div
@@ -87,7 +96,11 @@ export function ResultsTimelineBar({
           >
             Jump to <ChevronDown />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuContent
+            align="end"
+            className="w-64"
+            finalFocus={finalFocus}
+          >
             <DropdownMenuGroup>
               <DropdownMenuLabel>Data types</DropdownMenuLabel>
               {types.map((type, index) => {
@@ -96,7 +109,10 @@ export function ResultsTimelineBar({
                   <DropdownMenuItem
                     key={type.id}
                     disabled={state === "empty"}
-                    onClick={() => {
+                    onClick={(event) => {
+                      // No pointer: Enter or Space (`detail` 0).
+                      keyboardPick.current =
+                        event.detail === 0 ? type.id : null;
                       onSelect(type.id);
                     }}
                   >

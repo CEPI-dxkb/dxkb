@@ -95,16 +95,36 @@ describe("TypeResultsCard", () => {
         ])}
       />,
     );
-    const link = screen.getByRole("link", {
+    // The phone line's link and the column's (CSS shows one of them).
+    const links = screen.getAllByRole("link", {
       name: "CY000001 (opens in a new tab)",
     });
-    expect(link).toHaveAttribute(
-      "href",
-      "https://www.ncbi.nlm.nih.gov/nuccore/CY000001",
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute(
+        "href",
+        "https://www.ncbi.nlm.nih.gov/nuccore/CY000001",
+      );
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noreferrer");
+      // Only the record's own title is an arrow-key result.
+      expect(link).not.toHaveAttribute("data-result-link");
+    }
+    const [phoneLink] = links;
+    expect(phoneLink.closest("td")).toHaveTextContent(
+      "CY000001 (opens in a new tab) · 11320.1",
     );
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noreferrer");
-    // Only the record's own title is an arrow-key result.
-    expect(link).not.toHaveAttribute("data-result-link");
+  });
+
+  it("keeps the type in the Show more button's name, which a phone hides", () => {
+    const rows = Array.from({ length: 7 }, (_, index) =>
+      row({ key: String(index), title: `Genome ${String(index)}` }),
+    );
+    render(<TypeResultsCard type={genomes(rows)} />);
+    const button = screen.getByRole("button", { name: "Show 2 more genomes" });
+    expect(within(button).getByText("genomes")).toHaveClass(
+      "sr-only",
+      "sm:not-sr-only",
+    );
   });
 });

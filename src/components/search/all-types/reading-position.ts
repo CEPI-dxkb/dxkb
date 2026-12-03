@@ -132,11 +132,49 @@ function writeFill(container: HTMLElement, units: number, span: number) {
   );
 }
 
+/** Where a jump to `id` scrolls: its card just under the top (or `inset`). */
+function jumpDestination(
+  container: HTMLElement,
+  id: string,
+  inset: number,
+): number | null {
+  const element = document.getElementById(sectionAnchorId(id));
+  if (!element) return null;
+  const max = container.scrollHeight - container.clientHeight;
+  return Math.max(
+    0,
+    Math.min(max, docTop(element, container) - inset - flowPx),
+  );
+}
+
+/** Keys that scroll the page; Shift, Tab or a letter does not end a jump. */
+const scrollKeys = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+]);
+
+function scrollsPage(event: KeyboardEvent): boolean {
+  // A key a control handled (the timeline's arrows) or typed into a field
+  // moves no page.
+  if (event.defaultPrevented || !scrollKeys.has(event.key)) return false;
+  const target = event.target;
+  return !(
+    target instanceof Element &&
+    target.closest("input, textarea, select, [contenteditable]")
+  );
+}
+
 /**
  * One passive scroll listener (plus a resize observer, since "Show more" and
  * collapsing the timeline move every later card) that writes `--progress`,
- * `--progress-bar` and `data-scrolled` on the scroller and reports the current
- * section, so scrolling re-renders only when the current section changes.
+ * `--progress-bar`, `--scroller-height` and `data-scrolled` on the scroller
+ * and reports the current section, so scrolling re-renders only when the
+ * current section changes.
  */
 export function trackReading(
   container: HTMLElement,
@@ -150,9 +188,20 @@ export function trackReading(
 ): () => void {
   const { sections, span, inset, jumpRef, onActive } = options;
   let frame = 0;
+  let height = -1;
   const update = () => {
     frame = 0;
     const reading = readPosition(container, sections, inset());
+    // A layout change ("Show more", collapsing the timeline) that moves the
+    // target's card ends the jump: the scroll lands where the card was.
+    const held = jumpRef.current;
+    if (
+      held &&
+      Math.abs(
+        (jumpDestination(container, held.id, inset()) ?? held.top) - held.top,
+      ) > 1
+    )
+      jumpRef.current = null;
     const jump = jumpRef.current;
     let units = reading.units;
     if (jump) {
@@ -165,6 +214,12 @@ export function trackReading(
       else units = Math.max(units, jump.position);
     }
     writeFill(container, units, span);
+    // The desktop timeline caps itself to this, so in a short window its
+    // nodes scroll instead of hiding below the fold.
+    if (container.clientHeight !== height) {
+      height = container.clientHeight;
+      container.style.setProperty("--scroller-height", `${String(height)}px`);
+    }
     if (container.scrollTop > 0) container.dataset.scrolled = "";
     else delete container.dataset.scrolled;
     onActive(jump ? jump.id : reading.id);
@@ -188,10 +243,13 @@ export function trackReading(
     jumpRef.current = null;
     schedule();
   };
+  const onKey = (event: KeyboardEvent) => {
+    if (scrollsPage(event)) release();
+  };
   container.addEventListener("scroll", onScroll, { passive: true });
   container.addEventListener("wheel", release, { passive: true });
   container.addEventListener("touchstart", release, { passive: true });
-  window.addEventListener("keydown", release);
+  window.addEventListener("keydown", onKey);
   const observer = new ResizeObserver(schedule);
   observer.observe(container);
   for (const child of container.children) observer.observe(child);
@@ -201,7 +259,7 @@ export function trackReading(
     container.removeEventListener("scroll", onScroll);
     container.removeEventListener("wheel", release);
     container.removeEventListener("touchstart", release);
-    window.removeEventListener("keydown", release);
+    window.removeEventListener("keydown", onKey);
     observer.disconnect();
   };
 }
@@ -217,12 +275,8 @@ export function jumpTo(
   target: { id: string; position: number; inset: number },
 ): void {
   const element = document.getElementById(sectionAnchorId(target.id));
-  if (!element) return;
-  const max = container.scrollHeight - container.clientHeight;
-  const top = Math.max(
-    0,
-    Math.min(max, docTop(element, container) - target.inset - flowPx),
-  );
+  const top = jumpDestination(container, target.id, target.inset);
+  if (!element || top === null) return;
   jumpRef.current = {
     id: target.id,
     top,

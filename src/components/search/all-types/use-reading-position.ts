@@ -62,6 +62,9 @@ export function useReadingPosition({
   useEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
+    // New cards (a refresh, another keyword): a jump made among the old ones
+    // no longer names a card on the page.
+    jumpRef.current = null;
     return trackReading(container, {
       sections: parseStops(key),
       span,

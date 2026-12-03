@@ -746,6 +746,31 @@ describe("SearchResults", () => {
     await user.click(screen.getByRole("menuitem", { name: /Genomes/ }));
 
     expect(scrollTo).toHaveBeenCalledWith({ top: 512, behavior: "smooth" });
+    // A pointer pick returns focus to the menu's button, as menus do.
+    await waitFor(() => {
+      expect(jumpMenu).toHaveFocus();
+    });
+  });
+
+  it("hands focus to the card's heading after a keyboard pick in the phone bar's menu", async () => {
+    respondWith(influenzaMatches);
+    const user = userEvent.setup();
+
+    renderResults("influenza");
+    await findTimeline();
+    layOut(scroller(), "search-genome", 600);
+    const jumpMenu = screen.getByRole("button", { name: "Jump to a data type" });
+
+    jumpMenu.focus();
+    await user.keyboard("{Enter}");
+    const genomes = await screen.findByRole("menuitem", { name: /Genomes/ });
+    genomes.focus();
+    await user.keyboard("{Enter}");
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 588, behavior: "smooth" });
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Genomes" })).toHaveFocus();
+    });
   });
 
   it("names the card being read in the phone bar and jumps from its nodes", async () => {

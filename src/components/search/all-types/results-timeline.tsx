@@ -116,7 +116,7 @@ export function ResultsTimeline({
       aria-label="Data types"
       data-collapsed={collapsed || undefined}
       className={cn(
-        "group/timeline sticky top-0 hidden shrink-0 self-start py-flow transition-[width] duration-150 ease-out motion-reduce:transition-none lg:block",
+        "group/timeline sticky top-0 hidden max-h-(--scroller-height) shrink-0 flex-col self-start py-flow transition-[width] duration-150 ease-out motion-reduce:transition-none lg:flex",
         collapsed ? "w-12" : "w-64",
       )}
     >
@@ -145,6 +145,10 @@ export function ResultsTimeline({
           </TooltipContent>
         </Tooltip>
       </div>
+      {/* In a short window the nodes scroll here, capped to the scroller's
+          height (`--scroller-height`, written by `trackReading`); the
+          negative margin and padding leave room for the focus rings. */}
+      <div className="scrollbar-themed -mx-1 -mb-1 min-h-0 overflow-y-auto overscroll-contain px-1 pb-1">
       <div className="relative mt-1">
         <Track />
         <ol className="relative" onKeyDown={onKeyDown} onBlur={onBlur}>
@@ -214,6 +218,7 @@ export function ResultsTimeline({
           })}
         </ol>
       </div>
+      </div>
       <Tooltip disabled={!collapsed}>
         <TooltipTrigger
           render={
@@ -222,7 +227,7 @@ export function ResultsTimeline({
               variant="ghost"
               size="xs"
               onClick={onTop}
-              className="invisible mt-2 ml-2.5 group-data-collapsed/timeline:mx-auto group-data-collapsed/timeline:flex group-data-scrolled/page:visible"
+              className="invisible mt-2 ml-2.5 self-start group-data-collapsed/timeline:mx-auto group-data-collapsed/timeline:flex group-data-scrolled/page:visible"
             >
               <ArrowUp />
               <span className="group-data-collapsed/timeline:sr-only">

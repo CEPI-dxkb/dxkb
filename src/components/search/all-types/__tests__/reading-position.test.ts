@@ -1,3 +1,5 @@
+import { act, renderHook } from "@testing-library/react";
+
 import {
   jumpTo,
   readingLine,
@@ -8,6 +10,8 @@ import {
   visibleFill,
   type Jump,
 } from "../reading-position";
+import { useReadingPosition } from "../use-reading-position";
+import type { TypeResults } from "@/lib/search/all-types-search";
 
 const scrollMocks = new WeakMap<HTMLElement, ReturnType<typeof vi.fn>>();
 
@@ -307,6 +311,73 @@ describe("trackReading", () => {
     Reflect.deleteProperty(window, "matchMedia");
   });
 
+  it("keeps a jump through keys that do not scroll the page, and lets go on one that does", async () => {
+    const jump: Jump = {
+      id: "experiment",
+      top: 1988,
+      distance: 1988,
+      position: 9,
+      down: true,
+    };
+    const { jumpRef, onActive, stop } = track(jump);
+    const press = (key: string, target: Element = document.body) => {
+      target.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    };
+
+    press("Shift");
+    press("Tab");
+    const field = document.createElement("input");
+    document.body.append(field);
+    press(" ", field);
+    // A key a control handles itself (the timeline's arrows) moves no page.
+    const handled = document.createElement("button");
+    handled.addEventListener("keydown", (event) => {
+      event.preventDefault();
+    });
+    document.body.append(handled);
+    press("ArrowDown", handled);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(jumpRef.current).not.toBeNull();
+    expect(onActive).toHaveBeenLastCalledWith("experiment");
+
+    press("PageDown");
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(jumpRef.current).toBeNull();
+    expect(onActive).toHaveBeenLastCalledWith("taxonomy");
+    stop();
+  });
+
+  it("lets go of a jump when a layout change moves its card", async () => {
+    const jump: Jump = {
+      id: "genome",
+      top: 988,
+      distance: 988,
+      position: 1,
+      down: true,
+    };
+    const { container, jumpRef, stop } = track(jump);
+    await scrollTo(container, 988);
+    expect(jumpRef.current).not.toBeNull();
+
+    // "Show more" above it pushes Genomes 300px down; the page stays put.
+    const genomes = document.getElementById(sectionAnchorId("genome"));
+    if (!genomes) throw new Error("No Genomes card");
+    genomes.getBoundingClientRect = () =>
+      ({ top: 1300 - container.scrollTop }) as DOMRect;
+    await scrollTo(container, 988);
+
+    expect(jumpRef.current).toBeNull();
+    stop();
+  });
+
+  it("writes the scroller's height for the timeline to cap itself to", () => {
+    const { container, stop } = track();
+    expect(container.style.getPropertyValue("--scroller-height")).toBe("800px");
+    stop();
+  });
+
   it("lets go of a jump on the wheel", async () => {
     const jump: Jump = {
       id: "experiment",
@@ -323,5 +394,54 @@ describe("trackReading", () => {
     expect(jumpRef.current).toBeNull();
     expect(onActive).toHaveBeenLastCalledWith("taxonomy");
     stop();
+  });
+});
+
+describe("useReadingPosition", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: () => ({ matches: false }),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(window, "matchMedia");
+    document.body.replaceChildren();
+  });
+
+  function type(id: string, count: number): TypeResults {
+    return { id, label: id, count, listHref: "", contextLabel: "", rows: [] };
+  }
+
+  it("drops a jump made among the old cards when the cards change", () => {
+    const container = scroller();
+    cards(container, { taxonomy: 300, genome: 1000, experiment: 2000 });
+    const scrollRef = { current: container };
+    const barRef = { current: null };
+    const types = [type("taxonomy", 2), type("genome", 12), type("experiment", 1)];
+    const { result, rerender } = renderHook(
+      ({ found }: { found: TypeResults[] }) =>
+        useReadingPosition({ scrollRef, barRef, types, found, enabled: true }),
+      { initialProps: { found: types.slice(0, 2) } },
+    );
+
+    act(() => {
+      result.current.select("genome");
+    });
+    expect(result.current.activeIndex).toBe(1);
+
+    // A refresh brings Experiments; the page never moved, so the top card is
+    // the one being read.
+    rerender({ found: types });
+    expect(result.current.activeIndex).toBe(0);
   });
 });

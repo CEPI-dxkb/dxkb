@@ -504,6 +504,22 @@ describe("describeRows", () => {
     ]);
   });
 
+  it("shows a segmented Genome's first accession and how many follow, linking all of them", () => {
+    // The Data API joins a genome's accessions with commas in one string.
+    const [row] = describeRows("genome", [
+      {
+        genome_id: "11320.2",
+        genome_name: "Influenza A virus (A/California/07/2009(H1N1))",
+        genbank_accessions: "NC_026438,NC_026435, NC_026437",
+      },
+    ]);
+    expect(row.facts).toContainEqual({
+      label: "GenBank",
+      value: "NC_026438 +2",
+      href: "https://www.ncbi.nlm.nih.gov/nuccore/NC_026438,NC_026435,NC_026437",
+    });
+  });
+
   it("marks a partial Strain amber and adds its host group and region", () => {
     const [row] = describeRows("strain", [
       {

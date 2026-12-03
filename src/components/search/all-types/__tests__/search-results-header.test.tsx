@@ -92,6 +92,9 @@ describe("SearchResultsHeader", () => {
     expect(
       screen.queryByRole("region", { name: "Best match" }),
     ).not.toBeInTheDocument();
-    expect(container.querySelector("header [aria-hidden]")).not.toBeNull();
+    expect(container.querySelector("header [aria-hidden]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 });

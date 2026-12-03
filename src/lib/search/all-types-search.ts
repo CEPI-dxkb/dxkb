@@ -231,6 +231,25 @@ function authorsOf(value: unknown): string {
   return names.length === 1 ? names[0] : `${names[0]} et al.`;
 }
 
+/** A genome's accessions arrive as one comma-joined string ("NC_026438,NC_026435,…"), a strain's as a list. */
+function accessionsOf(value: unknown): string[] {
+  const items = Array.isArray(value) ? value.map(text) : text(value).split(",");
+  return items.map((item) => item.trim()).filter(Boolean);
+}
+
+/** The first accession and how many follow ("NC_026438 +7"), linked to all of them, as the genome page links its accessions. */
+function genbank(value: unknown): RowFact {
+  const accessions = accessionsOf(value);
+  const [head = ""] = accessions;
+  return linked(
+    "GenBank",
+    accessions.length > 1
+      ? `${head} +${String(accessions.length - 1)}`
+      : head,
+    `https://www.ncbi.nlm.nih.gov/nuccore/${accessions.join(",")}`,
+  );
+}
+
 function percent(value: unknown): string {
   const raw = Number(text(value));
   return text(value) && Number.isFinite(raw) ? `${raw.toFixed(1)}%` : "";
@@ -341,11 +360,7 @@ function describe(
           status("Quality", text(doc.genome_quality)),
           numeric("Length", measured(doc.genome_length, "bp")),
           numeric("Contigs", counted(doc.contigs, "contig")),
-          linked(
-            "GenBank",
-            first(doc.genbank_accessions),
-            `https://www.ncbi.nlm.nih.gov/nuccore/${first(doc.genbank_accessions)}`,
-          ),
+          genbank(doc.genbank_accessions),
           numeric("GC content", percent(doc.gc_content)),
         ]),
         id: genomeId ?? "",
@@ -456,8 +471,8 @@ function describe(
           ["Type", text(doc.epitope_type)],
           result("Assay", first(doc.assay_results)),
           ["Host", first(doc.host_name)],
-          ["T-cell assays", text(doc.tcell_assays)],
-          ["B-cell assays", text(doc.bcell_assays)],
+          numeric("T-cell assays", text(doc.tcell_assays)),
+          numeric("B-cell assays", text(doc.bcell_assays)),
         ]),
         id: epitopeId ? `IEDB ${epitopeId}` : "",
         href: epitopeId ? epitopeHref(epitopeId) : null,

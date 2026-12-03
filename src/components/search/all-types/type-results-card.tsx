@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 
 import { searchTypeIcon } from "@/components/search/all-types/search-type-icon";
@@ -68,23 +68,30 @@ function ToneDot({ tone }: { tone: FactTone }) {
   );
 }
 
+/** An outside record (GenBank, PubMed, UniProt, GEO), in a new tab. */
+function OutsideLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-0.5 rounded-xs text-link hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:hover:text-foreground"
+    >
+      {/* The space is a text node: a screen reader's name computation
+          drops one that opens the hidden span. */}
+      {children}{" "}
+      <ExternalLink aria-hidden className="size-3" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
 function FactValue({ fact }: { fact: RowFact }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       {fact.tone ? <ToneDot tone={fact.tone} /> : null}
       {fact.href ? (
-        <a
-          href={fact.href}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-0.5 rounded-xs text-link hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:hover:text-foreground"
-        >
-          {/* The space is a text node: a screen reader's name computation
-              drops one that opens the hidden span. */}
-          {fact.value}{" "}
-          <ExternalLink aria-hidden className="size-3" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
+        <OutsideLink href={fact.href}>{fact.value}</OutsideLink>
       ) : (
         <span className="truncate">{fact.value}</span>
       )}
@@ -112,12 +119,31 @@ function Blank() {
 /**
  * The columns a phone drops, folded into one muted line under the name, so a
  * phone row still says what the desktop row says (minus the column labels,
- * which the values mostly carry: "H1N1", "13,588 bp", "8 contigs").
+ * which the values mostly carry: "H1N1", "13,588 bp", "8 contigs"), outside
+ * records still linked.
  */
-function phoneFacts(row: ResultRow): string {
-  return [...row.facts.map((fact) => fact.value), row.id]
-    .filter(Boolean)
-    .join(" · ");
+function PhoneFacts({ row }: { row: ResultRow }) {
+  const parts = row.id
+    ? [...row.facts, { label: "ID", value: row.id }]
+    : row.facts;
+  if (parts.length === 0) return null;
+  return (
+    <span
+      title={parts.map((fact) => fact.value).join(" · ")}
+      className="block truncate text-2xs text-muted-foreground tabular-nums sm:hidden"
+    >
+      {parts.map((fact, index) => (
+        <Fragment key={fact.label}>
+          {index > 0 ? " · " : null}
+          {fact.href ? (
+            <OutsideLink href={fact.href}>{fact.value}</OutsideLink>
+          ) : (
+            fact.value
+          )}
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -219,7 +245,6 @@ export function TypeResultsCard({ type }: { type: TypeResults }) {
           <TableBody>
             {type.rows.map((row, index) => {
               const hidden = !expanded && index >= previewRowCount;
-              const facts = phoneFacts(row);
               return (
                 <TableRow
                   key={row.key}
@@ -252,14 +277,7 @@ export function TypeResultsCard({ type }: { type: TypeResults }) {
                         {row.context}
                       </span>
                     ) : null}
-                    {facts ? (
-                      <span
-                        title={facts}
-                        className="block truncate text-2xs text-muted-foreground tabular-nums sm:hidden"
-                      >
-                        {facts}
-                      </span>
-                    ) : null}
+                    <PhoneFacts row={row} />
                   </TableCell>
                   <TableCell className="hidden max-w-0 sm:table-cell">
                     {row.context ? (
@@ -331,8 +349,9 @@ export function TypeResultsCard({ type }: { type: TypeResults }) {
                 "Show fewer"
               ) : (
                 <>
+                  {/* A phone hides the type, which stays in the name. */}
                   Show {extra} more{" "}
-                  <span className="hidden sm:inline">{noun}</span>
+                  <span className="sr-only sm:not-sr-only">{noun}</span>
                 </>
               )}
             </Button>

@@ -1,0 +1,42 @@
+src/app/api/e2e-mock/[...path]/__tests__/outage.test.ts
+  s_8cc96b2af14fb8::t_fb925201394ff2 132-172,178-200,291-313
+  s_8cc96b2af14fb8::t_e8a618c9d5a039 173-177
+src/lib/e2e-fixtures/__tests__/outages.test.ts
+  s_8cc96b2af14fb8::t_fb925201394ff2 14,21-25,55-56
+src/app/api/e2e-mock/[...path]/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_42d9eab099f86d 127-267,269-271,273-410
+  s_8cc96b2af14fb8::t_6aa779b00951c0 268,272
+src/lib/e2e-fixtures/__tests__/gowe-runs.test.ts
+  s_8cc96b2af14fb8::t_48e45c1c9f285f 1-356
+src/lib/e2e-fixtures/outages.ts
+  s_8cc96b2af14fb8::t_1f9f10a33e6b20 3,24
+src/app/api/e2e-mock/[...path]/gowe.ts
+  s_8cc96b2af14fb8::t_1f9f10a33e6b20 2-8,11-18,21-22,27,32-34,36-39,41,45-107,112,114-116,118-123,130-137,140-147,150,152-153,156-168
+  s_8cc96b2af14fb8::t_5cce9da252a3fb 108-111,113,117,124-129,148-149,151,154-155
+src/app/api/e2e-mock/[...path]/route.ts
+  s_8cc96b2af14fb8::t_1f9f10a33e6b20 2,1068,1343-1344,1360-1362
+src/app/api/e2e-mock/[...path]/__tests__/vaxpipe-routes.test.ts
+  s_8cc96b2af14fb8::t_5eed67072ad018 1-184
+src/lib/e2e-fixtures/gowe-runs.ts
+  s_8cc96b2af14fb8::t_34cc5cec52fed0 1-279,281-504,507-531,544,546,548-555,557-565,567-573,575-584,586-597,599-600,602-622,624-634,636-660,662,665-683
+  s_8cc96b2af14fb8::t_12d3d4da031d6c 280,505-506,532-543,545,547,566,574,585,598,601,623,635,661
+  s_8cc96b2af14fb8::t_a982903d496ead 556,663-664
+e2e/README.md
+  s_8cc96b2af14fb8::t_b13d7750986dbe 101,103-107,109,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "251e5ead1fd62844ec3fbbdd2737862e08d4b860",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

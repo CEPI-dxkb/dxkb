@@ -15,6 +15,14 @@ import type {
 
 const submissionsPath = "/api/vaxpipe/submissions";
 
+/** The query key of the signed-in user's runs list, which the runs page and the Jobs page both read. */
+export const vaxpipeRunsKey = ["vaxpipe", "runs"] as const;
+
+/** The page that follows a run, for the id GoWe gave it. */
+export function vaxpipeRunHref(id: string): string {
+  return `/services/vaxpipe/runs/${encodePathSegment(id)}`;
+}
+
 /** Submits a Vaxpipe run to GoWe through the app's own route; the answer's job id is the GoWe submission id. */
 export function submitVaxpipeRun(
   params: Record<string, unknown>,

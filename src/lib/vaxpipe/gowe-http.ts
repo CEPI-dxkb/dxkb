@@ -10,6 +10,8 @@ import {
   UpstreamError,
 } from "@/lib/api/upstream-failure";
 
+import { goweNotConfiguredText } from "./gowe-types";
+
 export type GoweMethod = "GET" | "POST" | "PUT";
 
 export interface GoweResult {
@@ -85,7 +87,7 @@ export async function goweCall(
     // Not a generic 500: the route hides the message of an unknown error, and
     // this one is the operator's to fix (it names the variable, not its value).
     throw goweFailure(
-      "is not configured: set GOWE_API_URL on this server to its base URL.",
+      `${goweNotConfiguredText}: set GOWE_API_URL on this server to its base URL.`,
       503,
     );
   }

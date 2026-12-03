@@ -17,6 +17,7 @@ vi.mock("next/navigation", async () =>
 // The jobs shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
 
+const runsUrl = "/api/vaxpipe/submissions";
 const listUrl = "/api/services/app-service/jobs/enumerate-tasks-filtered";
 const summaryUrl = "/api/services/app-service/jobs/summary";
 const outageMessage =
@@ -59,6 +60,13 @@ function renderBrowser() {
   }
   return { queryClient, ...render(<JobsBrowser />, { wrapper: Wrapper }) };
 }
+
+// The page also reads the user's Vaxpipe runs; these tests are about BV-BRC jobs, so there are none.
+beforeEach(() => {
+  server.use(
+    http.get(runsUrl, () => HttpResponse.json({ runs: [], hasMore: false })),
+  );
+});
 
 describe("JobsBrowser load states", () => {
   beforeEach(() => {

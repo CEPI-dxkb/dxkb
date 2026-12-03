@@ -7,7 +7,10 @@ import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
-import { useCancelVaxpipeRun } from "../use-cancel-vaxpipe-run";
+import {
+  useCancelVaxpipeRun,
+  useCancelVaxpipeRunById,
+} from "../use-cancel-vaxpipe-run";
 import { vaxpipeRunsKey } from "../use-vaxpipe-runs";
 import { vaxpipeRunKey } from "../use-vaxpipe-run";
 
@@ -105,7 +108,10 @@ describe("useCancelVaxpipeRun", () => {
       "Could not cancel the run: GoWe refused: cannot cancel a COMPLETED submission.",
     );
     expect(toast.success).not.toHaveBeenCalled();
-    expect(invalidatedKeys()).toEqual([vaxpipeRunKey("sub_root")]);
+    expect(invalidatedKeys()).toEqual([
+      vaxpipeRunKey("sub_root"),
+      vaxpipeRunsKey,
+    ]);
   });
 
   it("toasts the real message for any other failure and leaves the caches alone", async () => {
@@ -151,5 +157,103 @@ describe("useCancelVaxpipeRun", () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(invalidatedKeys()).toEqual([]);
+  });
+});
+
+describe("useCancelVaxpipeRunById", () => {
+  function setupById() {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    function Wrapper({ children }: { children: ReactNode }) {
+      return (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      );
+    }
+    const hook = renderHook(() => useCancelVaxpipeRunById(), {
+      wrapper: Wrapper,
+    });
+    const invalidatedKeys = () =>
+      invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    return { ...hook, invalidatedKeys };
+  }
+
+  it("cancels the run it is given, names it in the toast, and refreshes that run and the list", async () => {
+    const cancelled: string[] = [];
+    server.use(
+      http.post("/api/vaxpipe/submissions/:id/cancel", ({ params }) => {
+        cancelled.push(String(params.id));
+        return HttpResponse.json({
+          id: String(params.id),
+          state: "CANCELLED",
+          stepsCancelled: 1,
+          tasksCancelled: 0,
+        });
+      }),
+    );
+    const { result, invalidatedKeys } = setupById();
+
+    act(() => {
+      result.current.mutate("sub_a");
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    act(() => {
+      result.current.mutate("sub_b");
+    });
+    await waitFor(() => {
+      expect(cancelled).toEqual(["sub_a", "sub_b"]);
+    });
+
+    expect(toast.success).toHaveBeenCalledWith(
+      "Cancel requested for run sub_a",
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "Cancel requested for run sub_b",
+    );
+    expect(invalidatedKeys()).toEqual(
+      expect.arrayContaining([
+        vaxpipeRunKey("sub_a"),
+        vaxpipeRunKey("sub_b"),
+        vaxpipeRunsKey,
+      ]),
+    );
+  });
+
+  it("toasts GoWe's own words for a 409 and re-reads that run and the list", async () => {
+    server.use(
+      http.post("/api/vaxpipe/submissions/:id/cancel", () =>
+        HttpResponse.json(
+          {
+            error: "GoWe refused: cannot cancel a COMPLETED submission.",
+            code: "validation",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { result, invalidatedKeys } = setupById();
+
+    act(() => {
+      result.current.mutate("sub_late");
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not cancel the run: GoWe refused: cannot cancel a COMPLETED submission.",
+    );
+    expect(invalidatedKeys()).toEqual([
+      vaxpipeRunKey("sub_late"),
+      vaxpipeRunsKey,
+    ]);
   });
 });

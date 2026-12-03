@@ -320,6 +320,7 @@ describe("useServiceFormSubmission with an external submission", () => {
       submit: typeof externalSubmission.submit;
       idLabel: string;
       viewRun?: typeof externalSubmission.viewRun;
+      refreshAfterSubmit?: (queryClient: QueryClient) => void;
     } = externalSubmission,
   ) {
     const client =
@@ -393,7 +394,49 @@ describe("useServiceFormSubmission with an external submission", () => {
     expect(isInSubmitWindow()).toBe(false);
   });
 
-  it("goes nowhere when the service defines no run page, since the Jobs page would not list the run", async () => {
+  it("lets the service refresh the queries that list its runs, and leaves the BV-BRC job queries alone", async () => {
+    externalSubmission.submit.mockResolvedValue({
+      success: true,
+      job: [{ id: "sub_1" }],
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const refreshAfterSubmit = vi.fn();
+    const { result } = renderExternal(queryClient, {
+      ...externalSubmission,
+      refreshAfterSubmit,
+    });
+
+    await act(async () => {
+      await result.current.submit({});
+    });
+
+    expect(refreshAfterSubmit).toHaveBeenCalledTimes(1);
+    expect(refreshAfterSubmit).toHaveBeenCalledWith(queryClient);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh the service's run queries when the submit fails", async () => {
+    externalSubmission.submit.mockResolvedValue({
+      success: false,
+      error: "GoWe refused the run",
+    });
+    const refreshAfterSubmit = vi.fn();
+    const { result } = renderExternal(undefined, {
+      ...externalSubmission,
+      refreshAfterSubmit,
+    });
+
+    await act(async () => {
+      await result.current.submit({});
+    });
+
+    expect(refreshAfterSubmit).not.toHaveBeenCalled();
+  });
+
+  it("goes nowhere when the service defines no run page", async () => {
     externalSubmission.submit.mockResolvedValue({
       success: true,
       job: [{ id: "sub_1" }],

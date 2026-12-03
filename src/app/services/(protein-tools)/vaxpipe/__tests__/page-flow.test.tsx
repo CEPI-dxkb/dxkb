@@ -147,7 +147,7 @@ describe("Vaxpipe pipeline", () => {
       expect(submit()).toBeDisabled();
     });
 
-    it("tells the user on the last step to follow a launched run on its run page, not the Jobs page", async () => {
+    it("tells the user on the last step that launching opens the run page and that the run is on the Jobs page too", async () => {
       rerun(rerunJob);
       const user = userEvent.setup();
       render(<VaxpipePage />, { wrapper: Providers });
@@ -155,9 +155,9 @@ describe("Vaxpipe pipeline", () => {
       await user.click(await screen.findByRole("button", { name: /Review & launch$/ }));
 
       expect(inspectorTitle("Output & launch")).toBeVisible();
-      const note = screen.getByText(/follow it on its run page/);
-      expect(note).toHaveTextContent(/not listed on the Jobs page/);
-      expect(note).not.toHaveTextContent(/follow it on the Jobs page/);
+      const note = screen.getByText(/Launching opens its run page/);
+      expect(note).toHaveTextContent(/also on the Jobs page and in Your runs/);
+      expect(note).not.toHaveTextContent(/not listed on the Jobs page/);
     });
   });
 

@@ -79,7 +79,8 @@ export function useServiceFormSubmission(
             action: { label: "View Job", onClick: () => { router.push("/jobs"); } },
           }),
       });
-      if (!externalSubmission) refreshJobsAfterSubmit(queryClient);
+      if (externalSubmission) externalSubmission.refreshAfterSubmit?.(queryClient);
+      else refreshJobsAfterSubmit(queryClient);
       onSuccess?.();
       // An external run has no Jobs row to land on, so the user is taken to the
       // service's own run page for the id the submit answered with. The toast

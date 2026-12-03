@@ -107,6 +107,11 @@ interface UseJobsDataParams {
   app?: string;
   startTime?: string;
   endTime?: string;
+  /**
+   * The read is the single row after a page, not a page of its own: it keeps its own cache key, so
+   * a lookup of "the page at offset N" never finds it.
+   */
+  nextRow?: boolean;
   refetchInterval?: number | false;
   enabled?: boolean;
   staleTime?: number;
@@ -123,11 +128,11 @@ export function jobsDataQueryOptions(
   const {
     offset, limit, includeArchived,
     sortField, sortOrder, app,
-    startTime, endTime,
+    startTime, endTime, nextRow = false,
   } = params;
   return {
     queryKey: [
-      "jobs-filtered", offset, limit, includeArchived,
+      "jobs-filtered", ...(nextRow ? ["next-row"] : []), offset, limit, includeArchived,
       sortField, sortOrder, app, startTime, endTime,
     ],
     queryFn: async () => {

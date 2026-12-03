@@ -20,7 +20,7 @@ import {
   vaxpipeTaskLogOverride,
   workspaceOverrides,
 } from "../../fixtures/overrides";
-import { VaxpipeRunPage, VaxpipeRunsPage } from "../../pages";
+import { JobsListPage, VaxpipeRunPage, VaxpipeRunsPage } from "../../pages";
 
 // The run monitoring pages: a run's page polls GoWe through the app's
 // /api/vaxpipe routes and a list links to each run. Both are client-rendered
@@ -270,6 +270,66 @@ test.describe("vaxpipe runs list", () => {
     const run = new VaxpipeRunPage(page, vaxpipeRunIds.running);
     await expect(run.heading("sample_running")).toBeVisible();
     await expect(run.caption(runningCaption)).toBeVisible();
+  });
+});
+
+test.describe("vaxpipe runs on the Jobs page", () => {
+  test("lists the user's runs among the jobs, and a row opens the run's page", async ({
+    page,
+  }) => {
+    await mockBackends(page, [
+      vaxpipeRunsListOverride,
+      vaxpipeRunReadOverride(vaxpipeRunIds.running, [
+        vaxpipeRunSnapshot(vaxpipeRunIds.running),
+      ]),
+    ]);
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    await jobs.waitForJob("job-001");
+
+    const runRow = jobs.rowById(vaxpipeRunIds.running);
+    await expect(runRow).toBeVisible();
+    await expect(runRow).toContainText("Vaxpipe");
+    await expect(runRow).toContainText("Running");
+    await expect(runRow).toContainText("sample_running");
+    // Another user's run and a non-Vaxpipe workflow are not the user's runs.
+    await expect(page.getByText("someone_elses_sample")).toHaveCount(0);
+    await expect(jobs.rowById("job-002")).toBeVisible();
+
+    // The row's View button, the same action as Enter or a double-click on it.
+    await runRow.click();
+    await page.getByRole("button", { name: "VIEW", exact: true }).click();
+
+    await expect(page).toHaveURL(
+      new RegExp(`/services/vaxpipe/runs/${vaxpipeRunIds.running}$`),
+    );
+    const run = new VaxpipeRunPage(page, vaxpipeRunIds.running);
+    await expect(run.heading("sample_running")).toBeVisible();
+  });
+
+  test("keeps the jobs and says the runs are missing when GoWe does not answer", async ({
+    page,
+  }) => {
+    await mockBackends(page, [
+      {
+        url: /\/api\/vaxpipe\/submissions(?:\?|$)/,
+        method: "GET",
+        status: 504,
+        body: {
+          error: "GoWe did not respond within 30 s.",
+          code: "upstream_timeout",
+        },
+      },
+    ]);
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+
+    await jobs.waitForJob("job-001");
+    await expect(page.getByText("Could not load Vaxpipe runs")).toBeVisible();
+    await expect(
+      page.getByText(/GoWe did not respond within 30 s\./),
+    ).toBeVisible();
+    await expect(jobs.loadError.root).toHaveCount(0);
   });
 });
 

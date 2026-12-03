@@ -4,6 +4,24 @@
  * client, so this module must stay free of `server-only` imports.
  */
 
+import { ApiCallError } from "@/lib/api/types";
+
+/** What a server's answer says when its `GOWE_API_URL` is not set; `goweCall` words the failure with it. */
+export const goweNotConfiguredText = "is not configured";
+
+/**
+ * A GoWe call the server answered with "this deployment has no GoWe" (503 from `goweCall`), as the
+ * browser sees it. The Jobs page lists no Vaxpipe runs then and says nothing: the person reading it
+ * cannot set the variable, and most never meant to use Vaxpipe here.
+ */
+export function isGoweNotConfigured(error: unknown): boolean {
+  return (
+    error instanceof ApiCallError &&
+    error.status === 503 &&
+    error.message.includes(goweNotConfiguredText)
+  );
+}
+
 export const runStates = [
   "PENDING",
   "RUNNING",

@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+
 import type { Library } from "@/types/services";
 
 import type { ServiceSubmitResult } from "./service-utils";
@@ -49,9 +51,10 @@ export type ServiceRerunConfig<
 
 /**
  * A service the BV-BRC AppService does not run: its params go to its own route.
- * Its runs are not BV-BRC jobs, so the Jobs page does not list them and the
- * success toast does not link to it; `viewRun` is the service's own page, which
- * the submit navigates to.
+ * Its runs are not BV-BRC jobs, so the success toast does not link to the Jobs
+ * page; `viewRun` is the service's own page, which the submit navigates to. The
+ * Jobs page may still list the runs (it does for Vaxpipe), from a query of the
+ * service's own, which `refreshAfterSubmit` refreshes.
  */
 export interface ServiceExternalSubmission {
   submit(params: Record<string, unknown>): Promise<ServiceSubmitResult>;
@@ -61,6 +64,8 @@ export interface ServiceExternalSubmission {
   viewRun?: {
     href: (submissionId: string) => string;
   };
+  /** Refreshes the queries that list this service's runs, so the new run is on them when the page they are on is opened. */
+  refreshAfterSubmit?: (queryClient: QueryClient) => void;
 }
 
 export interface ServiceDefinition<

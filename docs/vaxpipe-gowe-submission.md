@@ -49,11 +49,12 @@ until it is seen with a real token.
    by key over the defaults). A wrong path is a GoWe error at submit time.
 2. **Output folder.** `output_destination` is `output_path/output_file`; whether
    GoWe creates that folder when it does not exist has not been exercised.
-3. **Runs are not on the Jobs page.** GoWe runs are not BV-BRC jobs (their
-   states, paging and cancel differ), so the Jobs page does not list them and
-   the success toast has no "View Job" action. A successful submit instead goes
-   straight to `/services/vaxpipe/runs/<id>` (see "Following a run"), and the
-   Vaxpipe page links to the user's list at `/services/vaxpipe/runs`. A submit that
+3. **Runs are on the Jobs page, but are not BV-BRC jobs.** GoWe runs have their
+   own states, paging and cancel, so the app reads them itself and merges them
+   into the Jobs list (see "On the Jobs page"); the success toast has no "View
+   Job" action. A successful submit instead goes straight to
+   `/services/vaxpipe/runs/<id>` (see "Following a run"), and the Vaxpipe page
+   links to the user's list at `/services/vaxpipe/runs`. A submit that
    times out after the POST was sent still tells the user the run may still
    have been created, and its text (`submitTimeoutNote` in
    `src/lib/vaxpipe/server.ts`) sends them to DXKB's own runs list at
@@ -105,9 +106,49 @@ until it is seen with a real token.
   `mutation_index, mutation, struct, delta`. `Position` is a 1-based index into
   the run's chain, not a PDB residue number.
 - **What the app does not do.** It does not export the run's `job.yml` or
-  `submission.json`, show a per-step task table, retry a failed run, or add runs
-  to the Jobs page. A FAILED run can go back to RUNNING if it is retried outside
+  `submission.json`, show a per-step task table, or retry a failed run. A FAILED run can go back to RUNNING if it is retried outside
   DXKB; the page stops polling at FAILED, so it needs a reload to see that.
+
+### On the Jobs page
+
+The Jobs page lists the user's Vaxpipe runs beside their BV-BRC jobs, read from
+the same `GET /api/vaxpipe/submissions` as the runs list (one query, one
+request). A run is a row with the service "Vaxpipe", its state mapped to a job
+status (`PENDING` is pending, `RUNNING` running, `COMPLETED` completed, `FAILED`
+failed, `CANCELLED` cancelled; a state the app does not know is `error`), the
+sample as its Output Name, GoWe's `created_at` as Submit and `completed_at` as
+Completed; GoWe's list has no start time, output folder or parameters, so a run
+has none of those. Double-click and View open the run's page (at any stage),
+Kill cancels it through GoWe, and Rerun and Show are not offered. The counts
+(status summary and the service filter) include the runs.
+
+The BV-BRC list is paged by its server and GoWe's is not, so the runs are
+placed into each BV-BRC page by where they sort (`src/lib/jobs/external-runs.ts`):
+a run sorts after a job it ties with; the first page also owns the runs before
+its first row, the last page the runs after its last row, and a run between two
+pages belongs to the earlier page. That needs the row after the page, which the
+page reads on its own (one row from `offset + pageSize`), and a run after the
+page's last row waits for it (if that read fails, a note says runs between the
+pages are not shown, with a Retry). The page count is the BV-BRC list's, so the
+"Showing a-b of n" range counts the runs and the page buttons do not, and the
+first and last pages can hold more rows than the page size, by up to the
+number of runs. The placement assumes BV-BRC orders its rows the way
+`compareJobsBy` does (times numerically; `app` and `status` as lower-case
+strings): unverified for `app` and `status`, where a different server collation
+could misplace a run at a page boundary. While another page's rows stand in for
+a loading one, no run is placed against them. With no BV-BRC row for the
+filters (the service filter is Vaxpipe, or the account has no jobs) the runs
+are the list and are paged by the app. A run without the sorted field (no start
+time) sorts last in both directions. GoWe's list is capped at 500 runs
+(`hasMore`); the Jobs page then says older runs are not listed. The archived
+toggle does not apply to runs, and the status and search filters run on the
+merged rows.
+
+If GoWe does not answer, the BV-BRC jobs still list and a note says the runs
+are missing, with a Retry. A server with no `GOWE_API_URL` is the exception: it
+answers 503 "is not configured" (`isGoweNotConfigured`), and the Jobs page then
+lists no runs and says nothing, since the reader cannot set it and most never
+meant to use Vaxpipe there (a malformed URL still gets the note).
 
 ### More assumptions to confirm
 
@@ -184,5 +225,7 @@ until it is seen with a real token.
   reads it every 20 s while the files are being delivered.
 - Should GoWe set a workspace object type (`pdb`, `csv`) on what it delivers,
   instead of `unspecified`?
-- Should GoWe register its runs with the BV-BRC AppService, so they could show
-  on the Jobs page? That is a backend decision; the app lists GoWe runs itself.
+- Should GoWe register its runs with the BV-BRC AppService, so the Jobs page
+  would list them natively (with paging, sorting and counts of its own, and a
+  Rerun)? That is a backend decision; until then the app merges GoWe runs into
+  the Jobs list itself.

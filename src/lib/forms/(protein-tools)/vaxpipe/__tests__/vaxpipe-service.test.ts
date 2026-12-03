@@ -1,6 +1,8 @@
 import type { VaxpipeFormData } from "../vaxpipe-form-schema";
 import { vaxpipeService } from "../vaxpipe-service";
 import type { ServiceFormApi } from "@/lib/services/service-definition";
+import { QueryClient } from "@tanstack/react-query";
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 
 function fakeForm() {
   const values: Record<string, unknown> = {};
@@ -32,6 +34,17 @@ describe("vaxpipeService", () => {
       "/services/vaxpipe/runs/sub_74b49b49-ee7f",
     );
     expect(viewRun?.href("a/b c")).toBe("/services/vaxpipe/runs/a%2Fb%20c");
+  });
+});
+
+describe("vaxpipeService externalSubmission.refreshAfterSubmit", () => {
+  it("refreshes the runs list the runs page and the Jobs page read, so a new run is on it", () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    vaxpipeService.externalSubmission?.refreshAfterSubmit?.(queryClient);
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: vaxpipeRunsKey });
   });
 });
 

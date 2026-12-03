@@ -1,0 +1,56 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-utils.ts
+  s_8cc96b2af14fb8::t_032a784ad92ab7 1-25
+src/app/services/(protein-tools)/vaxpipe/runs/components/failed-steps-panel.tsx
+  s_8cc96b2af14fb8::t_ae90d56f569bd7 1-129
+src/app/services/(protein-tools)/vaxpipe/runs/components/cancel-run-dialog.tsx
+  s_8cc96b2af14fb8::t_f4f89396dd638b 1-87
+src/app/services/(protein-tools)/vaxpipe/runs/components/step-state-icon.tsx
+  s_8cc96b2af14fb8::t_55329fe965b7fb 1-70
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-section.tsx
+  s_8cc96b2af14fb8::t_b629a30bb235d7 1-10
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_8cc96b2af14fb8::t_e265c96cd1e5ec 3,56,79-87
+  s_8cc96b2af14fb8::t_28548bdb528057 1-2,4-55,57-78,88-119
+src/app/services/(protein-tools)/vaxpipe/runs/[id]/page.tsx
+  s_8cc96b2af14fb8::t_4bd943ea44e6ea 1-16
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-progress-card.tsx
+  s_8cc96b2af14fb8::t_f97e6c95ce1090 1,25,55,60
+  s_8cc96b2af14fb8::t_9bc28b650248e8 2-24,26-54,56-59,61-88
+src/app/services/(protein-tools)/vaxpipe/runs/components/copy-text-button.tsx
+  s_8cc96b2af14fb8::t_9192fa914276e2 1-19,21-40
+  s_8cc96b2af14fb8::t_8b6e8efd4862e3 20
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_f45160e3b6285b 1-94,101-486
+  s_8cc96b2af14fb8::t_013070d21457d7 95-100
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-state-badge.tsx
+  s_8cc96b2af14fb8::t_e8e010b835ba59 1-79
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-steps-list.tsx
+  s_8cc96b2af14fb8::t_10acaa64b7f339 1-107,109-110,112-156
+  s_8cc96b2af14fb8::t_0674936783b43f 108,111
+src/app/services/(protein-tools)/vaxpipe/runs/components/task-log-viewer.tsx
+  s_8cc96b2af14fb8::t_953407e9cee2de 1-39,45-125
+  s_8cc96b2af14fb8::t_c379125a0c20d8 40-44
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-test-data.ts
+  s_8cc96b2af14fb8::t_7218d99483ded4 53
+  s_8cc96b2af14fb8::t_f026ec9724b971 1-52,54-156
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_8cc96b2af14fb8::t_8ec7b8f7ea34f8 1-215
+e2e/a11y/routes.ts
+  s_8cc96b2af14fb8::t_a8bb436906626d 513-517
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c17074b73941a8e93114c82daace9a716504f65b",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card-flow.test.tsx
+  s_8cc96b2af14fb8::t_6328498c9e30fc 1-204
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_8cc96b2af14fb8::t_297ed2a7a71b61 1-21
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-test-data.ts
+  s_8cc96b2af14fb8::t_1af29f44c7a878 5,9-14,75-96
+  s_8cc96b2af14fb8::t_b7b2aedb9d2635 97
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_a78bf38f3a0908 1-64
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-section.tsx
+  s_8cc96b2af14fb8::t_b13d4a4e5e1103 26,114-115,140-144
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/frequency-bar-chart.test.tsx
+  s_8cc96b2af14fb8::t_168d17af891480 69,76
+  s_8cc96b2af14fb8::t_0f2ceac22adaff 1,97-107,139-140,143-145,152-154
+  s_8cc96b2af14fb8::t_9b8115b8af5cef 2-68,70-75,77-96,108-138,141-142,146-151,155-183
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card.test.tsx
+  s_8cc96b2af14fb8::t_4c947a7a2ec219 1-70,72-150,161-270,273-416
+  s_8cc96b2af14fb8::t_a78bf38f3a0908 71,271-272
+  s_8cc96b2af14fb8::t_c81df9b291c353 151-160
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_8cc96b2af14fb8::t_0f2ceac22adaff 222-223,228-230
+  s_8cc96b2af14fb8::t_e9f9061a757f51 1-221,224-227,231-281
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_8cc96b2af14fb8::t_28f5f0cd2bb01e 1-37,40-137,140-167,169,171-245
+  s_8cc96b2af14fb8::t_aa3e3b7d3da66a 38-39,138-139,168,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "13e6d0c4dbf5493b0cce274d52c2d955ecb10463",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

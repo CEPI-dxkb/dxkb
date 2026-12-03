@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  configure,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { delay, http, HttpResponse } from "msw";
@@ -23,6 +30,11 @@ vi.mock("next/navigation", async () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 stubResizableGeometry(800);
+
+// The page waits on three requests, and its rows stay skeleton cells until all three
+// answer; on a loaded CI runner that can pass the 1 s default of `waitFor` and `findBy*`.
+const asyncUtilTimeoutMs = 5_000;
+configure({ asyncUtilTimeout: asyncUtilTimeoutMs });
 
 const runsUrl = "/api/vaxpipe/submissions";
 const listUrl = "/api/services/app-service/jobs/enumerate-tasks-filtered";

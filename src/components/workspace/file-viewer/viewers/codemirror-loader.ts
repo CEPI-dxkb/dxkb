@@ -1,12 +1,36 @@
+import type { Extension } from "@codemirror/state";
 import type { EditorView as EditorViewType } from "@codemirror/view";
 
 import { getLanguageExtension } from "./codemirror-languages";
+
+/**
+ * How a text editor (`createTextEditor`) is built: its text, its accessible name, whether it wraps lines and the
+ * number its first line carries.
+ */
+export interface TextEditorOptions {
+  text: string;
+  /** The accessible name of the text box. */
+  label: string;
+  wrap: boolean;
+  /** The line number shown beside the text's first line (default 1): above 1 for a text that starts partway into a log. */
+  firstLine?: number;
+  /** Classes for the editor's own box (`.cm-editor`), e.g. a `max-h-*` for an editor that grows with its text. */
+  editorClass?: string;
+}
 
 interface CodeMirrorRuntime {
   createEditor: (
     extensions: import("@codemirror/state").Extension[],
     parent: HTMLDivElement,
   ) => EditorViewType;
+  createTextEditor: (
+    parent: HTMLElement,
+    options: TextEditorOptions,
+    structure: Extension,
+  ) => EditorViewType;
+  setLineWrapping: (view: EditorViewType, wrap: boolean) => void;
+  setFirstLine: (view: EditorViewType, firstLine: number) => void;
+  scrollToEnd: (view: EditorViewType) => void;
   foldAll: (view: EditorViewType) => boolean;
   highlightCompartment: import("@codemirror/state").Compartment;
   highlightExtension: (dark: boolean) => import("@codemirror/state").Extension;
@@ -39,7 +63,7 @@ async function loadRuntime() {
       HighlightStyle,
       syntaxHighlighting,
     } = languageModule;
-    const { EditorView, keymap } = viewModule;
+    const { EditorView, keymap, lineNumbers } = viewModule;
     const { tags } = highlightModule;
 
     const baseTheme = EditorView.theme({
@@ -151,25 +175,108 @@ async function loadRuntime() {
       syntaxHighlighting(dark ? githubDarkStyle : githubLightStyle, {
         fallback: true,
       });
+    const baseExtensions = [
+      EditorView.editable.of(false),
+      EditorState.readOnly.of(true),
+      baseTheme,
+    ];
+
+    // A text editor's focus ring is drawn by its page, on the labelled region around it, so the editor drops
+    // CodeMirror's own dotted focus outline. Its line numbers take the gutter's muted color (`.cm-gutters` above),
+    // and the "…" of a folded block takes the theme's muted fill (CodeMirror's own is a light grey in every theme).
+    const textTheme = EditorView.theme({
+      "&.cm-focused": { outline: "none" },
+      ".cm-lineNumbers .cm-gutterElement": {
+        minWidth: "2.5ch",
+        padding: "0 4px 0 12px",
+        color: "var(--muted-foreground)",
+      },
+      ".cm-foldPlaceholder": {
+        backgroundColor: "var(--muted)",
+        border: "1px solid var(--border)",
+        color: "var(--muted-foreground)",
+      },
+    });
+    const wrapCompartment = new Compartment();
+    const wrapExtension = (wrap: boolean) =>
+      wrap ? EditorView.lineWrapping : [];
+    // The gutter numbers a text's lines from 1; a text that starts partway into a log (a tail) offsets them.
+    const lineNumberCompartment = new Compartment();
+    const lineNumberExtension = (firstLine: number) =>
+      lineNumbers(
+        firstLine === 1
+          ? {}
+          : { formatNumber: (line) => String(line + firstLine - 1) },
+      );
+    const foldExtensions = [
+      foldGutter({ openText: "▼", closedText: "▶" }),
+      keymap.of(foldKeymap),
+    ];
 
     return {
       createEditor: (extensions, parent) => {
         const editorState = EditorState.create({ doc: "", extensions });
         return new EditorView({ state: editorState, parent });
       },
+      createTextEditor: (
+        parent,
+        { text, label, wrap, firstLine = 1, editorClass },
+        structure,
+      ) => {
+        const editorState = EditorState.create({
+          doc: text,
+          extensions: [
+            ...baseExtensions,
+            // The theme now, not the one the runtime loaded under.
+            highlightCompartment.of(highlightExtension(isDarkTheme())),
+            textTheme,
+            wrapCompartment.of(wrapExtension(wrap)),
+            // Line numbers, then the fold gutter beside them. Both gutters are `aria-hidden`: decorative for a screen
+            // reader, which reads the text; the fold keymap is the keyboard's way to fold.
+            lineNumberCompartment.of(lineNumberExtension(firstLine)),
+            foldExtensions,
+            // The folds and colors of the text's bracketed blocks (`outputStructure`); no language, so nothing else
+            // colors the text.
+            structure,
+            // CodeMirror already marks the text box `role="textbox"`, multi-line and `aria-readonly`; it is named
+            // and reachable with Tab, so a keyboard can scroll it (its scroller holds no other focusable element).
+            EditorView.contentAttributes.of({
+              "aria-label": label,
+              tabindex: "0",
+            }),
+            editorClass ? EditorView.editorAttributes.of({ class: editorClass }) : [],
+          ],
+        });
+        const view = new EditorView({ state: editorState, parent });
+        view.scrollDOM.classList.add("scrollbar-themed");
+        return view;
+      },
+      setLineWrapping: (view, wrap) => {
+        view.dispatch({ effects: wrapCompartment.reconfigure(wrapExtension(wrap)) });
+      },
+      setFirstLine: (view, firstLine) => {
+        view.dispatch({
+          effects: lineNumberCompartment.reconfigure(
+            lineNumberExtension(firstLine),
+          ),
+        });
+      },
+      scrollToEnd: (view) => {
+        // At once (the scroller's height as estimated now), then through CodeMirror, which measures the lines it
+        // has not drawn yet and lands exactly on the last one.
+        view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
+        view.dispatch({
+          effects: EditorView.scrollIntoView(view.state.doc.length, { y: "end" }),
+        });
+      },
       foldAll,
       highlightCompartment,
       highlightExtension,
       readOnlyExtensions: [
-        EditorView.editable.of(false),
-        EditorState.readOnly.of(true),
-        baseTheme,
+        ...baseExtensions,
         highlightCompartment.of(highlightExtension(isDarkTheme())),
       ],
-      foldExtensions: [
-        foldGutter({ openText: "▼", closedText: "▶" }),
-        keymap.of(foldKeymap),
-      ],
+      foldExtensions,
     };
   });
   runtime = await runtimePromise;
@@ -187,6 +294,12 @@ export interface CachedEntry {
 export const viewCache = new Map<string, CachedEntry>();
 const maxCacheSize = 5;
 let lastDark: boolean | null = null;
+
+/**
+ * The text editors on the page (`createTextEditor`), which follow the dark/light theme as the file viewer's cached
+ * views do. Each leaves the set when `destroyTextEditor` destroys it.
+ */
+const textViews = new Set<EditorViewType>();
 
 export function evictOldest() {
   if (viewCache.size <= maxCacheSize) return;
@@ -216,10 +329,107 @@ export function startThemeObserver() {
         effects: runtime.highlightCompartment.reconfigure(extension),
       });
     }
+    for (const view of textViews) {
+      view.dispatch({
+        effects: runtime.highlightCompartment.reconfigure(extension),
+      });
+    }
   }).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["data-theme"],
   });
+}
+
+let outputStructure: Extension | null = null;
+let outputStructurePromise: Promise<Extension> | null = null;
+
+/**
+ * Loads the folds and colors of the text editors' blocks (`outputStructure` in `codemirror-output.ts`); a failed load
+ * is not remembered, so a Retry loads it again.
+ */
+async function loadOutputStructure(): Promise<Extension> {
+  if (outputStructure) return outputStructure;
+  outputStructurePromise ??= import("./codemirror-output").then((module) =>
+    module.outputStructure(),
+  );
+  try {
+    outputStructure = await outputStructurePromise;
+  } catch (error) {
+    outputStructurePromise = null;
+    throw error;
+  }
+  return outputStructure;
+}
+
+/** Loads CodeMirror and the output structure for `createTextEditor`, which needs both loaded. */
+export async function loadTextRuntime(): Promise<void> {
+  await Promise.all([loadRuntime(), loadOutputStructure()]);
+}
+
+function requireRuntime(): CodeMirrorRuntime {
+  if (!runtime) throw new Error("CodeMirror has not loaded yet");
+  return runtime;
+}
+
+/**
+ * A read-only editor for a text such as a job's output, in `parent`, with the file viewer's look: a bracketed block
+ * in the text (JSON, or a dump that is not, such as Python's or Perl's) is colored with the file viewer's JSON colors
+ * and folds, plain lines stay plain (`outputStructure`), with a fold gutter and line numbers. Built synchronously once
+ * `loadTextRuntime` has resolved. Destroy it with `destroyTextEditor`.
+ */
+export function createTextEditor(
+  parent: HTMLElement,
+  options: TextEditorOptions,
+): EditorViewType {
+  const codeMirror = requireRuntime();
+  if (!outputStructure) {
+    throw new Error("The text structure has not loaded yet");
+  }
+  const view = codeMirror.createTextEditor(parent, options, outputStructure);
+  textViews.add(view);
+  startThemeObserver();
+  return view;
+}
+
+export function destroyTextEditor(view: EditorViewType): void {
+  textViews.delete(view);
+  view.destroy();
+}
+
+/** Turns line wrapping on or off in a text editor, in place. */
+export function setLineWrapping(view: EditorViewType, wrap: boolean): void {
+  requireRuntime().setLineWrapping(view, wrap);
+}
+
+/** Numbers a text editor's lines from `firstLine` (1 numbers them as they are), in place. */
+export function setFirstLine(view: EditorViewType, firstLine: number): void {
+  requireRuntime().setFirstLine(view, firstLine);
+}
+
+/** Scrolls a text editor to its last line. */
+export function scrollToEnd(view: EditorViewType): void {
+  requireRuntime().scrollToEnd(view);
+}
+
+/**
+ * Shows `next` in a text editor that shows `previous`: a text that only grew (a running job's log) gains just its new
+ * tail, anything else replaces the whole text. A `previous` ending in a carriage return is replaced, because a line
+ * feed appended after it would make one line break of the pair where CodeMirror had already counted one.
+ */
+export function replaceText(
+  view: EditorViewType,
+  previous: string,
+  next: string,
+): void {
+  if (next === previous) return;
+  const { length } = view.state.doc;
+  if (next.startsWith(previous) && !previous.endsWith("\r")) {
+    view.dispatch({
+      changes: { from: length, insert: next.slice(previous.length) },
+    });
+    return;
+  }
+  view.dispatch({ changes: { from: 0, to: length, insert: next } });
 }
 
 export async function createEditor(

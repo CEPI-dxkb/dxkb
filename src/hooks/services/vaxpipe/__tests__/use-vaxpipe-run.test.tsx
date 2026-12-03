@@ -14,11 +14,13 @@ import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import {
   useVaxpipeRun,
+  vaxpipeDeliveryPollMaxMs,
   vaxpipeDeliveryPollMs,
   vaxpipePollMaxMs,
   vaxpipePollMs,
   vaxpipeRunKey,
   vaxpipeRunRefetchInterval,
+  vaxpipeRunRefetchOnFocus,
 } from "../use-vaxpipe-run";
 import { runSnapshot } from "./vaxpipe-test-data";
 
@@ -61,10 +63,11 @@ afterEach(() => {
 });
 
 describe("poll timing constants", () => {
-  it("polls every 10 s, caps failure back-off at 30 s, and polls delivery every 20 s", () => {
+  it("polls every 10 s, caps failure back-off at 30 s, polls delivery every 20 s and caps its back-off at 60 s", () => {
     expect(vaxpipePollMs).toBe(10_000);
     expect(vaxpipePollMaxMs).toBe(30_000);
     expect(vaxpipeDeliveryPollMs).toBe(20_000);
+    expect(vaxpipeDeliveryPollMaxMs).toBe(60_000);
     expect(vaxpipeRunKey("sub_root")).toEqual(["vaxpipe", "run", "sub_root"]);
   });
 });
@@ -171,8 +174,8 @@ describe("vaxpipeRunRefetchInterval", () => {
     );
   });
 
-  it("does not poll an initial 404 or 403: polling cannot fix them", () => {
-    for (const status of [404, 403]) {
+  it("does not poll an initial 404, 403 or 400 (a malformed id): polling cannot fix them", () => {
+    for (const status of [404, 403, 400]) {
       expect(
         vaxpipeRunRefetchInterval(
           pollQuery({
@@ -239,6 +242,144 @@ describe("vaxpipeRunRefetchInterval", () => {
       errorUpdateCount: 10,
     };
     expect(vaxpipeRunRefetchInterval(query)).toBe(20_000);
+  });
+});
+
+describe("vaxpipeRunRefetchInterval while delivering", () => {
+  const delivering = () =>
+    runSnapshot({
+      state: "COMPLETED",
+      normalizedState: "COMPLETED",
+      completedAt: "2026-12-02T11:59:00Z",
+      outputState: "uploading",
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+  });
+
+  it("backs off 40 s, 60 s, 60 s over failed delivery polls in a row and restarts at 20 s after a success", () => {
+    const query = pollQuery({
+      data: delivering(),
+      status: "error",
+      error: apiError(502),
+    });
+    const intervals = [1, 2, 3, 9].map((failures) => {
+      query.state.errorUpdateCount = failures;
+      return vaxpipeRunRefetchInterval(query);
+    });
+    expect(intervals).toEqual([40_000, 60_000, 60_000, 60_000]);
+
+    query.state = { ...query.state, status: "success", error: null };
+    expect(vaxpipeRunRefetchInterval(query)).toBe(20_000);
+    query.state = {
+      ...query.state,
+      status: "error",
+      error: apiError(502),
+      errorUpdateCount: 10,
+    };
+    expect(vaxpipeRunRefetchInterval(query)).toBe(40_000);
+  });
+});
+
+describe("vaxpipeRunRefetchOnFocus", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+  });
+
+  function finished(overrides: Parameters<typeof runSnapshot>[0]) {
+    return pollQuery({
+      data: runSnapshot({ completedAt: "2026-12-02T11:00:00Z", ...overrides }),
+    });
+  }
+
+  it("reads an active run, one still being read, and a first read in flight at once", () => {
+    expect(vaxpipeRunRefetchOnFocus(pollQuery())).toBe("always");
+    expect(
+      vaxpipeRunRefetchOnFocus(
+        pollQuery({ data: undefined, status: "pending" }),
+      ),
+    ).toBe("always");
+    expect(
+      vaxpipeRunRefetchOnFocus(
+        pollQuery({ status: "error", error: apiError(502), errorUpdateCount: 1 }),
+      ),
+    ).toBe("always");
+    expect(
+      vaxpipeRunRefetchOnFocus(
+        pollQuery({
+          data: undefined,
+          status: "error",
+          error: apiError(502),
+          errorUpdateCount: 1,
+        }),
+      ),
+    ).toBe("always");
+  });
+
+  it("reads a COMPLETED run that is still being delivered", () => {
+    expect(
+      vaxpipeRunRefetchOnFocus(
+        finished({
+          state: "COMPLETED",
+          normalizedState: "COMPLETED",
+          completedAt: "2026-12-02T11:59:00Z",
+          outputState: "uploading",
+        }),
+      ),
+    ).toBe("always");
+  });
+
+  it.each([
+    [
+      "delivered",
+      {
+        state: "COMPLETED",
+        normalizedState: "COMPLETED",
+        outputState: "delivered",
+      },
+    ],
+    ["failed", { state: "FAILED", normalizedState: "FAILED" }],
+    ["cancelled", { state: "CANCELLED", normalizedState: "CANCELLED" }],
+    [
+      "delivery-slow",
+      {
+        state: "COMPLETED",
+        normalizedState: "COMPLETED",
+        completedAt: "2026-12-02T11:30:00Z",
+        outputState: "uploading",
+      },
+    ],
+    [
+      "delivery-failed",
+      {
+        state: "COMPLETED",
+        normalizedState: "COMPLETED",
+        outputState: "upload_failed",
+      },
+    ],
+  ] as const)(
+    "does not re-read a %s run on window focus",
+    (_label, overrides) => {
+      expect(vaxpipeRunRefetchOnFocus(finished(overrides))).toBe(false);
+    },
+  );
+
+  it("does not re-read a run that answered 404, 403 or 400 on its first read", () => {
+    for (const status of [404, 403, 400]) {
+      expect(
+        vaxpipeRunRefetchOnFocus(
+          pollQuery({
+            data: undefined,
+            status: "error",
+            error: apiError(status),
+            errorUpdateCount: 1,
+          }),
+        ),
+      ).toBe(false);
+    }
   });
 });
 
@@ -418,6 +559,47 @@ describe("useVaxpipeRun", () => {
     expect(nextRefetchInterval(queryClient, key)).toBe(20_000);
   });
 
+  it("backs a delivery poll off from 20 s while GoWe keeps failing", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    let failing = false;
+    server.use(
+      http.get(runUrl, () =>
+        failing
+          ? HttpResponse.json({ error: "down", code: "upstream" }, { status: 503 })
+          : HttpResponse.json(
+              runSnapshot({
+                state: "COMPLETED",
+                normalizedState: "COMPLETED",
+                completedAt: "2026-12-02T11:59:00Z",
+                outputState: "uploading",
+              }),
+            ),
+      ),
+    );
+    const queryClient = newQueryClient();
+    const key = vaxpipeRunKey("sub_root");
+    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    expect(nextRefetchInterval(queryClient, key)).toBe(20_000);
+
+    failing = true;
+    const seen: unknown[] = [];
+    for (let poll = 0; poll < 3; poll += 1) {
+      await act(() => result.current.refetch());
+      seen.push(nextRefetchInterval(queryClient, key));
+    }
+    expect(seen).toEqual([40_000, 60_000, 60_000]);
+
+    failing = false;
+    await act(() => result.current.refetch());
+    expect(nextRefetchInterval(queryClient, key)).toBe(20_000);
+  });
+
   it("makes one request per poll even when the app default retries failures", async () => {
     let calls = 0;
     server.use(
@@ -437,15 +619,35 @@ describe("useVaxpipeRun", () => {
   });
 
   describe("window focus and hidden tabs", () => {
-    function countRequests() {
+    function countRequests(snapshot = runSnapshot()) {
       const counter = { calls: 0 };
       server.use(
         http.get(runUrl, () => {
           counter.calls += 1;
-          return HttpResponse.json(runSnapshot());
+          return HttpResponse.json(snapshot);
         }),
       );
       return counter;
+    }
+
+    /** A client whose own defaults never refetch on focus, so only the hook's option can. */
+    function newFocusClient() {
+      return new QueryClient({
+        defaultOptions: {
+          queries: { retry: false, staleTime: 60_000, refetchOnWindowFocus: false },
+        },
+      });
+    }
+
+    async function returnToTab() {
+      act(() => {
+        focusManager.setFocused(false);
+      });
+      await settleBackgroundWork();
+      act(() => {
+        focusManager.setFocused(true);
+      });
+      await settleBackgroundWork();
     }
 
     // Only the interval and the clock are faked, so MSW and `waitFor` keep their real timers; `shouldAdvanceTime` lets the faked interval inside `waitFor` run.
@@ -487,13 +689,7 @@ describe("useVaxpipeRun", () => {
     it("refetches at once on return to the tab, even when the last read is fresh", async () => {
       const counter = countRequests();
       const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
-        wrapper: createWrapper(
-          new QueryClient({
-            defaultOptions: {
-              queries: { retry: false, staleTime: 60_000, refetchOnWindowFocus: false },
-            },
-          }),
-        ),
+        wrapper: createWrapper(newFocusClient()),
       });
       await waitFor(() => {
         expect(result.current.isSuccess).toBe(true);
@@ -513,5 +709,51 @@ describe("useVaxpipeRun", () => {
         expect(counter.calls).toBe(2);
       });
     });
+
+    it("refetches a run that is still being delivered on return to the tab", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+      const counter = countRequests(
+        runSnapshot({
+          state: "COMPLETED",
+          normalizedState: "COMPLETED",
+          completedAt: "2026-12-02T11:59:00Z",
+          outputState: "uploading",
+        }),
+      );
+      const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+        wrapper: createWrapper(newFocusClient()),
+      });
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      await returnToTab();
+
+      expect(counter.calls).toBe(2);
+    });
+
+    it.each([
+      ["delivered", { state: "COMPLETED", normalizedState: "COMPLETED", outputState: "delivered" }],
+      ["FAILED", { state: "FAILED", normalizedState: "FAILED" }],
+      ["CANCELLED", { state: "CANCELLED", normalizedState: "CANCELLED" }],
+    ] as const)(
+      "does not re-read a %s run on return to the tab",
+      async (_label, overrides) => {
+        const counter = countRequests(
+          runSnapshot({ completedAt: "2026-12-02T11:00:00Z", ...overrides }),
+        );
+        const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
+          wrapper: createWrapper(newQueryClient()),
+        });
+        await waitFor(() => {
+          expect(result.current.isSuccess).toBe(true);
+        });
+
+        await returnToTab();
+
+        expect(counter.calls).toBe(1);
+      },
+    );
   });
 });

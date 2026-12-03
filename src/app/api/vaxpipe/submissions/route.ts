@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { upstreamServices } from "@/lib/api/upstream-failure";
+import { upstreamServices, upstreamTimeoutMs } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { withAuth } from "@/lib/auth/server/route";
 import { vaxpipeSubmitSchema } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import { goweCall, goweFailure, property } from "@/lib/vaxpipe/gowe-http";
+import {
+  goweCall,
+  goweFailure,
+  property,
+  type GoweResult,
+} from "@/lib/vaxpipe/gowe-http";
 import { buildRunList } from "@/lib/vaxpipe/run-list";
 import { submitVaxpipeRun } from "@/lib/vaxpipe/server";
 
@@ -25,23 +30,42 @@ function submissionRows(data: unknown): unknown[] | null {
  * there are more (up to `maxListPages`), and reduced by `buildRunList`;
  * `hasMore` tells the page the list is cut short. A failure on any page fails
  * the list: a shorter list would read as "you have fewer runs".
+ *
+ * The whole listing shares one `upstreamTimeoutMs.gowe` budget, not one per
+ * page (five slow pages would otherwise take minutes). A later page the budget
+ * cuts short is not a failure of GoWe's: the route answers with the pages read
+ * and `hasMore: true`. The first page has nothing to fall back on, so a first
+ * page that does not answer fails the list with the usual "did not respond".
  */
 export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
+  const budget = AbortSignal.timeout(upstreamTimeoutMs.gowe);
+  const signal = AbortSignal.any([request.signal, budget]);
   try {
     const rows: unknown[] = [];
     let hasMore = false;
     for (let page = 0; page < maxListPages; page += 1) {
-      const { data, pagination } = await goweCall(
-        token,
-        `/submissions?search=vaxpipe&sort=created_at&dir=desc&limit=${String(listPageSize)}&offset=${String(page * listPageSize)}`,
-        { signal: request.signal },
-      );
-      const pageRows = submissionRows(data);
+      let answer: GoweResult;
+      try {
+        answer = await goweCall(
+          token,
+          `/submissions?search=vaxpipe&sort=created_at&dir=desc&limit=${String(listPageSize)}&offset=${String(page * listPageSize)}`,
+          // The first page has its own full budget, which ends with this one.
+          { signal: page === 0 ? request.signal : signal },
+        );
+      } catch (error) {
+        if (page > 0 && budget.aborted && !request.signal.aborted) {
+          hasMore = true;
+          break;
+        }
+        throw error;
+      }
+      const pageRows = submissionRows(answer.data);
       if (!pageRows) {
         throw goweFailure("answered a submissions list that is not a list.");
       }
       rows.push(...pageRows);
-      hasMore = pageRows.length > 0 && property(pagination, "has_more") === true;
+      hasMore =
+        pageRows.length > 0 && property(answer.pagination, "has_more") === true;
       if (!hasMore) break;
     }
     return NextResponse.json(

@@ -2,6 +2,7 @@ import {
   asNumber,
   asRecord,
   asString,
+  isActiveRunState,
   isTerminalRunState,
   normalizeRunState,
   normalizeStepState,
@@ -78,6 +79,16 @@ describe("gowe-types helpers", () => {
     expect(isTerminalRunState("ABORTED")).toBe(false);
     expect(isTerminalRunState("UNKNOWN")).toBe(false);
     expect(isTerminalRunState(undefined)).toBe(false);
+  });
+
+  it("treats only PENDING and RUNNING as active, in any case", () => {
+    expect(isActiveRunState("PENDING")).toBe(true);
+    expect(isActiveRunState("running")).toBe(true);
+    expect(isActiveRunState("Running")).toBe(true);
+    expect(isActiveRunState("COMPLETED")).toBe(false);
+    expect(isActiveRunState("CANCELLED")).toBe(false);
+    expect(isActiveRunState("ABORTED")).toBe(false);
+    expect(isActiveRunState(undefined)).toBe(false);
   });
 });
 
@@ -565,7 +576,7 @@ describe("buildRunSnapshot", () => {
         completed_at: "2026-12-01T11:00:00Z",
         labels: { sample: "from-labels" },
         inputs: { sample: "from-inputs" },
-        output_destination: "ws://user@bvbrc/home/Vaxpipe/run-1",
+        output_destination: "ws:///user@bvbrc/home/Vaxpipe/run-1",
         output_state: "delivered",
       },
       null,
@@ -580,7 +591,7 @@ describe("buildRunSnapshot", () => {
       createdAt: "2026-12-01T10:00:00Z",
       completedAt: "2026-12-01T11:00:00Z",
       wallSeconds: null,
-      outputDestination: "ws://user@bvbrc/home/Vaxpipe/run-1",
+      outputDestination: "ws:///user@bvbrc/home/Vaxpipe/run-1",
       outputState: "delivered",
       error: null,
     });

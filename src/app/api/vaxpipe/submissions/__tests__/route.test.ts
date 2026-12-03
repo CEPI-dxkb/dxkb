@@ -1,4 +1,4 @@
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 
 import {
   clearTestCookies,
@@ -7,6 +7,7 @@ import {
 } from "@/test-helpers/api-route-helpers";
 import { describeGoweFailures } from "@/test-helpers/gowe-route-failures";
 import { server } from "@/test-helpers/msw-server";
+import { neverRespond } from "@/test-helpers/upstream-failures";
 import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 
 import { GET, POST } from "../route";
@@ -220,6 +221,102 @@ describe("GET /api/vaxpipe/submissions", () => {
     expect(offsets).toEqual(["0", "100", "200", "300", "400"]);
     expect(body.runs).toHaveLength(5);
     expect(body.hasMore).toBe(true);
+  });
+
+  describe("the budget shared by every page", () => {
+    const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+
+    /** The route's budget is the first `AbortSignal.timeout` it asks for; each page's own call budget is a later one and keeps its full length. */
+    function shrinkListingBudget(ms: number) {
+      let calls = 0;
+      vi.spyOn(AbortSignal, "timeout").mockImplementation((requested) => {
+        calls += 1;
+        return realTimeout(calls === 1 ? ms : requested);
+      });
+    }
+
+    it("answers with the pages read and hasMore when the budget ends while a later page is pending", async () => {
+      shrinkListingBudget(150);
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          const offset = new URL(request.url).searchParams.get("offset") ?? "";
+          offsets.push(offset);
+          return offset === "0"
+            ? page([row("sub_1", "2026-12-01T00:00:00Z")], true)
+            : neverRespond();
+        }),
+      );
+
+      const response = await invoke();
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+      expect(body.runs.map((run) => run.id)).toEqual(["sub_1"]);
+      expect(body.hasMore).toBe(true);
+      expect(offsets).toEqual(["0", "100"]);
+    });
+
+    it("reads no further page once the budget is spent", async () => {
+      shrinkListingBudget(50);
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, async ({ request }) => {
+          const offset = new URL(request.url).searchParams.get("offset") ?? "";
+          offsets.push(offset);
+          await delay(120);
+          return page([row(`sub_${offset}`, "2026-12-01T00:00:00Z")], true);
+        }),
+      );
+
+      const response = await invoke();
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+      // The first page answered after the budget was gone; no second page was asked for.
+      expect(body.runs.map((run) => run.id)).toEqual(["sub_0"]);
+      expect(body.hasMore).toBe(true);
+      expect(offsets).toEqual(["0"]);
+    });
+
+    it("still fails the list with GoWe's own error when a later page fails inside the budget", async () => {
+      shrinkListingBudget(5_000);
+      server.use(
+        http.get(listUrl, ({ request }) =>
+          new URL(request.url).searchParams.get("offset") === "0"
+            ? page([row("sub_1", "2026-12-01T00:00:00Z")], true)
+            : HttpResponse.json(
+                { error: { code: "internal", message: "list failed" } },
+                { status: 500 },
+              ),
+        ),
+      );
+
+      const response = await invoke();
+
+      expect(response.status).toBe(502);
+      expect(((await response.json()) as { error: string }).error).toContain(
+        "list failed",
+      );
+    });
+
+    it("fails with the did-not-respond message, not a partial list, when the first page never answers", async () => {
+      vi.spyOn(AbortSignal, "timeout").mockImplementation(() => realTimeout(30));
+      server.use(http.get(listUrl, neverRespond));
+
+      const response = await invoke();
+
+      expect(response.status).toBe(504);
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(body).not.toHaveProperty("runs");
+      expect(body.error).toContain("did not respond");
+    });
   });
 
   it("drops other workflows and, for a GoWe admin, other users' runs", async () => {

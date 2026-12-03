@@ -82,6 +82,12 @@ export function isTerminalRunState(v: unknown): boolean {
   return state !== null && terminalRunStates.includes(state);
 }
 
+/** PENDING or RUNNING in any case: the run is going, so a list polls for it and its duration still grows. An unknown state is not active. */
+export function isActiveRunState(v: unknown): boolean {
+  const state = normalizeRunState(v);
+  return state === "PENDING" || state === "RUNNING";
+}
+
 export interface VaxpipeStepNode {
   /** Unique path: "consensus", "consensus/sub_child1/esm_sampling". */
   key: string;

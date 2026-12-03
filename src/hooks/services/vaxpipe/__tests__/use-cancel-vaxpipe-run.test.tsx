@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useCancelVaxpipeRun } from "../use-cancel-vaxpipe-run";
 import { vaxpipeRunsKey } from "../use-vaxpipe-runs";
@@ -131,9 +132,9 @@ describe("useCancelVaxpipeRun", () => {
     expect(invalidatedKeys()).toEqual([]);
   });
 
-  it("shows only the prefix when the failure carries no message", async () => {
+  it("toasts the real error text of a failure with no answer at all, and no success", async () => {
     server.use(http.post(cancelUrl, () => HttpResponse.error()));
-    const { result } = setup();
+    const { result, invalidatedKeys } = setup();
 
     act(() => {
       result.current.mutate();
@@ -141,9 +142,14 @@ describe("useCancelVaxpipeRun", () => {
     await waitFor(() => {
       expect(result.current.isError).toBe(true);
     });
+    // A late success toast or cache refresh would land after the error; wait for it.
+    await settleBackgroundWork();
 
+    expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringMatching(/^Could not cancel the run/),
+      "Could not cancel the run: Failed to fetch",
     );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(invalidatedKeys()).toEqual([]);
   });
 });

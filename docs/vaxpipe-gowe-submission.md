@@ -54,10 +54,10 @@ until it is seen with a real token.
    the success toast has no "View Job" action. Its action is "View run", which
    opens `/services/vaxpipe/runs/<id>` (see "Following a run"), and the Vaxpipe
    page links to the user's list at `/services/vaxpipe/runs`. A submit that
-   times out after the POST was sent still tells the user the run may already
-   be queued, but its text (`submitTimeoutNote` in `src/lib/vaxpipe/server.ts`)
-   still sends them to the legacy Vaxpipe page's runs list; DXKB's own list can
-   now answer that question, so the copy is due an update.
+   times out after the POST was sent still tells the user the run may still
+   have been created, and its text (`submitTimeoutNote` in
+   `src/lib/vaxpipe/server.ts`) sends them to DXKB's own runs list at
+   `/services/vaxpipe/runs` before they submit again.
 4. **Mode inputs.** `mutation_list_mode` and `control_mode` are sent as the CWL
    declares them (`vaxpipe.cwl:114-129`); the legacy UI omitted them and let the
    defaults apply.
@@ -76,7 +76,7 @@ until it is seen with a real token.
 
   | GoWe call | Used for |
   | --- | --- |
-  | `GET /submissions?search=vaxpipe&sort=created_at&dir=desc&limit=100&offset=N` | The runs list, up to 5 pages |
+  | `GET /submissions?search=vaxpipe&sort=created_at&dir=desc&limit=100&offset=N` | The runs list, up to 5 pages within one 30 s budget (a later page the budget cuts short ends the list with `hasMore`) |
   | `GET /submissions/{id}` | The run (state, `output_state`, `error`) and, by itself, the results manifest (`outputs`, `submitted_inputs`, `output_destination`) |
   | `GET /submissions/{id}/timing?include_children=true` | Steps, tasks and sub-workflow children for the progress view |
   | `GET /submissions/{id}/tasks/{taskId}/logs` | A task's stdout and stderr |

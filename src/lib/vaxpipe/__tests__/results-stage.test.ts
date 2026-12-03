@@ -16,7 +16,7 @@ function summary(overrides: Partial<VaxpipeRunSummary>): VaxpipeRunSummary {
     createdAt: "2026-12-01T09:00:00Z",
     completedAt,
     wallSeconds: 3600,
-    outputDestination: "ws://user@bvbrc/home/Vaxpipe/3ft7",
+    outputDestination: "ws:///user@bvbrc/home/Vaxpipe/3ft7",
     outputState: null,
     error: null,
     ...overrides,

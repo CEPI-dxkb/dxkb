@@ -1,7 +1,7 @@
 import { useApiQuery } from "@/lib/api/hooks";
 import { fetchVaxpipeRuns } from "@/lib/vaxpipe/client";
 import {
-  normalizeRunState,
+  isActiveRunState,
   type VaxpipeRunListItem,
 } from "@/lib/vaxpipe/gowe-types";
 
@@ -15,16 +15,13 @@ interface RunsList {
   hasMore: boolean;
 }
 
-function isActive(item: VaxpipeRunListItem): boolean {
-  const state = normalizeRunState(item.state);
-  return state === "PENDING" || state === "RUNNING";
-}
-
 /** `vaxpipeRunsPollMs` while any listed run is PENDING or RUNNING, else `false`. */
 export function vaxpipeRunsRefetchInterval(query: {
   state: { data: RunsList | undefined };
 }): number | false {
-  return query.state.data?.runs.some(isActive) ? vaxpipeRunsPollMs : false;
+  return query.state.data?.runs.some((run) => isActiveRunState(run.state))
+    ? vaxpipeRunsPollMs
+    : false;
 }
 
 /** The signed-in user's Vaxpipe runs, newest first; `hasMore` says the list is cut short. */

@@ -17,9 +17,9 @@ const workflowName = "vaxpipe";
 const maxWorkflowPages = 20;
 const workflowPageSize = 100;
 
-/** Appended to a silent POST's timeout: GoWe may still have queued the run, and this app has no runs list to check (the toast has no Jobs link either). Twin of `submitTimeoutMessage` in `src/lib/app-service.ts`, which replaces the message; this keeps it, so a gateway's own 504 is still shown as it was. */
+/** Appended to a silent POST's timeout: GoWe may still have created the run, and the DXKB runs list (`/services/vaxpipe/runs`) shows whether it did (the toast has no Jobs link, and the runs are not Jobs). Twin of `submitTimeoutMessage` in `src/lib/app-service.ts`, which replaces the message; this keeps it, so a gateway's own 504 is still shown as it was. */
 export const submitTimeoutNote =
-  "Your run may already have been queued: check the legacy Vaxpipe page's runs list before submitting it again.";
+  "Your run may still have been created: check your Vaxpipe runs list at /services/vaxpipe/runs before submitting it again.";
 
 export interface VaxpipeSubmission {
   /** The GoWe submission id (`sub_...`). */

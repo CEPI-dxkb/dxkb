@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import type { VaxpipeTaskLog } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useVaxpipeTaskLog } from "../use-vaxpipe-task-log";
 
@@ -129,6 +130,8 @@ describe("useVaxpipeTaskLog", () => {
 
     expect(second.result.current.data).toEqual(log);
     expect(second.result.current.isStale).toBe(false);
+    // A refetch the mount started would reach MSW within this wait.
+    await settleBackgroundWork();
     expect(calls).toBe(1);
   });
 

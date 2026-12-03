@@ -18,6 +18,8 @@ export const vaxpipePollMs = 10_000;
 export const vaxpipePollMaxMs = 30_000;
 /** A COMPLETED run whose files are still being copied to the workspace: each read carries GoWe's `outputs` (about 1 MB), so slower. */
 export const vaxpipeDeliveryPollMs = 20_000;
+/** Failed delivery polls in a row slow that rate by 20 s each, up to this. */
+export const vaxpipeDeliveryPollMaxMs = 60_000;
 
 interface PolledRun {
   state: Pick<
@@ -26,11 +28,39 @@ interface PolledRun {
   >;
 }
 
-/** A 404 or 403 on the first read: the run is not there or not the user's, and asking again changes nothing. */
-function isNotFoundOrForbidden(error: unknown): boolean {
+/**
+ * Asking again changes nothing for these: a 404 (no such run), a 403 (not the
+ * user's) and a 400 (the route refuses a malformed id). The page shows all three
+ * as "Run not found", and a first read that answers one stops polling.
+ */
+export function isRunNotFoundError(error: unknown): boolean {
   return (
-    error instanceof ApiCallError && (error.status === 404 || error.status === 403)
+    error instanceof ApiCallError &&
+    (error.status === 404 || error.status === 403 || error.status === 400)
   );
+}
+
+/** The read rate while nothing has failed, and the ceiling its back-off reaches. */
+interface PollRate {
+  baseMs: number;
+  maxMs: number;
+}
+
+/**
+ * How often the run is read while its reads succeed, or `false` when nothing
+ * more is expected from it. Reads the clock, so it stays at module level (a
+ * component must not).
+ */
+function pollRateOf(state: PolledRun["state"]): PollRate | false {
+  const { data, error } = state;
+  // COMPLETED, but GoWe is still copying the files to the workspace.
+  if (resultsStage(data?.run, Date.now()) === "delivering") {
+    return { baseMs: vaxpipeDeliveryPollMs, maxMs: vaxpipeDeliveryPollMaxMs };
+  }
+  // COMPLETED, FAILED or CANCELLED, including delivered, delivery-failed and delivery-slow.
+  if (isTerminalRunState(data?.run.state)) return false;
+  if (!data && isRunNotFoundError(error)) return false;
+  return { baseMs: vaxpipePollMs, maxMs: vaxpipePollMaxMs };
 }
 
 /**
@@ -40,20 +70,27 @@ function isNotFoundOrForbidden(error: unknown): boolean {
  *
  * The failure back-off counts failed polls in a row by `failedPollsInARow`,
  * not by `state.fetchFailureCount`: with `retry: false` the latter is 0 or 1,
- * because it restarts at 0 whenever a fetch starts.
+ * because it restarts at 0 whenever a fetch starts. It adds one base interval
+ * per failed poll, so the delivery poll backs off from 20 s too, up to 60 s.
  */
 export function vaxpipeRunRefetchInterval(query: PolledRun): number | false {
   // Read first, on every call, so a success is recorded whatever is returned below.
   const failedPolls = failedPollsInARow(query);
-  const { data, error } = query.state;
-  // COMPLETED, but GoWe is still copying the files to the workspace.
-  if (resultsStage(data?.run, Date.now()) === "delivering") {
-    return vaxpipeDeliveryPollMs;
-  }
-  // COMPLETED, FAILED or CANCELLED, including delivered, delivery-failed and delivery-slow.
-  if (isTerminalRunState(data?.run.state)) return false;
-  if (!data && isNotFoundOrForbidden(error)) return false;
-  return Math.min(vaxpipePollMs * (1 + failedPolls), vaxpipePollMaxMs);
+  const rate = pollRateOf(query.state);
+  if (rate === false) return false;
+  return Math.min(rate.baseMs * (1 + failedPolls), rate.maxMs);
+}
+
+/**
+ * Whether a tab that comes back is read at once: only a run that is still
+ * being read on the interval. A finished run is final, and each read carries
+ * GoWe's roughly 1 MB of `outputs`, so a window focus does not re-read it
+ * (the page's Refresh does, once its delivery window is over).
+ */
+export function vaxpipeRunRefetchOnFocus(
+  query: Pick<PolledRun, "state">,
+): "always" | false {
+  return pollRateOf(query.state) === false ? false : "always";
 }
 
 /**
@@ -68,8 +105,8 @@ export function useVaxpipeRun(id: string) {
     refetchInterval: vaxpipeRunRefetchInterval,
     // A hidden tab does not poll.
     refetchIntervalInBackground: false,
-    // The app default is off; a tab that comes back catches up at once.
-    refetchOnWindowFocus: "always",
+    // The app default is off; a tab that comes back catches up at once, unless the run is over.
+    refetchOnWindowFocus: vaxpipeRunRefetchOnFocus,
     staleTime: 5_000,
     // The interval is the retry. The app default retries once, and skips 502/503/504.
     retry: false,

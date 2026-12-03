@@ -327,7 +327,10 @@ describe("vaxpipe GoWe server calls", () => {
         expect(failure.message).toBe(
           `The GoWe workflow service did not respond (timed out after 30 s). ${submitTimeoutNote}`,
         );
-        expect(submitTimeoutNote).toContain("may already have been queued");
+        // The next step is DXKB's own runs list, not the legacy page's.
+        expect(submitTimeoutNote).toContain("may still have been created");
+        expect(submitTimeoutNote).toContain("/services/vaxpipe/runs");
+        expect(submitTimeoutNote).not.toMatch(/legacy/i);
       });
 
       it("warns on a gateway timeout the POST was answered with, keeping its words", async () => {

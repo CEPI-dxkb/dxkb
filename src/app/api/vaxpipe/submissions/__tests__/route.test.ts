@@ -363,6 +363,26 @@ describe("GET /api/vaxpipe/submissions", () => {
       expect(body.hasMore).toBe(true);
     });
 
+    it("believes an explicit has_more: true on an empty page, and asks for no page after it", async () => {
+      const offsets: string[] = [];
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          const offset = new URL(request.url).searchParams.get("offset") ?? "";
+          offsets.push(offset);
+          return page(offset === "0" ? rowsOf(100, "full") : [], true);
+        }),
+      );
+
+      const body = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+        hasMore: boolean;
+      };
+
+      expect(offsets).toEqual(["0", "100"]);
+      expect(body.runs).toHaveLength(100);
+      expect(body.hasMore).toBe(true);
+    });
+
     it("keeps paging while each page adds a run, even when it also repeats one", async () => {
       const offsets: string[] = [];
       server.use(

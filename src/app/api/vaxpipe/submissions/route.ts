@@ -87,16 +87,17 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
         const id = rowId(row);
         if (id !== null) seenIds.add(id);
       }
-      // A full page with no boolean `has_more` may well have a next one.
+      // An explicit boolean `has_more` wins, even on an empty page. A full
+      // page with no boolean `has_more` may well have a next one.
       const reported = property(answer.pagination, "has_more");
       hasMore =
-        pageRows.length > 0 &&
-        (reported === true ||
-          (typeof reported !== "boolean" && pageRows.length === listPageSize));
+        reported === true ||
+        (typeof reported !== "boolean" && pageRows.length === listPageSize);
       if (!hasMore) break;
       // A GoWe that honours `limit` but not `offset` answers the same rows for
-      // every page, and a page with no run not read before cannot be followed
-      // by a useful one: stop, and say the list may be cut short.
+      // every page, and a page with no run not read before (an empty page too)
+      // cannot be followed by a useful one: stop, and say the list may be cut
+      // short.
       if (!addsRun) break;
     }
     return NextResponse.json(

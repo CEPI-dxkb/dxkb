@@ -1,0 +1,47 @@
+src/lib/vaxpipe/__tests__/ids.test.ts
+  s_8cc96b2af14fb8::t_77c8fdcf930954 1-7,11-30,32-33,35-51
+  s_8cc96b2af14fb8::t_c883fb27643eb0 8-10,31,34
+src/app/api/vaxpipe/submissions/[id]/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_27348d4f21de30 192,206-208
+  s_8cc96b2af14fb8::t_4d7975327f4f10 1-191,193-205,209-216
+src/app/api/vaxpipe/submissions/[id]/route.ts
+  s_8cc96b2af14fb8::t_d2208bf301dd33 1-49
+src/lib/vaxpipe/ids.ts
+  s_8cc96b2af14fb8::t_d2208bf301dd33 1-15
+src/app/api/vaxpipe/submissions/[id]/cancel/route.ts
+  s_8cc96b2af14fb8::t_d2208bf301dd33 1-54
+src/app/api/vaxpipe/submissions/route.ts
+  s_8cc96b2af14fb8::t_27348d4f21de30 16-19
+  s_8cc96b2af14fb8::t_d2208bf301dd33 7-8,11-15,20-55
+  s_8cc96b2af14fb8::t_8b981904426f5b 56
+src/test-helpers/gowe-route-failures.ts
+  s_8cc96b2af14fb8::t_27348d4f21de30 113-115
+  s_8cc96b2af14fb8::t_77c8fdcf930954 1-112,116-129
+src/app/api/vaxpipe/submissions/[id]/tasks/[taskId]/logs/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_4d7975327f4f10 1-177
+src/app/api/vaxpipe/submissions/[id]/cancel/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_4d7975327f4f10 1-103,107-159
+  s_8cc96b2af14fb8::t_27348d4f21de30 104-106
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_27348d4f21de30 321-323
+  s_8cc96b2af14fb8::t_317f6af8adca4c 8,10,12,109-320,324-326
+  s_8cc96b2af14fb8::t_f7cf7d61a3d160 327
+src/app/api/vaxpipe/submissions/[id]/tasks/[taskId]/logs/route.ts
+  s_8cc96b2af14fb8::t_d2208bf301dd33 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed2cdae9cfb4ede13b1c8e2f7189a251bf699541",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

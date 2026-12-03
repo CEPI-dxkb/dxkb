@@ -91,9 +91,12 @@ export async function goweCall(
       503,
     );
   }
-  if (!URL.canParse(configured)) {
-    // A pasted `GOWE_API_URL=https://...` value reaches here: say what is wrong
-    // without echoing the value.
+  const protocol = URL.parse(configured)?.protocol;
+  if (protocol !== "http:" && protocol !== "https:") {
+    // A pasted `GOWE_API_URL=https://...` value reaches here, and so does a
+    // scheme-less `host:8080/api/v1` (it parses, with `host:` as its scheme, and
+    // fetch would fail with "unknown scheme"): say what is wrong without
+    // echoing the value.
     throw goweFailure(
       "is misconfigured: GOWE_API_URL must be an absolute http(s) URL, such as https://host/api/v1.",
       503,

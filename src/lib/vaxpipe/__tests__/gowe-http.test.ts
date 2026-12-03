@@ -119,4 +119,21 @@ describe("goweCall", () => {
     expect(failure?.status).toBe(503);
     expect(failure?.message).toContain("GOWE_API_URL");
   });
+
+  it.each(["gowe:8080/api/v1", "ftp://gowe.test/api/v1"])(
+    "says GOWE_API_URL is misconfigured, without echoing it, when it is %s",
+    async (value) => {
+      vi.stubEnv("GOWE_API_URL", value);
+
+      const failure = await goweCall("tok", "/workflows").then(
+        () => null,
+        (error: unknown) => error as { status?: number; message: string },
+      );
+
+      expect(failure?.status).toBe(503);
+      expect(failure?.message).toContain("GOWE_API_URL");
+      expect(failure?.message).toContain("misconfigured");
+      expect(failure?.message).not.toContain(value);
+    },
+  );
 });

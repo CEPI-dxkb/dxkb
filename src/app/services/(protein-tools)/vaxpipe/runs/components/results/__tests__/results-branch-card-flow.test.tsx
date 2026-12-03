@@ -121,6 +121,31 @@ describe("ResultsSection — the branch card", () => {
     );
   });
 
+  it("follows a box click into Run facts and the bar, even for a mutation below the table's cut-off", async () => {
+    serveResultFiles();
+    serveManifest();
+    const user = renderSection();
+    await findEsmTable();
+    const plot = await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ESM",
+    });
+
+    await user.click(within(plot).getByRole("graphics-symbol", { name: /^Rank 14,/ }));
+
+    const facts = selectedFacts();
+    expect(
+      within(facts ?? plot).getByText("Mutation").nextElementSibling,
+    ).toHaveTextContent("C33V");
+    expect(
+      within(facts ?? plot).getByText("Median ΔREU").nextElementSibling,
+    ).toHaveTextContent("−1.35");
+    expect(
+      within(await findEsmChart()).getByRole("graphics-symbol", {
+        name: /^Rank 14,/,
+      }),
+    ).toHaveAttribute("stroke", "var(--foreground)");
+  });
+
   it("picks a mutation from the keyboard through its bar", async () => {
     serveResultFiles();
     serveManifest();

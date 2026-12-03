@@ -1,0 +1,110 @@
+"use client";
+
+import { ChevronRight, TriangleAlert } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import type { BranchResult } from "@/lib/vaxpipe/results/branch";
+import { boxedRows, medianSampleCount } from "@/lib/vaxpipe/results/box-plot";
+import { formatCount } from "@/lib/vaxpipe/results/format";
+
+import { LazyDeltaBoxPlot } from "./lazy-results-charts";
+
+const signSentence =
+  "Negative = design scored lower (more stable) than the relaxed wild type.";
+
+const recomputedNote =
+  "Some quartiles are recomputed from the per-model samples, because the energy summary has no Q1 and Q3 for them. The samples are rounded to 3 decimals, so a recomputed value can differ from the tool's by about 0.001 REU.";
+
+const legendCaption =
+  "Box: Q1 to Q3. Line across the box: median. Whiskers: the minimum and maximum of the models (not Tukey's 1.5 × IQR whiskers). Dashed line: zero, no change from the wild type. Pick a box to see its details under Run facts.";
+
+function subtitleOf(sampleCount: number | null): string {
+  const scope =
+    sampleCount === null
+      ? ""
+      : `, over a median of ${formatCount(sampleCount)} models per mutation`;
+  return `Δ total score of each design against the relaxed wild type${scope}. ${signSentence}`;
+}
+
+function noEnergyNote(missing: number): string {
+  return `${formatCount(missing)} ${missing === 1 ? "mutation has" : "mutations have"} no energy data and ${missing === 1 ? "is" : "are"} not drawn.`;
+}
+
+interface DeltaBoxPlotSectionProps {
+  /** A branch with rows (`status` is `ready`). */
+  result: BranchResult;
+  selectedRank: number | null;
+  /** Picks a rank; the branch card turns a repeat pick into a clear. */
+  onSelect: (rank: number) => void;
+}
+
+/**
+ * The ΔREU box plot with what a reader needs to take it in: a heading that is
+ * also the button that collapses it (open to start with), a line saying what
+ * is plotted and which way the sign goes (kept visible when collapsed), a note
+ * when the quartiles had to be recomputed, a count of the mutations with
+ * nothing to draw, and a caption naming the whiskers. The text lives here, not
+ * in the lazy chart, so the page does not jump when the chart's chunk arrives.
+ */
+export function DeltaBoxPlotSection({
+  result,
+  selectedRank,
+  onSelect,
+}: DeltaBoxPlotSectionProps) {
+  const drawn = boxedRows(result.rows).length;
+  const missing = result.rows.length - drawn;
+
+  return (
+    <Collapsible defaultOpen className="grid gap-2">
+      <div className="grid gap-1">
+        <h4 className="text-sm font-medium">
+          <CollapsibleTrigger className="group flex items-center gap-1 rounded-sm text-left hover:text-muted-foreground">
+            <ChevronRight
+              className="size-4 shrink-0 transition-transform group-data-panel-open:rotate-90"
+              aria-hidden="true"
+            />
+            ΔREU distribution by mutation
+          </CollapsibleTrigger>
+        </h4>
+        <p className="text-xs text-muted-foreground">
+          {subtitleOf(medianSampleCount(result.rows))}
+        </p>
+      </div>
+      <CollapsibleContent>
+        <div className="grid gap-2 pt-2">
+          {drawn === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {`None of the ${formatCount(missing)} mutations has energy data, so there is no distribution to draw.`}
+            </p>
+          ) : (
+            <>
+              {result.quartilesRecomputed && (
+                <Alert variant="warning" size="sm" role="note">
+                  <TriangleAlert aria-hidden="true" />
+                  <AlertDescription>{recomputedNote}</AlertDescription>
+                </Alert>
+              )}
+              {missing > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {noEnergyNote(missing)}
+                </p>
+              )}
+              <LazyDeltaBoxPlot
+                branch={result.branch}
+                rows={result.rows}
+                selectedRank={selectedRank}
+                onSelect={onSelect}
+              />
+              <p className="text-xs text-muted-foreground">{legendCaption}</p>
+            </>
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}

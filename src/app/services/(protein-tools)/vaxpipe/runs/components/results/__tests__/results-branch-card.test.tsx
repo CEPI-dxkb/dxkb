@@ -413,4 +413,88 @@ describe("ResultsBranchCard — selecting a mutation", () => {
     await screen.findByRole("group", { name: "Mutation frequency, ProteinMPNN" });
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("draws the box plot of the active branch under the frequency chart, and swaps it with the tab", async () => {
+    const { user } = renderCard({ branches: [esm, pmpnn] });
+
+    const frequency = await screen.findByRole("group", {
+      name: "Mutation frequency, ESM",
+    });
+    const plot = await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ESM",
+    });
+    expect(within(plot).getAllByRole("graphics-symbol")).toHaveLength(20);
+    expect(
+      frequency.compareDocumentPosition(plot) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "ΔREU distribution by mutation" }),
+    ).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(screen.getByRole("tab", { name: "ProteinMPNN" }));
+
+    const next = await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ProteinMPNN",
+    });
+    expect(within(next).getAllByRole("graphics-symbol")[0]).toHaveAccessibleName(
+      /^Rank 1, N2S, n = 20, median 6\.17,/,
+    );
+    expect(
+      screen.queryByRole("group", { name: "ΔREU distribution by mutation, ESM" }),
+    ).toBeNull();
+  });
+
+  it("selects through a box, and the table, the bar and the box all show the pick", async () => {
+    const onSelect = vi.fn();
+    const { user } = renderCard({ branches: [esm], onSelect });
+    const plot = await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ESM",
+    });
+    const chart = await screen.findByRole("group", {
+      name: "Mutation frequency, ESM",
+    });
+
+    await user.click(within(plot).getByRole("graphics-symbol", { name: /^Rank 3,/ }));
+
+    expect(onSelect).toHaveBeenLastCalledWith({ branch: "esm", rank: 3 });
+    expect(bodyRows(esmTable())[2]).toHaveAttribute("data-state", "selected");
+    expect(
+      within(chart).getByRole("graphics-symbol", { name: /^Rank 3,/ }),
+    ).toHaveAttribute("stroke", "var(--foreground)");
+    expect(
+      within(plot).getByRole("graphics-symbol", { name: /^Rank 3,/ }),
+    ).toHaveAccessibleName(/, selected$/);
+
+    await user.click(within(plot).getByRole("graphics-symbol", { name: /^Rank 3,/ }));
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it("follows a pick made in the table or a bar into the box plot", async () => {
+    const { user } = renderCard({ branches: [esm] });
+    const plot = await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ESM",
+    });
+
+    await user.click(within(esmTable()).getByRole("button", { name: "G3K" }));
+
+    expect(
+      within(plot).getByRole("graphics-symbol", { name: /^Rank 2,/ }),
+    ).toHaveAccessibleName(/, selected$/);
+  });
+
+  it("keeps the box plot's tooltip from outliving the tab", async () => {
+    const { user } = renderCard({ branches: [esm, pmpnn] });
+    const plot = await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ESM",
+    });
+    within(plot).getByRole("graphics-symbol", { name: /^Rank 2,/ }).focus();
+    expect(await screen.findByRole("status")).toHaveTextContent("G3K");
+
+    await user.click(screen.getByRole("tab", { name: "ProteinMPNN" }));
+
+    await screen.findByRole("group", {
+      name: "ΔREU distribution by mutation, ProteinMPNN",
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

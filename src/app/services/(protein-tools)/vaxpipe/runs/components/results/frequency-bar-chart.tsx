@@ -1,7 +1,5 @@
 "use client";
 
-import type { CSSProperties, KeyboardEvent } from "react";
-
 import { Group } from "@visx/group";
 import { scaleBand, scaleLinear } from "@visx/scale";
 import { useTooltip } from "@visx/tooltip";
@@ -13,6 +11,8 @@ import {
   type BranchMutationRow,
   type VaxpipeBranch,
 } from "@/lib/vaxpipe/results/types";
+
+import { ChartTooltip, isActivationKey, ValueTicks } from "./chart-parts";
 
 type FrequencyDatum = Pick<BranchMutationRow, "rank" | "label" | "count">;
 
@@ -47,14 +47,6 @@ function modelCount(count: number): string {
 function barName(row: FrequencyDatum, selected: boolean): string {
   const name = `Rank ${String(row.rank)}, ${row.label}, ${modelCount(row.count)}`;
   return selected ? `${name}, selected` : name;
-}
-
-function isActivationKey(event: KeyboardEvent): boolean {
-  return event.key === "Enter" || event.key === " ";
-}
-
-function px(value: number | undefined): string | undefined {
-  return value === undefined ? undefined : `${String(value)}px`;
 }
 
 /**
@@ -102,28 +94,12 @@ export function FrequencyBarChart({
         className="w-full max-w-3xl min-w-120"
       >
         <Group left={marginLeft} top={marginTop}>
-          {yTicks.map((tick) => (
-            <g key={tick}>
-              <line
-                x1={0}
-                x2={plotWidth}
-                y1={yScale(tick)}
-                y2={yScale(tick)}
-                stroke="var(--border)"
-                strokeWidth={1}
-              />
-              <text
-                x={-6}
-                y={yScale(tick)}
-                textAnchor="end"
-                dominantBaseline="middle"
-                fontSize={11}
-                className="fill-muted-foreground tabular-nums"
-              >
-                {formatCount(tick)}
-              </text>
-            </g>
-          ))}
+          <ValueTicks
+            ticks={yTicks}
+            yScale={yScale}
+            width={plotWidth}
+            format={formatCount}
+          />
           <text
             transform={`translate(${String(-(marginLeft - 12))} ${String(plotHeight / 2)}) rotate(-90)`}
             textAnchor="middle"
@@ -225,20 +201,10 @@ export function FrequencyBarChart({
         </Group>
       </svg>
       {tooltipData && (
-        <div
-          role="status"
-          className="pointer-events-none fixed top-(--tip-top) right-(--tip-right) left-(--tip-left) z-50 grid rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
-          style={
-            {
-              "--tip-left": px(tooltipPosition.left),
-              "--tip-right": px(tooltipPosition.right),
-              "--tip-top": px(tooltipPosition.top),
-            } as CSSProperties
-          }
-        >
+        <ChartTooltip position={tooltipPosition}>
           <span className="font-medium">{tooltipData.label}</span>
           <span className="tabular-nums">{`Rank ${String(tooltipData.rank)}, ${modelCount(tooltipData.count)}`}</span>
-        </div>
+        </ChartTooltip>
       )}
     </div>
   );

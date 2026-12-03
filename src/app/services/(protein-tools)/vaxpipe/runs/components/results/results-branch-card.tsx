@@ -32,11 +32,12 @@ import {
   type VaxpipeBranch,
 } from "@/lib/vaxpipe/results/types";
 
+import { DeltaBoxPlotSection } from "./delta-box-plot-section";
 import { DeltaReuValue } from "./delta-reu-value";
 import { LazyFrequencyBarChart } from "./lazy-results-charts";
 import type { ResultsSelection } from "./results-selection";
 
-/** How many of a branch's rows the table shows; the chart draws them all. */
+/** How many of a branch's rows the table shows; the charts draw them all. */
 const shownRowCount = 12;
 
 /** The columns a row without energy data spans: median, lowest delta, SD and n. */
@@ -195,6 +196,11 @@ function BranchPanel(props: BranchPanelProps) {
         selectedRank={props.selectedRank}
         onSelect={props.onToggle}
       />
+      <DeltaBoxPlotSection
+        result={result}
+        selectedRank={props.selectedRank}
+        onSelect={props.onToggle}
+      />
     </div>
   );
 }
@@ -209,9 +215,10 @@ interface ResultsBranchCardProps {
 
 /**
  * One tab per design branch that has rows, in the order given: its top
- * mutations as a table (the chart's text alternative) and the frequency of
- * all of them as a bar chart. Table and chart pick the same mutation; the pick
- * is cleared when the viewer changes tab, since a pick belongs to one branch.
+ * mutations as a table (the frequency chart's text alternative), the frequency
+ * of all of them as a bar chart and the spread of their ΔREU as a box plot.
+ * Table and charts pick the same mutation; the pick is cleared when the viewer
+ * changes tab, since a pick belongs to one branch.
  * A branch with nothing to show is the shell's own alert, not a tab here.
  */
 export function ResultsBranchCard({
@@ -236,7 +243,7 @@ export function ResultsBranchCard({
           <h3>Mutations by design branch</h3>
         </CardTitle>
         <CardDescription>
-          Pick a substitution in the table or the chart to see its details under
+          Pick a substitution in the table or a chart to see its details under
           Run facts.
         </CardDescription>
       </CardHeader>

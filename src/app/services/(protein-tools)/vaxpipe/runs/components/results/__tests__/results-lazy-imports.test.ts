@@ -10,7 +10,11 @@ const resultsDir = resolve(__dirname, "..");
 const chartModule =
   /^@\/app\/services\/\(protein-tools\)\/vaxpipe\/runs\/components\/results\/(?:frequency-bar-chart|delta-box-plot)$/;
 
-const shellFiles = ["results-section.tsx", "results-branch-card.tsx"];
+const shellFiles = [
+  "results-section.tsx",
+  "results-branch-card.tsx",
+  "delta-box-plot-section.tsx",
+];
 
 describe("the Vaxpipe results shell", () => {
   it("recognizes a static import of a chart module, relative or aliased, and lets type imports and the lazy wrapper through", () => {
@@ -53,12 +57,39 @@ describe("the Vaxpipe results shell", () => {
 
     expect(valueImportsMatching(wrapper, resultsDir, chartModule)).toEqual([]);
     expect(wrapper).toMatch(/import\("\.\/frequency-bar-chart"\)/);
-    expect(wrapper).toMatch(/ssr:\s*false/);
+    expect(wrapper).toMatch(/import\("\.\/delta-box-plot"\)/);
+    // Every chart is its own `dynamic` call with `ssr: false`.
+    expect(wrapper.match(/\{\s*ssr:\s*false,\s*loading/g)).toHaveLength(2);
   });
 
-  it("reaches the lazy wrapper from the branch card", () => {
+  it("reaches the lazy wrapper from the branch card and from the box plot section", () => {
     const card = readFileSync(join(resultsDir, "results-branch-card.tsx"), "utf8");
+    const section = readFileSync(
+      join(resultsDir, "delta-box-plot-section.tsx"),
+      "utf8",
+    );
 
     expect(card).toMatch(/from "\.\/lazy-results-charts"/);
+    expect(section).toMatch(/from "\.\/lazy-results-charts"/);
+  });
+
+  it("keeps the organisms helpers that read env out of the chart modules", () => {
+    // `y-axis-ticks` imports `@/lib/services/organisms/utils`, which imports
+    // `@/lib/env`: upstream code in a browser chunk.
+    const envReaders =
+      /^@\/(?:components\/organisms\/metadata-distributions\/_shared\/y-axis-ticks|lib\/services\/organisms\/utils)$/;
+    const offenders = [
+      "frequency-bar-chart.tsx",
+      "delta-box-plot.tsx",
+      "chart-parts.tsx",
+    ].flatMap((file) =>
+      valueImportsMatching(
+        readFileSync(join(resultsDir, file), "utf8"),
+        resultsDir,
+        envReaders,
+      ).map((specifier) => `${file}: ${specifier}`),
+    );
+
+    expect(offenders).toEqual([]);
   });
 });

@@ -1,0 +1,24 @@
+e2e/README.md
+  s_8cc96b2af14fb8::t_ae89fd9957fd21 85
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_8cc96b2af14fb8::t_ae89fd9957fd21 446-449
+  s_8cc96b2af14fb8::t_29c539c08451ec 31-48,125,127,131,133,141,149-150,399
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_ae89fd9957fd21 389-391
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "297b4303fbc8325397f897b4c6cb5b3c777f293d",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

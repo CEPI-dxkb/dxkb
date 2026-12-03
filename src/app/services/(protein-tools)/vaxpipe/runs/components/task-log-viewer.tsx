@@ -34,7 +34,8 @@ function LogStream({
   truncated: boolean;
 }) {
   return (
-    <div className="grid gap-1">
+    // grid-cols-1 is a minmax(0, 1fr) column: with the default auto column a long line widens the track past the card, and the pre never scrolls.
+    <div className="grid grid-cols-1 gap-1">
       <span className="text-xs font-semibold">{label}</span>
       {text ? (
         <div className="rounded-md bg-muted/40 p-2">

@@ -48,7 +48,8 @@ function RunErrorDetails({ error }: { error: VaxpipeRunError }) {
   ].filter((fact) => fact !== null);
 
   return (
-    <div className="grid gap-1.5">
+    // grid-cols-1 is a minmax(0, 1fr) column: with the default auto column a long stderr line widens the track past the card, and the pre never scrolls.
+    <div className="grid grid-cols-1 gap-1.5">
       {error.message && (
         <p className="text-sm font-medium text-destructive">{error.message}</p>
       )}

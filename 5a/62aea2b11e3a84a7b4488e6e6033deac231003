@@ -1,0 +1,44 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel.tsx
+  s_8cc96b2af14fb8::t_a49b1fa2e51e75 1-430
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_7ec59727e1e179 19-29,87-141
+  s_8cc96b2af14fb8::t_3e05c85b23f1ee 142
+src/components/workspace/file-viewer/viewers/molstar-loader.ts
+  s_8cc96b2af14fb8::t_b295d3f81e5db7 16-32
+docs/architecture.md
+  s_8cc96b2af14fb8::t_27c44a3ea68ee8 377
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-section.tsx
+  s_8cc96b2af14fb8::t_3ce02e63dd9362 34,145-153
+src/components/workspace/file-viewer/viewers/__tests__/molstar-residues.test.ts
+  s_8cc96b2af14fb8::t_564509843f5c5e 74-76,112
+  s_8cc96b2af14fb8::t_34c7f52ddc6c17 114,123
+  s_8cc96b2af14fb8::t_4988770083d97f 1-73,77-108,115-122,124-164
+  s_8cc96b2af14fb8::t_9a0d0031a7aa91 109-111,113
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/structure-panel.test.tsx
+  s_8cc96b2af14fb8::t_42ed9227e3f614 1-221,223-349
+  s_8cc96b2af14fb8::t_888dc7d33a0b58 222
+src/components/workspace/file-viewer/viewers/molstar-residues.ts
+  s_8cc96b2af14fb8::t_e69904bef30701 1-44,50-54,74,76-121,123-125,127-128,140,142-146,148-162
+  s_8cc96b2af14fb8::t_626782eccba07e 45-49,55-73,75,122,126,129-139,141,147
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_8cc96b2af14fb8::t_3ce02e63dd9362 3,214-215,217-218,233,246-273,275-289,291-295
+  s_8cc96b2af14fb8::t_c037da39cb0773 216
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-structure-panel.tsx
+  s_8cc96b2af14fb8::t_ff887adaf90e87 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a62aea2b11e3a84a7b4488e6e6033deac231003",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

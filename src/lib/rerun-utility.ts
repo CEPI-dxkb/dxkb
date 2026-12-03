@@ -28,6 +28,7 @@ const serviceRouteMap: Record<string, string> = {
   SARS2Wastewater: "/services/sars-cov2-wastewater-analysis",
   SubspeciesClassification: "/services/subspecies-classification",
   ViralAssembly: "/services/viral-assembly",
+  Vaxpipe: "/services/vaxpipe",
 };
 
 /** The backend stores booleans as "true"/"false" strings, so `Boolean()` alone is wrong. */

@@ -25,6 +25,7 @@ export const serviceDisplayNames = {
   MetaCATS: "Meta-CATS",
   GenomeComparison: "Proteome Comparison",
   ProteomeComparison: "Proteome Comparison",
+  Vaxpipe: "Vaxpipe",
   // Structure prediction (legacy app pages)
   PredictStructure: "Protein Structure Prediction",
   StabiliNNator: "StabiliNNator",

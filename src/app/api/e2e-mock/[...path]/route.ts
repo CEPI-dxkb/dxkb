@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleGoweGet, handleGowePost } from "./gowe";
 import { handleIdentityGet, handleIdentityPost } from "./identity";
 import { matchOutage, outageResponse } from "./outage";
 import {
@@ -1065,6 +1066,8 @@ export async function GET(
   logHit("GET", path, new URL(request.url).search);
   const outage = await maybeOutage(path, request);
   if (outage) return outage;
+  const gowe = handleGoweGet(path);
+  if (gowe) return gowe;
   if (path === "phylo-manifest") {
     return NextResponse.json({ trees: { "2955291": "influenza" } });
   }
@@ -1313,6 +1316,9 @@ export async function POST(
 
   const outage = await maybeOutage(path, request, await request.clone().text());
   if (outage) return outage;
+
+  const gowe = handleGowePost(path);
+  if (gowe) return gowe;
 
   const bvBrcWebsitePost = await maybeBvBrcWebsitePost(path, request);
   if (bvBrcWebsitePost) {

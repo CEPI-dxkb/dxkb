@@ -5,6 +5,7 @@ export const workspaceSelectorPresets = {
   folder: ["folder"],
   unspecified: ["unspecified"],
   tsv: ["tsv"],
+  pdb: ["pdb"],
   contigs: ["contigs"],
   geneSetFasta: [
     "aligned_dna_fasta",

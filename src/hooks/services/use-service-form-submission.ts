@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { jobPageHref } from "@/lib/jobs/formatting";
 import { refreshJobsAfterSubmit } from "@/lib/jobs/recent-submit";
+import type { ServiceExternalSubmission } from "@/lib/services/service-definition";
 import { serviceDisplayName } from "@/lib/services/service-names";
 import { submitServiceJob } from "@/lib/services/service-utils";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
@@ -26,6 +27,8 @@ export type ServiceSubmitSuccessHandler = (
 interface UseServiceFormSubmissionOptions {
   /** The backend app id; the toast names it with `serviceDisplayName`. */
   serviceName: string;
+  /** Set for a service that does not run on the BV-BRC AppService. */
+  externalSubmission?: ServiceExternalSubmission;
   onSuccess?: ServiceSubmitSuccessHandler;
 }
 
@@ -59,14 +62,16 @@ export function useServiceFormSubmission(
   submit: (params: Record<string, unknown>) => Promise<void>;
   isSubmitting: boolean;
 } {
-  const { serviceName, onSuccess } = options;
+  const { serviceName, externalSubmission, onSuccess } = options;
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const submitMutation = useMutation({
     mutationKey: [serviceSubmitMutationKey, serviceName],
     mutationFn: async (params: Record<string, unknown>) => {
-      const result = await submitServiceJob(serviceName, params);
+      const result = externalSubmission
+        ? await externalSubmission.submit(params)
+        : await submitServiceJob(serviceName, params);
       if (!result.success) {
         throw Object.assign(new Error(result.error || "Failed to submit job"), {
           status: result.status,
@@ -78,18 +83,22 @@ export function useServiceFormSubmission(
       const displayName = serviceDisplayName(serviceName, params);
       const jobId = result.job?.[0]?.id;
       toast.success(`${displayName} job submitted successfully!`, {
-        description: jobId ? `Job ID: ${jobId}` : "Job submitted successfully",
+        description: jobId
+          ? `${externalSubmission?.idLabel ?? "Job ID"}: ${jobId}`
+          : "Job submitted successfully",
         closeButton: true,
-        ...(jobId && {
-          action: {
-            label: "View Job",
-            onClick: () => {
-              router.push(jobPageHref(jobId));
+        // An external run is not a BV-BRC job: the Jobs page would not show it.
+        ...(jobId &&
+          !externalSubmission && {
+            action: {
+              label: "View Job",
+              onClick: () => {
+                router.push(jobPageHref(jobId));
+              },
             },
-          },
-        }),
+          }),
       });
-      refreshJobsAfterSubmit(queryClient);
+      if (!externalSubmission) refreshJobsAfterSubmit(queryClient);
       onSuccess?.(jobId ? { id: jobId } : undefined);
     },
     onError: (error, params) => {
@@ -101,12 +110,14 @@ export function useServiceFormSubmission(
         describeServiceSubmitError(error);
       // 504: the job may still have been queued; keep the error on screen and watch for it.
       if (mayHaveBeenQueued) {
-        refreshJobsAfterSubmit(queryClient);
+        if (!externalSubmission) refreshJobsAfterSubmit(queryClient);
         toast.error(title, {
           description: message,
           closeButton: true,
           duration: Infinity,
-          action: { label: "View Jobs", onClick: () => { router.push("/jobs"); } },
+          ...(!externalSubmission && {
+            action: { label: "View Jobs", onClick: () => { router.push("/jobs"); } },
+          }),
         });
         return;
       }

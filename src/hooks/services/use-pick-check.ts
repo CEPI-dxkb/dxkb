@@ -20,12 +20,15 @@ interface PickCheckRun {
 export function usePickCheck() {
   const [state, setState] = useState<PickCheck | null>(null);
   const latest = useRef(0);
+  const unmounted = useRef(false);
   const toastId = useId();
 
   // The Toaster outlives the page, so a check running at unmount must not call old form handlers or raise a toast.
+  // A flag reset on setup, not a bump of `latest`: Strict Mode runs an extra cleanup and setup right after mount, and a check a mount effect started (a rerun's structure) must survive it.
   useEffect(() => {
+    unmounted.current = false;
     return () => {
-      latest.current += 1;
+      unmounted.current = true;
       toast.dismiss(toastId);
     };
   }, [toastId]);
@@ -41,7 +44,7 @@ export function usePickCheck() {
     toast.dismiss(toastId);
     setState({ status: "validating", path });
     const rejection = await check();
-    if (request !== latest.current) return;
+    if (request !== latest.current || unmounted.current) return;
 
     if (!rejection) {
       // The form first: the selector shows `state.path` until it holds the pick.

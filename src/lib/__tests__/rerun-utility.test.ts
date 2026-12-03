@@ -389,6 +389,7 @@ describe("rerunJob", () => {
       ["MSA", "/services/msa-snp-analysis"],
       ["FastqUtils", "/services/fastq-utilities"],
       ["ViralAssembly", "/services/viral-assembly"],
+      ["Vaxpipe", "/services/vaxpipe"],
     ];
 
     for (const [serviceId, expectedRoute] of testCases) {

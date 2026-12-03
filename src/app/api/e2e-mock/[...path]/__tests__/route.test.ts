@@ -92,6 +92,38 @@ describe("api/e2e-mock catch-all — enabled", () => {
     process.env.E2E_MOCK_ENABLED = "1";
   });
 
+  it("answers the GoWe workflow list and a submit, in GoWe's envelope", async () => {
+    const workflows = await GET(
+      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/gowe/workflows?limit=100&offset=0" }),
+      ctx(["gowe", "workflows"]),
+    );
+    const list = (await workflows.json()) as {
+      data: { workflows: { id: string; name: string }[] };
+      pagination: { has_more: boolean };
+    };
+    expect(list.data.workflows.map((w) => w.name)).toEqual(["vaxpipe", "vaxpipe"]);
+    expect(list.pagination.has_more).toBe(false);
+
+    const submitted = await POST(
+      mockNextRequest({
+        method: "POST",
+        url: "http://localhost:3020/api/e2e-mock/gowe/submissions",
+        body: { workflow_id: "wf_e2e" },
+      }),
+      ctx(["gowe", "submissions"]),
+    );
+    const accepted = (await submitted.json()) as { data: { id: string } };
+    expect(accepted.data.id).toBe("sub_e2e0001");
+  });
+
+  it("fails closed on any other GoWe path", async () => {
+    const response = await GET(
+      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/gowe/workers" }),
+      ctx(["gowe", "workers"]),
+    );
+    expect(response.status).toBe(400);
+  });
+
   it.each([
     ["taxonomy", "", 23456],
     [

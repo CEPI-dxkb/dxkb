@@ -1,5 +1,7 @@
 import type { Library } from "@/types/services";
 
+import type { ServiceSubmitResult } from "./service-utils";
+
 export type ServiceLibraryKind = "paired" | "single" | "sra";
 export type ServiceFormField<TForm> = Extract<keyof TForm, string>;
 
@@ -45,6 +47,17 @@ export type ServiceRerunConfig<
   TRerun extends Record<string, unknown> = Record<string, unknown>,
 > = ServiceRerunBaseConfig<TForm, TRerun> & ServiceRerunLibraryConfig;
 
+/**
+ * A service the BV-BRC AppService does not run: its params go to its own route.
+ * Its runs are not BV-BRC jobs, so the Jobs page does not list them and the
+ * success toast carries no link to it.
+ */
+export interface ServiceExternalSubmission {
+  submit(params: Record<string, unknown>): Promise<ServiceSubmitResult>;
+  /** What the id in the success toast is called, such as "Submission ID". */
+  idLabel: string;
+}
+
 export interface ServiceDefinition<
   TForm,
   TRerun extends Record<string, unknown> = Record<string, unknown>,
@@ -54,6 +67,7 @@ export interface ServiceDefinition<
   defaultValues: TForm;
   transformParams(data: TForm): Record<string, unknown>;
   rerun?: ServiceRerunConfig<TForm, TRerun>;
+  externalSubmission?: ServiceExternalSubmission;
 }
 
 export function createServiceDefinition<

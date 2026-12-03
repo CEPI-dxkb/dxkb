@@ -4,7 +4,7 @@ import {
   type FastaFileItem,
 } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-schema";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
-import type { PickRejection } from "./use-pick-check";
+import type { PickRejection } from "@/hooks/services/use-pick-check";
 
 export const fastaFileCheckBytes = 10 * 1024 * 1024;
 

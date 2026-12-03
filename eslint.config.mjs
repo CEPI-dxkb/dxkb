@@ -126,6 +126,8 @@ export default defineConfig(
             "archaeopteryx-dxkb",
             // Selector hook for the e2e page objects; carries no styles.
             "welcome-search-card",
+            // Styled by src/styles/molstar-theme.css, which loads with the viewer.
+            "viewer-flush",
           ],
         },
       ],

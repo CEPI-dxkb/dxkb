@@ -413,4 +413,105 @@ describe("OutputFolder name validation", () => {
       screen.queryByRole("button", { name: "Retry name check" }),
     ).not.toBeInTheDocument();
   });
+
+  it("reserves a line for the check when asked, so it appears without moving what follows", async () => {
+    let resolveCheck: ((exists: boolean) => void) | undefined;
+    checkWorkspaceObjectExistsMock.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveCheck = resolve;
+        }),
+    );
+    const { container } = render(
+      <OutputFolder
+        title={false}
+        variant="name"
+        value="result"
+        outputFolderPath="/user/home"
+        reserveStatusLine
+      />,
+    );
+    const reserved = () => container.querySelector(".min-h-5");
+
+    // While the check runs, the message sits inside the reserved line.
+    expect(reserved()).toContainElement(screen.getByRole("status"));
+
+    await finishDebounce();
+    await act(async () => {
+      resolveCheck?.(false);
+      await Promise.resolve();
+    });
+    // Once it is done the line stays, empty.
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(reserved()).toBeInTheDocument();
+    expect(reserved()).toBeEmptyDOMElement();
+  });
+
+  it("tells the caller while the check is under way, and that it is over once it ends or the field goes", async () => {
+    let resolveCheck: ((exists: boolean) => void) | undefined;
+    checkWorkspaceObjectExistsMock.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveCheck = resolve;
+        }),
+    );
+    const onValidatingChange = vi.fn();
+    const { unmount } = render(
+      <OutputFolder
+        title={false}
+        variant="name"
+        value="result"
+        outputFolderPath="/user/home"
+        onValidatingChange={onValidatingChange}
+      />,
+    );
+
+    // Typed, not yet answered: already checking.
+    expect(onValidatingChange).toHaveBeenLastCalledWith(true);
+
+    await finishDebounce();
+    await act(async () => {
+      resolveCheck?.(true);
+      await Promise.resolve();
+    });
+    expect(onValidatingChange).toHaveBeenLastCalledWith(false);
+
+    onValidatingChange.mockClear();
+    unmount();
+    expect(onValidatingChange).not.toHaveBeenCalledWith(true);
+  });
+
+  it("tells the caller the check is over when the field is removed mid-check", () => {
+    checkWorkspaceObjectExistsMock.mockImplementation(
+      () => new Promise<boolean>(() => undefined),
+    );
+    const onValidatingChange = vi.fn();
+    const { unmount } = render(
+      <OutputFolder
+        title={false}
+        variant="name"
+        value="result"
+        outputFolderPath="/user/home"
+        onValidatingChange={onValidatingChange}
+      />,
+    );
+    expect(onValidatingChange).toHaveBeenLastCalledWith(true);
+
+    unmount();
+
+    expect(onValidatingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("reserves nothing by default", () => {
+    checkWorkspaceObjectExistsMock.mockResolvedValue(false);
+    const { container } = render(
+      <OutputFolder
+        title={false}
+        variant="name"
+        value="result"
+        outputFolderPath="/user/home"
+      />,
+    );
+    expect(container.querySelector(".min-h-5")).toBeNull();
+  });
 });

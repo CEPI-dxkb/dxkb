@@ -1,4 +1,5 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { StrictMode, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { usePickCheck, type PickRejection } from "../use-pick-check";
@@ -97,6 +98,33 @@ describe("usePickCheck", () => {
 
     expect(handlers.onReject).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("lets a check that a mount effect started land through Strict Mode's extra cleanup", async () => {
+    const handlers = { onPass: vi.fn(), onReject: vi.fn() };
+
+    const { result } = renderHook(
+      () => {
+        const pickCheck = usePickCheck();
+        // Applied once, like a rerun's structure: Strict Mode's extra pass would not start it again.
+        const started = useRef(false);
+        useEffect(() => {
+          if (started.current) return;
+          started.current = true;
+          void pickCheck.start("/a", {
+            check: () => Promise.resolve(null),
+            ...handlers,
+          });
+        });
+        return pickCheck;
+      },
+      { wrapper: StrictMode },
+    );
+
+    await waitFor(() => {
+      expect(handlers.onPass).toHaveBeenCalledTimes(1);
+    });
+    expect(result.current.state).toBeNull();
   });
 
   it("dismisses a rejection's toast when the page unmounts", async () => {

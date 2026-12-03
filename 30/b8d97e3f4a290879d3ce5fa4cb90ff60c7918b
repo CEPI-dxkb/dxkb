@@ -1,0 +1,45 @@
+src/lib/vaxpipe/format.ts
+  s_8cc96b2af14fb8::t_109813996fbf5b 46-52
+src/lib/vaxpipe/__tests__/run-progress.test.ts
+  s_8cc96b2af14fb8::t_7cc75200d317c7 668-694
+src/lib/vaxpipe/results/__tests__/ws-location.test.ts
+  s_8cc96b2af14fb8::t_95188e1616b5ec 55-71
+src/lib/vaxpipe/results/parse.ts
+  s_8cc96b2af14fb8::t_4c78a75b896a6d 4,32-35,49,58-63,66
+src/lib/vaxpipe/results/__tests__/csv.test.ts
+  s_8cc96b2af14fb8::t_7c3cd6bbb9dd3f 6,167-190,280-379
+  s_8cc96b2af14fb8::t_37febc08bfa640 380
+src/app/api/vaxpipe/submissions/route.ts
+  s_8cc96b2af14fb8::t_c512b29f346e01 62-63,66-70,72-77,79-81
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_d2271d74cabc5b 226-341
+src/lib/vaxpipe/results/csv.ts
+  s_8cc96b2af14fb8::t_4c78a75b896a6d 118-121,127,155-159,161-166,169,195,197-199,215-225,232,239,246,252-265,268
+src/lib/vaxpipe/run-progress.ts
+  s_8cc96b2af14fb8::t_109813996fbf5b 16,115-118,200,207
+src/lib/vaxpipe/results/__tests__/manifest.test.ts
+  s_8cc96b2af14fb8::t_95188e1616b5ec 299-333
+src/app/api/vaxpipe/submissions/[id]/tasks/[taskId]/logs/route.ts
+  s_8cc96b2af14fb8::t_109813996fbf5b 7
+src/lib/vaxpipe/results/__tests__/parse.test.ts
+  s_8cc96b2af14fb8::t_7c3cd6bbb9dd3f 109-154,239-273
+  s_8cc96b2af14fb8::t_da295f79b4400c 274
+src/lib/vaxpipe/results/ws-location.ts
+  s_8cc96b2af14fb8::t_69aa515f8e9381 7-9,15-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30b8d97e3f4a290879d3ce5fa4cb90ff60c7918b",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

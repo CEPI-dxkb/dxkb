@@ -4,15 +4,29 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { jobPageHref } from "@/lib/jobs/formatting";
 import { refreshJobsAfterSubmit } from "@/lib/jobs/recent-submit";
 import { serviceDisplayName } from "@/lib/services/service-names";
 import { submitServiceJob } from "@/lib/services/service-utils";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
+/** The job a successful submit queued, as the job service answered it. */
+export interface SubmittedJob {
+  id: string;
+}
+
+/**
+ * Runs after a successful submit with the queued job; `undefined` in the unexpected case that the job service
+ * answered without a job id. A callback that ignores the job (a form reset) stays assignable.
+ */
+export type ServiceSubmitSuccessHandler = (
+  job: SubmittedJob | undefined,
+) => void;
+
 interface UseServiceFormSubmissionOptions {
   /** The backend app id; the toast names it with `serviceDisplayName`. */
   serviceName: string;
-  onSuccess?: () => void;
+  onSuccess?: ServiceSubmitSuccessHandler;
 }
 
 /** First element of every service-submit mutation key, so `<ServiceSubmitError>` finds the submission by prefix. */
@@ -67,11 +81,16 @@ export function useServiceFormSubmission(
         description: jobId ? `Job ID: ${jobId}` : "Job submitted successfully",
         closeButton: true,
         ...(jobId && {
-          action: { label: "View Job", onClick: () => { router.push("/jobs"); } },
+          action: {
+            label: "View Job",
+            onClick: () => {
+              router.push(jobPageHref(jobId));
+            },
+          },
         }),
       });
       refreshJobsAfterSubmit(queryClient);
-      onSuccess?.();
+      onSuccess?.(jobId ? { id: jobId } : undefined);
     },
     onError: (error, params) => {
       console.error(

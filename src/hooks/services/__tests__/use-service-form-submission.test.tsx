@@ -12,6 +12,17 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+const routerPush = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPush }),
+}));
+
+interface SuccessToastOptions {
+  description?: string;
+  action?: { label: string; onClick: () => void };
+}
+
 function wrapper({ children }: { children: React.ReactNode }) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -176,6 +187,65 @@ describe("useServiceFormSubmission", () => {
     const call = (toast.success as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(call[1]).toMatchObject({ description: "Job ID: job-456" });
     expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onSuccess).toHaveBeenCalledWith({ id: "job-456" });
+  });
+
+  it("points the success toast's View Job action at the job page", async () => {
+    const { toast } = await import("sonner");
+    const toastSuccess = toast.success as ReturnType<typeof vi.fn>;
+    toastSuccess.mockClear();
+    routerPush.mockClear();
+    server.use(
+      http.post("*/api/services/app-service/submit", () =>
+        HttpResponse.json({ job: [{ id: "21474836" }] }),
+      ),
+    );
+
+    const { result } = renderHook(
+      () =>
+        useServiceFormSubmission({
+          serviceName: "GenomeAssembly2",
+        }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.submit({});
+    });
+
+    const options = toastSuccess.mock.calls[0][1] as SuccessToastOptions;
+    expect(options.action?.label).toBe("View Job");
+    options.action?.onClick();
+    expect(routerPush).toHaveBeenCalledWith("/jobs/21474836");
+  });
+
+  it("still calls onSuccess, without a job, when the service answers no job id", async () => {
+    const { toast } = await import("sonner");
+    const toastSuccess = toast.success as ReturnType<typeof vi.fn>;
+    toastSuccess.mockClear();
+    server.use(
+      http.post("*/api/services/app-service/submit", () =>
+        HttpResponse.json({ job: [] }),
+      ),
+    );
+    const onSuccess = vi.fn();
+
+    const { result } = renderHook(
+      () =>
+        useServiceFormSubmission({
+          serviceName: "GenomeAssembly2",
+          onSuccess,
+        }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.submit({});
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith(undefined);
+    const options = toastSuccess.mock.calls[0][1] as SuccessToastOptions;
+    expect(options.action).toBeUndefined();
   });
 
   it("keeps a submit timeout on screen with a way to check Jobs", async () => {

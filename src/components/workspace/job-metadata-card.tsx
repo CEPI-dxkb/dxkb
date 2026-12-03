@@ -21,7 +21,9 @@ import {
 import {
   formatElapsedSeconds,
   formatUnixTimestamp,
+  jobPageHref,
 } from "@/lib/jobs/formatting";
+import { hasJobResultView } from "@/lib/jobs/result-views";
 import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
@@ -58,26 +60,39 @@ export function JobMetadataCard({
     ? getReportViewerUrl(reportPath, pathname)
     : null;
   const taskData = resolvedJobMeta.taskData;
-  const jobId = meta?.id ?? taskData?.task_id ?? "—";
+  const taskId = meta?.id ?? taskData?.task_id;
+  const jobId = taskId ?? "—";
+  const appId = meta?.app?.id ?? taskData?.app_id;
   const startTime = meta?.start_time ?? taskData?.start_time;
   const endTime = meta?.end_time ?? taskData?.end_time;
   const elapsed = meta?.elapsed_time ?? taskData?.elapsed_time;
   const parameters = meta?.parameters ?? {};
   // The app id's display name, never the backend's `app.label` description
   // ("Perform homology searches"): one name per service (DXKBCORE-409).
-  const appId = meta?.app?.id ?? taskData?.app_id;
-  const appLabel = appId
-    ? serviceDisplayName(appId, parameters)
-    : resolvedJobMeta.name;
+  const appName = appId ? serviceDisplayName(appId, parameters) : null;
+  const appLabel = appName ?? resolvedJobMeta.name;
+  // The job page shows this app's results (a BLAST hit table), so offer it when the task is known.
+  const resultsApp =
+    taskId && appId && hasJobResultView(appId) ? appName : null;
   const title = `${appLabel} Job Result`;
 
   return (
     <div className={cn("flex shrink-0 flex-col gap-2 rounded-md border border-border p-4", className)}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-lg font-semibold">{title}</h2>
-        {(annotationGenomeId ?? isReportJob) && (
+        {(!!annotationGenomeId || isReportJob || resultsApp) && (
           <TooltipProvider>
             <div className="flex shrink-0 gap-1">
+              {resultsApp && taskId && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => { router.push(jobPageHref(taskId)); }}
+                >
+                  <Eye className="size-4" />
+                  View {resultsApp} results
+                </Button>
+              )}
               {annotationGenomeId && (
                 <>
                   <Button

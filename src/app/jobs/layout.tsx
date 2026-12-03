@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/navbars/navbar";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
+import { siteTitleTemplate } from "@/lib/page-title";
 
+// Passes the template on: the job page below titles itself ("Job 21474836").
 export const metadata: Metadata = {
-  title: "Jobs",
+  title: { default: "Jobs", template: siteTitleTemplate },
 };
 
 export default async function JobsLayout({

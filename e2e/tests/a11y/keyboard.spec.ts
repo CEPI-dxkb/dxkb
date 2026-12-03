@@ -1,13 +1,18 @@
 /** Keyboard operability (WCAG 2.1.1, 2.1.2, 2.4.3, 2.4.7), which axe cannot test. */
+import type { Locator, Page } from "@playwright/test";
 import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
   authSessionOverrides,
   workspacePopulatedOverrides,
   jobsOverrides,
   a11yBackendOverrides,
+  blastJobId,
+  blastSample,
+  buildBlastJobOverrides,
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { JobsListPage } from "../../pages/jobs-list-page";
+import { JobPage } from "../../pages/job-page";
 
 async function assertFocusVisible(
   page: Parameters<typeof applyBackendMocks>[0],
@@ -226,6 +231,236 @@ test.describe("keyboard: jobs kill dialog (WCAG 2.1.2)", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
+  });
+});
+
+test.describe("keyboard: BLAST alignment dialog (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
+  test("opens from the keyboard, keeps focus inside, and Escape returns focus to its button", async ({
+    page,
+    browserName,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildBlastJobOverrides(),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const job = new JobPage(page);
+    await job.goto(blastJobId);
+    const { queryId, subjectId } = blastSample.topHit;
+    const trigger = job.alignmentButton(queryId, subjectId);
+    await expect(trigger).toBeVisible();
+
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = job.alignmentDialog(queryId, subjectId);
+    await expect(dialog).toBeVisible();
+
+    // See the new-folder case: WebKit's FloatingFocusManager does not pull focus back in Playwright.
+    if (browserName !== "webkit") {
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press("Tab");
+        await expect
+          .poll(() =>
+            dialog.evaluate((el) => el.contains(document.activeElement)),
+          )
+          .toBe(true);
+      }
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+});
+
+interface FocusStop {
+  tag: string;
+  type: string;
+  label: string;
+}
+
+/** The focused element, as a Tab walk reports it. */
+async function focusStop(page: Page): Promise<FocusStop> {
+  return page.evaluate((): FocusStop => {
+    const el = document.activeElement;
+    const label = (el?.getAttribute("aria-label") ?? el?.textContent ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return {
+      tag: el?.tagName ?? "",
+      type: el?.getAttribute("type") ?? "",
+      label,
+    };
+  });
+}
+
+/** Presses Tab until `isTarget` holds for the focused element; names the stops it passed when it never does. */
+async function tabUntil(
+  page: Page,
+  what: string,
+  isTarget: (stop: FocusStop) => boolean,
+  maxPresses = 80,
+): Promise<FocusStop> {
+  const visited: string[] = [];
+  for (let press = 0; press < maxPresses; press++) {
+    await page.keyboard.press("Tab");
+    const stop = await focusStop(page);
+    if (isTarget(stop)) return stop;
+    visited.push(`${stop.tag}:${stop.label}`);
+  }
+  throw new Error(
+    `Tab never reached ${what} in ${String(maxPresses)} presses; it passed:\n${visited.join("\n")}`,
+  );
+}
+
+/**
+ * Presses Tab until focus first lands inside `container` and stops there, so the caller can assert which element is
+ * the container's first stop; names the stops it passed when it never gets there.
+ */
+async function tabInto(
+  page: Page,
+  what: string,
+  container: Locator,
+  maxPresses = 80,
+): Promise<void> {
+  const visited: string[] = [];
+  for (let press = 0; press < maxPresses; press++) {
+    await page.keyboard.press("Tab");
+    if (await container.evaluate((el) => el.contains(document.activeElement))) {
+      return;
+    }
+    const stop = await focusStop(page);
+    visited.push(`${stop.tag}:${stop.label}`);
+  }
+  throw new Error(
+    `Tab never got into ${what} in ${String(maxPresses)} presses; it passed:\n${visited.join("\n")}`,
+  );
+}
+
+test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
+  test("Tab reaches a row checkbox, Space selects it, Hide toggles the panel and SERVICES is reachable", async ({
+    page,
+    browserName,
+  }) => {
+    // Tab walks past the table's checkboxes in Playwright WebKit (it stops on the buttons around them, never on an
+    // input), so the walk cannot reach a row there; Chromium and Firefox cover it.
+    test.skip(
+      browserName === "webkit",
+      "Tab does not stop on checkboxes in Playwright WebKit",
+    );
+
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildBlastJobOverrides(),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const job = new JobPage(page);
+    await job.goto(blastJobId);
+    await job.waitForNames();
+
+    // The table's scroll region is a tab stop; from there Tab walks its header, then its rows, to a row checkbox
+    // (the first row, whichever hit the table's sort puts there).
+    await job.hitsRegion().focus();
+    const rowStop = await tabUntil(
+      page,
+      "a row checkbox",
+      (candidate) =>
+        candidate.tag === "INPUT" &&
+        candidate.type === "checkbox" &&
+        candidate.label.startsWith("Select row "),
+    );
+    const [queryId, subjectId] = rowStop.label.replace("Select row ", "").split(" ");
+    expect(blastSample.queries).toContain(queryId);
+    await expect(job.hitCheckbox(queryId, subjectId)).toBeFocused();
+    await expect(job.detailPanel()).toHaveCount(0);
+
+    await page.keyboard.press("Space");
+    await expect(job.hitCheckbox(queryId, subjectId)).toBeChecked();
+    await expect(job.detailPanel()).toBeVisible();
+
+    // The rail follows the table in the tab order, and its first stop is Hide; Enter closes and reopens the panel.
+    await tabInto(page, "the action rail", job.rail());
+    await expect(job.railAction("Hide")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(job.detailPanel()).toHaveCount(0);
+    await expect(job.railAction("Show")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(job.detailPanel()).toBeVisible();
+    await expect(job.railAction("Hide")).toBeFocused();
+
+    // A selection enables SERVICES, which Tab reaches and Enter opens, and Escape closes it with focus back.
+    await tabUntil(
+      page,
+      "SERVICES",
+      (stop) => stop.tag === "BUTTON" && stop.label.endsWith("SERVICES"),
+    );
+    await expect(job.railAction("SERVICES")).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", {
+      name: "Use selected BLAST hits in a service",
+    });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(job.railAction("SERVICES")).toBeFocused();
+  });
+});
+
+test.describe("keyboard: BLAST job view rail (WCAG 2.1.1, 2.4.3)", () => {
+  test("Tab reaches the rail, the arrows move between views, Enter or Space opens one, and focus stays on its button", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildBlastJobOverrides(),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const job = new JobPage(page);
+    await job.goto(blastJobId);
+    await job.waitForNames();
+    await expect(job.viewButton("Hits")).toHaveAttribute("aria-current", "page");
+
+    // The rail comes before the job's header and views in the tab order: the first stop in `main` is its collapse
+    // toggle, and the next its first view, Hits, which the page opens on.
+    await tabInto(page, "the page's main region", job.main());
+    await expect(
+      job.viewRail().getByRole("button", { name: /^Collapse view navigation$/ }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(job.viewButton("Hits")).toBeFocused();
+
+    // Down moves to the next view and Enter opens it, with focus left where it was.
+    await page.keyboard.press("ArrowDown");
+    await expect(job.viewButton("Logs")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(job.viewButton("Logs")).toHaveAttribute("aria-current", "page");
+    await expect(job.logsView()).toBeVisible();
+    await expect(job.hitsView()).toBeHidden();
+    await expect(page).toHaveURL(/[?&]tab=logs$/);
+    await expect(job.viewButton("Logs")).toBeFocused();
+
+    // Tab walks the rail in order, and Space opens a view as Enter does.
+    await page.keyboard.press("Tab");
+    await expect(job.viewButton("Job details")).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(job.viewButton("Job details")).toHaveAttribute("aria-current", "page");
+    await expect(job.detailsView()).toBeVisible();
+    await expect(job.logsView()).toBeHidden();
+
+    // Up twice is back on Hits, whose table is where the reader left it.
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect(job.viewButton("Hits")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(job.viewButton("Hits")).toHaveAttribute("aria-current", "page");
+    await expect(job.hitsTable()).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]tab=/);
   });
 });
 

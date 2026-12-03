@@ -1,13 +1,17 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { JobMetadataCard } from "../job-metadata-card";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 
+const routerPush = vi.hoisted(() => vi.fn());
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/workspace/user/home/TestJob",
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: routerPush }),
 }));
 
-vi.mock("@/lib/jobs/formatting", () => ({
+vi.mock("@/lib/jobs/formatting", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/jobs/formatting")>()),
   formatElapsedSeconds: vi.fn((s: number | undefined) =>
     s != null ? `${String(s)}s` : "—",
   ),
@@ -141,6 +145,82 @@ describe("JobMetadataCard", () => {
     });
     render(<JobMetadataCard resolvedJobMeta={meta} />);
     expect(screen.getByText("TestJob Job Result")).toBeInTheDocument();
+  });
+
+  describe("the job page button", () => {
+    beforeEach(() => {
+      routerPush.mockClear();
+    });
+
+    it("opens the job page of an app that has a result view", async () => {
+      const user = userEvent.setup();
+      const meta = makeMeta({
+        jobSysMeta: { id: "21474836", app: { id: "Homology", label: "Homology" } },
+      });
+      render(<JobMetadataCard resolvedJobMeta={meta} />);
+
+      await user.click(
+        screen.getByRole("button", { name: "View BLAST results" }),
+      );
+
+      expect(routerPush).toHaveBeenCalledWith("/jobs/21474836");
+    });
+
+    it("uses the task id when the job metadata has none", async () => {
+      const user = userEvent.setup();
+      const meta = makeMeta({
+        jobSysMeta: {},
+        taskData: { task_id: "task-456", app_id: "Homology" },
+      });
+      render(<JobMetadataCard resolvedJobMeta={meta} />);
+
+      await user.click(
+        screen.getByRole("button", { name: "View BLAST results" }),
+      );
+
+      expect(routerPush).toHaveBeenCalledWith("/jobs/task-456");
+    });
+
+    it("is absent for an app without a result view", () => {
+      const meta = makeMeta({
+        jobSysMeta: {
+          id: "21474836",
+          app: { id: "GenomeAssembly2", label: "Genome Assembly" },
+        },
+      });
+      render(<JobMetadataCard resolvedJobMeta={meta} />);
+
+      expect(
+        screen.queryByRole("button", { name: /^View .* results$/ }),
+      ).toBeNull();
+    });
+
+    it("is absent when no job id is known", () => {
+      const meta = makeMeta({
+        jobSysMeta: { app: { id: "Homology", label: "Homology" } },
+        taskData: undefined,
+      });
+      render(<JobMetadataCard resolvedJobMeta={meta} />);
+
+      expect(
+        screen.queryByRole("button", { name: /^View .* results$/ }),
+      ).toBeNull();
+    });
+  });
+
+  it("shows a report job's actions when the annotation genome id is an empty string", () => {
+    const meta = makeMeta({
+      jobSysMeta: {
+        id: "meta-id-1",
+        app: { id: "GenomeAssembly2", label: "Genome Assembly" },
+        output_files: [["/user/home/.TestJob/run_assembly_report.html", "node-1"]],
+      },
+    });
+    render(<JobMetadataCard resolvedJobMeta={meta} annotationGenomeId="" />);
+
+    expect(screen.getByRole("link", { name: "Report" })).toBeInTheDocument();
+    // An empty id is not a genome: no genome actions.
+    expect(screen.queryByRole("button", { name: "CDS" })).toBeNull();
   });
 });
 

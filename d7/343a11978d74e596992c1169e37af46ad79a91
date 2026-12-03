@@ -1,0 +1,25 @@
+src/components/workspace/file-viewer/viewers/structure-source-viewer.tsx
+  s_8cc96b2af14fb8::t_035d23469f328e 6-10,17-18,29,40,45,73,89
+src/components/workspace/file-viewer/viewers/use-molstar-plugin.ts
+  s_8cc96b2af14fb8::t_5d8fe453215358 54-55,59,245
+  s_8cc96b2af14fb8::t_d6448b7aa49938 3,14,52-53,56-58,60-64,69-78,136,147-152,157-159,249-250,269-270
+src/components/workspace/file-viewer/viewers/__tests__/structure-source-viewer.test.tsx
+  s_8cc96b2af14fb8::t_990e9adb4124a7 530-561,563-632
+  s_8cc96b2af14fb8::t_8e51a5efa9387b 562
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d7343a11978d74e596992c1169e37af46ad79a91",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

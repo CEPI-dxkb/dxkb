@@ -1,0 +1,308 @@
+src/app/(footer)/privacy-policy/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,7-9
+  s_eea3a8acbc17fe::t_a30eb3f1bd400c 10
+src/app/(auth)/sign-up/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5-7
+  s_eea3a8acbc17fe::t_2d4be4b4db2636 8
+src/app/(footer)/funding/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-14
+src/components/detail-panel/info-panel.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 31,869-871,874,926,945-947
+src/lib/__tests__/number-format.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-92
+src/app/(views)/genome/[genomeId]/__tests__/genome-overview.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 45-63,87,92,107
+src/lib/services/workspace/page-title.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-17
+src/app/services/(viral-tools)/sars-cov2-genome-analysis/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/services/(genomics)/genome-annotation/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/components/detail-panel/detail-key-value.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 3,8-9,36-37
+src/app/services/(viral-tools)/viral-assembly/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/viewer/report/[[...path]]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,10-13,20-42,49,53,55,66
+src/components/jobs/__tests__/job-details-view.test.tsx
+  s_eea3a8acbc17fe::t_0cf46a267f8c3d 167,174,182-183
+src/app/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 3,32-36,38
+src/components/jobs/jobs-toolbar.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 32,118-119,135
+src/app/services/(genomics)/blast/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/components/blast/__tests__/blast-hit-detail-panel.test.tsx
+  s_eea3a8acbc17fe::t_04f85035b7b6ee 157
+src/components/jobs/job-status-pill.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 40-41,283
+src/components/shared/data-table-footer.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 2,81,86-87,122
+src/app/(views)/genome/[genomeId]/genome-member.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 24,195-198,201-204
+src/components/jobs/jobs-table-columns.tsx
+  s_eea3a8acbc17fe::t_e8e71b240393ce 63-71
+  s_eea3a8acbc17fe::t_5361c820e848bf 7-8
+src/components/jobs/jobs-pagination.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 14,77,79
+src/app/(footer)/related-resources/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6-8
+  s_eea3a8acbc17fe::t_5afdc1e79c5b78 9
+src/app/(footer)/updates/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-14
+src/app/services/(metagenomics)/metagenomic-binning/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/viewer/report/[[...path]]/__tests__/page.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 2,4-5,7-10,18-19,25,27,58-59,69-70,80-81,87-99
+  s_eea3a8acbc17fe::t_51ed5e837a4797 100
+src/lib/protein-structure-view/mode.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 134-155
+src/components/jobs/job-details-facts.tsx
+  s_eea3a8acbc17fe::t_499904a81dd4b2 33,148-149
+src/app/(views)/genome/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,13-15
+  s_eea3a8acbc17fe::t_e23805d93ae869 16
+src/lib/page-title.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-11
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 439-481
+src/app/(views)/epitope/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,8-10
+  s_eea3a8acbc17fe::t_83b0a78aa7c785 11
+src/lib/auth/__tests__/protected-layouts.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 47-65,86-92,96-111
+  s_eea3a8acbc17fe::t_7d60477dbbd157 112
+src/app/(views)/genome/[genomeId]/genome-overview.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 7,26,39-55
+src/components/shared/data-table.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 44,116-121,366,1399-1402
+src/app/services/(genomics)/primer-design/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/(views)/experiment/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,11-13
+  s_eea3a8acbc17fe::t_a11bebdd6958a2 14
+src/app/services/(genomics)/genome-assembly/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/(views)/taxonomy/[taxonId]/__tests__/page.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 305-309,312-313,315,322,329
+src/components/workspace/job-metadata-card.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 27,70-71
+  s_eea3a8acbc17fe::t_6c82678bb70515 72-75
+  s_eea3a8acbc17fe::t_e299e0b0555053 76
+src/lib/services/__tests__/service-names.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-124
+src/components/jobs/jobs-browser.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 46,363
+src/app/search/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,48-67
+  s_eea3a8acbc17fe::t_ed3f824d12d9a9 68-69
+src/app/viewer/structure/[[...path]]/__tests__/page.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 4,40-41,43-44,51-52,58-59,70,73,86,89,98-108
+  s_eea3a8acbc17fe::t_c42c400b9cd572 109
+src/app/(footer)/publications/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,7-9
+  s_eea3a8acbc17fe::t_a82848ba0fedb2 10
+src/app/services/(genomics)/genome-alignment/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/workspace/[username]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6,13-16
+  s_eea3a8acbc17fe::t_3a450babb80f46 17-18
+src/lib/services/workspace/__tests__/page-title.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-25
+src/app/(footer)/citations/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6-8
+  s_eea3a8acbc17fe::t_23d3edc64d6ac7 9
+src/app/services/(genomics)/variation-analysis/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/organisms/bacteria/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,12-14
+  s_eea3a8acbc17fe::t_2d1d4c0c93d7a5 15
+src/app/organisms/all/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,12-14
+  s_eea3a8acbc17fe::t_84a87d949d4fd7 15
+src/app/services/(genomics)/similar-genome-finder/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/hooks/services/use-service-form-submission.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 9,27,62,77-78,95-99
+src/lib/number-format.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-99
+src/components/compare-region/__tests__/compare-region-feature-card.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 202-203
+src/components/shared/data-table-utils.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-2,19-32
+src/components/views/selection-service-chooser.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 15-17,75-76,93-94,98-99
+  s_eea3a8acbc17fe::t_1d87b9fd006d91 14
+src/app/services/(metagenomics)/metagenomic-read-mapping/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/(footer)/help/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,7-10
+src/app/workspace/public/[username]/[...path]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5,12-22
+  s_eea3a8acbc17fe::t_4caf78899198bc 23-24
+src/components/jobs/job-live-view.tsx
+  s_eea3a8acbc17fe::t_03960a023a77d9 27
+  s_eea3a8acbc17fe::t_499904a81dd4b2 191
+src/app/services/(utilities)/fastq-utilities/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/lib/protein-structure-view/__tests__/page-title.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-36
+src/app/(footer)/faq/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,10-12
+  s_eea3a8acbc17fe::t_7211c561af9a38 13
+e2e/tests/jobs-lifecycle.spec.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 121
+src/lib/services/service-names.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-94
+src/app/(views)/feature/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,8-10
+  s_eea3a8acbc17fe::t_0600748cfede19 11
+src/app/copilot/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 8
+src/components/jobs/jobs-detail-panel.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 16,132
+src/app/services/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,7-9
+  s_eea3a8acbc17fe::t_de77c91f660f4c 10
+src/app/(views)/genome/[genomeId]/__tests__/page.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 104-107
+src/app/services/(phylogenomics)/viral-genome-tree/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/(views)/taxonomy/[taxonId]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 67-69,74,77-78,80
+AGENTS.md
+  s_eea3a8acbc17fe::t_5361c820e848bf 120-121
+  s_eea3a8acbc17fe::t_9ef8cd96598e2e 103
+src/__tests__/page-titles.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-125
+src/app/jobs/layout.tsx
+  s_eea3a8acbc17fe::t_1d3fcf7963646f 4,6,8
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5,7,9
+src/app/services/(protein-tools)/meta-cats/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/services/(viral-tools)/influenza-ha-subtype/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/workspace/[username]/home/[[...path]]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,11,17-20
+  s_eea3a8acbc17fe::t_12d0eb86d2aa7a 21-22
+src/app/services/(metagenomics)/taxonomic-classification/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/services/(protein-tools)/msa-snp-analysis/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/components/navbars/navbar-links.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 2-5,113,118,123,128,133,138,143,154,165,170,175,180,191,196,201,206,211,222,233,238,243,248,260,265,270,275,280
+src/lib/jobs/formatting.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 5
+src/app/(footer)/team/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6-8
+  s_eea3a8acbc17fe::t_2b40a6377037c6 9
+src/app/workspace/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6-15
+src/components/views/overview-section.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 2,12,42
+src/app/workspace/[username]/[folder]/[[...path]]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5,12-16
+  s_eea3a8acbc17fe::t_d70e1b25aafd11 17-18
+src/app/search/__tests__/page.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 26,198-217
+  s_eea3a8acbc17fe::t_2265ad8cbe72c0 218
+src/app/(footer)/news/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,7-9
+  s_eea3a8acbc17fe::t_efca3a554b19ca 10
+src/app/services/(viral-tools)/sars-cov2-wastewater-analysis/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/(footer)/about/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5-7
+  s_eea3a8acbc17fe::t_c9be003bfaa400 8
+src/components/views/__tests__/selection-service-chooser.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 271-272,327,330,342,347,580,694
+src/app/workspace/public/[username]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5,12-21
+  s_eea3a8acbc17fe::t_c5b2365743f744 22-23
+src/lib/services/catalog.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,182-189
+  s_eea3a8acbc17fe::t_5dcf7437989b3a 190
+src/components/jobs/job-workspace-header.tsx
+  s_eea3a8acbc17fe::t_03960a023a77d9 15
+  s_eea3a8acbc17fe::t_499904a81dd4b2 85
+src/app/(auth)/forgot-password/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5-7
+  s_eea3a8acbc17fe::t_4d64a511bca757 8
+src/components/detail-panel/__tests__/info-panel-search.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 70-96
+src/lib/views/field-metadata.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 5,79
+src/app/workspace/public/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6-8
+  s_eea3a8acbc17fe::t_af0ca82865b9b1 9
+src/components/jobs/__tests__/jobs-detail-panel.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 84-117
+src/components/views/overview-card.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 2,30-31,40,50-55
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 68,80,82-94,132,138
+src/lib/views/__tests__/field-metadata.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 339-368
+e2e/tests/page-titles.spec.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-41
+src/app/(footer)/contact/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5-7
+  s_eea3a8acbc17fe::t_09633a6b12d37c 8
+src/app/services/(protein-tools)/gene-protein-tree/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/components/detail-panel/__tests__/detail-key-value.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 26-41
+src/app/services/(viral-tools)/subspecies-classification/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/settings/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,6-8
+  s_eea3a8acbc17fe::t_3cac66dbe32f95 9
+src/app/advanced-search/[type]/__tests__/page-title.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-15
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 3,469-578,873,896,899,917,936
+src/components/jobs/__tests__/jobs-pagination.test.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 38
+src/app/(views)/taxonomy/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,8-10
+  s_eea3a8acbc17fe::t_42a050fb5899c2 11
+src/app/services/(protein-tools)/proteome-comparison/layout.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-12
+src/app/viewer/structure/[[...path]]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,4,10-17,19-30
+src/app/advanced-search/[type]/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,28-33
+  s_eea3a8acbc17fe::t_cc7bffbac1a4ed 34-35
+src/app/organisms/viruses/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,12-14
+  s_eea3a8acbc17fe::t_5f0fb8ed5b880f 15
+src/app/(auth)/sign-in/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,5-7
+  s_eea3a8acbc17fe::t_48d21932f3bedd 8
+src/lib/services/__tests__/catalog.test.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 5-9,65-71
+  s_eea3a8acbc17fe::t_d0130e619cfd6e 72-73
+src/lib/services/service-definition.ts
+  s_eea3a8acbc17fe::t_5361c820e848bf 52
+src/app/viewer/structure/[[...path]]/structure-viewer.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1-73
+src/app/(views)/protein-structure/page.tsx
+  s_eea3a8acbc17fe::t_5361c820e848bf 1,8,20-28
+  s_eea3a8acbc17fe::t_d3cfe1ed54abb3 29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6e82ea838e08959147cc0905fd18d7e057afe00d",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

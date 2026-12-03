@@ -395,6 +395,20 @@ export const routes: RouteEntry[] = [
     needsJobs: true,
     tripwire: true,
   },
+  // A running job's page: the flow page (header, status, the standard output open in its log section).
+  {
+    name: "job-running",
+    path: "/jobs/job-002",
+    pages: ["jobs/[id]/page.tsx"],
+    needsJobs: true,
+    prepare: async (page) => {
+      // The log text, with the loading skeletons gone: the output's, then CodeMirror's while it loads.
+      await page
+        .getByRole("region", { name: "Standard output log", exact: true })
+        .getByRole("textbox", { name: "Standard output log", exact: true })
+        .waitFor({ timeout: 10_000 });
+    },
+  },
 
   {
     name: "copilot",

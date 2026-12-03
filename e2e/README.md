@@ -48,6 +48,7 @@ e2e/
     services/output-folder-picker.spec.ts  # Folder picker: layout, drag-resize, dialog size, scroll glide, upload, chosen folder in the job
     services/workspace-file-picker.spec.ts  # File picker: Browse on every service file field, chosen file in the job, upload then pick
     jobs.spec.ts                # Jobs list + detail
+    job-page.spec.ts            # Job page (/jobs/<id>): ways in (double-click a running job in the Jobs list)
     a11y/                       # Accessibility suite — own config, see e2e/a11y/README.md
     viewer-3d.spec.ts           # Mol* /viewer/structure container + WebGL canvas paint
     search-keyboard.spec.ts     # Navbar SearchBar and command palette keyboard journeys

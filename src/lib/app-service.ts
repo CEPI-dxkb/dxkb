@@ -9,14 +9,16 @@ import {
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { getAppBaseUrl, getRequiredEnv } from "./env";
-import { createBvBrcClient } from "./jsonrpc-client";
 import {
-  QueryJobDetailsResponse,
+  createBvBrcClient,
+  JsonRpcError,
+  jsonRpcErrorCodes,
+} from "./jsonrpc-client";
+import {
   KillJobResponse,
   KillJobRawResponse,
   FetchJobOutputResponse,
   SubmitServiceResponse,
-  QueryJobDetailsParams,
   KillJobParams,
   FetchJobOutputParams,
   SubmitServiceParams,
@@ -67,15 +69,30 @@ export class AppService {
     this.client = createBvBrcClient(token);
   }
 
-  async queryJobDetails(
-    params: QueryJobDetailsParams,
-  ): Promise<QueryJobDetailsResponse> {
-    const { job_id, include_logs = false } = params;
-
-    return this.client.call("AppService.query_task_details", [
-      job_id,
-      include_logs,
+  /**
+   * One task by id. `query_tasks` answers an array holding an id-to-task mapping (legacy `JobManager.js` reads
+   * `res[0][id]`); each task is formatted by the same backend `format_task_for_service` as the rows of
+   * `enumerate_tasks_filtered`, which are used as `JobListItem`s unmapped, so this one is too. A mapping without the
+   * id (a job that does not exist or is not the caller's) throws a not-found `JsonRpcError`, which the route answers
+   * as a 404.
+   */
+  async queryTask(jobId: string): Promise<JobListItem> {
+    const result = await this.client.call("AppService.query_tasks", [
+      [jobId],
     ]);
+    const mapping: unknown = Array.isArray(result) ? result[0] : result;
+    // An own key only: an id like `__proto__` would otherwise read `Object.prototype`, which passes as a task.
+    const task =
+      typeof mapping === "object" && mapping !== null && Object.hasOwn(mapping, jobId)
+        ? (mapping as Record<string, unknown>)[jobId]
+        : undefined;
+    if (typeof task !== "object" || task === null) {
+      throw new JsonRpcError(
+        `Job ${jobId} was not found`,
+        jsonRpcErrorCodes.NOT_FOUND,
+      );
+    }
+    return task as JobListItem;
   }
 
   async killJob(params: KillJobParams): Promise<KillJobResponse> {

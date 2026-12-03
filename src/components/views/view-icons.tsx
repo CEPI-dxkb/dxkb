@@ -15,6 +15,7 @@ import {
   Puzzle,
   Radar,
   ScanLine,
+  ScrollText,
   Shapes,
   ShieldCheck,
   Shuffle,
@@ -51,6 +52,7 @@ export const viewIcons = {
   genomeBrowser: <ScanLine />,
   circularViewer: <CircleDashed />,
   compareRegion: <GitCompareArrows />,
+  logs: <ScrollText />,
 } as const satisfies Record<string, ReactNode>;
 
 export type ViewIconKey = keyof typeof viewIcons;

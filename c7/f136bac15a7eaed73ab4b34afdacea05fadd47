@@ -1,0 +1,32 @@
+src/hooks/services/use-service-form-submission.ts
+  s_8cc96b2af14fb8::t_4981626e7193af 84-87
+src/lib/services/service-definition.ts
+  s_8cc96b2af14fb8::t_8f118dfc81df3b 60
+  s_8cc96b2af14fb8::t_6f21c576c3bbf6 53-54
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts
+  s_8cc96b2af14fb8::t_3d13b060819e4c 18
+docs/architecture.md
+  s_8cc96b2af14fb8::t_c85da50832cfc4 85,207
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-service.test.ts
+  s_8cc96b2af14fb8::t_c85da50832cfc4 28
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_c85da50832cfc4 54-56,72-74
+src/hooks/services/__tests__/use-service-form-submission.test.tsx
+  s_8cc96b2af14fb8::t_c85da50832cfc4 367,386-389,396,417,420,435,459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c7f136bac15a7eaed73ab4b34afdacea05fadd47",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

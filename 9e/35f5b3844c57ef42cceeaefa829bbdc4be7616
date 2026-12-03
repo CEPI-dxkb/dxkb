@@ -1,0 +1,29 @@
+src/components/jobs/__tests__/job-status-pill.test.tsx
+  s_8cc96b2af14fb8::t_e10f1afb9a822d 12,929-952
+  s_8cc96b2af14fb8::t_31058d043a72a4 953-954
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-runs.test.tsx
+  s_8cc96b2af14fb8::t_ecc586a2838c7c 158-174
+src/components/jobs/job-status-pill.tsx
+  s_8cc96b2af14fb8::t_ecc586a2838c7c 92
+  s_8cc96b2af14fb8::t_609d53b8d4dd80 113
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_8cc96b2af14fb8::t_609d53b8d4dd80 40-44,46,50,52
+src/hooks/services/vaxpipe/use-vaxpipe-run-jobs.ts
+  s_8cc96b2af14fb8::t_609d53b8d4dd80 10-11,13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9e35f5b3844c57ef42cceeaefa829bbdc4be7616",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,141 @@
+src/app/api/services/app-service/jobs/[id]/__tests__/route.test.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1,8,16-17,22,31-34,49-50,53-54,56,61,64-65,68-74,76,78-82,84-118,121-128,132-133,135-138,141-156
+src/components/jobs/job-workspace-shell.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-154
+src/components/jobs/jobs-browser.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 45,441-443,609
+src/components/workspace/job-metadata-card.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 23,25,27,63-65,67-68,81,84-93
+  s_eea3a8acbc17fe::t_0a8fe75b30065a 66
+docs/architecture.md
+  s_eea3a8acbc17fe::t_603c187da4d5f8 38,83,200-206
+  s_eea3a8acbc17fe::t_149b8b7b485f9a 207
+src/components/jobs/job-log-tail.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-276
+e2e/README.md
+  s_eea3a8acbc17fe::t_f00efad21858b7 51
+src/components/jobs/job-details-view.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-27
+src/components/jobs/job-details-facts.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-383
+src/hooks/services/jobs/__tests__/use-job-detail.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1,4-5,8-21,23-32,36-42,46,48,51,61,66-195,212,220-242,246,252-388,390-396,399-411,413-417,419-420,422,424-426
+src/lib/jobs/result-views.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 2-30,32,34-43
+  s_eea3a8acbc17fe::t_6979d6ae4b6749 1,31,33
+src/hooks/services/use-service-form-submission.ts
+  s_eea3a8acbc17fe::t_d6c89f380dfef9 7,69-74
+src/lib/app-service.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 13-17,72-81,83-95
+src/hooks/services/__tests__/use-service-form-submission.test.tsx
+  s_eea3a8acbc17fe::t_5bbabfbd7b55ed 15-25,197-224
+  s_eea3a8acbc17fe::t_b10fb427377ad6 225-226
+src/components/jobs/__tests__/jobs-table-columns.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-36
+src/components/jobs/job-status-badge.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-74
+src/components/jobs/__tests__/job-live-view.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-807
+src/components/jobs/__tests__/job-status-pill.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 282-285
+src/app/jobs/[id]/loading.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-16
+src/components/jobs/job-workspace-header.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-126
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 2,7-8,11,14-15,138-139,141-142,148-219
+  s_eea3a8acbc17fe::t_5572b7ab53c252 4,140,143-147
+vitest.setup.ts
+  s_eea3a8acbc17fe::t_19d04da20b8131 16-29
+AGENTS.md
+  s_eea3a8acbc17fe::t_8baa22302b1486 104
+src/components/jobs/__tests__/job-log-tail.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-659
+src/lib/jobs/__tests__/job-view-href.test.ts
+  s_eea3a8acbc17fe::t_5572b7ab53c252 18,20,24,35,39,53
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-2,4-17,27-34,36-38,40-52,54-62
+  s_eea3a8acbc17fe::t_e552b3a1dcc653 3,19,21-23,25-26
+e2e/tests/services/tree-services.spec.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 19,53,114-116
+e2e/fixtures/overrides/jobs.ts
+  s_eea3a8acbc17fe::t_1a2d72bd8c0fec 2,4-7,11,16,19
+e2e/tests/services/genome-assembly.spec.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 9,39,98-100
+src/app/api/services/app-service/jobs/[id]/route.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 9,11,23,25
+src/components/jobs/__tests__/job-details-view.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-782
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_eea3a8acbc17fe::t_7b555aa95d682e 9,598-606
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 12-20,577-597,607-705
+  s_eea3a8acbc17fe::t_0c28819eb4d746 706
+e2e/pages/jobs-list-page.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 65-69
+e2e/pages/job-page.ts
+  s_eea3a8acbc17fe::t_effe717b75eb1d 1-80
+src/lib/jobs/__tests__/result-views.test.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-4,6-7,12-13,18-35,38-39,42,46-47,50,56-57
+  s_eea3a8acbc17fe::t_16d3df45c0fad9 5,8-11,14-17,36-37,40-41,43-45,48-49,51-55
+src/components/jobs/job-logs-view.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-208
+src/lib/jobs/__tests__/formatting.test.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 3,6,10-15,18-31,73-156,162-163,270-362
+src/hooks/services/jobs/use-job-detail.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 3-5,8-39,41,43-44,46-51,56,61,66,69-73
+src/lib/jobs/formatting.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 2,4,26-31,38-45,54,65-84,87-124
+src/components/jobs/copy-text.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-9
+src/lib/jobs/job-view-href.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-20
+e2e/tests/job-page.spec.ts
+  s_eea3a8acbc17fe::t_a4c9ac0909df2c 1-30
+src/components/jobs/job-live-view.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-456
+src/components/jobs/__tests__/job-workspace-header.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-149
+src/components/views/view-icons.tsx
+  s_eea3a8acbc17fe::t_4a1ef6fe0105db 18
+  s_eea3a8acbc17fe::t_6c8e8fee6d3363 55
+src/app/jobs/[id]/page.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-20
+e2e/pages/index.ts
+  s_eea3a8acbc17fe::t_1a2d72bd8c0fec 13
+e2e/a11y/routes.ts
+  s_eea3a8acbc17fe::t_cae8820fea6b95 398-411
+src/components/jobs/__tests__/job-logs-view.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-429
+src/components/jobs/job-details-parameters.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-433
+src/components/jobs/jobs-table-columns.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 26-132,148
+src/lib/__tests__/app-service-query-task.test.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-156
+src/components/jobs/__tests__/job-workspace-shell.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-24,26-129,131-253,255-270,272-456
+  s_eea3a8acbc17fe::t_a971daa2af8d41 25,130,254,271
+src/lib/jobs/__tests__/job-details.test.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-419
+src/lib/jobs/job-details.ts
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-390
+src/components/jobs/__tests__/job-status-badge.test.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-129
+src/app/jobs/[id]/error.tsx
+  s_eea3a8acbc17fe::t_f9758d5d8f0570 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cdbf06cad482c9c190ae4cec9e93fe37fe1efb11",
+  "prompts": {},
+  "sessions": {
+    "s_eea3a8acbc17fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa1c2cda-710f-4cd2-9cdf-6c22cbd9b9a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

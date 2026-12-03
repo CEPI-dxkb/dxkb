@@ -93,6 +93,32 @@ describe("parseCsv", () => {
       /unterminated/i,
     );
   });
+
+  describe("text after a closing quote", () => {
+    it("rejects it instead of appending it to the field", () => {
+      expect(() => parseCsv('"5"0')).toThrow(
+        "unexpected text after a closing quote on line 1",
+      );
+      expect(() => parseCsv('a,b\n1,"K"junk\n')).toThrow(
+        "unexpected text after a closing quote on line 2",
+      );
+    });
+
+    it("rejects a space between a closing quote and the comma (RFC 4180 allows none)", () => {
+      expect(() => parseCsv('"a" ,b\n')).toThrow(
+        "unexpected text after a closing quote on line 1",
+      );
+    });
+
+    it("still reads quoted fields ended by a comma, a line end or the text's end", () => {
+      expect(parseCsv('"a","b"\r\n"c","d"')).toEqual([
+        ["a", "b"],
+        ["c", "d"],
+      ]);
+      expect(parseCsv('"a""b",c\n')).toEqual([['a"b', "c"]]);
+      expect(parseCsv('"",x\n"y"\n')).toEqual([["", "x"], ["y"]]);
+    });
+  });
 });
 
 describe("readTable", () => {
@@ -211,6 +237,16 @@ describe("readTable", () => {
     );
     expect(error.file).toBe("bad.csv");
     expect(error.message).toMatch(/unterminated/i);
+  });
+
+  it("reports text after a closing quote as a ResultsParseError naming the file and line", () => {
+    const error = parseError(() =>
+      readTableRows('Position,Count\n2,"5"0\n', "freq.csv", ["Count"]),
+    );
+    expect(error.file).toBe("freq.csv");
+    expect(error.message).toBe(
+      "freq.csv: unexpected text after a closing quote on line 2.",
+    );
   });
 
   it("keeps quoted commas in a cell", () => {

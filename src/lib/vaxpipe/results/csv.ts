@@ -34,6 +34,8 @@ function readRecords(text: string): CsvRecord[] {
   let field = "";
   let quoted = false;
   let inQuotes = false;
+  /** A quoted field has just closed: only a comma or a line end may follow. */
+  let afterQuote = false;
   let line = 1;
   let recordLine = 1;
   let quoteLine = 1;
@@ -47,6 +49,7 @@ function readRecords(text: string): CsvRecord[] {
     fields = [];
     field = "";
     quoted = false;
+    afterQuote = false;
   };
 
   let index = 0;
@@ -60,12 +63,19 @@ function readRecords(text: string): CsvRecord[] {
           continue;
         }
         inQuotes = false;
+        afterQuote = true;
       } else {
         if (char === "\n") line += 1;
         field += char;
       }
       index += 1;
       continue;
+    }
+    if (afterQuote && char !== "," && char !== "\n" && char !== "\r") {
+      // `"5"0` would otherwise read as 50, and `"a" ,` as `a `.
+      throw new CsvSyntaxError(
+        `unexpected text after a closing quote on line ${String(line)}`,
+      );
     }
     if (char === '"' && field === "") {
       inQuotes = true;
@@ -74,6 +84,7 @@ function readRecords(text: string): CsvRecord[] {
     } else if (char === ",") {
       fields.push(field);
       field = "";
+      afterQuote = false;
     } else if (char === "\n" || char === "\r") {
       if (char === "\r" && source.charAt(index + 1) === "\n") index += 1;
       endRecord();
@@ -97,8 +108,9 @@ function readRecords(text: string): CsvRecord[] {
  * RFC 4180-ish: quoted fields (commas and newlines survive), `""` unescapes,
  * `\r\n` and `\n` both end a record, a leading byte order mark is dropped and
  * blank lines are skipped. Cells are returned as written. Throws the
- * unexported `CsvSyntaxError` for an unterminated quoted field (`readTableRows`
- * turns it into a `ResultsParseError` naming the file).
+ * unexported `CsvSyntaxError` for an unterminated quoted field, or for
+ * anything but a comma or a line end after a closing quote (`"5"0`, `"a" ,`)
+ * (`readTableRows` turns it into a `ResultsParseError` naming the file).
  */
 export function parseCsv(text: string): string[][] {
   return readRecords(text).map((record) => record.fields);

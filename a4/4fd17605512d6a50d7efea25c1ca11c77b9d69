@@ -1,0 +1,415 @@
+src/app/services/(protein-tools)/vaxpipe/runs/[id]/page.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-16
+src/hooks/services/use-service-form-submission.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 69,75-76,82-83,85-88
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-runs.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-134
+e2e/tests/services/vaxpipe-form.spec.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-52
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-client.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-19,25-29,31-79,86-166,168,170-181,183-229,248-256,260,271-285,287-292,294-299,472-1151
+  s_8cc96b2af14fb8::t_f06bf53129cc99 20-24,30,80-85,167,169,182,230-247,257-259,261-270,286,293,300-471
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/kept-data-alert.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-37,39-60
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/runs-test-data.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-18
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-utils.test.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-44
+src/app/services/(protein-tools)/vaxpipe/runs/components/runs-table.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-14,16-22,24-76,78-156
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/runs-table.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-328
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-flow.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 149,151-158,161-171
+  s_8cc96b2af14fb8::t_5ff133f4f95e67 150,159-160
+src/hooks/services/vaxpipe/use-vaxpipe-task-log.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-23
+src/app/services/(protein-tools)/vaxpipe/runs/components/copy-text-button.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-7,9-58,63-74
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-service.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 2-6,20-30
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-15,16-32,37,39,40-72,73-75,77-133,135-154
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-service.test.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 4-5,29-48
+docs/architecture.md
+  s_8cc96b2af14fb8::t_5a5e1bd7404519 206-208,210,215
+  s_8cc96b2af14fb8::t_a50737b678607a 216
+  s_8cc96b2af14fb8::t_5ff133f4f95e67 85,397
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 53,192,201-203,212
+  s_8cc96b2af14fb8::t_f06bf53129cc99 205,209,211,213-214,413
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-progress-card.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-125
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 6,104-120,122-123,125-127
+e2e/mocks/backends.ts
+  s_8cc96b2af14fb8::t_897ff3b670197f 26-29,193-203,206
+  s_8cc96b2af14fb8::t_e87ef1773c791d 25
+  s_8cc96b2af14fb8::t_d24424d3257f5d 63-68
+src/lib/vaxpipe/client.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1,6-7,9-24,30-61,74-92
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 8,62-68
+  s_8cc96b2af14fb8::t_e8d7ff6970b5bf 69-73
+src/hooks/services/vaxpipe/use-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-127
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-utils.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-4,6-56
+e2e/pages/index.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 51
+  s_8cc96b2af14fb8::t_f06bf53129cc99 52
+e2e/tests/a11y/routes-sweep.spec.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 10,222
+src/hooks/services/vaxpipe/__tests__/use-cancel-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-259
+src/app/services/(protein-tools)/vaxpipe/runs/components/step-state-icon.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-70
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-test-data.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-156
+src/app/services/(protein-tools)/vaxpipe/runs/components/task-log-viewer.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-125
+e2e/fixtures/overrides/vaxpipe.ts
+  s_8cc96b2af14fb8::t_adedd8cc62aaaa 627
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 4-12,14-22,31-113,119-282,539,622-626,630
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-3,13,23-30,114-118,283-389,393-396,401-538,540-621,628-629
+  s_8cc96b2af14fb8::t_28735c0a3e2f0d 390-392
+  s_8cc96b2af14fb8::t_bd2cdd317fa484 397-400
+src/app/services/(protein-tools)/vaxpipe/components/stage-editors.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 98
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/copy-text-button.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-104,108-116,120-159
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/runs-page-client.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-128,139-304,306,308-315,317-331,333-335
+src/app/services/(protein-tools)/vaxpipe/runs/components/kept-data-alert.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-40,42-48
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-run.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-797
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-36
+src/lib/services/service-definition.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-2,54-57,63-68
+src/hooks/services/__tests__/use-service-form-submission.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 16-20,305-307,312,317-325,336,368,387,391-392,397-481,502
+e2e/pages/vaxpipe-run-page.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-3,5-18,21-29,31-36,39-54,57-61,63-66,68-69,71-74,76-176
+  s_8cc96b2af14fb8::t_f06bf53129cc99 4,19-20,30,37-38,55-56,62,67,70,75
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-14,16-22,24-65,68-275,365-407
+  s_8cc96b2af14fb8::t_537c41b0337f8c 23,276-362
+  s_8cc96b2af14fb8::t_950c87fa652673 363-364
+  s_8cc96b2af14fb8::t_f06bf53129cc99 15,66-67
+src/app/services/(protein-tools)/vaxpipe/use-vaxpipe-page.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 65
+src/lib/api/poll-backoff.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 10,13-16,18-20,22-30
+src/hooks/services/vaxpipe/__tests__/vaxpipe-test-data.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-42
+e2e/fixtures/overrides/index.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 62-64,66,70-77,80-82
+  s_8cc96b2af14fb8::t_d6e7eaa8804453 55
+  s_8cc96b2af14fb8::t_f06bf53129cc99 56-61,65,67-69,78-79
+src/app/services/(protein-tools)/vaxpipe/runs/components/cancel-run-dialog.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-105
+src/app/services/(protein-tools)/vaxpipe/runs/components/failed-steps-panel.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-159
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-state-badge.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-84
+src/hooks/__tests__/use-now.test.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-199
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 54
+src/hooks/use-now.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-45
+docs/vaxpipe-gowe-submission.md
+  s_8cc96b2af14fb8::t_5a5e1bd7404519 68-69,71-75
+  s_8cc96b2af14fb8::t_5ff133f4f95e67 52-55,112-126,162-176,183,186-189
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 8,15,91-107
+  s_8cc96b2af14fb8::t_f06bf53129cc99 70
+e2e/a11y/routes.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 38-43,519-529,532-534,536,553-555
+  s_8cc96b2af14fb8::t_f06bf53129cc99 530-531,535,537-552
+src/hooks/services/vaxpipe/use-cancel-vaxpipe-run.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-63
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-structure-check.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 165-167,261-263,272,364,385
+src/app/services/(protein-tools)/vaxpipe/runs/components/runs-page-client.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-84,88-118
+src/app/services/(protein-tools)/vaxpipe/runs/page.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-9
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-steps-list.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-157
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-task-log.test.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-157
+src/lib/vaxpipe/__tests__/client.test.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-8,10-95,131-188
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 9,96-128
+  s_8cc96b2af14fb8::t_0ea7ff2b65eb69 129-130
+.claude/rules/testing.md
+  s_8cc96b2af14fb8::t_5a5e1bd7404519 70
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1-2,5-8,14-23,25-32,34-40,42-72,105-106,108-116,122-167,169-178,180-182,196-212,234-236
+  s_8cc96b2af14fb8::t_f06bf53129cc99 3-4,9-13,24,33,41,73-104,107,117-121,168,179,183-195,213-233
+src/lib/forms/(protein-tools)/vaxpipe/__tests__/vaxpipe-form-utils.test.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 1,6,8,37-39,41-46,48-85
+src/app/services/(protein-tools)/vaxpipe/components/vaxpipe-pipeline.tsx
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 2-3,6,30-34,44,72-79
+src/lib/api/__tests__/poll-backoff.test.ts
+  s_8cc96b2af14fb8::t_d2803a2f623e3d 5,58-89
+  s_8cc96b2af14fb8::t_f7eb29c693ce97 90
+e2e/tests/jobs-lifecycle.spec.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 261-266
+src/lib/jobs/external-runs.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 1-6,10,29-145,190,192,195-196,198-201,202-205,207,208-210,215,224,225-227,229,234,236
+src/types/workspace.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 55-59
+e2e/fixtures/overrides/jobs.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 98-99,115-121
+  s_8cc96b2af14fb8::t_370bdfe0f5bb21 122
+src/components/jobs/jobs-pagination.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 68,70,74,77,79
+src/lib/vaxpipe/__tests__/job-rows.test.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 1-83
+src/components/jobs/__tests__/job-status-pill.test.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 7,76-92,106,670-838,890-946
+  s_8cc96b2af14fb8::t_875e613313da5b 947
+src/components/jobs/__tests__/jobs-detail-panel.test.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 84-109
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 20,64-69
+  s_8cc96b2af14fb8::t_fbcdc907c3cfdd 70
+src/components/jobs/__tests__/jobs-pagination.test.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 43,47,49,52-55,56-57,58,64,66-67
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_8cc96b2af14fb8::t_5ff133f4f95e67 165-167
+src/lib/jobs/__tests__/external-runs.test.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 1-7,9-134,144-150,152-156,158-159,161,162-163,170,173,175,177-178,181-182,185-187,188-189,194-195,204,205-206,209,210-211,213-214,221,226-227,231-233,234,238-239,242-244,245,247,249-256,257,293-373
+src/components/jobs/jobs-browser.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 24-26,57-60,62,64,76-77,125-148,297-319,321-323,422,423,439,547-551,586-587,623-625,645-655,656-662
+src/lib/vaxpipe/job-rows.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 1-53
+src/components/jobs/job-status-pill.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 17,40-44,51,54,66-70,107-134,176-179,270-275,342-368,384-385
+src/hooks/services/vaxpipe/use-vaxpipe-run-jobs.ts
+  s_8cc96b2af14fb8::t_d24424d3257f5d 1-16
+src/components/jobs/__tests__/jobs-browser-vaxpipe.test.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 1-7,12-447,450-461,466-471,472,475-476,478-485,488-489,494-496,505-506,515,517-518,525,527,534-556,561-562,565-567,569-573,575,577,594-595,670,671-672
+AGENTS.md
+  s_8cc96b2af14fb8::t_5ff133f4f95e67 112
+  s_8cc96b2af14fb8::t_f06bf53129cc99 118
+src/components/jobs/jobs-detail-panel.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 4,7,180-194
+src/components/jobs/jobs-action-bar.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 35-36
+src/components/jobs/__tests__/jobs-action-bar.test.tsx
+  s_8cc96b2af14fb8::t_d24424d3257f5d 42-71
+src/lib/services/workspace/workspace-query-keys.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 60-69
+  s_8cc96b2af14fb8::t_4bb9eabdca5948 59
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_esm_energy_delta_samples.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-401
+src/lib/vaxpipe/results/__tests__/fixtures/index.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-42
+src/lib/vaxpipe/results/__tests__/parse.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-297,299-302,322-371
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 298,303-321
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_pmpnn_energy_delta_samples.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-401
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_esm_frequency.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-21
+src/hooks/services/vaxpipe/use-vaxpipe-results.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-55,58-62,66-75,78-202
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 56-57,63-65,76-77
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results.test.tsx
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-382,401-494
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 383-400
+src/lib/vaxpipe/results/__tests__/residues.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-413
+src/lib/vaxpipe/results/box-plot.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-65
+src/app/api/vaxpipe/submissions/[id]/results/route.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-48
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_pmpnn_frequency.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-21
+src/lib/vaxpipe/results/__tests__/manifest.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-1109
+src/lib/vaxpipe/results/__tests__/stats.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-52
+src/lib/vaxpipe/results/consensus.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-54
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_indes_frequency.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-21
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results-manifest.test.tsx
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-125
+src/app/api/vaxpipe/submissions/[id]/results/__tests__/route.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-264
+src/lib/vaxpipe/results/join.ts
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 46-52,58-69
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-45,70-160
+  s_8cc96b2af14fb8::t_2bf82fcb4c7811 53-57
+src/lib/vaxpipe/results/__tests__/format.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-45
+src/lib/vaxpipe/results/parse.ts
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 7,74
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-6,8-73,75-92
+src/hooks/services/vaxpipe/use-vaxpipe-results-manifest.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-20
+src/lib/vaxpipe/results/manifest.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-400
+src/lib/vaxpipe/results/types.ts
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 74-75
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-73,76-151
+src/lib/vaxpipe/results/residues.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-154
+src/lib/vaxpipe/results/__tests__/csv.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-388
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_pmpnn_energy_delta_by_mutation.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-21
+src/lib/vaxpipe/results/__tests__/join.test.ts
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 186-224
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-185,225-339
+src/lib/vaxpipe/results/branch.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-150
+src/lib/vaxpipe/results/csv.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-264,279-300
+  s_8cc96b2af14fb8::t_a9ac98b78eb452 265-278
+src/lib/vaxpipe/results/__tests__/branch.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-215
+src/lib/services/workspace/__tests__/workspace-query-keys.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 3,33-40
+  s_8cc96b2af14fb8::t_76f6c5db3069d1 41-42
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_indes_energy_delta_by_mutation.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-21
+src/lib/vaxpipe/results/__tests__/types.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-29
+src/lib/vaxpipe/results/__tests__/consensus.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-305
+src/hooks/services/workspace/__tests__/use-workspace-file-text.test.tsx
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-177
+src/lib/vaxpipe/results/__tests__/imports.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-49
+src/lib/vaxpipe/results/__tests__/box-plot.test.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-132
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_indes_energy_delta_samples.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-401
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7.pdb
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-1476
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-57
+src/lib/vaxpipe/results/__tests__/fixtures/3ft7_esm_energy_delta_by_mutation.csv
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-21
+src/lib/vaxpipe/results/format.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-24
+src/lib/vaxpipe/results/stats.ts
+  s_8cc96b2af14fb8::t_6a5ef034829cf3 1-36
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-496
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-sizes.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-8
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel-model.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-146
+src/components/ui/table.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 57-73,240-241,243,247,249-255
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-structure-panel.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-21
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-246
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-consensus-table.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-254
+src/components/ui/alert.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 13-18
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/frequency-bar-chart.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-274
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/run-facts-card.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-195
+src/components/workspace/file-viewer/viewers/__tests__/structure-source-viewer.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 530-632
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-delivery-state.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-131
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-437
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/structure-panel.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-622
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-114
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card-flow.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-230
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-458,460-477,509-612
+  s_8cc96b2af14fb8::t_bd2cdd317fa484 459,478-508
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-393
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/run-facts-card.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-120
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-consensus-table.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-150
+src/components/ui/__tests__/table-caption.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-56
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-delivery-state.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-131
+src/components/workspace/file-viewer/viewers/__tests__/molstar-residues.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-164
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-test-data.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-181
+e2e/README.md
+  s_8cc96b2af14fb8::t_75ccf1eddb85cd 85
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/structure-panel-model.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-326
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/lazy-results-charts.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-34
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-40,42-43,51-202,204-206,212-319
+  s_8cc96b2af14fb8::t_bd2cdd317fa484 41,44-50,203,207-211
+e2e/pages/vaxpipe-results.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-187
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-selection.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-33
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-lazy-imports.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-260
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-section.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-673
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-selection.test.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-45
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-reu-value.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-20
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/run-page-delivery-ticker.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-151
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-194
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-49
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-section.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-282
+src/components/workspace/file-viewer/viewers/molstar-loader.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 16-32
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-downloads.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-88
+src/components/workspace/file-viewer/viewers/molstar-residues.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-162
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_8cc96b2af14fb8::t_eedc306da6e4dd 570-572,574-576,586,590-592,597-603,658-663
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-569,593-596,604-657,664-783
+  s_8cc96b2af14fb8::t_c32039bcab4bd0 573,577-585,587-589
+src/components/workspace/file-viewer/viewers/structure-source-viewer.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 6-10,17-18,29,40,45,73,89
+src/components/workspace/file-viewer/viewers/use-molstar-plugin.ts
+  s_8cc96b2af14fb8::t_f06bf53129cc99 3,14,52-64,69-78,136,147-152,157-159,245,249-250,269-270
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-downloads.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-83
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot-section.test.tsx
+  s_8cc96b2af14fb8::t_f06bf53129cc99 1-361
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a44fd17605512d6a50d7efea25c1ca11c77b9d69",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

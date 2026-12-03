@@ -1,0 +1,22 @@
+e2e/tests/services/vaxpipe-form.spec.ts
+  s_8cc96b2af14fb8::t_65c75d85abd389 1-2,16-21,39-41,45-48,50
+  s_8cc96b2af14fb8::t_55abe96fadc7e7 3-15,22-38,42-44,49,51-52
+src/app/services/(protein-tools)/vaxpipe/components/vaxpipe-pipeline.tsx
+  s_8cc96b2af14fb8::t_ee981aa4b91edc 30-34,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "58721f7af191b3f2bcc1a17d3993ba3177fd8e5d",
+  "prompts": {},
+  "sessions": {
+    "s_8cc96b2af14fb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de4d4777-cf95-4892-866c-b5038a0ac778",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -9,7 +9,6 @@ import { transformMsaSnpAnalysisParams } from "./msa-snp-analysis-form-utils";
 export const msaSnpAnalysisService =
   createServiceDefinition<MsaSnpAnalysisFormData>({
     serviceName: "MSA",
-    displayName: "MSA SNP Analysis",
     defaultValues: defaultMsaSnpAnalysisFormValues,
     transformParams: transformMsaSnpAnalysisParams,
     rerun: {

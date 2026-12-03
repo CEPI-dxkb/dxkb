@@ -432,6 +432,49 @@ describe("JobsBrowser failed filter", () => {
   });
 });
 
+describe("JobsBrowser service names (DXKBCORE-409)", () => {
+  it("shows each row's display name and finds it by that name", async () => {
+    history.replaceState(null, "", "/jobs?q=blast");
+    const rows = [
+      { ...job, id: "9000031", app: "Homology" },
+      { ...job, id: "9000032", app: "StabiliNNator" },
+    ];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+
+    renderBrowser();
+
+    const row = (await screen.findByText("9000031")).closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText("BLAST")).toHaveAttribute(
+      "title",
+      "BLAST",
+    );
+    expect(screen.queryByText("9000032")).toBeNull();
+  });
+
+  it("does not split StabiliNNator at its capitals", async () => {
+    history.replaceState(null, "", "/jobs");
+    const rows = [{ ...job, id: "9000033", app: "StabiliNNator" }];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+
+    renderBrowser();
+
+    const row = (await screen.findByText("9000033")).closest("tr");
+    expect(within(row as HTMLElement).getByText("StabiliNNator")).toBeInTheDocument();
+    expect(screen.queryByText("Stabili N Nator")).toBeNull();
+  });
+});
+
 describe("JobsBrowser queued filter", () => {
   it("keeps queued, pending and init rows and drops the rest", async () => {
     history.replaceState(null, "", "/jobs?status=queued");

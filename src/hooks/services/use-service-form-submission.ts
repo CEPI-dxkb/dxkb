@@ -5,12 +5,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { refreshJobsAfterSubmit } from "@/lib/jobs/recent-submit";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { submitServiceJob } from "@/lib/services/service-utils";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 interface UseServiceFormSubmissionOptions {
+  /** The backend app id; the toast names it with `serviceDisplayName`. */
   serviceName: string;
-  displayName: string;
   onSuccess?: () => void;
 }
 
@@ -44,7 +45,7 @@ export function useServiceFormSubmission(
   submit: (params: Record<string, unknown>) => Promise<void>;
   isSubmitting: boolean;
 } {
-  const { serviceName, displayName, onSuccess } = options;
+  const { serviceName, onSuccess } = options;
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -59,7 +60,8 @@ export function useServiceFormSubmission(
       }
       return result;
     },
-    onSuccess: (result) => {
+    onSuccess: (result, params) => {
+      const displayName = serviceDisplayName(serviceName, params);
       const jobId = result.job?.[0]?.id;
       toast.success(`${displayName} job submitted successfully!`, {
         description: jobId ? `Job ID: ${jobId}` : "Job submitted successfully",
@@ -71,8 +73,11 @@ export function useServiceFormSubmission(
       refreshJobsAfterSubmit(queryClient);
       onSuccess?.();
     },
-    onError: (error) => {
-      console.error(`Failed to submit ${displayName} job:`, error);
+    onError: (error, params) => {
+      console.error(
+        `Failed to submit ${serviceDisplayName(serviceName, params)} job:`,
+        error,
+      );
       const { title, message, mayHaveBeenQueued } =
         describeServiceSubmitError(error);
       // 504: the job may still have been queued; keep the error on screen and watch for it.

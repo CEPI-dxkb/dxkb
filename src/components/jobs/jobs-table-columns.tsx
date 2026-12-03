@@ -4,7 +4,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import { statusConfig } from "@/lib/jobs/constants";
-import { formatServiceName, getOutputName } from "@/lib/jobs/formatting";
+import { getOutputName } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import type {
   DataTableSort,
   FileTableFeatures,
@@ -68,14 +69,15 @@ export function useJobsColumns(
       id: "app",
       accessorKey: "app",
       header: "Service",
-      cell: ({ getValue }) => (
-        <span
-          className="block truncate font-medium"
-          title={(getValue() as string | undefined) ?? ""}
-        >
-          {formatServiceName((getValue() as string | undefined) ?? "")}
-        </span>
-      ),
+      cell: ({ row }) => {
+        // The tooltip repeats the name, which the narrow column may truncate.
+        const name = serviceDisplayName(row.original.app, row.original.parameters);
+        return (
+          <span className="block truncate font-medium" title={name}>
+            {name}
+          </span>
+        );
+      },
       meta: { className: "", sortField: "app" },
       size: 160,
       enableResizing: true,

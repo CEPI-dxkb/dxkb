@@ -22,6 +22,7 @@ import {
   formatElapsedSeconds,
   formatUnixTimestamp,
 } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 import { genomeHref } from "@/lib/views/hrefs";
@@ -61,9 +62,13 @@ export function JobMetadataCard({
   const startTime = meta?.start_time ?? taskData?.start_time;
   const endTime = meta?.end_time ?? taskData?.end_time;
   const elapsed = meta?.elapsed_time ?? taskData?.elapsed_time;
-  const appLabel =
-    meta?.app?.label ?? taskData?.app_id ?? resolvedJobMeta.name;
   const parameters = meta?.parameters ?? {};
+  // The app id's display name, never the backend's `app.label` description
+  // ("Perform homology searches"): one name per service (DXKBCORE-409).
+  const appId = meta?.app?.id ?? taskData?.app_id;
+  const appLabel = appId
+    ? serviceDisplayName(appId, parameters)
+    : resolvedJobMeta.name;
   const title = `${appLabel} Job Result`;
 
   return (

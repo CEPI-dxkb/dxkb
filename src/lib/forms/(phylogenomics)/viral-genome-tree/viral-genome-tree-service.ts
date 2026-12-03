@@ -9,7 +9,6 @@ import { transformViralGenomeTreeParams } from "./viral-genome-tree-form-utils";
 export const viralGenomeTreeService =
   createServiceDefinition<ViralGenomeTreeFormData>({
     serviceName: "GeneTree",
-    displayName: "Viral Genome Tree",
     defaultValues: defaultViralGenomeTreeFormValues,
     transformParams: transformViralGenomeTreeParams,
     rerun: {

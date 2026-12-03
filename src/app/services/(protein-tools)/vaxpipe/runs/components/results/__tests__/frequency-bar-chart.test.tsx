@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { FrequencyBarChart } from "../frequency-bar-chart";
@@ -130,6 +130,7 @@ describe("FrequencyBarChart", () => {
     await user.keyboard(" ");
 
     expect(onSelect.mock.calls).toEqual([[5], [5]]);
+    expect(fireEvent.keyDown(bar, { key: " " })).toBe(false);
   });
 
   it("ignores other keys", async () => {

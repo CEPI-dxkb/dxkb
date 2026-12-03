@@ -67,6 +67,10 @@ describe("ResultsSection — the branch card", () => {
 
     await user.click(within(table).getByRole("button", { name: "N2K" }));
 
+    expect(within(table).getByRole("button", { name: "N2K" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     const facts = screen.getByRole("group", { name: "Selected mutation" });
     expect(within(facts).getByText("Mutation").nextElementSibling).toHaveTextContent(
       "N2K",

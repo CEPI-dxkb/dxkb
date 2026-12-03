@@ -288,9 +288,11 @@ describe("DeltaBoxPlot", () => {
     expect(boxes.every((box) => box.getAttribute("fill") === "var(--chart-1)")).toBe(
       true,
     );
-    expect(
-      boxes.every((box) => numberAttr(box, "fill-opacity") <= 0.4),
-    ).toBe(true);
+    // Nothing is selected, so every box has the resting opacity.
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes.map((box) => box.getAttribute("fill-opacity"))).toEqual(
+      boxes.map(() => "0.3"),
+    );
   });
 
   it("uses a chart token for fills only, and carries no inline style", () => {

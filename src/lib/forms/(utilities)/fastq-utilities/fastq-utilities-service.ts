@@ -9,7 +9,6 @@ import { transformFastqUtilitiesParams } from "./fastq-utilities-form-utils";
 export const fastqUtilitiesService =
   createServiceDefinition<FastqUtilitiesFormData>({
     serviceName: "FastqUtils",
-    displayName: "FASTQ Utilities",
     defaultValues: defaultFastqUtilitiesFormValues,
     transformParams: transformFastqUtilitiesParams,
     rerun: {

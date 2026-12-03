@@ -9,7 +9,6 @@ import { transformMetagenomicBinningParams } from "./metagenomic-binning-form-ut
 export const metagenomicBinningService =
   createServiceDefinition<MetagenomicBinningFormData>({
     serviceName: "MetagenomeBinning",
-    displayName: "Metagenomic Binning",
     defaultValues: defaultMetagenomicBinningFormValues,
     transformParams: transformMetagenomicBinningParams,
     rerun: {

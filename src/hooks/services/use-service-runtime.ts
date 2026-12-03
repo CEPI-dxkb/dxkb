@@ -91,7 +91,6 @@ export function useServiceRuntime<
 }: UseServiceRuntimeOptions<TForm, TRerun, TFormApi>): ServiceRuntime<TForm> {
   const { submit, isSubmitting } = useServiceFormSubmission({
     serviceName: definition.serviceName,
-    displayName: definition.displayName,
     onSuccess,
   });
   const { previewOrPassthrough, dialogProps } = useDebugParamsPreview({

@@ -4,7 +4,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import { statusConfig } from "@/lib/jobs/constants";
-import { formatServiceName, getOutputName } from "@/lib/jobs/formatting";
+import { getOutputName } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 import type {
   DataTableSort,
   FileTableFeatures,
@@ -68,12 +69,9 @@ export function useJobsColumns(
       id: "app",
       accessorKey: "app",
       header: "Service",
-      cell: ({ getValue }) => (
-        <span
-          className="block truncate font-medium"
-          title={(getValue() as string | undefined) ?? ""}
-        >
-          {formatServiceName((getValue() as string | undefined) ?? "")}
+      cell: ({ row }) => (
+        <span className="block truncate font-medium" title={row.original.app}>
+          {serviceDisplayName(row.original.app, row.original.parameters)}
         </span>
       ),
       meta: { className: "", sortField: "app" },

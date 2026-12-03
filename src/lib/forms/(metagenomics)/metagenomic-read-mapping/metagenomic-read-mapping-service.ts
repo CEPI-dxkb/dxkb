@@ -9,7 +9,6 @@ import { transformMetagenomicReadMappingParams } from "./metagenomic-read-mappin
 export const metagenomicReadMappingService =
   createServiceDefinition<MetagenomicReadMappingFormData>({
     serviceName: "MetagenomicReadMapping",
-    displayName: "Metagenomic Read Mapping",
     defaultValues: defaultMetagenomicReadMappingFormValues,
     transformParams: transformMetagenomicReadMappingParams,
     rerun: {

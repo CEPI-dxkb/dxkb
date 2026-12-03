@@ -61,7 +61,7 @@ function makeMeta(
     sysMeta: {},
     jobSysMeta: {
       id: "meta-id-1",
-      app: { label: "Genome Assembly" },
+      app: { id: "Homology", label: "Perform homology searches" },
       start_time: 1700000000,
       end_time: 1700003600,
       elapsed_time: 3600,
@@ -73,9 +73,21 @@ function makeMeta(
 }
 
 describe("JobMetadataCard", () => {
-  it("renders the job title from app label", () => {
+  it("titles the job with its app's display name, not the backend label (DXKBCORE-409)", () => {
     render(<JobMetadataCard resolvedJobMeta={makeMeta()} />);
-    expect(screen.getByText("Genome Assembly Job Result")).toBeInTheDocument();
+    expect(screen.getByText("BLAST Job Result")).toBeInTheDocument();
+    expect(screen.queryByText(/Perform homology searches/)).toBeNull();
+  });
+
+  it("names a Viral Genome Tree job by its tree_type", () => {
+    const meta = makeMeta({
+      jobSysMeta: {
+        app: { id: "GeneTree", label: "Gene tree" },
+        parameters: { tree_type: "viral_genome" },
+      },
+    });
+    render(<JobMetadataCard resolvedJobMeta={meta} />);
+    expect(screen.getByText("Viral Genome Tree Job Result")).toBeInTheDocument();
   });
 
   it("renders job ID from jobSysMeta", () => {
@@ -113,13 +125,13 @@ describe("JobMetadataCard", () => {
     expect(screen.getByText("ts:1700003600")).toBeInTheDocument();
   });
 
-  it("falls back to taskData for app label", () => {
+  it("falls back to taskData's app id for the name", () => {
     const meta = makeMeta({
       jobSysMeta: {},
       taskData: { app_id: "MetaCATS" },
     });
     render(<JobMetadataCard resolvedJobMeta={meta} />);
-    expect(screen.getByText("MetaCATS Job Result")).toBeInTheDocument();
+    expect(screen.getByText("Meta-CATS Job Result")).toBeInTheDocument();
   });
 
   it("falls back to resolvedJobMeta.name for app label", () => {

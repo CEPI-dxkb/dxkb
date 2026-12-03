@@ -1,27 +1,10 @@
 import type { JobListItem } from "@/types/workspace";
 import {
   formatElapsedSeconds,
-  formatServiceName,
   formatUnixTimestamp,
   getJobResultHref,
   getOutputName,
 } from "../formatting";
-
-describe("formatServiceName", () => {
-  it("returns the display name for a known service", () => {
-    expect(formatServiceName("Homology")).toBe("BLAST");
-    expect(formatServiceName("MetaCATS")).toBe("Meta-CATS");
-    expect(formatServiceName("GenomeAssembly2")).toBe("Genome Assembly");
-  });
-
-  it("applies regex formatting for an unknown service", () => {
-    expect(formatServiceName("SomeNewService")).toBe("Some New Service");
-  });
-
-  it('returns "" for an empty string', () => {
-    expect(formatServiceName("")).toBe("");
-  });
-});
 
 describe("getOutputName", () => {
   it("returns output_file when present on the job", () => {

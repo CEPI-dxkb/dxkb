@@ -37,11 +37,8 @@ import {
   sumStatusCounts,
 } from "@/lib/jobs/constants";
 import { CirclePlaySpinner } from "@/lib/jobs/icons";
-import {
-  formatServiceName,
-  getJobResultHref,
-  getOutputFile,
-} from "@/lib/jobs/formatting";
+import { getJobResultHref, getOutputFile } from "@/lib/jobs/formatting";
+import { serviceDisplayName } from "@/lib/services/service-names";
 
 const summaryErrorFallback = "The job service did not answer.";
 
@@ -283,7 +280,7 @@ export function JobStatusPill() {
             jobs.map((job) => {
               const config = statusConfig[job.status];
               const Icon = config.icon;
-              const serviceName = formatServiceName(job.app);
+              const serviceName = serviceDisplayName(job.app, job.parameters);
               const jobName = getOutputFile(job);
               const resultHref = getJobResultHref(job);
               const label = (

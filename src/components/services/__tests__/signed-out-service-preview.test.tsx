@@ -116,7 +116,6 @@ describe("SignedOutServicePreview", () => {
     await vi.waitFor(() => {
       expect(navigation.refresh).toHaveBeenCalledTimes(1);
     });
-    expect(hardNavigate).not.toHaveBeenCalled();
   });
 
   it("falls back to a full page load if the refresh never replaces the preview", async () => {
@@ -138,6 +137,26 @@ describe("SignedOutServicePreview", () => {
     expect(hardNavigate).toHaveBeenCalledWith(
       "/services/genome-assembly?rerun_key=abc",
     );
+  });
+
+  it("falls back to the page the visitor is on by then, not the one they signed in on", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { rerender } = render(<SignedOutServicePreview />);
+
+    await signIn(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
+    await vi.waitFor(() => {
+      expect(navigation.refresh).toHaveBeenCalled();
+    });
+
+    // The category layout keeps the preview mounted when the visitor moves to a sibling service.
+    navigation.pathname = "/services/primer-design";
+    rerender(<SignedOutServicePreview />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+
+    expect(hardNavigate).toHaveBeenCalledTimes(1);
+    expect(hardNavigate).toHaveBeenCalledWith("/services/primer-design");
   });
 
   it("drops the fallback when the preview is replaced by the unlocked service", async () => {

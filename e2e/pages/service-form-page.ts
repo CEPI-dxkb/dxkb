@@ -19,8 +19,13 @@ export class ServiceFormPage {
     await expect(this.heading).toBeVisible();
   }
 
+  /** The form's submit button; only a mounted service form has one (the signed-out preview has just "Sign In"). */
+  submitButton(submitLabel: string | RegExp): Locator {
+    return this.page.getByRole("button", { name: submitLabel });
+  }
+
   async submit(submitLabel: string | RegExp): Promise<void> {
-    await this.page.getByRole("button", { name: submitLabel }).click();
+    await this.submitButton(submitLabel).click();
   }
 
   /** Text in the page header's summary (the service's `serviceCatalog` description). */

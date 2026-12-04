@@ -20,9 +20,10 @@ import { toQueryString } from "@/lib/url";
 
 /**
  * How long the preview waits for the refreshed route to replace it before it
- * falls back to a full page load. The refresh normally lands in well under a
- * second; this only matters when it stalls or fails, so the visitor is never
- * left on a "signed in" form that stays locked.
+ * falls back to a full page load of whatever page the visitor is on by then.
+ * The refresh normally lands in well under a second; this only matters when it
+ * stalls or fails, so the visitor is never left on a "signed in" form that
+ * stays locked.
  */
 const unlockFallbackMs = 8000;
 
@@ -49,6 +50,13 @@ export function SignedOutServicePreview() {
   const destination = query ? `${pathname}?${query}` : pathname;
   const name = entry?.title ?? "this service";
 
+  // The fallback reads the destination when it fires, not when sign-in
+  // succeeded: the visitor may have moved to a sibling service in between.
+  const latestDestination = useRef(destination);
+  useEffect(() => {
+    latestDestination.current = destination;
+  }, [destination]);
+
   // The gate unmounts this preview once it has unlocked; then there is nothing to fall back from.
   useEffect(() => {
     return () => {
@@ -56,12 +64,12 @@ export function SignedOutServicePreview() {
     };
   }, []);
 
-  const unlock = (target: string) => {
+  const unlock = () => {
     startTransition(() => {
       router.refresh();
     });
     fallbackTimer.current = setTimeout(() => {
-      hardNavigate(target);
+      hardNavigate(latestDestination.current);
     }, unlockFallbackMs);
   };
 

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { hardNavigate } from "@/lib/auth/hard-navigate";
 import { safePostAuthDestination } from "@/lib/auth/redirect";
 import { authLinkHref, signInPrompt } from "@/lib/auth/sign-in-prompt";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
@@ -40,7 +41,7 @@ function SignupForm() {
         toast.success("Account created successfully. Welcome to DXKB!", {
           closeButton: true,
         });
-        window.location.replace(safePostAuthDestination(redirectTo));
+        hardNavigate(safePostAuthDestination(redirectTo));
       })
       .catch((cause: unknown) => {
         setError(

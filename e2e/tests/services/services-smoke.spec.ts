@@ -113,6 +113,8 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
     await expect(blast.signInPrompt("BLAST")).toBeHidden();
     await expect(page).toHaveURL(/\/services\/blast$/);
     await expect(blast.heading).toBeVisible();
+    // The preview's header also draws the h1, so prove the BLAST form itself mounted.
+    await expect(blast.submitButton(/^submit$/i)).toBeVisible();
     await new AuthSessionPage(page).expectSignedIn();
     expect(
       await page.evaluate(

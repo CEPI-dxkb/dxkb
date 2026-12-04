@@ -800,6 +800,48 @@ describe("ResourceChildCollection scope changes", () => {
   });
 
   it.each([
+    ["features", "collection:genome_feature:genome"],
+    ["proteins", "collection:genome_feature:genome"],
+    ["sequences", "collection:genome_sequence:genome"],
+    ["amr", "collection:genome_amr:genome"],
+  ] as const)(
+    "GenomeMember %s hides the genome columns under its own layout key",
+    (activeTab, layoutKey) => {
+      const genome = {
+        genome_id: "genome-1",
+        genome_name: "Genome 1",
+      } as GenomeViewRecord;
+      render(
+        <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab={activeTab} />,
+      );
+
+      const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+        ResourceCollectionProfile<Record<string, unknown>> | undefined;
+      expect(profile?.layoutKey).toBe(layoutKey);
+      expect(
+        profile?.columns.find((column) => column.id === "genome_name")?.visible,
+      ).toBe(false);
+    },
+  );
+
+  it.each(["domains", "interactions"] as const)(
+    "GenomeMember %s keeps the resource's shared layout key",
+    (activeTab) => {
+      const genome = {
+        genome_id: "genome-1",
+        genome_name: "Genome 1",
+      } as GenomeViewRecord;
+      render(
+        <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab={activeTab} />,
+      );
+
+      const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+        ResourceCollectionProfile<Record<string, unknown>> | undefined;
+      expect(profile?.layoutKey).toBeUndefined();
+    },
+  );
+
+  it.each([
     ["strain", "strains", "Strains", "id", { id: "s1" }, "/strain/s1"],
     [
       "epitope",

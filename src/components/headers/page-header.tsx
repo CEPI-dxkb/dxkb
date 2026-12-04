@@ -17,7 +17,7 @@ export interface PageHeaderProps {
   description?: ReactNode;
   /** A small icon right after the title (services pass their ⓘ popup). The page guide's (i) is not this: it is `help`. */
   info?: ReactNode;
-  /** Right-hand actions; below the sm breakpoint they wrap under the title, and wrap among themselves. */
+  /** Right-hand actions while the title keeps 16rem beside them; otherwise (always below sm) they take their own row under the title, left-aligned, and wrap among themselves. */
   actions?: ReactNode;
   /** The page guide's (i) (`PageHelpButton compact`, DXKBCORE-399), right after the entity type in the label row, centred on its line; the card's far right end is easy to miss. */
   help?: ReactNode;
@@ -118,13 +118,13 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        // On a phone the actions drop under the title instead of squeezing it.
-        "flex items-start gap-4 max-sm:flex-wrap max-sm:gap-y-2",
+        // The actions sit beside the title while the title keeps 16rem; otherwise, and always on a phone, they take their own row under it.
+        "flex flex-wrap items-start gap-x-4 gap-y-2",
         variant === "card" && "rounded-lg border bg-card px-5 py-3 shadow-sm",
         variant === "plain" && "mb-6",
       )}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 grow basis-3xs">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <p className="text-sm leading-4 font-semibold text-foreground">
             {entityType}
@@ -150,7 +150,7 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex flex-wrap justify-end gap-2 max-sm:basis-full max-sm:justify-start">
+        <div className="flex flex-wrap gap-2 max-sm:basis-full">
           {actions}
         </div>
       )}

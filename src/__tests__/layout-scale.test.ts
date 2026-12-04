@@ -108,6 +108,22 @@ describe("layout spacing scale", () => {
     expect(read(file)).toContain('<div className="flex flex-col gap-flow py-flow">');
   });
 
+  // Each placeholder matches the tiles that replace it, or the row jumps when
+  // they stream in: the landing pages stream the 7-tile `DataSummary` grid, the
+  // taxon page the 6-tile `TaxonomySummary` flex row.
+  it.each([
+    ["src/app/organisms/loading.tsx", "DataSummarySkeleton", "TaxonomySummarySkeleton"],
+    [
+      "src/app/(views)/taxonomy/[taxonId]/loading.tsx",
+      "TaxonomySummarySkeleton",
+      "DataSummarySkeleton",
+    ],
+  ])("%s draws %s, not %s", (file, drawn, other) => {
+    const source = readSource(file);
+    expect(source).toContain(`<${drawn} />`);
+    expect(source).not.toContain(other);
+  });
+
   it("sits the two side-by-side taxon overview cards on the flow gap", () => {
     expect(read("src/components/organisms/taxon-views/overview.tsx")).toContain(
       "flex flex-col gap-flow xl:max-h-167 xl:flex-row xl:items-stretch",

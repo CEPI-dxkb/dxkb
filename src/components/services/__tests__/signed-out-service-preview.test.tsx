@@ -214,7 +214,7 @@ describe("SignedOutServicePreview", () => {
     expect(hardNavigate).toHaveBeenCalledWith("/services/primer-design");
   });
 
-  it("does not unlock, or schedule the fallback, when sign-in finishes after the visitor has left", async () => {
+  it("refreshes the page the visitor is on, but schedules no fallback, when sign-in finishes after they left", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let finishSignIn: (value: { id: string; username: string }) => void = () => {
       /* replaced below */
@@ -237,8 +237,9 @@ describe("SignedOutServicePreview", () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
 
-    // Nothing pulls them back to the service they left.
-    expect(navigation.refresh).not.toHaveBeenCalled();
+    // The session cookie is set, so the page they are on now needs the refresh to see it.
+    expect(navigation.refresh).toHaveBeenCalledTimes(1);
+    // The fallback would hard-load the service they left.
     expect(hardNavigate).not.toHaveBeenCalled();
   });
 

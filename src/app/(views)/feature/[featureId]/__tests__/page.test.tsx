@@ -180,6 +180,24 @@ describe("Feature member route", () => {
     expect(screen.queryByRole("link", { name: "Features" })).toBeNull();
   });
 
+  it("labels the genome crumb by ID when the genome name is empty", async () => {
+    // The schema accepts `""`, which `??` would keep as an unlabeled link.
+    mocks.getFeature.mockResolvedValue({
+      feature: { ...feature, genome_name: "" },
+      usedAlternateId: false,
+    });
+    render(
+      await FeaturePage({
+        params: Promise.resolve({ featureId: feature.feature_id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const crumb = within(
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
+    ).getByRole("link", { name: feature.genome_id });
+    expect(crumb).toHaveAttribute("href", `/genome/${feature.genome_id}`);
+  });
+
   it("keeps the genome breadcrumb when the taxonomy lookup fails", async () => {
     const consoleError = vi
       .spyOn(console, "error")

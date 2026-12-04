@@ -22,8 +22,8 @@ const icons: Record<ExperimentTab, ReactNode> = {
 /** The experiment's own title, then its study's: the h1 is the bare ID. */
 function experimentHeaderDetails(experiment: ExperimentViewRecord): string[] {
   const details = [
-    experiment.exp_title ?? experiment.exp_name,
-    experiment.study_title ?? experiment.study_name,
+    experiment.exp_title || experiment.exp_name,
+    experiment.study_title || experiment.study_name,
   ].filter((value): value is string => Boolean(value));
   return details.filter((value, index) => details.indexOf(value) === index);
 }

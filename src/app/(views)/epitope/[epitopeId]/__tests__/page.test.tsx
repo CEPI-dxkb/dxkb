@@ -96,6 +96,37 @@ describe("Epitope member route", () => {
     ).resolves.toMatchObject({ title: "A1, C4, D8 | Epitope" });
   });
 
+  it("falls back to the type and a taxonomy label when the protein and organism are empty", async () => {
+    // The schema accepts `""`, which `??` would keep.
+    mocks.getEpitope.mockResolvedValue({
+      ...epitope,
+      epitope_type: "Linear peptide",
+      protein_name: "",
+      organism: "",
+    });
+    render(
+      await EpitopePage({
+        params: Promise.resolve({ epitopeId: "15780" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "15780" });
+    expect(heading.closest("header")).toHaveTextContent(
+      "A1, C4, D8|Linear peptide",
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Epitopes", "/epitope"],
+      ["Taxonomy 11520", "/taxonomy/11520"],
+    ]);
+    await expect(
+      generateMetadata({ params: Promise.resolve({ epitopeId: "15780" }) }),
+    ).resolves.toMatchObject({ description: "Epitope record 15780" });
+  });
+
   it("renders the exact assays collection", async () => {
     render(
       await EpitopePage({

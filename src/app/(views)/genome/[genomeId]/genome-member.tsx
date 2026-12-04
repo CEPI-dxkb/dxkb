@@ -162,7 +162,7 @@ export function GenomeMember({
   return (
     <EntityViewShell
       viewLabel="Genome View"
-      title={genome.genome_name ?? genome.genome_id}
+      title={genome.genome_name || genome.genome_id}
       breadcrumbs={breadcrumbs(lineage)}
       headerContent={`Genome ${genome.genome_id}`}
       metadataSummary={

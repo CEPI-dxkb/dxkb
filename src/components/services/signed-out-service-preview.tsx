@@ -66,7 +66,9 @@ export function SignedOutServicePreview() {
 
   // The gate unmounts this preview once it has unlocked; then there is nothing to fall back from.
   // The sign-in request can also outlive the preview (the visitor left the service while it was in
-  // flight), so `unlock` checks `mounted` and does nothing once this cleanup has run.
+  // flight). Only the fallback timer is tied to the preview's lifetime: `unlock` checks `mounted`
+  // before arming it, because a timer set after this cleanup would never be cleared and would
+  // hard-load the service the visitor left. The refresh does not depend on it (see `unlock`).
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -77,11 +79,18 @@ export function SignedOutServicePreview() {
   }, []);
 
   const unlock = () => {
-    // A timer set after the cleanup would never be cleared and would pull the visitor back here.
-    if (!mounted.current) return;
+    // Refresh even when the preview is gone. The session cookie is set by now, and the refresh
+    // re-renders whichever route the visitor is on (it never navigates), so another category's gate
+    // unlocks and the navbar and `useAuth()` consumers see the user. Skipping it would leave the
+    // app signed out until a reload: `signIn` does not refresh, and the root layout is not
+    // re-rendered by a soft navigation.
     startTransition(() => {
       router.refresh();
     });
+    // The fallback is the part tied to this preview. Once it has gone, `latestDestination` is the
+    // service the visitor left, and a hard load would pull them back to it and drop their client
+    // state on the page they are on.
+    if (!mounted.current) return;
     fallbackTimer.current = setTimeout(() => {
       hardNavigate(latestDestination.current);
     }, unlockFallbackMs);

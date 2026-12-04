@@ -66,7 +66,7 @@ function CrumbTrail({ feature, lineage }: CrumbTrailProps) {
   if (feature.genome_id) {
     crumbs.push({
       href: genomeHref(feature.genome_id),
-      label: feature.genome_name ?? feature.genome_id,
+      label: feature.genome_name || feature.genome_id,
     });
   }
   return <PageHeaderCrumbs items={crumbs} />;

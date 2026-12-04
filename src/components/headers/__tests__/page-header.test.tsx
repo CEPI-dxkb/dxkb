@@ -92,7 +92,7 @@ describe("PageHeader", () => {
     expect(document.querySelector("header")).toContainElement(actions);
   });
 
-  it("wraps the actions under the title below the sm breakpoint", () => {
+  it("wraps the header at every width, giving the title column a 16rem floor beside the actions", () => {
     render(
       <PageHeader
         entityType="Job View"
@@ -100,10 +100,13 @@ describe("PageHeader", () => {
         actions={<button type="button">Open folder</button>}
       />,
     );
-    expect(document.querySelector("header")).toHaveClass(
-      "max-sm:flex-wrap",
-      "max-sm:gap-y-2",
-    );
+    const header = document.querySelector("header");
+    expect(header).toHaveClass("flex-wrap", "gap-x-4", "gap-y-2");
+    expect(header).not.toHaveClass("max-sm:flex-wrap");
+    const titleColumn = screen.getByRole("heading", { level: 1 }).parentElement
+      ?.parentElement;
+    expect(titleColumn).toHaveClass("min-w-0", "grow", "basis-3xs");
+    expect(titleColumn).not.toHaveClass("flex-1");
   });
 
   it("puts the guide icon in the label row, right after the entity type and before the crumbs", () => {
@@ -129,11 +132,12 @@ describe("PageHeader", () => {
     expect(follows(screen.getByRole("navigation"), heading)).toBe(true);
     // The icon is centred on the label's line and its extra height is taken back.
     expect(help.parentElement).toHaveClass("self-center", "-m-1", "flex");
-    // The actions are the card's last item and take their own row under the title on a phone.
+    // The actions are the card's last item and, when they do not fit beside the title, take their own row under it, left-aligned.
     const actions = screen.getByRole("button", { name: "Open folder" })
       .parentElement as HTMLElement;
     expect(follows(heading, actions)).toBe(true);
-    expect(actions).toHaveClass("max-sm:basis-full", "max-sm:justify-start");
+    expect(actions).toHaveClass("max-sm:basis-full");
+    expect(actions).not.toHaveClass("justify-end");
   });
 
   it("renders no help slot without a help icon", () => {

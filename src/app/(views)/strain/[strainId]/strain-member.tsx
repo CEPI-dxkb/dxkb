@@ -20,7 +20,7 @@ interface StrainMemberProps {
 }
 
 export function StrainMember({ strain }: StrainMemberProps) {
-  const name = strain.strain ?? `Strain ${strain.id}`;
+  const name = strain.strain || `Strain ${strain.id}`;
   // `null` past the Data API's `in(...)` ceiling as well as for no genomes, so
   // the button never links to a rejected list.
   const genomesHref = genomesHrefFromIds(genomeIdsFromStrains([strain]));
@@ -31,7 +31,7 @@ export function StrainMember({ strain }: StrainMemberProps) {
       breadcrumbs={
         <PageHeaderCrumbs items={[{ label: "Strains", href: "/strain" }]} />
       }
-      headerContent={strain.species ?? "Strain record"}
+      headerContent={strain.species || "Strain record"}
       metadataSummary={
         <div className="mt-flow flex flex-wrap gap-x-6 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
           <span>

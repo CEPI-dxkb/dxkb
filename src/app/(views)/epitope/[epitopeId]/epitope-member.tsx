@@ -35,7 +35,7 @@ interface EpitopeMemberProps {
 function epitopeHeaderDetails(epitope: EpitopeViewRecord): string[] {
   return [
     epitope.epitope_sequence,
-    epitope.protein_name ?? epitope.epitope_type,
+    epitope.protein_name || epitope.epitope_type,
   ].filter((value): value is string => Boolean(value));
 }
 
@@ -45,7 +45,7 @@ function epitopeCrumbs(epitope: EpitopeViewRecord): PageHeaderCrumb[] {
   const taxonId = String(epitope.taxon_id);
   if (isTaxonId(taxonId)) {
     crumbs.push({
-      label: epitope.organism ?? `Taxonomy ${taxonId}`,
+      label: epitope.organism || `Taxonomy ${taxonId}`,
       href: taxonomyHref(taxonId),
     });
   }

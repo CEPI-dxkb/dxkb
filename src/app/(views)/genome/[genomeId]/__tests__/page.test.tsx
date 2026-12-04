@@ -131,6 +131,29 @@ describe("Genome member route", () => {
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
+  it("titles a genome with an empty name by its ID", async () => {
+    // The schema accepts `""`, which `??` would keep as an empty h1.
+    mocks.getGenome.mockResolvedValue({
+      genome_id: "83332.12",
+      genome_name: "",
+    });
+    render(
+      await GenomePage({
+        params: Promise.resolve({ genomeId: "83332.12" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "83332.12" }),
+    ).toHaveTextContent("83332.12");
+    expect(
+      await generateMetadata({
+        params: Promise.resolve({ genomeId: "83332.12" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).toMatchObject({ title: "83332.12 | Genome" });
+  });
+
   it("leads with BV-BRC's breadcrumb: the ranked lineage, then the genome", async () => {
     mocks.getGenome.mockResolvedValue({
       genome_id: "1595915.3",

@@ -68,6 +68,27 @@ describe("Strain member route", () => {
     });
   });
 
+  it("titles a strain with an empty name by its ID", async () => {
+    // The schema accepts `""`, which `??` would keep as an empty h1 and line.
+    mocks.getStrain.mockResolvedValue({ ...strain, strain: "", species: "" });
+    render(
+      await StrainPage({
+        params: Promise.resolve({ strainId: "strain-backend-901" }),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("Strain strain-backend-901");
+    expect(heading.closest("header")).toHaveTextContent("Strain record");
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ strainId: "strain-backend-901" }),
+      }),
+    ).resolves.toMatchObject({
+      title: "strain-backend-901 | Strain",
+      description: "Strain record strain-backend-901",
+    });
+  });
+
   it("offers no genome list for a strain without genomes", async () => {
     mocks.getStrain.mockResolvedValue({ ...strain, genome_ids: [] });
     render(

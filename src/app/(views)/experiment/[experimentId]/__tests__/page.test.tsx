@@ -105,6 +105,28 @@ describe("Experiment member route", () => {
     ).resolves.toMatchObject({ title: "RNA response | Experiment" });
   });
 
+  it("shows the names of an experiment and study whose titles are empty", async () => {
+    // The schema accepts `""`, which `??` would keep and the header would drop.
+    mocks.getExperiment.mockResolvedValue({
+      ...experiment,
+      exp_title: "",
+      exp_name: "Exp A",
+      study_title: "",
+      study_name: "Study B",
+    });
+    render(
+      await ExperimentPage({
+        params: Promise.resolve({ experimentId: "00042" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "00042" });
+    expect(heading.closest("header")).toHaveTextContent("Exp A|Study B");
+    await expect(
+      generateMetadata({ params: Promise.resolve({ experimentId: "00042" }) }),
+    ).resolves.toMatchObject({ title: "Exp A | Experiment" });
+  });
+
   it("renders every nonempty genome and omits empty arrays", async () => {
     mocks.getExperiment.mockResolvedValue({
       ...experiment,

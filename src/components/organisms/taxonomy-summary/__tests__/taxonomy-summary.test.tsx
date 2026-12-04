@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -26,6 +27,7 @@ vi.mock("@/lib/services/organisms/genome-count", () => ({
 }));
 
 import { TaxonomySummary } from "../taxonomy-summary";
+import { TaxonomySummarySkeleton } from "../taxonomy-summary-skeleton";
 import { forgetFailedCounts } from "@/components/organisms/shared/forget-failed-counts";
 import { UpstreamError } from "@/lib/api/upstream-failure";
 import { getTaxonGenomeCount } from "@/lib/services/organisms/genome-count";
@@ -104,6 +106,35 @@ describe("TaxonomySummary", () => {
     expect(screen.getByText("1,909")).toBeInTheDocument();
     expect(screen.getByText("1,000,000")).toBeInTheDocument();
     expect(screen.getByText("50")).toBeInTheDocument();
+  });
+
+  it("draws one loading placeholder per summary tile", async () => {
+    vi.mocked(fetchOrganismSummary).mockResolvedValueOnce({
+      count: 1909,
+      uniqueFamily: 1,
+      uniqueGenus: 1,
+      uniqueSpecies: 5,
+      cds: 1_000_000,
+      matPeptide: null,
+      pdb: Promise.resolve({ status: "fulfilled", value: 50 }),
+    });
+    vi.mocked(getTaxonGenomeCount).mockResolvedValueOnce(1909);
+
+    const { container } = await renderServer(
+      TaxonomySummary({ taxonId: 234, taxon: brucellaTaxon }),
+    );
+    const tiles = container.querySelectorAll('[data-testid^="taxon-stat-"]');
+    cleanup();
+
+    const skeleton = render(<TaxonomySummarySkeleton />);
+    const placeholders = skeleton.container.querySelectorAll(
+      '[data-slot="skeleton"]',
+    );
+
+    // A different count makes the placeholder row wrap earlier than the tiles
+    // do, so the tiles jump when they stream in.
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(placeholders).toHaveLength(tiles.length);
   });
 
   it("links each count tile to its tab and leaves the rest unlinked", async () => {

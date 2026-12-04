@@ -1,0 +1,33 @@
+docs/architecture.md
+  s_2e926863032442::t_88f4e409357245 64,373
+src/components/auth/sign-in-form.tsx
+  s_e65543fa578265::t_35514ad263e030 152
+src/components/services/signed-out-service-preview.tsx
+  s_2e926863032442::t_9d5acb121635c4 43-46,143-144
+src/lib/services/catalog.tsx
+  s_2e926863032442::t_362ef33876fa82 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b8e7b1f92b9d4551a378c9694d60a1c6766c571",
+  "prompts": {},
+  "sessions": {
+    "s_2e926863032442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47b306fa-3a2e-4e55-9c6d-a803150703fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_e65543fa578265": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd3c6550-ff24-4527-8a20-f4aaf9fe5913",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

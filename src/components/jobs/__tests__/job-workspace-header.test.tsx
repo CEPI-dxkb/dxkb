@@ -146,4 +146,52 @@ describe("JobWorkspaceHeader", () => {
       screen.queryByRole("link", { name: "Open output folder" }),
     ).toBeNull();
   });
+
+  it("shows the guide icon after the output-folder action", () => {
+    render(
+      <JobWorkspaceHeader
+        task={task()}
+        guideUrl="https://example.test/blast.html"
+      />,
+    );
+
+    const folder = screen.getByRole("link", { name: /open output folder/i });
+    const help = screen.getByRole("link", {
+      name: "User guide (opens in a new tab)",
+    });
+    expect(help).toHaveAttribute("href", "https://example.test/blast.html");
+    expect(
+      folder.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows the guide icon when the job has no output folder", () => {
+    // `getJobResultHref` returns nothing without an output path and name.
+    const withoutOutput = task({ parameters: {} });
+    expect(getJobResultHref(withoutOutput)).toBeUndefined();
+
+    render(
+      <JobWorkspaceHeader
+        task={withoutOutput}
+        guideUrl="https://example.test/blast.html"
+      />,
+    );
+
+    expect(
+      screen.queryByRole("link", { name: "Open output folder" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no guide icon and no action cluster without a guide or an output folder", () => {
+    render(<JobWorkspaceHeader task={task({ parameters: {} })} />);
+
+    expect(
+      screen.queryByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toBeNull();
+    // Only the breadcrumb block is left in the card.
+    expect(screen.getByRole("banner").children).toHaveLength(1);
+  });
 });

@@ -11,6 +11,7 @@ import {
   indexHitDetails,
 } from "@/lib/blast/hit-details";
 import { AuthBoundary } from "@/lib/auth/provider";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import {
   hitTableText,
   parseBlastOutput,
@@ -270,6 +271,20 @@ describe("BlastResultsView", () => {
       });
       expect(screen.getByRole("region", { name: "BLAST hits" })).toBeInTheDocument();
       expect(reads).toBe(1);
+    });
+
+    it("gives the header the BLAST quick reference as its guide icon", async () => {
+      serveResult();
+      serveLookup();
+
+      renderView();
+      await screen.findByRole("region", { name: "BLAST hits" });
+
+      expect(
+        within(screen.getByRole("banner")).getByRole("link", {
+          name: "User guide (opens in a new tab)",
+        }),
+      ).toHaveAttribute("href", guideUrls.blast);
     });
 
     it("puts the workspace straight in the Hits view and the table straight in the workspace's table column, so the height reaches the table", async () => {

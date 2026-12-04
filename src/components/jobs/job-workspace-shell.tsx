@@ -58,17 +58,19 @@ function moveRailFocus(event: KeyboardEvent<HTMLDivElement>) {
  * load when someone looks.
  *
  * `children` is the results view, in the fill region the rail's other views also sit in; `facts` go to the header
- * after the job id.
+ * after the job id, and `guideUrl` (the app's quick reference, chosen by the app's own view) to its guide icon.
  */
 export function JobWorkspaceShell({
   task,
   results,
   facts,
+  guideUrl,
   children,
 }: {
   task: JobListItem;
   results: JobWorkspaceResults;
   facts?: readonly string[];
+  guideUrl?: string;
   children: ReactNode;
 }) {
   const searchParams = useSearchParams();
@@ -120,7 +122,7 @@ export function JobWorkspaceShell({
           />
         </div>
         <article className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <JobWorkspaceHeader task={task} facts={facts} />
+          <JobWorkspaceHeader task={task} facts={facts} guideUrl={guideUrl} />
           {/* The landing shell's fill region: no top gap under the header (a collection's toolbar sits right under
               it), and past the page gutter to the right edge, so the action rail and detail panel sit flush. Logs and
               Job details put the gutter back, as the shell's scroll region does. */}

@@ -548,6 +548,9 @@ describe("ResourceChildCollection scope changes", () => {
     const visibleOf = (id: string) =>
       profile?.columns.find((column) => column.id === id)?.visible;
     expect(profile?.layoutKey).toBeUndefined();
+    expect(profile?.columns.map((column) => column.id)).toEqual(
+      expect.arrayContaining(["genome_id", "genome_name"]),
+    );
     expect(visibleOf("genome_id")).not.toBe(false);
     expect(visibleOf("genome_name")).not.toBe(false);
   });
@@ -818,6 +821,9 @@ describe("ResourceChildCollection scope changes", () => {
       const profile = resourceCollectionProfile.mock.lastCall?.[0] as
         ResourceCollectionProfile<Record<string, unknown>> | undefined;
       expect(profile?.layoutKey).toBe(layoutKey);
+      expect(
+        profile?.columns.find((column) => column.id === "genome_id")?.visible,
+      ).toBe(false);
       expect(
         profile?.columns.find((column) => column.id === "genome_name")?.visible,
       ).toBe(false);

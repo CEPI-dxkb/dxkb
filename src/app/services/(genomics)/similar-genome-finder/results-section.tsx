@@ -14,7 +14,7 @@ import type { SimilarGenomeFinderController } from "./use-similar-genome-finder-
 
 const columns = [
   { id: "genome_id", label: "Genome ID" },
-  { id: "genome_name", label: "Genome Name" },
+  { id: "genome_name", label: "Genome Name", valueHref: "/genome/{genome_id}" },
   { id: "organism_name", label: "Organism" },
   { id: "genome_status", label: "Genome Status" },
   { id: "genome_quality", label: "Genome Quality" },

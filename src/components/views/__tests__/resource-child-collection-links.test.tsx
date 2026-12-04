@@ -8,8 +8,9 @@ import { interactionColumns } from "@/lib/views/child-resources";
 
 import { ResourceChildCollection } from "../resource-child-collection";
 
-// The real profile -> DataTable path, so the ppi field templates reach the rendered anchors. Only
-// the virtualizer is replaced: jsdom has no geometry, so it would render no rows.
+// The real profile -> DataTable path, so the ppi field templates and the Feature profile's Genome Name
+// link reach the rendered anchors. Only the virtualizer is replaced: jsdom has no geometry, so it would
+// render no rows.
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({
     count,

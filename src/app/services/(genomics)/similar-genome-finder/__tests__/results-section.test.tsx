@@ -143,6 +143,29 @@ describe("Similar Genome Finder results", () => {
     expect(attempts).toBe(2);
   });
 
+  it("links a result's Genome Name to its genome page", async () => {
+    server.use(
+      http.post(minhashUrl, () =>
+        HttpResponse.json({
+          result: [{ genome_id: "83332.12", distance: 0, pvalue: 0 }],
+        }),
+      ),
+      http.post(`${websiteApi}/genome/`, () =>
+        HttpResponse.json([
+          { genome_id: "83332.12", genome_name: "Mycobacterium tuberculosis H37Rv" },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    renderHarness();
+
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(
+      await screen.findByRole("link", { name: "Mycobacterium tuberculosis H37Rv" }),
+    ).toHaveAttribute("href", "/genome/83332.12");
+  });
+
   it("keeps the hits and notes why genome names are missing", async () => {
     server.use(
       http.post(minhashUrl, () =>

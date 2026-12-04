@@ -1,0 +1,22 @@
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_3e57f31ce56127::t_25ea0f5859e20e 581-645
+src/components/views/resource-child-collection.tsx
+  s_3e57f31ce56127::t_083550264339b6 62-64
+  s_3e57f31ce56127::t_1e9a59aa73302c 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7e75b8360862112111ffb0b6f751cdf7e530ea49",
+  "prompts": {},
+  "sessions": {
+    "s_3e57f31ce56127": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a2e93726-882a-4a04-a170-a10b613bee63",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

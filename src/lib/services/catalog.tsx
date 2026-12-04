@@ -36,7 +36,7 @@ export const serviceCatalog = {
           href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0011147"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:text-primary/80 dark:text-link dark:hover:text-foreground"
+          className="text-link underline dark:hover:text-foreground"
         >
           progressiveMauve
         </a>
@@ -127,12 +127,12 @@ export const serviceCatalog = {
         The HA Subtype Numbering Conversion service allows you to renumber
         Influenza HA sequences according to a cross-subtype numbering scheme
         proposed by Burke and Smith in{" "}
-        {/* `inline!` beats the header's unlayered inline-flex link rule; `underline` because color alone does not mark a link in running text (WCAG 1.4.1). */}
+        {/* `underline` because color alone does not mark a link in running text (WCAG 1.4.1). */}
         <a
           href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4100033/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline! underline"
+          className="text-link underline dark:hover:text-foreground"
         >
           Burke DF, Smith DJ (2014). A recommended numbering scheme for
           influenza A HA subtypes. PLoS One 9:e112302
@@ -167,6 +167,7 @@ export const serviceCatalog = {
           href="https://matsen.fhcrc.org/pplacer/"
           target="_blank"
           rel="noopener noreferrer"
+          className="text-link underline dark:hover:text-foreground"
         >
           pplacer
         </a>{" "}
@@ -177,6 +178,7 @@ export const serviceCatalog = {
           href="https://github.com/cmzmasek/forester/blob/master/forester/java/src/org/forester/application/cladinator.java"
           target="_blank"
           rel="noopener noreferrer"
+          className="text-link underline dark:hover:text-foreground"
         >
           Cladinator
         </a>

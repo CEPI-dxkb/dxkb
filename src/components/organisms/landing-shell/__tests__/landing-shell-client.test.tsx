@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
 
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
+import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { LandingShellClient } from "../landing-shell-client";
 import { organismTabCollectionOptionsByView } from "../organism-tab-collection-options";
 
@@ -464,5 +465,95 @@ describe("page guide icon", () => {
       "href",
       "https://example.test/genomes",
     );
+  });
+});
+
+describe("header", () => {
+  it("defaults to the Organisms page header, inside the content column", () => {
+    render(
+      <LandingShellClient
+        displayName="Bacteria"
+        activeView="overview"
+        defaultView="overview"
+        navItems={navItems}
+      >
+        <div />
+      </LandingShellClient>,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Bacteria" });
+    expect(heading).toHaveClass("sm:text-3xl");
+    expect(screen.getByText("Organisms")).toHaveClass("text-foreground");
+    const header = heading.closest("header");
+    expect(header).toHaveClass("rounded-lg", "border", "bg-card");
+    // The header card is the column's first child: no wrapper card around it.
+    expect(header?.parentElement?.tagName).toBe("SECTION");
+  });
+
+  it("renders exactly one h1 in the content column with the default header", () => {
+    const { container } = render(
+      <LandingShellClient
+        displayName="Bacteria"
+        activeView="overview"
+        defaultView="overview"
+        navItems={navItems}
+      >
+        <div />
+      </LandingShellClient>,
+    );
+    const section = container.querySelector("section");
+    expect(section?.querySelectorAll("h1")).toHaveLength(1);
+    expect(section?.querySelectorAll("header")).toHaveLength(1);
+  });
+
+  it("builds one page header from the header parts it is given", () => {
+    const { container } = render(
+      <LandingShellClient
+        displayName="Brucella landing"
+        activeView="overview"
+        defaultView="overview"
+        navItems={navItems}
+        header={{
+          entityType: "Taxon View",
+          title: "Brucella",
+          meta: <span>(12 Genomes)</span>,
+          crumbs: (
+            <PageHeaderCrumbs
+              items={[
+                { label: "Pseudomonadota", href: "/taxonomy/1224" },
+                { label: "Alphaproteobacteria", href: "/taxonomy/28211" },
+              ]}
+            />
+          ),
+        }}
+      >
+        <div />
+      </LandingShellClient>,
+    );
+    const section = container.querySelector("section");
+    const heading = screen.getByRole("heading", { level: 1, name: "Brucella" });
+    expect(heading).toHaveClass("sm:text-3xl");
+    expect(section?.querySelectorAll("h1")).toHaveLength(1);
+    expect(section?.querySelectorAll("header")).toHaveLength(1);
+    const header = heading.closest("header");
+    expect(header).toHaveClass("rounded-lg", "border", "bg-card");
+    // The shell's own header is the column's first child, with no wrapper card.
+    expect(header?.parentElement).toBe(section);
+    expect(section?.firstElementChild).toBe(header);
+    expect(container.querySelector("section > div.bg-card")).toBeNull();
+    // Every part sits in that one header: label, title, meta, trail.
+    const inHeader = within(header as HTMLElement);
+    expect(inHeader.getByText("Taxon View")).toHaveClass("text-foreground");
+    expect(heading.nextElementSibling).toBe(inHeader.getByText("(12 Genomes)"));
+    expect(
+      within(inHeader.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Pseudomonadota", "/taxonomy/1224"],
+      ["Alphaproteobacteria", "/taxonomy/28211"],
+    ]);
+    // The parts replace the default: no "Organisms" label, no displayName title.
+    expect(screen.queryByText("Organisms")).not.toBeInTheDocument();
+    expect(screen.queryByText("Brucella landing")).not.toBeInTheDocument();
   });
 });

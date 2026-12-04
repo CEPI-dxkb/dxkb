@@ -247,7 +247,7 @@ describe("taxonViewCrumbs (Taxon View)", () => {
 describe("taxonViewHeader", () => {
   it("separates the ancestors from the taxon's own crumb", () => {
     const header = taxonViewHeader({ taxonId: 83333, ...ecoliK12 });
-    expect(header.headingHidden).toBe(false);
+    expect(Object.keys(header)).toEqual(["ancestors"]);
     expect(header.ancestors.map(({ taxonId }) => taxonId)).toEqual([
       "1224",
       "1236",
@@ -269,7 +269,6 @@ describe("taxonViewHeader", () => {
       taxonId: "562",
       name: "Escherichia coli",
     });
-    expect(header.headingHidden).toBe(false);
   });
 
   it("keeps every crumb as an ancestor when the leaf id is 0", () => {
@@ -279,10 +278,9 @@ describe("taxonViewHeader", () => {
       lineageIds: [...ecoliK12.lineageIds.slice(0, 9), 0],
     });
     expect(header.ancestors.at(-1)?.taxonId).toBe("562");
-    expect(header.headingHidden).toBe(false);
   });
 
-  it("hides the heading only for a ranked lineage with no shown rank", () => {
+  it("has no ancestors for a ranked lineage with no shown rank", () => {
     expect(
       taxonViewHeader({
         taxonId: 2,
@@ -290,17 +288,17 @@ describe("taxonViewHeader", () => {
         lineageNames: ["cellular organisms", "Bacteria"],
         lineageRanks: ["cellular root", "domain"],
       }),
-    ).toEqual({ ancestors: [], headingHidden: true });
+    ).toEqual({ ancestors: [] });
   });
 
-  it("keeps the heading visible without ranks or with misaligned arrays", () => {
+  it("has no ancestors without ranks or with misaligned arrays", () => {
     const base = { taxonId: 561, lineageIds: [561], lineageNames: ["Escherichia"] };
-    expect(taxonViewHeader(base).headingHidden).toBe(false);
-    expect(taxonViewHeader({ ...base, lineageRanks: [] }).headingHidden).toBe(
-      false,
-    );
+    expect(taxonViewHeader(base)).toEqual({ ancestors: [] });
+    expect(taxonViewHeader({ ...base, lineageRanks: [] })).toEqual({
+      ancestors: [],
+    });
     expect(
       taxonViewHeader({ taxonId: 83333, ...ecoliK12, lineageIds: [1, 2] }),
-    ).toEqual({ ancestors: [], headingHidden: false });
+    ).toEqual({ ancestors: [] });
   });
 });

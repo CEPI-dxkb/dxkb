@@ -38,4 +38,19 @@ describe("PageHelpButton", () => {
       screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
     ).toHaveClass("self-start");
   });
+
+  it("draws the 24px compact button for the header's label row, the 32px one otherwise", () => {
+    const { rerender } = render(
+      <PageHelpButton guideUrl="https://example.test/guide.html" />,
+    );
+    const name = "User guide (opens in a new tab)";
+    expect(screen.getByRole("link", { name })).toHaveClass("size-8");
+    rerender(
+      <PageHelpButton guideUrl="https://example.test/guide.html" compact />,
+    );
+    const compact = screen.getByRole("link", { name });
+    expect(compact).toHaveClass("size-6");
+    expect(compact).not.toHaveClass("size-8");
+    expect(compact.querySelector("svg")).toHaveClass("size-4");
+  });
 });

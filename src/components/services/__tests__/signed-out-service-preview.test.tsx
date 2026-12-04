@@ -78,7 +78,9 @@ describe("SignedOutServicePreview", () => {
   it("draws a generic service's header and a raised card with filled fields", () => {
     render(<SignedOutServicePreview />);
 
-    expect(document.querySelector(".service-header")).not.toBeNull();
+    // The shared page header: one h1 under the "Service" label.
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByText("Service")).toBeInTheDocument();
     expect(document.querySelector(".full-bleed")).toBeNull();
     const card = screen
       .getByRole("heading", { level: 2, name: "Sign in to use BLAST" })
@@ -100,7 +102,7 @@ describe("SignedOutServicePreview", () => {
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent("Vaxpipe");
     expect(headings[0].closest(".full-bleed")).not.toBeNull();
-    expect(document.querySelector(".service-header")).toBeNull();
+    expect(screen.queryByText("Service")).toBeNull();
     expect(
       screen.getByText(serviceCatalog.vaxpipe.description),
     ).toBeInTheDocument();
@@ -210,6 +212,34 @@ describe("SignedOutServicePreview", () => {
 
     expect(hardNavigate).toHaveBeenCalledTimes(1);
     expect(hardNavigate).toHaveBeenCalledWith("/services/primer-design");
+  });
+
+  it("does not unlock, or schedule the fallback, when sign-in finishes after the visitor has left", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let finishSignIn: (value: { id: string; username: string }) => void = () => {
+      /* replaced below */
+    };
+    authMocks.signIn.mockReturnValue(
+      new Promise((resolve) => {
+        finishSignIn = resolve;
+      }),
+    );
+    const { unmount } = render(<SignedOutServicePreview />);
+
+    await signIn(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
+    await vi.waitFor(() => {
+      expect(authMocks.signIn).toHaveBeenCalled();
+    });
+    // The visitor leaves the service while the request is still in flight.
+    unmount();
+    await act(async () => {
+      finishSignIn({ id: "alice", username: "alice" });
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+
+    // Nothing pulls them back to the service they left.
+    expect(navigation.refresh).not.toHaveBeenCalled();
+    expect(hardNavigate).not.toHaveBeenCalled();
   });
 
   it("drops the fallback when the preview is replaced by the unlocked service", async () => {

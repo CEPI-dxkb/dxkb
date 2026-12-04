@@ -26,6 +26,18 @@ describe("ProteinStructureMember", () => {
         ]}
       />,
     );
+    const heading = screen.getByRole("heading", { level: 1, name: "1ABC" });
+    const header = heading.closest("header");
+    expect(header).toHaveTextContent("Protein Structure View");
+    // The accession switcher is the header's action group.
+    // A named group: aria-label is not allowed on a generic div.
+    const selector = screen.getByRole("group", {
+      name: "Structure accession selector",
+    });
+    expect(header).toContainElement(selector);
+    expect(selector).toContainElement(
+      screen.getByRole("button", { name: "AF-P12345-F1" }),
+    );
     expect(screen.getAllByTestId("viewer")).toHaveLength(1);
     expect(screen.getByTestId("viewer")).toHaveTextContent("1ABC.cif");
     fireEvent.click(screen.getByRole("button", { name: "AF-P12345-F1" }));
@@ -103,6 +115,9 @@ describe("ProteinStructureMember", () => {
         ]}
       />,
     );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "1ABC" }).closest("header"),
+    ).toHaveTextContent("Example structure");
     const metadata = screen.getByRole("region", {
       name: "Structure metadata",
     });
@@ -242,7 +257,7 @@ describe("ProteinStructureMember", () => {
     });
   });
 
-  it("opens the Protein Structures guide from the end of the header card", () => {
+  it("opens the Protein Structures guide from the icon beside the entity type", () => {
     render(
       <ProteinStructureMember
         lookups={[
@@ -261,7 +276,7 @@ describe("ProteinStructureMember", () => {
       "Structure accession selector",
     );
     expect(
-      selector.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
+      help.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

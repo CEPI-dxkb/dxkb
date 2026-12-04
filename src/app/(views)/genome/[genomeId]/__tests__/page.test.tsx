@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -178,15 +178,16 @@ describe("Genome member route", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(mocks.getTaxonomy).toHaveBeenCalledWith("1595915");
-    const heading = screen.getByRole("heading", {
-      level: 1,
-      name: "Campylobacter sp. 2014D-0259",
-    });
     expect(
-      [...(heading.parentElement?.querySelectorAll("a") ?? [])].map((link) => [
-        link.textContent,
-        link.getAttribute("href"),
-      ]),
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Campylobacter sp. 2014D-0259",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["Campylobacterota", "/taxonomy/29547"],
       ["Epsilonproteobacteria", "/taxonomy/3031852"],
@@ -220,9 +221,13 @@ describe("Genome member route", () => {
       render(page);
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    const heading = screen.getByRole("heading", { level: 1, name: "Leaf genome" });
     expect(
-      [...(heading.parentElement?.querySelectorAll("a") ?? [])].map((link) => link.textContent),
+      screen.getByRole("heading", { level: 1, name: "Leaf genome" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => link.textContent),
     ).toEqual(["Phylum A", "Class A", "Class A"]);
     expect(consoleError.mock.calls.flat().join(" ")).not.toContain("same key");
     consoleError.mockRestore();
@@ -245,6 +250,11 @@ describe("Genome member route", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "E. coli" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Genome 83332.12")).toBeInTheDocument();
+    // No empty trail while the lineage is pending.
+    expect(
+      screen.queryByRole("navigation", { name: "Breadcrumb" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Assembly summary")).toBeInTheDocument();
   });
 

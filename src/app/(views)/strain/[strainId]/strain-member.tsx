@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Dna } from "lucide-react";
+import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -28,18 +29,7 @@ export function StrainMember({ strain }: StrainMemberProps) {
       viewLabel="Strain View"
       title={name}
       breadcrumbs={
-        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
-          <Link
-            className="text-muted-foreground hover:text-foreground"
-            href="/strain"
-          >
-            Strains
-          </Link>
-          <span className="text-muted-foreground/50">»</span>
-          <h1 className="m-0 inline text-sm leading-none font-bold text-secondary">
-            {name}
-          </h1>
-        </div>
+        <PageHeaderCrumbs items={[{ label: "Strains", href: "/strain" }]} />
       }
       headerContent={strain.species ?? "Strain record"}
       metadataSummary={

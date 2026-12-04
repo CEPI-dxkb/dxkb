@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -71,6 +71,19 @@ describe("Epitope member route", () => {
         params: Promise.resolve({ epitopeId: "15780" }),
         searchParams: Promise.resolve({}),
       }),
+    );
+    // The h1 stays the IEDB ID; the sequence leads the detail line.
+    const heading = screen.getByRole("heading", { level: 1, name: "15780" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Epitopes", "/epitope"],
+      ["Influenza A virus", "/taxonomy/11520"],
+    ]);
+    expect(heading.closest("header")).toHaveTextContent(
+      "A1, C4, D8|Hemagglutinin",
     );
     expect(screen.getAllByText("A1, C4, D8").length).toBeGreaterThan(0);
     expect(screen.getByText("Identity and sequence")).toBeInTheDocument();

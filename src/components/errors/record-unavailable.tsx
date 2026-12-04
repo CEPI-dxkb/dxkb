@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { EntityViewShell } from "@/components/views/entity-view-shell";
 import { viewIcons } from "@/components/views/view-icons";
 
@@ -29,18 +28,9 @@ export function RecordUnavailable({
       viewLabel={viewLabel}
       title={title}
       breadcrumbs={
-        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
-          <Link
-            className="text-muted-foreground transition-colors hover:text-foreground"
-            href={collectionHref}
-          >
-            {collectionLabel}
-          </Link>
-          <span className="text-muted-foreground/50 select-none">»</span>
-          <h1 className="m-0 inline text-sm leading-none font-bold text-secondary">
-            {title}
-          </h1>
-        </div>
+        <PageHeaderCrumbs
+          items={[{ label: collectionLabel, href: collectionHref }]}
+        />
       }
       tabs={[{ key: "overview", label: "Overview", icon: viewIcons.overview }]}
       activeTab="overview"

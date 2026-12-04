@@ -98,7 +98,8 @@ describe("TaxonomySummary", () => {
 
     await renderServer(TaxonomySummary({ taxonId: 234, taxon: brucellaTaxon }));
 
-    expect(screen.getByText("Brucella")).toBeInTheDocument();
+    expect(screen.getByText("234")).toBeInTheDocument();
+    expect(screen.queryByText("Taxon Name")).toBeNull();
     expect(screen.getByText("Genus")).toBeInTheDocument();
     expect(screen.getByText("1,909")).toBeInTheDocument();
     expect(screen.getByText("1,000,000")).toBeInTheDocument();
@@ -134,7 +135,7 @@ describe("TaxonomySummary", () => {
       `${base}?tab=protein-structures&rql=ne(method,Predicted)`,
     );
     expect(screen.getAllByRole("link")).toHaveLength(3);
-    for (const id of ["taxon-id", "taxon-name", "taxon-rank", "species"]) {
+    for (const id of ["taxon-id", "taxon-rank", "species"]) {
       expect(
         within(screen.getByTestId(`taxon-stat-${id}`)).queryByRole("link"),
       ).toBeNull();
@@ -155,7 +156,8 @@ describe("TaxonomySummary", () => {
 
     await renderServer(TaxonomySummary({ taxonId: 234, taxon: brucellaTaxon }));
 
-    expect(screen.getByText("Brucella")).toBeInTheDocument();
+    expect(screen.getByText("234")).toBeInTheDocument();
+    expect(screen.queryByText("Taxon Name")).toBeNull();
     expect(screen.getAllByRole("button", { name: /^Unavailable$/ })).toHaveLength(3);
     expect(screen.queryByText("-")).toBeNull();
     const genomes = screen.getByTestId("taxon-stat-genomes");

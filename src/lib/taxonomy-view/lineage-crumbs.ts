@@ -93,16 +93,11 @@ export function taxonViewCrumbs(taxon: TaxonLineage): LineageCrumb[] {
   );
 }
 
-/** Header parts: crumbs above the heading and whether the heading is screen-reader-only. */
+/** Header parts: the ancestor crumbs shown under the title, without the taxon's own crumb. */
 export function taxonViewHeader(
   taxon: TaxonLineage & { taxonId: number | string },
-): { ancestors: LineageCrumb[]; headingHidden: boolean } {
+): { ancestors: LineageCrumb[] } {
   const crumbs = taxonViewCrumbs(taxon);
   const own = crumbs.at(-1)?.taxonId === String(taxon.taxonId);
-  return {
-    ancestors: own ? crumbs.slice(0, -1) : crumbs,
-    headingHidden:
-      (taxon.lineageRanks?.length ?? 0) > 0 &&
-      taxonViewIndexes(taxon)?.length === 0,
-  };
+  return { ancestors: own ? crumbs.slice(0, -1) : crumbs };
 }

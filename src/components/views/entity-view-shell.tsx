@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
+import { PageHeader } from "@/components/headers/page-header";
 import { LandingMobileNav } from "@/components/organisms/landing-shell/landing-mobile-nav";
 import { LandingNav } from "@/components/organisms/landing-shell/landing-nav";
 import { PageHelpButton } from "@/components/views/page-help-button";
@@ -31,8 +32,12 @@ export interface EntityViewTab<Key extends string = string> {
 
 export interface EntityViewShellProps<Key extends string = string> {
   viewLabel: string;
+  /** The page's one h1: the record name, or the collection name. */
   title: string;
+  /** The ancestor trail under the title (a `PageHeaderCrumbs`), never the h1. */
   breadcrumbs?: ReactNode;
+  /** Inline after the title: a streamed count, a status badge. */
+  meta?: ReactNode;
   headerContent?: ReactNode;
   metadataSummary?: ReactNode;
   metadataActions?: ReactNode;
@@ -74,6 +79,7 @@ export function EntityViewShell<Key extends string>({
   viewLabel,
   title,
   breadcrumbs,
+  meta,
   headerContent,
   metadataSummary,
   metadataActions,
@@ -130,22 +136,6 @@ export function EntityViewShell<Key extends string>({
     children
   );
 
-  const header = (
-    <div className="min-w-0">
-      <p className="text-xs/normal font-bold tracking-widest text-foreground uppercase">
-        {viewLabel}
-      </p>
-      {breadcrumbs ?? (
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      )}
-      {headerContent && (
-        <div className="mt-1 text-sm text-muted-foreground">
-          {headerContent}
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <>
       <div className="lg:hidden">
@@ -181,17 +171,19 @@ export function EntityViewShell<Key extends string>({
           data-pending={isPending ? "" : undefined}
           className="flex min-h-0 min-w-0 flex-1 flex-col data-pending:opacity-60 motion-safe:transition-opacity"
         >
-          <header className="flex items-center justify-between gap-4 rounded-lg border bg-card px-5 py-3 shadow-sm">
-            {header}
-            {(metadataActions || guideUrl) && (
-              <div className="flex items-center gap-2">
-                {metadataActions && (
-                  <div className="flex flex-wrap gap-2">{metadataActions}</div>
-                )}
-                <PageHelpButton guideUrl={guideUrl} />
-              </div>
-            )}
-          </header>
+          <PageHeader
+            entityType={viewLabel}
+            title={title}
+            crumbs={breadcrumbs}
+            meta={meta}
+            details={headerContent}
+            actions={metadataActions}
+            help={
+              guideUrl ? (
+                <PageHelpButton guideUrl={guideUrl} compact />
+              ) : undefined
+            }
+          />
           {metadataSummary}
           {layout === "fill" ? (
             <section

@@ -162,12 +162,10 @@ describe("Feature member route", () => {
       level: 1,
       name: feature.patric_id,
     });
-    const breadcrumb = heading.parentElement?.previousElementSibling;
     expect(
-      [...(breadcrumb?.querySelectorAll("a") ?? [])].map((link) => [
-        link.textContent,
-        link.getAttribute("href"),
-      ]),
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["Pisuviricota", "/taxonomy/2732408"],
       ["Coronaviridae", "/taxonomy/11118"],
@@ -175,8 +173,9 @@ describe("Feature member route", () => {
       ["MERS-related coronavirus", "/taxonomy/1335626"],
       ["MERS-CoV", "/genome/1282460.2049"],
     ]);
-    expect(heading.parentElement).toHaveTextContent(
-      `${feature.patric_id}|MERS_RS00005|orf1ab|replicase polyprotein`,
+    // The name is the h1; its identifiers follow on the header's detail line.
+    expect(heading.closest("header")).toHaveTextContent(
+      "MERS_RS00005|orf1ab|replicase polyprotein",
     );
     expect(screen.queryByRole("link", { name: "Features" })).toBeNull();
   });
@@ -270,10 +269,9 @@ describe("Feature member route", () => {
       level: 1,
       name: feature.patric_id,
     });
-    expect(heading.parentElement).toHaveTextContent(
-      `${feature.patric_id}|MERS_RS00005`,
-    );
-    expect(heading.parentElement).not.toHaveTextContent(/undefined/);
+    const header = heading.closest("header");
+    expect(header).toHaveTextContent("MERS_RS00005");
+    expect(header).not.toHaveTextContent(/undefined/);
     expect(
       await generateMetadata({
         params: Promise.resolve({ featureId: feature.feature_id }),

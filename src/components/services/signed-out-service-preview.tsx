@@ -65,13 +65,20 @@ export function SignedOutServicePreview() {
   }, [destination]);
 
   // The gate unmounts this preview once it has unlocked; then there is nothing to fall back from.
+  // The sign-in request can also outlive the preview (the visitor left the service while it was in
+  // flight), so `unlock` checks `mounted` and does nothing once this cleanup has run.
+  const mounted = useRef(false);
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       clearTimeout(fallbackTimer.current);
     };
   }, []);
 
   const unlock = () => {
+    // A timer set after the cleanup would never be cleared and would pull the visitor back here.
+    if (!mounted.current) return;
     startTransition(() => {
       router.refresh();
     });

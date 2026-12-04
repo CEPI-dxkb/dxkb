@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -45,6 +45,11 @@ describe("Strain member route", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "A/California/04/2009" }),
     ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([["Strains", "/strain"]]);
     expect(screen.getByText("Segments and genomes")).toBeInTheDocument();
     expect(screen.getByText("Subtype:").parentElement).toHaveTextContent(
       "Subtype: H1N1",

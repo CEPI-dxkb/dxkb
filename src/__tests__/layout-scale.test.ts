@@ -63,12 +63,12 @@ describe("layout spacing scale", () => {
   // wrappers and `inner` the `flex min-w-0 flex-col gap-6` ones, so a wrapper
   // left at the old 32px is caught whichever one it is.
   it.each([
-    ["src/app/organisms/all/views/overview.tsx", 1, 1],
-    ["src/app/organisms/bacteria/views/overview.tsx", 1, 1],
-    ["src/app/organisms/viruses/views/overview.tsx", 1, 1],
+    ["src/app/organisms/all/views/overview.tsx", 0, 1],
+    ["src/app/organisms/bacteria/views/overview.tsx", 0, 1],
+    ["src/app/organisms/viruses/views/overview.tsx", 0, 1],
     ["src/components/organisms/taxon-views/overview.tsx", 1, 0],
-    ["src/app/organisms/loading.tsx", 1, 0],
-    ["src/app/(views)/taxonomy/[taxonId]/loading.tsx", 1, 0],
+    ["src/app/organisms/loading.tsx", 0, 0],
+    ["src/app/(views)/taxonomy/[taxonId]/loading.tsx", 0, 0],
   ])(
     "%s stacks its titled sections 24px apart, not 32px",
     (file, outer, inner) => {
@@ -82,6 +82,32 @@ describe("layout spacing scale", () => {
     },
   );
 
+  // The summary tiles sit on the flow gap under the header card, like every other
+  // card under it; only the titled sections below them stack 24px apart. The
+  // loading skeletons put their one placeholder pair on the flow gap too.
+  it("sits the taxon overview's summary tiles on the flow gap above its titled sections", () => {
+    expect(read("src/components/organisms/taxon-views/overview.tsx")).toMatch(
+      /<div className="flex flex-col gap-flow">\s*\{summary\}\s*<div className="flex flex-col gap-6">/,
+    );
+  });
+
+  it.each([
+    "src/app/organisms/all/views/overview.tsx",
+    "src/app/organisms/bacteria/views/overview.tsx",
+    "src/app/organisms/viruses/views/overview.tsx",
+  ])("%s sits its KPI tiles on the flow gap above its titled sections", (file) => {
+    expect(read(file)).toMatch(
+      /<div className="flex flex-col gap-flow">\s*<Suspense fallback=\{<DataSummarySkeleton \/>\}>[\s\S]*?<div className="flex min-w-0 flex-col gap-6">/,
+    );
+  });
+
+  it.each([
+    "src/app/organisms/loading.tsx",
+    "src/app/(views)/taxonomy/[taxonId]/loading.tsx",
+  ])("%s sits the tile placeholder on the flow gap", (file) => {
+    expect(read(file)).toContain('<div className="flex flex-col gap-flow py-flow">');
+  });
+
   it("sits the two side-by-side taxon overview cards on the flow gap", () => {
     expect(read("src/components/organisms/taxon-views/overview.tsx")).toContain(
       "flex flex-col gap-flow xl:max-h-167 xl:flex-row xl:items-stretch",
@@ -89,7 +115,7 @@ describe("layout spacing scale", () => {
   });
 
   // The body of the first rule whose selector is exactly `selector`, so
-  // `.service-header` does not match `.service-header h1`.
+  // `.service-radio-group` does not match `.service-radio-group-item label`.
   const ruleBody = (css: string, selector: string) =>
     new RegExp(`(?:^|\\s)${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`).exec(
       css,
@@ -100,7 +126,12 @@ describe("layout spacing scale", () => {
     expect(ruleBody(css, ".service-container")).toContain(
       "@apply mx-auto max-w-6xl px-gutter py-6;",
     );
-    expect(ruleBody(css, ".service-header")).toContain("@apply mb-6;");
+    // The services header is the shared `PageHeader`, whose plain variant
+    // carries the 24px gap below it that `.service-header` used to.
+    expect(readSource("src/components/headers/page-header.tsx")).toContain(
+      'variant === "plain" && "mb-6"',
+    );
+    expect(css).not.toContain(".service-header");
     expect(ruleBody(css, ".service-form-section")).toContain(
       "@apply space-y-flow;",
     );
@@ -277,8 +308,8 @@ describe("layout spacing scale", () => {
   });
 
   // The record page has no shell, so its wrapper repeats the shell's gutter and
-  // flow gap (as its loading.tsx does) and its title card matches the shell's
-  // `px-5 py-3`.
+  // flow gap (as its loading.tsx does) and its title card is the shared
+  // `PageHeader`, whose card carries the shell's `px-5 py-3`.
   it("sits the protein structure record page on the gutter and flow tokens", () => {
     const source = readSource(
       "src/app/(views)/protein-structure/protein-structure-member.tsx",
@@ -287,8 +318,38 @@ describe("layout spacing scale", () => {
       '<div className="flex min-h-0 flex-1 flex-col gap-flow px-gutter pb-flow">',
     );
     expect(source).not.toContain("gap-3 px-3 pb-3");
-    expect(source).toContain("rounded-lg border bg-card px-5 py-3");
+    expect(source).toContain("<PageHeader");
     expect(source).not.toContain("bg-card px-4 py-3");
+    expect(source).not.toContain("rounded-lg border bg-card px-5 py-3");
+    expect(readSource("src/components/headers/page-header.tsx")).toContain(
+      "rounded-lg border bg-card px-5 py-3",
+    );
+  });
+
+  // A title-only `PageHeader` card is 70px below `sm` and 78px from it (label,
+  // one title line and the card's padding), so each
+  // loading placeholder for it is `h-17.5 sm:h-19.5` and the page does not move when
+  // the header streams in. A details line adds a row (20px, plus its 4px
+  // margin) the placeholder does not carry; a trail shares the label row at `sm`
+  // and up, so it adds none. Retune these with `PageHeader`.
+  it.each([
+    "src/app/organisms/loading.tsx",
+    "src/app/(views)/taxonomy/[taxonId]/loading.tsx",
+    "src/app/(views)/domains-and-motifs/loading.tsx",
+    "src/app/(views)/epitope/loading.tsx",
+    "src/app/(views)/experiment/loading.tsx",
+    "src/app/(views)/feature/loading.tsx",
+    "src/app/(views)/genome/loading.tsx",
+    "src/app/(views)/protein-structure/loading.tsx",
+    "src/app/(views)/serology/loading.tsx",
+    "src/app/(views)/strain/loading.tsx",
+    "src/app/(views)/surveillance/loading.tsx",
+    "src/app/(views)/taxonomy/loading.tsx",
+  ])("%s reserves the title-only page header's height while loading", (file) => {
+    const source = readSource(file);
+    expect(source).toMatch(/<Skeleton className="h-17.5 [^"]*sm:h-19.5" \/>/);
+    // The sizes the old title-line placeholders and the old 72px card used.
+    expect(source).not.toMatch(/<Skeleton className="h-(8 w-(32|48|64)|16 w-full|18 rounded-lg)" \/>/);
   });
 
   it("sits the similar-genome-finder results card on the flow gap below the form", () => {

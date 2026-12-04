@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -77,6 +77,16 @@ describe("Experiment member route", () => {
       }),
     );
     expect(mocks.getExperiment).toHaveBeenCalledWith("00042");
+    // The h1 stays the experiment ID; its own title leads the detail line.
+    const heading = screen.getByRole("heading", { level: 1, name: "00042" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([["Experiments", "/experiment"]]);
+    expect(heading.closest("header")).toHaveTextContent(
+      "RNA response|Host response study",
+    );
     expect(screen.getAllByText("Host response study")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /GSE123/ })).toHaveAttribute(
       "href",

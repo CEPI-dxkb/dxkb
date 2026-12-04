@@ -1277,6 +1277,64 @@ describe("ResourceCollection column layout", () => {
     });
   });
 
+  it("saves the layout under the profile's own layoutKey, not the resource's", () => {
+    const scopedStorageKey = "dxkb-table-layout:v1:collection:genome:scoped";
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: "collection:genome:scoped" }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onColumnVisibilityChange as (
+      next: Record<string, boolean>,
+    ) => void;
+    act(() => {
+      change({
+        ...(dataTableProps.columnVisibility as Record<string, boolean>),
+        [shownByDefault.id]: false,
+      });
+    });
+    expect(
+      JSON.parse(localStorage.getItem(scopedStorageKey) ?? "null"),
+    ).toStrictEqual({ visibility: { [shownByDefault.id]: false } });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+    writeStorageItem(scopedStorageKey, null);
+  });
+
+  it("reads the layout from the profile's layoutKey and ignores the resource's key", () => {
+    const scopedStorageKey = "dxkb-table-layout:v1:collection:genome:scoped";
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { [shownByDefault.id]: false } }),
+    );
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: "collection:genome:scoped" }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(dataTableProps.columnVisibility).toMatchObject({
+      [shownByDefault.id]: true,
+    });
+    writeStorageItem(scopedStorageKey, null);
+  });
+
+  it("keeps the toolbar's favorite facets on the resource's key", () => {
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: "collection:genome:scoped" }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(filterBarProps.layoutKey).toBe("collection:genome");
+  });
+
   it("starts the table at the widths saved on an earlier visit", () => {
     localStorage.setItem(
       storageKey,

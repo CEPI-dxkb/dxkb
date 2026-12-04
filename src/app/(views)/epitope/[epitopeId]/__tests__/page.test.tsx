@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
 const mocks = vi.hoisted(() => ({
@@ -157,5 +158,20 @@ describe("Epitope member route", () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("Epitope backend unavailable");
+  });
+
+  it.each([
+    ["Overview", {}],
+    ["Assays", { tab: "assays" }],
+  ])("opens the Epitopes guide from the header on the %s tab", async (_tab, query) => {
+    render(
+      await EpitopePage({
+        params: Promise.resolve({ epitopeId: "15780" }),
+        searchParams: Promise.resolve(query),
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", guideUrls.epitopes);
   });
 });

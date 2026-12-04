@@ -29,6 +29,7 @@ import {
   interactionColumns,
 } from "@/lib/views/child-resources";
 import { genomeHref, taxonomyHref } from "@/lib/views/hrefs";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { FeatureOverview } from "./feature-overview";
 
 const featureTabIcons: Record<FeatureTab, ReactNode> = {
@@ -232,6 +233,7 @@ export function FeatureMember({
       streamedTabs={streamedTabs}
       activeTab={activeTab}
       defaultTab="overview"
+      guideUrl={guideUrls.features}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

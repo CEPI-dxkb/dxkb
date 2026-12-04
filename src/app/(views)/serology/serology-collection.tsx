@@ -6,6 +6,7 @@ import {
   SerologyResourceCollection,
 } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface SerologyCollectionProps {
   initialState: CollectionState;
@@ -19,6 +20,7 @@ export function SerologyCollection({ initialState }: SerologyCollectionProps) {
       tabs={[{ key: "serology", label: "Serology", icon: viewIcons.serology }]}
       activeTab="serology"
       defaultTab="serology"
+      guideUrl={guideUrls.serology}
       layout="fill"
     >
       <SerologyResourceCollection

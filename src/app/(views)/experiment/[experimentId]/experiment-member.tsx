@@ -8,6 +8,7 @@ import {
   type ExperimentTab,
   type ExperimentViewRecord,
 } from "@/lib/experiment-view";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { ExperimentOverview } from "./experiment-overview";
 
 const icons: Record<ExperimentTab, ReactNode> = {
@@ -83,6 +84,7 @@ export function ExperimentMember({
       tabs={experimentTabs.map((tab) => ({ ...tab, icon: icons[tab.key] }))}
       activeTab={activeTab}
       defaultTab="overview"
+      guideUrl={guideUrls.experiments}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

@@ -3,6 +3,7 @@
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell, TaxonomyResourceCollection } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface TaxonomyCollectionProps {
   initialState: CollectionState;
@@ -16,6 +17,7 @@ export function TaxonomyCollection({ initialState }: TaxonomyCollectionProps) {
       tabs={[{ key: "taxons", label: "Taxa", icon: viewIcons.taxonomy }]}
       activeTab="taxons"
       defaultTab="taxons"
+      guideUrl={guideUrls.taxonomy}
       layout="fill"
     >
       <TaxonomyResourceCollection initialState={initialState} />

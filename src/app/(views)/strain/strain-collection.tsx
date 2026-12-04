@@ -3,6 +3,7 @@
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell, StrainResourceCollection } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface StrainCollectionProps {
   initialState: CollectionState;
@@ -16,6 +17,7 @@ export function StrainCollection({ initialState }: StrainCollectionProps) {
       tabs={[{ key: "strain", label: "Strains", icon: viewIcons.strains }]}
       activeTab="strain"
       defaultTab="strain"
+      guideUrl={guideUrls.strains}
       layout="fill"
     >
       <StrainResourceCollection

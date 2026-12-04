@@ -6,6 +6,7 @@ import {
   type SurveillanceViewRecord,
 } from "@/lib/surveillance-view";
 import { displaySummary } from "@/lib/views/summary";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { SurveillanceOverview } from "./surveillance-overview";
 
 interface SurveillanceMemberProps {
@@ -59,6 +60,7 @@ export function SurveillanceMember({
       }))}
       activeTab="overview"
       defaultTab="overview"
+      guideUrl={guideUrls.surveillance}
       layout="scroll"
     >
       <SurveillanceOverview surveillance={surveillance} />

@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { genomesHrefFromIds } from "@/lib/views/hrefs";
 import { displaySummary } from "@/lib/views/summary";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { StrainOverview } from "./strain-overview";
 
 interface StrainMemberProps {
@@ -70,6 +71,7 @@ export function StrainMember({ strain }: StrainMemberProps) {
       tabs={strainTabs.map((tab) => ({ ...tab, icon: viewIcons.overview }))}
       activeTab="overview"
       defaultTab="overview"
+      guideUrl={guideUrls.strains}
       layout="scroll"
     >
       <StrainOverview strain={strain} />

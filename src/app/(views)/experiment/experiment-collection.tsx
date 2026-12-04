@@ -8,6 +8,7 @@ import {
 import { ExperimentBiosetCollection } from "@/components/views/experiment-bioset-collection";
 import type { ExperimentCollectionTab } from "@/lib/experiment-view";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface ExperimentCollectionProps {
   initialState: CollectionState;
@@ -28,6 +29,7 @@ export function ExperimentCollection({
       ]}
       activeTab={activeTab}
       defaultTab="experiments"
+      guideUrl={guideUrls.experiments}
       layout="fill"
     >
       {activeTab === "biosets" ? (

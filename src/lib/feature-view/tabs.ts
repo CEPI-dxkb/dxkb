@@ -1,4 +1,5 @@
 import type { EntityViewTab } from "@/components/views";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import {
   featureBrowserFocus,
   type GenomeBrowserFocus,
@@ -52,10 +53,12 @@ export function buildFeatureTabs(
   const hasInteractionId = Boolean(feature.feature_id);
   const browsable = featureGenomeBrowserTarget(feature) !== null;
   return [
+    // Overview names no guide: the page's Features guide covers it.
     { key: "overview", label: "Overview" },
     {
       key: "genome-browser",
       label: "Genome Browser",
+      guideUrl: guideUrls.genomeBrowser,
       enabled: browsable,
       disabledReason: browsable
         ? undefined
@@ -64,21 +67,28 @@ export function buildFeatureTabs(
     {
       key: "compare-region",
       label: "Compare Region Viewer",
+      guideUrl: guideUrls.compareRegion,
       enabled: compare.peg !== null,
       disabledReason: compare.reason,
     },
     {
       key: "structures",
       label: "Protein Structures",
+      guideUrl: guideUrls.proteinStructures,
       enabled: Boolean(featureProteinStructureRql(feature)),
       disabledReason: featureProteinStructureRql(feature)
         ? undefined
         : "No protein structure identifiers are available for this feature.",
     },
-    { key: "domains", label: "Domains and Motifs" },
+    {
+      key: "domains",
+      label: "Domains and Motifs",
+      guideUrl: guideUrls.domainsAndMotifs,
+    },
     {
       key: "interactions",
       label: "Interactions",
+      guideUrl: guideUrls.interactions,
       // Defensive: `featureViewRecordSchema` requires a non-empty
       // `feature_id`, so a parsed record always enables this tab.
       enabled: hasInteractionId,

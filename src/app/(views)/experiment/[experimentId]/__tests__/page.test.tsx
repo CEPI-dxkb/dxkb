@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
 const mocks = vi.hoisted(() => ({
@@ -186,5 +187,20 @@ describe("Experiment member route", () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("Experiment backend unavailable");
+  });
+
+  it.each([
+    ["Overview", {}],
+    ["Biosets", { tab: "biosets" }],
+  ])("opens the Experiments guide from the header on the %s tab", async (_tab, query) => {
+    render(
+      await ExperimentPage({
+        params: Promise.resolve({ experimentId: "42" }),
+        searchParams: Promise.resolve(query),
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", guideUrls.experiments);
   });
 });

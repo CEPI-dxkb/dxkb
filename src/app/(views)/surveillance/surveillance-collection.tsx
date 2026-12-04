@@ -6,6 +6,7 @@ import {
   SurveillanceResourceCollection,
 } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface SurveillanceCollectionProps {
   initialState: CollectionState;
@@ -23,6 +24,7 @@ export function SurveillanceCollection({
       ]}
       activeTab="surveillance"
       defaultTab="surveillance"
+      guideUrl={guideUrls.surveillance}
       layout="fill"
     >
       <SurveillanceResourceCollection

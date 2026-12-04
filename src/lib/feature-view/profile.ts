@@ -1,5 +1,6 @@
 import type { ResourceCollectionProfile } from "@/components/views";
 import { featureHref } from "@/lib/views/hrefs";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { featureMetadata } from "./fields";
 import { featureDownloadSpec, featureStructuralRql } from "./query";
 import type { FeatureViewRecord } from "./schema";
@@ -15,7 +16,7 @@ export const featureCollectionProfile: ResourceCollectionProfile<FeatureViewReco
   columns: featureColumns,
   detailFields: featureDetailFields,
   basePredicate: "eq(feature_id,*)",
-  guideUrl: "https://www.bv-brc.org/docs/quick_references/organisms_taxon/features.html",
+  guideUrl: guideUrls.features,
   buildStructuralRql: featureStructuralRql,
   facets: featureFacets,
   rowHref: (row) => row.feature_id ? featureHref(row.feature_id) : undefined,

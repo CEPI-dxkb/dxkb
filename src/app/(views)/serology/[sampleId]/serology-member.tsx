@@ -3,6 +3,7 @@ import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views";
 import { serologyTabs, type SerologyViewRecord } from "@/lib/serology-view";
 import { displaySummary } from "@/lib/views/summary";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { SerologyOverview } from "./serology-overview";
 
 interface SerologyMemberProps {
@@ -49,6 +50,7 @@ export function SerologyMember({ serology }: SerologyMemberProps) {
       }))}
       activeTab="overview"
       defaultTab="overview"
+      guideUrl={guideUrls.serology}
       layout="scroll"
     >
       <SerologyOverview serology={serology} />

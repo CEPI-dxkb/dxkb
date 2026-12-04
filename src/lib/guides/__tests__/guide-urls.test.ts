@@ -28,18 +28,6 @@ describe("guideUrls", () => {
       "components/organisms/taxon-views/sequences.tsx",
       "components/organisms/taxon-views/sfvt.tsx",
       "components/taxonomy/taxonomy-tree-panel.tsx",
-      "lib/epitope-view/profile.ts",
-      "lib/experiment-view/profile.ts",
-      "lib/feature-view/profile.ts",
-      "lib/genome-amr-view/profile.ts",
-      "lib/genome-view/profile.ts",
-      "lib/protein-feature-view/profile.ts",
-      "lib/protein-structure-view/profile.ts",
-      "lib/serology-view/profile.ts",
-      "lib/strain-view/profile.ts",
-      "lib/surveillance-view/profile.ts",
-      "lib/taxonomy-view/profile.ts",
-      "lib/views/child-resources.ts",
     ];
     const root = join(process.cwd(), "src");
     const offenders: string[] = [];

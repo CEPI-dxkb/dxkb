@@ -6,6 +6,7 @@ import {
   ProteinFeatureResourceCollection,
 } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface DomainsAndMotifsCollectionProps {
   initialState: CollectionState;
@@ -27,6 +28,7 @@ export function DomainsAndMotifsCollection({
       ]}
       activeTab="proteinFeatures"
       defaultTab="proteinFeatures"
+      guideUrl={guideUrls.domainsAndMotifs}
       layout="fill"
     >
       <ProteinFeatureResourceCollection

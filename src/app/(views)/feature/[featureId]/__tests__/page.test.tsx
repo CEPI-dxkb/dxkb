@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
@@ -628,5 +629,20 @@ describe("Feature member route", () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("Feature backend unavailable");
+  });
+
+  it.each([
+    ["Overview", {}, guideUrls.features],
+    ["Interactions", { tab: "interactions" }, guideUrls.interactions],
+  ])("opens the %s tab's guide from the header", async (_tab, query, href) => {
+    render(
+      await FeaturePage({
+        params: Promise.resolve({ featureId: feature.feature_id }),
+        searchParams: Promise.resolve(query),
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", href);
   });
 });

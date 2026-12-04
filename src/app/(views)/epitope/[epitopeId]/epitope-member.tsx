@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { taxonomyHref } from "@/lib/views/hrefs";
 import { isTaxonId } from "@/lib/taxonomy-view";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { EpitopeOverview } from "./epitope-overview";
 
 const icons: Record<EpitopeTab, ReactNode> = {
@@ -42,6 +43,7 @@ export function EpitopeMember({ epitope, activeTab }: EpitopeMemberProps) {
       tabs={tabs}
       activeTab={activeTab}
       defaultTab="overview"
+      guideUrl={guideUrls.epitopes}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

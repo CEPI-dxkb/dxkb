@@ -3,6 +3,7 @@
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell, EpitopeResourceCollection } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface EpitopeCollectionProps {
   initialState: CollectionState;
@@ -16,6 +17,7 @@ export function EpitopeCollection({ initialState }: EpitopeCollectionProps) {
       tabs={[{ key: "epitopes", label: "Epitopes", icon: viewIcons.epitopes }]}
       activeTab="epitopes"
       defaultTab="epitopes"
+      guideUrl={guideUrls.epitopes}
       layout="fill"
     >
       <EpitopeResourceCollection

@@ -1,0 +1,25 @@
+src/components/organisms/taxon-views/genomes.tsx
+  s_eb8174294b5cc5::t_1532836a677072 9
+src/app/(views)/taxonomy/[taxonId]/views/__tests__/view-factories.test.tsx
+  s_eb8174294b5cc5::t_274c19d2314de3 274
+e2e/tests/genome-view.spec.ts
+  s_eb8174294b5cc5::t_cfcf6e626f091c 41
+docs/architecture.md
+  s_eb8174294b5cc5::t_7f9d46ceb65e6a 318,366
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d17d96fd3b98430e9da4b3e8175926c44c8f1756",
+  "prompts": {},
+  "sessions": {
+    "s_eb8174294b5cc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eab8ff62-f558-4112-9d09-a8a4bd10a268",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+src/lib/auth/routes.ts
+  s_ecefdb905b3c4a::t_3b6e61b9fdd7a5 17-18
+e2e/pages/service-form-page.ts
+  s_ecefdb905b3c4a::t_89f868cb82695a 31-34,42-43
+  s_ecefdb905b3c4a::t_117149b78700bf 44
+e2e/tests/services/services-smoke.spec.ts
+  s_ecefdb905b3c4a::t_dde229446ed39e 80-88
+  s_ecefdb905b3c4a::t_89f868cb82695a 8-13,92,103-106,109-121
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_ecefdb905b3c4a::t_89f868cb82695a 222,228
+  s_ecefdb905b3c4a::t_aeadf498ffb365 15,223,225
+src/components/services/service-sign-in-gate.tsx
+  s_ecefdb905b3c4a::t_3b6e61b9fdd7a5 9-11
+docs/architecture.md
+  s_ecefdb905b3c4a::t_0860be0eecc223 64
+  s_ecefdb905b3c4a::t_448e679920a393 65
+  s_2e926863032442::t_629fa1b16442bb 373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69c12524b77009e4c79d95c967fe582590e42e0f",
+  "prompts": {},
+  "sessions": {
+    "s_2e926863032442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47b306fa-3a2e-4e55-9c6d-a803150703fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_ecefdb905b3c4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29c261c5-d913-4a32-b47e-00abb13ee1b3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

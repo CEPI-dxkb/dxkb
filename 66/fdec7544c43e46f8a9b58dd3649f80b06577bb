@@ -1,0 +1,42 @@
+AGENTS.md
+  s_ecefdb905b3c4a::t_c1727753887b37 113
+e2e/tests/services/services-smoke.spec.ts
+  s_ecefdb905b3c4a::t_c1727753887b37 117
+  s_ecefdb905b3c4a::t_8e6a6d6d14f3bb 116
+src/app/(auth)/sign-up/sign-up-view.tsx
+  s_ecefdb905b3c4a::t_92bcf84e66c334 16,44
+src/components/services/signed-out-service-preview.tsx
+  s_ecefdb905b3c4a::t_92bcf84e66c334 53-57
+  s_2e926863032442::t_c209a25cd65e1b 23-26,58-59,67,72
+e2e/pages/service-form-page.ts
+  s_ecefdb905b3c4a::t_8e6a6d6d14f3bb 22-26,28
+src/components/services/__tests__/signed-out-service-preview.test.tsx
+  s_ecefdb905b3c4a::t_11013a1a4138ec 142-159,161
+  s_ecefdb905b3c4a::t_0f167585bf6a3b 160
+docs/architecture.md
+  s_2e926863032442::t_8064a10594460e 373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66fdec7544c43e46f8a9b58dd3649f80b06577bb",
+  "prompts": {},
+  "sessions": {
+    "s_2e926863032442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47b306fa-3a2e-4e55-9c6d-a803150703fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_ecefdb905b3c4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29c261c5-d913-4a32-b47e-00abb13ee1b3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

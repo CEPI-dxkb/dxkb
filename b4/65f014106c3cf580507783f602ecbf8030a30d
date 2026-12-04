@@ -1,0 +1,72 @@
+src/app/services/(protein-tools)/vaxpipe/components/flow-controls.tsx
+  s_ecefdb905b3c4a::t_27a2dddf386735 1,200-203,226-227
+src/components/services/__tests__/service-hero.test.tsx
+  s_ecefdb905b3c4a::t_accdab561e5d03 1-42
+src/components/auth/sign-in-form.tsx
+  s_ecefdb905b3c4a::t_b478166d3da8b6 45-50,62
+  s_e65543fa578265::t_b4c54476686c51 121,158
+src/components/services/service-hero.tsx
+  s_ecefdb905b3c4a::t_8b80e6c2bc1643 1-57
+e2e/a11y/routes.ts
+  s_ecefdb905b3c4a::t_ea7a2ade7c90ba 532-533,605-613
+src/components/ui/input-group.tsx
+  s_ecefdb905b3c4a::t_6656a7d10319d6 12-15,23
+src/components/ui/card.tsx
+  s_ecefdb905b3c4a::t_3c90fbd2214ab7 25
+  s_ecefdb905b3c4a::t_6656a7d10319d6 13,15-16
+src/components/services/signed-out-service-preview.tsx
+  s_ecefdb905b3c4a::t_1ba6e99799d96c 9,33-36,80-99,102-105,109-128,135-138,141-151
+  s_ecefdb905b3c4a::t_e971c8a2dc3cee 129-134
+  s_ecefdb905b3c4a::t_62ff9f6a7ea578 139-140
+  s_2e926863032442::t_d2f89fc75e30df 152-155
+src/components/auth/__tests__/sign-in-form.test.tsx
+  s_ecefdb905b3c4a::t_656390e660ade0 40,53-60,62-78
+  s_ecefdb905b3c4a::t_b42d569eee821f 28-32
+src/lib/services/catalog.tsx
+  s_ecefdb905b3c4a::t_468581fd615f71 14-17,20
+  s_ecefdb905b3c4a::t_f9cb249ad87bd4 18-19
+  s_2e926863032442::t_7e901858b65a26 110
+src/app/services/(protein-tools)/vaxpipe/components/vaxpipe-pipeline.tsx
+  s_ecefdb905b3c4a::t_d83db027c33b55 5
+src/lib/services/__tests__/catalog.test.ts
+  s_ecefdb905b3c4a::t_a8b50595030ee2 44-45,50-51
+  s_ecefdb905b3c4a::t_ce63e956287173 6,46-49
+  s_ecefdb905b3c4a::t_eb7fd400b43819 52-54
+src/components/services/__tests__/signed-out-service-preview.test.tsx
+  s_ecefdb905b3c4a::t_a8b50595030ee2 78-129
+  s_ecefdb905b3c4a::t_6e5b9fbb8c0d11 130
+docs/architecture.md
+  s_2e926863032442::t_4885e1faeb0a26 372-373,389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b465f014106c3cf580507783f602ecbf8030a30d",
+  "prompts": {},
+  "sessions": {
+    "s_2e926863032442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47b306fa-3a2e-4e55-9c6d-a803150703fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_e65543fa578265": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd3c6550-ff24-4527-8a20-f4aaf9fe5913",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_ecefdb905b3c4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29c261c5-d913-4a32-b47e-00abb13ee1b3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

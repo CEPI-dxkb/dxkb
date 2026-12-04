@@ -1,0 +1,26 @@
+src/components/views/entity-view-shell.tsx
+  s_f91c3f583ce0e5::t_ef2ee82e029f0a 187
+  s_f91c3f583ce0e5::t_1b63046f2b3c24 93
+  s_f91c3f583ce0e5::t_7a2b96eb3a5329 15-16,28-29,54-55,86,92,186,188-192
+src/components/views/__tests__/entity-view-shell.test.tsx
+  s_f91c3f583ce0e5::t_ef2ee82e029f0a 465,479,507-530,541
+  s_f91c3f583ce0e5::t_7003786e416880 463-464,466-478,480-506,531-540,542-558
+src/components/views/__tests__/page-help-button.test.tsx
+  s_f91c3f583ce0e5::t_7003786e416880 29-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "683a41436a91be44740a6d758aeec875ce6ebae4",
+  "prompts": {},
+  "sessions": {
+    "s_f91c3f583ce0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e631a04d-0fe9-46ea-bfa6-c2735ab9a4f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

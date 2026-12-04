@@ -1,0 +1,80 @@
+src/components/organisms/taxonomy-summary/taxonomy-summary-skeleton.tsx
+  s_e65543fa578265::t_568f34254e49eb 6-7
+e2e/tests/protein-structure-view.spec.ts
+  s_e65543fa578265::t_f9b06da788e24e 85-117
+src/app/(views)/genome/[genomeId]/genome-member.tsx
+  s_e65543fa578265::t_233781e0ebd6c4 165
+src/__tests__/layout-scale.test.ts
+  s_e65543fa578265::t_68265fa5105eb6 111-126
+src/app/(views)/experiment/[experimentId]/__tests__/page.test.tsx
+  s_e65543fa578265::t_ca8c6b0c623c8d 108-129
+src/app/(views)/strain/[strainId]/__tests__/page.test.tsx
+  s_e65543fa578265::t_f6868783515426 71-91
+src/app/(views)/experiment/[experimentId]/page.tsx
+  s_e65543fa578265::t_f989d67a5c22aa 56
+AGENTS.md
+  s_e65543fa578265::t_132c3703322439 114
+src/components/services/__tests__/signed-out-service-preview.test.tsx
+  s_e65543fa578265::t_2cea94194571d4 240-242
+  s_e65543fa578265::t_64e0c2b5727bb8 217
+src/app/(views)/strain/[strainId]/page.tsx
+  s_e65543fa578265::t_be7101bdb40141 46-47
+src/components/services/signed-out-service-preview.tsx
+  s_e65543fa578265::t_ed52ae2180c694 69-71,82-86,90-93
+src/app/(views)/epitope/[epitopeId]/epitope-member.tsx
+  s_e65543fa578265::t_aff75d69abb919 48
+  s_e65543fa578265::t_bfee431c3ae2ab 38
+src/app/(views)/epitope/[epitopeId]/page.tsx
+  s_e65543fa578265::t_aac8a7c0c346a0 54
+src/app/(views)/taxonomy/[taxonId]/loading.tsx
+  s_e65543fa578265::t_472a4ef62691dc 17
+  s_e65543fa578265::t_e0ee4470fcdd62 3
+src/app/(views)/feature/[featureId]/feature-member.tsx
+  s_e65543fa578265::t_86eabe75226aea 69
+e2e/pages/protein-structure-page.ts
+  s_e65543fa578265::t_42ac82dd3518bd 70-86
+  s_e65543fa578265::t_8654acc5dc503a 8-9
+src/components/organisms/taxonomy-summary/__tests__/taxonomy-summary.test.tsx
+  s_e65543fa578265::t_d6008dacb940c3 30
+  s_e65543fa578265::t_c51edcfb620f80 3
+  s_e65543fa578265::t_e020afa0390fd6 111-139
+src/app/(views)/feature/[featureId]/__tests__/page.test.tsx
+  s_e65543fa578265::t_fbdb5babcfae9c 183-200
+src/app/(views)/epitope/[epitopeId]/__tests__/page.test.tsx
+  s_e65543fa578265::t_d5a1bee3435a23 99-129
+docs/architecture.md
+  s_e65543fa578265::t_132c3703322439 361,363,386
+src/components/headers/page-header.tsx
+  s_e65543fa578265::t_a60fdcc7c96211 20
+  s_e65543fa578265::t_516a3850c22d0c 153
+  s_e65543fa578265::t_939bff108b9d13 127
+  s_e65543fa578265::t_642a4c9eb92fb4 121-122
+src/app/(views)/genome/[genomeId]/page.tsx
+  s_e65543fa578265::t_0727f19f561363 59
+src/components/headers/__tests__/page-header.test.tsx
+  s_e65543fa578265::t_9db86bc76b01a8 135,139-140
+  s_e65543fa578265::t_9bd07bebd3f2ad 95,103-109
+src/app/(views)/experiment/[experimentId]/experiment-member.tsx
+  s_e65543fa578265::t_684059f71c63e1 25-26
+src/app/(views)/strain/[strainId]/strain-member.tsx
+  s_e65543fa578265::t_0ec843eba4ff1e 34
+  s_e65543fa578265::t_8847f51defcd2c 23
+src/app/(views)/genome/[genomeId]/__tests__/page.test.tsx
+  s_e65543fa578265::t_b2f93885779e36 134-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30c7fce48df49226219badc83f3f72375d14e7f1",
+  "prompts": {},
+  "sessions": {
+    "s_e65543fa578265": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd3c6550-ff24-4527-8a20-f4aaf9fe5913",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

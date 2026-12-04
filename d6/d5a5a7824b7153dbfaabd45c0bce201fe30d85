@@ -1,0 +1,42 @@
+src/components/views/__tests__/entity-view-shell.test.tsx
+  s_f91c3f583ce0e5::t_272c701fed3380 531-566
+src/components/search/search-action-bar.tsx
+  s_f91c3f583ce0e5::t_76e7f257c0fe41 79-82
+src/components/views/resource-child-collection.tsx
+  s_f91c3f583ce0e5::t_f123e0582aa1a6 93-94
+  s_f91c3f583ce0e5::t_0f2db2cce73db4 92
+src/components/jobs/__tests__/job-workspace-header.test.tsx
+  s_f91c3f583ce0e5::t_a553f7af10caae 192-193
+  s_f91c3f583ce0e5::t_03a1635643eb3f 191
+  s_77a0d66c5e292f::t_6fa435cf0a079b 188
+src/components/search/__tests__/search-action-bar.test.tsx
+  s_f91c3f583ce0e5::t_c4475bc3b9dd57 33-40
+docs/architecture.md
+  s_77a0d66c5e292f::t_9e8efbacfb7476 260,295
+src/components/circular-viewer/circular-viewer-panel.tsx
+  s_77a0d66c5e292f::t_344505d9f1f9a4 81-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d6d5a5a7824b7153dbfaabd45c0bce201fe30d85",
+  "prompts": {},
+  "sessions": {
+    "s_77a0d66c5e292f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a0315779510d001c7",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_f91c3f583ce0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e631a04d-0fe9-46ea-bfa6-c2735ab9a4f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -26,13 +26,16 @@ interface OrganismLandingShellProps {
 function toNavItems(
   views: readonly OrganismLandingView[],
 ): OrganismLandingNavItem[] {
-  return views.map(({ key, label, icon, enabled, disabledReason }) => ({
-    key,
-    label,
-    icon,
-    enabled,
-    disabledReason,
-  }));
+  return views.map(
+    ({ key, label, icon, enabled, disabledReason, guideUrl }) => ({
+      key,
+      label,
+      icon,
+      enabled,
+      disabledReason,
+      guideUrl,
+    }),
+  );
 }
 
 function isOrganismViewKey(

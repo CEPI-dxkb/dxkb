@@ -29,6 +29,8 @@ export interface OrganismLandingView {
   disabledReason?: string;
   /** How the shell frames the content region: "scroll" (default) or "fill", a bounded box the view fills (table views own their scroll). */
   layout?: "scroll" | "fill";
+  /** BV-BRC quick reference the header's help icon opens while this view is active. */
+  guideUrl?: string;
 }
 
 export interface OrganismLandingNavItem<Key extends string = OrganismViewKey> {
@@ -39,6 +41,8 @@ export interface OrganismLandingNavItem<Key extends string = OrganismViewKey> {
   disabledReason?: string;
   /** Shown at the item's end (Global Search's matches per data type). */
   count?: string;
+  /** BV-BRC quick reference the header's help icon opens while this view is active. */
+  guideUrl?: string;
 }
 
 export interface OrganismLandingConfig {

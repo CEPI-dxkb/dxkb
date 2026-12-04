@@ -10,6 +10,7 @@ vi.mock("next/navigation", async () =>
 import { bacteriaLandingConfig } from "@/app/organisms/bacteria/_config";
 import { buildTaxonViews } from "@/components/organisms/taxon-views";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 import { OrganismLandingShell } from "../landing-shell";
 import type {
@@ -310,6 +311,60 @@ describe("OrganismLandingShell — tabParam", () => {
     });
     expect(screen.getByRole("status")).toHaveTextContent(
       "view=genomes&collection_year=2024",
+    );
+  });
+});
+
+describe("OrganismLandingShell — page guide", () => {
+  const guideLinkName = "User guide (opens in a new tab)";
+
+  it("opens the active view's guide from the header icon", () => {
+    render(
+      <OrganismLandingShell
+        config={config}
+        views={[
+          {
+            ...view("overview"),
+            guideUrl: "https://example.test/overview",
+          },
+          { ...view("genomes"), guideUrl: "https://example.test/genomes" },
+        ]}
+        activeViewKey="genomes"
+        tabParam="genomes"
+      />,
+    );
+    expect(screen.getByRole("link", { name: guideLinkName })).toHaveAttribute(
+      "href",
+      "https://example.test/genomes",
+    );
+  });
+
+  it("shows the taxon Genomes guide on a real taxon view list", () => {
+    const taxon: OrganismTaxonomy = {
+      taxonId: 2,
+      taxonName: "Bacteria",
+      taxonRank: "superkingdom",
+      lineageNames: ["Bacteria"],
+      lineageIds: [2],
+      genomes: 0,
+    };
+    render(
+      <OrganismLandingShell
+        config={bacteriaLandingConfig}
+        views={buildTaxonViews({
+          config: bacteriaLandingConfig,
+          scope: { kind: "lineage", taxon },
+          taxon,
+          OverviewComponent: Overview,
+          surface: "landing",
+        })}
+        activeViewKey="genomes"
+        tabParam="genomes"
+      />,
+    );
+    expect(screen.getByRole("link", { name: guideLinkName })).toHaveAttribute(
+      "href",
+      guideUrls.genomes,
     );
   });
 });

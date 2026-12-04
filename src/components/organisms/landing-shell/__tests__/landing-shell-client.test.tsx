@@ -395,3 +395,74 @@ describe("pending navigation", () => {
     expect(column).toHaveAttribute("data-pending");
   });
 });
+
+describe("page guide icon", () => {
+  const guideNavItems = [
+    { key: "overview", label: "Overview", icon: null },
+    {
+      key: "genomes",
+      label: "Genomes",
+      icon: null,
+      guideUrl: "https://example.test/genomes",
+    },
+  ] as const;
+  const guideLinkName = "User guide (opens in a new tab)";
+
+  it("shows the active view's guide in the header card and none for a view without one", () => {
+    const { rerender } = render(
+      <LandingShellClient
+        displayName="Bacteria"
+        activeView="genomes"
+        defaultView="overview"
+        navItems={guideNavItems}
+      >
+        <p>content</p>
+      </LandingShellClient>,
+    );
+    expect(screen.getByRole("link", { name: guideLinkName })).toHaveAttribute(
+      "href",
+      "https://example.test/genomes",
+    );
+
+    rerender(
+      <LandingShellClient
+        displayName="Bacteria"
+        activeView="overview"
+        defaultView="overview"
+        navItems={guideNavItems}
+      >
+        <p>content</p>
+      </LandingShellClient>,
+    );
+    expect(screen.queryByRole("link", { name: guideLinkName })).toBeNull();
+  });
+
+  it("switches to the clicked view's guide while its navigation is pending", async () => {
+    const user = userEvent.setup();
+    pushSpy.mockImplementationOnce(() => {
+      pendingNavigation.arm();
+    });
+    render(
+      <LandingShellClient
+        displayName="Bacteria"
+        activeView="overview"
+        defaultView="overview"
+        navItems={guideNavItems}
+      >
+        <Suspense fallback={null}>
+          <pendingNavigation.Suspender />
+        </Suspense>
+      </LandingShellClient>,
+    );
+    expect(screen.queryByRole("link", { name: guideLinkName })).toBeNull();
+
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "Genomes" }));
+    });
+
+    expect(screen.getByRole("link", { name: guideLinkName })).toHaveAttribute(
+      "href",
+      "https://example.test/genomes",
+    );
+  });
+});

@@ -15,7 +15,8 @@ export interface ServiceCatalogEntry {
    * `hero`: the page breaks out full-bleed under a primary-colored band
    * (`ServiceHeroBand` in `service-hero.tsx`) instead of drawing
    * `ServiceHeader`, so the signed-out preview draws the same band. Not a
-   * `ServiceHeader` prop: the preview takes it off before spreading the entry.
+   * `ServiceHeader` prop: the preview passes `ServiceHeader` only `title` and
+   * `description`.
    */
   layout?: "hero";
 }

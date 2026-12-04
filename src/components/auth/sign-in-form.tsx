@@ -149,7 +149,7 @@ export function SignInForm({
                 <p className="text-xs text-primary dark:text-link">
                   <Link
                     href="/forgot-password"
-                    className="transition-colors duration-300 hover:font-medium hover:text-secondary dark:hover:text-foreground"
+                    className="underline-offset-4 transition-colors duration-300 hover:text-secondary hover:underline dark:hover:text-foreground"
                   >
                     Forgot your password?
                   </Link>

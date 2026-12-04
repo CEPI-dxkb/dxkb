@@ -40,7 +40,10 @@ const unlockFallbackMs = 8000;
  * `?rerun_key=` is still there. Creating an account is a link to `/sign-up`,
  * which signs the new user in and returns here. It reads the pathname because
  * the category layout that renders it is not re-rendered when the visitor
- * moves between services in the same category.
+ * moves between services in the same category. The hero layout and the generic
+ * one render different root elements, so moving between a hero service and a
+ * generic one while signed out remounts the form (typed input is lost; the
+ * unlock fallback timer lives in the parent and still completes the unlock).
  */
 export function SignedOutServicePreview() {
   const pathname = usePathname();
@@ -137,9 +140,8 @@ function SignInCard({
           </h2>
         </CardTitle>
         <CardDescription variant="balanced" className="text-center">
-          Services run as jobs in your DXKB workspace, so you need an account
-          to submit one. Jobs and results are saved to your workspace, where
-          you can come back to them at any time.
+          Services run as jobs in your DXKB workspace. Sign in to submit them
+          and revisit your results anytime.
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -54,7 +54,6 @@ export function createSearchActionBarFake(
         {visibleSearchActions({
           searchType: props.searchType as string,
           selectedCount: props.selectedCount as number,
-          hasGuideUrl: Boolean(props.guideUrl),
           enabledActions: enablement.enabledActions,
         }).map((action) => (
           <button

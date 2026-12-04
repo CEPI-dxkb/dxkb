@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views";
 import { serologyHref } from "@/lib/views/hrefs";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { serologyMetadata } from "./fields";
 import { serologyStructuralRql } from "./query";
 import type { SerologyViewRecord } from "./schema";
@@ -17,7 +16,6 @@ export const serologyCollectionProfile: ResourceCollectionProfile<SerologyViewRe
     columns: serologyColumns,
     detailFields: serologyDetailFields,
     basePredicate: "eq(id,*)",
-    guideUrl: guideUrls.serology,
     buildStructuralRql: serologyStructuralRql,
     facets: serologyFacets,
     rowHref: (row) => serologyHref(row.sample_identifier, row.test_type),

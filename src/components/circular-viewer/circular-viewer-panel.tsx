@@ -1,12 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Download, ExternalLink } from "lucide-react";
+import { Download } from "lucide-react";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
@@ -21,8 +20,6 @@ import { CircularViewerTrackList } from "./circular-viewer-track-list";
 import { CustomTrackForm } from "./custom-track-form";
 import { UserTrackForm } from "./user-track-form";
 import { useCircularTrackData } from "./use-circular-track-data";
-
-const guideUrl = "https://www.bv-brc.org/docs/quick_references/organisms_genome/circular_genome_viewer.html";
 
 export interface CircularViewerPanelProps {
   genomeId: string;
@@ -81,8 +78,8 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
     // `flex-1`, not `h-full`: in the tab's fill region a percentage height can
     // resolve to 0, and the figure draws nothing at a zero-sized parent. Both
     // scrollers are `relative`: otherwise an absolutely positioned descendant
-    // (the guide link's `sr-only` cue) escapes the scroller's clip and
-    // stretches the page.
+    // (a visually hidden input, such as the track forms' Select keeps) escapes
+    // the scroller's clip and stretches the page.
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         data-testid="circular-viewer"
@@ -107,7 +104,7 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
               dispatch({ type: "addUser", plot, parsed, fileName, name });
             }}
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex">
             <Button
               variant="outline"
               size="sm"
@@ -119,17 +116,6 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
               <Download />
               Export SVG
             </Button>
-            <a
-              href={guideUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              <BookOpen />
-              User guide{" "}
-              <span className="sr-only">(opens in a new tab)</span>
-              <ExternalLink aria-hidden="true" />
-            </a>
           </div>
         </aside>
         <div

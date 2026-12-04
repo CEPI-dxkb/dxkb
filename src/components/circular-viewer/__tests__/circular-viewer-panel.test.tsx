@@ -209,13 +209,8 @@ describe("CircularViewerPanel", () => {
     });
     await userEvent.click(exportButton);
     expect(exportSvgFigure).toHaveBeenCalledWith(figure, "circular-genome-1.1.svg");
-    const guide = screen.getByRole("link", { name: "User guide (opens in a new tab)" });
-    expect(guide).toHaveAttribute(
-      "href",
-      "https://www.bv-brc.org/docs/quick_references/organisms_genome/circular_genome_viewer.html",
-    );
-    expect(guide).toHaveAttribute("target", "_blank");
-    expect(guide).toHaveAttribute("rel", "noopener noreferrer");
+    // The genome page's header help icon opens the viewer's guide, so the panel draws no link of its own.
+    expect(screen.queryByRole("link", { name: /user guide/i })).toBeNull();
   });
 
   it("stacks the sidebar above a square figure below md, and sets them side by side from md", async () => {

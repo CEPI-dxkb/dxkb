@@ -29,18 +29,16 @@ describe("visibleSearchActions", () => {
       visibleSearchActions({
         searchType: "genome_amr",
         selectedCount,
-        hasGuideUrl: true,
       }).map((action) => action.id);
-    expect(ids(0)).toEqual(["guide"]);
-    expect(ids(1)).toEqual(["guide", "copyRows", "services", "genome", "group"]);
-    expect(ids(2)).toEqual(["guide", "copyRows", "services", "group"]);
+    expect(ids(0)).toEqual([]);
+    expect(ids(1)).toEqual(["copyRows", "services", "genome", "group"]);
+    expect(ids(2)).toEqual(["copyRows", "services", "group"]);
   });
 
   it("drops actions outside the search type", () => {
     const visible = visibleSearchActions({
       searchType: "taxonomy",
       selectedCount: 1,
-      hasGuideUrl: false,
     });
 
     expect(visible.map((action) => action.id)).toStrictEqual([
@@ -56,43 +54,36 @@ describe("visibleSearchActions", () => {
       const visible = visibleSearchActions({
         searchType,
         selectedCount: 1,
-        hasGuideUrl: true,
       });
-      expect(visible.filter(byId("guide"))).toHaveLength(1);
       expect(visible.filter(byId("services"))).toHaveLength(1);
     }
   });
 
-  it("drops GUIDE rather than disabling it when there is nowhere to go", () => {
-    const visible = visibleSearchActions({
-      searchType: "taxonomy",
-      selectedCount: 0,
-      hasGuideUrl: false,
-    });
-
-    expect(visible).toStrictEqual([]);
+  it("has no GUIDE entry: the page header's help icon opens the user guide", () => {
+    expect(searchActionConfig.map((action) => action.id)).not.toContain(
+      "guide",
+    );
+    expect(searchActionConfig.map((action) => action.label)).not.toContain(
+      "GUIDE",
+    );
   });
 
-  it("drops selection-dependent actions until a row is selected", () => {
-    const visible = visibleSearchActions({
-      searchType: "genome_feature",
-      selectedCount: 0,
-      hasGuideUrl: true,
-    });
-
-    expect(visible.map((action) => action.id)).toStrictEqual(["guide"]);
+  it("offers nothing until a row is selected, for every search type", () => {
+    for (const searchType of searchTypes) {
+      expect(
+        visibleSearchActions({ searchType, selectedCount: 0 }),
+      ).toStrictEqual([]);
+    }
   });
 
   it("drops single-select-only actions once the selection grows", () => {
     const single = visibleSearchActions({
       searchType: "genome_feature",
       selectedCount: 1,
-      hasGuideUrl: false,
     });
     const multiple = visibleSearchActions({
       searchType: "genome_feature",
       selectedCount: 2,
-      hasGuideUrl: false,
     });
 
     expect(single.filter(byId("feature"))).toHaveLength(1);
@@ -113,7 +104,6 @@ describe("visibleSearchActions", () => {
         visibleSearchActions({
           searchType,
           selectedCount,
-          hasGuideUrl: false,
           enabledActions,
         }).map((action) => action.id);
 
@@ -139,7 +129,6 @@ describe("visibleSearchActions", () => {
       visibleSearchActions({
         searchType,
         selectedCount: 2,
-        hasGuideUrl: true,
         enabledActions,
       }).map((action) => action.id);
 
@@ -148,7 +137,6 @@ describe("visibleSearchActions", () => {
       "showInGraph",
     );
     expect(ids("ppi", ["showInGraph"])).toStrictEqual([
-      "guide",
       "copyRows",
       "services",
       "ppiFeatures",
@@ -170,7 +158,6 @@ describe("visibleSearchActions", () => {
       visibleSearchActions({
         searchType,
         selectedCount,
-        hasGuideUrl: true,
         enabledActions,
       }).map((action) => action.id);
 
@@ -182,7 +169,6 @@ describe("visibleSearchActions", () => {
         ids("genome_feature", 2, ["copyRows", "services", "group"]),
       ).not.toContain("features");
       expect(ids("genome_feature", 2)).toStrictEqual([
-        "guide",
         "copyRows",
         "services",
         "fasta",
@@ -193,7 +179,6 @@ describe("visibleSearchActions", () => {
 
     it("shows after FEATURE, before GENOME, once a consumer lists it", () => {
       expect(ids("genome_feature", 1, ["features"])).toStrictEqual([
-        "guide",
         "copyRows",
         "services",
         "feature",
@@ -204,7 +189,6 @@ describe("visibleSearchActions", () => {
         "group",
       ]);
       expect(ids("genome_feature", 2, ["features"])).toStrictEqual([
-        "guide",
         "copyRows",
         "services",
         "features",
@@ -215,12 +199,11 @@ describe("visibleSearchActions", () => {
     });
 
     it("needs a selection, and runs enabled for a multiple selection where a consumer lists it", () => {
-      expect(ids("genome_feature", 0, ["features"])).toStrictEqual(["guide"]);
+      expect(ids("genome_feature", 0, ["features"])).toStrictEqual([]);
 
       const entry = visibleSearchActions({
         searchType: "genome_feature",
         selectedCount: 2,
-        hasGuideUrl: false,
         enabledActions: ["features"],
       }).find(byId("features"));
 
@@ -247,7 +230,6 @@ describe("visibleSearchActions", () => {
         visibleSearchActions({
           searchType,
           selectedCount,
-          hasGuideUrl: false,
         }).filter(byId("features"));
 
       expect(featuresEntry("genome_sequence", 1)).toStrictEqual([
@@ -280,7 +262,6 @@ describe("visibleSearchActions", () => {
       visibleSearchActions({
         searchType: "ppi",
         selectedCount: 0,
-        hasGuideUrl: false,
         enabledActions: ["showInGraph"],
       }),
     ).toStrictEqual([]);
@@ -333,7 +314,7 @@ describe("SearchActionBar / test-fake parity", () => {
 
   function buttonStates() {
     return screen
-      .getAllByRole("button", { hidden: true })
+      .queryAllByRole("button", { hidden: true })
       .map((button) => button.hasAttribute("disabled"));
   }
 
@@ -372,13 +353,11 @@ describe("SearchActionBar / test-fake parity", () => {
       const shared = {
         searchType,
         selectedCount,
-        guideUrl: "https://example.test/guide",
         ...props,
       };
       const expected = visibleSearchActions({
         searchType,
         selectedCount,
-        hasGuideUrl: true,
         enabledActions: (props as { enabledActions?: SearchActionId[] })
           .enabledActions,
       });
@@ -386,7 +365,7 @@ describe("SearchActionBar / test-fake parity", () => {
       render(<SearchActionBar {...shared} />);
       const realStates = buttonStates();
       const realNames = screen
-        .getAllByRole("button", { hidden: true })
+        .queryAllByRole("button", { hidden: true })
         .map((button) => button.textContent);
       cleanup();
 

@@ -319,7 +319,6 @@ export interface ResourceCollectionActionsProfile<Row extends DataTableRow> {
   resource: DataResource;
   label: string;
   columns: readonly DataTableColumn[];
-  guideUrl?: string;
   rowHref?: (row: Row) => string | undefined;
 }
 
@@ -746,7 +745,6 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       idField={selectionActionsConfig.idField}
       idKind={selectionActionsConfig.idKind}
       selectedCount={selection.count}
-      guideUrl={profile.guideUrl}
       hasNoAssociatedGenomes={targets.knownSingleStrainHasNoGenomes}
       disabledActions={disabledActions}
       externalLoadingActionIds={loadingActionIds}
@@ -763,11 +761,9 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     <SearchActionBar
       selectedCount={selection.count}
       searchType={profile.resource}
-      guideUrl={profile.guideUrl}
       enabledActions={enabledActionsByResource[profile.resource]}
       loadingActionIds={loadingActionIds}
       actionRefs={{ services: taxonomyServicesButtonRef }}
-      onError={onError}
       onAction={dispatchAction}
     />
   );

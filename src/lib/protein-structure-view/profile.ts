@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { proteinStructureHref } from "@/lib/views/hrefs";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { proteinStructureMetadata } from "./fields";
 import { proteinStructureStructuralRql } from "./query";
 import type { ProteinStructureViewRecord } from "./schema";
@@ -19,7 +18,6 @@ export const proteinStructureCollectionProfile: ResourceCollectionProfile<Protei
     basePredicate: "eq(pdb_id,*)",
     buildStructuralRql: proteinStructureStructuralRql,
     facets: proteinStructureFacets,
-    guideUrl: guideUrls.proteinStructures,
     rowHref: (row) => proteinStructureHref(row.pdb_id),
     rowLinkField: "pdb_id",
   };

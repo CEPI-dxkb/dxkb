@@ -1,5 +1,4 @@
 import type { ResourceCollectionProfile } from "@/components/views";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { genomeAmrMetadata } from "./fields";
 import { genomeAmrStructuralRql } from "./query";
 
@@ -14,5 +13,4 @@ export const genomeAmrCollectionProfile: ResourceCollectionProfile<
   basePredicate: "eq(id,*)",
   buildStructuralRql: genomeAmrStructuralRql,
   facets: genomeAmrMetadata.facets,
-  guideUrl: guideUrls.amrPhenotypes,
 };

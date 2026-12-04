@@ -50,7 +50,6 @@ export interface ResourceCollectionProfile<Row extends DataTableRow> {
   idField: string;
   columns: readonly DataTableColumn[];
   detailFields?: readonly string[];
-  guideUrl?: string;
   basePredicate?: string;
   buildStructuralRql?: (state: CollectionState) => string | undefined;
   facets?: readonly ResourceCollectionFacet[];

@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views";
 import { taxonomyHref } from "@/lib/views/hrefs";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { taxonomyMetadata } from "./fields";
 import { taxonomyStructuralRql } from "./query";
 import type { TaxonomyViewRecord } from "./schema";
@@ -16,7 +15,6 @@ export const taxonomyCollectionProfile: ResourceCollectionProfile<TaxonomyViewRe
   columns: taxonomyColumns,
   detailFields: taxonomyDetailFields,
   basePredicate: "eq(taxon_id,*)",
-  guideUrl: guideUrls.taxonomy,
   buildStructuralRql: taxonomyStructuralRql,
   serverKeywordMode: "exact",
   facets: taxonomyFacets,

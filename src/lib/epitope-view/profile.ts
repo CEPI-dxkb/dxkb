@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views";
 import { epitopeHref } from "@/lib/views/hrefs";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { epitopeAssayMetadata, epitopeMetadata } from "./fields";
 import { epitopeStructuralRql } from "./query";
 import type { EpitopeViewRecord } from "./schema";
@@ -18,7 +17,6 @@ export const epitopeCollectionProfile: ResourceCollectionProfile<EpitopeViewReco
   columns: epitopeColumns,
   detailFields: epitopeDetailFields,
   basePredicate: "eq(epitope_id,*)",
-  guideUrl: guideUrls.epitopes,
   buildStructuralRql: epitopeStructuralRql,
   facets: epitopeFacets,
   rowHref: (row) => epitopeHref(row.epitope_id),

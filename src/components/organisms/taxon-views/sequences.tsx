@@ -12,7 +12,6 @@ export function makeSequencesView({ scope }: { scope: TaxonViewScope }) {
         idField="sequence_id"
         rql={taxonomySequenceRql(taxonLineageClause(scope))}
         defaultSort="sequence_id:asc"
-        guideUrl="https://www.bv-brc.org/docs/quick_references/organisms_taxon/sequences.html"
       />
     );
   }

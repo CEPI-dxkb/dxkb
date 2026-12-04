@@ -37,10 +37,6 @@ import {
 } from "@/lib/views/hrefs";
 import { blastCopyColumns, type BlastTableRow } from "./blast-hits-table";
 
-/** The BLAST service's quick reference in the BV-BRC docs, as legacy's GUIDE opens it. */
-const blastGuideUrl =
-  "https://www.bv-brc.org/docs/quick_references/services/blast.html";
-
 const extraEnabledActionIds = ["features"] as const;
 
 /**
@@ -229,7 +225,7 @@ interface BlastHitsRailProps {
  * download story, as on a collection page (the shared `CollectionDownloadAction` over the hits themselves: Selected
  * n or All, where All is every hit the keyword and filters keep; Text and CSV write the hit table in the browser,
  * DNA and Protein FASTA fetch the hits' subject features through the shared collection download), then the Features
- * tab's selection actions (GUIDE, COPY, SERVICES, FEATURE, FEATURES, GENOME, FASTA, ID MAP, GROUP, as the policy
+ * tab's selection actions (COPY, SERVICES, FEATURE, FEATURES, GENOME, FASTA, ID MAP, GROUP, as the policy
  * shows them for `genome_feature`). Hits are de-duplicated to features for every id action and for the FASTA files,
  * so a subject several queries found counts once; COPY and the hit table write every hit row.
  */
@@ -324,7 +320,6 @@ export function BlastHitsRail({
         idField="feature_id"
         idKind="feature"
         selectedCount={selectedRows.length}
-        guideUrl={blastGuideUrl}
         disabledActions={blastDisabledActions(
           selectedRows,
           blockedReason,

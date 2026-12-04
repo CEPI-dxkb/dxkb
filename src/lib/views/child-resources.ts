@@ -4,7 +4,6 @@ import { sequenceFeatureFields } from "@/constants/datafields/sequence_feature";
 import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { eq } from "@/lib/data-api";
 import type { CollectionDownloadSpec } from "@/lib/data-api/downloads";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { childCollectionOptions } from "./child-collection-state";
 import type { CollectionState } from "./collection-state";
 import { deriveFieldMetadata } from "./field-metadata";
@@ -41,7 +40,6 @@ export const genomeSequenceCollectionProfile: ResourceCollectionProfile<
   buildStructuralRql: (state: CollectionState) =>
     structuralFilterRql("genome_sequence", state),
   facets: genomeSequenceMetadata.facets,
-  guideUrl: guideUrls.sequences,
 };
 /**
  * The ppi fields' `link` templates become `valueHref`, so the Interactor, Gene,

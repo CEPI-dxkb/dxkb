@@ -16,9 +16,6 @@ import { taxonomyGenomesHref } from "@/lib/taxonomy-view";
 import { TaxonomyTree } from "./taxonomy-tree";
 import type { TaxonRecord } from "./taxon-tree-types";
 
-const taxonomyGuideUrl =
-  "https://bv-brc.org/docs/quick_references/organisms_taxon/taxonomy.html";
-
 interface TaxonomyTreePanelProps {
   readonly taxa: readonly OrganismTaxonomy[];
   /** Root taxa whose taxonomy page has an enabled Phylogeny tab. */
@@ -57,7 +54,6 @@ export function TaxonomyTreePanel({
         <SearchActionBar
           selectedCount={selectedRows.length}
           searchType="taxonomy"
-          guideUrl={taxonomyGuideUrl}
           enabledActions={["genomes", "features"]}
           disabledActions={{
             services: noServicesReason("Taxon", "Taxa", selectedRows.length),

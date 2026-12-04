@@ -8,7 +8,6 @@ export function makeInteractionsView({ scope }: { scope: TaxonViewScope }) {
     return (
       <LazyInteractionsSubviewShell
         rql={taxonomyInteractionsRql(taxonLineageClause(scope))}
-        guideUrl="https://www.bv-brc.org/docs/quick_references/organisms_taxon/interactions.html"
       />
     );
   }

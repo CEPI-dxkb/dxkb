@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views";
 import { surveillanceHref } from "@/lib/views/hrefs";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { surveillanceMetadata } from "./fields";
 import { surveillanceStructuralRql } from "./query";
 import type { SurveillanceViewRecord } from "./schema";
@@ -17,7 +16,6 @@ export const surveillanceCollectionProfile: ResourceCollectionProfile<Surveillan
     columns: surveillanceColumns,
     detailFields: surveillanceDetailFields,
     basePredicate: "eq(id,*)",
-    guideUrl: guideUrls.surveillance,
     buildStructuralRql: surveillanceStructuralRql,
     facets: surveillanceFacets,
     rowHref: (row) =>

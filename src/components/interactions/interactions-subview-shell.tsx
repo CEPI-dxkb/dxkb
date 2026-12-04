@@ -68,12 +68,10 @@ function focusIdOf(filters: CollectionState["filters"]): string | undefined {
 
 interface InteractionsSubviewShellProps {
   rql: string;
-  guideUrl?: string;
 }
 
 export function InteractionsSubviewShell({
   rql,
-  guideUrl,
 }: InteractionsSubviewShellProps) {
   // The subview, keyword, single selection, layout and camera are URL state (`interactionsGraph.*`),
   // so Back from a linked feature page reopens them. The Table stays mounted; the Graph is
@@ -257,7 +255,7 @@ export function InteractionsSubviewShell({
             label="Interactions"
             idField="id"
             rql={scopedRql}
-            profile={{ ...interactionCollectionProfile, guideUrl }}
+            profile={interactionCollectionProfile}
             defaultSort={interactionCollectionOptions.defaultSort}
             keywordValue={keyword}
             onKeywordChange={handleKeywordChange}

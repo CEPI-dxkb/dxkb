@@ -67,13 +67,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="genome_sequence"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services", "group", "features"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /copy/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^ggenome$/i, enabled: true },
@@ -114,7 +112,6 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="genome_sequence"
-          guideUrl="https://example.test/guide"
         />,
       );
 
@@ -130,13 +127,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="genome_feature"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services", "group"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^ffeature$/i, enabled: true },
@@ -156,13 +151,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="sequence_feature"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /copy rows/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /variant\s*types/i, enabled: false },
@@ -194,13 +187,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="epitope"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^eepitope$/i, enabled: true },
@@ -217,13 +208,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={2}
           searchType="ppi"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services", "ppiFeatures", "group"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^ffeatures$/i, enabled: true },
@@ -241,13 +230,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="serology"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^sserology$/i, enabled: true },
@@ -263,13 +250,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="surveillance"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^ssrvlnce$/i, enabled: true },
@@ -286,13 +271,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="experiment"
-          guideUrl="https://example.test/guide"
           enabledActions={["services"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^eexprmnt$/i, enabled: true },
         { name: /biosets/i, enabled: false },
@@ -306,13 +289,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="bioset"
-          guideUrl="https://example.test/guide"
           enabledActions={["services", "biosets"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /biosets/i, enabled: true },
       ];
@@ -327,13 +308,11 @@ describe("SearchActionBar (taxonomy)", () => {
         <SearchActionBar
           selectedCount={1}
           searchType="protein_structure"
-          guideUrl="https://example.test/guide"
           enabledActions={["copyRows", "services"]}
         />,
       );
 
       const expectedActions = [
-        { name: /guide/i, enabled: true },
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
         { name: /^ggenome$/i, enabled: true },
@@ -366,51 +345,6 @@ describe("SearchActionBar (taxonomy)", () => {
 
   describe("callbacks", () => {
     afterEach(() => vi.restoreAllMocks());
-
-    it("opens the guide without an opener or referrer", async () => {
-      const click = vi.fn();
-      const link = { href: "", target: "", rel: "", click };
-      const guideWindow = {
-        opener: window,
-        document: { createElement: vi.fn(() => link) },
-      };
-      const openSpy = vi
-        .spyOn(window, "open")
-        .mockReturnValue(guideWindow as unknown as Window);
-      render(
-        <SearchActionBar
-          selectedCount={1}
-          searchType="taxonomy"
-          guideUrl="https://example.test/guide"
-        />,
-      );
-      await userEvent.click(screen.getByRole("button", { name: /guide/i }));
-      expect(openSpy).toHaveBeenCalledWith("about:blank", "_blank");
-      expect(guideWindow.opener).toBeNull();
-      expect(link).toMatchObject({
-        href: "https://example.test/guide",
-        target: "_self",
-        rel: "noreferrer",
-      });
-      expect(click).toHaveBeenCalledOnce();
-    });
-
-    it("reports a blocked guide pop-up", async () => {
-      const onError = vi.fn();
-      vi.spyOn(window, "open").mockReturnValue(null);
-      render(
-        <SearchActionBar
-          selectedCount={1}
-          searchType="taxonomy"
-          guideUrl="https://example.test/guide"
-          onError={onError}
-        />,
-      );
-      await userEvent.click(screen.getByRole("button", { name: /guide/i }));
-      expect(onError).toHaveBeenCalledWith(
-        "Allow pop-ups to open the user guide.",
-      );
-    });
 
     it("fires onAction with the action id for an enabled action", async () => {
       const onAction = vi.fn();

@@ -1,6 +1,5 @@
 import {
   AlignJustify,
-  BookOpen,
   Copy,
   Settings,
   Group,
@@ -20,7 +19,6 @@ import {
  */
 
 export type SearchActionId =
-  | "guide"
   | "copyRows"
   | "services"
   | "genome"
@@ -84,13 +82,6 @@ export function noServicesReason(
 }
 
 export const searchActionConfig: SearchActionConfig[] = [
-  {
-    id: "guide",
-    label: "GUIDE",
-    icon: BookOpen,
-    validSearchTypes: "*",
-    requiresSelection: false,
-  },
   {
     id: "taxonOverview",
     label: "TAXON\nOVERVIEW",
@@ -336,7 +327,6 @@ export const searchActionConfig: SearchActionConfig[] = [
 export interface SearchActionVisibility {
   searchType: string;
   selectedCount: number;
-  hasGuideUrl: boolean;
   /** Admits the `optIn` actions it lists; nothing else here reads it. */
   enabledActions?: readonly SearchActionId[];
 }
@@ -345,7 +335,6 @@ export interface SearchActionVisibility {
 export function visibleSearchActions({
   searchType,
   selectedCount,
-  hasGuideUrl,
   enabledActions,
 }: SearchActionVisibility): SearchActionConfig[] {
   return searchActionConfig.filter((action) => {
@@ -356,9 +345,6 @@ export function visibleSearchActions({
       return false;
     }
     if (action.optIn && !enabledActions?.includes(action.id)) {
-      return false;
-    }
-    if (action.id === "guide" && !hasGuideUrl) {
       return false;
     }
     if (action.requiresSelection && selectedCount === 0) {

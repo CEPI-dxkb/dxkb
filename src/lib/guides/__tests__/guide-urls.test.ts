@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { guideUrls, resolveGuideUrl } from "../guide-urls";
 
 describe("guideUrls", () => {
@@ -20,16 +20,8 @@ describe("guideUrls", () => {
   });
 
   it("is the only place outside the services pages that spells a quick-reference URL", () => {
-    // Later tasks of DXKBCORE-399 shrink this list as each literal moves into guideUrls; it ends empty.
-    const knownOffenders = [
-      "components/blast/blast-hits-rail.tsx",
-      "components/circular-viewer/circular-viewer-panel.tsx",
-      "components/organisms/taxon-views/interactions.tsx",
-      "components/organisms/taxon-views/sequences.tsx",
-      "components/organisms/taxon-views/sfvt.tsx",
-      "components/taxonomy/taxonomy-tree-panel.tsx",
-    ];
-    const root = join(process.cwd(), "src");
+    // `src`, three levels up from this file, wherever the suite is run from.
+    const root = resolve(__dirname, "..", "..", "..");
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir)) {
@@ -39,7 +31,7 @@ describe("guideUrls", () => {
           walk(path);
         } else if (/\.tsx?$/.test(entry)) {
           const rel = relative(root, path).split(sep).join("/");
-          if (rel.startsWith("app/services")) continue;
+          if (rel.startsWith("app/services/")) continue;
           if (rel === "lib/guides/guide-urls.ts") continue;
           if (
             /bv-brc\.org\/docs\/quick_references/.test(
@@ -52,7 +44,7 @@ describe("guideUrls", () => {
       }
     };
     walk(root);
-    expect(offenders.sort()).toEqual(knownOffenders);
+    expect(offenders).toEqual([]);
   });
 });
 

@@ -10,8 +10,6 @@ describe("AMR Phenotypes collection profile", () => {
         label: "AMR Phenotypes",
         idField: "id",
         basePredicate: "eq(id,*)",
-        guideUrl:
-          "https://www.bv-brc.org/docs/quick_references/organisms_taxon/amr_phenotypes.html",
       }),
     );
   });

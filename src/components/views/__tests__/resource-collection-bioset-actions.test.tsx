@@ -161,7 +161,6 @@ describe("ResourceCollection Bioset actions", () => {
           label: "Biosets",
           idField: "bioset_id",
           columns: [{ id: "bioset_id", label: "Bioset ID" }],
-          guideUrl: "https://example.test/guide",
         }}
         repository={{ selected } as unknown as DataRepository}
         state={{ filters: {}, page: 1, sort: "bioset_id:asc" }}
@@ -171,8 +170,9 @@ describe("ResourceCollection Bioset actions", () => {
 
     expect(actionBarProps).toMatchObject({
       enabledActions: ["services", "biosets"],
-      guideUrl: "https://example.test/guide",
     });
+    // The page header's help icon carries the guide; the rail gets none.
+    expect(actionBarProps).not.toHaveProperty("guideUrl");
     expect(screen.getByRole("button", { name: /^DOWNLOAD/ })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Biosets action" }));
     expect(selected).not.toHaveBeenCalled();

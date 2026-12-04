@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views";
 import { encodePathSegment } from "@/lib/url";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { genomeMetadata } from "./fields";
 import { genomeStructuralRql } from "./query";
 import type { GenomeViewRecord } from "./schema";
@@ -17,7 +16,6 @@ export const genomeCollectionProfile: ResourceCollectionProfile<GenomeViewRecord
     columns: genomeColumns,
     detailFields: genomeDetailFields,
     basePredicate: "eq(genome_id,*)",
-    guideUrl: guideUrls.genomes,
     buildStructuralRql: genomeStructuralRql,
     facets: genomeFacets,
     rowHref: (row) =>

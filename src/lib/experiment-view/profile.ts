@@ -1,6 +1,5 @@
 import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { experimentHref } from "@/lib/views/hrefs";
-import { guideUrls } from "@/lib/guides/guide-urls";
 import { biosetMetadata, experimentMetadata } from "./fields";
 import { biosetStructuralRql, experimentStructuralRql } from "./query";
 import type { ExperimentViewRecord } from "./schema";
@@ -20,7 +19,6 @@ export const experimentCollectionProfile: ResourceCollectionProfile<ExperimentVi
     columns: experimentColumns,
     detailFields: experimentDetailFields,
     basePredicate: "eq(exp_id,*)",
-    guideUrl: guideUrls.experiments,
     buildStructuralRql: experimentStructuralRql,
     facets: experimentFacets,
     rowHref: (row) => experimentHref(row.exp_id),
@@ -37,6 +35,5 @@ export const biosetCollectionProfile: ResourceCollectionProfile<
   detailFields: biosetDetailFields,
   basePredicate: "eq(bioset_id,*)",
   buildStructuralRql: biosetStructuralRql,
-  guideUrl: guideUrls.experiments,
   facets: biosetFacets,
 };

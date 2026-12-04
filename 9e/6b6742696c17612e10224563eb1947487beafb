@@ -1,0 +1,35 @@
+src/lib/auth/hard-navigate.ts
+  s_ecefdb905b3c4a::t_59440929364d22 1-7
+src/components/auth/__tests__/sign-in-form.test.tsx
+  s_ecefdb905b3c4a::t_61fc01b45dfef6 89
+  s_ecefdb905b3c4a::t_656390e660ade0 28-32
+  s_ecefdb905b3c4a::t_ecb6157db24b9a 1-27,33-88,90-148
+src/app/(auth)/sign-up/sign-up-view.tsx
+  s_ecefdb905b3c4a::t_92bcf84e66c334 20
+src/app/(auth)/sign-in/sign-in-view.tsx
+  s_ecefdb905b3c4a::t_3acb05cbe9fcd4 3,5-7,15-16,18,35-39,69
+src/components/auth/sign-in-form.tsx
+  s_ecefdb905b3c4a::t_b478166d3da8b6 114,151
+  s_ecefdb905b3c4a::t_088c347ea57590 145
+  s_ecefdb905b3c4a::t_e3bf2c9b78d186 1-35,42-113,115-144,146-150,152-226
+  s_ecefdb905b3c4a::t_b3c79480cfb398 36-41
+src/app/(auth)/sign-in/__tests__/sign-in-view.test.tsx
+  s_ecefdb905b3c4a::t_f4cf0f79453a46 1,19-21,102-127
+  s_ecefdb905b3c4a::t_7202baaa73a482 128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9e6b6742696c17612e10224563eb1947487beafb",
+  "prompts": {},
+  "sessions": {
+    "s_ecefdb905b3c4a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29c261c5-d913-4a32-b47e-00abb13ee1b3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

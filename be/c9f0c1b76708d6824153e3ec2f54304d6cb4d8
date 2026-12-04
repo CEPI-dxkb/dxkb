@@ -1,0 +1,54 @@
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_f91c3f583ce0e5::t_ad7589c3ef74c4 249,252
+src/components/blast/blast-hits-rail.tsx
+  s_f91c3f583ce0e5::t_117f77dd49ff22 228
+src/components/search/__tests__/search-action-policy.test.tsx
+  s_f91c3f583ce0e5::t_60f2a58062eb1a 33-35,62,202,317,368
+  s_f91c3f583ce0e5::t_0bf999b4cd735e 63-68
+  s_f91c3f583ce0e5::t_c2c6663a55ef13 71-76
+src/components/organisms/taxon-views/__tests__/lazy-tab-roots.test.tsx
+  s_f91c3f583ce0e5::t_a714fd816e2736 89-90,220
+src/components/circular-viewer/__tests__/circular-viewer-panel.test.tsx
+  s_f91c3f583ce0e5::t_fb3fc37735a986 212-213
+src/components/interactions/__tests__/interactions-subview-shell.test.tsx
+  s_f91c3f583ce0e5::t_dcb90bbc5fcfb0 192
+src/components/circular-viewer/circular-viewer-panel.tsx
+  s_f91c3f583ce0e5::t_adf2dc3bad9b92 107
+  s_f91c3f583ce0e5::t_979143b4206107 81-82
+  s_f91c3f583ce0e5::t_630b4054df404a 4
+src/components/views/resource-child-collection.tsx
+  s_f91c3f583ce0e5::t_f123e0582aa1a6 92
+  s_f91c3f583ce0e5::t_c14f397cf0e429 91
+src/components/interactions/interactions-subview-shell.tsx
+  s_f91c3f583ce0e5::t_117f77dd49ff22 258
+src/components/search/search-action-bar.tsx
+  s_f91c3f583ce0e5::t_baa84455f5934e 126
+src/lib/guides/__tests__/guide-urls.test.ts
+  s_f91c3f583ce0e5::t_01eb944581e04f 2,23-24,34,47
+src/components/views/__tests__/resource-collection-bioset-actions.test.tsx
+  s_77a0d66c5e292f::t_f7165e05f309b5 174-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bec9f0c1b76708d6824153e3ec2f54304d6cb4d8",
+  "prompts": {},
+  "sessions": {
+    "s_77a0d66c5e292f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a0315779510d001c7",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_f91c3f583ce0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e631a04d-0fe9-46ea-bfa6-c2735ab9a4f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

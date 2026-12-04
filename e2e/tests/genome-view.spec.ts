@@ -38,7 +38,7 @@ test.describe("Genome view", () => {
       page.getByRole("link", {
         name: "Middle East respiratory syndrome-related coronavirus isolate",
       }),
-    ).toHaveCount(0);
+    ).toHaveAttribute("href", "/genome/1282460.2049");
 
     // The tab filters its loaded rows once the keyword box's debounce commits, and a
     // new keyword clears the selection.

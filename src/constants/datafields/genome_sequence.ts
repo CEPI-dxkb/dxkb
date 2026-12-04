@@ -16,6 +16,7 @@ export const genomeSequenceFields = {
         field: 'genome_name', 
         hidden: false,
         group: 'General Info',
+        link: '/genome/{genome_id}',
         facet: false, 
         facet_hidden: true, 
         search: true  

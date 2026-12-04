@@ -25,6 +25,7 @@ export const proteinFeatureFields = {
     field: "genome_name",
     hidden: true,
     group: "Genome Info",
+    link: "/genome/{genome_id}",
     facet: false,
     facet_hidden: true,
     search: true,

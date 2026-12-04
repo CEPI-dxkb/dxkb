@@ -6,7 +6,7 @@ export function makeGenomesView({ scope }: { scope: TaxonViewScope }) {
     return (
       <LazyGenomeResourceCollection
         baseRql={taxonGenomesClause(scope)}
-        enableRowLinks={false}
+        enableRowLinks
         keywordMode="loaded"
       />
     );

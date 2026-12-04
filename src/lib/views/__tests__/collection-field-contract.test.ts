@@ -453,6 +453,40 @@ describe("profile column adapters", () => {
 
     expect(pdbId?.valueHref).toBeUndefined();
   });
+
+  it("links Genome Name to the genome page in Feature, Sequences and Domains grids", () => {
+    const grids = {
+      feature: featureMetadata.columns,
+      sequences: genomeSequenceColumns,
+      domains: proteinFeatureMetadata.columns,
+    };
+    for (const [grid, columns] of Object.entries(grids)) {
+      const genomeName = columns.find((column) => column.id === "genome_name");
+      expect(genomeName?.valueHref, grid).toBe("/genome/{genome_id}");
+    }
+  });
+
+  it("forwards only Genome Name from Feature and Sequences, not their other templates", () => {
+    const feature = new Map(
+      featureMetadata.columns.map((column) => [column.id, column]),
+    );
+    const sequences = new Map(
+      genomeSequenceColumns.map((column) => [column.id, column]),
+    );
+
+    // A missing column would also read as an undefined valueHref, so each one must exist first.
+    for (const id of ["genome_id", "accession"]) {
+      expect(feature.has(id), `feature ${id}`).toBe(true);
+    }
+    for (const id of ["genome_id", "sequence_id"]) {
+      expect(sequences.has(id), `sequences ${id}`).toBe(true);
+    }
+
+    expect(feature.get("genome_id")?.valueHref).toBeUndefined();
+    expect(feature.get("accession")?.valueHref).toBeUndefined();
+    expect(sequences.get("genome_id")?.valueHref).toBeUndefined();
+    expect(sequences.get("sequence_id")?.valueHref).toBeUndefined();
+  });
 });
 
 describe("interactions table links", () => {

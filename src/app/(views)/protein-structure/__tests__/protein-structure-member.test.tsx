@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { ProteinStructureMember } from "../protein-structure-member";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -239,5 +240,35 @@ describe("ProteinStructureMember", () => {
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("opens the Protein Structures guide from the end of the header card", () => {
+    render(
+      <ProteinStructureMember
+        lookups={[
+          { accession: "1ABC", metadata: null },
+          { accession: "2DEF", metadata: null },
+        ]}
+      />,
+    );
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    if (!header) throw new Error("header card missing");
+    const help = within(header).getByRole("link", {
+      name: "User guide (opens in a new tab)",
+    });
+    expect(help).toHaveAttribute("href", guideUrls.proteinStructures);
+    const selector = within(header).getByLabelText(
+      "Structure accession selector",
+    );
+    expect(
+      selector.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps the guide on a workspace structure", () => {
+    render(<ProteinStructureMember workspacePath="/me@bvbrc/home/a.pdb" />);
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", guideUrls.proteinStructures);
   });
 });

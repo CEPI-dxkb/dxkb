@@ -16,8 +16,6 @@ export const genomeCollectionProfile: ResourceCollectionProfile<GenomeViewRecord
     columns: genomeColumns,
     detailFields: genomeDetailFields,
     basePredicate: "eq(genome_id,*)",
-    guideUrl:
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/genomes.html",
     buildStructuralRql: genomeStructuralRql,
     facets: genomeFacets,
     rowHref: (row) =>

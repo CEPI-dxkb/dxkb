@@ -16,8 +16,6 @@ export const surveillanceCollectionProfile: ResourceCollectionProfile<Surveillan
     columns: surveillanceColumns,
     detailFields: surveillanceDetailFields,
     basePredicate: "eq(id,*)",
-    guideUrl:
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/surveillance_data.html",
     buildStructuralRql: surveillanceStructuralRql,
     facets: surveillanceFacets,
     rowHref: (row) =>

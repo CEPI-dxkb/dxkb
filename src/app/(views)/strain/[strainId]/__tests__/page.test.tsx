@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
 const mocks = vi.hoisted(() => ({
@@ -108,5 +109,16 @@ describe("Strain member route", () => {
     await expect(
       StrainPage({ params: Promise.resolve({ strainId: "strain-backend-901" }) }),
     ).rejects.toThrow("Strain backend unavailable");
+  });
+
+  it("opens the Strains guide from the header", async () => {
+    render(
+      await StrainPage({
+        params: Promise.resolve({ strainId: "strain-backend-901" }),
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", guideUrls.strains);
   });
 });

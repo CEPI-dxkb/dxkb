@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -9,7 +8,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
-import { navigateReservedTab } from "@/lib/reserved-tab-navigation";
 import {
   TooltipProvider,
   Tooltip,
@@ -30,7 +28,6 @@ export { notReady, type SearchActionId } from "./search-action-policy";
 export interface SearchActionBarProps {
   selectedCount: number;
   searchType: string;
-  guideUrl?: string;
   disabledActions?: Partial<Record<SearchActionId, string>>;
   enabledActions?: readonly SearchActionId[];
   loadingActionIds?: SearchActionId[];
@@ -45,25 +42,21 @@ export interface SearchActionBarProps {
     Record<SearchActionId, RefObject<HTMLButtonElement | null>>
   >;
   onAction?: (actionId: SearchActionId) => void;
-  onError?: (message: string) => void;
 }
 
 export function SearchActionBar({
   selectedCount,
   searchType,
-  guideUrl,
   disabledActions,
   enabledActions,
   loadingActionIds,
   actionPopovers,
   actionRefs,
   onAction,
-  onError,
 }: SearchActionBarProps) {
   const visibleActions = visibleSearchActions({
     searchType,
     selectedCount,
-    hasGuideUrl: Boolean(guideUrl),
     enabledActions,
   });
 
@@ -82,6 +75,10 @@ export function SearchActionBar({
 
   const isLoading = (actionId: SearchActionId) =>
     loadingActionIds?.includes(actionId) ?? false;
+
+  // With nothing selected no action is visible, and an empty wrapper would add
+  // its own flex gap under the Download tile that shares the rail.
+  if (visibleActions.length === 0) return null;
 
   return (
     <TooltipProvider>
@@ -130,24 +127,7 @@ export function SearchActionBar({
                 popoverContent
                   ? undefined
                   : () => {
-                      if (action.id === "guide") {
-                        if (guideUrl) {
-                          const guideWindow = window.open(
-                            "about:blank",
-                            "_blank",
-                          );
-                          if (!guideWindow) {
-                            const message = "Allow pop-ups to open the user guide.";
-                            if (onError) onError(message);
-                            else toast.error(message);
-                            return;
-                          }
-                          guideWindow.opener = null;
-                          navigateReservedTab(guideWindow, guideUrl);
-                        }
-                      } else {
-                        onAction?.(action.id);
-                      }
+                      onAction?.(action.id);
                     }
               }
             >

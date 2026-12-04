@@ -275,12 +275,6 @@ describe("Protein Structure view contracts", () => {
     expect(state.rql).toBe("ne(method,Predicted)");
   });
 
-  it("exposes the protein structures guide URL", () => {
-    expect(proteinStructureCollectionProfile.guideUrl).toBe(
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/protein_structures.html",
-    );
-  });
-
   it("uses pdb_id links and omits unsafe sequence projections", () => {
     expect(proteinStructureCollectionProfile.idField).toBe("pdb_id");
     expect(proteinStructureCollectionProfile.rowLinkField).toBe("pdb_id");

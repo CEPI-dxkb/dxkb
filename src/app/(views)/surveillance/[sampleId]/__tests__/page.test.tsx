@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
 const mocks = vi.hoisted(() => ({ getSurveillance: vi.fn() }));
@@ -193,5 +194,12 @@ describe("Surveillance member page", () => {
     await expect(generateMetadata(metadataProps())).resolves.toEqual({
       title: "sample/1 | Surveillance",
     });
+  });
+
+  it("opens the Surveillance guide from the header", async () => {
+    render(await SurveillancePage(pageProps()));
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", guideUrls.surveillance);
   });
 });

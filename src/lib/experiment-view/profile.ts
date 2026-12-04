@@ -19,8 +19,6 @@ export const experimentCollectionProfile: ResourceCollectionProfile<ExperimentVi
     columns: experimentColumns,
     detailFields: experimentDetailFields,
     basePredicate: "eq(exp_id,*)",
-    guideUrl:
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/experiments_comparisons_tables.html",
     buildStructuralRql: experimentStructuralRql,
     facets: experimentFacets,
     rowHref: (row) => experimentHref(row.exp_id),
@@ -37,7 +35,5 @@ export const biosetCollectionProfile: ResourceCollectionProfile<
   detailFields: biosetDetailFields,
   basePredicate: "eq(bioset_id,*)",
   buildStructuralRql: biosetStructuralRql,
-  guideUrl:
-    "https://www.bv-brc.org/docs/quick_references/organisms_taxon/experiments_comparisons_tables.html",
   facets: biosetFacets,
 };

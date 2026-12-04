@@ -86,16 +86,8 @@ vi.mock("@/components/views/resource-child-collection", () => ({
   ),
 }));
 vi.mock("@/components/interactions/interactions-subview-shell", () => ({
-  InteractionsSubviewShell: ({
-    rql,
-    guideUrl,
-  }: {
-    rql: string;
-    guideUrl?: string;
-  }) => (
-    <div data-testid="interactions-shell" data-guide={guideUrl}>
-      {rql}
-    </div>
+  InteractionsSubviewShell: ({ rql }: { rql: string }) => (
+    <div data-testid="interactions-shell">{rql}</div>
   ),
 }));
 vi.mock("@/components/phylogeny/bacterial-phylogeny-panel", () => ({
@@ -225,13 +217,10 @@ describe("lazy tab roots", () => {
   });
 
   it("loads the interactions shell with its props", async () => {
-    render(
-      <LazyInteractionsSubviewShell rql="eq(evidence,experimental)" guideUrl="/guide" />,
-    );
+    render(<LazyInteractionsSubviewShell rql="eq(evidence,experimental)" />);
 
     const shell = await screen.findByTestId("interactions-shell");
     expect(shell).toHaveTextContent("eq(evidence,experimental)");
-    expect(shell).toHaveAttribute("data-guide", "/guide");
   });
 
   it.each([

@@ -8,6 +8,7 @@ import {
   featureListOptionsFor,
 } from "@/lib/feature-view";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface FeatureCollectionProps {
   initialState: CollectionState;
@@ -27,6 +28,7 @@ export function FeatureCollection({
       tabs={[{ key: "features", label: "Features", icon: viewIcons.features }]}
       activeTab="features"
       defaultTab="features"
+      guideUrl={guideUrls.features}
       layout="fill"
     >
       <FeatureResourceCollection

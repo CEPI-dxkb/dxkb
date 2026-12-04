@@ -18,8 +18,6 @@ export const proteinFeatureCollectionProfile: ResourceCollectionProfile<ProteinF
     basePredicate: "eq(id,*)",
     buildStructuralRql: proteinFeatureStructuralRql,
     facets: proteinFeatureFacets,
-    guideUrl:
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/domains_and_motifs.html",
     rowHref: (row) => {
       const featureId = row.feature_id ?? row.patric_id;
       return featureId ? featureHref(featureId) : undefined;

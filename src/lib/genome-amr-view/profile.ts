@@ -13,6 +13,4 @@ export const genomeAmrCollectionProfile: ResourceCollectionProfile<
   basePredicate: "eq(id,*)",
   buildStructuralRql: genomeAmrStructuralRql,
   facets: genomeAmrMetadata.facets,
-  guideUrl:
-    "https://www.bv-brc.org/docs/quick_references/organisms_taxon/amr_phenotypes.html",
 };

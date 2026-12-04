@@ -6,6 +6,7 @@ import {
   ProteinStructureResourceCollection,
 } from "@/components/views";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 interface ProteinStructureCollectionProps {
   initialState: CollectionState;
@@ -23,6 +24,7 @@ export function ProteinStructureCollection({
       ]}
       activeTab="structures"
       defaultTab="structures"
+      guideUrl={guideUrls.proteinStructures}
       layout="fill"
     >
       <ProteinStructureResourceCollection

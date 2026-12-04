@@ -18,8 +18,6 @@ export const strainCollectionProfile: ResourceCollectionProfile<StrainViewRecord
     basePredicate: "eq(id,*)",
     buildStructuralRql: strainStructuralRql,
     facets: strainFacets,
-    guideUrl:
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/strains.html",
     rowHref: (row) => strainHref(row.id),
     rowLinkField: "strain",
   };

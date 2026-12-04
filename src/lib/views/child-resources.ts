@@ -40,8 +40,6 @@ export const genomeSequenceCollectionProfile: ResourceCollectionProfile<
   buildStructuralRql: (state: CollectionState) =>
     structuralFilterRql("genome_sequence", state),
   facets: genomeSequenceMetadata.facets,
-  guideUrl:
-    "https://www.bv-brc.org/docs/quick_references/organisms_taxon/sequences.html",
 };
 /**
  * The ppi fields' `link` templates become `valueHref`, so the Interactor, Gene,

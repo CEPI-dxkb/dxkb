@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import {
   genomeDomainsRql,
   genomeFeatureRql,
@@ -664,6 +665,7 @@ describe("Interactions tab", () => {
       expect(interactionsTab(genome)).toEqual({
         key: "interactions",
         label: "Interactions",
+        guideUrl: guideUrls.interactions,
       });
       expect(canonicalGenomeTab("interactions", genome)).toBe("interactions");
     }

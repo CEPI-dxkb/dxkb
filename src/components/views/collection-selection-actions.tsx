@@ -91,7 +91,6 @@ interface CollectionSelectionActionsProps {
   idField: string | readonly string[];
   idKind?: SelectionServiceKind;
   selectedCount: number;
-  guideUrl?: string;
   hasNoAssociatedGenomes?: boolean;
   disabledActions?: Partial<Record<SearchActionId, string>>;
   externalLoadingActionIds?: readonly SearchActionId[];
@@ -141,7 +140,6 @@ export function CollectionSelectionActions({
   idField,
   idKind = "genome",
   selectedCount,
-  guideUrl,
   hasNoAssociatedGenomes = false,
   disabledActions,
   externalLoadingActionIds = [],
@@ -352,7 +350,6 @@ export function CollectionSelectionActions({
       <SearchActionBar
         selectedCount={selectedCount}
         searchType={searchType}
-        guideUrl={guideUrl}
         enabledActions={[...actionIds, ...(extraEnabledActionIds ?? [])]}
         loadingActionIds={[...loadingActionIds, ...externalLoadingActionIds]}
         actionPopovers={
@@ -383,7 +380,6 @@ export function CollectionSelectionActions({
           services: servicesButtonRef,
           group: groupButtonRef,
         }}
-        onError={onError}
         onAction={(actionId) => {
           void runAction(actionId);
         }}

@@ -246,10 +246,10 @@ const twoFeatures = [hit("fig|1.1.peg.1"), hit("fig|1.1.peg.2")];
 
 describe("BlastHitsWorkspace", () => {
   describe("the action rail", () => {
-    it("holds the panel toggle, the Download tile and GUIDE only while nothing is selected", () => {
+    it("holds only the panel toggle and the Download tile while nothing is selected", () => {
       renderWorkspace({ hits: twoFeatures });
 
-      expect(railLabels()).toEqual(["Show", "DOWNLOAD", "GUIDE"]);
+      expect(railLabels()).toEqual(["Show", "DOWNLOAD"]);
     });
 
     it("offers COPY, SERVICES, FEATURES and GROUP for two hits, FASTA and ID MAP as coming soon, and nothing legacy dropped", async () => {
@@ -262,7 +262,6 @@ describe("BlastHitsWorkspace", () => {
       expect(railLabels()).toEqual([
         "Hide",
         "DOWNLOAD2",
-        "GUIDE",
         "COPY",
         "SERVICES",
         "FFEATURES",

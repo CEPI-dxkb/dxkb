@@ -15,8 +15,6 @@ export const taxonomyCollectionProfile: ResourceCollectionProfile<TaxonomyViewRe
   columns: taxonomyColumns,
   detailFields: taxonomyDetailFields,
   basePredicate: "eq(taxon_id,*)",
-  guideUrl:
-    "https://www.bv-brc.org/docs/quick_references/organisms_taxon/taxonomy.html",
   buildStructuralRql: taxonomyStructuralRql,
   serverKeywordMode: "exact",
   facets: taxonomyFacets,

@@ -4,6 +4,7 @@ import { buildTabContext } from "../tab-context";
 import type { PhyloManifest } from "../tab-context";
 import { getCuratedLists } from "../curated-lists";
 import { applyTabAvailability, resolveTabs } from "../tab-policy";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 import type {
   OrganismLandingView,
@@ -192,5 +193,49 @@ describe("applyTabAvailability", () => {
   it("changes nothing when the availability read failed (null)", () => {
     const views = resolved(tax({}));
     expect(applyTabAvailability(views, null)).toEqual(views);
+  });
+});
+
+describe("resolveTabs — guides", () => {
+  // The quick reference each tab's header help icon opens: what the tab's own
+  // rail GUIDE tile opened before the icon moved to the header card.
+  const guideByKey: Record<OrganismViewKey, string> = {
+    overview: guideUrls.taxonOverview,
+    phylogeny: guideUrls.taxonPhylogeny,
+    "taxa-tree": guideUrls.taxonomy,
+    genomes: guideUrls.genomes,
+    "amr-phenotypes": guideUrls.amrPhenotypes,
+    sequences: guideUrls.sequences,
+    features: guideUrls.features,
+    "protein-structures": guideUrls.proteinStructures,
+    "domains-and-motifs": guideUrls.domainsAndMotifs,
+    epitopes: guideUrls.epitopes,
+    experiments: guideUrls.experiments,
+    interactions: guideUrls.interactions,
+    strains: guideUrls.strains,
+    surveillance: guideUrls.surveillance,
+    serology: guideUrls.serology,
+    sfvt: guideUrls.sfvt,
+  };
+
+  it.each(Object.entries(guideByKey))("gives %s its guide", (key, guideUrl) => {
+    const view = resolved(tax({})).find((tab) => tab.key === key);
+    expect(view?.guideUrl).toBe(guideUrl);
+  });
+
+  it("covers every tab, enabled or not", () => {
+    const tabs = resolved(tax({ lineageNames: ["Viruses"] }));
+    expect(tabs).toHaveLength(Object.keys(guideByKey).length);
+    expect(tabs.every((tab) => tab.guideUrl)).toBe(true);
+  });
+
+  it("keeps a tab's guide when the data check disables it", () => {
+    const views = applyTabAvailability(resolved(tax({})), {
+      experiments: "absent",
+    });
+    expect(views.find((view) => view.key === "experiments")).toMatchObject({
+      enabled: false,
+      guideUrl: guideUrls.experiments,
+    });
   });
 });

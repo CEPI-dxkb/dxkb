@@ -1,4 +1,5 @@
 import type { EntityViewTab } from "@/components/views";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import type { GenomeViewRecord } from "./schema";
 
 export const genomeTabKeys = [
@@ -70,40 +71,57 @@ export function buildGenomeTabs(
   const circular = supportsCircularViewer(genome);
   const amr = supportsAmrPhenotypes(genome);
   return [
-    { key: "overview", label: "Overview" },
+    { key: "overview", label: "Overview", guideUrl: guideUrls.genomeOverview },
     {
       key: "amr",
       label: "AMR Phenotypes",
+      guideUrl: guideUrls.amrPhenotypes,
       enabled: amr,
       disabledReason: amr
         ? undefined
         : "AMR phenotypes do not apply to viral genomes.",
     },
-    { key: "sequences", label: "Sequences" },
-    { key: "genome-browser", label: "Genome Browser" },
+    { key: "sequences", label: "Sequences", guideUrl: guideUrls.sequences },
+    {
+      key: "genome-browser",
+      label: "Genome Browser",
+      guideUrl: guideUrls.genomeBrowser,
+    },
     {
       key: "circular-viewer",
       label: "Circular Viewer",
+      guideUrl: guideUrls.circularViewer,
       enabled: circular,
       disabledReason: circular
         ? undefined
         : "The Circular Viewer is available for bacterial and archaeal genomes only.",
     },
-    { key: "features", label: "Features" },
-    { key: "proteins", label: "Proteins" },
+    { key: "features", label: "Features", guideUrl: guideUrls.features },
+    // A genome_feature table, so it shares the Feature profile's guide.
+    { key: "proteins", label: "Proteins", guideUrl: guideUrls.features },
     {
       key: "structures",
       label: "Protein Structures",
+      guideUrl: guideUrls.proteinStructures,
       enabled: Boolean(genome.genome_id),
     },
-    { key: "domains", label: "Domains and Motifs" },
+    {
+      key: "domains",
+      label: "Domains and Motifs",
+      guideUrl: guideUrls.domainsAndMotifs,
+    },
     {
       key: "experiments",
       label: "Experiments",
+      guideUrl: guideUrls.experiments,
       enabled: Boolean(genome.genome_id),
     },
     // Open for every genome; one with no interaction records shows the empty state.
-    { key: "interactions", label: "Interactions" },
+    {
+      key: "interactions",
+      label: "Interactions",
+      guideUrl: guideUrls.interactions,
+    },
   ];
 }
 

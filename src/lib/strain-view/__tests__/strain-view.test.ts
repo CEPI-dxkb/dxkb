@@ -40,7 +40,6 @@ describe("Strain view contracts", () => {
     ).toBe("/strain/strain%2F1");
     expect(strainCollectionProfile.rowLinkField).toBe("strain");
     expect(strainCollectionProfile.detailFields).toContain("genome_ids");
-    expect(strainCollectionProfile.guideUrl).toContain("strains.html");
   });
 
   it("accepts any non-empty record ID up to the shared length limit", () => {

@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -420,5 +421,20 @@ describe("Genome member route", () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("Backend unavailable");
+  });
+
+  it.each([
+    ["Overview", {}, guideUrls.genomeOverview],
+    ["Interactions", { tab: "interactions" }, guideUrls.interactions],
+  ])("opens the %s tab's guide from the header", async (_tab, query, href) => {
+    render(
+      await GenomePage({
+        params: Promise.resolve({ genomeId: "83332.12" }),
+        searchParams: Promise.resolve(query),
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", href);
   });
 });

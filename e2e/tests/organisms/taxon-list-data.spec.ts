@@ -179,7 +179,10 @@ test.describe("taxon strains actions", () => {
     await expect(page.getByRole("button", { name: "Features" })).toBeVisible();
   });
 
-  test("opens GUIDE without an opener or referrer", async ({ page, context }) => {
+  test("opens the header guide without an opener or referrer", async ({
+    page,
+    context,
+  }) => {
     let referer: string | undefined;
     await page.route("https://www.bv-brc.org/docs/**", async (route) => {
       referer = route.request().headers()["referer"];
@@ -190,7 +193,9 @@ test.describe("taxon strains actions", () => {
     });
 
     const guideTab = context.waitForEvent("page");
-    await page.getByRole("button", { name: "GUIDE" }).click();
+    await page
+      .getByRole("link", { name: "User guide (opens in a new tab)" })
+      .click();
     const opened = await guideTab;
     await opened.waitForURL("https://www.bv-brc.org/docs/**");
 

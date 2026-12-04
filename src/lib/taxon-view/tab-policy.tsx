@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 
 import { makePlaceholderView } from "@/components/organisms/shared/make-placeholder-view";
 import { viewIcons } from "@/components/views/view-icons";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import {
   defaultViewDescriptors,
   type DefaultViewDescriptor,
@@ -36,6 +37,27 @@ const taxonTabOrder: readonly OrganismViewKey[] = [
   "domains-and-motifs", "sfvt", "epitopes", "experiments",
   "surveillance", "serology", "interactions",
 ];
+
+// Typed on the full key set, so a new view key fails to compile until it names
+// its quick reference (the header's help icon opens it).
+const guideUrlByKey: Record<OrganismViewKey, string> = {
+  overview: guideUrls.taxonOverview,
+  phylogeny: guideUrls.taxonPhylogeny,
+  "taxa-tree": guideUrls.taxonomy,
+  genomes: guideUrls.genomes,
+  "amr-phenotypes": guideUrls.amrPhenotypes,
+  sequences: guideUrls.sequences,
+  features: guideUrls.features,
+  "protein-structures": guideUrls.proteinStructures,
+  "domains-and-motifs": guideUrls.domainsAndMotifs,
+  epitopes: guideUrls.epitopes,
+  experiments: guideUrls.experiments,
+  interactions: guideUrls.interactions,
+  strains: guideUrls.strains,
+  surveillance: guideUrls.surveillance,
+  serology: guideUrls.serology,
+  sfvt: guideUrls.sfvt,
+};
 
 interface Gate {
   enabled: (ctx: TabContext) => boolean;
@@ -88,6 +110,7 @@ export function resolveTabs(
       icon: descriptor.icon,
       Component: resolveComponent(descriptor, override),
       enabled,
+      guideUrl: guideUrlByKey[key],
     };
     if (!enabled && gate) view.disabledReason = gate.disabledReason;
     if (override && "layout" in override && override.layout) {

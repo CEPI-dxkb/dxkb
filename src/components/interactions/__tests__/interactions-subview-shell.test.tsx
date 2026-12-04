@@ -28,7 +28,6 @@ let tableSelectedIds: string[] = [];
 let lastGraphProps: GraphProps | undefined;
 interface TableProfile {
   resource: string;
-  guideUrl?: string;
   columns?: readonly { id: string; sortable?: boolean }[];
   facets?: readonly { field: string }[];
   extraFilters?: readonly string[];
@@ -50,7 +49,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
     urlKey,
     resource,
     rql,
-    guideUrl,
     profile,
     defaultSort,
     defaultFilters,
@@ -61,7 +59,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
     urlKey: string;
     resource: string;
     rql: string;
-    guideUrl?: string;
     profile?: TableProfile;
     defaultSort: string;
     defaultFilters?: Readonly<Record<string, readonly string[]>>;
@@ -83,7 +80,6 @@ vi.mock("@/components/views/resource-child-collection", () => ({
         data-url-key={urlKey}
         data-resource={resource}
         data-rql={rql}
-        data-guide={profile?.guideUrl ?? guideUrl}
         data-keyword={keywordValue}
       >
         <button onClick={() => onKeywordChange?.("fromTable")}>
@@ -193,17 +189,11 @@ afterEach(() => {
 
 describe("InteractionsSubviewShell", () => {
   it("forwards the table and graph data contracts and mounts the graph lazily", () => {
-    render(
-      <InteractionsSubviewShell
-        rql={scope}
-        guideUrl="https://example.test/guide"
-      />,
-    );
+    render(<InteractionsSubviewShell rql={scope} />);
 
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-url-key", "interactions");
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-resource", "ppi");
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
-    expect(screen.getByTestId("table-panel")).toHaveAttribute("data-guide", "https://example.test/guide");
     expect(screen.queryByTestId("graph-panel")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Graph" }));

@@ -119,7 +119,12 @@ test.describe("Circular Viewer", () => {
     await viewer.goto(genomeId);
     await viewer.expectTrackReady("cds-forward");
 
-    await viewer.root().getByRole("link", { name: "User guide" }).focus();
+    // Export SVG is the control before the figure in the tab order; it is disabled until every ring settles.
+    const exportButton = viewer
+      .root()
+      .getByRole("button", { name: "Export SVG" });
+    await expect(exportButton).toBeEnabled();
+    await exportButton.focus();
     await page.keyboard.press("Tab");
     await expect(viewer.figureTabStop()).toBeFocused();
     await expect(viewer.tooltip()).toContainText(accession);

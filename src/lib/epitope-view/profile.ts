@@ -17,7 +17,6 @@ export const epitopeCollectionProfile: ResourceCollectionProfile<EpitopeViewReco
   columns: epitopeColumns,
   detailFields: epitopeDetailFields,
   basePredicate: "eq(epitope_id,*)",
-  guideUrl: "https://www.bv-brc.org/docs/quick_references/organisms_taxon/epitopes.html",
   buildStructuralRql: epitopeStructuralRql,
   facets: epitopeFacets,
   rowHref: (row) => epitopeHref(row.epitope_id),

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
 const mocks = vi.hoisted(() => ({ getSerology: vi.fn() }));
@@ -169,5 +170,12 @@ describe("Serology member page", () => {
     await expect(generateMetadata(metadataProps())).resolves.toEqual({
       title: "000123 | Serology",
     });
+  });
+
+  it("opens the Serology guide from the header", async () => {
+    render(await SerologyPage(pageProps()));
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveAttribute("href", guideUrls.serology);
   });
 });

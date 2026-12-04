@@ -29,6 +29,7 @@ import {
   genomeProteinRql,
   interactionColumns,
 } from "@/lib/views/child-resources";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { genomeChildCollections } from "../child-tabs";
 import { GenomeOverview } from "./genome-overview";
 
@@ -212,6 +213,7 @@ export function GenomeMember({
       tabs={tabs}
       activeTab={activeTab}
       defaultTab="overview"
+      guideUrl={guideUrls.genomes}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

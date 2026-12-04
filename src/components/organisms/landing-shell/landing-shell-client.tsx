@@ -17,6 +17,8 @@ import {
   unionCollectionManagedParamNames,
 } from "@/lib/views/collection-state";
 import { toQueryString } from "@/lib/url";
+import { resolveGuideUrl } from "@/lib/guides/guide-urls";
+import { PageHelpButton } from "@/components/views/page-help-button";
 import { TabContentSearchParams } from "@/components/views/tab-content-search-params";
 
 import { LandingNav } from "./landing-nav";
@@ -72,6 +74,7 @@ export function LandingShellClient({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [optimisticView, setOptimisticView] = useOptimistic(serverActiveView);
+  const guideUrl = resolveGuideUrl(navItems, optimisticView);
   const { collapsed: navCollapsed, toggle: toggleNav } = useViewNavCollapsed();
   // The streamed items swap the mobile rail for a new one, so the shell holds
   // the sheet's open state and a sheet opened while they load stays open.
@@ -162,7 +165,7 @@ export function LandingShellClient({
           data-pending={isPending ? "" : undefined}
           className="flex min-h-0 min-w-0 flex-1 flex-col data-pending:opacity-60 motion-safe:transition-opacity"
         >
-          <div className="flex items-center justify-between rounded-lg border bg-card px-5 py-3 shadow-sm">
+          <div className="flex items-center justify-between gap-4 rounded-lg border bg-card px-5 py-3 shadow-sm">
             {headerContent ?? (
               <div>
                 <p className="text-3xs font-bold tracking-widest text-muted-foreground uppercase">
@@ -173,6 +176,7 @@ export function LandingShellClient({
                 </h1>
               </div>
             )}
+            <PageHelpButton guideUrl={guideUrl} />
           </div>
           {layout === "fill" ? (
             // Bounded non-scrolling region. It sits inside the row's px-gutter, so a

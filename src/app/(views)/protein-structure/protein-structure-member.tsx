@@ -8,6 +8,8 @@ import { SectionRetryButton } from "@/components/organisms/shared/section-retry-
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { PageHelpButton } from "@/components/views/page-help-button";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { cn, formatUserFacingErrorMessage } from "@/lib/utils";
 import { featureHref, genomeHref, taxonomyHref } from "@/lib/views/hrefs";
 import { isTaxonId } from "@/lib/taxonomy-view";
@@ -250,25 +252,29 @@ export function ProteinStructureMember({
             </p>
           )}
         </div>
-        {(lookups?.length ?? 0) > 1 && (
-          <div
-            className="flex flex-wrap gap-2"
-            aria-label="Structure accession selector"
-          >
-            {lookups?.map((item) => (
-              <Button
-                key={item.accession}
-                size="sm"
-                variant={item.accession === selected ? "default" : "outline"}
-                onClick={() => {
-                  setSelected(item.accession);
-                }}
-              >
-                {item.accession}
-              </Button>
-            ))}
-          </div>
-        )}
+        {/* One group, so justify-between keeps the selector beside the (i) at the right. */}
+        <div className="flex items-center gap-2">
+          {(lookups?.length ?? 0) > 1 && (
+            <div
+              className="flex flex-wrap gap-2"
+              aria-label="Structure accession selector"
+            >
+              {lookups?.map((item) => (
+                <Button
+                  key={item.accession}
+                  size="sm"
+                  variant={item.accession === selected ? "default" : "outline"}
+                  onClick={() => {
+                    setSelected(item.accession);
+                  }}
+                >
+                  {item.accession}
+                </Button>
+              ))}
+            </div>
+          )}
+          <PageHelpButton guideUrl={guideUrls.proteinStructures} />
+        </div>
       </header>
       {lookup?.error && (
         <Alert variant="destructive">

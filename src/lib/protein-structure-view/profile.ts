@@ -18,8 +18,6 @@ export const proteinStructureCollectionProfile: ResourceCollectionProfile<Protei
     basePredicate: "eq(pdb_id,*)",
     buildStructuralRql: proteinStructureStructuralRql,
     facets: proteinStructureFacets,
-    guideUrl:
-      "https://www.bv-brc.org/docs/quick_references/organisms_taxon/protein_structures.html",
     rowHref: (row) => proteinStructureHref(row.pdb_id),
     rowLinkField: "pdb_id",
   };

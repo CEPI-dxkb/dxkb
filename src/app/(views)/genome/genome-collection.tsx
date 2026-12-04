@@ -29,6 +29,7 @@ import {
 } from "./genome-collection-tabs";
 import type { ChildCollectionUrlKey } from "@/lib/views/child-collection-state";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { guideUrls } from "@/lib/guides/guide-urls";
 
 const taxonScopedCollections = {
   epitopes: {
@@ -223,6 +224,7 @@ export function GenomeCollection({
       tabs={tabs}
       activeTab={activeTab}
       defaultTab="genomes"
+      guideUrl={guideUrls.genomes}
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >
       {content}

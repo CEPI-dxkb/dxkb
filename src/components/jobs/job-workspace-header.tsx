@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { FolderOpen } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { PageHelpButton } from "@/components/views/page-help-button";
 import {
   formatTime,
   getJobResultHref,
@@ -45,17 +46,20 @@ function FactSeparator() {
  * The record header of a job page, drawn as a taxon page's (`TaxonBreadcrumb` in `EntityViewShell`'s header card):
  * the small "Job View" label, then one breadcrumb line whose last crumb is the job's output name, in the secondary
  * colour. The status badge and the job's facts sit after it (small and muted, as the taxon header puts its genome
- * count), and the page's one action, the output folder, sits at the card's end. The "Jobs" crumb is the way back, so
- * there is no Back button.
+ * count), and the card's end holds the page's one action, the output folder, then the guide icon (`PageHelpButton`).
+ * The "Jobs" crumb is the way back, so there is no Back button.
  *
- * `facts` are the app's own facts about the job (BLAST's program), shown after the job id.
+ * `facts` are the app's own facts about the job (BLAST's program), shown after the job id. `guideUrl` is the app's
+ * quick reference, which the icon opens; without one the icon is not drawn.
  */
 export function JobWorkspaceHeader({
   task,
   facts,
+  guideUrl,
 }: {
   task: JobListItem;
   facts?: readonly string[];
+  guideUrl?: string;
 }) {
   const outputName = getOutputName(task);
   const folderHref = getJobResultHref(task);
@@ -110,17 +114,20 @@ export function JobWorkspaceHeader({
           </span>
         </div>
       </div>
-      {folderHref ? (
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={folderHref}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            <FolderOpen data-icon="inline-start" aria-hidden="true" />
-            Open output folder
-          </Link>
+      {(folderHref || guideUrl) && (
+        <div className="flex items-center gap-2">
+          {folderHref && (
+            <Link
+              href={folderHref}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              <FolderOpen data-icon="inline-start" aria-hidden="true" />
+              Open output folder
+            </Link>
+          )}
+          <PageHelpButton guideUrl={guideUrl} />
         </div>
-      ) : null}
+      )}
     </header>
   );
 }

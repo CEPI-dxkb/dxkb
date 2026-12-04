@@ -1,0 +1,23 @@
+src/app/services/(genomics)/similar-genome-finder/__tests__/results-section.test.tsx
+  s_eb8174294b5cc5::t_89393fe4eacef0 146-168
+src/components/views/__tests__/resource-child-collection-links.test.tsx
+  s_eb8174294b5cc5::t_a91344939adbca 11-13
+src/app/services/(genomics)/similar-genome-finder/results-section.tsx
+  s_eb8174294b5cc5::t_84d3a4e9f06ef9 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b7ff12c5de41905b276061985a5804297c96448d",
+  "prompts": {},
+  "sessions": {
+    "s_eb8174294b5cc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eab8ff62-f558-4112-9d09-a8a4bd10a268",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

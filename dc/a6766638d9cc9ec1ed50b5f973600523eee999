@@ -1,0 +1,118 @@
+src/app/(views)/epitope/[epitopeId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,162-175
+  s_f91c3f583ce0e5::t_5bcc2e7989a637 176
+src/app/(views)/strain/[strainId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,113-122
+  s_f91c3f583ce0e5::t_993ac0f0cd2964 123
+src/app/(views)/genome/genome-collection-tabs.tsx
+  s_f91c3f583ce0e5::t_72f84ea6f2dd6a 3,20-63,68,74-92
+src/app/(views)/genome/[genomeId]/genome-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 32,216
+src/app/(views)/genome/[genomeId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,425-438
+  s_f91c3f583ce0e5::t_037dd62d1eeb56 439
+src/app/(views)/__tests__/collection-guides.test.tsx
+  s_f91c3f583ce0e5::t_c6241101a3d66e 1-111
+src/app/(views)/serology/serology-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 9,23
+src/app/(views)/epitope/epitope-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 6,20
+src/lib/feature-view/__tests__/feature-tabs-guides.test.ts
+  s_f91c3f583ce0e5::t_0ffd3a728649a9 1-36
+src/app/(views)/surveillance/[sampleId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,198-203
+  s_f91c3f583ce0e5::t_fb727d50310f6f 204
+src/lib/genome-view/__tests__/genome-tabs-guides.test.ts
+  s_f91c3f583ce0e5::t_0ffd3a728649a9 1-34
+src/app/(views)/surveillance/[sampleId]/surveillance-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 9,63
+src/app/(views)/protein-structure/protein-structure-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 9,27
+src/app/(views)/serology/[sampleId]/serology-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 6,53
+src/app/(views)/experiment/experiment-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 11,32
+src/app/(views)/protein-structure/__tests__/protein-structure-member.test.tsx
+  s_f91c3f583ce0e5::t_b3ddb8db97740c 2,244-273
+src/app/(views)/feature/[featureId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,633-646
+  s_f91c3f583ce0e5::t_9c3ffdbef84802 647
+src/app/(views)/experiment/[experimentId]/experiment-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 11,87
+src/app/(views)/serology/[sampleId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,174-179
+  s_f91c3f583ce0e5::t_19d54e5a3f54da 180
+src/app/(views)/epitope/[epitopeId]/epitope-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 17,46
+src/lib/genome-view/__tests__/genome-view.test.ts
+  s_f91c3f583ce0e5::t_9f8e6a55fd6e66 668
+  s_f91c3f583ce0e5::t_9d608e8bacefce 2
+src/app/(views)/protein-structure/protein-structure-member.tsx
+  s_f91c3f583ce0e5::t_bcab538aef1beb 255-277
+  s_f91c3f583ce0e5::t_3e2d485675a107 11-12
+src/lib/feature-view/tabs.ts
+  s_f91c3f583ce0e5::t_72f84ea6f2dd6a 2,56,61,70,77,83-87,91
+src/app/(views)/domains-and-motifs/domains-and-motifs-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 9,31
+src/app/(views)/feature/[featureId]/feature-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 32,236
+src/app/(views)/feature/feature-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 11,31
+src/app/(views)/genome/genome-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 32,227
+src/app/(views)/experiment/[experimentId]/__tests__/page.test.tsx
+  s_f91c3f583ce0e5::t_d6573a4bdf5f8b 2,191-204
+  s_f91c3f583ce0e5::t_96c7a302c0e9fe 205
+src/app/(views)/surveillance/surveillance-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 9,27
+src/app/(views)/strain/[strainId]/strain-member.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 14,74
+src/lib/genome-view/tabs.ts
+  s_f91c3f583ce0e5::t_0ca3a149e2f9fc 2,74,78,84-89,93,99-101,105,108-112,116,120-124
+src/app/(views)/strain/strain-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 6,20
+src/app/(views)/taxonomy/taxonomy-collection.tsx
+  s_f91c3f583ce0e5::t_ff3938ad02b7fe 6,20
+src/app/(views)/genome/__tests__/genome-collection-tabs-guides.test.ts
+  s_f91c3f583ce0e5::t_0ffd3a728649a9 1-27
+src/lib/epitope-view/profile.ts
+  s_f91c3f583ce0e5::t_fead425dfdbe1b 3,21
+src/lib/experiment-view/profile.ts
+  s_f91c3f583ce0e5::t_887fd92ef3eb71 3,23,40
+src/lib/feature-view/profile.ts
+  s_f91c3f583ce0e5::t_4b2f592986b002 3,19
+src/lib/genome-amr-view/profile.ts
+  s_f91c3f583ce0e5::t_fcdf429425e259 2,17
+src/lib/genome-view/profile.ts
+  s_f91c3f583ce0e5::t_c0a3df97804250 3,20
+src/lib/protein-feature-view/profile.ts
+  s_f91c3f583ce0e5::t_0b903b522e7147 3,22
+src/lib/protein-structure-view/profile.ts
+  s_f91c3f583ce0e5::t_9c29864e32a272 3,22
+src/lib/serology-view/profile.ts
+  s_f91c3f583ce0e5::t_89c82f924241b8 3,20
+src/lib/strain-view/profile.ts
+  s_f91c3f583ce0e5::t_443f922d45ea03 3,22
+src/lib/surveillance-view/profile.ts
+  s_f91c3f583ce0e5::t_c6978781d917d3 3,20
+src/lib/taxonomy-view/profile.ts
+  s_f91c3f583ce0e5::t_ddb1e257ea0c17 3,19
+src/lib/views/child-resources.ts
+  s_f91c3f583ce0e5::t_e3ffecdfe04e7c 7,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dca6766638d9cc9ec1ed50b5f973600523eee999",
+  "prompts": {},
+  "sessions": {
+    "s_f91c3f583ce0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e631a04d-0fe9-46ea-bfa6-c2735ab9a4f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -578,6 +578,71 @@ describe("ResourceChildCollection scope changes", () => {
     expect(visibleOf("antibiotic")).not.toBe(false);
   });
 
+  it("builds a genomeScoped supplied profile's layout key on its own key", () => {
+    const suppliedProfile: ResourceCollectionProfile<Record<string, unknown>> =
+      {
+        resource: "genome",
+        label: "Genomes",
+        idField: "genome_id",
+        layoutKey: "collection:genome:custom",
+        columns: [
+          { id: "genome_id", label: "Genome ID" },
+          { id: "genome_name", label: "Genome Name" },
+          { id: "strain", label: "Strain" },
+        ],
+      };
+
+    render(
+      <ResourceChildCollection
+        resource="genome"
+        urlKey="structures"
+        label="Related genomes"
+        idField="genome_id"
+        rql="eq(parent_id,parent-1)"
+        defaultSort="genome_id:asc"
+        profile={suppliedProfile}
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:genome:custom:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    expect(visibleOf("strain")).not.toBe(false);
+  });
+
+  it("hides the genome columns of a genomeScoped table built from bare columns", () => {
+    render(
+      <ResourceChildCollection
+        resource="epitope_assay"
+        urlKey="assays"
+        label="Assays"
+        idField="assay_id"
+        rql="eq(genome_id,1.1)"
+        columns={[
+          { id: "genome_id", label: "Genome ID" },
+          { id: "genome_name", label: "Genome Name" },
+          { id: "assay_id", label: "Assay ID" },
+        ]}
+        defaultSort="assay_id:asc"
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:epitope_assay:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    expect(visibleOf("assay_id")).not.toBe(false);
+  });
+
   it("keeps a supplied profile scoped to its parent predicate", () => {
     const suppliedProfile: ResourceCollectionProfile<Record<string, unknown>> =
       {

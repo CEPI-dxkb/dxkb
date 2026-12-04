@@ -59,9 +59,10 @@ function hideGenomeColumns(
 ): ResourceCollectionProfile<ChildRow> {
   return {
     ...profile,
-    // Its own saved layout: the same resource on a taxon or list page keeps
-    // these columns, and tables sharing a key must share their defaults.
-    layoutKey: `collection:${profile.resource}:genome`,
+    // Its own saved layout, built on the profile's own key when it has one:
+    // the same resource on a taxon or list page keeps these columns, and
+    // tables sharing a key must share their defaults.
+    layoutKey: `${profile.layoutKey ?? `collection:${profile.resource}`}:genome`,
     columns: profile.columns.map((column) =>
       genomeScopedHiddenColumns.some((id) => id === column.id)
         ? { ...column, visible: false }

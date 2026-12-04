@@ -1,23 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 // The site's overrides of Mol*'s skin load with the viewer, not in globals.css
 // on every route. Imported before the skin so the skin still comes after them
 // (as it did when they sat in globals.css), so a tie of equal specificity
 // resolves as it used to.
 import "@/styles/molstar-theme.css";
 import "molstar/lib/mol-plugin-ui/skin/light.scss";
+import type {
+  PluginConfig,
+  PluginConfigItem,
+} from "molstar/lib/mol-plugin/config";
+import type { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
+import type { Color } from "molstar/lib/mol-util/color";
 
 import type { StructureSource } from "@/lib/protein-structure-view/source";
 import { noop } from "@/lib/utils";
 import { loadMolstar } from "./molstar-loader";
+import { readThemeBackground } from "./theme-background";
 import { downloadStructure } from "./structure-download";
 
 export type ViewerStatus = "loading" | "initializing" | "ready" | "error";
 
+type MolstarRegionState = "full" | "hidden";
+
+/** The buttons of the viewport's control strip a layout can switch off. */
+export type MolstarViewportControl =
+  | "settings"
+  | "illumination"
+  | "selectionMode"
+  | "animation"
+  | "xr";
+
 export interface MolstarLayoutSpec {
   showControls: boolean;
-  regionState: "full" | "hidden";
+  /** Viewport buttons to leave out; reset, screenshot, the controls panel and expand always stay. */
+  hideControls?: readonly MolstarViewportControl[];
+  /** One state for all four panels, or one per panel (the ones "Toggle Controls Panel" reveals). */
+  regionState:
+    | MolstarRegionState
+    | Record<"left" | "top" | "right" | "bottom", MolstarRegionState>;
 }
 
 export interface UseMolstarPluginResult {
@@ -27,8 +49,72 @@ export interface UseMolstarPluginResult {
   resetError: () => void;
 }
 
+/**
+ * Called with the plugin once its structure is shown, before the viewer reports
+ * ready. A function it returns runs before that plugin is disposed (the
+ * source changes, a Retry, unmount).
+ */
+export type MolstarPluginReady = (
+  plugin: PluginUIContext,
+) => (() => void) | undefined;
+
+export interface UseMolstarPluginOptions {
+  onPluginReady?: MolstarPluginReady;
+}
+
 interface MolstarPluginHandle {
   dispose: (opts?: object) => void;
+}
+
+/** Runs an `onPluginReady` cleanup; a throw there never keeps the plugin from being disposed. */
+function releasePlugin(release: (() => void) | undefined): void {
+  if (!release) return;
+  try {
+    release();
+  } catch (releaseError) {
+    console.error("Failed to release the Mol* plugin", releaseError);
+  }
+}
+
+/** The canvas props that paint it in the theme's background; none where that could not be read. */
+function themeCanvas(background: Color | undefined) {
+  return background === undefined
+    ? undefined
+    : { renderer: { backgroundColor: background } };
+}
+
+/** The config entries that switch the named viewport buttons off. */
+function viewportConfig(
+  viewport: typeof PluginConfig.Viewport,
+  hiddenKey: string,
+): [PluginConfigItem, unknown][] {
+  // A comma-joined key, not an array, so the hook can depend on it by value.
+  const hidden = hiddenKey.split(",");
+  const entries: [PluginConfigItem, unknown][] = [];
+  if (hidden.includes("settings")) entries.push([viewport.ShowSettings, false]);
+  if (hidden.includes("illumination")) {
+    entries.push([viewport.ShowIllumination, false]);
+  }
+  if (hidden.includes("selectionMode")) {
+    entries.push([viewport.ShowSelectionMode, false]);
+  }
+  if (hidden.includes("animation")) {
+    entries.push([viewport.ShowAnimation, false]);
+  }
+  if (hidden.includes("xr")) entries.push([viewport.ShowXR, "never"]);
+  return entries;
+}
+
+/** The state of each of the four panels, whichever form the layout gave. */
+function panelStates(regionState: MolstarLayoutSpec["regionState"]) {
+  return typeof regionState === "string"
+    ? {
+        left: regionState,
+        top: regionState,
+        right: regionState,
+        bottom: regionState,
+      }
+    : regionState;
 }
 
 /**
@@ -47,17 +133,30 @@ function disposePlugin(plugin: MolstarPluginHandle | null): void {
 export function useMolstarPlugin(
   source: StructureSource,
   layout: MolstarLayoutSpec,
+  options: UseMolstarPluginOptions = {},
 ): UseMolstarPluginResult {
   const containerRef = useRef<HTMLDivElement>(null);
   const pluginRef = useRef<MolstarPluginHandle | null>(null);
   const [status, setStatus] = useState<ViewerStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string>();
   const [retryCount, setRetryCount] = useState(0);
+  // Primitives, so a layout a caller builds inline does not rebuild the plugin on
+  // every render.
+  const { left, top, right, bottom } = panelStates(layout.regionState);
+  const hiddenControls = (layout.hideControls ?? []).join(",");
+  // An effect event, so a caller's new callback on each render does not
+  // rebuild the plugin; the latest one is called.
+  const { onPluginReady } = options;
+  const notifyPluginReady = useEffectEvent((plugin: PluginUIContext) =>
+    onPluginReady === undefined ? undefined : onPluginReady(plugin),
+  );
 
   useEffect(() => {
     // isDisposed is a function call so TypeScript cannot narrow it to false after a guard;
     // cleanup can set it at any await boundary.
-    const lifecycle = { disposed: false };
+    const lifecycle: { disposed: boolean; release?: () => void } = {
+      disposed: false,
+    };
     const isDisposed = (): boolean => lifecycle.disposed;
     const downloadController = new AbortController();
 
@@ -83,10 +182,16 @@ export function useMolstarPlugin(
       // Computed outside the try: a ternary inside it makes the React Compiler skip this
       // hook.
       const format = source.format === "bcif" ? "mmcif" : source.format;
+      const background = readThemeBackground(containerRef.current);
+      const regionState = { left, top, right, bottom };
 
       try {
-        const { createPluginUI, renderReact18, DefaultPluginUISpec } =
-          await loadMolstar();
+        const {
+          createPluginUI,
+          renderReact18,
+          DefaultPluginUISpec,
+          PluginConfig: molstarConfig,
+        } = await loadMolstar();
 
         if (isDisposed()) return;
         setStatus("initializing");
@@ -98,17 +203,14 @@ export function useMolstarPlugin(
               isExpanded: false,
               showControls: layout.showControls,
               controlsDisplay: "reactive" as const,
-              regionState: {
-                left: layout.regionState,
-                top: layout.regionState,
-                right: layout.regionState,
-                bottom: layout.regionState,
-              },
+              regionState,
             },
           },
           components: {
             remoteState: "none" as const,
           },
+          config: viewportConfig(molstarConfig.Viewport, hiddenControls),
+          canvas3d: themeCanvas(background),
         };
 
         const plugin = await createPluginUI({
@@ -140,9 +242,12 @@ export function useMolstarPlugin(
         );
 
         if (isDisposed()) return;
+        lifecycle.release = notifyPluginReady(plugin);
         setStatus("ready");
       } catch (err) {
         if (isDisposed()) return;
+        releasePlugin(lifecycle.release);
+        lifecycle.release = undefined;
         // Dispose immediately so the scarce WebGL context is released while the error
         // shows; clearing the ref makes the final cleanup a no-op for this instance.
         disposePlugin(pluginRef.current);
@@ -161,6 +266,8 @@ export function useMolstarPlugin(
       // dispose.
       lifecycle.disposed = true;
       downloadController.abort();
+      releasePlugin(lifecycle.release);
+      lifecycle.release = undefined;
       disposePlugin(pluginRef.current);
       pluginRef.current = null;
     };
@@ -170,7 +277,11 @@ export function useMolstarPlugin(
     source.label,
     source.kind,
     layout.showControls,
-    layout.regionState,
+    left,
+    top,
+    right,
+    bottom,
+    hiddenControls,
     retryCount,
   ]);
 
@@ -204,6 +315,28 @@ export function useMolstarPlugin(
 
     return () => {
       cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [isReady]);
+
+  // The canvas follows a theme change made while the viewer is open.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !isReady) return;
+    const observer = new MutationObserver(() => {
+      const background = readThemeBackground(container);
+      if (background === undefined) return;
+      (
+        pluginRef.current as {
+          canvas3d?: { setProps?: (props: object) => void };
+        } | null
+      )?.canvas3d?.setProps?.({ renderer: { backgroundColor: background } });
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+    return () => {
       observer.disconnect();
     };
   }, [isReady]);

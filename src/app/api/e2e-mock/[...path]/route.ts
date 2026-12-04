@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleGoweGet, handleGowePost, handleGowePut } from "./gowe";
 import { handleIdentityGet, handleIdentityPost } from "./identity";
 import { matchOutage, outageResponse } from "./outage";
 import {
@@ -1065,6 +1066,8 @@ export async function GET(
   logHit("GET", path, new URL(request.url).search);
   const outage = await maybeOutage(path, request);
   if (outage) return outage;
+  const gowe = handleGoweGet(path, new URL(request.url).searchParams);
+  if (gowe) return gowe;
   if (path === "phylo-manifest") {
     return NextResponse.json({ trees: { "2955291": "influenza" } });
   }
@@ -1314,6 +1317,9 @@ export async function POST(
   const outage = await maybeOutage(path, request, await request.clone().text());
   if (outage) return outage;
 
+  const gowe = handleGowePost(path);
+  if (gowe) return gowe;
+
   const bvBrcWebsitePost = await maybeBvBrcWebsitePost(path, request);
   if (bvBrcWebsitePost) {
     if (bvBrcWebsitePost.kind === "unhandled") {
@@ -1360,8 +1366,8 @@ export async function POST(
   return NextResponse.json(buildLoopbackRpcSuccess(matched.result));
 }
 
-// No PUT or DELETE fixture exists; both reject so the first real caller is
-// told what to add.
+// Only GoWe's cancel is a PUT fixture and nothing is a DELETE one; every other
+// PUT and DELETE rejects so the first real caller is told what to add.
 function rejectMutation(method: string, path: string): NextResponse {
   return unhandledResponse(
     `unhandled ${method} endpoint`,
@@ -1377,7 +1383,9 @@ export async function PUT(
   if (!isEnabled()) return disabledResponse();
   const path = await resolvePath(context.params);
   logHit("PUT", path);
-  return (await maybeOutage(path, request)) ?? rejectMutation("PUT", path);
+  const outage = await maybeOutage(path, request);
+  if (outage) return outage;
+  return handleGowePut(path) ?? rejectMutation("PUT", path);
 }
 
 export async function DELETE(

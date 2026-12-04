@@ -43,6 +43,7 @@ export const upstreamServices = {
   minhash: "the BV-BRC minhash service",
   compareRegion: "the BV-BRC compare region service",
   copilot: "the BV-BRC Copilot service",
+  gowe: "the GoWe workflow service",
 } as const;
 
 /** Budgets bound the wait for a service that accepts the connection and never answers; they sit above each service's slow successes. */
@@ -64,6 +65,8 @@ export const upstreamTimeoutMs = {
   compareRegion: 120_000,
   /** Bounds only the wait for headers; a chat turn streams through with `streamBody`. */
   copilot: 30_000,
+  /** A submit validates the run and queues it; the workflow list is read first. */
+  gowe: 30_000,
 } as const;
 
 const timeoutCodes = new Set([

@@ -8,10 +8,7 @@ export interface SubmitJobEntry {
   submit_time?: string;
 }
 
-export async function submitServiceJob(
-  appName: string,
-  appParams: Record<string, unknown>,
-): Promise<{
+export interface ServiceSubmitResult {
   success: boolean;
   job?: [SubmitJobEntry];
   error?: string;
@@ -20,12 +17,15 @@ export async function submitServiceJob(
    * HTTP status of a failed submit; 504 means the job service never answered.
    */
   status?: number;
-}> {
+}
+
+/** POSTs a submission to one of the app's submit routes and folds its answer or failure into a `ServiceSubmitResult`. */
+export async function postServiceSubmission(
+  url: string,
+  body: unknown,
+): Promise<ServiceSubmitResult> {
   try {
-    const result = await apiCall<{ job?: [SubmitJobEntry] }>(
-      "/api/services/app-service/submit",
-      { app_name: appName, app_params: appParams },
-    );
+    const result = await apiCall<{ job?: [SubmitJobEntry] }>(url, body);
     return { success: true, job: result.job };
   } catch (error) {
     if (error instanceof ApiCallError) {
@@ -39,4 +39,14 @@ export async function submitServiceJob(
     const errorMessage = error instanceof Error ? error.message : "Failed to submit service job";
     return { success: false, error: errorMessage };
   }
+}
+
+export function submitServiceJob(
+  appName: string,
+  appParams: Record<string, unknown>,
+): Promise<ServiceSubmitResult> {
+  return postServiceSubmission("/api/services/app-service/submit", {
+    app_name: appName,
+    app_params: appParams,
+  });
 }

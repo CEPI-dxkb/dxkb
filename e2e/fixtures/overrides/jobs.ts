@@ -108,6 +108,8 @@ interface BuildJobsOverridesOptions {
   stderrById?: Record<string, string>;
   killResponse?: unknown;
   submitResponse?: unknown;
+  /** The runs `GET /api/vaxpipe/submissions` answers, which the Jobs page lists beside the jobs. None by default. */
+  vaxpipeRuns?: unknown[];
 }
 
 export function buildJobsOverrides(
@@ -122,6 +124,14 @@ export function buildJobsOverrides(
   };
 
   const overrides: JsonOverride[] = [];
+
+  // The Jobs page also reads the user's Vaxpipe runs from GoWe. A spec that is about those puts
+  // `vaxpipeRunsListOverride` before these overrides, which wins.
+  overrides.push({
+    url: /\/api\/vaxpipe\/submissions(?:\?|$)/,
+    method: "GET",
+    body: { runs: options.vaxpipeRuns ?? [], hasMore: false },
+  });
 
   overrides.push({
     url: /\/api\/services\/app-service\/jobs\/enumerate-tasks-filtered$/,

@@ -35,6 +35,7 @@ const services: ServiceCase[] = [
   { slug: "meta-cats", title: /meta-cats/i, category: "protein-tools" },
   { slug: "msa-snp-analysis", title: /msa\s*&\s*snp/i, category: "protein-tools" },
   { slug: "proteome-comparison", title: /proteome comparison/i, category: "protein-tools" },
+  { slug: "vaxpipe", title: /vaxpipe/i, category: "protein-tools" },
   { slug: "fastq-utilities", title: /fastq utilities/i, category: "utilities" },
   { slug: "influenza-ha-subtype", title: /ha subtype/i, category: "viral-tools" },
   { slug: "sars-cov2-genome-analysis", title: /sars-cov-2 genome analysis/i, category: "viral-tools" },

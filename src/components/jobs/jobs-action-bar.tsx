@@ -32,7 +32,8 @@ const actionConfig: ActionConfig[] = [
     id: "rerun",
     label: "RERUN",
     icon: RotateCcw,
-    isVisible: (jobs) => jobs.length === 1,
+    // A run's parameters are not in the runs list, so there is nothing to refill the form from.
+    isVisible: (jobs) => jobs.length === 1 && !jobs[0].externalRun,
   },
   {
     id: "show",

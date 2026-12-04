@@ -41,3 +41,28 @@ describe("JobsPagination summary", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
+
+describe("JobsPagination on a later page", () => {
+  it("starts the range at the page's offset and counts pages from the total", () => {
+    render(
+      <JobsPagination
+        offset={25}
+        limit={25}
+        totalOnPage={17}
+        totalTasks={42}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+        onPageSizeChange={vi.fn()}
+        onPageChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Showing 26–42 of 42 jobs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("button", { name: "Page 3" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+});

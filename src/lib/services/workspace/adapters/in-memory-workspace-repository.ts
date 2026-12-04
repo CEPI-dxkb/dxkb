@@ -552,14 +552,14 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       // does the same.
       const bytes = new TextEncoder().encode(content);
       if (bytes.length <= maxBytes) {
-        return { text: content, truncated: false };
+        return { text: content, bytes: bytes.length, truncated: false };
       }
       const start = bytes.subarray(0, maxBytes);
       const lineEnd = start.lastIndexOf(0x0a);
+      const served = lineEnd > 0 ? start.subarray(0, lineEnd + 1) : start;
       return {
-        text: new TextDecoder().decode(
-          lineEnd > 0 ? start.subarray(0, lineEnd + 1) : start,
-        ),
+        text: new TextDecoder().decode(served),
+        bytes: served.length,
         truncated: true,
       };
     });

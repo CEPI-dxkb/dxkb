@@ -29,6 +29,7 @@ interface JobsPaginationProps {
   offset: number;
   limit: number;
   totalOnPage: number;
+  /** The list's length, which the range and the page count come from (BV-BRC's jobs and the merged-in runs). */
   totalTasks: number;
   onPrevious: () => void;
   onNext: () => void;
@@ -65,18 +66,18 @@ function getPageNumbers(current: number, total: number): (number | "ellipsis")[]
 
 function rangeSummary(
   status: JobsListStatus,
-  offset: number,
+  start: number,
   totalOnPage: number,
-  totalTasks: number,
+  total: number,
 ) {
   if (status === "loading") return "Loading jobs…";
   if (status === "error") return null;
-  if (totalTasks === 0) return "No jobs found";
+  if (total === 0) return "No jobs found";
   return (
     <>
-      Showing {formatInteger(offset + 1)}
+      Showing {formatInteger(start + 1)}
       {"\u2013"}
-      {formatInteger(offset + totalOnPage)} of {formatInteger(totalTasks)} jobs
+      {formatInteger(start + totalOnPage)} of {formatInteger(total)} jobs
     </>
   );
 }

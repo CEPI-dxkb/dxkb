@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  configure,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { delay, http, HttpResponse } from "msw";
@@ -21,6 +28,12 @@ vi.mock("next/navigation", async () => ({
 // The jobs shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
 
+// The page waits on three requests, and its rows stay skeleton cells until all three
+// answer; on a loaded CI runner that can pass the 1 s default of `waitFor` and `findBy*`.
+const asyncUtilTimeoutMs = 5_000;
+configure({ asyncUtilTimeout: asyncUtilTimeoutMs });
+
+const runsUrl = "/api/vaxpipe/submissions";
 const listUrl = "/api/services/app-service/jobs/enumerate-tasks-filtered";
 const summaryUrl = "/api/services/app-service/jobs/summary";
 const outageMessage =
@@ -63,6 +76,13 @@ function renderBrowser() {
   }
   return { queryClient, ...render(<JobsBrowser />, { wrapper: Wrapper }) };
 }
+
+// The page also reads the user's Vaxpipe runs; these tests are about BV-BRC jobs, so there are none.
+beforeEach(() => {
+  server.use(
+    http.get(runsUrl, () => HttpResponse.json({ runs: [], hasMore: false })),
+  );
+});
 
 describe("JobsBrowser load states", () => {
   beforeEach(() => {

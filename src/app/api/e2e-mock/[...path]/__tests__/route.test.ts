@@ -92,6 +92,322 @@ describe("api/e2e-mock catch-all — enabled", () => {
     process.env.E2E_MOCK_ENABLED = "1";
   });
 
+  it("answers the GoWe workflow list and a submit, in GoWe's envelope", async () => {
+    const workflows = await GET(
+      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/gowe/workflows?limit=100&offset=0" }),
+      ctx(["gowe", "workflows"]),
+    );
+    const list = (await workflows.json()) as {
+      data: { workflows: { id: string; name: string }[] };
+      pagination: { has_more: boolean };
+    };
+    expect(list.data.workflows.map((w) => w.name)).toEqual(["vaxpipe", "vaxpipe"]);
+    expect(list.pagination.has_more).toBe(false);
+
+    const submitted = await POST(
+      mockNextRequest({
+        method: "POST",
+        url: "http://localhost:3020/api/e2e-mock/gowe/submissions",
+        body: { workflow_id: "wf_e2e" },
+      }),
+      ctx(["gowe", "submissions"]),
+    );
+    const accepted = (await submitted.json()) as { data: { id: string } };
+    expect(accepted.data.id).toBe("sub_e2e0001");
+  });
+
+  it("fails closed on any other GoWe path", async () => {
+    const response = await GET(
+      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/gowe/workers" }),
+      ctx(["gowe", "workers"]),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  describe("GoWe run fixtures", () => {
+    interface GoweBody {
+      status: string;
+      request_id: string;
+      timestamp: string;
+      data: unknown;
+      pagination?: {
+        total: number;
+        limit: number;
+        offset: number;
+        has_more: boolean;
+      };
+      error?: { code: string; message: string };
+    }
+
+    async function goweCall(
+      method: "GET" | "PUT",
+      pathWithQuery: string,
+    ): Promise<{ status: number; body: GoweBody }> {
+      const [path = ""] = pathWithQuery.split("?");
+      const response = await (method === "GET" ? GET : PUT)(
+        mockNextRequest({
+          method,
+          url: `http://localhost:3020/api/e2e-mock/${pathWithQuery}`,
+        }),
+        ctx(path.split("/")),
+      );
+      return { status: response.status, body: (await response.json()) as GoweBody };
+    }
+
+    const runs = [
+      ["sub_e2e0001", "RUNNING", ""],
+      ["sub_e2e_running", "RUNNING", ""],
+      ["sub_e2e_failed", "FAILED", ""],
+      ["sub_e2e_completed", "COMPLETED", "delivered"],
+      ["sub_e2e_delivering", "COMPLETED", "uploading"],
+      ["sub_e2e_upload_failed", "FAILED", "upload_failed"],
+      ["sub_e2e_nulloutputs", "COMPLETED", "delivered"],
+      ["sub_e2e_cancelled", "CANCELLED", ""],
+    ] as const;
+
+    it.each(runs)(
+      "GET submissions/%s answers the run as %s, in GoWe's envelope",
+      async (id, state, outputState) => {
+        const { status, body } = await goweCall("GET", `gowe/submissions/${id}`);
+
+        expect(status).toBe(200);
+        expect(body).toMatchObject({
+          status: "ok",
+          request_id: expect.any(String) as unknown,
+          timestamp: expect.any(String) as unknown,
+          data: {
+            id,
+            state,
+            output_state: outputState,
+            workflow_name: "vaxpipe",
+            submitted_by: "e2e-test-user@patricbrc.org",
+          },
+        });
+      },
+    );
+
+    it.each(runs)(
+      "GET submissions/%s/timing answers the timing report of the run",
+      async (id, state) => {
+        const { status, body } = await goweCall(
+          "GET",
+          `gowe/submissions/${id}/timing?include_children=true`,
+        );
+
+        expect(status).toBe(200);
+        expect(body.data).toMatchObject({
+          submission: { id, state },
+          steps: expect.any(Array) as unknown,
+          tasks: expect.any(Array) as unknown,
+          children: expect.any(Array) as unknown,
+        });
+      },
+    );
+
+    it("leaves the sub-workflow reports out of a timing read that does not ask for them", async () => {
+      const withChildren = await goweCall(
+        "GET",
+        "gowe/submissions/sub_e2e_running/timing?include_children=true",
+      );
+      const without = await goweCall(
+        "GET",
+        "gowe/submissions/sub_e2e_running/timing",
+      );
+
+      expect((withChildren.body.data as { children: unknown[] }).children).toHaveLength(1);
+      expect((without.body.data as { children: unknown[] }).children).toEqual([]);
+    });
+
+    it("rewrites the structure input to a staging path while submitted_inputs keeps the ws:// one", async () => {
+      const { body } = await goweCall("GET", "gowe/submissions/sub_e2e_completed");
+
+      expect(body.data).toMatchObject({
+        inputs: {
+          structure: {
+            location: expect.stringMatching(/^file:\/\/\/tmp\/gowe-ws-stage\//) as unknown,
+          },
+        },
+        submitted_inputs: {
+          sample: "sample",
+          chain: "A",
+          variants: ["esm", "pmpnn"],
+          structure: { class: "File", location: "ws:///e2e@bvbrc/home/in/3ft7.pdb" },
+        },
+        output_destination: "ws:///e2e@bvbrc/home/Vaxpipe/sample",
+      });
+    });
+
+    it("answers a GoWe-shaped 404 for an unknown submission, on every read", async () => {
+      for (const path of [
+        "gowe/submissions/sub_nope",
+        "gowe/submissions/sub_nope/timing?include_children=true",
+        "gowe/submissions/sub_nope/tasks/task_x/logs",
+      ]) {
+        const { status, body } = await goweCall("GET", path);
+
+        expect(status, path).toBe(404);
+        expect(body).toMatchObject({
+          status: "error",
+          error: { code: "NOT_FOUND", message: expect.stringContaining("sub_nope") as unknown },
+        });
+        expect(body.data).toBeUndefined();
+      }
+    });
+
+    it("lists the runs newest first, with the other user's and the look-alike runs a search also finds", async () => {
+      const { status, body } = await goweCall(
+        "GET",
+        "gowe/submissions?search=vaxpipe&sort=created_at&dir=desc&limit=100&offset=0",
+      );
+
+      expect(status).toBe(200);
+      const rows = body.data as { id: string; workflow_name: string; submitted_by: string }[];
+      expect(Array.isArray(body.data)).toBe(true);
+      expect(rows.map((row) => row.id)).toEqual([
+        "sub_e2e0001",
+        "sub_e2e_other_user",
+        "sub_e2e_running",
+        "sub_e2e_delivering",
+        "sub_e2e_completed",
+        "sub_vaxpipe_lookalike",
+        "sub_e2e_nulloutputs",
+        "sub_e2e_upload_failed",
+        "sub_e2e_failed",
+        "sub_e2e_cancelled",
+      ]);
+      expect(body.pagination).toEqual({ total: 10, limit: 100, offset: 0, has_more: false });
+      expect(rows.find((row) => row.id === "sub_e2e_other_user")?.submitted_by).not.toBe(
+        "e2e-test-user@patricbrc.org",
+      );
+      expect(rows.find((row) => row.id === "sub_vaxpipe_lookalike")?.workflow_name).not.toMatch(
+        /^vaxpipe/,
+      );
+    });
+
+    it("pages the list by limit and offset and says whether more follow", async () => {
+      const first = await goweCall("GET", "gowe/submissions?search=vaxpipe&limit=4&offset=0");
+      const last = await goweCall("GET", "gowe/submissions?search=vaxpipe&limit=4&offset=8");
+      const past = await goweCall("GET", "gowe/submissions?search=vaxpipe&limit=4&offset=40");
+
+      expect((first.body.data as unknown[]).length).toBe(4);
+      expect(first.body.pagination).toEqual({ total: 10, limit: 4, offset: 0, has_more: true });
+      expect((last.body.data as unknown[]).length).toBe(2);
+      expect(last.body.pagination).toMatchObject({ offset: 8, has_more: false });
+      expect(past.body.data).toEqual([]);
+      expect(past.body.pagination).toMatchObject({ has_more: false });
+    });
+
+    it("filters the list by a search that matches the workflow name or the id", async () => {
+      const byId = await goweCall("GET", "gowe/submissions?search=e2e_run&limit=100");
+      const byWorkflow = await goweCall("GET", "gowe/submissions?search=cwl-demo&limit=100");
+      const none = await goweCall("GET", "gowe/submissions?search=no-such-run&limit=100");
+
+      expect((byId.body.data as { id: string }[]).map((row) => row.id)).toEqual(["sub_e2e_running"]);
+      expect((byWorkflow.body.data as { id: string }[]).map((row) => row.id)).toEqual([
+        "sub_vaxpipe_lookalike",
+      ]);
+      expect(none.body.data).toEqual([]);
+      expect(none.body.pagination).toMatchObject({ total: 0, has_more: false });
+    });
+
+    it("answers a task's logs under the submission that owns the task, and 404s under any other", async () => {
+      // The failed leaf lives in the sub-workflow `sub_e2e_failed_child`, not in the run itself.
+      const underParent = await goweCall(
+        "GET",
+        "gowe/submissions/sub_e2e_failed/tasks/task_e2e_failed_relax/logs",
+      );
+      const underChild = await goweCall(
+        "GET",
+        "gowe/submissions/sub_e2e_failed_child/tasks/task_e2e_failed_relax/logs",
+      );
+
+      expect(underParent.status).toBe(404);
+      expect(underParent.body.error?.message).toContain("task_e2e_failed_relax");
+      expect(underChild.status).toBe(200);
+      expect(underChild.body.data).toMatchObject({
+        task_id: "task_e2e_failed_relax",
+        step_id: "pmpnn_relax",
+        exit_code: 1,
+        stdout: expect.any(String) as unknown,
+        stderr: expect.stringContaining("ERROR") as unknown,
+      });
+    });
+
+    it("answers the logs of a task that belongs to the run itself", async () => {
+      const { status, body } = await goweCall(
+        "GET",
+        "gowe/submissions/sub_e2e_running/tasks/task_e2e_running_prepare/logs",
+      );
+
+      expect(status).toBe(200);
+      expect(body.data).toMatchObject({
+        task_id: "task_e2e_running_prepare",
+        step_id: "prepare_structure",
+        exit_code: 0,
+      });
+    });
+
+    it.each(["sub_e2e0001", "sub_e2e_running"])(
+      "PUT submissions/%s/cancel cancels the run that is still going",
+      async (id) => {
+        const { status, body } = await goweCall("PUT", `gowe/submissions/${id}/cancel`);
+
+        expect(status).toBe(200);
+        expect(body.data).toMatchObject({
+          id,
+          state: "CANCELLED",
+          steps_cancelled: expect.any(Number) as unknown,
+          tasks_cancelled: expect.any(Number) as unknown,
+        });
+      },
+    );
+
+    it.each([
+      "sub_e2e_completed",
+      "sub_e2e_failed",
+      "sub_e2e_cancelled",
+      "sub_e2e_delivering",
+    ])("PUT submissions/%s/cancel answers 409 with GoWe's own words", async (id) => {
+      const { status, body } = await goweCall("PUT", `gowe/submissions/${id}/cancel`);
+
+      expect(status).toBe(409);
+      expect(body.error).toMatchObject({
+        code: "CONFLICT",
+        message: expect.stringMatching(/only PENDING or RUNNING/) as unknown,
+      });
+    });
+
+    it("PUT cancel of an unknown submission is a GoWe-shaped 404", async () => {
+      const { status, body } = await goweCall("PUT", "gowe/submissions/sub_nope/cancel");
+
+      expect(status).toBe(404);
+      expect(body.error?.code).toBe("NOT_FOUND");
+    });
+
+    it("keeps every other GoWe path failing closed, whatever the method", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        for (const [method, path] of [
+          ["GET", "gowe/submissions/sub_e2e_running/attempts"],
+          ["GET", "gowe/submissions/sub_e2e_running/tasks"],
+          ["GET", "gowe/submissions/sub_e2e_running/tasks/task_x/logs/more"],
+          ["PUT", "gowe/workers"],
+          ["PUT", "gowe/submissions/sub_e2e_running"],
+          ["PUT", "gowe/submissions/sub_e2e_running/timing"],
+        ] as const) {
+          const { status, body } = await goweCall(method, path);
+
+          expect(status, `${method} ${path}`).toBe(400);
+          expect(body).toMatchObject({
+            error: expect.stringMatching(/^e2e-mock: /) as unknown,
+          });
+        }
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
+
   it.each([
     ["taxonomy", "", 23456],
     [

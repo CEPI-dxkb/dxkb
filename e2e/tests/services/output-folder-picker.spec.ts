@@ -1085,6 +1085,7 @@ const outputFolderServices = [
   "meta-cats",
   "msa-snp-analysis",
   "proteome-comparison",
+  "vaxpipe",
   "fastq-utilities",
   "influenza-ha-subtype",
   "sars-cov2-genome-analysis",
@@ -1092,6 +1093,16 @@ const outputFolderServices = [
   "subspecies-classification",
   "viral-assembly",
 ] as const;
+
+/** A service whose Output Folder is not on its first screen: what to press to show it. */
+const outputFolderReveals: Partial<
+  Record<(typeof outputFolderServices)[number], (page: Page) => Promise<void>>
+> = {
+  // Vaxpipe is a five-step pipeline; the output folder is on the last step.
+  vaxpipe: async (page) => {
+    await page.getByRole("button", { name: /Review & launch$/ }).click();
+  },
+};
 
 test.describe("output folder picker: every service", () => {
   for (const slug of outputFolderServices) {
@@ -1106,6 +1117,7 @@ test.describe("output folder picker: every service", () => {
         ],
       });
       await page.goto(`/services/${slug}`);
+      await outputFolderReveals[slug]?.(page);
       const picker = new FolderPickerDialog(page);
       await expect(picker.browseButton).toHaveCount(1);
       await picker.open();

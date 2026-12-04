@@ -10,7 +10,12 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:data-[slot=alert-title]:line-clamp-none [&>svg]:text-current",
+        // Something is off but not broken: the title and icon carry the warning
+        // color, the body stays at full foreground contrast, and the title wraps
+        // instead of clipping on a narrow screen.
+        warning:
+          "border-warning/50 bg-card text-warning *:data-[slot=alert-description]:text-foreground *:data-[slot=alert-title]:line-clamp-none [&>svg]:text-current",
         // A fact about the data shown over content (a blank map), so the body
         // reads at full foreground contrast instead of the muted default. Its
         // title wraps rather than clipping to one line on a narrow screen.

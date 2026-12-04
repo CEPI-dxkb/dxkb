@@ -96,6 +96,11 @@ export const serviceCatalog = {
     description:
       "The Multiple Sequence Alignment and SNP / Variation Analysis Service allows users to choose an alignment algorithm to align sequences selected from a search result, a FASTA file saved to the workspace, or through simply cutting and pasting. The service can also be used for variation and SNP analysis with feature groups, FASTA files, aligned FASTA files, and user input FASTA records.",
   },
+  vaxpipe: {
+    title: "Vaxpipe",
+    description:
+      "Design stabilising mutations for a symmetric homo-oligomer antigen.",
+  },
   "proteome-comparison": {
     title: "Proteome Comparison",
     description:

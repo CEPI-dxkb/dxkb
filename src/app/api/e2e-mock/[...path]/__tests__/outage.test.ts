@@ -129,6 +129,75 @@ describe("api/e2e-mock outages — session", () => {
     );
   });
 
+  it("takes the GoWe workflow server down for every method, whatever the path", async () => {
+    const headers = {
+      Authorization: outageSessionToken(userId, { gowe: "maintenance" }),
+    };
+
+    for (const path of [
+      "gowe/workflows",
+      "gowe/submissions",
+      "gowe/submissions/sub_e2e_running",
+      "gowe/submissions/sub_e2e_running/timing",
+      "gowe/submissions/sub_e2e_failed_child/tasks/task_e2e_failed_relax/logs",
+    ]) {
+      await expectMaintenancePage(
+        await GET(mockNextRequest({ url: `${loopback}/${path}`, headers }), ctx(path)),
+      );
+    }
+    await expectMaintenancePage(
+      await POST(
+        mockNextRequest({
+          method: "POST",
+          url: `${loopback}/gowe/submissions`,
+          body: { workflow_id: "wf_e2e" },
+          headers,
+        }),
+        ctx("gowe/submissions"),
+      ),
+    );
+    await expectMaintenancePage(
+      await PUT(
+        mockNextRequest({
+          method: "PUT",
+          url: `${loopback}/gowe/submissions/sub_e2e_running/cancel`,
+          headers,
+        }),
+        ctx("gowe/submissions/sub_e2e_running/cancel"),
+      ),
+    );
+  });
+
+  it("answers the same GoWe path healthily for a session with no GoWe outage", async () => {
+    const path = "gowe/submissions/sub_e2e_running";
+    const noHeaders: Record<string, string> = {};
+    const otherOutage: Record<string, string> = {
+      Authorization: outageSessionToken(userId, { workspace: "maintenance" }),
+    };
+    for (const headers of [noHeaders, otherOutage]) {
+      const response = await GET(
+        mockNextRequest({ url: `${loopback}/${path}`, headers }),
+        ctx(path),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ data: { id: "sub_e2e_running" } });
+    }
+  });
+
+  it("leaves the other services healthy while GoWe is down", async () => {
+    const response = await POST(
+      rpc(
+        "app-service",
+        "AppService.query_task_summary_filtered",
+        outageSessionToken(userId, { gowe: "maintenance" }),
+      ),
+      ctx("app-service"),
+    );
+
+    expect(response.status).toBe(200);
+  });
+
   it("rejects a directive naming an unknown service or shape", async () => {
     const response = await POST(
       rpc(
@@ -219,6 +288,29 @@ describe("api/e2e-mock outages — records", () => {
 });
 
 describe("api/e2e-mock outages — hang", () => {
+  it("never answers a GoWe call of a session that asks for a hang, until the caller gives up", async () => {
+    const controller = new AbortController();
+    const request = new NextRequest(`${loopback}/gowe/submissions/sub_e2e_running`, {
+      signal: controller.signal,
+      headers: {
+        Authorization: outageSessionToken(userId, { gowe: "hang" }),
+      },
+    });
+    let settled = false;
+    const pending = GET(request, ctx("gowe/submissions/sub_e2e_running")).then(
+      (response) => {
+        settled = true;
+        return response;
+      },
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(settled).toBe(false);
+
+    controller.abort();
+    expect((await pending).status).toBe(504);
+  });
+
   it("answers only once the caller gives up", async () => {
     const controller = new AbortController();
     const request = new NextRequest(

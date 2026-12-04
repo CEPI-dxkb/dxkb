@@ -45,6 +45,12 @@ export interface RouteEntry {
    */
   needsBlastJob?: boolean;
   needsCopilot?: boolean;
+  /**
+   * Mocks the `/api/vaxpipe/submissions` reads (the runs list, the running
+   * fixture run and the delivered 3ft7 run with its results), which the
+   * Vaxpipe run pages make from the browser.
+   */
+  needsVaxpipe?: boolean;
   tripwire?: boolean;
   mobile?: boolean;
   variants?: RouteVariant[];
@@ -590,6 +596,48 @@ export const routes: RouteEntry[] = [
     name: "proteome-comparison",
     path: "/services/proteome-comparison",
     pages: ["services/(protein-tools)/proteome-comparison/page.tsx"],
+  },
+  {
+    name: "vaxpipe",
+    path: "/services/vaxpipe",
+    pages: ["services/(protein-tools)/vaxpipe/page.tsx"],
+  },
+  {
+    name: "vaxpipe-runs",
+    path: "/services/vaxpipe/runs",
+    pages: ["services/(protein-tools)/vaxpipe/runs/page.tsx"],
+    needsVaxpipe: true,
+  },
+  {
+    name: "vaxpipe-run",
+    path: "/services/vaxpipe/runs/sub_e2e_running",
+    pages: ["services/(protein-tools)/vaxpipe/runs/[id]/page.tsx"],
+    needsVaxpipe: true,
+    // One page.tsx, two states: a running run, and a delivered one with its
+    // results (the 3ft7 files `vaxpipeScenarioOverrides` serves).
+    variants: [
+      { nameSuffix: "running", path: "/services/vaxpipe/runs/sub_e2e_running" },
+      {
+        nameSuffix: "results",
+        path: "/services/vaxpipe/runs/sub_e2e_completed",
+        prepare: async (page) => {
+          // The lazy charts are in, and one mutation is picked, so the scan
+          // covers the selected row, bar and box and the Run facts group of
+          // the pick as well as the resting state.
+          await page
+            .getByRole("table", { name: "Consensus substitutions" })
+            .waitFor();
+          await page
+            .getByRole("group", { name: "Mutation frequency, ESM" })
+            .waitFor();
+          await page
+            .getByRole("group", { name: "ΔREU distribution by mutation, ESM" })
+            .waitFor();
+          await page.getByRole("button", { name: "N2K", exact: true }).click();
+          await page.getByRole("group", { name: "Selected mutation" }).waitFor();
+        },
+      },
+    ],
   },
 
   {

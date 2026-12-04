@@ -258,6 +258,12 @@ test.describe("jobs lifecycle via recorded HAR replay", () => {
           method: "POST",
           body: { summary: [{}] },
         },
+        // The Jobs page also lists the user's Vaxpipe runs, which the recording predates.
+        {
+          url: /\/api\/vaxpipe\/submissions(?:\?|$)/,
+          method: "GET",
+          body: { runs: [], hasMore: false },
+        },
         ...harOverridesFor("jobs-lifecycle.har"),
       ],
     });

@@ -23,6 +23,16 @@
   overflow: hidden;
 }
 
+/* On the element that holds a plugin inside a card that already has a border and
+   rounded corners (the Vaxpipe preview): drops the plugin's own, which would
+   draw a second border and round its corners into the card's header and footer
+   rows. Plain CSS, not a Tailwind utility: utilities sit in a cascade layer and
+   lose to this unlayered sheet whatever their specificity. */
+.viewer-flush .msp-plugin.msp-plugin .msp-layout-standard {
+  border: 0;
+  border-radius: 0;
+}
+
 .msp-plugin.msp-plugin .msp-layout-region {
   background: var(--background);
 }
@@ -364,6 +374,14 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Mol*'s own rule paints the title box inside a header in its light default
+   with `!important` (the "Apply Representation" rows of Quick Styles), a pale
+   strip on a dark panel. */
+.msp-plugin.msp-plugin .msp-control-group-header > div {
+  background: transparent !important;
+  color: inherit;
+}
+
 .msp-plugin.msp-plugin .msp-control-group-header:hover {
   color: var(--msp-accent);
 }
@@ -464,7 +482,9 @@
   color: var(--foreground);
 }
 
-.msp-plugin.msp-plugin .msp-hover-box-body {
+/* Through the wrapper so it outranks Mol*'s `.msp-hover-box-wrapper .msp-hover-box-body`
+   (the Reset Zoom and Fullscreen menus), which otherwise stays light in dark themes. */
+.msp-plugin.msp-plugin .msp-hover-box-wrapper .msp-hover-box-body {
   background-color: var(--popover);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

@@ -40,7 +40,16 @@ interface OutputFolderProps {
   variant?: "default" | "name";
   outputFolderPath?: string;
   onValidationChange?: (valid: boolean) => void;
+  /** True while the availability check is under way; see `useOutputNameValidation`. */
+  onValidatingChange?: (validating: boolean) => void;
   invalid?: boolean;
+  /**
+   * Keeps one line of height under the name field for the availability check, so
+   * "Checking name availability..." appears and goes without moving what is
+   * below it (or toggling the page's scrollbar). A longer message, such as the
+   * failed check's Retry, still grows it.
+   */
+  reserveStatusLine?: boolean;
 }
 
 const OutputFolder = ({
@@ -54,7 +63,9 @@ const OutputFolder = ({
   variant = "default",
   outputFolderPath = "",
   onValidationChange,
+  onValidatingChange,
   invalid = false,
+  reserveStatusLine = false,
 }: OutputFolderProps) => {
   const needsValidation =
     variant === "name" && !!outputFolderPath.trim() && !!value.trim();
@@ -63,6 +74,7 @@ const OutputFolder = ({
     outputFolderPath,
     outputName: value,
     onValidationChange,
+    onValidatingChange,
   });
 
   const resolvedTitle = variant === "default" ? "Output Folder" : "Output Name";
@@ -77,6 +89,36 @@ const OutputFolder = ({
     variant === "default"
       ? "The workspace folder where results will be placed."
       : "The name of the output file. This will appear in the specified output folder when the annotation job is complete.";
+
+  // The name field's availability check: checking, taken, or failed (with Retry).
+  const status = (
+    <>
+      {validation.isValidating && (
+        <p
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+          role="status"
+        >
+          {/* The paragraph is the status; the spinner's own "Loading" status would announce twice. */}
+          <Spinner aria-hidden className="size-3" />
+          {validatingMessage}
+        </p>
+      )}
+      {validation.status === "taken" && (
+        <p className="text-sm text-destructive" role="alert">
+          {nameTakenMessage}
+        </p>
+      )}
+      {validation.status === "error" && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-destructive" role="alert">
+            {validationErrorMessage(validation.errorMessage)}
+          </p>
+          {/* Without it, a failed check blocks Submit until the name is edited. */}
+          <RetryButton retry={validation.retry} label="Retry name check" />
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-0">
@@ -127,30 +169,8 @@ const OutputFolder = ({
             </div>
           )}
         </div>
-        {variant === "name" && validation.isValidating && (
-          <p
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-            role="status"
-          >
-            {/* The paragraph is the status; the spinner's own "Loading" status would announce twice. */}
-            <Spinner aria-hidden className="size-3" />
-            {validatingMessage}
-          </p>
-        )}
-        {variant === "name" && validation.status === "taken" && (
-          <p className="text-sm text-destructive" role="alert">
-            {nameTakenMessage}
-          </p>
-        )}
-        {variant === "name" && validation.status === "error" && (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-sm text-destructive" role="alert">
-              {validationErrorMessage(validation.errorMessage)}
-            </p>
-            {/* Without it, a failed check blocks Submit until the name is edited. */}
-            <RetryButton retry={validation.retry} label="Retry name check" />
-          </div>
-        )}
+        {variant === "name" &&
+          (reserveStatusLine ? <div className="min-h-5">{status}</div> : status)}
       </div>
     </div>
   );

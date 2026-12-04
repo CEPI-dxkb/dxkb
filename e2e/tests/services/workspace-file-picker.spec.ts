@@ -62,6 +62,7 @@ function fileTree(): Record<string, TupleItem[]> {
       file(`${home}/Inputs`, "draft.contigs.fasta", "contigs"),
       file(`${home}/Inputs`, "genes.fna", "feature_dna_fasta"),
       file(`${home}/Inputs`, "proteins.faa", "feature_protein_fasta"),
+      file(`${home}/Inputs`, "3ft7.pdb", "pdb"),
       file(`${home}/Inputs`, "aligned.afa", "aligned_dna_fasta"),
       file(`${home}/Inputs`, "aligned-protein.afa", "aligned_protein_fasta"),
       file(`${home}/Inputs`, "groups.tsv", "tsv"),
@@ -119,9 +120,43 @@ const msaPickOverrides: JsonOverride[] = [
   },
 ];
 
+/**
+ * A trimmed homo-dimer in the shape of the public 3FT7 structure: chains A and B,
+ * 45 identical residues each, numbered from 8. One CA record per residue is all
+ * the precheck reads.
+ */
+function twoChainPdb(): string {
+  const residueNames = ["MET", "LYS", "VAL", "LEU", "ALA", "GLY", "ILE", "SER", "THR"];
+  const lines: string[] = [];
+  let serial = 1;
+  for (const chain of ["A", "B"]) {
+    for (let index = 0; index < 45; index += 1) {
+      const resName = residueNames[index % residueNames.length] ?? "ALA";
+      const x = (index * 3.8).toFixed(3).padStart(8);
+      lines.push(
+        `ATOM  ${String(serial).padStart(5)}  CA  ${resName} ${chain}${String(8 + index).padStart(4)}    ${x}   0.000   0.000  1.00 20.00           C`,
+      );
+      serial += 1;
+    }
+    lines.push("TER");
+  }
+  lines.push("END");
+  return `${lines.join("\n")}\n`;
+}
+
+/** What Vaxpipe reads to check a picked PDB before it enters the form: the start of the file. */
+const vaxpipePickOverrides: JsonOverride[] = [
+  {
+    url: /\/api\/workspace\/preview\/.*\/Inputs\/3ft7\.pdb\?maxBytes=/,
+    method: "GET",
+    body: twoChainPdb(),
+  },
+];
+
 /** Requests a service's form makes on load or on a pick, beyond the workspace. */
 const serviceOverrides: Partial<Record<string, JsonOverride[]>> = {
   "msa-snp-analysis": msaPickOverrides,
+  vaxpipe: vaxpipePickOverrides,
   "sars-cov2-genome-analysis": [taxonomyOverride([])],
 };
 
@@ -248,6 +283,8 @@ const fileFieldCases: FileFieldCase[] = [
   { slug: "proteome-comparison", placeholder: "Select feature group (Optional)", index: 1, folder: "Inputs", file: "HA features" },
   { slug: "proteome-comparison", placeholder: "Select genome group (Optional)", folder: "Inputs", file: "Flu genomes" },
 
+  { slug: "vaxpipe", placeholder: "Select or upload a PDB file...", folder: "Inputs", file: "3ft7.pdb" },
+
   ...readTrio("sars-cov2-genome-analysis"),
   { slug: "sars-cov2-genome-analysis", placeholder: "Select or Upload Contigs to your workspace for Annotation", reveal: { radio: "Assembled Contigs" }, folder: "Inputs", file: "draft.contigs.fasta" },
 
@@ -328,7 +365,9 @@ test.describe("file picker: every service field", () => {
       await expect(input).toHaveValue(field.file);
       await expect(browse).toBeFocused();
       await expect(
-        page.getByText(/^(Validating genome group|Checking FASTA file)\.\.\.$/),
+        page.getByText(
+          /^(Validating genome group|Checking FASTA file|Checking structure)\.\.\.$/,
+        ),
       ).toHaveCount(0);
       await expect(input).not.toHaveAttribute("aria-invalid", "true");
     });

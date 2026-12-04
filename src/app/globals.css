@@ -81,6 +81,26 @@
   }
 }
 
+/* Spans the viewport width from inside a centred, narrower column. Without a
+   transform on purpose: a transformed ancestor becomes the containing block of
+   every `position: fixed` descendant, so Mol*'s expanded viewer would fill the
+   page instead of the screen. */
+@utility full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* On the element that holds a Mol* plugin: while the viewer is expanded
+   (`position: fixed`, the whole screen) lift it above the page and the navbar.
+   The rest of the time the isolated container keeps Mol*'s own z-indexes below
+   the navbar's popups. */
+@utility viewer-expands-over-page {
+  &:has(.msp-layout-expanded) {
+    position: relative;
+    z-index: 100;
+  }
+}
+
 /* Declared on a Tabs root whose view switch is pinned over the start of each
    subview's collection toolbar row (the Interactions tab's Table|Graph pill),
    so a switch neither moves nor remounts it. The pill reads its width

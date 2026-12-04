@@ -10,4 +10,8 @@ describe("workspace selector presets", () => {
       "contigs",
     ]);
   });
+
+  it("pdb selects PDB structure files only", () => {
+    expect(resolveSelectorPreset("pdb")).toEqual(["pdb"]);
+  });
 });

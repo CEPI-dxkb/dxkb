@@ -33,7 +33,12 @@ const formSchema = z.object({
 export interface SignInFormProps {
   /** Where the visitor wanted to go; run through `safePostAuthDestination` before use. */
   redirectTo: string;
-  /** Called with the safe destination after a successful sign-in (the form has already toasted). */
+  /**
+   * Called with the safe destination after a successful sign-in (the form has
+   * already toasted). It must not throw or reject: it runs inside the sign-in
+   * try block, so a rejection would show as a failed sign-in although the user
+   * is signed in.
+   */
   onSignedIn: (destination: string) => void | Promise<void>;
   /** Href of the "Sign up on DXKB" link, e.g. `authLinkHref("/sign-up", redirectTo)`. */
   signUpHref: string;

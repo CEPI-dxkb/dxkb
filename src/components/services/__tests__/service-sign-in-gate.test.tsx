@@ -8,14 +8,19 @@ vi.mock("@/lib/auth/server/actions", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/services/blast",
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
 
+import { createQueryClientWrapper } from "@/test-helpers/react";
 import { ServiceSignInGate } from "../service-sign-in-gate";
 
+// jsdom has no scrollIntoView (AuthSubmitError calls it).
+Element.prototype.scrollIntoView = vi.fn();
+
 async function renderGate() {
-  render(
-    await ServiceSignInGate({ children: <p>BLAST form</p> }),
-  );
+  render(await ServiceSignInGate({ children: <p>BLAST form</p> }), {
+    wrapper: createQueryClientWrapper(),
+  });
 }
 
 describe("ServiceSignInGate", () => {

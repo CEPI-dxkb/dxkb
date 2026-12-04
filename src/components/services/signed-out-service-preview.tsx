@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { startTransition, useEffect, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 
+import { SignInForm } from "@/components/auth/sign-in-form";
 import { ServiceHeader } from "@/components/services/service-header";
-import { buttonVariants } from "@/components/ui/button-variants";
 import {
   Card,
   CardContent,
@@ -13,24 +13,57 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { hardNavigate } from "@/lib/auth/hard-navigate";
 import { authLinkHref } from "@/lib/auth/sign-in-prompt";
 import { serviceCatalogEntryForPath } from "@/lib/services/catalog";
 import { toQueryString } from "@/lib/url";
 
 /**
+ * How long the preview waits for the refreshed route to replace it before it
+ * falls back to a full page load. The refresh normally lands in well under a
+ * second; this only matters when it stalls or fails, so the visitor is never
+ * left on a "signed in" form that stays locked.
+ */
+const unlockFallbackMs = 8000;
+
+/**
  * What a signed-out visitor sees on a service page: the service's own heading
- * and summary (from `serviceCatalog`) and a prompt to sign in, which returns
- * to this page (query included, so a `?rerun_key=` survives). It reads the
- * pathname because the category layout that renders it is not re-rendered when
- * the visitor moves between services in the same category.
+ * and summary (from `serviceCatalog`) and the sign-in form itself. Signing in
+ * unlocks the service in place: the session cookies are set, then
+ * `router.refresh()` re-runs `ServiceSignInGate` (which reads them) and it
+ * swaps this preview for the service form, on the same URL, so a
+ * `?rerun_key=` is still there. Creating an account is a link to `/sign-up`,
+ * which signs the new user in and returns here. It reads the pathname because
+ * the category layout that renders it is not re-rendered when the visitor
+ * moves between services in the same category.
  */
 export function SignedOutServicePreview() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const entry = serviceCatalogEntryForPath(pathname);
   const query = toQueryString(searchParams);
   const destination = query ? `${pathname}?${query}` : pathname;
   const name = entry?.title ?? "this service";
+
+  // The gate unmounts this preview once it has unlocked; then there is nothing to fall back from.
+  useEffect(() => {
+    return () => {
+      clearTimeout(fallbackTimer.current);
+    };
+  }, []);
+
+  const unlock = (target: string) => {
+    startTransition(() => {
+      router.refresh();
+    });
+    fallbackTimer.current = setTimeout(() => {
+      hardNavigate(target);
+    }, unlockFallbackMs);
+  };
 
   return (
     <section>
@@ -49,20 +82,14 @@ export function SignedOutServicePreview() {
             where you can come back to them at any time.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {/* Plain links styled as buttons, as in the navbar: they navigate, so they keep link semantics. */}
-          <Link
-            href={authLinkHref("/sign-in", destination)}
-            className={buttonVariants()}
-          >
-            Sign in
-          </Link>
-          <Link
-            href={authLinkHref("/sign-up", destination)}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Create an account
-          </Link>
+        <CardContent>
+          <div className="max-w-md">
+            <SignInForm
+              redirectTo={destination}
+              onSignedIn={unlock}
+              signUpHref={authLinkHref("/sign-up", destination)}
+            />
+          </div>
         </CardContent>
       </Card>
     </section>

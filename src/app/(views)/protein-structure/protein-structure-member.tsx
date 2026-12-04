@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { PageHeader } from "@/components/headers/page-header";
 import { SectionRetryButton } from "@/components/organisms/shared/section-retry-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -238,24 +239,14 @@ export function ProteinStructureMember({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-flow px-gutter pb-flow">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-3">
-        <div>
-          <p className="text-xs font-bold tracking-widest uppercase">
-            Protein Structure View
-          </p>
-          <h1 className="text-xl font-semibold">
-            {workspacePath ? primarySource?.label : selected}
-          </h1>
-          {lookup?.metadata?.title && (
-            <p className="text-sm text-muted-foreground">
-              {lookup.metadata.title}
-            </p>
-          )}
-        </div>
-        {/* One group, so justify-between keeps the selector beside the (i) at the right. */}
-        <div className="flex items-center gap-2">
-          {(lookups?.length ?? 0) > 1 && (
+      <PageHeader
+        entityType="Protein Structure View"
+        title={workspacePath ? primarySource?.label : selected}
+        details={lookup?.metadata?.title}
+        actions={
+          (lookups?.length ?? 0) > 1 ? (
             <div
+              role="group"
               className="flex flex-wrap gap-2"
               aria-label="Structure accession selector"
             >
@@ -272,10 +263,10 @@ export function ProteinStructureMember({
                 </Button>
               ))}
             </div>
-          )}
-          <PageHelpButton guideUrl={guideUrls.proteinStructures} />
-        </div>
-      </header>
+          ) : undefined
+        }
+        help={<PageHelpButton guideUrl={guideUrls.proteinStructures} compact />}
+      />
       {lookup?.error && (
         <Alert variant="destructive">
           <AlertTitle>Structure metadata could not be loaded</AlertTitle>

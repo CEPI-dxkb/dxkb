@@ -346,7 +346,7 @@ test.describe("taxonomy geographic distribution map", () => {
     // BV-BRC's Taxon View keeps phylum … species only (lineage-crumbs.ts).
     const heading = page.getByRole("heading", { level: 1, name: "Brucella" });
     await expect(heading).toBeVisible();
-    const trail = heading.locator("..");
+    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(trail.getByRole("link")).toHaveText([
       "Pseudomonadota",
       "Alphaproteobacteria",

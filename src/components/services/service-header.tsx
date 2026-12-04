@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
+import { PageHeader } from "@/components/headers/page-header";
 import { Badge } from "@/components/ui/badge";
 import { DialogInfoPopup } from "./dialog-info-popup";
 
@@ -43,23 +44,26 @@ export function ServiceHeader({
   ];
 
   return (
-    <div className="service-header">
-      <div className="service-header-title">
-        <h1>{title}</h1>
-        {infoPopupTitle && infoPopupDescription && (
+    <PageHeader
+      variant="plain"
+      entityType="Service"
+      title={title}
+      info={
+        infoPopupTitle && infoPopupDescription ? (
           <DialogInfoPopup
             title={infoPopupTitle}
             description={infoPopupDescription}
             sections={infoPopupSections}
             isHeader={true}
           />
-        )}
-        {version && (
-          <Badge variant="default">{version}</Badge>
-        )}
-      </div>
-      <div className="service-header-description">
-        <p>
+        ) : undefined
+      }
+      meta={version ? <Badge variant="default">{version}</Badge> : undefined}
+      description={
+        // Keeps the old 16px description; PageHeader's own wrapper is `text-sm`.
+        // No `mb-4`: the old description's `mb-4` collapsed into the header's
+        // `mb-6` (24px below, not 40), and the plain variant's `mb-6` is that 24px.
+        <p className="text-base">
           {description}
           {resourceLinks.length > 0 && (
             <>
@@ -69,7 +73,12 @@ export function ServiceHeader({
                 <span key={link.label}>
                   {index > 0 && index < resourceLinks.length - 1 && ", "}
                   {index > 0 && index === resourceLinks.length - 1 && (resourceLinks.length > 2 ? ", and " : " and ")}
-                  <a href={link.href} target="_blank" rel="noopener">
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center text-link hover:underline dark:hover:text-foreground"
+                  >
                     {link.label}
                     <ExternalLink className="ml-1 size-3" />
                   </a>
@@ -79,7 +88,7 @@ export function ServiceHeader({
             </>
           )}
         </p>
-      </div>
-    </div>
+      }
+    />
   );
 }

@@ -128,11 +128,16 @@ describe("TaxonomyPage", () => {
 
     render(node);
 
+    const heading = screen.getByRole("heading", { level: 1, name: "Brucella" });
+    expect(heading).not.toHaveClass("sr-only");
+    expect(heading).toHaveClass("sm:text-3xl");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByText("Taxon View")).toHaveClass("text-foreground");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Brucella" }),
-    ).not.toHaveClass("sr-only");
-    expect(
-      screen.getByRole("link", { name: "Pseudomonadota" }),
+      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+        "link",
+        { name: "Pseudomonadota" },
+      ),
     ).toHaveAttribute("href", "/taxonomy/1224");
   });
 
@@ -369,7 +374,12 @@ describe("TaxonomyPage", () => {
 
       expect(
         screen.getByRole("heading", { level: 1, name: "Taxon 1773" }),
-      ).toBeInTheDocument();
+      ).toHaveClass("sm:text-3xl");
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.getByText("Taxon View")).toHaveClass("text-foreground");
+      expect(
+        screen.queryByRole("navigation", { name: "Breadcrumb" }),
+      ).not.toBeInTheDocument();
       const alert = screen.getByRole("alert");
       expect(
         within(alert).getByRole("heading", { name: "Taxon 1773 could not be loaded" }),

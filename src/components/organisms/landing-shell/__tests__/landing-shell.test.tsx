@@ -106,8 +106,30 @@ describe("OrganismLandingShell", () => {
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Bacteria" }),
-    ).toBeInTheDocument();
+    ).toHaveClass("sm:text-3xl");
+    expect(screen.getByText("Organisms")).toHaveClass("text-foreground");
     expect(screen.getByText("Overview content")).toBeInTheDocument();
+  });
+
+  it("passes its header parts to the shell's one page header", () => {
+    render(
+      <OrganismLandingShell
+        config={config}
+        views={views}
+        tabParam={null}
+        header={{
+          entityType: "Taxon View",
+          title: "Brucella",
+          meta: <span>(12 Genomes)</span>,
+        }}
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1, name: "Brucella" });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(heading.nextElementSibling).toHaveTextContent("(12 Genomes)");
+    expect(screen.getByText("Taxon View")).toHaveClass("text-foreground");
+    expect(screen.queryByText("Organisms")).not.toBeInTheDocument();
   });
 });
 

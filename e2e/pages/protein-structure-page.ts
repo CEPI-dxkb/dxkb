@@ -5,6 +5,8 @@ import {
   type Request,
 } from "@playwright/test";
 
+type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+
 export class ProteinStructurePage {
   constructor(readonly page: Page) {}
 
@@ -63,6 +65,23 @@ export class ProteinStructurePage {
 
   accessionSelector(): Locator {
     return this.main().getByLabel("Structure accession selector");
+  }
+
+  /**
+   * Viewport-relative boxes of the header's title column (the h1's grandparent:
+   * label row and title row sit under one column div) and of the accession
+   * selector, to tell whether the selector sits beside the title or wrapped
+   * below it. Both are read now, so call it after the layout has settled.
+   */
+  async headerBoxes(): Promise<{ titleColumn: Box; selector: Box }> {
+    const titleColumn = await this.main()
+      .getByRole("heading", { level: 1 })
+      .locator("xpath=../..")
+      .boundingBox();
+    const selector = await this.accessionSelector().boundingBox();
+    if (!titleColumn) throw new Error("Header title column has no bounding box");
+    if (!selector) throw new Error("Accession selector has no bounding box");
+    return { titleColumn, selector };
   }
 
   async expectLegacyListRedirect(query: string): Promise<void> {

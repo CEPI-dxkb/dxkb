@@ -1,5 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import {
+  PageHeaderCrumbs,
+  PageHeaderDetails,
+} from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell, ResourceChildCollection } from "@/components/views";
 import {
@@ -15,6 +18,15 @@ const icons: Record<ExperimentTab, ReactNode> = {
   overview: viewIcons.overview,
   biosets: viewIcons.biosets,
 };
+
+/** The experiment's own title, then its study's: the h1 is the bare ID. */
+function experimentHeaderDetails(experiment: ExperimentViewRecord): string[] {
+  const details = [
+    experiment.exp_title || experiment.exp_name,
+    experiment.study_title || experiment.study_name,
+  ].filter((value): value is string => Boolean(value));
+  return details.filter((value, index) => details.indexOf(value) === index);
+}
 
 interface ExperimentMemberProps {
   experiment: ExperimentViewRecord;
@@ -38,32 +50,22 @@ export function ExperimentMember({
     ) : (
       <ExperimentOverview experiment={experiment} />
     );
+  const details = experimentHeaderDetails(experiment);
   return (
     <EntityViewShell
       viewLabel="Experiment View"
-      title={
-        experiment.exp_title ??
-        experiment.exp_name ??
-        `Experiment ${experiment.exp_id}`
-      }
+      title={experiment.exp_id}
       breadcrumbs={
-        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
-          <Link
-            className="text-muted-foreground hover:text-foreground"
-            href="/experiment"
-          >
-            Experiments
-          </Link>
-          <span className="text-muted-foreground/50">»</span>
-          <h1 className="m-0 inline text-sm leading-none font-bold text-secondary">
-            {experiment.exp_id}
-          </h1>
-        </div>
+        <PageHeaderCrumbs
+          items={[{ label: "Experiments", href: "/experiment" }]}
+        />
       }
       headerContent={
-        experiment.study_title ??
-        experiment.study_name ??
-        `Experiment ${experiment.exp_id}`
+        details.length > 0 ? (
+          <PageHeaderDetails items={details} />
+        ) : (
+          `Experiment ${experiment.exp_id}`
+        )
       }
       metadataSummary={
         activeTab === "overview" ? (

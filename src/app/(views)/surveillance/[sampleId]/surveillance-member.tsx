@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views";
 import {
@@ -21,18 +21,9 @@ export function SurveillanceMember({
       viewLabel="Surveillance View"
       title={surveillance.sample_identifier}
       breadcrumbs={
-        <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
-          <Link
-            className="text-muted-foreground hover:text-foreground"
-            href="/surveillance"
-          >
-            Surveillance
-          </Link>
-          <span className="text-muted-foreground/50">»</span>
-          <h1 className="m-0 inline text-sm leading-none font-bold text-secondary">
-            {surveillance.sample_identifier}
-          </h1>
-        </div>
+        <PageHeaderCrumbs
+          items={[{ label: "Surveillance", href: "/surveillance" }]}
+        />
       }
       headerContent={
         surveillance.pathogen_test_type?.join(", ") ||

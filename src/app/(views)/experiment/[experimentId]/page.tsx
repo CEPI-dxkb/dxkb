@@ -53,7 +53,7 @@ export async function generateMetadata({
   if (loaded.unavailable !== undefined) return { title: `${loaded.experimentId} | Experiment` };
   const { experiment } = loaded;
   return {
-    title: `${experiment.exp_title ?? experiment.exp_name ?? experiment.exp_id} | Experiment`,
+    title: `${experiment.exp_title || experiment.exp_name || experiment.exp_id} | Experiment`,
     description:
       experiment.exp_description ?? `Experiment record ${experiment.exp_id}`,
   };

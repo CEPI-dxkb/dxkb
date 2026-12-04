@@ -42,7 +42,8 @@ async function MetadataDistributionsBoundary() {
 
 export function OverviewView() {
   return (
-    <div className="flex flex-col gap-6">
+    // The KPI tiles sit on the flow gap under the header card; the titled sections below them stack 24px apart.
+    <div className="flex flex-col gap-flow">
       <Suspense fallback={<DataSummarySkeleton />}>
         <DataSummaryBoundary />
       </Suspense>

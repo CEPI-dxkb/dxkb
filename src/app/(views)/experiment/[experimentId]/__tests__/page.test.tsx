@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -77,6 +77,16 @@ describe("Experiment member route", () => {
       }),
     );
     expect(mocks.getExperiment).toHaveBeenCalledWith("00042");
+    // The h1 stays the experiment ID; its own title leads the detail line.
+    const heading = screen.getByRole("heading", { level: 1, name: "00042" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([["Experiments", "/experiment"]]);
+    expect(heading.closest("header")).toHaveTextContent(
+      "RNA response|Host response study",
+    );
     expect(screen.getAllByText("Host response study")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /GSE123/ })).toHaveAttribute(
       "href",
@@ -93,6 +103,28 @@ describe("Experiment member route", () => {
     await expect(
       generateMetadata({ params: Promise.resolve({ experimentId: "00042" }) }),
     ).resolves.toMatchObject({ title: "RNA response | Experiment" });
+  });
+
+  it("shows the names of an experiment and study whose titles are empty", async () => {
+    // The schema accepts `""`, which `??` would keep and the header would drop.
+    mocks.getExperiment.mockResolvedValue({
+      ...experiment,
+      exp_title: "",
+      exp_name: "Exp A",
+      study_title: "",
+      study_name: "Study B",
+    });
+    render(
+      await ExperimentPage({
+        params: Promise.resolve({ experimentId: "00042" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "00042" });
+    expect(heading.closest("header")).toHaveTextContent("Exp A|Study B");
+    await expect(
+      generateMetadata({ params: Promise.resolve({ experimentId: "00042" }) }),
+    ).resolves.toMatchObject({ title: "Exp A | Experiment" });
   });
 
   it("renders every nonempty genome and omits empty arrays", async () => {

@@ -82,6 +82,39 @@ test.describe("Protein Structure view", () => {
     await proteinStructurePage.expectMember("7BV2");
   });
 
+  test("keeps the title readable beside ten accessions", async ({ page }) => {
+    const proteinStructurePage = new ProteinStructurePage(page);
+    // How far the selector's top sits below the bottom of the title column: negative while it is beside the title.
+    const selectorOffsetBelowTitle = async () => {
+      const { titleColumn, selector } = await proteinStructurePage.headerBoxes();
+      return selector.y - (titleColumn.y + titleColumn.height);
+    };
+
+    // Ten accessions are the most the page takes, and at tablet width they cannot sit beside a readable title.
+    await page.setViewportSize({ width: 768, height: 900 });
+    await proteinStructurePage.gotoAccessions(
+      "6VXX",
+      "7BV2",
+      "1A2B",
+      "2C3D",
+      "3E4F",
+      "4G5H",
+      "5I6J",
+      "6K7L",
+      "7M8N",
+      "8O9P",
+    );
+    await expect(proteinStructurePage.accessionSelector()).toBeVisible();
+    await expect
+      .poll(async () => (await proteinStructurePage.headerBoxes()).titleColumn.width)
+      .toBeGreaterThanOrEqual(256);
+    await expect.poll(selectorOffsetBelowTitle).toBeGreaterThanOrEqual(0);
+
+    // With room to spare, the same selector goes back beside the title.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect.poll(selectorOffsetBelowTitle).toBeLessThan(0);
+  });
+
   test("redirects legacy list and hash URLs to canonical routes", async ({
     page,
   }) => {

@@ -17,7 +17,12 @@ vi.mock("next/navigation", () => ({
 import { LandingShellClient } from "@/components/organisms/landing-shell/landing-shell-client";
 import { defaultUiPreferences } from "@/lib/ui-preferences/definitions";
 import { UiPreferencesProvider } from "@/lib/ui-preferences/provider";
-import { EntityViewShell, type EntityViewTab } from "../entity-view-shell";
+import { PageHeaderCrumbs } from "@/components/headers/page-header";
+import {
+  EntityViewShell,
+  type EntityViewShellProps,
+  type EntityViewTab,
+} from "../entity-view-shell";
 import { useTabContentSearchParams } from "../tab-content-search-params";
 
 type TabKey = "summary" | "records" | "history";
@@ -36,6 +41,7 @@ const tabs: readonly EntityViewTab<TabKey>[] = [
 function renderShell(
   layout: "scroll" | "fill" = "scroll",
   activeTab: TabKey = "summary",
+  overrides: Partial<EntityViewShellProps<TabKey>> = {},
 ) {
   return render(
     <EntityViewShell
@@ -45,9 +51,7 @@ function renderShell(
       activeTab={activeTab}
       defaultTab="summary"
       breadcrumbs={
-        <div>
-          Collection / <h1>Alpha record</h1>
-        </div>
+        <PageHeaderCrumbs items={[{ label: "Collection", href: "/records" }]} />
       }
       headerContent={<p>Reference entity</p>}
       metadataSummary={
@@ -58,6 +62,7 @@ function renderShell(
       }
       metadataActions={<button type="button">Export</button>}
       layout={layout}
+      {...overrides}
     >
       <div>Active content</div>
     </EntityViewShell>,
@@ -75,11 +80,61 @@ it("renders title, breadcrumbs, header content, metadata, actions, and content",
   expect(
     screen.getByRole("heading", { level: 1, name: "Alpha record" }),
   ).toBeInTheDocument();
-  expect(screen.getByText(/Collection \/$/)).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+      "link",
+      { name: "Collection" },
+    ),
+  ).toHaveAttribute("href", "/records");
   expect(screen.getByText("Reference entity")).toBeInTheDocument();
   expect(screen.getByText("Reviewed")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
   expect(screen.getByText("Active content")).toBeInTheDocument();
+});
+
+it("names the view in the foreground color above a large title", () => {
+  renderShell("scroll", "summary", {
+    viewLabel: "Genome View",
+    title: "Genomes",
+    breadcrumbs: undefined,
+  });
+  expect(screen.getByText("Genome View")).toHaveClass("text-foreground");
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Genomes" }),
+  ).toHaveClass("sm:text-3xl");
+});
+
+it("keeps the title the h1 when a breadcrumb trail is passed", () => {
+  renderShell("scroll", "summary", {
+    viewLabel: "Genome View",
+    title: "Escherichia coli K-12",
+    breadcrumbs: (
+      <PageHeaderCrumbs items={[{ label: "Bacteria", href: "/taxonomy/2" }]} />
+    ),
+  });
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Escherichia coli K-12" }),
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+      "link",
+      { name: "Bacteria" },
+    ),
+  ).toBeInTheDocument();
+});
+
+it("shows meta beside the title, inside the header", () => {
+  renderShell("scroll", "summary", { meta: <span>12 genomes</span> });
+  // A header inside an article has no banner role, so find it from the meta.
+  const header = screen.getByText("12 genomes").closest("header");
+  expect(header).not.toBeNull();
+  expect(
+    within(header as HTMLElement).getByRole("heading", {
+      level: 1,
+      name: "Alpha record",
+    }),
+  ).toBeInTheDocument();
 });
 
 it("uses the latest browser URL and updates only the tab parameter", async () => {
@@ -569,7 +624,7 @@ describe("guide help icon", () => {
     expect(screen.queryByRole("link", { name: helpName })).toBeNull();
   });
 
-  it("puts the icon inside the header card after the metadata actions", () => {
+  it("puts the icon inside the header card, in the label row before the metadata actions", () => {
     render(
       <EntityViewShell
         viewLabel="Strain View"
@@ -587,8 +642,11 @@ describe("guide help icon", () => {
     if (!header) throw new Error("header card missing");
     const action = within(header).getByRole("button", { name: "View genomes" });
     const help = within(header).getByRole("link", { name: helpName });
+    expect(help.closest("div")).toBe(
+      within(header).getByText("Strain View").parentElement,
+    );
     expect(
-      action.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
+      help.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 });

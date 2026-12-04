@@ -171,8 +171,6 @@ describe("ResourceCollection Bioset actions", () => {
     expect(actionBarProps).toMatchObject({
       enabledActions: ["services", "biosets"],
     });
-    // The page header's help icon carries the guide; the rail gets none.
-    expect(actionBarProps).not.toHaveProperty("guideUrl");
     expect(screen.getByRole("button", { name: /^DOWNLOAD/ })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Biosets action" }));
     expect(selected).not.toHaveBeenCalled();

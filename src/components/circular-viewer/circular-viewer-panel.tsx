@@ -78,8 +78,8 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
     // `flex-1`, not `h-full`: in the tab's fill region a percentage height can
     // resolve to 0, and the figure draws nothing at a zero-sized parent. Both
     // scrollers are `relative`: otherwise an absolutely positioned descendant
-    // (a visually hidden input, such as the track forms' Select keeps) escapes
-    // the scroller's clip and stretches the page.
+    // is placed against a farther ancestor, escapes the scroller's clip and can
+    // stretch the page.
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         data-testid="circular-viewer"

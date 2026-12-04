@@ -528,6 +528,42 @@ describe("guide help icon", () => {
     expect(help()).toHaveAttribute("href", "https://example.test/page");
   });
 
+  it("switches to the clicked tab's guide while its navigation is pending", async () => {
+    const user = userEvent.setup();
+    pushSpy.mockImplementationOnce(() => {
+      pendingNavigation.arm();
+    });
+    render(
+      <EntityViewShell
+        viewLabel="Taxon View"
+        title="Coronaviridae"
+        tabs={guideTabs}
+        activeTab="overview"
+        defaultTab="overview"
+        guideUrl="https://example.test/page"
+      >
+        <Suspense fallback={null}>
+          <pendingNavigation.Suspender />
+        </Suspense>
+      </EntityViewShell>,
+    );
+    const help = () => screen.getByRole("link", { name: helpName });
+    expect(help()).toHaveAttribute("href", "https://example.test/page");
+
+    await act(async () => {
+      await user.click(
+        within(
+          screen.getByRole("navigation", { name: "Entity views" }),
+        ).getByRole("button", { name: "Genomes" }),
+      );
+    });
+
+    // The server's `activeTab` is still "overview": the guide follows the
+    // optimistic tab, not the page that has not arrived yet.
+    expect(pushSpy).toHaveBeenCalledWith("/records/alpha?tab=genomes");
+    expect(help()).toHaveAttribute("href", "https://example.test/genomes");
+  });
+
   it("shows no icon when nothing supplies a guide", () => {
     renderShell("overview");
     expect(screen.queryByRole("link", { name: helpName })).toBeNull();

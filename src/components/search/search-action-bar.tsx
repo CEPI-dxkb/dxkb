@@ -76,6 +76,10 @@ export function SearchActionBar({
   const isLoading = (actionId: SearchActionId) =>
     loadingActionIds?.includes(actionId) ?? false;
 
+  // With nothing selected no action is visible, and an empty wrapper would add
+  // its own flex gap under the Download tile that shares the rail.
+  if (visibleActions.length === 0) return null;
+
   return (
     <TooltipProvider>
       <div className="flex flex-col gap-1 max-md:flex-row">

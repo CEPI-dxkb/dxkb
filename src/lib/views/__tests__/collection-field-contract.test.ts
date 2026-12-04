@@ -474,6 +474,14 @@ describe("profile column adapters", () => {
       genomeSequenceColumns.map((column) => [column.id, column]),
     );
 
+    // A missing column would also read as an undefined valueHref, so each one must exist first.
+    for (const id of ["genome_id", "accession"]) {
+      expect(feature.has(id), `feature ${id}`).toBe(true);
+    }
+    for (const id of ["genome_id", "sequence_id"]) {
+      expect(sequences.has(id), `sequences ${id}`).toBe(true);
+    }
+
     expect(feature.get("genome_id")?.valueHref).toBeUndefined();
     expect(feature.get("accession")?.valueHref).toBeUndefined();
     expect(sequences.get("genome_id")?.valueHref).toBeUndefined();

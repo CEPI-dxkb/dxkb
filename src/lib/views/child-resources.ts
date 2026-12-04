@@ -17,7 +17,7 @@ import { structuralFilterRql } from "./structural-rql";
  * `genome_feature` is deliberately absent: `ResourceChildCollection`
  * substitutes the Feature profile (`feature-view/profile.ts`), which uses
  * `hiddenColumns: "omit"` where this module uses the default collapse.
- * The Genome Name cell links to its genome page; the other templates (sequence, accession, taxon) stay unlinked.
+ * The Genome Name cell links to its genome page; the other templates (Genome ID, Sequence ID, Accession, Taxon ID) stay unlinked.
  */
 const genomeSequenceMetadata = deriveFieldMetadata(genomeSequenceFields, {
   resource: "genome_sequence",

@@ -1,0 +1,30 @@
+docs/architecture.md
+  s_f91c3f583ce0e5::t_2fcdd593e905ab 208
+  s_f91c3f583ce0e5::t_9ea7bc1aa48f4d 286
+  s_f91c3f583ce0e5::t_d6a5de5f522c49 205
+  s_f91c3f583ce0e5::t_3d1e541e16e455 260
+  s_f91c3f583ce0e5::t_1d9d467954c0a8 295
+e2e/tests/circular-viewer.spec.ts
+  s_f91c3f583ce0e5::t_fc3cb2dcc96ea2 122-127
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_f91c3f583ce0e5::t_58ae6e753a79cf 182-185
+  s_f91c3f583ce0e5::t_342307bfee55dc 196-198
+AGENTS.md
+  s_f91c3f583ce0e5::t_6c8a7f3f645423 108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a008ca2a21f1b7d99cee494070677b69bcfcfdb",
+  "prompts": {},
+  "sessions": {
+    "s_f91c3f583ce0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e631a04d-0fe9-46ea-bfa6-c2735ab9a4f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

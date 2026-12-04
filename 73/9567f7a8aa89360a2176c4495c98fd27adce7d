@@ -1,0 +1,24 @@
+docs/architecture.md
+  s_eb8174294b5cc5::t_eeb2d0636b317f 296
+  s_eb8174294b5cc5::t_8e3870ed67c15c 366
+src/lib/views/__tests__/collection-field-contract.test.ts
+  s_eb8174294b5cc5::t_eeb2d0636b317f 477-484
+src/lib/views/child-resources.ts
+  s_eb8174294b5cc5::t_2f8c7a51d50abd 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "739567f7a8aa89360a2176c4495c98fd27adce7d",
+  "prompts": {},
+  "sessions": {
+    "s_eb8174294b5cc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eab8ff62-f558-4112-9d09-a8a4bd10a268",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -12,6 +12,8 @@ import {
 import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { LandingMobileNav } from "@/components/organisms/landing-shell/landing-mobile-nav";
 import { LandingNav } from "@/components/organisms/landing-shell/landing-nav";
+import { PageHelpButton } from "@/components/views/page-help-button";
+import { resolveGuideUrl } from "@/lib/guides/guide-urls";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
 import { toQueryString } from "@/lib/url";
 import { deleteChildCollectionParams } from "@/lib/views/child-collection-state";
@@ -23,6 +25,8 @@ export interface EntityViewTab<Key extends string = string> {
   icon?: ReactNode;
   enabled?: boolean;
   disabledReason?: string;
+  /** The BV-BRC quick reference the header's help icon opens while this tab is active; else the shell's `guideUrl`. */
+  guideUrl?: string;
 }
 
 export interface EntityViewShellProps<Key extends string = string> {
@@ -47,6 +51,8 @@ export interface EntityViewShellProps<Key extends string = string> {
    * tab's content on its own URL while Back or Forward replaces it.
    */
   serverTab?: boolean;
+  /** Page-level guide for a tab that names none. Omit for a page with no guide: the icon is hidden. */
+  guideUrl?: string;
   children: ReactNode;
 }
 
@@ -77,11 +83,14 @@ export function EntityViewShell<Key extends string>({
   defaultTab,
   layout = "scroll",
   serverTab = false,
+  guideUrl: pageGuideUrl,
   children,
 }: EntityViewShellProps<Key>) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [optimisticTab, setOptimisticTab] = useOptimistic(activeTab);
+  // The static `tabs` carry the guide URLs; `streamedTabs` only change availability.
+  const guideUrl = resolveGuideUrl(tabs, optimisticTab, pageGuideUrl);
   const { collapsed: navCollapsed, toggle: toggleNav } = useViewNavCollapsed();
   // The streamed tabs swap the mobile rail for a new one, so the shell holds
   // the sheet's open state and a sheet opened while they load stays open.
@@ -174,8 +183,13 @@ export function EntityViewShell<Key extends string>({
         >
           <header className="flex items-center justify-between gap-4 rounded-lg border bg-card px-5 py-3 shadow-sm">
             {header}
-            {metadataActions && (
-              <div className="flex flex-wrap gap-2">{metadataActions}</div>
+            {(metadataActions || guideUrl) && (
+              <div className="flex items-center gap-2">
+                {metadataActions && (
+                  <div className="flex flex-wrap gap-2">{metadataActions}</div>
+                )}
+                <PageHelpButton guideUrl={guideUrl} />
+              </div>
             )}
           </header>
           {metadataSummary}

@@ -460,3 +460,99 @@ describe("streamedTabs", () => {
     expect(pushSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("guide help icon", () => {
+  const guideTabs = [
+    { key: "overview", label: "Overview" },
+    {
+      key: "genomes",
+      label: "Genomes",
+      guideUrl: "https://example.test/genomes",
+    },
+  ] as const;
+
+  function renderShell(activeTab: "overview" | "genomes", guideUrl?: string) {
+    return render(
+      <EntityViewShell
+        viewLabel="Taxon View"
+        title="Coronaviridae"
+        tabs={guideTabs}
+        activeTab={activeTab}
+        defaultTab="overview"
+        guideUrl={guideUrl}
+      >
+        <p>content</p>
+      </EntityViewShell>,
+    );
+  }
+
+  const helpName = "User guide (opens in a new tab)";
+
+  it("opens the active tab's guide from the header", () => {
+    renderShell("genomes", "https://example.test/page");
+    expect(screen.getByRole("link", { name: helpName })).toHaveAttribute(
+      "href",
+      "https://example.test/genomes",
+    );
+  });
+
+  it("falls back to the page guide on a tab without one", () => {
+    renderShell("overview", "https://example.test/page");
+    expect(screen.getByRole("link", { name: helpName })).toHaveAttribute(
+      "href",
+      "https://example.test/page",
+    );
+  });
+
+  it("moves to the new tab's guide when the active tab changes", () => {
+    const shell = (activeTab: "overview" | "genomes") => (
+      <EntityViewShell
+        viewLabel="Taxon View"
+        title="Coronaviridae"
+        tabs={guideTabs}
+        activeTab={activeTab}
+        defaultTab="overview"
+        guideUrl="https://example.test/page"
+      >
+        <p>content</p>
+      </EntityViewShell>
+    );
+    const { rerender } = render(shell("overview"));
+    const help = () => screen.getByRole("link", { name: helpName });
+    expect(help()).toHaveAttribute("href", "https://example.test/page");
+
+    rerender(shell("genomes"));
+    expect(help()).toHaveAttribute("href", "https://example.test/genomes");
+
+    rerender(shell("overview"));
+    expect(help()).toHaveAttribute("href", "https://example.test/page");
+  });
+
+  it("shows no icon when nothing supplies a guide", () => {
+    renderShell("overview");
+    expect(screen.queryByRole("link", { name: helpName })).toBeNull();
+  });
+
+  it("puts the icon inside the header card after the metadata actions", () => {
+    render(
+      <EntityViewShell
+        viewLabel="Strain View"
+        title="H1N1"
+        tabs={guideTabs}
+        activeTab="genomes"
+        defaultTab="overview"
+        metadataActions={<button type="button">View genomes</button>}
+      >
+        <p>content</p>
+      </EntityViewShell>,
+    );
+    // The card's <header> sits inside <article>, so it is not a banner landmark.
+    const header = screen.getByText("Strain View").closest("header");
+    if (!header) throw new Error("header card missing");
+    const action = within(header).getByRole("button", { name: "View genomes" });
+    const help = within(header).getByRole("link", { name: helpName });
+    expect(
+      action.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});

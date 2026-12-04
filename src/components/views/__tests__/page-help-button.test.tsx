@@ -26,4 +26,16 @@ describe("PageHelpButton", () => {
       "true",
     );
   });
+
+  it("passes a className through to the link", () => {
+    render(
+      <PageHelpButton
+        guideUrl="https://example.test/guide.html"
+        className="self-start"
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
+    ).toHaveClass("self-start");
+  });
 });

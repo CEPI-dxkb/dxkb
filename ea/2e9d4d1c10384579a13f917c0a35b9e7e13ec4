@@ -1,0 +1,41 @@
+src/lib/views/child-resources.ts
+  s_eb8174294b5cc5::t_df4c502af7595c 24-27
+  s_eb8174294b5cc5::t_f8a9254ced040a 20
+src/components/views/__tests__/resource-child-collection-links.test.tsx
+  s_eb8174294b5cc5::t_b146618dcab3ac 77-84,100-108,169-185
+  s_3e57f31ce56127::t_fa06004bb2097f 186-189
+src/lib/views/__tests__/collection-field-contract.test.ts
+  s_eb8174294b5cc5::t_b23392df1afbad 456-481
+src/constants/datafields/protein_feature.ts
+  s_eb8174294b5cc5::t_df4c502af7595c 28
+src/lib/feature-view/fields.ts
+  s_eb8174294b5cc5::t_df4c502af7595c 8,14-27
+src/constants/datafields/genome_sequence.ts
+  s_eb8174294b5cc5::t_df4c502af7595c 19
+docs/architecture.md
+  s_eb8174294b5cc5::t_122b1e2c9eb527 366
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ea2e9d4d1c10384579a13f917c0a35b9e7e13ec4",
+  "prompts": {},
+  "sessions": {
+    "s_3e57f31ce56127": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a2e93726-882a-4a04-a170-a10b613bee63",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_eb8174294b5cc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eab8ff62-f558-4112-9d09-a8a4bd10a268",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

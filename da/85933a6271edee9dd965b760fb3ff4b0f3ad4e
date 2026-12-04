@@ -1,0 +1,33 @@
+src/components/organisms/landing-shell/landing-shell.tsx
+  s_f91c3f583ce0e5::t_47d55985afba35 29-38
+src/components/organisms/landing-shell/__tests__/landing-shell-client.test.tsx
+  s_f91c3f583ce0e5::t_7e4c29fbdb9003 398-468
+src/lib/taxon-view/tab-policy.tsx
+  s_f91c3f583ce0e5::t_47d55985afba35 5,41-61,113
+src/components/organisms/landing-shell/__tests__/landing-shell.test.tsx
+  s_f91c3f583ce0e5::t_7e9475a4f7ecd7 13,317-369
+  s_f91c3f583ce0e5::t_a60fad17f55292 370
+src/components/organisms/landing-shell/landing-shell-client.tsx
+  s_f91c3f583ce0e5::t_47d55985afba35 20-21,77,168,179
+src/lib/taxon-view/__tests__/tab-policy.test.ts
+  s_f91c3f583ce0e5::t_7e9475a4f7ecd7 7,198-240
+  s_f91c3f583ce0e5::t_dfd6da06ff7c8f 241
+src/components/organisms/types.ts
+  s_f91c3f583ce0e5::t_47d55985afba35 32-33,44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da85933a6271edee9dd965b760fb3ff4b0f3ad4e",
+  "prompts": {},
+  "sessions": {
+    "s_f91c3f583ce0e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e631a04d-0fe9-46ea-bfa6-c2735ab9a4f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

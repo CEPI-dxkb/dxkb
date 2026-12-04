@@ -14,8 +14,8 @@ function isPathOrDescendant(path: string, route: string): boolean {
 
 /**
  * Service pages (`/services/<slug>`) are not listed: signed out, they render
- * the service's summary with a sign-in prompt (`ServiceSignInGate`) instead of
- * redirecting to `/sign-in`.
+ * the service's summary with the sign-in form embedded (`ServiceSignInGate`)
+ * instead of redirecting to `/sign-in`.
  */
 export function isProtectedPagePath(path: string): boolean {
   return protectedPagePrefixes.some((prefix) =>

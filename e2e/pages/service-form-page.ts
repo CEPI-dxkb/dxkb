@@ -28,7 +28,10 @@ export class ServiceFormPage {
     return this.page.locator(".service-header-description").getByText(text);
   }
 
-  /** The signed-out preview's prompt (`SignedOutServicePreview`), shown instead of the form. */
+  /**
+   * The heading of the signed-out preview (`SignedOutServicePreview`), shown
+   * instead of the form. The sign-in form sits under this heading.
+   */
   signInPrompt(serviceTitle: string): Locator {
     return this.page.getByRole("heading", {
       level: 2,
@@ -36,9 +39,9 @@ export class ServiceFormPage {
     });
   }
 
-  /** The preview's Sign in link (exact, so the navbar's "Sign In" never matches). */
-  previewSignInLink(): Locator {
-    return this.page.getByRole("link", { name: "Sign in", exact: true });
+  /** The preview's sign-up link, which carries the page (and its rerun key) as `redirect`. */
+  previewSignUpLink(): Locator {
+    return this.page.getByRole("link", { name: "Sign up on DXKB" });
   }
 
   /** Opens a signed-out service page and waits for its preview, without expecting a redirect. */

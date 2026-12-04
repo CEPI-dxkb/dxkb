@@ -12,7 +12,7 @@ import {
   genomeScenarioOverrides,
   strainScenarioOverrides,
 } from "../../fixtures/overrides";
-import { TaxonPage } from "../../pages";
+import { ServiceFormPage, SignInPage, TaxonPage } from "../../pages";
 import { encodeQueryComponent } from "@/lib/url";
 
 const taxonListDataOverrides = [
@@ -219,12 +219,13 @@ test.describe("taxon strains actions", () => {
     const rerunKey = new URL(opened.url()).searchParams.get("rerun_key") ?? "";
     expect(rerunKey).not.toBe("");
     await expect(opened.getByText("Sign in to use BLAST")).toBeVisible();
-    // The rerun key survives the sign-in round trip, so the prefill is still there.
+    // Signing in no longer leaves the page, so the key stays in the URL; creating an account returns here with it.
+    await expect(new SignInPage(opened).usernameInput).toBeVisible();
     await expect(
-      opened.getByRole("link", { name: "Sign in", exact: true }),
+      new ServiceFormPage(opened, "BLAST").previewSignUpLink(),
     ).toHaveAttribute(
       "href",
-      `/sign-in?redirect=/services/blast?rerun_key%3D${rerunKey}`,
+      `/sign-up?redirect=/services/blast?rerun_key%3D${rerunKey}`,
     );
     expect(
       await opened.evaluate((key) => sessionStorage.getItem(key), rerunKey),

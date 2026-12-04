@@ -529,7 +529,8 @@ export const routes: RouteEntry[] = [
     name: "blast",
     path: "/services/blast",
     pages: ["services/(genomics)/blast/page.tsx"],
-    // Every service page shows a guest the same ServiceSignInGate preview, so one is scanned.
+    // Every generic service page shows a guest the same ServiceSignInGate
+    // preview, so one is scanned; Vaxpipe's hero-layout preview has its own.
     variants: [
       { nameSuffix: "form", path: "/services/blast" },
       {
@@ -601,6 +602,15 @@ export const routes: RouteEntry[] = [
     name: "vaxpipe",
     path: "/services/vaxpipe",
     pages: ["services/(protein-tools)/vaxpipe/page.tsx"],
+    // A guest gets the page's hero band over the sign-in card (`layout: "hero"`).
+    variants: [
+      { nameSuffix: "form", path: "/services/vaxpipe" },
+      {
+        nameSuffix: "signed-out-preview",
+        path: "/services/vaxpipe",
+        unauthenticated: true,
+      },
+    ],
   },
   {
     name: "vaxpipe-runs",

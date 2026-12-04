@@ -1,3 +1,4 @@
+import { ServiceHeroBand } from "@/components/services/service-hero";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { cn } from "@/lib/utils";
 
@@ -196,14 +197,10 @@ export function BlockerList({ flow }: { flow: StageFlow }) {
 export function PipelineHero({ flow }: { flow: StageFlow }) {
   const { completeCount, complete, active } = flow;
   return (
-    <div className="bg-linear-to-b from-primary via-primary to-primary/80 px-4 pt-5 pb-12 text-primary-foreground md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <div>
-          <h1 className="text-3xl font-bold">{serviceCatalog.vaxpipe.title}</h1>
-          <p className="mt-1 max-w-2xl text-primary-foreground/85">
-            {serviceCatalog.vaxpipe.description}
-          </p>
-        </div>
+    <ServiceHeroBand
+      title={serviceCatalog.vaxpipe.title}
+      description={serviceCatalog.vaxpipe.description}
+      aside={
         <div className="min-w-48">
           <p className="text-sm font-semibold">
             {completeCount === stageOrder.length
@@ -226,7 +223,7 @@ export function PipelineHero({ flow }: { flow: StageFlow }) {
             ))}
           </div>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }

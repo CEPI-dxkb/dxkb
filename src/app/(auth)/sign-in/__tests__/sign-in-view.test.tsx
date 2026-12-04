@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -15,6 +15,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => searchParamsRef.current,
 }));
+
+const hardNavigate = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/hard-navigate", () => ({ hardNavigate }));
 
 // jsdom does not lay out, so it has no scrollIntoView.
 const scrollIntoView = vi.fn();
@@ -95,5 +98,32 @@ describe("SigninView", () => {
     expect(
       screen.getByRole("link", { name: "Sign up on DXKB" }),
     ).toHaveAttribute("href", "/sign-up?redirect=/services/blast");
+  });
+
+  it("leaves for the redirect with a full page load after signing in", async () => {
+    searchParamsRef.current = new URLSearchParams({
+      redirect: "/workspace/home",
+    });
+    server.use(
+      http.post("*/api/auth/sign-in/email", () =>
+        HttpResponse.json({
+          user: { id: "alice", username: "alice", email: "alice@example.test" },
+          session: null,
+        }),
+      ),
+    );
+    render(<SigninView />, { wrapper: createQueryClientWrapper() });
+    const user = userEvent.setup();
+
+    await user.type(
+      screen.getByPlaceholderText("Enter your username or email"),
+      "alice",
+    );
+    await user.type(screen.getByPlaceholderText("Enter your password"), "pw");
+    await user.click(screen.getByRole("button", { name: "Sign In" }));
+
+    await waitFor(() => {
+      expect(hardNavigate).toHaveBeenCalledWith("/workspace/home");
+    });
   });
 });

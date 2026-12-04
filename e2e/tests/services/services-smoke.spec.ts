@@ -5,7 +5,12 @@ import {
   jobsOverrides,
   emptyBackendFallbackOverrides,
 } from "../../fixtures/overrides";
-import { Navbar, ServiceFormPage, SignInPage } from "../../pages";
+import {
+  AuthSessionPage,
+  Navbar,
+  ServiceFormPage,
+  SignInPage,
+} from "../../pages";
 
 interface ServiceCase {
   slug: string;
@@ -72,11 +77,19 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
 
   test.beforeEach(async ({ page }) => {
     await applyBackendMocks(page, {
-      overrides: [...emptyBackendFallbackOverrides],
+      overrides: [
+        // The sign-in reaches the app's own handler (the loopback identity), so the cookies it sets are real and the unlock sees them.
+        { url: "/api/auth/sign-in/email", method: "POST", passthrough: true },
+        // What the unlocked form reads once signed in, as in the describe above.
+        ...authSessionOverrides,
+        ...workspaceOverrides,
+        ...jobsOverrides,
+        ...emptyBackendFallbackOverrides,
+      ],
     });
   });
 
-  test("a service page shows its description and a sign-in link that redirects back to it", async ({
+  test("signing in from a service page unlocks the service in place", async ({
     page,
   }) => {
     const blast = new ServiceFormPage(page, "BLAST");
@@ -87,12 +100,27 @@ test.describe("services — signed out (summary with a sign-in prompt)", () => {
       blast.description(/Basic Local Alignment Search Tool/),
     ).toBeVisible();
 
-    await blast.previewSignInLink().click();
+    // A full page load would clear this; an in-place unlock keeps it.
+    await page.evaluate(() => {
+      (window as unknown as { unlockMarker: number }).unlockMarker = 1;
+    });
 
-    await expect(page).toHaveURL(/\/sign-in\?redirect=\/services\/blast$/);
     const signIn = new SignInPage(page);
-    await expect(signIn.heading).toBeVisible();
-    await expect(signIn.servicePrompt("BLAST")).toBeVisible();
+    await signIn.waitUntilInteractive();
+    await signIn.fill("e2e-test-user", "password1234");
+    expect((await signIn.submitAndWaitForResponse()).status()).toBe(200);
+
+    await expect(blast.signInPrompt("BLAST")).toBeHidden();
+    await expect(page).toHaveURL(/\/services\/blast$/);
+    await expect(blast.heading).toBeVisible();
+    // The preview's header also draws the h1, so prove the BLAST form itself mounted.
+    await expect(blast.submitButton(/^submit$/i)).toBeVisible();
+    await new AuthSessionPage(page).expectSignedIn();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { unlockMarker?: number }).unlockMarker,
+      ),
+    ).toBe(1);
   });
 
   test("moving to another service in the same category shows that service", async ({

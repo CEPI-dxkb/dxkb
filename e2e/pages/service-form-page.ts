@@ -19,8 +19,13 @@ export class ServiceFormPage {
     await expect(this.heading).toBeVisible();
   }
 
+  /** The form's submit button; only a mounted service form has one (the signed-out preview has just "Sign In"). */
+  submitButton(submitLabel: string | RegExp): Locator {
+    return this.page.getByRole("button", { name: submitLabel });
+  }
+
   async submit(submitLabel: string | RegExp): Promise<void> {
-    await this.page.getByRole("button", { name: submitLabel }).click();
+    await this.submitButton(submitLabel).click();
   }
 
   /** Text in the page header's summary (the service's `serviceCatalog` description). */
@@ -28,7 +33,10 @@ export class ServiceFormPage {
     return this.page.locator(".service-header-description").getByText(text);
   }
 
-  /** The signed-out preview's prompt (`SignedOutServicePreview`), shown instead of the form. */
+  /**
+   * The heading of the signed-out preview (`SignedOutServicePreview`), shown
+   * instead of the form. The sign-in form sits under this heading.
+   */
   signInPrompt(serviceTitle: string): Locator {
     return this.page.getByRole("heading", {
       level: 2,
@@ -36,9 +44,9 @@ export class ServiceFormPage {
     });
   }
 
-  /** The preview's Sign in link (exact, so the navbar's "Sign In" never matches). */
-  previewSignInLink(): Locator {
-    return this.page.getByRole("link", { name: "Sign in", exact: true });
+  /** The preview's sign-up link, which carries the page (and its rerun key) as `redirect`. */
+  previewSignUpLink(): Locator {
+    return this.page.getByRole("link", { name: "Sign up on DXKB" });
   }
 
   /** Opens a signed-out service page and waits for its preview, without expecting a redirect. */

@@ -89,6 +89,7 @@ export function GenomeMember({
       <ResourceChildCollection
         {...genomeChildCollections.amr}
         rql={genomeAmrRql(genome.genome_id)}
+        genomeScoped
       />
     );
   } else if (activeTab === "sequences") {
@@ -96,6 +97,7 @@ export function GenomeMember({
       <ResourceChildCollection
         {...genomeChildCollections.sequences}
         rql={genomeSequenceRql(genome.genome_id)}
+        genomeScoped
       />
     );
   } else if (activeTab === "genome-browser") {
@@ -120,6 +122,7 @@ export function GenomeMember({
         {...genomeChildCollections.features}
         rql={genomeFeatureRql(genome.genome_id)}
         defaultFilters={featureListDefaultFilters}
+        genomeScoped
       />
     );
   } else if (activeTab === "proteins") {
@@ -128,6 +131,7 @@ export function GenomeMember({
       <ResourceChildCollection
         {...genomeChildCollections.proteins}
         rql={genomeProteinRql(genome.genome_id)}
+        genomeScoped
       />
     );
   } else if (activeTab === "domains") {

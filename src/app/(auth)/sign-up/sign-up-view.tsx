@@ -17,7 +17,7 @@ import { safePostAuthDestination } from "@/lib/auth/redirect";
 import { authLinkHref, signInPrompt } from "@/lib/auth/sign-in-prompt";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { AuthSubmitError } from "../auth-submit-error";
+import { AuthSubmitError } from "@/components/auth/auth-submit-error";
 import { SignupPasswordFields, SignupProfileFields } from "./sign-up-fields";
 import { useSignupForm } from "./use-signup-form";
 

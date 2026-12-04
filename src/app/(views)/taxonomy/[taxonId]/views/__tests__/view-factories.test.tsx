@@ -271,7 +271,7 @@ describe("makeGenomesView", () => {
       "data-q",
       "and(eq(taxon_lineage_ids,1234),ne(genome_status,Deprecated))",
     );
-    expect(collection).toHaveAttribute("data-row-links", "false");
+    expect(collection).toHaveAttribute("data-row-links", "true");
     expect(collection).toHaveAttribute("data-keyword-mode", "loaded");
   });
 });

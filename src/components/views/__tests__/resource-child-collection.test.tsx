@@ -504,6 +504,77 @@ describe("ResourceChildCollection scope changes", () => {
     expect(profile?.unsortedOrder).toBe(order);
   });
 
+  it("hides the genome columns and uses its own layout key when genomeScoped", () => {
+    render(
+      <ResourceChildCollection
+        resource="genome_feature"
+        urlKey="features"
+        label="Features"
+        idField="feature_id"
+        rql="eq(genome_id,1.1)"
+        defaultSort="unsorted"
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:genome_feature:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    // The columns stay in the profile, so the Columns menu still offers them.
+    expect(profile?.columns.map((column) => column.id)).toEqual(
+      expect.arrayContaining(["genome_id", "genome_name", "product"]),
+    );
+    expect(visibleOf("product")).not.toBe(false);
+  });
+
+  it("keeps the genome columns and the shared layout key when not genomeScoped", () => {
+    render(
+      <ResourceChildCollection
+        resource="genome_feature"
+        urlKey="features"
+        label="Features"
+        idField="feature_id"
+        rql="and(eq(genome_id,*),genome(eq(taxon_id,562)))"
+        defaultSort="unsorted"
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBeUndefined();
+    expect(visibleOf("genome_id")).not.toBe(false);
+    expect(visibleOf("genome_name")).not.toBe(false);
+  });
+
+  it("hides Genome Name on a genomeScoped AMR table, where Genome ID is already hidden", () => {
+    render(
+      <ResourceChildCollection
+        resource="genome_amr"
+        urlKey="amr"
+        label="AMR Phenotypes"
+        idField="id"
+        rql="eq(genome_id,1.1)"
+        defaultSort="unsorted"
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:genome_amr:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    expect(visibleOf("antibiotic")).not.toBe(false);
+  });
+
   it("keeps a supplied profile scoped to its parent predicate", () => {
     const suppliedProfile: ResourceCollectionProfile<Record<string, unknown>> =
       {

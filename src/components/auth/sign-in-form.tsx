@@ -42,6 +42,12 @@ export interface SignInFormProps {
   onSignedIn: (destination: string) => void | Promise<void>;
   /** Href of the "Sign up on DXKB" link, e.g. `authLinkHref("/sign-up", redirectTo)`. */
   signUpHref: string;
+  /**
+   * The fields' `InputGroup` variant. `filled` gives them the white (light) or
+   * page (dark) fill service fields use, for a form on a tinted service card;
+   * the default keeps the `/sign-in` page's look.
+   */
+  fieldVariant?: "default" | "filled";
 }
 
 /**
@@ -53,6 +59,7 @@ export function SignInForm({
   redirectTo,
   onSignedIn,
   signUpHref,
+  fieldVariant = "default",
 }: SignInFormProps) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -111,7 +118,7 @@ export function SignInForm({
               <RequiredFormLabel htmlFor={usernameId}>
                 Username or email
               </RequiredFormLabel>
-              <InputGroup>
+              <InputGroup variant={fieldVariant}>
                 <InputGroupInput
                   placeholder="Enter your username or email"
                   id={usernameId}
@@ -148,7 +155,7 @@ export function SignInForm({
                   </Link>
                 </p>
               </div>
-              <InputGroup>
+              <InputGroup variant={fieldVariant}>
                 <InputGroupInput
                   id={passwordId}
                   name={field.name}

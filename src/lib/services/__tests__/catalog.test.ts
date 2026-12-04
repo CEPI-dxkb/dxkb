@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { serviceItems } from "@/components/navbars/navbar-links";
 import {
+  type ServiceCatalogEntry,
   serviceCatalog,
   serviceCatalogEntryForPath,
   serviceMetadata,
@@ -37,6 +38,17 @@ describe("serviceCatalog", () => {
     for (const slug of menuSlugs) {
       expect(Object.keys(serviceCatalog), slug).toContain(slug);
     }
+  });
+});
+
+describe("serviceCatalog layout", () => {
+  it("marks only Vaxpipe, whose page draws a hero band, with the hero layout", () => {
+    const entries: [string, ServiceCatalogEntry][] =
+      Object.entries(serviceCatalog);
+    const heroSlugs = entries
+      .filter(([, entry]) => entry.layout === "hero")
+      .map(([slug]) => slug);
+    expect(heroSlugs).toEqual(["vaxpipe"]);
   });
 });
 

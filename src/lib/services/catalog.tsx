@@ -11,6 +11,13 @@ import type { ReactNode } from "react";
 export interface ServiceCatalogEntry {
   title: string;
   description: ReactNode;
+  /**
+   * `hero`: the page breaks out full-bleed under a primary-colored band
+   * (`ServiceHeroBand` in `service-hero.tsx`) instead of drawing
+   * `ServiceHeader`, so the signed-out preview draws the same band. Not a
+   * `ServiceHeader` prop: the preview takes it off before spreading the entry.
+   */
+  layout?: "hero";
 }
 
 export const serviceCatalog = {
@@ -100,6 +107,7 @@ export const serviceCatalog = {
     title: "Vaxpipe",
     description:
       "Design stabilising mutations for a symmetric homo-oligomer antigen.",
+    layout: "hero",
   },
   "proteome-comparison": {
     title: "Proteome Comparison",

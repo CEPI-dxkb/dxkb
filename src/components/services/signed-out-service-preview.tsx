@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { ServiceHeader } from "@/components/services/service-header";
+import { FullBleed, ServiceHeroBand } from "@/components/services/service-hero";
 import {
   Card,
   CardContent,
@@ -29,7 +30,10 @@ const unlockFallbackMs = 8000;
 
 /**
  * What a signed-out visitor sees on a service page: the service's own heading
- * and summary (from `serviceCatalog`) and the sign-in form itself. Signing in
+ * and summary (from `serviceCatalog`) and the sign-in form itself, in a
+ * centered card. A `layout: "hero"` service (Vaxpipe) gets its page's
+ * full-bleed hero band with the card overlapping its lower edge, as the
+ * signed-in page draws it; every other service gets `ServiceHeader`. Signing in
  * unlocks the service in place: the session cookies are set, then
  * `router.refresh()` re-runs `ServiceSignInGate` (which reads them) and it
  * swaps this preview for the service form, on the same URL, so a
@@ -73,33 +77,79 @@ export function SignedOutServicePreview() {
     }, unlockFallbackMs);
   };
 
+  const card = (
+    <SignInCard
+      name={name}
+      variant={entry?.layout === "hero" ? "elevated" : "raised"}
+      destination={destination}
+      onSignedIn={unlock}
+    />
+  );
+
+  if (entry?.layout === "hero") {
+    return (
+      <FullBleed>
+        <ServiceHeroBand title={entry.title} description={entry.description} />
+        <div className="-mt-8 px-4 pb-10 md:px-8">
+          <div className="mx-auto w-full max-w-md">{card}</div>
+        </div>
+      </FullBleed>
+    );
+  }
+
   return (
     <section>
-      {entry && <ServiceHeader {...entry} />}
-      <Card variant="raised">
-        <CardHeader>
-          <CardTitle>
-            <h2 className="flex items-center gap-2">
-              <Lock className="size-4 shrink-0" aria-hidden="true" />
-              Sign in to use {name}
-            </h2>
-          </CardTitle>
-          <CardDescription>
-            Services run as jobs in your DXKB workspace, so you need an
-            account to submit one. Jobs and results are saved to your workspace,
-            where you can come back to them at any time.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="max-w-md">
-            <SignInForm
-              redirectTo={destination}
-              onSignedIn={unlock}
-              signUpHref={authLinkHref("/sign-up", destination)}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      {entry && (
+        <ServiceHeader title={entry.title} description={entry.description} />
+      )}
+      <div className="mx-auto w-full max-w-md">{card}</div>
     </section>
+  );
+}
+
+/**
+ * The sign-in card, centered like `/sign-in`'s. Its fields take the filled
+ * look of the service fields, which the tinted service card would otherwise
+ * swallow.
+ */
+function SignInCard({
+  name,
+  variant,
+  destination,
+  onSignedIn,
+}: {
+  name: string;
+  variant: "raised" | "elevated";
+  destination: string;
+  onSignedIn: () => void;
+}) {
+  return (
+    <Card variant={variant}>
+      <CardHeader>
+        <CardTitle>
+          {/* The icon flows inline, so a wrapped long name stays centered with it. */}
+          <h2 className="text-center text-lg font-semibold text-balance">
+            <Lock
+              className="mr-2 inline size-4 align-middle"
+              aria-hidden="true"
+            />
+            Sign in to use {name}
+          </h2>
+        </CardTitle>
+        <CardDescription variant="balanced" className="text-center">
+          Services run as jobs in your DXKB workspace, so you need an account
+          to submit one. Jobs and results are saved to your workspace, where
+          you can come back to them at any time.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <SignInForm
+          redirectTo={destination}
+          onSignedIn={onSignedIn}
+          signUpHref={authLinkHref("/sign-up", destination)}
+          fieldVariant="filled"
+        />
+      </CardContent>
+    </Card>
   );
 }

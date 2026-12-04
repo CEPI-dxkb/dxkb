@@ -25,7 +25,11 @@ function signInSucceeds() {
 }
 
 function renderForm(
-  overrides: { redirectTo?: string; onSignedIn?: () => void } = {},
+  overrides: {
+    redirectTo?: string;
+    onSignedIn?: () => void;
+    fieldVariant?: "default" | "filled";
+  } = {},
 ) {
   const onSignedIn = overrides.onSignedIn ?? vi.fn();
   render(
@@ -33,6 +37,7 @@ function renderForm(
       redirectTo={overrides.redirectTo ?? "/services/blast"}
       onSignedIn={onSignedIn}
       signUpHref="/sign-up?redirect=/services/blast"
+      fieldVariant={overrides.fieldVariant}
     />,
     { wrapper: createQueryClientWrapper() },
   );
@@ -45,7 +50,32 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Sign In" }));
 }
 
+/** The `InputGroup` frame around each of the form's two fields. */
+function fieldGroups() {
+  return [
+    screen.getByLabelText(/username or email/i),
+    screen.getByLabelText(/^password/i),
+  ].map((input) => input.closest('[data-slot="input-group"]'));
+}
+
 describe("SignInForm", () => {
+  it("keeps the /sign-in page's transparent fields by default", () => {
+    renderForm();
+
+    for (const group of fieldGroups()) {
+      expect(group).not.toHaveClass("bg-background");
+    }
+  });
+
+  it("fills both fields with the service fields' background when asked", () => {
+    renderForm({ fieldVariant: "filled" });
+
+    for (const group of fieldGroups()) {
+      expect(group).toHaveClass("bg-background", "dark:bg-background");
+      expect(group).not.toHaveClass("dark:bg-input/30");
+    }
+  });
+
   it("ties each label to its input and offers password-manager hints", () => {
     renderForm();
 

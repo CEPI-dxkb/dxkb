@@ -75,6 +75,59 @@ describe("SignedOutServicePreview", () => {
     ).toHaveAttribute("href", "/sign-up?redirect=/services/blast");
   });
 
+  it("draws a generic service's header and a raised card with filled fields", () => {
+    render(<SignedOutServicePreview />);
+
+    expect(document.querySelector(".service-header")).not.toBeNull();
+    expect(document.querySelector(".full-bleed")).toBeNull();
+    const card = screen
+      .getByRole("heading", { level: 2, name: "Sign in to use BLAST" })
+      .closest('[data-slot="card"]');
+    expect(card).toHaveAttribute("data-variant", "raised");
+    expect(
+      screen
+        .getByPlaceholderText("Enter your username or email")
+        .closest('[data-slot="input-group"]'),
+    ).toHaveClass("bg-background");
+  });
+
+  it("draws a hero-layout service's band with the card overlapping it, as its page does", () => {
+    navigation.pathname = "/services/vaxpipe";
+    render(<SignedOutServicePreview />);
+
+    // One h1, in the band, and no ServiceHeader.
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("Vaxpipe");
+    expect(headings[0].closest(".full-bleed")).not.toBeNull();
+    expect(document.querySelector(".service-header")).toBeNull();
+    expect(
+      screen.getByText(serviceCatalog.vaxpipe.description),
+    ).toBeInTheDocument();
+
+    const card = screen
+      .getByRole("heading", { level: 2, name: "Sign in to use Vaxpipe" })
+      .closest('[data-slot="card"]');
+    expect(card).toHaveAttribute("data-variant", "elevated");
+    expect(card?.closest(".full-bleed")).not.toBeNull();
+    expect(document.body).toHaveClass("overflow-x-clip");
+  });
+
+  it("drops the hero layout's body clip when the visitor moves to a generic service", () => {
+    navigation.pathname = "/services/vaxpipe";
+    const { rerender } = render(<SignedOutServicePreview />);
+    expect(document.body).toHaveClass("overflow-x-clip");
+
+    // Vaxpipe and Proteome Comparison share the protein-tools layout, which keeps the preview mounted.
+    navigation.pathname = "/services/proteome-comparison";
+    rerender(<SignedOutServicePreview />);
+
+    expect(document.body).not.toHaveClass("overflow-x-clip");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Proteome Comparison" }),
+    ).toBeInTheDocument();
+  });
+
   it("carries the query into the sign-up link, so a rerun survives creating an account", () => {
     navigation.pathname = "/services/genome-assembly";
     navigation.search = "rerun_key=abc";

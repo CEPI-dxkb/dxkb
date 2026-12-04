@@ -74,6 +74,14 @@ const genelessRow = {
   interactor_b: "fig|224914.16.peg.701",
   feature_id_b: "PATRIC.224914.16.feature-b-1",
 };
+const featureRow = {
+  patric_id: "fig|224914.16.peg.1",
+  feature_id: "PATRIC.224914.16.peg.1",
+  genome_id: "224914.16",
+  genome_name: "Brucella melitensis strain 16M",
+  feature_type: "CDS",
+  product: "hypothetical protein",
+};
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/taxonomy/234?tab=interactions");
@@ -84,6 +92,15 @@ beforeEach(() => {
       HttpResponse.json({
         rows: [linkedRow, genelessRow],
         total: 2,
+        facets: {},
+        page: 1,
+        pageSize: resourceCollectionPageSize,
+      }),
+    ),
+    http.get("/api/data/genome_feature", () =>
+      HttpResponse.json({
+        rows: [featureRow],
+        total: 1,
         facets: {},
         page: 1,
         pageSize: resourceCollectionPageSize,
@@ -147,5 +164,26 @@ describe("ResourceChildCollection Interactions links", () => {
     for (const link of row.getAllByRole("link")) {
       expect(link.textContent.trim()).not.toBe("");
     }
+  });
+});
+
+describe("ResourceChildCollection Feature links", () => {
+  it("links a Genome Name cell to its genome page", async () => {
+    render(
+      <ResourceChildCollection
+        urlKey="features"
+        resource="genome_feature"
+        label="Features"
+        idField="feature_id"
+        rql="eq(genome_id,224914.16)"
+        defaultSort="feature_id:asc"
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    const link = await screen.findByRole("link", {
+      name: featureRow.genome_name,
+    });
+    expect(link).toHaveAttribute("href", "/genome/224914.16");
   });
 });

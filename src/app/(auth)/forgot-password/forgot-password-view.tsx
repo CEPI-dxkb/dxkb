@@ -1,6 +1,6 @@
 "use client";
 
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import Link from "next/link";
@@ -27,9 +27,9 @@ import { RequiredFormLabel } from "@/components/forms/required-form-components";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const formSchema = z.object({
-  usernameOrEmail: z.string().min(1, {
-    error: "Username or email is required",
-  }),
+  usernameOrEmail: z
+    .string()
+    .check(z.minLength(1, { error: "Username or email is required" })),
 });
 
 export function ForgotPasswordView() {

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 
 /** A user's changes to one table's layout; only differences from defaults are kept, so new columns keep default visibility and stale ids are ignored. */
 export interface TableLayout {
@@ -10,13 +10,18 @@ export interface TableLayout {
 
 // Each field validates on its own, so one malformed field cannot cost the user the others.
 const tableLayoutSchema = z.object({
-  visibility: z.record(z.string(), z.boolean()).optional().catch(undefined),
-  order: z.array(z.string()).max(500).optional().catch(undefined),
-  widths: z
-    .record(z.string(), z.number().int().min(20).max(4000))
-    .optional()
-    .catch(undefined),
-  facets: z.record(z.string(), z.boolean()).optional().catch(undefined),
+  visibility: z.catch(z.optional(z.record(z.string(), z.boolean())), undefined),
+  order: z.catch(
+    z.optional(z.array(z.string()).check(z.maxLength(500))),
+    undefined,
+  ),
+  widths: z.catch(
+    z.optional(
+      z.record(z.string(), z.int().check(z.minimum(20), z.maximum(4000))),
+    ),
+    undefined,
+  ),
+  facets: z.catch(z.optional(z.record(z.string(), z.boolean())), undefined),
 });
 
 const emptyTableLayout: TableLayout = {};

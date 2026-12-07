@@ -105,6 +105,7 @@ const dataApiErrorCodes: Record<number, string> = {
 const resourceTimeoutMs: Partial<Record<DataResource, number>> = {
   genome_amr: upstreamTimeoutMs.dataApiGenomeAmr,
   genome_feature: upstreamTimeoutMs.dataApiGenomeFeature,
+  protein_structure: upstreamTimeoutMs.dataApiProteinStructure,
 };
 
 interface Endpoint {

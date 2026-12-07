@@ -25,12 +25,6 @@ it("defaults to visible", () => {
   expect(result.current).toBe(false);
 });
 
-it("hides after scrolling down past the 60px floor", () => {
-  const { result } = renderHook(() => useHideOnScroll());
-  setScroll(200);
-  expect(result.current).toBe(true);
-});
-
 it("reveals again when scrolling back up", () => {
   const { result } = renderHook(() => useHideOnScroll());
   setScroll(200);

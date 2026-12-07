@@ -6,7 +6,6 @@ import {
   goweRunIds,
   goweSubmission,
   goweSubmissionRows,
-  goweTaskLog,
   goweTiming,
 } from "@/lib/e2e-fixtures/gowe-runs";
 import {
@@ -17,7 +16,6 @@ import {
   type VaxpipeRunSummary,
   type VaxpipeStepNode,
   type VaxpipeStepState,
-  type VaxpipeTaskLog,
 } from "@/lib/vaxpipe/gowe-types";
 import { buildRunList } from "@/lib/vaxpipe/run-list";
 import { buildResultsManifest } from "@/lib/vaxpipe/results/manifest";
@@ -244,38 +242,6 @@ export function vaxpipeCancelOverrides(
   ];
 }
 
-/**
- * `GET /api/vaxpipe/submissions/<submissionId>/tasks/<taskId>/logs`. Only the
- * owning submission's URL is mocked, so a read made under the run's own id
- * (a sub-workflow's task asked of its parent) is an unmocked request, as it
- * is a 404 on GoWe.
- */
-export function vaxpipeTaskLogOverride(
-  submissionId: string,
-  taskId: string,
-): JsonOverride {
-  const raw = goweTaskLog(submissionId, taskId);
-  if (!raw) {
-    throw new Error(`No GoWe fixture task '${taskId}' under '${submissionId}'`);
-  }
-  const log: VaxpipeTaskLog = {
-    taskId: raw.task_id,
-    stepId: raw.step_id,
-    exitCode: raw.exit_code,
-    stdout: raw.stdout,
-    stderr: raw.stderr,
-    stdoutTruncated: false,
-    stderrTruncated: false,
-  };
-  return {
-    url: new RegExp(
-      `${escapeRegExp(`${submissionsPath}/${submissionId}/tasks/${taskId}/logs`)}(?:\\?|$)`,
-    ),
-    method: "GET",
-    body: log,
-  };
-}
-
 /** The runs list the app shows the e2e user, newest first. */
 export const vaxpipeRunList: VaxpipeRunListItem[] = buildRunList(
   goweSubmissionRows(),
@@ -458,13 +424,6 @@ function branchFileText(
   return fixtureText(vaxpipe3ft7FileName(branch, field));
 }
 
-/** A read of a file that fails `times` times, with `status` and GoWe's own `error`, before it succeeds. */
-export interface Vaxpipe3ft7ReadFailure {
-  times: number;
-  status: number;
-  error: string;
-}
-
 export interface Vaxpipe3ft7Options {
   /** The branches the run delivered, in manifest order; all three by default. */
   branches?: readonly VaxpipeBranch[];
@@ -476,8 +435,6 @@ export interface Vaxpipe3ft7Options {
    * viewer; off by default, so a spec that does not look at 3D never loads it.
    */
   structure?: boolean;
-  /** Preview reads that fail before they succeed, by file name. */
-  failures?: Record<string, Vaxpipe3ft7ReadFailure>;
 }
 
 /**
@@ -548,29 +505,17 @@ interface ServedFile {
 /**
  * The preview read (what the results hook parses) and the view read (the
  * download link, the Mol* viewer) of a delivered file, answered with its text.
- * The preview read fails first when `failure` says so, as the route does:
- * `{ error, code }` with the failure's status.
  */
-function workspaceFileOverrides(
-  file: ServedFile,
-  failure: Vaxpipe3ft7ReadFailure | undefined,
-): JsonOverride[] {
+function workspaceFileOverrides(file: ServedFile): JsonOverride[] {
   const pattern = (route: "preview" | "view") =>
     new RegExp(
       `/api/workspace/${route}/.*${escapeRegExp(file.name)}(?:\\?|$)`,
     );
-  const failing = ({ callIndex }: JsonOverrideBodyContext) =>
-    failure !== undefined && callIndex < failure.times;
   return [
     {
       url: pattern("preview"),
       method: "GET",
-      status: (context) =>
-        failure !== undefined && failing(context) ? failure.status : 200,
-      body: (context) =>
-        failure !== undefined && failing(context)
-          ? { error: failure.error, code: "upstream" }
-          : file.text,
+      body: file.text,
       contentType: file.contentType,
     },
     {
@@ -597,7 +542,7 @@ export function vaxpipe3ft7Overrides(
   id: string,
   options: Vaxpipe3ft7Options = {},
 ): JsonOverride[] {
-  const { branches = vaxpipe3ft7Branches, failures = {} } = options;
+  const { branches = vaxpipe3ft7Branches } = options;
   const files: ServedFile[] = [
     ...branches.flatMap((branch) =>
       branchFields.map((field) => ({
@@ -618,9 +563,7 @@ export function vaxpipe3ft7Overrides(
   ];
   return [
     vaxpipeManifestOverride(id, vaxpipe3ft7Manifest(id, options)),
-    ...files.flatMap((file) =>
-      workspaceFileOverrides(file, failures[file.name]),
-    ),
+    ...files.flatMap(workspaceFileOverrides),
   ];
 }
 

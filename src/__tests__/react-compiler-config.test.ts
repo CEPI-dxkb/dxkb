@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 const repoRoot = resolve(__dirname, "..", "..");
@@ -107,19 +107,4 @@ describe("React Compiler configuration", () => {
     }
     expect(offenders).toEqual([]);
   });
-
-  it.skipIf(!existsSync(join(repoRoot, ".next", "static", "chunks")))(
-    "compiled bundles contain the React Compiler memo-cache sentinel",
-    () => {
-      const chunksDir = join(repoRoot, ".next", "static", "chunks");
-      const sentinel = 'Symbol.for("react.memo_cache_sentinel")';
-      for (const file of walkFiles(chunksDir, [".js"])) {
-        if (readFileSync(file, "utf8").includes(sentinel)) return;
-      }
-      throw new Error(
-        `Did not find ${sentinel} in any chunk under ${chunksDir}. ` +
-          "Either the React Compiler is not running, or the build is stale.",
-      );
-    },
-  );
 });

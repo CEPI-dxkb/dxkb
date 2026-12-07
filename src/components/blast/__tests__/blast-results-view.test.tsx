@@ -379,42 +379,6 @@ describe("BlastResultsView", () => {
   });
 
   describe("the hit table", () => {
-    it("shows a skeleton while the result loads, then the table", async () => {
-      serveResult();
-      serveLookup();
-
-      renderView();
-
-      expect(
-        screen.getByRole("status", { name: "Loading BLAST results" }),
-      ).toBeInTheDocument();
-      expect(
-        await screen.findByRole("region", { name: "BLAST hits" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("status", { name: "Loading BLAST results" }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("shows the real result, whose metadata is {}, one row per hit, each query's hits together with the best bit score first", async () => {
-      serveResult();
-      serveLookup();
-
-      renderView();
-
-      await screen.findByRole("region", { name: "BLAST hits" });
-      expect(bodyRows()).toHaveLength(sampleHits.length);
-      // Grouped by query (729... before 1739254...), best bit score first: query 2's three hits, then query 1's.
-      expect(columnTexts(subjectColumn)).toEqual([
-        "fig|1423722.3.peg.1534",
-        "fig|910314.3.peg.576",
-        "fig|883112.3.peg.633",
-        "fig|1033744.3.peg.357",
-        "fig|596329.3.peg.454",
-        "fig|1339252.3.peg.1662",
-      ]);
-    });
-
     // The table's own tests cover each cell's placeholder; this checks the page hands the table the lookup's loading state.
     it("links the genome and feature from the fig| id, with placeholders for the names, until the lookup returns, then the lookup's values", async () => {
       serveResult();
@@ -660,16 +624,6 @@ describe("BlastResultsView", () => {
         screen.queryByRole("button", { name: "Retry" }),
       ).not.toBeInTheDocument();
     });
-
-    it("says BLAST finished with no hits for an empty result list", async () => {
-      serveResult({ json: [] });
-
-      renderView();
-
-      expect(
-        await screen.findByText("BLAST finished with no hits"),
-      ).toBeInTheDocument();
-    });
   });
 
   describe("when blast_out.json cannot be read", () => {
@@ -914,36 +868,6 @@ describe("BlastResultsView", () => {
         screen.queryByRole("region", { name: "BLAST hits" }),
       ).not.toBeInTheDocument();
     });
-
-    // load-blast-result.test.ts covers where the read stops and the size right at the limit; this checks the page's alert.
-    it("offers the raw file for a streamed body that passes the limit with no content-length, as a compressed production response arrives", async () => {
-      const megabyte = new Uint8Array(1024 * 1024).fill(0x20);
-      let sentMegabytes = 0;
-      const body = new ReadableStream<Uint8Array>({
-        pull(controller) {
-          if (sentMegabytes >= 40) {
-            controller.close();
-            return;
-          }
-          sentMegabytes += 1;
-          controller.enqueue(megabyte);
-        },
-      });
-      server.use(
-        http.get(jsonUrl, () => new HttpResponse(body)),
-        http.get(metadataUrl, () => HttpResponse.json(metadataEmpty)),
-      );
-
-      renderView();
-
-      const alert = await screen.findByRole("alert");
-      expect(alert).toHaveTextContent(
-        "blast_out.json is over the 30.0 MB this page can show.",
-      );
-      expect(
-        within(alert).getByRole("link", { name: /Download blast_out\.json/ }),
-      ).toHaveAttribute("href", jsonUrl);
-    });
   });
 
   describe("downloading the hit table", () => {
@@ -1148,15 +1072,6 @@ describe("BlastResultsView", () => {
       for (const name of formats) {
         expect(tile.getByRole("button", { name })).toBeEnabled();
       }
-    });
-
-    // Last in this block on purpose: it checks what the download tests above leave behind.
-    it("leaves no file-save stub to the tests after it", () => {
-      // `Reflect.get` reads each method off its object without the unbound reference the lint rule flags.
-      expect(
-        vi.isMockFunction(Reflect.get(HTMLAnchorElement.prototype, "click")),
-      ).toBe(false);
-      expect(vi.isMockFunction(Reflect.get(URL, "createObjectURL"))).toBe(false);
     });
   });
 

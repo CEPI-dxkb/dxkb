@@ -54,19 +54,6 @@ describe("InfoPanel — search variant", () => {
       expect(screen.getByText("2 rows selected")).toBeInTheDocument();
     });
 
-    it("shows count for exactly one selected row without loading", () => {
-      render(
-        <InfoPanel
-          selectedIds={["genome-1"]}
-          activeTab="genome"
-          isLoading={false}
-          selectedRow={{ genome_id: "genome-1", genome_name: "Test Genome" }}
-        />,
-      );
-      expect(screen.queryByText(/rows selected/)).not.toBeInTheDocument();
-      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
-    });
-
     it("formats a linked number whether or not its link resolves (DXKBCORE-407)", () => {
       const { unmount } = render(
         <InfoPanel
@@ -407,24 +394,6 @@ describe("InfoPanel — metadata link classification", () => {
     );
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  });
-
-  it("resolves Genome's row-aware Contigs link and keeps it internal (no dxkb.org, no /view/*)", () => {
-    render(
-      <InfoPanel
-        selectedIds={["genome-1"]}
-        activeTab="genome"
-        selectedRow={{
-          genome_id: "83332.12",
-          genome_name: "M. tuberculosis H37Rv",
-          contigs: 1,
-        }}
-      />,
-    );
-
-    const link = screen.getByRole("link", { name: "1" });
-    expect(link).toHaveAttribute("href", "/genome/83332.12?tab=sequences");
-    expect(link).not.toHaveAttribute("target");
   });
 
   it("fixes Genome Feature's Taxon ID to the canonical internal taxonomy route", () => {

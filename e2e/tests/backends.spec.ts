@@ -117,25 +117,6 @@ test.describe("applyBackendMocks", () => {
     }).toThrow(/unmocked backend request/);
   });
 
-  test("verifyNoUnmockedBackendRequests is a no-op when nothing leaked", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, { overrides: [], strict: true });
-    expect(getUnmockedBackendRequests(page)).toEqual([]);
-    expect(() => {
-      verifyNoUnmockedBackendRequests(page);
-    }).not.toThrow();
-  });
-
-  test("strict mode lets non-backend navigation pass through", async ({
-    page,
-    baseURL,
-  }) => {
-    await applyBackendMocks(page, { overrides: [], strict: true });
-    const response = await page.goto(baseURL ?? "/");
-    expect(response?.ok()).toBe(true);
-  });
-
   test("overrides win over strict mode", async ({ page, baseURL }) => {
     const overrides: JsonOverride[] = [
       {

@@ -47,8 +47,9 @@ import {
   taxonomyHref,
 } from "@/lib/views/hrefs";
 import {
+  amrSelectionActionIds,
   copyAndServicesSelectionActionIds,
-  featureSelectionActionIds,
+  featureCollectionSelectionActionIds,
   genomeSelectionActionIds,
   interactionSelectionActionIds,
   sequenceSelectionActionIds,
@@ -99,10 +100,11 @@ const selectionActionsConfigByResource = {
   },
   genome_feature: {
     searchType: "genome_feature",
-    actionIds: featureSelectionActionIds,
+    actionIds: featureCollectionSelectionActionIds,
     extraEnabledActionIds: [],
     idField: "feature_id",
     idKind: "feature",
+    genomeIdField: "genome_id",
     singularLabel: "Feature",
     hasSelectableServices: true,
   },
@@ -118,7 +120,7 @@ const selectionActionsConfigByResource = {
   genome_amr: {
     searchType: "genome_amr",
     // Legacy AMRPanelGridContainer's GROUP adds the rows' genomes to a Genome Group.
-    actionIds: genomeSelectionActionIds,
+    actionIds: amrSelectionActionIds,
     extraEnabledActionIds: [],
     idField: "genome_id",
     idKind: "genome",
@@ -229,6 +231,7 @@ const selectionActionsConfigByResource = {
       extraEnabledActionIds: readonly SearchActionId[];
       idField: string | readonly string[];
       idKind: SelectionServiceKind;
+      genomeIdField?: string | readonly string[];
       singularLabel: string;
       hasSelectableServices: boolean;
     }
@@ -744,6 +747,11 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       }
       idField={selectionActionsConfig.idField}
       idKind={selectionActionsConfig.idKind}
+      genomeIdField={
+        "genomeIdField" in selectionActionsConfig
+          ? selectionActionsConfig.genomeIdField
+          : undefined
+      }
       selectedCount={selection.count}
       hasNoAssociatedGenomes={targets.knownSingleStrainHasNoGenomes}
       disabledActions={disabledActions}

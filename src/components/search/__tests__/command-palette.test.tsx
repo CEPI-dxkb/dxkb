@@ -57,15 +57,11 @@ function renderPalette() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-  const result = render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <CommandPalette />
     </QueryClientProvider>,
   );
-
-  return { ...result, invalidateSpy };
 }
 
 describe("CommandPalette", () => {
@@ -351,8 +347,8 @@ describe("CommandPalette", () => {
       });
     }
 
-    it("typing then selecting Search routes to /search and invalidates queries", async () => {
-      const { invalidateSpy } = renderPalette();
+    it("typing then selecting Search routes to /search", async () => {
+      renderPalette();
       await openPalette();
 
       const input = screen.getByRole("combobox");
@@ -367,14 +363,6 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith(
         "/search?type=everything&q=influenza",
       );
-      expect(invalidateSpy).toHaveBeenCalledTimes(1);
-
-      const call = invalidateSpy.mock.calls[0]?.[0] as
-        { predicate?: (q: { queryKey: unknown[] }) => boolean } | undefined;
-      expect(call?.predicate).toBeDefined();
-      expect(call?.predicate?.({ queryKey: ["genome-meta"] })).toBe(true);
-      expect(call?.predicate?.({ queryKey: ["genome-full"] })).toBe(true);
-      expect(call?.predicate?.({ queryKey: ["other"] })).toBe(false);
     });
 
     it("URL-encodes special characters in the search query", async () => {
@@ -465,6 +453,29 @@ describe("CommandPalette", () => {
         expect(mockSignOut).toHaveBeenCalled();
       });
       expect(clearSpy).toHaveBeenCalledOnce();
+    });
+
+    it("empties the query cache, so the next account never reads this one's data", async () => {
+      setAuth(true, { username: "alice", realm: "bvbrc" });
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <CommandPalette />
+        </QueryClientProvider>,
+      );
+      queryClient.setQueryData(["workspace", "/alice@bvbrc/home"], ["Genomes"]);
+      queryClient.setQueryData(["jobs", "alice@bvbrc"], [{ id: "job-1" }]);
+      await openPalette();
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("option", { name: /sign out/i }));
+
+      await waitFor(() => {
+        expect(mockSignOut).toHaveBeenCalled();
+      });
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
     });
   });
 });

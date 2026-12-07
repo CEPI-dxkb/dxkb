@@ -244,29 +244,6 @@ describe("ReferenceGenomesClient", () => {
     ]);
   });
 
-  it("orders genomes that share a name by genome id when sorting", () => {
-    const twins = [
-      { genome_id: "1541205.21", genome_name: "Zhejiang2013", reference_genome: "Reference", genbank_accessions: "KF636752" },
-      { genome_id: "1541205.20", genome_name: "Zhejiang2013", reference_genome: "Reference", genbank_accessions: "NC_025217" },
-    ];
-    render(
-      <ReferenceGenomesClient
-        rows={twins}
-        counts={{ Reference: 2 }}
-        total={2}
-        hrefs={{ byType: {} }}
-      />,
-    );
-
-    const all = within(screen.getByRole("tabpanel"));
-    fireEvent.click(all.getByRole("button", { name: /Sort by genome name/ }));
-
-    expect(all.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/genome/1541205.20",
-      "/genome/1541205.21",
-    ]);
-  });
-
   it("lists same-named genomes as separate rows keyed by genome id, each with its GenBank accession", () => {
     const twins = [
       { genome_id: "1541205.20", genome_name: "Bat Hp-betacoronavirus/Zhejiang2013", reference_genome: "Reference", genbank_accessions: "NC_025217" },

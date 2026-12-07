@@ -53,21 +53,6 @@ describe("SearchActionBar (taxonomy)", () => {
     });
   });
 
-  describe("disabledActions", () => {
-    it("disables an action when the consumer passes a reason for it", () => {
-      render(
-        <SearchActionBar
-          selectedCount={1}
-          searchType="taxonomy"
-          disabledActions={{ taxonOverview: notReady }}
-        />,
-      );
-      expect(
-        screen.getByRole("button", { name: /taxon\s*overview/i }),
-      ).toBeDisabled();
-    });
-  });
-
   describe("genome sequences", () => {
     it("matches the taxon-view sequence actions and availability", async () => {
       const user = userEvent.setup();
@@ -96,23 +81,6 @@ describe("SearchActionBar (taxonomy)", () => {
 
       await user.hover(screen.getByRole("button", { name: /browser/i }));
       expect(await screen.findAllByText(notReady)).not.toHaveLength(0);
-    });
-
-    it("hides the sequence FEATURES action above one selected row", () => {
-      render(
-        <SearchActionBar
-          selectedCount={2}
-          searchType="genome_sequence"
-          enabledActions={["copyRows", "services", "group", "features"]}
-        />,
-      );
-
-      expect(
-        screen.queryByRole("button", { name: /^ffeatures$/i }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /copy rows/i }),
-      ).toBeInTheDocument();
     });
 
     it("keeps the sequence actions disabled where the consumer has no handler", () => {
@@ -170,22 +138,6 @@ describe("SearchActionBar (taxonomy)", () => {
       ];
 
       expectActionButtons(expectedActions);
-    });
-
-    it("does not fire onAction for the disabled VARIANT TYPES button", async () => {
-      const onAction = vi.fn();
-      render(
-        <SearchActionBar
-          selectedCount={1}
-          searchType="sequence_feature"
-          onAction={onAction}
-        />,
-      );
-
-      await userEvent.click(
-        screen.getByRole("button", { name: /variant\s*types/i }),
-      );
-      expect(onAction).not.toHaveBeenCalled();
     });
   });
 

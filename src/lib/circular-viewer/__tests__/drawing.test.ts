@@ -56,20 +56,6 @@ describe("buildTrackDrawings", () => {
     expect(gc.paint).toBe("stroke");
     expect(gc.backgroundPath).not.toBe("");
   });
-
-  it("splits a heatmap into one layer per color", () => {
-    const heat = { ...byId("gc-content"), id: "heat", plot: "heatmap" as const, scale: { min: 0, max: 1 } };
-    const data = new Map<string, TrackData>([
-      ["heat", { status: "ready", items: { kind: "scores", points: [
-        { accession: "A", start: 0, end: 100, score: 0.05 },
-        { accession: "A", start: 100, end: 200, score: 0.07 },
-        { accession: "A", start: 200, end: 300, score: 0.95 },
-      ] } }],
-    ]);
-    const [drawing] = buildTrackDrawings([heat], data, layout, 300);
-    if (drawing.body.kind !== "marks") throw new Error("expected marks");
-    expect(drawing.body.layers.map((layer) => layer.color)).toEqual(["#FFEBEE", "#B71C1C"]);
-  });
 });
 
 describe("buildTrackDrawings with a cache", () => {

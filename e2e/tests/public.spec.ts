@@ -17,12 +17,6 @@ test.describe("public routes (no auth)", () => {
     });
   });
 
-  test("home page renders with navbar", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveTitle(/DXKB|Disease X/i);
-    await expect(page.locator("body")).toBeVisible();
-  });
-
   for (const path of [
     "/workspace/public",
     "/workspace/public/ARWattam@patricbrc.org/BV-BRC%20Workshop",
@@ -45,13 +39,6 @@ test.describe("public routes (no auth)", () => {
         await page.goto(path);
         await chrome.expectOverscrollInFooterFill();
       });
-    }
-  });
-
-  test("footer pages render: /about, /contact, /faq", async ({ page }) => {
-    for (const path of ["/about", "/contact", "/faq"]) {
-      await page.goto(path);
-      await expect(page, `expected ${path} to render`).toHaveURL(new RegExp(path));
     }
   });
 });

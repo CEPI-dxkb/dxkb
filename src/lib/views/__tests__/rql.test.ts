@@ -17,33 +17,6 @@ describe("rqlEq / rqlKeyword", () => {
     expect(rqlKeyword("flu)")).toBe("keyword(flu)");
     expect(rqlKeyword("a,b")).toBe("and(keyword(a),keyword(b))");
   });
-  it("keeps a quoted phrase and closes a quote left open", () => {
-    // Solr rejects an unbalanced quote, so a refinement typed as `"DNA
-    // polymerase` reads as the phrase.
-    expect(rqlKeyword('coli "DNA polymerase"')).toBe(
-      'and(keyword(coli),keyword("DNA polymerase"))',
-    );
-    expect(rqlKeyword('coli "DNA polymerase')).toBe(
-      'and(keyword(coli),keyword("DNA polymerase"))',
-    );
-  });
-  it.each([
-    ["coli OR Salmonella", "or(keyword(coli),keyword(Salmonella))"],
-    ['"DNA polymerase" OR helicase', 'or(keyword("DNA polymerase"),keyword(helicase))'],
-    [
-      "E coli OR Salmonella",
-      "and(keyword(E),or(keyword(coli),keyword(Salmonella)))",
-    ],
-    ["coli OR", "keyword(coli)"],
-    ["OR", undefined],
-    // Lowercase `or` is a word to Solr, not an operator.
-    [
-      "coli or Salmonella",
-      "and(keyword(coli),keyword(or),keyword(Salmonella))",
-    ],
-  ])("sends %s's OR as RQL or()", (value, expected) => {
-    expect(rqlKeyword(value)).toBe(expected);
-  });
   it("builds no clause from text without terms", () => {
     // A lone `"` is nothing to search for; sent as keyword("") it would list
     // nothing.

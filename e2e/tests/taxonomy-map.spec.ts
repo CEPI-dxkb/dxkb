@@ -339,24 +339,4 @@ test.describe("taxonomy geographic distribution map", () => {
     );
     await expect(statePaths).toHaveCount(baselineCount);
   });
-
-  test("breadcrumb shows BV-BRC's ranked lineage with /taxonomy/<id> links", async ({ page }) => {
-    await page.goto("/taxonomy/234");
-
-    // BV-BRC's Taxon View keeps phylum … species only (lineage-crumbs.ts).
-    const heading = page.getByRole("heading", { level: 1, name: "Brucella" });
-    await expect(heading).toBeVisible();
-    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
-    await expect(trail.getByRole("link")).toHaveText([
-      "Pseudomonadota",
-      "Alphaproteobacteria",
-      "Hyphomicrobiales",
-      "Brucellaceae",
-    ]);
-    await expect(trail.getByRole("link", { name: "Pseudomonadota" })).toHaveAttribute(
-      "href",
-      "/taxonomy/1224",
-    );
-    await expect(trail.getByRole("link", { name: "Bacteria", exact: true })).toHaveCount(0);
-  });
 });

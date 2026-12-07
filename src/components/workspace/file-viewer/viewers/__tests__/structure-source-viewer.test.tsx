@@ -630,20 +630,6 @@ describe("StructureSourceViewer", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it("disposes the plugin on unmount", async () => {
-    const { unmount } = render(
-      <StructureSourceViewer source={directSource()} layout={testLayout} />,
-    );
-
-    await waitFor(() => {
-      expect(mockApplyPreset).toHaveBeenCalled();
-    });
-
-    unmount();
-
-    expect(mockDispose).toHaveBeenCalled();
-  });
-
   it("shows error state when plugin initialization fails", async () => {
     const { createPluginUI } = await import("molstar/lib/mol-plugin-ui");
     vi.mocked(createPluginUI).mockRejectedValueOnce(

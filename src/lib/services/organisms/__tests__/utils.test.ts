@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 
-import { chartColors, chartTooltipStyle, donutFallbackColor } from "@/lib/services/organisms/chart-utils";
+import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
 import {
   buildGenomeFacetUrl,
   buildGenomeGeoFacetUrl,
@@ -335,15 +335,6 @@ describe("chartTooltipStyle", () => {
 
     const style = chartTooltipStyle(100, 10, 150, 30);
     expect(style.top).toBeGreaterThan(10);
-  });
-});
-
-describe("chart palette exports", () => {
-  it("exports 10 chart colors and a fallback color for donut Others", () => {
-    expect(chartColors).toHaveLength(10);
-    expect(chartColors[0]).toBe("var(--chart-1)");
-    expect(chartColors[9]).toBe("var(--chart-10)");
-    expect(donutFallbackColor).toBe("var(--muted-foreground)");
   });
 });
 

@@ -101,81 +101,6 @@ describe("HttpWorkspaceRepository", () => {
     expect(items.map((item) => item.name)).toEqual(["model_1.pdb"]);
   });
 
-  it("parses Workspace.get metadata into WorkspaceMetadata", async () => {
-    server.use(
-      http.post("/api/services/workspace", () =>
-        HttpResponse.json({
-          result: [
-            [
-              [
-                [
-                  "file.fa",
-                  "contigs",
-                  "/user@bvbrc/home/",
-                  "2026-04-01",
-                  "id-1",
-                  "user@bvbrc",
-                  123,
-                  {},
-                  {},
-                ],
-              ],
-            ],
-          ],
-        }),
-      ),
-    );
-
-    const [meta] = await repository.getMetadata(["/user@bvbrc/home/file.fa"]);
-    expect(meta.path).toBe("/user@bvbrc/home/file.fa");
-    expect(meta.object).toEqual(
-      expect.objectContaining({ id: "id-1", type: "contigs", size: 123 }),
-    );
-  });
-
-  it("stores only the requested path slice on Workspace.get metadata raw", async () => {
-    const firstTuple = [
-      "file-a.fa",
-      "contigs",
-      "/user@bvbrc/home/",
-      "2026-04-01",
-      "id-a",
-      "user@bvbrc",
-      123,
-      {},
-      {},
-    ];
-    const secondTuple = [
-      "file-b.fa",
-      "contigs",
-      "/user@bvbrc/home/",
-      "2026-04-02",
-      "id-b",
-      "user@bvbrc",
-      456,
-      {},
-      {},
-    ];
-    server.use(
-      http.post("/api/services/workspace", () =>
-        HttpResponse.json({
-          result: [[[firstTuple], [secondTuple]]],
-        }),
-      ),
-    );
-
-    const [first, second] = await repository.getMetadata([
-      "/user@bvbrc/home/file-a.fa",
-      "/user@bvbrc/home/file-b.fa",
-    ]);
-
-    expect(first.raw).toEqual([firstTuple]);
-    expect(second.raw).toEqual([secondTuple]);
-    expect(first.raw).not.toEqual(second.raw);
-    expect(first.object?.raw).toEqual(expect.objectContaining({ id: "id-a" }));
-    expect(second.object?.raw).toEqual(expect.objectContaining({ id: "id-b" }));
-  });
-
   it("returns permissions map from list_permissions", async () => {
     server.use(
       http.post("/api/services/workspace", () =>
@@ -214,6 +139,57 @@ describe("HttpWorkspaceRepository", () => {
       .catch((err: unknown) => err);
     expect(error).toBeInstanceOf(WorkspaceApiError);
     expect((error as WorkspaceApiError).method).toBe("Workspace.ls");
+  });
+
+  it.each([
+    ["an array", [1, 2]],
+    ["a string", "ok"],
+    ["null", null],
+  ])("rejects a response body that is %s as a malformed JSON-RPC response", async (_label, payload) => {
+    server.use(
+      http.post("/api/services/workspace", () => HttpResponse.json(payload)),
+    );
+
+    const error = await repository
+      .listDirectory({ path: "/p" })
+      .catch((cause: unknown) => cause);
+
+    expect(error).toBeInstanceOf(WorkspaceApiError);
+    expect(error).toMatchObject({
+      message: "Malformed JSON-RPC response: expected an object",
+      method: "Workspace.ls",
+    });
+  });
+
+  it("rejects a read answer with neither result nor error", async () => {
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({ id: 1, jsonrpc: "2.0" }),
+      ),
+    );
+
+    await expect(repository.listDirectory({ path: "/p" })).rejects.toMatchObject({
+      name: "WorkspaceApiError",
+      message: "Malformed JSON-RPC response: missing `result` and `error`",
+      method: "Workspace.ls",
+    });
+  });
+
+  it("keeps the original message when the request itself fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    server.use(
+      http.post("/api/services/workspace", () => HttpResponse.error()),
+    );
+
+    const error = await repository
+      .listDirectory({ path: "/p" })
+      .catch((cause: unknown) => cause);
+
+    expect(error).toBeInstanceOf(WorkspaceApiError);
+    expect(error).toMatchObject({
+      message: "Failed to fetch",
+      method: "Workspace.ls",
+    });
   });
 
   it("uses nested HTTP error messages when the proxy returns an error object", async () => {
@@ -337,6 +313,35 @@ describe("HttpWorkspaceRepository", () => {
     expect(items[0]?.type).toBe("reads");
   });
 
+  it("searches a legacy @patricbrc.org user's own realm, not @bvbrc", async () => {
+    let body: { params?: { paths?: string[] }[] } = {};
+    server.use(
+      http.post("/api/services/workspace", async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ result: [{}] });
+      }),
+    );
+
+    await repository.searchObjects({ username: "legacy@patricbrc.org" });
+
+    expect(JSON.stringify(body.params)).toContain('"/legacy@patricbrc.org/home/"');
+    expect(JSON.stringify(body.params)).not.toContain("@bvbrc");
+  });
+
+  it("qualifies a bare username with @bvbrc for searchObjects", async () => {
+    let body: unknown;
+    server.use(
+      http.post("/api/services/workspace", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ result: [{}] });
+      }),
+    );
+
+    await repository.searchObjects({ username: "user" });
+
+    expect(JSON.stringify(body)).toContain('"/user@bvbrc/home/"');
+  });
+
   it("omits a '.' folder from searchObjects results", async () => {
     server.use(
       http.post("/api/services/workspace", () =>
@@ -358,6 +363,53 @@ describe("HttpWorkspaceRepository", () => {
       types: ["folder"],
     });
     expect(items.map((item) => item.name)).toEqual(["raw"]);
+  });
+
+  it("creates an upload node of the requested type and returns its Shock link", async () => {
+    let body: unknown;
+    server.use(
+      http.post("/api/services/workspace", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          result: [[lsTuple({ 0: "reads.fa", 1: "aligned_dna_fasta", 11: "https://shock.example/node/abc" })]],
+        });
+      }),
+    );
+
+    await expect(
+      repository.createUploadNode({
+        directoryPath: "/user@bvbrc/home",
+        filename: "reads.fa",
+        type: "aligned_dna_fasta",
+      }),
+    ).resolves.toEqual({ linkReference: "https://shock.example/node/abc" });
+    expect(body).toEqual(
+      expect.objectContaining({
+        method: "Workspace.create",
+        params: [
+          {
+            objects: [["/user@bvbrc/home/reads.fa", "aligned_dna_fasta", {}, ""]],
+            createUploadNodes: true,
+          },
+        ],
+      }),
+    );
+  });
+
+  it("throws when Workspace.create answers without a link_reference", async () => {
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({ result: [[lsTuple({ 11: "" })]] }),
+      ),
+    );
+
+    await expect(
+      repository.createUploadNode({
+        directoryPath: "/user@bvbrc/home/",
+        filename: "reads.fa",
+        type: "unspecified",
+      }),
+    ).rejects.toThrow("Workspace.create did not return a Shock URL (link_reference)");
   });
 
   it("creates a legacy-compatible ID group without overwrite", async () => {

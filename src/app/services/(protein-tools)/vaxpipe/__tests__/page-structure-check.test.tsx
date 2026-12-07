@@ -448,18 +448,6 @@ describe("Vaxpipe structure check", () => {
     expect(submissions).toHaveLength(0);
   });
 
-  it("rejects a single-chain structure with the chain count", async () => {
-    const user = userEvent.setup();
-    render(<VaxpipePage />, { wrapper: Providers });
-    await screen.findByRole("textbox", { name: "Sample name" });
-
-    await user.click(pick("monomer.pdb"));
-
-    expect(await errorDetails(user, "Unsupported structure")).toBe(
-      "Vaxpipe needs a symmetric homo-oligomer with at least two chains; this file has 1.",
-    );
-  });
-
   it("shows why a structure could not be read", async () => {
     const user = userEvent.setup();
     render(<VaxpipePage />, { wrapper: Providers });

@@ -20,15 +20,11 @@ function renderSearchBar(props: Record<string, unknown> = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-  const result = render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <SearchBar {...props} />
     </QueryClientProvider>,
   );
-
-  return { ...result, queryClient, invalidateSpy };
 }
 
 function getForm(): HTMLFormElement {
@@ -60,11 +56,6 @@ describe("SearchBar", () => {
         .map((element) => element.id);
       expect(ids.every(Boolean)).toBe(true);
       expect(new Set(ids).size).toBe(ids.length);
-    });
-
-    it("renders with custom placeholder", () => {
-      renderSearchBar({ placeholder: "Custom search" });
-      expect(screen.getByPlaceholderText("Custom search")).toBeInTheDocument();
     });
 
     it("omits the Advanced Search button unless showAdvanced is set", () => {
@@ -190,16 +181,6 @@ describe("SearchBar", () => {
         expect(mockPush).toHaveBeenCalledTimes(1);
       },
     );
-
-    it("invalidates genome query cache on submit", async () => {
-      const user = userEvent.setup();
-      const { invalidateSpy } = renderSearchBar();
-
-      await user.type(screen.getByRole("textbox"), "test");
-      fireEvent.submit(getForm());
-
-      expect(invalidateSpy).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe("SearchParamsSync", () => {

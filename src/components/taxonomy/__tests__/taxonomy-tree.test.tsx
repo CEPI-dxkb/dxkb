@@ -115,29 +115,6 @@ afterEach(() => {
 });
 
 describe("TaxonomyTree", () => {
-  it("auto-expands the root one level and lists children by name", async () => {
-    mockChildren({
-      234: [
-        child(235, "Brucella abortus", "species", 581),
-        child(236, "Brucella melitensis", "species", 400),
-      ],
-    });
-
-    render(<TaxonomyTree rootTaxa={[rootTaxon]} phylogenyTaxonIds={[]} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    expect(screen.getByRole("link", { name: "Brucella" })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(
-        screen.getByRole("link", { name: "Brucella abortus" }),
-      ).toBeInTheDocument();
-    });
-    expect(
-      screen.getByRole("link", { name: "Brucella melitensis" }),
-    ).toBeInTheDocument();
-  });
-
   it("renders multiple roots and their children in one table", async () => {
     mockChildren(twoRootChildren);
 

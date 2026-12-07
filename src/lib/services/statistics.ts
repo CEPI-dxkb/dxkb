@@ -136,12 +136,6 @@ export async function fetchStatisticCounts<K extends string>(
   };
 }
 
-export function fetchDbStatistics(
-  options: FetchOptions = {},
-): Promise<DbStatistics> {
-  return fetchStatisticCounts(dbStatisticsDefinitions, options);
-}
-
 interface CachedStatistics<K extends string> {
   statistics: DbStatistics<K>;
   /** The latest fetch loaded every count. */

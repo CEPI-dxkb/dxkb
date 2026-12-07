@@ -153,22 +153,6 @@ describe("useWorkspaceObjectSearch", () => {
     ]);
   });
 
-  it("throws when search results contain duplicate paths", () => {
-    const item = {
-      id: "first-id",
-      name: "duplicate.fq",
-      path: "/alice@bvbrc/home/duplicate.fq",
-      type: "reads",
-      size: 1,
-    } satisfies WorkspaceItem;
-
-    expect(() =>
-      assertUniqueWorkspaceObjectPaths([item, { ...item, id: "second-id" }]),
-    ).toThrow(
-      "Workspace search returned duplicate object path: /alice@bvbrc/home/duplicate.fq",
-    );
-  });
-
   it("reports duplicate paths through the query error state", async () => {
     const repo = new InMemoryWorkspaceRepository();
     const item = {

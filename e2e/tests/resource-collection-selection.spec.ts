@@ -77,6 +77,85 @@ test("the header checkbox follows the page selection and the all-results selecti
   await expect(collection.rowCheckbox(secondRow.genome_id)).not.toBeChecked();
 });
 
+const thirdRow = { genome_id: "1282460.2051", genome_name: "Third genome" };
+const threeRows = [firstRow, secondRow, thirdRow];
+
+/** The ids an `in(genome_id,(...))` clause names, as the GENOMES link writes it. */
+function listedGenomeIds(rql: string | null) {
+  return rql?.match(/in\(genome_id,\(([^)]*)\)\)/)?.[1].split(",");
+}
+
+/**
+ * A three-genome backend: the row read a list link makes answers with the
+ * genomes its `in(genome_id,...)` clause names, and the `selected` read behind
+ * GENOMES with the rows asked for. Rows only, so a `facet=` read falls
+ * through to `genomeScenarioOverrides`.
+ */
+const threeGenomesOverrides: JsonOverride[] = [
+  {
+    url: /\/api\/data\/genome(?:\?|$)/,
+    method: "POST",
+    matchBody: (body) =>
+      (body as { operation?: string } | null)?.operation === "selected",
+    body: ({ parsedBody }) => {
+      const { ids } = parsedBody as { ids: string[] };
+      return { rows: threeRows.filter((row) => ids.includes(row.genome_id)) };
+    },
+  },
+  {
+    url: /\/api\/data\/genome(?=[^#]*[?&]operation=collection(?:&|$))(?![^#]*[?&]facet=)/,
+    method: "GET",
+    body: ({ requestUrl }) => {
+      const ids = listedGenomeIds(new URL(requestUrl).searchParams.get("rql"));
+      const rows = ids
+        ? threeRows.filter((row) => ids.includes(row.genome_id))
+        : threeRows;
+      return { rows, total: rows.length, facets: {}, page: 1, pageSize: 200 };
+    },
+  },
+];
+
+test("GENOMES opens the selected genomes in the same tab from two selected rows", async ({
+  page,
+}) => {
+  await applyBackendMocks(page, {
+    overrides: [
+      ...threeGenomesOverrides,
+      ...genomeScenarioOverrides,
+      ...emptyBackendFallbackOverrides,
+    ],
+  });
+  const collection = new ResourceCollectionPage(
+    page,
+    "genome",
+    "genome",
+    firstRow.genome_id,
+    firstRow.genome_name,
+  );
+  // The tile's name is its letter, then its label.
+  const genomesTile = collection.actionTile("G GENOMES");
+
+  await collection.goto("influenza");
+  await collection.rowCheckbox(firstRow.genome_id).check();
+  // One row: the rail's Download tile counts it and COPY is there, but there
+  // is no GENOMES.
+  await expect(collection.downloadTile()).toHaveAccessibleName("DOWNLOAD 1");
+  await expect(collection.actionTile("COPY")).toBeVisible();
+  await expect(genomesTile).toHaveCount(0);
+
+  await collection.rowCheckbox(thirdRow.genome_id).check();
+  await expect(genomesTile).toBeEnabled();
+  await genomesTile.click();
+
+  await expect(page).toHaveURL(/\/genome\?rql=/);
+  expect(new URL(page.url()).searchParams.get("rql")).toBe(
+    `in(genome_id,(${firstRow.genome_id},${thirdRow.genome_id}))`,
+  );
+  await expect(collection.rowCheckbox(firstRow.genome_id)).toBeVisible();
+  await expect(collection.rowCheckbox(thirdRow.genome_id)).toBeVisible();
+  await expect(collection.rowCheckbox(secondRow.genome_id)).toHaveCount(0);
+});
+
 test.describe("signed in", () => {
   test.use({ storageState: e2eSignedInStatePath });
 

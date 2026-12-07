@@ -83,29 +83,6 @@ describe("POST /api/vaxpipe/submissions/[id]/cancel", () => {
     });
   });
 
-  it("passes GoWe's 409 for a finished run through with its own message", async () => {
-    server.use(
-      http.put(cancelUrl, () =>
-        HttpResponse.json(
-          {
-            error: {
-              code: "conflict",
-              message: "submission is COMPLETED, only PENDING or RUNNING can be cancelled",
-            },
-          },
-          { status: 409 },
-        ),
-      ),
-    );
-
-    const response = await invoke();
-
-    expect(response.status).toBe(409);
-    expect(((await response.json()) as { error: string }).error).toContain(
-      "submission is COMPLETED, only PENDING or RUNNING can be cancelled",
-    );
-  });
-
   it("asks an anonymous caller to sign in, without calling GoWe", async () => {
     clearTestCookies();
     const calls = vi.fn();

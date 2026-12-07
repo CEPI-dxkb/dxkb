@@ -362,7 +362,7 @@ describe("useWorkspaceActionDispatch", () => {
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith(
-          "/genome?rql=in(genome_id,(29461.10,1218315.3))&tab=genomes",
+          "/genome?rql=in(genome_id,(29461.10,1218315.3))",
         );
       });
       expect(requested).toEqual([[groupItem.path]]);

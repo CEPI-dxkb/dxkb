@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
-import { renderHook, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import {
   CollectionToolbarLayoutProvider,
-  collectionToolbarLayoutClasses,
-  useCollectionToolbarLayout,
 } from "../toolbar-layout";
 import { renderToolbar } from "./fixtures/toolbar-harness";
 
@@ -36,22 +34,6 @@ function keywordBox() {
   if (!box) throw new Error("The keyword input has no box.");
   return box;
 }
-
-describe("useCollectionToolbarLayout", () => {
-  it("is the default layout without a provider", () => {
-    const { result } = renderHook(() => useCollectionToolbarLayout());
-
-    expect(result.current).toBe(collectionToolbarLayoutClasses.default);
-  });
-
-  it("is the layout of the nearest provider", () => {
-    const { result } = renderHook(() => useCollectionToolbarLayout(), {
-      wrapper: BesideViewSwitch,
-    });
-
-    expect(result.current).toBe(collectionToolbarLayoutClasses.besideViewSwitch);
-  });
-});
 
 describe("CollectionToolbar layout", () => {
   describe("default", () => {

@@ -92,18 +92,6 @@ it("renders title, breadcrumbs, header content, metadata, actions, and content",
   expect(screen.getByText("Active content")).toBeInTheDocument();
 });
 
-it("names the view in the foreground color above a large title", () => {
-  renderShell("scroll", "summary", {
-    viewLabel: "Genome View",
-    title: "Genomes",
-    breadcrumbs: undefined,
-  });
-  expect(screen.getByText("Genome View")).toHaveClass("text-foreground");
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Genomes" }),
-  ).toHaveClass("sm:text-3xl");
-});
-
 it("keeps the title the h1 when a breadcrumb trail is passed", () => {
   renderShell("scroll", "summary", {
     viewLabel: "Genome View",

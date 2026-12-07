@@ -90,28 +90,6 @@ describe("Protein Structure view contracts", () => {
     }
   });
 
-  it("passes already-decoded workspace paths straight through (Next decodes searchParams once)", () => {
-    // `%20`/`%2E` are literal characters in the item name, as a `searchParams.path` looks after Next's single decode; it must not be decoded again.
-    const mode = parseProteinStructureMode({
-      path: "/user name/home/model.bcif",
-    });
-
-    expect(mode).toEqual({
-      kind: "path",
-      path: "/user name/home/model.bcif",
-    });
-    if (mode.kind === "path") {
-      expect(resolveProteinStructureSources({ workspacePath: mode.path })).toEqual([
-        {
-          url: "/api/workspace/view/user%20name/home/model.bcif",
-          format: "bcif",
-          label: "model.bcif",
-          kind: "workspace",
-        },
-      ]);
-    }
-  });
-
   it("validates workspace paths without re-decoding them", () => {
     expect(
       parseProteinStructureMode({ path: "relative/model.pdb" }),

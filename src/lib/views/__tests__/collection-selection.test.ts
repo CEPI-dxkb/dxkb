@@ -1,9 +1,11 @@
 import { maxRqlInValues } from "@/lib/data-api/rql";
 import {
   idsFromRows,
+  isOpenableListHref,
   selectionGroupMaxIds,
   selectionGroupMaxRows,
   selectionListMaxIds,
+  selectionListMaxUrlLength,
   selectionServicesMaxIds,
 } from "../collection-selection";
 
@@ -56,5 +58,19 @@ describe("selection ID ceilings", () => {
     expect(selectionListMaxIds).toBe(maxRqlInValues);
     expect(selectionServicesMaxIds).toBe(maxRqlInValues);
     expect(selectionGroupMaxIds).toBe(selectionGroupMaxRows);
+  });
+});
+
+describe("isOpenableListHref", () => {
+  it("rejects a missing link", () => {
+    expect(isOpenableListHref(null)).toBe(false);
+    expect(isOpenableListHref("")).toBe(false);
+  });
+
+  it("opens a link up to the URL-length bound and no further", () => {
+    expect(isOpenableListHref("x".repeat(selectionListMaxUrlLength))).toBe(true);
+    expect(isOpenableListHref("x".repeat(selectionListMaxUrlLength + 1))).toBe(
+      false,
+    );
   });
 });

@@ -307,6 +307,31 @@ describe("useResourceCollectionRowResolution", () => {
     expect(collection).not.toHaveBeenCalled();
     expect(currentTotal).not.toHaveBeenCalled();
   });
+
+  it("acts on exactly the loaded keyword's selected rows, not every match, when a keyword result is loaded", async () => {
+    const { data, selected, exportAll } = repository();
+    selected.mockResolvedValue({ rows: [{ genome_id: "7" }] });
+    const { result } = renderHook(() =>
+      useResourceCollectionRowResolution(
+        options(data, {
+          isAllPagesSelected: true,
+          hasLoadedKeyword: true,
+          displayedRows: [],
+          displayedSelectedIds: ["7"],
+          selectedActionCount: 1,
+        }),
+      ),
+    );
+
+    await expect(
+      result.current.resolveActionRows(["genome_id"], 10, "Copy"),
+    ).resolves.toEqual([{ genome_id: "7" }]);
+    expect(exportAll).not.toHaveBeenCalled();
+    expect(selected).toHaveBeenCalledWith(
+      "genome",
+      expect.objectContaining({ ids: ["7"] }),
+    );
+  });
 });
 
 describe("exceedsReadLimit", () => {

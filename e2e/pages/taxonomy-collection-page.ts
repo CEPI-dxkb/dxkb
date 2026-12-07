@@ -17,10 +17,6 @@ export class TaxonomyCollectionPage {
     await search.getByRole("button", { name: "Search", exact: true }).click();
   }
 
-  async gotoLegacySearch(query: string): Promise<void> {
-    await this.page.goto(`/search?type=taxonomy&q=${encodeURIComponent(query)}`);
-  }
-
   async expectCollection(query: string): Promise<void> {
     await expect(this.page).toHaveURL(
       `/taxonomy?keyword=${encodeURIComponent(query)}`,

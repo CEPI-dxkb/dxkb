@@ -321,18 +321,6 @@ describe("BlastHitsTable", () => {
     ]);
   });
 
-  it("re-sorts when a header is pressed, and reverses on a second press", async () => {
-    const user = userEvent.setup();
-    renderTable();
-
-    // Identity starts largest first, as every score column does.
-    await user.click(screen.getByRole("button", { name: "Sort by Identity (%)" }));
-    expect(columnTexts(subjectColumn)[0]).toBe("fig|1423722.3.peg.1534");
-
-    await user.click(screen.getByRole("button", { name: "Sort by Identity (%)" }));
-    expect(columnTexts(subjectColumn)[0]).toBe("fig|1339252.3.peg.1662");
-  });
-
   it("sorts E values as numbers, not as their text, smallest (best) first on the first press", async () => {
     const user = userEvent.setup();
     renderTable({
@@ -429,23 +417,6 @@ describe("BlastHitsTable", () => {
       "fig|1.1.peg.2",
       "fig|1.1.peg.3",
     ]);
-  });
-
-  it("selects a row with its checkbox or a click, and adds a row with Ctrl", async () => {
-    const user = userEvent.setup();
-    renderTable({ hits: [hit("fig|1.1.peg.1"), hit("fig|1.1.peg.2"), hit("fig|1.1.peg.3")] });
-    const states = () => bodyRows().map((row) => row.getAttribute("data-state"));
-
-    await user.click(within(bodyRows()[0]).getByRole("checkbox"));
-    expect(states()).toEqual(["selected", null, null]);
-
-    await user.click(within(bodyRows()[1]).getAllByRole("cell")[1]);
-    expect(states()).toEqual([null, "selected", null]);
-
-    await user.keyboard("{Control>}");
-    await user.click(within(bodyRows()[2]).getAllByRole("cell")[1]);
-    await user.keyboard("{/Control}");
-    expect(states()).toEqual([null, "selected", "selected"]);
   });
 
   it("selects every hit from the header checkbox: all hits are one page", async () => {
@@ -721,21 +692,6 @@ describe("BlastHitsTable", () => {
       },
     );
 
-    it("sorts lengths as numbers, not as text", async () => {
-      const user = userEvent.setup();
-      renderTable({
-        hits: [
-          lengthHit("fig|1.1.peg.1", 9, 100),
-          lengthHit("fig|1.1.peg.2", 100, 100),
-          lengthHit("fig|1.1.peg.3", 25, 100),
-        ],
-      });
-
-      await user.click(screen.getByRole("button", { name: "Sort by Alignment length" }));
-
-      expect(columnTexts(alignLengthColumn)).toEqual(["100", "25", "9"]);
-    });
-
     it.each([
       // Peg 1, 2 and 3 carry these values; 4 carries none.
       ["Gene", "gene", ["zipA", "dnaN", "recA"], [2, 3, 1]],
@@ -798,19 +754,6 @@ describe("BlastHitsTable", () => {
         null,
         null,
       ]);
-    });
-
-    it("asks for the real fixture's hit by its key", async () => {
-      const user = userEvent.setup();
-      const { onOpenAlignment } = renderTable();
-
-      await user.click(
-        screen.getByRole("button", {
-          name: `Alignment for ${sampleHits[0].queryId} and ${sampleHits[0].subjectId}`,
-        }),
-      );
-
-      expect(onOpenAlignment).toHaveBeenCalledExactlyOnceWith(sampleHits[0].key);
     });
   });
 

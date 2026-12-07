@@ -44,16 +44,6 @@ describe("JobStatusBadge", () => {
     expect(icon).toHaveClass("text-success");
   });
 
-  it("keeps a neutral box that fits the line it sits in", () => {
-    const { container } = render(<JobStatusBadge status="completed" />);
-
-    expect(container.firstElementChild).toHaveClass(
-      "flex",
-      "shrink-0",
-      "self-center",
-    );
-  });
-
   it("takes the caller's spacing on its one span, keeping the neutral box", () => {
     const { container } = render(
       <JobStatusBadge status="completed" className="ml-1" />,

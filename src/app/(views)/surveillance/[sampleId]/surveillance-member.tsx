@@ -1,6 +1,6 @@
 import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell } from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
 import {
   surveillanceTabs,
   type SurveillanceViewRecord,

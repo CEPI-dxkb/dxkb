@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { epitopeHref } from "@/lib/views/hrefs";
 import { epitopeAssayMetadata, epitopeMetadata } from "./fields";
 import { epitopeStructuralRql } from "./query";

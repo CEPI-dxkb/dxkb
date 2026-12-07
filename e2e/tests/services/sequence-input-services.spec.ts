@@ -27,6 +27,57 @@ test.describe("blast submission (sequence-input family)", () => {
     }, overrides);
   }
 
+  test("keeps database types valid across every program transition", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildWorkspaceOverrides(),
+        ...buildJobsOverrides(),
+        ...journeyOverrides,
+      ],
+    });
+
+    await page.goto("/services/blast");
+    await expect(
+      page.getByRole("heading", { level: 1, name: /blast/i }),
+    ).toBeVisible();
+
+    const databaseType = page.getByRole("combobox", { name: "Database Type" });
+    const databaseSource = page.getByRole("combobox", {
+      name: "Database Source",
+    });
+
+    await databaseType.click();
+    await page.getByRole("option", { name: /^Genes \(NT\)$/i }).click();
+    await expect(databaseType).toHaveText(/Genes \(NT\)/i);
+
+    await page.getByText(/^tBLASTn \(/i).click();
+    await expect(databaseType).toHaveText(/Genes \(NT\)/i);
+
+    await databaseSource.click();
+    await page
+      .getByRole("option", { name: /^Search within selected genome list$/i })
+      .click();
+    await expect(databaseType).toHaveText(/Genes \(NT\)/i);
+
+    await databaseSource.click();
+    await page
+      .getByRole("option", { name: /^Search within selected FASTA file$/i })
+      .click();
+    await expect(databaseType).toHaveText(/Genome sequences \(NT\)/i);
+
+    for (const [program, expectedType] of [
+      ["BLASTP", /Proteins \(AA\)/i],
+      ["BLASTX", /Proteins \(AA\)/i],
+      ["BLASTN", /Genome sequences \(NT\)/i],
+    ] as const) {
+      await page.getByText(new RegExp(`^${program} \\(`, "i")).click();
+      await expect(databaseType).toHaveText(expectedType);
+    }
+  });
+
   test("submitting a BLAST query POSTs the expected app_params payload", async ({
     page,
   }) => {

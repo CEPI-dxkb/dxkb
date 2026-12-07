@@ -3,12 +3,10 @@ import { CircularViewerPanel } from "@/components/circular-viewer";
 import { GenomeBrowserPanel } from "@/components/genome-browser";
 import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  ExperimentResourceCollection,
-  ProteinStructureResourceCollection,
-  ResourceChildCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { ExperimentResourceCollection } from "@/components/views/experiment-resource-collection";
+import { ProteinStructureResourceCollection } from "@/components/views/protein-structure-resource-collection";
+import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import { genomeExperimentRql } from "@/lib/experiment-view";
 import {
   buildGenomeTabs,

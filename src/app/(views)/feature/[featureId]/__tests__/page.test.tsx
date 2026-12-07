@@ -58,13 +58,9 @@ function ResourceChildCollection({
   );
 }
 
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
-  return {
-    ...original,
-    ResourceChildCollection,
-  };
-});
+vi.mock("@/components/views/resource-child-collection", () => ({
+  ResourceChildCollection,
+}));
 
 vi.mock("@/components/compare-region", () => ({
   CompareRegionPanel: ({ patricId }: { patricId: string }) => (

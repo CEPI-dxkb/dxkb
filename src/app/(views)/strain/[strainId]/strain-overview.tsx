@@ -1,10 +1,8 @@
 import { MetadataLink } from "@/components/detail-panel/metadata-link";
 import { resolveLink } from "@/components/detail-panel/metadata-link-policy";
-import {
-  OverviewSection,
-  formatOverviewValue,
-  linkListField,
-} from "@/components/views";
+import { linkListField } from "@/components/views/overview-link-list-field";
+import { OverviewSection } from "@/components/views/overview-section";
+import { formatOverviewValue } from "@/components/views/overview-value-policy";
 import { strainFields } from "@/constants/datafields/strain";
 import { isTaxonId } from "@/lib/taxonomy-view";
 import {

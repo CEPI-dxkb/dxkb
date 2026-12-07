@@ -43,9 +43,9 @@ export type SearchActionId =
 
 export interface SearchActionConfig {
   /**
-   * Three ids appear more than once with disjoint validSearchTypes (`copyRows`
-   * and `group` twice, `features` three times); React keys come from configKey
-   * instead.
+   * Four ids appear more than once with disjoint validSearchTypes (`copyRows`,
+   * `group` and `genomes` twice, `features` three times); React keys come from
+   * configKey instead.
    */
   id: SearchActionId;
   configKey?: string;
@@ -55,6 +55,8 @@ export interface SearchActionConfig {
   letter?: string;
   validSearchTypes: string[] | "*";
   requiresSelection?: boolean;
+  /** Hidden below this many selected rows. */
+  minSelection?: number;
   maxSelection?: number;
   disabledWithTooltip?: string;
   /**
@@ -184,6 +186,22 @@ export const searchActionConfig: SearchActionConfig[] = [
     validSearchTypes: ["strain", "taxonomy"],
     requiresSelection: true,
     disabledWithTooltip: notReady,
+  },
+  {
+    id: "genomes",
+    configKey: "genomes:rows",
+    label: "GENOMES",
+    labelClassName: "text-[10px]",
+    letter: "G",
+    validSearchTypes: ["genome", "genome_sequence", "genome_feature"],
+    requiresSelection: true,
+    // Below two rows the per-row GENOME tile already opens the one genome;
+    // BV-BRC's `ViewGenomeItems` is also `min: 2`.
+    minSelection: 2,
+    // Shown only where a consumer lists it in `enabledActions`, so the BLAST
+    // hits rail (the same `genome_feature` search type, with its own action
+    // handling) does not grow a dead tile.
+    optIn: true,
   },
   {
     id: "features",
@@ -348,6 +366,12 @@ export function visibleSearchActions({
       return false;
     }
     if (action.requiresSelection && selectedCount === 0) {
+      return false;
+    }
+    if (
+      action.minSelection !== undefined &&
+      selectedCount < action.minSelection
+    ) {
       return false;
     }
     if (

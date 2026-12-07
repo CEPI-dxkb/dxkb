@@ -98,7 +98,7 @@ describe("organismResponseError", () => {
     expect(error).toMatchObject({
       status: 504,
       code: "upstream_timeout",
-      message: "The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout).",
+      message: "The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
       source: "summary_by_taxon",
     });
   });

@@ -3,6 +3,7 @@ import {
   describeUpstreamFailure,
   describeUpstreamResponse,
   fetchUpstream,
+  isGatewayTimeoutStatus,
   isHtmlBody,
   summarizeUpstreamBody,
   upstreamServices,
@@ -105,6 +106,7 @@ const dataApiErrorCodes: Record<number, string> = {
 const resourceTimeoutMs: Partial<Record<DataResource, number>> = {
   genome_amr: upstreamTimeoutMs.dataApiGenomeAmr,
   genome_feature: upstreamTimeoutMs.dataApiGenomeFeature,
+  genome_sequence: upstreamTimeoutMs.dataApiGenomeSequence,
 };
 
 interface Endpoint {
@@ -1017,8 +1019,9 @@ export class ServerDataRepository {
           /503 service unavailable|no server is available to handle this request/i.test(
             upstreamText,
           ));
+      // 524 is Cloudflare's "origin timed out"; its body is plain text.
       const gatewayTimeout =
-        response.status === 504 ||
+        isGatewayTimeoutStatus(response.status) ||
         (response.status >= 500 && /504 gateway time-?out/i.test(upstreamText));
       const safeStatus = serviceUnavailable
         ? 503

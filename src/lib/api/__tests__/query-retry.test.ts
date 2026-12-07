@@ -4,7 +4,7 @@ import { DataRepositoryError } from "@/lib/data-api/client";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 
 describe("shouldRetryQuery", () => {
-  it.each([502, 503, 504])("does not retry an upstream outage (%i)", (status) => {
+  it.each([502, 503, 504, 524])("does not retry an upstream outage (%i)", (status) => {
     expect(
       shouldRetryQuery(0, new ApiCallError({ message: "down", status, code: "upstream" })),
     ).toBe(false);

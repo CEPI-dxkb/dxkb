@@ -4,6 +4,7 @@ import {
   describeUpstreamFailure,
   describeUpstreamResponse,
   fetchUpstream,
+  isGatewayTimeoutStatus,
   summarizeUpstreamBody,
   UpstreamError,
   upstreamResponseError,
@@ -243,6 +244,57 @@ describe("describeUpstreamResponse", () => {
     });
   });
 
+  it("says a gateway 504 page did not respond, not that the service is unavailable", () => {
+    const failure = describeUpstreamResponse(
+      {
+        status: 504,
+        statusText: "Gateway Timeout",
+        headers: new Headers({ "Content-Type": "text/html" }),
+      },
+      "<html><head><title>504 Gateway Time-out</title></head><body><h1>504 Gateway Time-out</h1></body></html>",
+      service,
+    );
+    expect(failure).toEqual({
+      status: 504,
+      code: "upstream_timeout",
+      message:
+        "The BV-BRC workspace service did not respond (HTTP 504 Gateway Timeout: 504 Gateway Time-out).",
+    });
+  });
+
+  it("reads a Cloudflare 524 as a 504 that did not respond", () => {
+    const failure = describeUpstreamResponse(
+      {
+        status: 524,
+        headers: new Headers({ "Content-Type": "text/plain" }),
+      },
+      "error code: 524",
+      service,
+    );
+    expect(failure).toEqual({
+      status: 504,
+      code: "upstream_timeout",
+      message:
+        "The BV-BRC workspace service did not respond (HTTP 524: error code: 524).",
+    });
+    expect(failure.message).toMatch(/did not respond \(HTTP 5(04|24)/);
+  });
+
+  it("keeps a 503 as unavailable, beside the 504 wording", () => {
+    expect(
+      describeUpstreamResponse(
+        { status: 503, statusText: "Service Unavailable" },
+        "",
+        service,
+      ),
+    ).toMatchObject({
+      status: 503,
+      code: "service_unavailable",
+      message:
+        "The BV-BRC workspace service is unavailable (HTTP 503 Service Unavailable).",
+    });
+  });
+
   it("keeps a 4xx status", () => {
     expect(
       describeUpstreamResponse({ status: 404, statusText: "Not Found" }, "no such object", service),
@@ -251,6 +303,16 @@ describe("describeUpstreamResponse", () => {
       code: "upstream_error",
       message: "The BV-BRC workspace service rejected the request (HTTP 404 Not Found: no such object).",
     });
+  });
+});
+
+describe("isGatewayTimeoutStatus", () => {
+  it.each([504, 524])("reads %i as a gateway timeout", (status) => {
+    expect(isGatewayTimeoutStatus(status)).toBe(true);
+  });
+
+  it.each([200, 500, 502, 503])("does not read %i as one", (status) => {
+    expect(isGatewayTimeoutStatus(status)).toBe(false);
   });
 });
 

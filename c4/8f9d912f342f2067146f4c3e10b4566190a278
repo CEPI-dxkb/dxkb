@@ -1,0 +1,159 @@
+src/app/api/auth/profile/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_310b0b7284e70a 6,104-108,114,269-273,284
+src/app/api/data/[resource]/download/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_c5a681d61a1ec8 138-144,150-154,163-164
+src/app/api/services/feature/from-group/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_28b5e542d5cc04 14,18-21
+src/app/api/services/genome/by-ids/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_0d18d1451b300e 13,17-20,130-150
+src/app/api/services/genome/search/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_70186af46fd932 13,17-20,200-203,214-216
+src/app/api/services/genome/validate-viral/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_b4b3cc9a875f8b 13,17-20,91-111
+src/app/api/taxonomy-tree/[operation]/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_9a80fe543a222d 145-149
+src/app/services/(genomics)/blast/__tests__/database-selector.test.tsx
+  s_e9e8a2c823eedc::t_e5b9ea3a08a7a1 312-315,317
+src/app/services/(genomics)/genome-assembly/__tests__/page-rerun.test.tsx
+  s_e9e8a2c823eedc::t_29ce68fd0035e2 94-102
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/copy-text-button.test.tsx
+  s_e9e8a2c823eedc::t_6b009d35b95295 41,45-48,53,59-61,101,108-110,141,151-153,157-159
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/runs-table.test.tsx
+  s_e9e8a2c823eedc::t_d0e53bba1a139b 115
+src/app/services/__tests__/page.test.tsx
+  s_e9e8a2c823eedc::t_6df9cf5eda6c66 5-12,14-18
+src/hooks/__tests__/use-is-mounted.test.tsx
+  s_e9e8a2c823eedc::t_7d577a16c2938f 2-3,6-8,16-19
+src/hooks/services/__tests__/use-rerun-form.test.tsx
+  s_e9e8a2c823eedc::t_82a7d706b56496 9,210-212,253,262,289
+src/hooks/services/__tests__/use-service-form-submission.test.tsx
+  s_e9e8a2c823eedc::t_2fd5b049e3f985 160-163
+src/hooks/services/jobs/__tests__/use-jobs-data.test.tsx
+  s_e9e8a2c823eedc::t_193111ce982921 269-271
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results-manifest.test.tsx
+  s_e9e8a2c823eedc::t_b28f84cc1853d2 9,106,108-111,114,116,118,121,123,125-142
+src/hooks/services/workspace/__tests__/use-job-result-data.test.tsx
+  s_e9e8a2c823eedc::t_5aaa602a9c038e 23
+src/hooks/services/workspace/__tests__/use-workspace-dialog-handlers.test.tsx
+  s_e9e8a2c823eedc::t_b3304f704ea784 5,318-321,324-329,333,336-340,349
+src/hooks/services/workspace/__tests__/use-workspace-navigation.test.tsx
+  s_e9e8a2c823eedc::t_9e944ac0d69212 16-19,103-111,114,118,121-124
+src/lib/__tests__/fasta-validation.test.ts
+  s_e9e8a2c823eedc::t_506311f11a3f52 65
+src/lib/__tests__/overview-charts.test.ts
+  s_e9e8a2c823eedc::t_e7e62e5f408023 3,58-59,61-67
+src/lib/compare-region/__tests__/density.test.ts
+  s_e9e8a2c823eedc::t_7afc10896b556c 17-32
+src/lib/compare-region/__tests__/glyph-placement.test.ts
+  s_e9e8a2c823eedc::t_9902777cf9a986 42-75
+src/lib/compare-region/__tests__/palette.test.ts
+  s_e9e8a2c823eedc::t_445bbf266a40aa 2,103-108
+src/lib/data-api/__tests__/taxonomy-tree.test.ts
+  s_e9e8a2c823eedc::t_32112e288877d8 3,5,176-188,190-192,195-197
+src/lib/feature-view/__tests__/compare-region-peg-server.test.ts
+  s_e9e8a2c823eedc::t_7f77d27cda8f58 112-113
+src/lib/forms/(genomics)/genome-alignment/__tests__/genome-alignment-form-schema.test.ts
+  s_e9e8a2c823eedc::t_34afe4f6492d50 19-29
+src/lib/forms/(genomics)/genome-annotation/__tests__/genome-annotation-form-schema.test.ts
+  s_e9e8a2c823eedc::t_92f0af5c3e44bf 22-37
+src/lib/forms/(genomics)/genome-annotation/__tests__/genome-annotation-form-utils.test.ts
+  s_e9e8a2c823eedc::t_6d634528f8ad86 129-132
+src/lib/forms/(genomics)/genome-assembly/__tests__/genome-assembly-form-schema.test.ts
+  s_e9e8a2c823eedc::t_ec2aa4b4fe40ea 27-40
+src/lib/forms/(genomics)/primer-design/__tests__/primer-design-form-schema.test.ts
+  s_e9e8a2c823eedc::t_4d0247034f4b08 19-30
+src/lib/forms/(genomics)/variation-analysis/__tests__/variation-analysis-form-schema.test.ts
+  s_e9e8a2c823eedc::t_ce88060624a835 28-41
+src/lib/forms/(metagenomics)/metagenomic-read-mapping/__tests__/metagenomic-read-mapping-form-schema.test.ts
+  s_e9e8a2c823eedc::t_cf67f504d8959c 27-40
+src/lib/forms/(metagenomics)/taxonomic-classification/__tests__/taxonomic-classification-form-schema.test.ts
+  s_e9e8a2c823eedc::t_2295e5c923943a 29-42
+src/lib/forms/(metagenomics)/taxonomic-classification/__tests__/taxonomic-classification-form-utils.test.ts
+  s_e9e8a2c823eedc::t_fe2c19759a89d2 162-184
+src/lib/forms/(phylogenomics)/viral-genome-tree/__tests__/viral-genome-tree-form-schema.test.ts
+  s_e9e8a2c823eedc::t_973b2b7e663f8f 21-31
+src/lib/forms/(phylogenomics)/viral-genome-tree/__tests__/viral-genome-tree-form-utils.test.ts
+  s_e9e8a2c823eedc::t_5e66bd519938e5 21-22,24
+src/lib/forms/(protein-tools)/gene-protein-tree/__tests__/gene-protein-tree-form-schema.test.ts
+  s_e9e8a2c823eedc::t_e3c00a9defbce5 21-31
+src/lib/forms/(protein-tools)/gene-protein-tree/__tests__/gene-protein-tree-form-utils.test.ts
+  s_e9e8a2c823eedc::t_ef01c2c9183b42 22-23,25
+src/lib/forms/(protein-tools)/meta-cats/__tests__/meta-cats-form-schema.test.ts
+  s_e9e8a2c823eedc::t_8f7c578670c6e1 34-45
+src/lib/forms/(protein-tools)/msa-snp-analysis/__tests__/msa-snp-analysis-form-schema.test.ts
+  s_e9e8a2c823eedc::t_8158a0e30b6c85 19-31
+src/lib/forms/(protein-tools)/msa-snp-analysis/__tests__/msa-snp-analysis-form-utils.test.ts
+  s_e9e8a2c823eedc::t_c4d50804e26bf2 56-73,283
+src/lib/forms/(protein-tools)/proteome-comparison/__tests__/proteome-comparison-form-schema.test.ts
+  s_e9e8a2c823eedc::t_75429476405d5b 27-51
+src/lib/forms/(utilities)/fastq-utilities/__tests__/fastq-utilities-form-schema.test.ts
+  s_e9e8a2c823eedc::t_b25f8b19bc7e35 28-55
+src/lib/forms/(viral-tools)/influenza-ha-subtype/__tests__/influenza-ha-subtype-form-schema.test.ts
+  s_e9e8a2c823eedc::t_c5a8752326effc 20-31
+src/lib/forms/(viral-tools)/sars-cov2-genome-analysis/__tests__/sars-cov2-genome-analysis-form-schema.test.ts
+  s_e9e8a2c823eedc::t_00839c2b51ad4f 28-42
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/__tests__/sars-cov2-wastewater-analysis-form-schema.test.ts
+  s_e9e8a2c823eedc::t_2175784f4ca69f 27-40
+src/lib/forms/(viral-tools)/subspecies-classification/__tests__/subspecies-classification-form-schema.test.ts
+  s_e9e8a2c823eedc::t_97f946ac5b9915 19-30
+src/lib/forms/(viral-tools)/viral-assembly/__tests__/viral-assembly-form-schema.test.ts
+  s_e9e8a2c823eedc::t_8e702bc3217d38 29-40
+src/lib/forms/__tests__/tanstack-library-selection.test.ts
+  s_e9e8a2c823eedc::t_9bae937972b882 427-434,437-444,446-461
+src/lib/genome-browser/__tests__/bounded-cache.test.ts
+  s_e9e8a2c823eedc::t_117ee43fe6b81f 91,94-100
+src/lib/genome-view/__tests__/genome-view.test.ts
+  s_e9e8a2c823eedc::t_aa0a597c28fa0d 259-265
+src/lib/interactions/__tests__/graph-selections.test.ts
+  s_e9e8a2c823eedc::t_77ad5cde28f1ec 53-66,68-78
+src/lib/interactions/__tests__/node-insight.test.ts
+  s_e9e8a2c823eedc::t_a1c7ea3cc7de7b 185-209
+src/lib/jobs/__tests__/result-views.test.ts
+  s_e9e8a2c823eedc::t_9539a0ba35dacf 66-83,86
+src/lib/phylogeny/__tests__/viral-facets.test.ts
+  s_e9e8a2c823eedc::t_94c52da6f89b69 138-157
+src/lib/protein-structure-view/__tests__/protein-structure-view.test.ts
+  s_e9e8a2c823eedc::t_2b69402d60f1cd 18,345-358,360-373,375-389
+src/lib/search/__tests__/all-types-search.test.ts
+  s_e9e8a2c823eedc::t_93823bcbbe6159 900-901
+src/lib/services/__tests__/catalog.test.ts
+  s_e9e8a2c823eedc::t_6b01876f43b7da 1,24-46,68,74-75
+src/lib/services/organisms/__tests__/summary.test.ts
+  s_e9e8a2c823eedc::t_5414e194779b8a 8,33-48,187,189-191,194,351,353-357,360
+src/lib/services/organisms/__tests__/utils.test.ts
+  s_e9e8a2c823eedc::t_4a462e6a9b1377 328,336
+src/lib/services/workspace/__tests__/validation.test.ts
+  s_e9e8a2c823eedc::t_bb6c4d310077c1 5,8,10-16,129-130,132-140,144,147-148,150
+src/lib/services/workspace/__tests__/workspace-query-keys.test.ts
+  s_e9e8a2c823eedc::t_018cc1a3f6b61d 11-18
+src/lib/services/workspace/adapters/__tests__/http-workspace-repository.test.ts
+  s_e9e8a2c823eedc::t_310afda66be54a 141-146
+src/lib/vaxpipe/results/__tests__/residues.test.ts
+  s_e9e8a2c823eedc::t_8450cdbe730b9f 246-249
+src/lib/views/__tests__/collection-field-contract.test.ts
+  s_e9e8a2c823eedc::t_2b987495014673 247-250
+src/lib/views/__tests__/collection-selection.test.ts
+  s_e9e8a2c823eedc::t_1fc7419f19cab4 55-58
+src/lib/views/__tests__/legacy-hash-adapter.test.tsx
+  s_e9e8a2c823eedc::t_e4a2815b581305 179
+src/lib/views/__tests__/route-params.test.ts
+  s_e9e8a2c823eedc::t_dafb9f3662a055 52
+src/lib/views/__tests__/view-registry.test.ts
+  s_e9e8a2c823eedc::t_c4f4e16db27338 13-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c48f9d912f342f2067146f4c3e10b4566190a278",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,69 @@
+src/app/(views)/epitope/[epitopeId]/epitope-member.tsx
+  s_ea131e6b044da2::t_e43b785deba77a 116
+src/app/(views)/feature/[featureId]/feature-member.tsx
+  s_ea131e6b044da2::t_e43b785deba77a 208-209
+src/app/(views)/genome/[genomeId]/__tests__/page.test.tsx
+  s_ea131e6b044da2::t_6460d9496cd09a 28-30,34-38,70,441-460
+  s_ea131e6b044da2::t_aa3493045281b5 461
+src/components/views/__tests__/entity-view-shell.test.tsx
+  s_ea131e6b044da2::t_dc8828f86637b2 26,654-660,681-683,685-689,691
+  s_ea131e6b044da2::t_83f0139c2c8dd3 661-680,684,690
+  s_ea131e6b044da2::t_a9bd5126c583b8 692-693
+src/app/(views)/experiment/[experimentId]/experiment-member.tsx
+  s_ea131e6b044da2::t_e43b785deba77a 90
+src/app/(views)/epitope/[epitopeId]/__tests__/page.test.tsx
+  s_ea131e6b044da2::t_0b11f9dcfb3b29 149-151
+  s_ea131e6b044da2::t_6460d9496cd09a 31-33,44
+  s_ea131e6b044da2::t_a4f24525a160f5 152
+src/components/views/entity-view-shell.tsx
+  s_ea131e6b044da2::t_457b7d739006d1 22,62-63,96,135-139,142,145
+src/app/(views)/genome/[genomeId]/genome-member.tsx
+  s_ea131e6b044da2::t_e43b785deba77a 197-198
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_ea131e6b044da2::t_fdde7e0a60800d 1287,1302
+  s_ea131e6b044da2::t_d217c182452c71 15-16,88-104,1180-1286,1288-1301,1303-1310,1312-1313
+  s_ea131e6b044da2::t_5b48c9e17b3056 1311
+src/components/organisms/landing-shell/landing-shell.tsx
+  s_ea131e6b044da2::t_b9ef03cbce9fcd 47-56,95-97
+  s_ea131e6b044da2::t_22b9324f832b54 6-7
+src/app/(views)/experiment/[experimentId]/__tests__/page.test.tsx
+  s_ea131e6b044da2::t_6460d9496cd09a 27-29,43
+  s_ea131e6b044da2::t_0b11f9dcfb3b29 180-182
+  s_ea131e6b044da2::t_15bd19970451e8 183
+src/app/(views)/feature/[featureId]/__tests__/page.test.tsx
+  s_ea131e6b044da2::t_0b11f9dcfb3b29 402-406,428-431
+  s_ea131e6b044da2::t_6460d9496cd09a 5,56
+src/components/views/__tests__/download-name-scope.test.tsx
+  s_ea131e6b044da2::t_9a8118e656c0e8 1-46
+src/components/organisms/landing-shell/__tests__/landing-shell.test.tsx
+  s_ea131e6b044da2::t_e20c9570f5b3f1 10,12,14,16,397-455
+  s_ea131e6b044da2::t_3d62292259b288 456
+src/components/views/__tests__/resource-collection.test.tsx
+  s_ea131e6b044da2::t_bd3a24d6abd802 10,933,935,942-951,1069-1114
+  s_ea131e6b044da2::t_d712053acfbb8e 1115
+src/components/views/resource-collection.tsx
+  s_ea131e6b044da2::t_354bf704cb0b63 11,377-381,385
+  s_ea131e6b044da2::t_d528b9234d1514 164
+  s_ea131e6b044da2::t_f4e578a2a8aca0 375
+  s_ea131e6b044da2::t_b712313e04f0f4 392
+src/components/views/download-name-scope.tsx
+  s_ea131e6b044da2::t_455428b92c03f5 3-4
+  s_ea131e6b044da2::t_0ecace67182739 1-2,5-35
+  s_ea131e6b044da2::t_775915a9a1e99a 36-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1e7611a0296babd580de7c38ef312f26b0d9d8d",
+  "prompts": {},
+  "sessions": {
+    "s_ea131e6b044da2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23e2ed17-8afb-4a41-8419-f4ddf8e96835",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

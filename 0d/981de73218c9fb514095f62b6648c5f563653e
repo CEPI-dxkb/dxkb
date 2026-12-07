@@ -1,0 +1,27 @@
+docs/architecture.md
+  s_ea131e6b044da2::t_c54e344d9ab978 233
+src/components/views/resource-collection.tsx
+  s_ea131e6b044da2::t_dfcc3f66e90a0f 371-376
+src/app/(views)/genome/genome-collection.tsx
+  s_ea131e6b044da2::t_fce56bcb810c5f 84
+src/app/(views)/genome/__tests__/genome-collection.test.tsx
+  s_ea131e6b044da2::t_42c4fbc284c7c8 214-234
+src/components/views/__tests__/resource-collection.test.tsx
+  s_ea131e6b044da2::t_340e0479a90f5f 1035-1052
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d981de73218c9fb514095f62b6648c5f563653e",
+  "prompts": {},
+  "sessions": {
+    "s_ea131e6b044da2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23e2ed17-8afb-4a41-8419-f4ddf8e96835",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

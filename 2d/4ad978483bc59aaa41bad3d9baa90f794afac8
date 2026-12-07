@@ -1,0 +1,19 @@
+package.json
+  s_2e926863032442::t_5a3e0e4a0a074d 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2d4ad978483bc59aaa41bad3d9baa90f794afac8",
+  "prompts": {},
+  "sessions": {
+    "s_2e926863032442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47b306fa-3a2e-4e55-9c6d-a803150703fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

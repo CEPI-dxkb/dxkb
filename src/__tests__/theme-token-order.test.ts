@@ -1,22 +1,20 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { themeList } from "@/styles/themes";
 
 const repoRoot = resolve(__dirname, "..", "..");
 
+// Every theme CSS file on disk, so a seventh theme in a new file is read too.
 const themeFiles = [
   "src/app/globals.css",
-  "src/styles/themes/violet-theme.css",
-  "src/styles/themes/bvbrc-theme.css",
-] as const;
-
-const expectedThemes = [
-  "dxkb-light",
-  "dxkb-dark",
-  "violet-light",
-  "violet-dark",
-  "bvbrc-light",
-  "bvbrc-dark",
+  ...readdirSync(join(repoRoot, "src/styles/themes"))
+    .filter((name) => name.endsWith(".css"))
+    .toSorted()
+    .map((name) => `src/styles/themes/${name}`),
 ];
+
+// The themes the app offers, not a hand-kept copy of them.
+const expectedThemes = themeList;
 
 interface ThemeBlock {
   file: string;
@@ -46,7 +44,7 @@ const primaryHoverBlocks = themeFiles
   .filter((block) => block.declarations.includes("--primary-hover"));
 
 describe("theme tokens: --primary-hover", () => {
-  it("is declared once in each of the six theme blocks", () => {
+  it("is declared once in each theme block", () => {
     const themes = primaryHoverBlocks.map((block) =>
       expectedThemes.find((theme) =>
         new RegExp(`data-theme=["']${theme}["']`).test(block.selector),

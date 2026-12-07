@@ -31,6 +31,45 @@ async function getMotionDurations(
   }, selector);
 }
 
+interface MotionReport {
+  /** Elements that ask for a transition or animation (a `transition*` or `animate*` class). */
+  animated: number;
+  /** Those whose computed duration is still above the limit, named for the failure message. */
+  tooLong: string[];
+}
+
+/** Measures every element on the page, not just the first match of a selector. */
+async function getPageMotion(
+  page: Parameters<typeof applyBackendMocks>[0],
+  limitMs: number,
+): Promise<MotionReport> {
+  return page.evaluate((limit: number) => {
+    const toMs = (raw: string) =>
+      (raw || "0s")
+        .split(",")
+        .map((d) => parseFloat(d) * (d.includes("ms") ? 1 : 1000));
+    const report: { animated: number; tooLong: string[] } = {
+      animated: 0,
+      tooLong: [],
+    };
+    for (const el of document.querySelectorAll("body *")) {
+      const className = typeof el.className === "string" ? el.className : "";
+      if (/(^|\s)(?:[\w-]+:)*(?:transition|animate)(?:-|\s|$)/.test(className)) {
+        report.animated += 1;
+      }
+      const style = window.getComputedStyle(el);
+      const longest = Math.max(
+        ...toMs(style.transitionDuration),
+        ...toMs(style.animationDuration),
+      );
+      if (longest > limit) {
+        report.tooLong.push(`${el.tagName.toLowerCase()} ${String(longest)}ms`);
+      }
+    }
+    return report;
+  }, limitMs);
+}
+
 test.describe("prefers-reduced-motion", () => {
   test("workspace browser: sidebar + file rows have no long transitions when reduced-motion active", async ({
     page,
@@ -76,7 +115,7 @@ test.describe("prefers-reduced-motion", () => {
       overrides: [...a11yBackendOverrides],
     });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("main").first()).toBeVisible();
 
     const mediaReducedMotion = await page.evaluate(
       () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -86,14 +125,12 @@ test.describe("prefers-reduced-motion", () => {
       "reducedMotion context option should activate the media query",
     ).toBe(true);
 
-    const mainDurations = await getMotionDurations(
-      page,
-      "main, [class*='hero'], [class*='animate']",
-    );
-    const longMotion = mainDurations.filter((d) => d > suppressedDurationMs);
+    const motion = await getPageMotion(page, suppressedDurationMs);
+    // The page does animate or transition somewhere, so a pass is not an empty measurement.
+    expect(motion.animated).toBeGreaterThan(0);
     expect(
-      longMotion,
-      `Home hero has transitions/animations exceeding ${String(suppressedDurationMs)}ms with reduced-motion active: ${longMotion.join(", ")}ms`,
+      motion.tooLong,
+      `Home has transitions/animations exceeding ${String(suppressedDurationMs)}ms with reduced-motion active: ${motion.tooLong.join(", ")}`,
     ).toEqual([]);
   });
 });

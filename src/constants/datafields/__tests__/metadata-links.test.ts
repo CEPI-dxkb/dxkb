@@ -122,8 +122,11 @@ describe("datafields link templates", () => {
   });
 
   it("genome_sequence.sequence_id's rewritten RQL round-trips through the real validator unchanged", () => {
-    const resolved =
-      "and(eq(annotation,PATRIC),eq(sequence_id,83332.12.1),eq(feature_type,CDS))";
+    const link = genomeSequenceFields.sequence_id.link;
+    expect(link).toMatch(/^\/feature\?rql=/);
+    const resolved = link
+      .replace(/^\/feature\?rql=/, "")
+      .replace("{value}", "83332.12.1");
     expect(validateRql("genome_feature", resolved)).toBe(resolved);
   });
 });

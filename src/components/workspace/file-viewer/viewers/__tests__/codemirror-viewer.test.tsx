@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { CodeMirrorViewer } from "../codemirror-viewer";
 import { getLanguageExtension } from "../codemirror-languages";
 
@@ -16,12 +18,6 @@ vi.mock("@/lib/utils", async (importOriginal) => {
     },
   };
 });
-
-vi.mock("../../file-viewer-registry", () => ({
-  getProxyUrl: vi.fn(
-    (path: string) => `/api/workspace/view/${path.replace(/^\//, "")}`,
-  ),
-}));
 
 vi.mock("../codemirror-languages", () => ({
   getLanguageExtension: vi.fn(() => Promise.resolve(null)),
@@ -146,7 +142,11 @@ describe("CodeMirrorViewer", () => {
     expect(screen.queryByText("Download full file")).not.toBeInTheDocument();
   });
 
-  it("does not throw when unmounted before language extension resolves", async () => {
+  it("destroys the late editor and logs nothing when unmounted before language extension resolves", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const destroy = vi.spyOn(EditorView.prototype, "destroy");
     let resolveLanguage!: (value: null) => void;
     vi.mocked(getLanguageExtension).mockImplementationOnce(
       () =>
@@ -163,11 +163,14 @@ describe("CodeMirrorViewer", () => {
       expect(resolveLanguage).toBeTypeOf("function");
     });
 
-    expect(() => {
-      unmount();
-    }).not.toThrow();
+    unmount();
 
     resolveLanguage(null);
-    await Promise.resolve();
+    await settleBackgroundWork();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+    destroy.mockRestore();
   });
 });

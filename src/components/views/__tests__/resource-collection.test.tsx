@@ -12,13 +12,13 @@ import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
-const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
-  vi.hoisted(() => ({
+const { push, useResourceCollection, collectionDownload } = vi.hoisted(
+  () => ({
     push: vi.fn(),
-    downloadResourceExport: vi.fn(),
     useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
     collectionDownload: vi.fn(),
-  }));
+  }),
+);
 let dataTableProps: Record<string, unknown>;
 let actionBarProps: Record<string, unknown>;
 let filterBarProps: Record<string, unknown>;
@@ -60,9 +60,7 @@ vi.mock("@/components/workspace/selection-to-group-dialog", async () =>
   ).selectionToGroupDialogMock(),
 );
 vi.mock("../resource-export", async () =>
-  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(
-    downloadResourceExport,
-  ),
+  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(),
 );
 vi.mock("@/hooks/views/use-resource-collection", () => ({
   useResourceCollection,
@@ -595,7 +593,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.getByText("keyword: dna gy")).toBeVisible();
     expect(exportAll).not.toHaveBeenCalled();
     expect(selected).not.toHaveBeenCalled();
-    expect(downloadResourceExport).not.toHaveBeenCalled();
   });
 
   it("matches array values case-insensitively and handles no local matches", async () => {

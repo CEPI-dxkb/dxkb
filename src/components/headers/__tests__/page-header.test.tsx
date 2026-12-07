@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { noop } from "@/lib/utils";
 import {
   PageHeader,
   PageHeaderCrumbs,
@@ -208,8 +209,15 @@ describe("PageHeaderDetails", () => {
   });
 
   it("repeats a repeated value instead of dropping it", () => {
-    render(<PageHeaderDetails items={["Same", "Same"]} />);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(noop);
+    const { container } = render(
+      <PageHeaderDetails items={["Same", "Same"]} />,
+    );
+    expect(container).toHaveTextContent("Same|Same");
     expect(screen.getAllByText("Same")).toHaveLength(2);
+    // React reports a duplicate key through console.error.
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   it("renders nothing for no values", () => {

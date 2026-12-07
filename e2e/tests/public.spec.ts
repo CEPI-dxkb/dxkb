@@ -1,4 +1,4 @@
-import { test, expect, applyBackendMocks } from "../mocks/backends";
+import { test, applyBackendMocks } from "../mocks/backends";
 import {
   workspaceOverrides,
   emptyBackendFallbackOverrides,

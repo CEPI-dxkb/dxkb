@@ -309,7 +309,7 @@ describe("ResourceFilterBar picks", () => {
 
   it("commits a keyword with a pick made while it was pending", async () => {
     const user = userEvent.setup();
-    const onChange = navigatesSlowly();
+    const { onChange, landedFilters } = navigatesSlowlyThroughUrl();
     render(<WithPendingNavigation {...filterBarProps({ onChange })} />);
     await openFilters(user);
     vi.useFakeTimers();
@@ -325,6 +325,7 @@ describe("ResourceFilterBar picks", () => {
       filters: { genome_status: ["WGS"] },
       clearRql: false,
     });
+    expect(landedFilters()).toEqual({ genome_status: ["WGS"] });
   });
 
   it("keeps a pending pick's rql replacement when the keyword commits", async () => {

@@ -70,15 +70,18 @@ describe("ZoomControl", () => {
     render(<ZoomControl />);
 
     await user.click(screen.getByRole("button", { name: "Zoom out" }));
-    await user.click(screen.getByRole("button", { name: "Zoom in" }));
-
     expect(zoomOut).toHaveBeenCalledOnce();
+    expect(zoomIn).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(zoomIn).toHaveBeenCalledOnce();
+    expect(zoomOut).toHaveBeenCalledOnce();
   });
 
   it("commits a typed percentage through Sigma's bounded camera ratio", async () => {
     const user = userEvent.setup();
-    camera.getBoundedRatio.mockReturnValue(0.4);
+    // Differs from the unbounded 100 / 250 = 0.4, so skipping the bounding shows.
+    camera.getBoundedRatio.mockReturnValue(0.3);
     render(<ZoomControl />);
 
     const input = screen.getByRole("spinbutton", { name: "Zoom percentage" });
@@ -86,7 +89,7 @@ describe("ZoomControl", () => {
     await user.type(input, "250{Enter}");
 
     expect(camera.getBoundedRatio).toHaveBeenCalledWith(0.4);
-    expect(goto).toHaveBeenCalledWith({ ratio: 0.4 }, { duration: 150 });
+    expect(goto).toHaveBeenCalledWith({ ratio: 0.3 }, { duration: 150 });
   });
 
   it("cancels a typed percentage when Escape is pressed", async () => {

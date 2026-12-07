@@ -114,8 +114,8 @@ describe("JobMetadataCard", () => {
       taskData: undefined,
     });
     render(<JobMetadataCard resolvedJobMeta={meta} />);
-    const dashes = screen.getAllByText("—");
-    expect(dashes.length).toBeGreaterThan(0);
+    const jobIdValue = screen.getByText("Job ID").nextElementSibling;
+    expect(jobIdValue).toHaveTextContent("—");
   });
 
   it("renders elapsed time", () => {

@@ -1,0 +1,29 @@
+src/components/search/search-action-policy.ts
+  s_ac95345b6c0dd7::t_51580930367dd4 46-48,58-59
+  s_ac95345b6c0dd7::t_55c28885ad45cd 205
+  s_ac95345b6c0dd7::t_3406f8b3ef355c 201-204
+  s_ac95345b6c0dd7::t_b02d77941b5282 373-375
+  s_ac95345b6c0dd7::t_809917ebf99936 191-200
+  s_ac95345b6c0dd7::t_7e4978d95ef87e 190
+  s_ac95345b6c0dd7::t_76772af1d0e2b9 371-372
+  s_ac95345b6c0dd7::t_080b15fb9eaa6f 376
+src/components/search/__tests__/search-action-policy.test.tsx
+  s_ac95345b6c0dd7::t_2f72f1759e2da7 260,263-267,270-283,288-293,296
+  s_ac95345b6c0dd7::t_d76141752a90a4 261-262,268-269,284-287,294-295,297-306
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2bb03309f927d8d7d06cf8d0b665747cada18bac",
+  "prompts": {},
+  "sessions": {
+    "s_ac95345b6c0dd7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7043b6a1-e526-4da6-8568-17caeb9921a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

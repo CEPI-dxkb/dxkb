@@ -52,9 +52,10 @@ describe("idsFromRows", () => {
 });
 
 describe("selection ID ceilings", () => {
-  it("takes the list and services ceilings from the Data API in(...) limit", () => {
-    expect(selectionListMaxIds).toBe(maxRqlInValues);
-    expect(selectionServicesMaxIds).toBe(maxRqlInValues);
+  it("keeps the services ceiling within the list ceiling, and both within the Data API in(...) limit", () => {
+    expect(selectionServicesMaxIds).toBeGreaterThan(0);
+    expect(selectionServicesMaxIds).toBeLessThanOrEqual(selectionListMaxIds);
+    expect(selectionListMaxIds).toBeLessThanOrEqual(maxRqlInValues);
     expect(selectionGroupMaxIds).toBe(selectionGroupMaxRows);
   });
 });

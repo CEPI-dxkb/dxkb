@@ -138,7 +138,12 @@ describe("HttpWorkspaceRepository", () => {
       .listDirectory({ path: "/p" })
       .catch((err: unknown) => err);
     expect(error).toBeInstanceOf(WorkspaceApiError);
-    expect((error as WorkspaceApiError).method).toBe("Workspace.ls");
+    expect(error).toMatchObject({
+      message: "Unauthorized",
+      method: "Workspace.ls",
+      status: 401,
+      apiResponse: "Unauthorized",
+    });
   });
 
   it.each([

@@ -26,11 +26,18 @@ describe("viralAssemblyFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = viralAssemblyFormSchema.safeParse(
-      defaultViralAssemblyFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires a paired read library for the paired input type", () => {
+    const result = viralAssemblyFormSchema.safeParse({
+      ...validPayload,
+      input_type: "paired",
+      paired_end_libs: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["paired_end_libs"],
+        message: "At least one paired read library must be provided",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

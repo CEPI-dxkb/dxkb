@@ -266,8 +266,9 @@ describe("useJobsData", () => {
     await waitFor(() => { expect(result.current.isError).toBe(true); });
 
     expect(result.current.error).toBeInstanceOf(Error);
-    expect(result.current.error?.message).toContain("Invalid jobs response");
-    expect(result.current.error?.message).toContain("id");
+    expect(result.current.error?.message).toBe(
+      "Invalid jobs response: ✖ Invalid input\n  → at jobs",
+    );
   });
 
   it("throws ApiCallError on HTTP error", async () => {

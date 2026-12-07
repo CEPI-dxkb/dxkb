@@ -8,13 +8,15 @@ import {
   mockNextRequest,
   setTestSession,
 } from "@/test-helpers/api-route-helpers";
-vi.mock("@/lib/env", () => ({
-  getRequiredEnv: vi.fn(() => "http://mock-api"),
-}));
 
 describe("POST /api/services/feature/from-group", () => {
   beforeEach(() => {
+    process.env.BVBRC_WEBSITE_API_URL = "http://mock-api";
     setTestSession();
+  });
+
+  afterEach(() => {
+    delete process.env.BVBRC_WEBSITE_API_URL;
   });
 
   it("returns 401 when no auth token", async () => {

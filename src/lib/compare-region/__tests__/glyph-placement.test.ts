@@ -1,10 +1,7 @@
 import { focusRow, mirroredRow } from "@/test-helpers/compare-region";
 import { densitySpecs } from "../density";
 import { buildChartModel } from "../families";
-import { glyphBox, glyphKind } from "../figure-frame";
-import { glyphPath } from "../glyph-paths";
 import { isOffPlot, placeGlyph } from "../glyph-placement";
-import { glyphLabel } from "../labels";
 import { trackScale } from "../ruler";
 import { estimateTextWidth } from "../text-measure";
 
@@ -42,31 +39,40 @@ describe("placeGlyph", () => {
       { scaleX: 1, translateX: 0 },
       plotWidth,
     );
-    model.layout.rows.forEach((placed, rowIndex) => {
-      const rowFrame = model.frame.rows[rowIndex];
-      for (const item of placed.features) {
-        const kind = glyphKind(item.feature);
-        const box = glyphBox(spec, rowFrame, item);
-        const x1 = x(item.from);
-        const x2 = x(item.to);
-        expect(placeGlyph(spec, rowFrame, item, x, plotWidth, measure)).toEqual(
-          {
-            kind,
-            d: glyphPath(spec, kind, x1, x2, box.top, box.bottom),
-            label: glyphLabel(
-              spec,
-              kind,
-              item,
-              x1,
-              x2,
-              box,
-              plotWidth,
-              measure,
-            ),
-          },
-        );
-      }
-    });
+    // Literal placements (Comfortable, a 674 px plot): they are not rebuilt
+    // from the helpers `placeGlyph` calls, so a drift in any one of them fails.
+    const expected = [
+      [
+        {
+          kind: "gene",
+          d: "M33.7,48.5Q33.7,46 36.2,46L125.8,46Q127.8,46 129.1,47.5L134,53.1Q134.8,54 134,54.9L129.1,60.5Q127.8,62 125.8,62L36.2,62Q33.7,62 33.7,59.5Z",
+          label: null,
+        },
+        {
+          kind: "gene",
+          d: "M303.3,48.5Q303.3,46 305.8,46L395.4,46Q397.4,46 398.7,47.5L403.6,53.1Q404.4,54 403.6,54.9L398.7,60.5Q397.4,62 395.4,62L305.8,62Q303.3,62 303.3,59.5Z",
+          label: { text: "Focus protein", x: 350.35, y: 57.5, quiet: false },
+        },
+        {
+          kind: "blast",
+          d: "M305.8,65H401.9Q404.4,65 404.4,67.5V67.5Q404.4,70 401.9,70H305.8Q303.3,70 303.3,67.5V67.5Q303.3,65 305.8,65Z",
+          label: null,
+        },
+      ],
+      [
+        {
+          kind: "gene",
+          d: "M303.3,100.5Q303.3,98 305.8,98L395.4,98Q397.4,98 398.7,99.5L403.6,105.1Q404.4,106 403.6,106.9L398.7,112.5Q397.4,114 395.4,114L305.8,114Q303.3,114 303.3,111.5Z",
+          label: { text: "Focus homolog", x: 350.35, y: 109.5, quiet: false },
+        },
+      ],
+    ];
+    const placements = model.layout.rows.map((placed, rowIndex) =>
+      placed.features.map((item) =>
+        placeGlyph(spec, model.frame.rows[rowIndex], item, x, plotWidth, measure),
+      ),
+    );
+    expect(placements).toEqual(expected);
   });
 
   it("skips a glyph further off the plot than its reach", () => {

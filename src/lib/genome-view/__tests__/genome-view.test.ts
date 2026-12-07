@@ -256,6 +256,13 @@ describe("Genome view contracts", () => {
       genome_id: "2.2",
       superkingdom: "Viruses",
     });
+    // A disabled tab falls back to the overview; the same tab stays for a genome it applies to.
+    expect(canonicalGenomeTab("amr", viral)).toBe("overview");
+    expect(canonicalGenomeTab("amr", bacterial)).toBe("amr");
+    expect(canonicalGenomeTab("circular-viewer", viral)).toBe("overview");
+    expect(canonicalGenomeTab("circular-viewer", bacterial)).toBe(
+      "circular-viewer",
+    );
     expect(canonicalGenomeTab("features", bacterial)).toBe("features");
     expect(canonicalGenomeTab("proteins", bacterial)).toBe("proteins");
     expect(canonicalGenomeTab("domains", bacterial)).toBe("domains");

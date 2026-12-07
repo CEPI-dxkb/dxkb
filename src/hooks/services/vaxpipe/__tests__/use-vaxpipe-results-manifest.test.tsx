@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ApiCallError } from "@/lib/api/types";
 import type { ResultsManifest } from "@/lib/vaxpipe/results/types";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useVaxpipeResultsManifest } from "../use-vaxpipe-results-manifest";
 
@@ -102,24 +103,42 @@ describe("useVaxpipeResultsManifest", () => {
   });
 
   it("keeps a read for a minute and keys it by the submission", async () => {
+    const requested: string[] = [];
     server.use(
-      http.get("/api/vaxpipe/submissions/:id/results", () =>
-        HttpResponse.json(manifest),
-      ),
+      http.get("/api/vaxpipe/submissions/:id/results", ({ params }) => {
+        requested.push(String(params.id));
+        return HttpResponse.json(manifest);
+      }),
     );
     const queryClient = newQueryClient();
+    const wrapper = createWrapper(queryClient);
 
-    const { result } = renderHook(
+    const first = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),
-      { wrapper: createWrapper(queryClient) },
+      { wrapper },
     );
     await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
+      expect(first.result.current.isSuccess).toBe(true);
     });
+    first.unmount();
 
-    const query = queryClient
-      .getQueryCache()
-      .find({ queryKey: ["vaxpipe", "results-manifest", "sub_root"] });
-    expect(query?.observers[0]?.options.staleTime).toBe(60_000);
+    const remounted = renderHook(
+      () => useVaxpipeResultsManifest("sub_root", true),
+      { wrapper },
+    );
+    expect(remounted.result.current.data).toEqual(manifest);
+    expect(remounted.result.current.isStale).toBe(false);
+    // A refetch the mount started would reach MSW within this wait.
+    await settleBackgroundWork();
+    expect(requested).toEqual(["sub_root"]);
+
+    const other = renderHook(
+      () => useVaxpipeResultsManifest("sub_other", true),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(other.result.current.isSuccess).toBe(true);
+    });
+    expect(requested).toEqual(["sub_root", "sub_other"]);
   });
 });

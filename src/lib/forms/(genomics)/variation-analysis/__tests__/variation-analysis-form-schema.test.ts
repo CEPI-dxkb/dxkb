@@ -25,11 +25,20 @@ describe("variationAnalysisFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = variationAnalysisFormSchema.safeParse(
-      defaultVariationAnalysisFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("rejects a form with no libraries of any kind", () => {
+    const result = variationAnalysisFormSchema.safeParse({
+      ...validPayload,
+      paired_end_libs: [],
+      single_end_libs: [],
+      srr_ids: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["paired_end_libs"],
+        message:
+          "At least one library (paired, single, or SRA) must be provided",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

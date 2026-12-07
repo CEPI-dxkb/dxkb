@@ -50,15 +50,32 @@ describe("graph selections", () => {
   });
 
   it("selects every protein tied for most connected without iterator helpers", () => {
-    const values = index.neighbors.values.bind(index.neighbors);
-    vi.spyOn(index.neighbors, "values").mockImplementation(() => {
-      const iterator = values();
-      Object.defineProperty(iterator, "map", { value: undefined });
-      return iterator;
-    });
+    // Its own index: the spy below must not touch the shared one. Two pairs,
+    // so a, b, x and y all have one neighbor and tie for the most connected.
+    const tiedIndex = buildGraphSelectionIndex(
+      ["a", "b", "x", "y"].map((id): GNode => ({ id, kind: "microbial" })),
+      edges.filter((edge) => edge.id === "e0" || edge.id === "e6"),
+    );
+    const values = tiedIndex.neighbors.values.bind(tiedIndex.neighbors);
+    const spy = vi
+      .spyOn(tiedIndex.neighbors, "values")
+      .mockImplementation(() => {
+        const iterator = values();
+        Object.defineProperty(iterator, "map", { value: undefined });
+        return iterator;
+      });
 
-    const selected = selectHubs(index, "max");
-    expect(selected.nodes.map((node) => node.id)).toEqual(["a"]);
+    try {
+      const selected = selectHubs(tiedIndex, "max");
+      expect(selected.nodes.map((node) => node.id).toSorted()).toEqual([
+        "a",
+        "b",
+        "x",
+        "y",
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

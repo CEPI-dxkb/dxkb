@@ -157,9 +157,10 @@ describe("useServiceFormSubmission", () => {
       await result.current.submit({});
     });
 
-    expect(toast.success).toHaveBeenCalled();
-    const call = (toast.success as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(call[1]).toMatchObject({ description: "Job ID: job-456" });
+    expect(toast.success).toHaveBeenCalledWith(
+      "Genome Assembly job submitted successfully!",
+      expect.objectContaining({ description: "Job ID: job-456" }),
+    );
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onSuccess).toHaveBeenCalledWith({ id: "job-456" });
   });

@@ -14,8 +14,8 @@ export default function OrganismsLoading() {
     >
       <LandingNavSkeleton />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Skeleton className="h-18 rounded-lg" />
-        <div className="flex flex-col gap-6 py-flow">
+        <Skeleton className="h-17.5 rounded-lg sm:h-19.5" />
+        <div className="flex flex-col gap-flow py-flow">
           <DataSummarySkeleton />
           <MetadataDistributionsSkeleton />
         </div>

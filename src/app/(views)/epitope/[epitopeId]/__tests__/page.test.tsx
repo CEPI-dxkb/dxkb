@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -26,22 +26,14 @@ interface ResourceChildCollectionProps {
   rql: string;
 }
 
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
-  return {
-    ...original,
-    ResourceChildCollection: ({
-      resource,
-      rql,
-    }: ResourceChildCollectionProps) => (
-      <div
-        data-testid="resource-child"
-        data-resource={resource}
-        data-rql={rql}
-      />
-    ),
-  };
-});
+vi.mock("@/components/views/resource-child-collection", () => ({
+  ResourceChildCollection: ({
+    resource,
+    rql,
+  }: ResourceChildCollectionProps) => (
+    <div data-testid="resource-child" data-resource={resource} data-rql={rql} />
+  ),
+}));
 
 import EpitopePage, { generateMetadata } from "../page";
 
@@ -72,6 +64,19 @@ describe("Epitope member route", () => {
         searchParams: Promise.resolve({}),
       }),
     );
+    // The h1 stays the IEDB ID; the sequence leads the detail line.
+    const heading = screen.getByRole("heading", { level: 1, name: "15780" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Epitopes", "/epitope"],
+      ["Influenza A virus", "/taxonomy/11520"],
+    ]);
+    expect(heading.closest("header")).toHaveTextContent(
+      "A1, C4, D8|Hemagglutinin",
+    );
     expect(screen.getAllByText("A1, C4, D8").length).toBeGreaterThan(0);
     expect(screen.getByText("Identity and sequence")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /View in IEDB/ })).toHaveAttribute(
@@ -81,6 +86,37 @@ describe("Epitope member route", () => {
     await expect(
       generateMetadata({ params: Promise.resolve({ epitopeId: "15780" }) }),
     ).resolves.toMatchObject({ title: "A1, C4, D8 | Epitope" });
+  });
+
+  it("falls back to the type and a taxonomy label when the protein and organism are empty", async () => {
+    // The schema accepts `""`, which `??` would keep.
+    mocks.getEpitope.mockResolvedValue({
+      ...epitope,
+      epitope_type: "Linear peptide",
+      protein_name: "",
+      organism: "",
+    });
+    render(
+      await EpitopePage({
+        params: Promise.resolve({ epitopeId: "15780" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "15780" });
+    expect(heading.closest("header")).toHaveTextContent(
+      "A1, C4, D8|Linear peptide",
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Epitopes", "/epitope"],
+      ["Taxonomy 11520", "/taxonomy/11520"],
+    ]);
+    await expect(
+      generateMetadata({ params: Promise.resolve({ epitopeId: "15780" }) }),
+    ).resolves.toMatchObject({ description: "Epitope record 15780" });
   });
 
   it("renders the exact assays collection", async () => {

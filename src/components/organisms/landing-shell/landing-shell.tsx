@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+import {
+  LandingShellClient,
+  type LandingHeaderProps,
+} from "./landing-shell-client";
 
-import { LandingShellClient } from "./landing-shell-client";
+export type { LandingHeaderProps };
 import type {
   OrganismLandingConfig,
   OrganismLandingNavItem,
@@ -14,7 +17,8 @@ interface OrganismLandingShellProps {
   activeViewKey?: string;
   /** The raw `tab` search param the page was rendered for (null: none); apart from `activeViewKey` because a legacy `?view=` link opens a view without a `tab`. */
   tabParam: string | null;
-  headerContent?: ReactNode;
+  /** The header's parts (e.g. `taxonHeaderProps(...)`); defaults to an "Organisms" header. */
+  header?: LandingHeaderProps;
   /**
    * Views that replace `views` in the rail once they resolve (a data check
    * that disables empty tabs). The active view is still chosen from `views`.
@@ -50,7 +54,7 @@ export function OrganismLandingShell({
   views,
   activeViewKey,
   tabParam,
-  headerContent,
+  header,
   streamedViews,
 }: OrganismLandingShellProps) {
   const defaultView = config.defaultView ?? "overview";
@@ -72,7 +76,7 @@ export function OrganismLandingShell({
       defaultView={defaultView}
       navItems={navItems}
       streamedNavItems={streamedViews?.then(toNavItems)}
-      headerContent={headerContent}
+      header={header}
       layout={activeView.layout ?? "scroll"}
       tabParam={tabParam}
     >

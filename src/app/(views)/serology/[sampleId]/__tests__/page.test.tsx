@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -71,6 +71,14 @@ describe("Serology member page", () => {
       "aria-current",
       "page",
     );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "000123" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([["Serology", "/serology"]]);
     expect(screen.getByText("2024-03")).toBeInTheDocument();
     expect(
       screen.getAllByText("Evidence of prior exposure; confirm clinically"),

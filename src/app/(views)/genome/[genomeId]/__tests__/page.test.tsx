@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,49 +23,47 @@ vi.mock("@/lib/genome-view/server", () => ({ getGenome: mocks.getGenome }));
 vi.mock("@/lib/taxonomy-view/server", () => ({
   getTaxonomy: mocks.getTaxonomy,
 }));
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
-  return {
-    ...original,
-    ExperimentResourceCollection: ({ baseRql }: { baseRql: string }) => (
-      <div data-testid="experiment-collection" data-rql={baseRql} />
-    ),
-    ResourceChildCollection: ({
-      resource,
-      idField,
-      label,
-      rql,
-      defaultFilters,
-      defaultSort,
-      unsortedOrder,
-    }: {
-      resource: string;
-      idField: string;
-      label: string;
-      rql: string;
-      defaultFilters?: unknown;
-      defaultSort: string;
-      unsortedOrder?: unknown;
-    }) => (
-      <div
-        data-testid="resource-collection"
-        data-resource={resource}
-        data-id-field={idField}
-        data-rql={rql}
-        data-default-filters={
-          defaultFilters ? JSON.stringify(defaultFilters) : undefined
-        }
-        data-default-sort={defaultSort}
-        data-unsorted-order={
-          unsortedOrder ? JSON.stringify(unsortedOrder) : undefined
-        }
-        data-show-header="false"
-      >
-        {label}
-      </div>
-    ),
-  };
-});
+vi.mock("@/components/views/experiment-resource-collection", () => ({
+  ExperimentResourceCollection: ({ baseRql }: { baseRql: string }) => (
+    <div data-testid="experiment-collection" data-rql={baseRql} />
+  ),
+}));
+vi.mock("@/components/views/resource-child-collection", () => ({
+  ResourceChildCollection: ({
+    resource,
+    idField,
+    label,
+    rql,
+    defaultFilters,
+    defaultSort,
+    unsortedOrder,
+  }: {
+    resource: string;
+    idField: string;
+    label: string;
+    rql: string;
+    defaultFilters?: unknown;
+    defaultSort: string;
+    unsortedOrder?: unknown;
+  }) => (
+    <div
+      data-testid="resource-collection"
+      data-resource={resource}
+      data-id-field={idField}
+      data-rql={rql}
+      data-default-filters={
+        defaultFilters ? JSON.stringify(defaultFilters) : undefined
+      }
+      data-default-sort={defaultSort}
+      data-unsorted-order={
+        unsortedOrder ? JSON.stringify(unsortedOrder) : undefined
+      }
+      data-show-header="false"
+    >
+      {label}
+    </div>
+  ),
+}));
 
 import GenomePage, { generateMetadata } from "../page";
 
@@ -131,6 +129,29 @@ describe("Genome member route", () => {
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
+  it("titles a genome with an empty name by its ID", async () => {
+    // The schema accepts `""`, which `??` would keep as an empty h1.
+    mocks.getGenome.mockResolvedValue({
+      genome_id: "83332.12",
+      genome_name: "",
+    });
+    render(
+      await GenomePage({
+        params: Promise.resolve({ genomeId: "83332.12" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "83332.12" }),
+    ).toHaveTextContent("83332.12");
+    expect(
+      await generateMetadata({
+        params: Promise.resolve({ genomeId: "83332.12" }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).toMatchObject({ title: "83332.12 | Genome" });
+  });
+
   it("leads with BV-BRC's breadcrumb: the ranked lineage, then the genome", async () => {
     mocks.getGenome.mockResolvedValue({
       genome_id: "1595915.3",
@@ -178,15 +199,16 @@ describe("Genome member route", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(mocks.getTaxonomy).toHaveBeenCalledWith("1595915");
-    const heading = screen.getByRole("heading", {
-      level: 1,
-      name: "Campylobacter sp. 2014D-0259",
-    });
     expect(
-      [...(heading.parentElement?.querySelectorAll("a") ?? [])].map((link) => [
-        link.textContent,
-        link.getAttribute("href"),
-      ]),
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Campylobacter sp. 2014D-0259",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["Campylobacterota", "/taxonomy/29547"],
       ["Epsilonproteobacteria", "/taxonomy/3031852"],
@@ -220,9 +242,13 @@ describe("Genome member route", () => {
       render(page);
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    const heading = screen.getByRole("heading", { level: 1, name: "Leaf genome" });
     expect(
-      [...(heading.parentElement?.querySelectorAll("a") ?? [])].map((link) => link.textContent),
+      screen.getByRole("heading", { level: 1, name: "Leaf genome" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => link.textContent),
     ).toEqual(["Phylum A", "Class A", "Class A"]);
     expect(consoleError.mock.calls.flat().join(" ")).not.toContain("same key");
     consoleError.mockRestore();
@@ -245,6 +271,11 @@ describe("Genome member route", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "E. coli" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Genome 83332.12")).toBeInTheDocument();
+    // No empty trail while the lineage is pending.
+    expect(
+      screen.queryByRole("navigation", { name: "Breadcrumb" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Assembly summary")).toBeInTheDocument();
   });
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 
@@ -45,6 +45,11 @@ describe("Strain member route", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "A/California/04/2009" }),
     ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([["Strains", "/strain"]]);
     expect(screen.getByText("Segments and genomes")).toBeInTheDocument();
     expect(screen.getByText("Subtype:").parentElement).toHaveTextContent(
       "Subtype: H1N1",
@@ -60,6 +65,27 @@ describe("Strain member route", () => {
     ).resolves.toMatchObject({
       title: "A/California/04/2009 | Strain",
       description: "Influenza A virus",
+    });
+  });
+
+  it("titles a strain with an empty name by its ID", async () => {
+    // The schema accepts `""`, which `??` would keep as an empty h1 and line.
+    mocks.getStrain.mockResolvedValue({ ...strain, strain: "", species: "" });
+    render(
+      await StrainPage({
+        params: Promise.resolve({ strainId: "strain-backend-901" }),
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("Strain strain-backend-901");
+    expect(heading.closest("header")).toHaveTextContent("Strain record");
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ strainId: "strain-backend-901" }),
+      }),
+    ).resolves.toMatchObject({
+      title: "strain-backend-901 | Strain",
+      description: "Strain record strain-backend-901",
     });
   });
 

@@ -56,7 +56,7 @@ export async function generateMetadata({
   if (loaded.unavailable !== undefined) return { title: `${loaded.genomeId} | Genome` };
   const { genome } = loaded;
   return {
-    title: `${genome.genome_name ?? genome.genome_id} | Genome`,
+    title: `${genome.genome_name || genome.genome_id} | Genome`,
     description: `Genome record ${genome.genome_id}`,
   };
 }

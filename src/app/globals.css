@@ -203,6 +203,7 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-link: var(--link);
+  --color-page-title: var(--page-title);
   --color-highlight: var(--highlight);
   --color-status-success: var(--status-success);
   --color-status-warning: var(--status-warning);
@@ -278,6 +279,7 @@
   --warning: oklch(0.555 0.163 48.998);
   --info: oklch(0.488 0.243 264.376);
   --link: oklch(0.546 0.245 262.881);
+  --page-title: oklch(0.64 0.182 37.18);
   --highlight: oklch(0.828 0.189 84.429);
   /* Status dots beside a value (search results): brighter than the text
      tokens, since the value beside a dot carries its meaning. */
@@ -337,6 +339,7 @@
   --warning: oklch(0.828 0.189 84.429);
   --info: oklch(0.707 0.165 254.624);
   --link: oklch(0.707 0.165 254.624);
+  --page-title: oklch(71.57% 0.182 37.18);
   --highlight: oklch(0.828 0.189 84.429);
   /* Status dots beside a value (search results): the theme's own state
      colors, already bright on a dark card. */
@@ -783,6 +786,9 @@
   --service-destructive: color-mix(in oklab, var(--destructive) 75%, var(--foreground));
   --service-warning: color-mix(in oklab, var(--warning) 75%, var(--foreground));
   --service-success: color-mix(in oklab, var(--success) 60%, var(--foreground));
+  /* The plain service header's title sits on the page tint itself, which is
+     darker than the card or background the token was set against. */
+  --service-page-title: color-mix(in oklab, var(--page-title) 75%, var(--foreground));
 }
 
 [data-theme$="-light"] .service-surface {
@@ -793,6 +799,7 @@
   --destructive: var(--service-destructive);
   --warning: var(--service-warning);
   --success: var(--service-success);
+  --page-title: var(--service-page-title);
 }
 
 /* bvbrc-light's --background is gray, so the fields' tier is set to white here,
@@ -813,42 +820,6 @@
 
 .service-container {
   @apply mx-auto max-w-6xl px-gutter py-6;
-}
-
-.service-header {
-  @apply mb-6;
-}
-
-.service-header h1 {
-  @apply text-3xl font-bold;
-}
-
-.service-header p {
-  @apply text-muted-foreground mt-2;
-}
-
-.service-header a {
-  @apply inline-flex items-center text-link hover:underline;
-}
-
-.service-header-title {
-  @apply flex items-center gap-2;
-}
-
-.service-header-title h1 {
-  @apply text-4xl font-bold;
-}
-
-.service-header-description {
-  @apply mb-4 flex flex-col items-start gap-2;
-}
-
-.service-header-description p {
-  @apply text-muted-foreground;
-}
-
-.service-header-description a {
-  @apply inline-flex items-center text-link hover:underline;
 }
 
 .service-radio-group {

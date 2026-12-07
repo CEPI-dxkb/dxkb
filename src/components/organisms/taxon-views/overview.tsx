@@ -97,33 +97,38 @@ export function GenomeOverviewSections({
   viewType,
 }: GenomeOverviewSectionsProps) {
   return (
-    <div className="flex flex-col gap-6">
+    // The summary tiles are not a titled section: they sit on the flow gap under the
+    // header, as the header sits on the page, and the titled sections below them
+    // stack 24px apart.
+    <div className="flex flex-col gap-flow">
       {summary}
 
-      <div className="flex flex-col gap-flow xl:max-h-167 xl:flex-row xl:items-stretch">
-        <section className="flex w-full flex-col xl:w-[70%]">
-          <Suspense fallback={<GeoDistributionSkeleton />}>
-            <GeoDistributionBoundary scope={scope} accent={accent} />
-          </Suspense>
-        </section>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-flow xl:max-h-167 xl:flex-row xl:items-stretch">
+          <section className="flex w-full flex-col xl:w-[70%]">
+            <Suspense fallback={<GeoDistributionSkeleton />}>
+              <GeoDistributionBoundary scope={scope} accent={accent} />
+            </Suspense>
+          </section>
 
-        <section className="flex w-full flex-col xl:w-[30%] xl:min-w-0">
-          <Suspense fallback={<ReferenceGenomesSkeleton />}>
-            <ReferenceGenomesBoundary scope={scope} genomeList={genomeList} />
-          </Suspense>
-        </section>
+          <section className="flex w-full flex-col xl:w-[30%] xl:min-w-0">
+            <Suspense fallback={<ReferenceGenomesSkeleton />}>
+              <ReferenceGenomesBoundary scope={scope} genomeList={genomeList} />
+            </Suspense>
+          </section>
+        </div>
+
+        <Suspense fallback={<MetadataDistributionsSkeleton />}>
+          <MetadataDistributionsBoundary
+            scope={scope}
+            metadataFields={metadataFields}
+            showAmr={showAmr}
+            hideEmptyAmr={hideEmptyAmr}
+            genomeList={genomeList}
+            viewType={viewType}
+          />
+        </Suspense>
       </div>
-
-      <Suspense fallback={<MetadataDistributionsSkeleton />}>
-        <MetadataDistributionsBoundary
-          scope={scope}
-          metadataFields={metadataFields}
-          showAmr={showAmr}
-          hideEmptyAmr={hideEmptyAmr}
-          genomeList={genomeList}
-          viewType={viewType}
-        />
-      </Suspense>
     </div>
   );
 }

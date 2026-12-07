@@ -1,7 +1,7 @@
 import { ErrorPanel } from "@/components/errors/error-panel";
 import { RefreshRetryButton } from "@/components/errors/retry-button";
 import { OrganismLandingShell } from "@/components/organisms/landing-shell/landing-shell";
-import { TaxonBreadcrumb } from "@/components/organisms/taxon-breadcrumb";
+import { taxonHeaderProps } from "@/components/organisms/taxon-header";
 import type { OrganismLandingView } from "@/components/organisms/types";
 import { viewIcons } from "@/components/views/view-icons";
 
@@ -48,9 +48,7 @@ export function TaxonUnavailable({ taxonId, tab, message }: TaxonUnavailableProp
       views={views}
       activeViewKey="overview"
       tabParam={tab ?? null}
-      headerContent={
-        <TaxonBreadcrumb taxon={null} displayName={config.displayName} />
-      }
+      header={taxonHeaderProps(null, config.displayName)}
     />
   );
 }

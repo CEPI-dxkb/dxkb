@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { serologyHref } from "@/lib/views/hrefs";
 import { serologyMetadata } from "./fields";
 import { serologyStructuralRql } from "./query";

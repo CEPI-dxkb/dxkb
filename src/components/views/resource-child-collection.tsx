@@ -17,7 +17,10 @@ import { proteinStructureCollectionProfile } from "@/lib/protein-structure-view"
 import { serologyCollectionProfile } from "@/lib/serology-view";
 import { strainCollectionProfile } from "@/lib/strain-view";
 import { surveillanceCollectionProfile } from "@/lib/surveillance-view";
-import { genomeSequenceCollectionProfile } from "@/lib/views/child-resources";
+import {
+  genomeScopedHiddenColumns,
+  genomeSequenceCollectionProfile,
+} from "@/lib/views/child-resources";
 import {
   childCollectionOptions,
   type ChildCollectionUrlKey,
@@ -48,6 +51,23 @@ function scopedProfile<Row extends DataTableRow>(
     buildStructuralRql: scopedStructuralRql(rql, canonical.buildStructuralRql),
     rowHref: rowHref && ((row) => rowHref(row as Row)),
     exportFileName: label.toLowerCase(),
+  };
+}
+
+function hideGenomeColumns(
+  profile: ResourceCollectionProfile<ChildRow>,
+): ResourceCollectionProfile<ChildRow> {
+  return {
+    ...profile,
+    // Its own saved layout, built on the profile's own key when it has one:
+    // the same resource on a taxon or list page keeps these columns, and
+    // tables sharing a key must share their defaults.
+    layoutKey: `${profile.layoutKey ?? `collection:${profile.resource}`}:genome`,
+    columns: profile.columns.map((column) =>
+      genomeScopedHiddenColumns.some((id) => id === column.id)
+        ? { ...column, visible: false }
+        : column,
+    ),
   };
 }
 
@@ -109,6 +129,12 @@ interface ResourceChildCollectionProps {
   keywordPlaceholder?: string;
   /** Passed to the collection's action bar: offers SHOW IN GRAPH (Interactions only). */
   onShowInGraph?: (ids: string[]) => void;
+  /**
+   * The table lists one genome's rows (the genome page), so every row repeats
+   * that genome's id and name: those columns start hidden, still toggleable,
+   * and the layout is saved apart from the resource's other tables.
+   */
+  genomeScoped?: boolean;
 }
 
 export function ResourceChildCollection(props: ResourceChildCollectionProps) {
@@ -138,6 +164,7 @@ function ScopedResourceChildCollection({
   onKeywordChange,
   keywordPlaceholder,
   onShowInGraph,
+  genomeScoped,
 }: ResourceChildCollectionProps) {
   const exportFileName = label.toLowerCase();
   const canonicalProfile = canonicalProfiles[resource];
@@ -173,6 +200,7 @@ function ScopedResourceChildCollection({
   if (serverKeywordMode) profile = { ...profile, serverKeywordMode };
   if (unsortedOrder) profile = { ...profile, unsortedOrder };
   if (download) profile = { ...profile, download };
+  if (genomeScoped) profile = hideGenomeColumns(profile);
 
   const collectionOptions = childCollectionOptions(
     profile.columns,

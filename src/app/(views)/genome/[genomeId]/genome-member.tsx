@@ -1,14 +1,12 @@
-import Link from "next/link";
 import { Suspense, use, type ReactNode } from "react";
 import { CircularViewerPanel } from "@/components/circular-viewer";
 import { GenomeBrowserPanel } from "@/components/genome-browser";
+import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  ExperimentResourceCollection,
-  ProteinStructureResourceCollection,
-  ResourceChildCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { ExperimentResourceCollection } from "@/components/views/experiment-resource-collection";
+import { ProteinStructureResourceCollection } from "@/components/views/protein-structure-resource-collection";
+import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import { genomeExperimentRql } from "@/lib/experiment-view";
 import {
   buildGenomeTabs,
@@ -33,53 +31,29 @@ import { guideUrls } from "@/lib/guides/guide-urls";
 import { genomeChildCollections } from "../child-tabs";
 import { GenomeOverview } from "./genome-overview";
 
-interface CrumbTrailProps {
-  genome: GenomeViewRecord;
-  lineage: readonly LineageCrumb[];
-}
-
-function CrumbTrail({ genome, lineage }: CrumbTrailProps) {
+function LineageCrumbTrail({
+  lineage,
+}: {
+  lineage: Promise<readonly LineageCrumb[]>;
+}) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
-      {lineage.map(({ taxonId, name }, index) => (
-        <span key={`${String(index)}-${taxonId}`} className="contents">
-          <Link
-            className="text-muted-foreground transition-colors hover:text-foreground"
-            href={taxonomyHref(taxonId)}
-          >
-            {name}
-          </Link>
-          <span className="text-muted-foreground/50 select-none">»</span>
-        </span>
-      ))}
-      <h1 className="m-0 inline text-sm leading-none font-bold text-secondary">
-        {genome.genome_name ?? genome.genome_id}
-      </h1>
-    </div>
+    <PageHeaderCrumbs
+      items={use(lineage).map(({ taxonId, name }) => ({
+        label: name,
+        href: taxonomyHref(taxonId),
+      }))}
+    />
   );
 }
 
-function LineageCrumbTrail({
-  genome,
-  lineage,
-}: {
-  genome: GenomeViewRecord;
-  lineage: Promise<readonly LineageCrumb[]>;
-}) {
-  return <CrumbTrail genome={genome} lineage={use(lineage)} />;
-}
-
 /**
- * The lineage is a second lookup, so it streams in; the breadcrumb holds the
- * genome name alone until it lands.
+ * The lineage is a second lookup, so it streams in; the header shows no trail
+ * until it lands, and none for an empty lineage.
  */
-function breadcrumbs(
-  genome: GenomeViewRecord,
-  lineage: Promise<readonly LineageCrumb[]>,
-) {
+function breadcrumbs(lineage: Promise<readonly LineageCrumb[]>) {
   return (
-    <Suspense fallback={<CrumbTrail genome={genome} lineage={[]} />}>
-      <LineageCrumbTrail genome={genome} lineage={lineage} />
+    <Suspense fallback={null}>
+      <LineageCrumbTrail lineage={lineage} />
     </Suspense>
   );
 }
@@ -113,6 +87,7 @@ export function GenomeMember({
       <ResourceChildCollection
         {...genomeChildCollections.amr}
         rql={genomeAmrRql(genome.genome_id)}
+        genomeScoped
       />
     );
   } else if (activeTab === "sequences") {
@@ -120,6 +95,7 @@ export function GenomeMember({
       <ResourceChildCollection
         {...genomeChildCollections.sequences}
         rql={genomeSequenceRql(genome.genome_id)}
+        genomeScoped
       />
     );
   } else if (activeTab === "genome-browser") {
@@ -144,6 +120,7 @@ export function GenomeMember({
         {...genomeChildCollections.features}
         rql={genomeFeatureRql(genome.genome_id)}
         defaultFilters={featureListDefaultFilters}
+        genomeScoped
       />
     );
   } else if (activeTab === "proteins") {
@@ -152,6 +129,7 @@ export function GenomeMember({
       <ResourceChildCollection
         {...genomeChildCollections.proteins}
         rql={genomeProteinRql(genome.genome_id)}
+        genomeScoped
       />
     );
   } else if (activeTab === "domains") {
@@ -186,8 +164,8 @@ export function GenomeMember({
   return (
     <EntityViewShell
       viewLabel="Genome View"
-      title={genome.genome_name ?? genome.genome_id}
-      breadcrumbs={breadcrumbs(genome, lineage)}
+      title={genome.genome_name || genome.genome_id}
+      breadcrumbs={breadcrumbs(lineage)}
       headerContent={`Genome ${genome.genome_id}`}
       metadataSummary={
         activeTab === "overview" ? (

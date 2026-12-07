@@ -1219,10 +1219,16 @@ describe("ResourceCollection error presentation", () => {
 
 describe("ResourceCollection column layout", () => {
   const storageKey = "dxkb-table-layout:v1:collection:genome";
+  const scopedLayoutKey = "collection:genome:scoped";
+  const scopedStorageKey = "dxkb-table-layout:v1:collection:genome:scoped";
   const shownByDefault = genomeCollectionProfile.columns.find(
     (column) => column.visible !== false,
   );
   if (!shownByDefault) throw new Error("fixture needs a default-visible column");
+  const hiddenByDefault = genomeCollectionProfile.columns.find(
+    (column) => column.visible === false,
+  );
+  if (!hiddenByDefault) throw new Error("fixture needs a default-hidden column");
 
   beforeEach(() => {
     vi.stubGlobal("localStorage", jsdomLocalStorage());
@@ -1234,6 +1240,7 @@ describe("ResourceCollection column layout", () => {
   afterEach(() => {
     vi.stubGlobal("localStorage", jsdomLocalStorage());
     writeStorageItem(storageKey, null);
+    writeStorageItem(scopedStorageKey, null);
   });
 
   it("hides the columns the user hid on an earlier visit", () => {
@@ -1275,6 +1282,65 @@ describe("ResourceCollection column layout", () => {
     expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toStrictEqual({
       visibility: { [shownByDefault.id]: false },
     });
+  });
+
+  it("saves the layout under the profile's own layoutKey, not the resource's", () => {
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: scopedLayoutKey }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onColumnVisibilityChange as (
+      next: Record<string, boolean>,
+    ) => void;
+    act(() => {
+      change({
+        ...(dataTableProps.columnVisibility as Record<string, boolean>),
+        [shownByDefault.id]: false,
+      });
+    });
+    expect(
+      JSON.parse(localStorage.getItem(scopedStorageKey) ?? "null"),
+    ).toStrictEqual({ visibility: { [shownByDefault.id]: false } });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("reads the layout from the profile's layoutKey and ignores the resource's key", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { [shownByDefault.id]: false } }),
+    );
+    localStorage.setItem(
+      scopedStorageKey,
+      JSON.stringify({ visibility: { [hiddenByDefault.id]: true } }),
+    );
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: scopedLayoutKey }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(dataTableProps.columnVisibility).toMatchObject({
+      [shownByDefault.id]: true,
+      [hiddenByDefault.id]: true,
+    });
+  });
+
+  it("keeps the toolbar's favorite facets on the resource's key", () => {
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: scopedLayoutKey }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(filterBarProps.layoutKey).toBe("collection:genome");
   });
 
   it("starts the table at the widths saved on an earlier visit", () => {

@@ -60,7 +60,7 @@ export async function TaxonomySummary({
 }) {
   const [summaryResult, genomeCountResult] = await Promise.all([
     settle(fetchOrganismSummary(taxonId)),
-    // The Taxonomy header's `TaxonGenomeCount` call, so the tile and the header always agree and share one request.
+    // Deprecated genomes left out, as the Genomes tab does, so the tile and the tab agree.
     settle(
       readSession().then((session) =>
         getTaxonGenomeCount(taxonId, session?.token),
@@ -97,7 +97,6 @@ export async function TaxonomySummary({
   };
   const metrics: Metric[] = [
     { id: "taxon-id", label: "Taxon ID", value: taxon ? String(taxon.taxonId) : String(taxonId), description: "NCBI taxonomy identifier" },
-    { id: "taxon-name", label: "Taxon Name", value: taxon?.taxonName ?? "-", description: "Scientific name of the taxon" },
     { id: "taxon-rank", label: "Taxon Rank", value: taxon?.taxonRank ? taxon.taxonRank.charAt(0).toUpperCase() + taxon.taxonRank.slice(1) : "-", description: "Taxonomic rank" },
     countMetric(
       { id: "species", label: "Species", description: "Unique taxonomy species" },

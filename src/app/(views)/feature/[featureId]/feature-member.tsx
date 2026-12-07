@@ -1,20 +1,20 @@
-import Link from "next/link";
 import { Suspense, use, type ReactNode } from "react";
 import { CompareRegionPanel } from "@/components/compare-region";
 import { GenomeBrowserPanel } from "@/components/genome-browser";
-import { viewIcons } from "@/components/views/view-icons";
 import {
-  EntityViewShell,
-  FastaDownloadButtons,
-  ProteinStructureResourceCollection,
-  ResourceChildCollection,
-} from "@/components/views";
+  PageHeaderCrumbs,
+  PageHeaderDetails,
+} from "@/components/headers/page-header";
+import { viewIcons } from "@/components/views/view-icons";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { FastaDownloadButtons } from "@/components/views/fasta-download-buttons";
+import { ProteinStructureResourceCollection } from "@/components/views/protein-structure-resource-collection";
+import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import {
   buildFeatureTabs,
   type CompareRegionAvailability,
   type CompareRegionLookup,
   currentCompareRegionAvailability,
-  featureDisplayName,
   featureFastaTypes,
   featureGenomeBrowserTarget,
   featureHeaderParts,
@@ -57,36 +57,17 @@ interface CrumbTrailProps {
 }
 
 function CrumbTrail({ feature, lineage }: CrumbTrailProps) {
-  const crumbs = lineage.map(({ taxonId, name }, index) => ({
-    key: `taxon-${String(index)}-${taxonId}`,
+  const crumbs = lineage.map(({ taxonId, name }) => ({
     href: taxonomyHref(taxonId),
     label: name,
   }));
   if (feature.genome_id) {
     crumbs.push({
-      key: "genome",
       href: genomeHref(feature.genome_id),
-      label: feature.genome_name ?? feature.genome_id,
+      label: feature.genome_name || feature.genome_id,
     });
   }
-  if (crumbs.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-1 text-sm">
-      {crumbs.map(({ key, href, label }, index) => (
-        <span key={key} className="contents">
-          {index > 0 && (
-            <span className="text-muted-foreground/50 select-none">»</span>
-          )}
-          <Link
-            className="text-muted-foreground transition-colors hover:text-foreground"
-            href={href}
-          >
-            {label}
-          </Link>
-        </span>
-      ))}
-    </div>
-  );
+  return <PageHeaderCrumbs items={crumbs} />;
 }
 
 function LineageCrumbTrail({
@@ -100,33 +81,17 @@ function LineageCrumbTrail({
 }
 
 /**
- * Feature View header; the lineage streams in, so the breadcrumb holds the
+ * The feature's ancestors: the lineage streams in, so the trail holds the
  * genome alone until it lands.
  */
 function breadcrumbs(
   feature: FeatureViewRecord,
   lineage: Promise<readonly LineageCrumb[]>,
 ) {
-  const { name, details } = featureHeaderParts(feature);
   return (
-    <>
-      <Suspense fallback={<CrumbTrail feature={feature} lineage={[]} />}>
-        <LineageCrumbTrail feature={feature} lineage={lineage} />
-      </Suspense>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm font-bold">
-        <h1 className="m-0 inline text-sm leading-none font-bold text-secondary">
-          {name}
-        </h1>
-        {details.map((detail, index) => (
-          <span key={`${String(index)}:${detail}`} className="contents">
-            <span className="font-normal text-muted-foreground/50 select-none">
-              |
-            </span>
-            <span>{detail}</span>
-          </span>
-        ))}
-      </div>
-    </>
+    <Suspense fallback={<CrumbTrail feature={feature} lineage={[]} />}>
+      <LineageCrumbTrail feature={feature} lineage={lineage} />
+    </Suspense>
   );
 }
 
@@ -196,13 +161,17 @@ export function FeatureMember({
     compare instanceof Promise
       ? compare.then((answer) => featureRailTabs(feature, answer))
       : undefined;
-  const displayName = featureDisplayName(feature);
+  // `name` is `featureDisplayName`; the identifiers that differ from it follow.
+  const { name, details } = featureHeaderParts(feature);
   const fastaTypes = featureFastaTypes(feature);
   return (
     <EntityViewShell
       viewLabel="Feature View"
-      title={displayName}
+      title={name}
       breadcrumbs={breadcrumbs(feature, lineage)}
+      headerContent={
+        details.length > 0 ? <PageHeaderDetails items={details} /> : undefined
+      }
       metadataActions={
         fastaTypes.length > 0 ? (
           <FastaDownloadButtons
@@ -210,7 +179,7 @@ export function FeatureMember({
             resource="genome_feature"
             ids={[feature.feature_id]}
             types={fastaTypes}
-            fileNameBase={displayName}
+            fileNameBase={name}
           />
         ) : undefined
       }

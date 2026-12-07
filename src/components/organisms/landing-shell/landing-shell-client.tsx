@@ -17,8 +17,12 @@ import {
   unionCollectionManagedParamNames,
 } from "@/lib/views/collection-state";
 import { toQueryString } from "@/lib/url";
-import { resolveGuideUrl } from "@/lib/guides/guide-urls";
+import {
+  PageHeader,
+  type PageHeaderProps,
+} from "@/components/headers/page-header";
 import { PageHelpButton } from "@/components/views/page-help-button";
+import { resolveGuideUrl } from "@/lib/guides/guide-urls";
 import { TabContentSearchParams } from "@/components/views/tab-content-search-params";
 
 import { LandingNav } from "./landing-nav";
@@ -28,6 +32,16 @@ import type {
   OrganismLandingNavItem,
   OrganismViewKey,
 } from "@/components/organisms/types";
+
+/**
+ * The parts of a landing page's header. The shell renders the one `PageHeader`
+ * from them, so it can add parts of its own (a view description, a help icon)
+ * in one place.
+ */
+export type LandingHeaderProps = Pick<
+  PageHeaderProps,
+  "entityType" | "title" | "crumbs" | "meta"
+>;
 
 interface LandingShellClientProps {
   displayName: string;
@@ -40,7 +54,8 @@ interface LandingShellClientProps {
    * `navItems` meanwhile. Must not reject.
    */
   streamedNavItems?: Promise<readonly OrganismLandingNavItem[]>;
-  headerContent?: ReactNode;
+  /** The header's parts; defaults to an "Organisms" header titled `displayName`. */
+  header?: LandingHeaderProps;
   /** "scroll": the region scrolls (doc-style); "fill": a bounded box the view fills (table views own their scroll). */
   layout?: "scroll" | "fill";
   /** The `tab` search param the server rendered for (null: none); keeps the active view on its URL while Back/Forward replaces it. */
@@ -64,7 +79,7 @@ export function LandingShellClient({
   defaultView,
   navItems,
   streamedNavItems,
-  headerContent,
+  header,
   layout = "scroll",
   tabParam,
   children,
@@ -165,19 +180,14 @@ export function LandingShellClient({
           data-pending={isPending ? "" : undefined}
           className="flex min-h-0 min-w-0 flex-1 flex-col data-pending:opacity-60 motion-safe:transition-opacity"
         >
-          <div className="flex items-center justify-between gap-4 rounded-lg border bg-card px-5 py-3 shadow-sm">
-            {headerContent ?? (
-              <div>
-                <p className="text-3xs font-bold tracking-widest text-muted-foreground uppercase">
-                  Organisms
-                </p>
-                <h1 className="text-2xl font-bold tracking-tight">
-                  {displayName}
-                </h1>
-              </div>
-            )}
-            <PageHelpButton guideUrl={guideUrl} />
-          </div>
+          <PageHeader
+            {...(header ?? { entityType: "Organisms", title: displayName })}
+            help={
+              guideUrl ? (
+                <PageHelpButton guideUrl={guideUrl} compact />
+              ) : undefined
+            }
+          />
           {layout === "fill" ? (
             // Bounded non-scrolling region. It sits inside the row's px-gutter, so a
             // fill tab keeps the page gutter on its right; py-flow gives the only

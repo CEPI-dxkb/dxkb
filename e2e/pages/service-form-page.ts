@@ -30,7 +30,10 @@ export class ServiceFormPage {
 
   /** Text in the page header's summary (the service's `serviceCatalog` description). */
   description(text: string | RegExp): Locator {
-    return this.page.locator(".service-header-description").getByText(text);
+    return this.page
+      .locator("header")
+      .filter({ has: this.heading })
+      .getByText(text);
   }
 
   /**

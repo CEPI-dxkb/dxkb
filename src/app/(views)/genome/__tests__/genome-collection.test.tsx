@@ -40,12 +40,20 @@ interface GenomeProps {
   serverKeywordMode?: string;
 }
 
-const { childProps, genomeProps, searchParams, shellProps } = vi.hoisted(() => ({
-  childProps: { current: null as ChildProps | null },
-  genomeProps: { current: null as GenomeProps | null },
-  searchParams: { current: new URLSearchParams("rql=in(genome_id,(1.1,1.2))") },
-  shellProps: { current: null as ShellProps | null },
-}));
+const { childProps, downloadScopes, genomeProps, searchParams, shellProps } =
+  vi.hoisted(() => {
+    // The download-name scope each collection mock rendered under.
+    const scopes: { genome?: unknown; child?: unknown } = {};
+    return {
+      childProps: { current: null as ChildProps | null },
+      downloadScopes: scopes,
+      genomeProps: { current: null as GenomeProps | null },
+      searchParams: {
+        current: new URLSearchParams("rql=in(genome_id,(1.1,1.2))"),
+      },
+      shellProps: { current: null as ShellProps | null },
+    };
+  });
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/genome",
@@ -53,39 +61,46 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams.current,
 }));
 vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
-vi.mock("@/components/views", () => ({
-  EntityViewShell: (props: ShellProps) => {
-    shellProps.current = props;
-    return (
-      <div>
-        {props.tabs.map((tab) => (
-          <button key={tab.key} disabled={tab.enabled === false}>
-            {tab.label}
-          </button>
-        ))}
-        <span data-testid="active-tab">{props.activeTab}</span>
-        {props.children}
-      </div>
-    );
-  },
-  GenomeResourceCollection: (props: GenomeProps) => {
-    genomeProps.current = props;
-    return <div>Genome rows</div>;
-  },
-  FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
-    <div data-testid="feature-rql">{baseRql}</div>
-  ),
-  ProteinFeatureResourceCollection: () => <div>Domain rows</div>,
-  ProteinStructureResourceCollection: () => <div>Structure rows</div>,
-  ResourceChildCollection: (props: ChildProps) => {
-    childProps.current = props;
-    return (
-      <div data-testid="child-collection" data-keyword-mode={props.keywordMode}>
-        {props.rql}
-      </div>
-    );
-  },
-}));
+vi.mock("@/components/views", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    EntityViewShell: (props: ShellProps) => {
+      shellProps.current = props;
+      return (
+        <div>
+          {props.tabs.map((tab) => (
+            <button key={tab.key} disabled={tab.enabled === false}>
+              {tab.label}
+            </button>
+          ))}
+          <span data-testid="active-tab">{props.activeTab}</span>
+          {props.children}
+        </div>
+      );
+    },
+    GenomeResourceCollection: (props: GenomeProps) => {
+      downloadScopes.genome = useDownloadNameScope();
+      genomeProps.current = props;
+      return <div>Genome rows</div>;
+    },
+    FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
+      <div data-testid="feature-rql">{baseRql}</div>
+    ),
+    ProteinFeatureResourceCollection: () => <div>Domain rows</div>,
+    ProteinStructureResourceCollection: () => <div>Structure rows</div>,
+    ResourceChildCollection: (props: ChildProps) => {
+      downloadScopes.child = useDownloadNameScope();
+      childProps.current = props;
+      return (
+        <div data-testid="child-collection" data-keyword-mode={props.keywordMode}>
+          {props.rql}
+        </div>
+      );
+    },
+  };
+});
 
 const initialState: CollectionState = {
   rql: "in(genome_id,(1.1,1.2))",
@@ -109,6 +124,8 @@ const recentScope =
 describe("GenomeCollection", () => {
   beforeEach(() => {
     childProps.current = null;
+    downloadScopes.genome = undefined;
+    downloadScopes.child = undefined;
     genomeProps.current = null;
     shellProps.current = null;
     searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,1.2))");
@@ -144,6 +161,36 @@ describe("GenomeCollection", () => {
       ["surveillance", false],
       ["serology", false],
     ]);
+  });
+
+  it("names the related tabs' downloads after the list's query, and not the genome table's", () => {
+    const listState: CollectionState = {
+      filters: { isolation_country: ["China"] },
+      refine: "coli",
+      rql: "in(genome_id,(1.1,1.2))",
+      page: 1,
+      sort: "unsorted",
+    };
+    searchParams.current = new URLSearchParams(
+      "isolation_country=China&refine=coli&rql=in(genome_id,(1.1,1.2))&tab=sequences",
+    );
+    const { unmount } = render(<GenomeCollection initialState={listState} />);
+
+    expect(downloadScopes.child).toEqual({
+      outer: {
+        filters: { isolation_country: ["China"] },
+        keyword: "coli",
+        customQuery: true,
+      },
+    });
+    unmount();
+
+    searchParams.current = new URLSearchParams(
+      "isolation_country=China&refine=coli&rql=in(genome_id,(1.1,1.2))",
+    );
+    render(<GenomeCollection initialState={listState} />);
+
+    expect(downloadScopes.genome).toEqual({});
   });
 
   it("falls back to the Genomes tab for a disabled or unknown tab", () => {

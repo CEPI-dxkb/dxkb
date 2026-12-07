@@ -7,6 +7,10 @@ import {
   GenomeResourceCollection,
   ResourceChildCollection,
 } from "@/components/views";
+import {
+  DownloadNameScopeProvider,
+  type DownloadNameOuterScope,
+} from "@/components/views/download-name-scope";
 import type { DataResource, DataSort } from "@/lib/data-api";
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
 import { featureListDefaultFilters } from "@/lib/feature-view";
@@ -66,6 +70,22 @@ function isTaxonScopedTab(
   key: GenomeCollectionTab,
 ): key is keyof typeof taxonScopedCollections {
   return Object.hasOwn(taxonScopedCollections, key);
+}
+
+/**
+ * The list's query as the genome table's own download name reads it (the list
+ * has no default filters, and its table searches in `refine` mode), for the
+ * related tabs, whose rows the list's genomes scope but whose own state holds
+ * only their `<urlKey>.*` params.
+ */
+function relatedTabsDownloadScope(
+  state: CollectionState,
+): DownloadNameOuterScope {
+  return {
+    filters: state.filters,
+    keyword: state.keyword || state.refine || undefined,
+    customQuery: Boolean(state.rql),
+  };
 }
 
 export function GenomeCollection({
@@ -227,7 +247,15 @@ export function GenomeCollection({
       guideUrl={guideUrls.genomes}
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >
-      {content}
+      {activeTab === "genomes" || activeTab === "overview" ? (
+        content
+      ) : (
+        <DownloadNameScopeProvider
+          outer={relatedTabsDownloadScope(initialState)}
+        >
+          {content}
+        </DownloadNameScopeProvider>
+      )}
     </EntityViewShell>
   );
 }

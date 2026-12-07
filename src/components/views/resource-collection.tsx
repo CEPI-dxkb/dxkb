@@ -161,7 +161,8 @@ export function ResourceCollection<Row extends DataTableRow>({
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
   const toolbarLayout = useCollectionToolbarLayout();
-  const { subject: downloadSubject } = useDownloadNameScope();
+  const { subject: downloadSubject, outer: outerDownloadScope } =
+    useDownloadNameScope();
   const [internalLoadedKeyword, setInternalLoadedKeyword] = useState("");
   const loadedKeyword = loadedKeywordValue ?? internalLoadedKeyword;
   const normalizedLoadedKeyword = loadedKeyword.trim().toLowerCase();
@@ -372,7 +373,8 @@ export function ResourceCollection<Row extends DataTableRow>({
     : keywordMode === "refine"
       ? state.refine
       : undefined;
-  // One keyword for the tile's query label and the file name, so they cannot drift.
+  // One keyword for the tile's query label and the file name, so they cannot
+  // drift; only the name falls back to an outer list's keyword (below).
   const nameKeyword = hasLoadedKeyword ? loadedKeyword.trim() : shownKeyword;
   const downloadQueryLabel = nameKeyword
     ? `keyword: ${nameKeyword}`
@@ -380,12 +382,18 @@ export function ResourceCollection<Row extends DataTableRow>({
       ? "custom query"
       : undefined;
   const nameLabel = profile.exportFileName ?? profile.label;
+  // An outer list's query (the Genome list's, on its related tabs) scopes these
+  // rows too: its filters come first and yield to this table's own on the same
+  // field, and its keyword and query flag stand in only when this table has none.
   const downloadNameBase = collectionDownloadFileNameBase({
     label: nameLabel,
     subject: downloadSubject,
-    filters: (facetState ?? state).filters,
-    keyword: nameKeyword,
-    customQuery: Boolean(state.rql),
+    filters: {
+      ...outerDownloadScope?.filters,
+      ...(facetState ?? state).filters,
+    },
+    keyword: nameKeyword || outerDownloadScope?.keyword,
+    customQuery: Boolean(state.rql) || Boolean(outerDownloadScope?.customQuery),
   });
   const selectedDownloadNameBase = collectionDownloadFileNameBase({
     label: nameLabel,

@@ -15,6 +15,8 @@ import { FeatureMember } from "@/app/(views)/feature/[featureId]/feature-member"
 import { EpitopeMember } from "@/app/(views)/epitope/[epitopeId]/epitope-member";
 import { ExperimentMember } from "@/app/(views)/experiment/[experimentId]/experiment-member";
 import { GenomeMember } from "@/app/(views)/genome/[genomeId]/genome-member";
+import { GenomeCollection } from "@/app/(views)/genome/genome-collection";
+import { parseGenomeCollectionState } from "@/lib/genome-view";
 import { ResourceChildCollection } from "../resource-child-collection";
 import {
   ResourceCollection,
@@ -1307,6 +1309,108 @@ describe("ResourceChildCollection download names on member pages", () => {
     await downloadFromTile("CSV");
     expect(lastDownload().request).toMatchObject({
       fileNameBase: "biosets_experiment-00042",
+    });
+  });
+});
+
+describe("ResourceChildCollection download names on the Genome list's related tabs", () => {
+  function renderGenomeList(url: string) {
+    window.history.replaceState(null, "", url);
+    // `URL` is stubbed for the blob links, so read the address jsdom parsed.
+    const params = Object.fromEntries(
+      new URLSearchParams(window.location.search),
+    );
+    render(
+      <GenomeCollection initialState={parseGenomeCollectionState(params)} />,
+    );
+  }
+
+  beforeEach(() => {
+    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
+    useRealResourceCollection.current = true;
+  });
+
+  it.each([
+    ["the list's filter", "/genome?isolation_country=China&tab=sequences", "sequences_china"],
+    ["the list's keyword", "/genome?keyword=coli&tab=sequences", "sequences_coli"],
+    [
+      "the list's filter before the tab's own pick",
+      "/genome?isolation_country=China&tab=sequences&sequences.sequence_type=chromosome",
+      "sequences_china_chromosome",
+    ],
+    [
+      "the tab's own pick over the list's on the same field",
+      "/genome?public=true&tab=sequences&sequences.public=false",
+      "sequences_private",
+    ],
+    [
+      "the tab's own keyword over the list's",
+      "/genome?keyword=coli&tab=sequences&sequences.keyword=plasmid",
+      "sequences_plasmid",
+    ],
+    ["the list's custom query", "/genome?rql=in(genome_id,(1.1,1.2))&tab=sequences", "sequences_query"],
+    ["an unfiltered list's tab, unchanged", "/genome?tab=sequences", "sequences"],
+  ])("names a related tab's download after %s", async (_case, url, fileNameBase) => {
+    renderGenomeList(url);
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().resource).toBe("genome_sequence");
+    expect(lastDownload().request).toMatchObject({ fileNameBase });
+  });
+
+  it("names a taxon-scoped tab after the list's keyword too", async () => {
+    renderGenomeList("/genome?keyword=coli&tab=epitopes");
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "epitopes_coli",
+    });
+  });
+
+  it("names selected rows after the tab alone, without the list's filters", async () => {
+    useResourceCollection.mockReturnValue(
+      realCollectionResult({
+        rows: [{ sequence_id: "NC_000913" }],
+        selection: { NC_000913: true },
+        selectedIds: ["NC_000913"],
+        total: 1,
+      }),
+    );
+    renderGenomeList("/genome?isolation_country=China&tab=sequences");
+
+    await downloadFromTile("CSV", "Selected");
+    expect(lastDownload().request).toMatchObject({
+      scope: { kind: "selected", ids: ["NC_000913"] },
+      fileNameBase: "sequences-selected",
+    });
+  });
+
+  it("names an all-pages selection after the list's filters, as the query it is", async () => {
+    useResourceCollection.mockReturnValue(
+      realCollectionResult({
+        rows: [{ sequence_id: "NC_000913" }],
+        selection: { NC_000913: true },
+        selectedIds: ["NC_000913"],
+        isAllPagesSelected: true,
+        total: 2,
+      }),
+    );
+    renderGenomeList("/genome?isolation_country=China&tab=sequences");
+
+    await downloadFromTile("CSV", "Selected");
+    expect(lastDownload().request).toMatchObject({
+      scope: { kind: "query" },
+      fileNameBase: "sequences_china-selected",
+    });
+  });
+
+  it("leaves the genome table to name itself, with the list's filter once", async () => {
+    renderGenomeList("/genome?isolation_country=China");
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().resource).toBe("genome");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "genomes_china",
     });
   });
 });

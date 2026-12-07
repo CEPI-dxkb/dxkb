@@ -64,16 +64,6 @@ export interface OrganismGeoDistribution {
   countyError?: string;
 }
 
-export interface SerotypeYear {
-  year: number;
-  [serovar: string]: number;
-}
-
-export interface SerotypeDistributionData {
-  years: SerotypeYear[];
-  serovars: string[];
-}
-
 export type AmrPhenotype = "Resistant" | "Susceptible" | "Intermediate";
 
 export interface AmrAntibioticRow {

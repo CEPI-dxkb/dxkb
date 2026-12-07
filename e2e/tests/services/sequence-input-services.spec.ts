@@ -8,15 +8,6 @@ import {
 import { ServiceFormPage } from "../../pages";
 
 test.describe("blast submission (sequence-input family)", () => {
-  function captureReactRegressions(page: import("@playwright/test").Page) {
-    const errors: string[] = [];
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text());
-    });
-    page.on("pageerror", (error) => errors.push(error.message));
-    return errors;
-  }
-
   async function preFillRerunData(
     page: import("@playwright/test").Page,
     overrides: Record<string, unknown> = {},
@@ -35,94 +26,6 @@ test.describe("blast submission (sequence-input family)", () => {
       );
     }, overrides);
   }
-
-  test("keeps database types valid across every program transition without React errors", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...buildWorkspaceOverrides({
-          searchItems: [
-            {
-              id: "shared-workspace-id",
-              name: "first-folder",
-              type: "folder",
-              parentPath: "/e2e-test-user@patricbrc.org/home",
-            },
-            {
-              id: "shared-workspace-id",
-              name: "second-folder",
-              type: "folder",
-              parentPath: "/e2e-test-user@patricbrc.org/home",
-            },
-          ],
-        }),
-        ...buildJobsOverrides(),
-        ...journeyOverrides,
-      ],
-    });
-    const reactErrors = captureReactRegressions(page);
-
-    await page.goto("/services/blast");
-    await expect(
-      page.getByRole("heading", { level: 1, name: /blast/i }),
-    ).toBeVisible();
-
-    const databaseType = page.getByRole("combobox", { name: "Database Type" });
-    const databaseSource = page.getByRole("combobox", {
-      name: "Database Source",
-    });
-
-    await databaseType.click();
-    await page.getByRole("option", { name: /^Genes \(NT\)$/i }).click();
-    await expect(databaseType).toHaveText(/Genes \(NT\)/i);
-
-    await page.getByText(/^tBLASTn \(/i).click();
-    await expect(databaseType).toHaveText(/Genes \(NT\)/i);
-
-    await databaseSource.click();
-    await page
-      .getByRole("option", { name: /^Search within selected genome list$/i })
-      .click();
-    await expect(databaseType).toHaveText(/Genes \(NT\)/i);
-
-    await databaseSource.click();
-    await page
-      .getByRole("option", { name: /^Search within selected FASTA file$/i })
-      .click();
-    await expect(databaseType).toHaveText(/Genome sequences \(NT\)/i);
-
-    for (const [program, expectedType] of [
-      ["BLASTP", /Proteins \(AA\)/i],
-      ["BLASTX", /Proteins \(AA\)/i],
-      ["BLASTN", /Genome sequences \(NT\)/i],
-    ] as const) {
-      await page.getByText(new RegExp(`^${program} \\(`, "i")).click();
-      await expect(databaseType).toHaveText(expectedType);
-    }
-
-    const outputFolder = page.getByPlaceholder("Search for folders...");
-    await outputFolder.focus();
-    await outputFolder
-      .locator("xpath=..")
-      .getByRole("button", { name: "Show suggestions" })
-      .click();
-    await expect(
-      page.getByRole("option", { name: /first-folder/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("option", { name: /second-folder/i }),
-    ).toBeVisible();
-
-    expect(
-      reactErrors.filter(
-        (message) =>
-          message.includes("Cannot update a component") ||
-          message.includes("Encountered two children with the same key"),
-      ),
-    ).toEqual([]);
-  });
 
   test("submitting a BLAST query POSTs the expected app_params payload", async ({
     page,

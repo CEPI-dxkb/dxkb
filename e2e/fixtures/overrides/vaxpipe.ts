@@ -6,7 +6,6 @@ import {
   goweRunIds,
   goweSubmission,
   goweSubmissionRows,
-  goweTaskLog,
   goweTiming,
 } from "@/lib/e2e-fixtures/gowe-runs";
 import {
@@ -17,7 +16,6 @@ import {
   type VaxpipeRunSummary,
   type VaxpipeStepNode,
   type VaxpipeStepState,
-  type VaxpipeTaskLog,
 } from "@/lib/vaxpipe/gowe-types";
 import { buildRunList } from "@/lib/vaxpipe/run-list";
 import { buildResultsManifest } from "@/lib/vaxpipe/results/manifest";
@@ -242,38 +240,6 @@ export function vaxpipeCancelOverrides(
       body: () => (cancelled ? after : before),
     },
   ];
-}
-
-/**
- * `GET /api/vaxpipe/submissions/<submissionId>/tasks/<taskId>/logs`. Only the
- * owning submission's URL is mocked, so a read made under the run's own id
- * (a sub-workflow's task asked of its parent) is an unmocked request, as it
- * is a 404 on GoWe.
- */
-export function vaxpipeTaskLogOverride(
-  submissionId: string,
-  taskId: string,
-): JsonOverride {
-  const raw = goweTaskLog(submissionId, taskId);
-  if (!raw) {
-    throw new Error(`No GoWe fixture task '${taskId}' under '${submissionId}'`);
-  }
-  const log: VaxpipeTaskLog = {
-    taskId: raw.task_id,
-    stepId: raw.step_id,
-    exitCode: raw.exit_code,
-    stdout: raw.stdout,
-    stderr: raw.stderr,
-    stdoutTruncated: false,
-    stderrTruncated: false,
-  };
-  return {
-    url: new RegExp(
-      `${escapeRegExp(`${submissionsPath}/${submissionId}/tasks/${taskId}/logs`)}(?:\\?|$)`,
-    ),
-    method: "GET",
-    body: log,
-  };
 }
 
 /** The runs list the app shows the e2e user, newest first. */

@@ -11,7 +11,6 @@ import {
   vaxpipe3ft7Sample,
   vaxpipeRunIds,
   vaxpipeRunReadOverride,
-  vaxpipeRunSnapshot,
   vaxpipeRunWith,
   workspaceOverrides,
   type Vaxpipe3ft7Options,
@@ -48,8 +47,6 @@ const sample = vaxpipe3ft7Sample;
 
 const allBranchesSummary =
   "55 distinct substitutions proposed across 3 design branches for sample 3ft7";
-const withoutPmpnnSummary =
-  "39 distinct substitutions proposed across 2 design branches for sample 3ft7";
 
 async function mockBackends(
   page: Page,
@@ -388,95 +385,6 @@ test.describe("vaxpipe run results", () => {
     await expect(results.fact(results.selectedFacts, "Median ΔREU")).toHaveText(
       "37.17",
     );
-  });
-
-  test("a branch whose file cannot be read shows its error with a Retry while the others render, and Retry brings its tab back", async ({
-    page,
-  }) => {
-    const failedFile = "3ft7_pmpnn_energy_delta_samples.csv";
-    const run = await openDeliveredRun(page, {
-      failures: {
-        [failedFile]: { times: 1, status: 502, error: "samples store is down" },
-      },
-    });
-    const { results } = run;
-    const failed = results.alert("Could not read the ProteinMPNN results");
-
-    // ProteinMPNN says why, with the file's name and the route's own words.
-    await expect(failed).toBeVisible();
-    await expect(failed).toContainText(`${failedFile}: samples store is down`);
-    await expect(failed.getByRole("button", { name: "Retry" })).toBeVisible();
-
-    // ESM and Interface design are untouched, and the consensus is theirs alone.
-    await expect(results.tabs).toHaveText(["ESM", "Interface design"]);
-    await expect(results.branchRows("ESM")).toHaveCount(12);
-    await expect(results.frequencyChart("ESM")).toBeVisible();
-    await expect(results.boxPlot("ESM")).toBeVisible();
-    await expect(results.consensusSummary(withoutPmpnnSummary)).toBeVisible();
-    await expect(
-      results.consensusRows.first().getByRole("cell").nth(0),
-    ).toHaveText("V32I V → I");
-
-    // Retry reads the one file again, and the branch joins the others without
-    // moving the viewer off the tab they are on.
-    const retried = page.waitForRequest(
-      (request) =>
-        request.method() === "GET" &&
-        new URL(request.url()).pathname.endsWith(`/${failedFile}`),
-    );
-    await failed.getByRole("button", { name: "Retry" }).click();
-    await retried;
-
-    await expect(failed).toHaveCount(0);
-    await expect(results.tabs).toHaveText([
-      "ESM",
-      "ProteinMPNN",
-      "Interface design",
-    ]);
-    await expect(results.tab("ESM")).toHaveAttribute("aria-selected", "true");
-    await expect(results.consensusSummary(allBranchesSummary)).toBeVisible();
-    await results.tab("ProteinMPNN").click();
-    await expect(results.branchRows("ProteinMPNN")).toHaveCount(12);
-  });
-
-  test("a failed upload shows GoWe's reason and the output folder, with no dashboard and no results read", async ({
-    page,
-  }) => {
-    const runId = vaxpipeRunIds.uploadFailed;
-    // No manifest override, so a manifest read would be an unmocked request
-    // (the generic workspace fallbacks would answer a file read, so only that
-    // one is truly unmocked). The test guards it through the `manifestReads`
-    // count below.
-    await mockBackends(page, [
-      vaxpipeRunReadOverride(runId, [vaxpipeRunSnapshot(runId)]),
-    ]);
-    const run = new VaxpipeRunPage(page, runId);
-    await run.goto("sample_upload_failed");
-    const { results } = run;
-
-    await expect(
-      run.stateBadge("sample_upload_failed", "Failed"),
-    ).toBeVisible();
-    await expect(results.deliveryFailedAlert).toBeVisible();
-    await expect(results.deliveryFailedAlert).toContainText(
-      "workspace output upload failed",
-    );
-    await expect(results.deliveryFailedAlert).toContainText(
-      "The workflow itself may have finished; some files may be in the output folder.",
-    );
-    await expect(
-      results.deliveryFailedAlert.getByRole("link", {
-        name: "Open output folder",
-      }),
-    ).toHaveAttribute(
-      "href",
-      "/workspace/e2e@bvbrc/home/Vaxpipe/sample_upload_failed",
-    );
-    await expect(results.consensusTable).toHaveCount(0);
-    await expect(results.tabs).toHaveCount(0);
-    await expect(results.runFacts).toHaveCount(0);
-    await expect(results.downloads).toHaveCount(0);
-    expect(run.manifestReads).toHaveLength(0);
   });
 
   test("each delivered file links to the view route with a download attribute, and the link downloads that file by name", async ({

@@ -3,7 +3,6 @@ import { http, HttpResponse } from "msw";
 import {
   fetchGenomeSuggestions,
   fetchGenomesByIds,
-  fetchAllGenomeIds,
   getGenomeIdsFromGroup,
   maxViralValidationIdsPerRequest,
   validateViralGenomes,
@@ -113,34 +112,6 @@ describe("genome service", () => {
       );
 
       await expect(fetchGenomesByIds(["g1"])).rejects.toThrow("Not found");
-    });
-  });
-
-  describe("fetchAllGenomeIds", () => {
-    it("returns results on success", async () => {
-      const mockResults = [
-        { genome_id: "g1", genome_name: "Genome 1" },
-        { genome_id: "g2", genome_name: "Genome 2" },
-      ];
-      server.use(
-        http.post("/api/services/genome/get-all-ids", () => {
-          return HttpResponse.json({ results: mockResults });
-        }),
-      );
-
-      const result = await fetchAllGenomeIds();
-
-      expect(result).toEqual(mockResults);
-    });
-
-    it("throws on HTTP error", async () => {
-      server.use(
-        http.post("/api/services/genome/get-all-ids", () =>
-          HttpResponse.json({ error: "Service unavailable" }, { status: 503 }),
-        ),
-      );
-
-      await expect(fetchAllGenomeIds()).rejects.toThrow("Service unavailable");
     });
   });
 

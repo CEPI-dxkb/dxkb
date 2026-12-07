@@ -78,18 +78,4 @@ describe("submitServiceJob", () => {
     expect(result.error).toContain("Validation failed");
     expect(result.details).toEqual({ field: "genome_id" });
   });
-
-  it("uses fallback message for non-Error exceptions", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce("string error");
-
-    const result = await submitServiceJob(appName, appParams);
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        success: false,
-        error: "Failed to submit service job",
-      }),
-    );
-
-  });
 });

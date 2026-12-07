@@ -169,12 +169,3 @@ export function iframeNeedsScripts(fileName: string): boolean {
 export function getProxyUrl(filePath: string): string {
   return `/api/workspace/view/${encodePath(filePath)}`;
 }
-
-/** The server rounds the preview down to the last newline. */
-export function getPreviewUrl(
-  filePath: string,
-  maxBytes: number = previewMaxBytes,
-): string {
-  return `/api/workspace/preview/${encodePath(filePath)}?maxBytes=${String(maxBytes)}`;
-}
-

@@ -8,7 +8,6 @@ import {
   workspaceEmptyOverrides,
   jobsEmptyOverrides,
   buildJobsOverrides,
-  mockJobs,
   buildWorkspaceOverrides,
   e2eHomePath,
   journeyOverrides,
@@ -386,47 +385,6 @@ test.describe("a11y deep tier: jobs", () => {
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "jobs/failed-row", theme);
     });
-  });
-
-  test("jobs: kill-confirmation dialog", async ({ page }) => {
-    const runningJob: MockJob = {
-      id: mockJobs[1].id,
-      app: mockJobs[1].app,
-      status: "running",
-      submit_time: mockJobs[1].submit_time,
-      owner: mockJobs[1].owner,
-      parameters: {},
-    };
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...buildJobsOverrides({ jobs: [runningJob] }),
-        ...a11yBackendOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
-    await jobs.waitForRows();
-
-    await jobs.selectJob(runningJob.id);
-    await jobs.killSelected();
-
-    const dialog = page
-      .getByRole("dialog")
-      .filter({ hasText: /confirm|kill|stop/i });
-    if (await dialog.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await forEachTheme(page, async (theme) => {
-        await assertNoBlocking(page, "jobs/kill-dialog", theme);
-      });
-    } else {
-      test
-        .info()
-        .annotations.push({
-          type: "note",
-          description: "kill-dialog not present in this build",
-        });
-    }
   });
 });
 

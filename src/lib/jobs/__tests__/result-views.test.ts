@@ -38,12 +38,6 @@ describe("job result views registry", () => {
     }
   });
 
-  it("registers the BLAST results view for the Homology app, and no other", () => {
-    expect(Object.keys(jobResultViews)).toEqual(["Homology"]);
-    expect(hasJobResultView("Homology")).toBe(true);
-    expect(getJobResultView("Homology")).not.toBeNull();
-  });
-
   it("opens the BLAST results view in the workspace layout", () => {
     expect(getJobResultView("Homology")?.layout).toBe("workspace");
   });

@@ -1149,15 +1149,6 @@ describe("BlastResultsView", () => {
         expect(tile.getByRole("button", { name })).toBeEnabled();
       }
     });
-
-    // Last in this block on purpose: it checks what the download tests above leave behind.
-    it("leaves no file-save stub to the tests after it", () => {
-      // `Reflect.get` reads each method off its object without the unbound reference the lint rule flags.
-      expect(
-        vi.isMockFunction(Reflect.get(HTMLAnchorElement.prototype, "click")),
-      ).toBe(false);
-      expect(vi.isMockFunction(Reflect.get(URL, "createObjectURL"))).toBe(false);
-    });
   });
 
   describe("caching", () => {

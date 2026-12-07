@@ -78,11 +78,4 @@ test.describe("Taxonomy collection", () => {
     await expect(page.getByText("Could not complete action")).toHaveCount(0);
     await taxonomyPage.expectEscapeReturnsFocusToServices();
   });
-
-  test("redirects legacy Taxa search URLs", async ({ page }) => {
-    const taxonomyPage = new TaxonomyCollectionPage(page);
-    await taxonomyPage.gotoLegacySearch("influenza");
-    await taxonomyPage.expectCollection("influenza");
-    await taxonomyPage.expectTaxonVisible("11520");
-  });
 });

@@ -90,12 +90,6 @@ export function CommandPaletteBody({
     if (!trimmed) return;
     runCommand(() => {
       router.push(`/search?type=everything&q=${encodeQueryComponent(trimmed)}`);
-      void queryClient.invalidateQueries({
-        predicate: (query) => {
-          const key = query.queryKey[0];
-          return key === "genome-meta" || key === "genome-full";
-        },
-      });
     });
   };
 

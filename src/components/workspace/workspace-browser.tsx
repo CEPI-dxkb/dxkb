@@ -141,7 +141,6 @@ function useWorkspaceBrowser({
 
   const { dotPath } = useJobResultData({
     resolvedJobMeta: resolveQuery.data ?? null,
-    enabled: isJobResultView,
   });
 
   const directoryMode = pickDirectoryMode({

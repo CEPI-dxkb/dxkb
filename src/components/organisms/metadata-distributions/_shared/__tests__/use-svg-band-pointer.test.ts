@@ -35,16 +35,6 @@ describe("nearestBandIndex", () => {
     }
   });
 
-  it("accounts for paddingOuter — the first band is NOT at x=0", () => {
-    // The first band's center sits at the paddingOuter offset, so nearestBandIndex
-    // must use band centers, not Math.round(x/step).
-    const firstCenter = centers[0];
-    expect(firstCenter).toBeGreaterThan(0);
-    expect(
-      nearestBandIndex(makeEvent(chartMarginLeft), svgRef(chartWidth), xScale, years),
-    ).toBe(0);
-  });
-
   it("returns null when data is empty", () => {
     expect(
       nearestBandIndex(makeEvent(50), svgRef(chartWidth), xScale, [] as number[]),

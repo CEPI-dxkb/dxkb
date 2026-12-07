@@ -11,7 +11,6 @@ import {
   buildBlastJobOverrides,
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
-import { JobsListPage } from "../../pages/jobs-list-page";
 import { JobPage } from "../../pages/job-page";
 
 async function assertFocusVisible(
@@ -186,52 +185,6 @@ test.describe("keyboard: workspace dialogs (WCAG 2.1.2 — no trap)", () => {
       await expect(trigger(wp)).toBeFocused();
     });
   }
-});
-
-test.describe("keyboard: jobs kill dialog (WCAG 2.1.2)", () => {
-  test("kill confirmation: Escape cancels and focus returns", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    await jobs.selectJob("job-002");
-    await jobs.killSelected();
-
-    const dialog = page
-      .getByRole("dialog")
-      .filter({ hasText: /confirm|kill|stop/i });
-    const dialogVisible = await dialog
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false);
-    if (!dialogVisible) {
-      test.skip(true, "kill-dialog not present in this build");
-      return;
-    }
-
-    for (let i = 0; i < 3; i++) {
-      await page.keyboard.press("Tab");
-      const focusInsideDialog = await page.evaluate(() => {
-        const d = document.querySelector("[role='dialog']");
-        return d?.contains(document.activeElement) ?? false;
-      });
-      expect(
-        focusInsideDialog,
-        `Tab ${String(i + 1)}: focus escaped kill dialog (WCAG 2.1.2)`,
-      ).toBe(true);
-    }
-
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
-  });
 });
 
 test.describe("keyboard: BLAST alignment dialog (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {

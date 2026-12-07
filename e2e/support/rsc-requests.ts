@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, type Request } from "@playwright/test"
 
 /**
  * Tracks Next's RSC requests (`_rsc=`): the prefetches of in-viewport links
- * and the payload a history step re-fetches. A hard navigation cancels the
+ * and the payloads a history step re-fetches. A hard navigation cancels the
  * in-flight ones, which WebKit reports as unhandled TypeErrors, and WebKit
  * cancels a history step taken while one is pending ("Navigation canceled by
  * policy check"). `networkidle` does not close the gap: it waits on the
@@ -53,9 +53,11 @@ export function trackRscRequests(page: Page) {
   return {
     /**
      * Waits until no RSC request is in flight and every in-viewport link in
-     * `links` has had its prefetch since the last document load. A
-     * same-document history step loads no document, so it waits on the
-     * step's own re-fetch only.
+     * `links` has had its prefetch since the last document load. It only
+     * sees requests that have already started: after a same-document history
+     * step every link path is already recorded as settled, so it does not
+     * wait for a re-fetch that has not been sent yet. A caller taking such a
+     * step waits for a request to the step's URL first.
      */
     awaitPrefetchesSettled: async (links: Locator): Promise<void> => {
       await expect

@@ -223,8 +223,10 @@ test.describe("jobs lifecycle", () => {
       page.getByRole("heading", { level: 3, name: "job-running" }),
     ).toBeVisible();
     await expect(jobs.statusCell("job-running", "Running")).toBeVisible();
-    // One refetch interval (10 s with active jobs) on the page's clock.
-    await page.clock.fastForward(10_000);
+    // The list refetches every 30 s until the jobs summary reports an active job, then every 10 s,
+    // and nothing waited for above comes from the summary. Jump the longer interval so a refresh
+    // fires whichever one is in place when the clock moves.
+    await page.clock.fastForward(30_000);
     await expect(jobs.statusCell("job-running", "Completed")).toBeVisible();
     expect(enumerateCalls).toBeGreaterThanOrEqual(2);
   });

@@ -198,7 +198,7 @@ describe("assertNoSensitiveData", () => {
   // The Bearer-token check is not pinned: its pattern matches only a bare
   // `"Authorization": "Bearer …"` object key, never a HAR header
   // (`{ name, value }`) or an escaped JSON body, so a test would need a shape
-  // a real recording never has. It is a known defect, tracked separately.
+  // a real recording never has. It is a known defect, tracked as DXKBCORE-447.
   it("refuses and deletes a HAR that still names the live user", () => {
     const harPath = writeHar(tmpDir, "user.har", [
       {

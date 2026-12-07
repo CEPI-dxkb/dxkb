@@ -1,0 +1,56 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/delta-box-plot.test.tsx
+  s_e9e8a2c823eedc::t_48ce97111c81ea 206-222
+src/components/workspace/__tests__/workspace-browser-errors.test.tsx
+  s_e9e8a2c823eedc::t_319dd75f169dde 12-20,23,130,134,214-257
+src/lib/api/__tests__/upstream-failure.test.ts
+  s_e9e8a2c823eedc::t_798ef4ae9b0807 92-105
+src/lib/services/workspace/__tests__/path-utils.test.ts
+  s_e9e8a2c823eedc::t_5f3552c9d9d5b3 104-190
+src/lib/vaxpipe/results/__tests__/stats.test.ts
+  s_e9e8a2c823eedc::t_ca43b952eb995f 15-20
+src/lib/services/workspace/__tests__/client.test.ts
+  s_e9e8a2c823eedc::t_a1a3c82a1e5c38 5,188-220
+src/lib/services/workspace/__tests__/favorites-failures.test.ts
+  s_e9e8a2c823eedc::t_ad6a9a90230332 4,148-178
+src/hooks/copilot/__tests__/use-copilot-chat.test.tsx
+  s_e9e8a2c823eedc::t_d87c7d5bbc9c43 467-514,516-546
+src/components/views/__tests__/resource-collection.test.tsx
+  s_e9e8a2c823eedc::t_1361476fa62e60 1451-1482
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-submit.test.tsx
+  s_e9e8a2c823eedc::t_9b499297b66c57 324-370
+src/lib/services/__tests__/service-utils.test.ts
+  s_e9e8a2c823eedc::t_978fc56d4953e0 66-84
+  s_e9e8a2c823eedc::t_e888c385045d13 85-86
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_e9e8a2c823eedc::t_c427c72e534af6 132-184
+src/components/workspace/__tests__/workspace-action-bar.test.tsx
+  s_e9e8a2c823eedc::t_4345cf5e0c4dc4 236-265
+src/hooks/services/workspace/__tests__/use-shared-with-user.test.tsx
+  s_e9e8a2c823eedc::t_6f327df6bd43a2 87-111
+src/lib/services/workspace/adapters/__tests__/http-workspace-repository.test.ts
+  s_e9e8a2c823eedc::t_567772d98edb50 219-269,391-419,443-489
+src/components/views/__tests__/use-resource-collection-row-resolution.test.tsx
+  s_e9e8a2c823eedc::t_e162ac1aae439c 310-334
+src/hooks/services/workspace/__tests__/use-workspace-directory.test.tsx
+  s_e9e8a2c823eedc::t_4561a4f55eaf41 100-134
+src/components/workspace/__tests__/upload-dialog.test.tsx
+  s_e9e8a2c823eedc::t_d127c649785285 126-145
+src/lib/__tests__/jsonrpc-upstream-failures.test.ts
+  s_e9e8a2c823eedc::t_059218c912ea77 5-6,180-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6db58eb9830f778a995ccf6c315224154edec929",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -31,8 +31,33 @@ export class TaxonPage {
     await expect(this.page).toHaveURL(new RegExp(`tab=${tab}`));
   }
 
+  /**
+   * Opens the Sequences tab, with its keyword filter in the URL when given
+   * (a nested table's params carry its `sequences.` key).
+   */
+  async gotoSequences(taxonId: string, keyword?: string): Promise<void> {
+    if (keyword === undefined) {
+      await this.goto(taxonId, "sequences");
+      return;
+    }
+    await this.page.goto(
+      `/taxonomy/${taxonId}?tab=sequences&sequences.keyword=${keyword}`,
+    );
+    await expect(this.page).toHaveURL(/tab=sequences/);
+  }
+
   unavailable(taxonId: string): ErrorAlert {
     return new ErrorAlert(this.page, `Taxon ${taxonId} could not be loaded`);
+  }
+
+  /** The Sequences tab's error when its rows could not be loaded. */
+  get sequencesLoadError(): ErrorAlert {
+    return new ErrorAlert(this.page, /Could not load sequences/);
+  }
+
+  /** A Sequences table row's selection checkbox (its name carries the sequence id). */
+  sequenceRowCheckbox(sequenceId: string): Locator {
+    return this.page.getByRole("checkbox", { name: `Select row ${sequenceId}` });
   }
 
   tabButton(name: string): Locator {

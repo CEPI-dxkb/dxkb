@@ -211,6 +211,27 @@ describe("GenomeCollection", () => {
     expect(downloadScopes.genome).toEqual({});
   });
 
+  it("names the related tabs' downloads after the list's keyword and its refinement together", () => {
+    searchParams.current = new URLSearchParams(
+      "keyword=coli&refine=kinase&tab=sequences",
+    );
+    render(
+      <GenomeCollection
+        initialState={{
+          keyword: "coli",
+          refine: "kinase",
+          filters: {},
+          page: 1,
+          sort: "unsorted",
+        }}
+      />,
+    );
+
+    expect(downloadScopes.child).toEqual({
+      outer: { filters: {}, keyword: "coli kinase", customQuery: false },
+    });
+  });
+
   it("falls back to the Genomes tab for a disabled or unknown tab", () => {
     searchParams.current = new URLSearchParams(
       "rql=in(genome_id,(1.1,1.2))&tab=epitopes",

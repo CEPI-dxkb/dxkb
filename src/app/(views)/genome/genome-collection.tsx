@@ -81,7 +81,7 @@ function relatedTabsDownloadScope(
 ): DownloadNameOuterScope {
   return {
     filters: state.filters,
-    keyword: state.keyword || state.refine || undefined,
+    keyword: [state.keyword, state.refine].filter(Boolean).join(" ") || undefined,
     customQuery: Boolean(state.rql),
   };
 }

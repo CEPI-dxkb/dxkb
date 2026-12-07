@@ -368,11 +368,12 @@ export function ResourceCollection<Row extends DataTableRow>({
       ? profile.download(state)
       : profile.download,
   );
-  const shownKeyword = state.keyword
-    ? state.keyword
-    : keywordMode === "refine"
-      ? state.refine
-      : undefined;
+  // A refining table applies its keyword and its refinement together, so both
+  // are shown and named.
+  const shownKeyword =
+    [state.keyword, keywordMode === "refine" ? state.refine : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
   // One keyword for the tile's query label and the file name, so they cannot
   // drift; only the name falls back to an outer list's keyword (below).
   const nameKeyword = hasLoadedKeyword ? loadedKeyword.trim() : shownKeyword;

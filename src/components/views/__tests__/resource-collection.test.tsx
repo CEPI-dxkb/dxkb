@@ -1032,6 +1032,24 @@ describe("ResourceCollection Download tile", () => {
       expect(lastBase()).toBe("genomes_gyrase");
     });
 
+    it("names both the keyword and the refinement when a refining table has both", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli", refine: "gyrase" }), {
+        keywordMode: "refine",
+      });
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli-gyrase");
+    });
+
+    it("ignores a refinement in a table that does not refine", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli", refine: "gyrase" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli");
+    });
+
     it("puts a typed loaded keyword in the name of all results, not of selected rows", async () => {
       const user = userEvent.setup();
       useResourceCollection.mockReturnValue({

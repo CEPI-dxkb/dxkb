@@ -1,0 +1,42 @@
+src/components/views/__tests__/resource-collection-selection-actions.test.tsx
+  s_4e0bc46993aefd::t_238d2221131f4d 1,35,1334-1365,1512-1528
+src/components/views/__tests__/fasta-viewer-dialog.test.tsx
+  s_4e0bc46993aefd::t_26f9cfacf6568d 226-236,244,618-667
+  s_4e0bc46993aefd::t_332f7c8eb5102a 212,221,668
+src/components/views/fasta-viewer-dialog.tsx
+  s_4e0bc46993aefd::t_66822715498709 59-63,71-73,87,136,163-169,171-184,270,280-283,312-316,319
+src/lib/e2e-fixtures/__tests__/records.test.ts
+  s_4e0bc46993aefd::t_d4eba5b9872367 239
+e2e/pages/feature-member-page.ts
+  s_4e0bc46993aefd::t_6cb0c860e96ac6 2,26-29
+  s_4e0bc46993aefd::t_fb924a13028f52 30
+src/components/views/resource-collection-actions.tsx
+  s_4e0bc46993aefd::t_238d2221131f4d 400-405,914,917
+src/hooks/views/__tests__/use-fasta-text.test.tsx
+  s_4e0bc46993aefd::t_d4eba5b9872367 5,40,57,75,87-99
+  s_4e0bc46993aefd::t_c37cb5f3790b16 111,128-129
+docs/architecture.md
+  s_4e0bc46993aefd::t_14a05304a2144f 227-228
+e2e/tests/fasta-dialog.spec.ts
+  s_4e0bc46993aefd::t_05f734f23dc2f4 12,60,95,118
+src/hooks/views/use-fasta-text.ts
+  s_4e0bc46993aefd::t_89fdb0292755da 30-35
+src/lib/__tests__/fasta-text.test.ts
+  s_4e0bc46993aefd::t_63f530b760fc5e 66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0310027817e6460c9e02190e89f3977f20c9b2a3",
+  "prompts": {},
+  "sessions": {
+    "s_4e0bc46993aefd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34353281-15e3-4d39-9ad5-709f6fe26012",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

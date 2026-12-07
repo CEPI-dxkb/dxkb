@@ -37,6 +37,7 @@ import {
   type CollectionDownloadSpec,
   type DownloadScope,
 } from "@/lib/data-api/downloads";
+import { collectionDownloadFileNameBase } from "@/lib/views/download-name";
 
 export interface ResourceCollectionFacet {
   field: string;
@@ -376,6 +377,17 @@ export function ResourceCollection<Row extends DataTableRow>({
       : state.rql
         ? "custom query"
         : undefined;
+  const nameKeyword = hasLoadedKeyword ? loadedKeyword.trim() : shownKeyword;
+  const nameLabel = profile.exportFileName ?? profile.label;
+  const downloadNameBase = collectionDownloadFileNameBase({
+    label: nameLabel,
+    filters: (facetState ?? state).filters,
+    keyword: nameKeyword,
+    customQuery: Boolean(state.rql),
+  });
+  const selectedDownloadNameBase = collectionDownloadFileNameBase({
+    label: nameLabel,
+  });
 
   const { actionBar, actionDialogs } = useResourceCollectionActions({
     profile,
@@ -401,7 +413,8 @@ export function ResourceCollection<Row extends DataTableRow>({
       visibleColumnIds: profile.columns
         .filter((column) => columnVisibility[column.id])
         .map((column) => column.id),
-      fileNameBase: profile.exportFileName ?? profile.resource,
+      fileNameBase: downloadNameBase,
+      selectedFileNameBase: selectedDownloadNameBase,
       queryLabel: downloadQueryLabel,
     },
     onError: setActionError,

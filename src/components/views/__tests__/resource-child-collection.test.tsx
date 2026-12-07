@@ -986,7 +986,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastDownload().resource).toBe("protein_structure");
     expect(lastDownload().request).toMatchObject({
       scope: { kind: "selected", ids: ["1ABC"] },
-      fileNameBase: "protein structures",
+      fileNameBase: "protein-structures_influenza",
       total: 1,
     });
     expect(exportAll).not.toHaveBeenCalled();
@@ -1020,7 +1020,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastDownload().request).toMatchObject({
       format: "tsv",
       scope: { kind: "selected", ids: ["1ABC"] },
-      fileNameBase: "protein structures-selected",
+      fileNameBase: "protein-structures-selected",
     });
     expect(selected).not.toHaveBeenCalled();
   });
@@ -1105,7 +1105,7 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
     ],
   };
 
-  it("names the download after the tab label, where the parent uses the resource id", async () => {
+  it("names the download after the label, for a child table and a top-level one alike", async () => {
     useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
     useRealResourceCollection.current = true;
 
@@ -1134,7 +1134,7 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
     );
     await downloadFromTile("CSV");
     expect(lastDownload().request).toMatchObject({
-      fileNameBase: "protein_structure",
+      fileNameBase: "structures",
     });
   });
 
@@ -1182,6 +1182,28 @@ describe("ResourceChildCollection default filters", () => {
       "and(keyword(Dnak),eq(annotation,PATRIC))",
     );
     expect(props.facetState?.filters).toEqual({});
+  });
+
+  it.each([
+    ["the untouched default", "/genome/1.1?tab=features", "features"],
+    [
+      "a removed default",
+      "/genome/1.1?tab=features&features.annotation=*",
+      "features",
+    ],
+    [
+      "a pick beside the default",
+      "/genome/1.1?tab=features&features.feature_type=CDS",
+      "features_patric_cds",
+    ],
+  ])("names the download of %s", async (_case, url, fileNameBase) => {
+    window.history.replaceState(null, "", url);
+    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
+    useRealResourceCollection.current = true;
+    render(<ResourceChildCollection {...featuresChildProps} />);
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({ fileNameBase });
   });
 
   it("records a removed default under its own prefix", () => {

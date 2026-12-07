@@ -318,6 +318,6 @@ describe("DataSummary", () => {
     answerStructures({ 2: 68_899 });
     serveGenomeCounts({ 2: 1_300_000 });
 
-    await expect(DataSummary({ taxonIds: [2], pathname })).rejects.toThrow();
+    await expect(DataSummary({ taxonIds: [2], pathname })).rejects.toThrow(/summary down/);
   });
 });

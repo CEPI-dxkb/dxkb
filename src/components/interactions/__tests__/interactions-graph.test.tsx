@@ -790,6 +790,7 @@ describe("InteractionsGraph data changes", () => {
       screen.getByRole("button", { name: "Most Connected Hub" }),
     ).toBeInTheDocument();
 
+    // The keyword stays fixed: only the loaded rows change (a background refetch with new rows).
     resolved({
       rows: [
         {
@@ -804,7 +805,7 @@ describe("InteractionsGraph data changes", () => {
     rerender(
       <GraphHarness
         rql=""
-        keywordValue="geneC"
+        keywordValue="geneA"
         onKeywordChange={vi.fn()}
       />,
     );

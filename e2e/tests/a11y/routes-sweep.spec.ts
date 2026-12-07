@@ -1,3 +1,4 @@
+import axe from "axe-core";
 import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
   authSessionOverrides,
@@ -268,6 +269,14 @@ test.describe("a11y route sweep", () => {
           console.warn(
             `[a11y/reflow-skip] ${target.name}: horizontal scroll suppressed (${ticket})`,
           );
+        } else {
+          // The skip no longer hides anything: report it so it gets removed.
+          const description = `${target.name} fits at 320px; its reflowSkip entry is stale`;
+          console.warn(`[a11y/reflow-skip] ${description}`);
+          testInfo.annotations.push({
+            type: "stale-reflow-skip",
+            description,
+          });
         }
       } else {
         expect(
@@ -293,7 +302,7 @@ test.describe("a11y component surfaces", () => {
     await page
       .getByRole("heading", { level: 2, name: /Metadata Distributions/ })
       .waitFor({ timeout: 10_000 });
-    await page.waitForLoadState("networkidle");
+    await awaitSettled(page);
 
     const violations = await scanPage(page, {
       include: '[data-testid="metadata-distributions"]',
@@ -302,9 +311,14 @@ test.describe("a11y component surfaces", () => {
     const lockedRules = new Set([
       "label-content-name-mismatch",
       "aria-toggle-field-name",
-      "non-text-contrast",
       "heading-order",
     ]);
+    // A locked id that axe does not know can never match, so it would lock nothing.
+    const axeRuleIds = new Set(axe.getRules().map((rule) => rule.ruleId));
+    expect(
+      [...lockedRules].filter((id) => !axeRuleIds.has(id)),
+      "locked rules must be real axe-core rule ids",
+    ).toEqual([]);
     const regressions = violations.filter((v) => lockedRules.has(v.id));
     expect(
       regressions,

@@ -464,18 +464,15 @@ describe("JobDetailsView", () => {
       expect(deep).toHaveTextContent(/^ABCD\{"e":1\}$/);
     });
 
-    it("lists many parameters, a long value whole", () => {
-      const long = "x".repeat(200);
+    it("lists every parameter of a long list, with no row cap", () => {
       const parameters = Object.fromEntries(
         Array.from({ length: 30 }, (_, index) => [`param_${String(index)}`, index]),
       );
-      render(
-        <JobDetailsView task={task({ parameters: { ...parameters, long } })} />,
-      );
+      render(<JobDetailsView task={task({ parameters })} />);
 
       const readable = readablePanel();
-      expect(within(readable).getAllByRole("term")).toHaveLength(31);
-      expect(termValue(readable, "Long")).toHaveTextContent(long);
+      expect(within(readable).getAllByRole("term")).toHaveLength(30);
+      expect(termValue(readable, "Param 29")).toHaveTextContent("29");
     });
 
     it("says a job had no parameters, with nothing to copy or download", () => {

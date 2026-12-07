@@ -288,10 +288,11 @@ describe("Genome member route", () => {
         searchParams: Promise.resolve({ tab: "sequences" }),
       }),
     );
-    expect(screen.getByTestId("resource-collection")).toHaveAttribute(
-      "data-show-header",
-      "false",
-    );
+    const sequences = screen.getByTestId("resource-collection");
+    expect(sequences).toHaveAttribute("data-show-header", "false");
+    // The Sequences tab reads this genome's sequences by exact scope.
+    expect(sequences).toHaveAttribute("data-resource", "genome_sequence");
+    expect(sequences).toHaveAttribute("data-rql", "eq(genome_id,83332.12)");
     expect(screen.queryByText("Length:")).not.toBeInTheDocument();
     expect(screen.queryByText("Contigs:")).not.toBeInTheDocument();
     expect(screen.queryByText("Status:")).not.toBeInTheDocument();

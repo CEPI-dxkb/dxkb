@@ -107,7 +107,7 @@ describe("AnchoredSuggestionPortal", () => {
     expect(rect.top + rect.maxHeight).toBeLessThanOrEqual(800);
   });
 
-  it("keeps the bottom edge inside the viewport when space below is just over the minimum height", () => {
+  it("flips above the anchor when the space below is just under the minimum height", () => {
     setViewportHeight(800);
     const anchor = makeAnchor({ top: 600, bottom: 640, left: 0, width: 200 });
     const dropdownRef = createRef<HTMLDivElement>();
@@ -122,9 +122,25 @@ describe("AnchoredSuggestionPortal", () => {
       </AnchoredSuggestionPortal>,
     );
 
-    const rect = readRect(dropdownRef);
-    expect(rect.top).toBeGreaterThanOrEqual(0);
-    expect(rect.top + rect.maxHeight).toBeLessThanOrEqual(800);
+    expect(readRect(dropdownRef)).toEqual({ top: 340, left: 0, width: 200, maxHeight: 256 });
+  });
+
+  it("stays below the anchor when the space below is exactly the minimum height", () => {
+    setViewportHeight(800);
+    const anchor = makeAnchor({ top: 596, bottom: 636, left: 0, width: 200 });
+    const dropdownRef = createRef<HTMLDivElement>();
+
+    render(
+      <AnchoredSuggestionPortal
+        anchorRef={{ current: anchor.element }}
+        dropdownRef={dropdownRef}
+        open
+      >
+        <span>suggestion</span>
+      </AnchoredSuggestionPortal>,
+    );
+
+    expect(readRect(dropdownRef)).toEqual({ top: 640, left: 0, width: 200, maxHeight: 160 });
   });
 
   it("never positions the flipped-up dropdown above the top of the viewport", () => {

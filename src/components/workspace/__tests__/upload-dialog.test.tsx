@@ -144,6 +144,7 @@ describe("UploadDialog", () => {
   });
 
   it("removes the new entry when the file never reaches storage", async () => {
+    await stubNodeFormData();
     server.use(
       http.post("*/api/services/workspace/upload", () => HttpResponse.error()),
     );
@@ -162,7 +163,9 @@ describe("UploadDialog", () => {
       );
     });
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith("Upload failed: reads.fq", {
+        description: "Failed to fetch",
+      });
     });
     expect(onUploadComplete).not.toHaveBeenCalled();
     await screen.findByRole("button", { name: "Start Upload" });

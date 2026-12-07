@@ -194,18 +194,24 @@ describe("useResourceCollectionRowResolution", () => {
     expect(exportAll).not.toHaveBeenCalled();
   });
 
-  it("reads every matching row while the rows belong to a previous query", async () => {
+  it("reads every matching row without waiting for the current total while the rows belong to a previous query", async () => {
     const { data, exportAll } = repository();
     exportAll.mockResolvedValue({ rows: [{ taxon_id: 561 }] });
+    const currentTotal = vi.fn(() => new Promise<number>(() => undefined));
     const { result } = renderHook(() =>
       useResourceCollectionRowResolution(
-        options(data, { isAllPagesSelected: true, isPlaceholderData: true }),
+        options(data, {
+          isAllPagesSelected: true,
+          isPlaceholderData: true,
+          currentTotal,
+        }),
       ),
     );
 
     await expect(
       result.current.resolveAllMatchingRows(["taxon_id"]),
     ).resolves.toEqual({ rows: [{ taxon_id: 561 }], total: 1 });
+    expect(currentTotal).not.toHaveBeenCalled();
   });
 
   it("still resolves an explicit selection while the rows refresh", async () => {

@@ -18,11 +18,21 @@ describe("VirusFamiliesSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders a subgroup label from the mixed column", () => {
+  it("renders every subgroup label of the mixed column", () => {
     render(<VirusFamiliesSection />);
 
-    // The mixed column is rendered twice for responsive CSS, so expect at least one match.
-    expect(screen.getAllByText(/DS-RNA|SS-DNA|Partially/).length).toBeGreaterThan(0);
+    const labels = virusFamilies.flatMap((column) =>
+      column.group === null ? column.subGroups.map((subGroup) => subGroup.label) : [],
+    );
+    expect(labels).toEqual([
+      "Double-Stranded RNA",
+      "Single-Stranded DNA",
+      "Partially Double-Stranded DNA",
+    ]);
+    for (const label of labels) {
+      // The mixed column is rendered twice for responsive CSS, so expect at least one match.
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
   });
 
   it("gives every family card a pathogens toggle outside its link", () => {
@@ -65,13 +75,37 @@ describe("VirusFamiliesSection", () => {
     ).toHaveAttribute("href", "/taxonomy/2697049");
   });
 
-  it("dims the other cards while one panel is open through the grid group", () => {
+  it("dims the other cards, not the open one, while one panel is open in the grid group", () => {
     const { container } = render(<VirusFamiliesSection />);
+    const grids = container.querySelectorAll(".group\\/grid");
+    expect(grids.length).toBeGreaterThan(0);
 
-    expect(container.querySelector(".group\\/grid")).not.toBeNull();
-    expect(
-      container.querySelectorAll(".group\\/grid [data-open]").length,
-    ).toBeGreaterThanOrEqual(cards.length);
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: /^Major human pathogens in Coronaviridae/,
+      })[0],
+    );
+
+    const wrappers = (grid: Element) =>
+      Array.from(grid.querySelectorAll<HTMLElement>("[data-open]"));
+    const openGrid = Array.from(grids).find((grid) =>
+      wrappers(grid).some((el) => el.dataset.open === "true"),
+    );
+    if (!openGrid) throw new Error("no grid holds the open card");
+    const dimClass = "group-has-data-[open=true]/grid:opacity-50";
+
+    const open = wrappers(openGrid).filter((el) => el.dataset.open === "true");
+    const others = wrappers(openGrid).filter((el) => el.dataset.open === "false");
+    expect(open).toHaveLength(1);
+    expect(open[0]).toContainElement(
+      screen.getByRole("group", {
+        name: "Major human pathogens in Coronaviridae",
+      }),
+    );
+    expect(others.length).toBeGreaterThan(0);
+    for (const el of others) {
+      expect(el.className).toContain(dimClass);
+    }
   });
 
   it("keeps the family card link and its existing label", () => {

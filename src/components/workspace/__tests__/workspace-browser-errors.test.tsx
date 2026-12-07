@@ -7,6 +7,7 @@ import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { recentWorkspaceFoldersStorageKey } from "@/lib/recent-workspace-folders";
 import { server } from "@/test-helpers/msw-server";
+import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 
@@ -55,15 +56,6 @@ type Answer = (body: RpcBody) => Response | Promise<Response>;
 
 const outage: Answer = () =>
   HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 });
-
-const objectNotFound: Answer = () =>
-  HttpResponse.json(
-    {
-      error: "BV-BRC API error: 500 Internal Server Error",
-      apiResponse: { code: -32603, message: "_ERROR_Object not found!_" },
-    },
-    { status: 500 },
-  );
 
 function rpcResult(result: unknown): Response {
   return HttpResponse.json({ id: 1, jsonrpc: "2.0", result });
@@ -150,8 +142,6 @@ function storedRecentPaths(): string[] {
   return raw ? (JSON.parse(raw) as { path: string }[]).map((folder) => folder.path) : [];
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
-
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -204,7 +194,7 @@ describe("WorkspaceBrowser during a workspace outage", () => {
 
 describe("WorkspaceBrowser when the folder is really missing", () => {
   it("shows 'Folder not found' when the Workspace says the object does not exist", async () => {
-    workspaceProxy({ ls: listing("/alice@bvbrc/home/gone", []), get: objectNotFound });
+    workspaceProxy({ ls: listing("/alice@bvbrc/home/gone", []), get: workspaceObjectNotFound });
 
     renderBrowser("gone");
 
@@ -261,7 +251,7 @@ describe("WorkspaceBrowser for a legacy @patricbrc.org user", () => {
     renderBrowser("", "bob@patricbrc.org");
 
     await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
-    await settle();
+    await settleBackgroundWork();
     expect(proxy.ensureCalls).toBe(0);
   });
 });
@@ -290,7 +280,7 @@ describe("WorkspaceBrowser recently visited folders", () => {
     renderBrowser("reads/sample.fasta");
 
     await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
-    await settle();
+    await settleBackgroundWork();
     expect(storedRecentPaths()).toEqual([]);
   });
 });

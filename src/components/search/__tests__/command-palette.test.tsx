@@ -4,6 +4,7 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -394,37 +395,58 @@ describe("CommandPalette", () => {
       });
     }
 
-    it("renders ⌘K shortcut chips next to the input", async () => {
+    it("renders ⌘K shortcut chips in the input's trailing addon", async () => {
       renderPalette();
       await openPalette();
 
-      expect(screen.getByText("⌘")).toBeInTheDocument();
-      expect(screen.getByText("K")).toBeInTheDocument();
+      const input = screen.getByRole("combobox");
+      const inputGroup = input.closest('[data-slot="input-group"]');
+      const chipAddon = screen
+        .getByText("⌘")
+        .closest('[data-slot="input-group-addon"]');
+      expect(inputGroup).toContainElement(chipAddon as HTMLElement);
+      expect(chipAddon).toContainElement(screen.getByText("K"));
+      expect(screen.getByText("⌘").tagName).toBe("KBD");
+      expect(screen.getByText("K").tagName).toBe("KBD");
     });
 
-    it("renders the keyboard-hint footer", async () => {
+    it("renders each footer hint with its own keys", async () => {
       renderPalette();
       await openPalette();
 
-      expect(screen.getByText("Select")).toBeInTheDocument();
-      expect(screen.getByText("Open")).toBeInTheDocument();
-      expect(screen.getByText("Close")).toBeInTheDocument();
-      expect(screen.getByText("ENTER")).toBeInTheDocument();
-      expect(screen.getByText("ESC")).toBeInTheDocument();
+      const hintKeys = (label: string) => {
+        const hint = screen
+          .getByText(label)
+          .closest('[data-slot="command-footer-hint"]') as HTMLElement;
+        expect(hint).not.toBeNull();
+        return within(hint)
+          .getAllByText(/./, { selector: "kbd" })
+          .map((chip) => chip.textContent);
+      };
+
+      expect(hintKeys("Select")).toEqual(["↑", "↓"]);
+      expect(hintKeys("Open")).toEqual(["ENTER"]);
+      expect(hintKeys("Close")).toEqual(["ESC"]);
     });
 
-    it("renders descriptions on Navigate items", async () => {
+    it("renders each description inside its own Navigate option", async () => {
       renderPalette();
       await openPalette();
 
       expect(
-        screen.getByText("Global dashboard and situational overview"),
+        within(screen.getByRole("option", { name: /^Home/ })).getByText(
+          "Global dashboard and situational overview",
+        ),
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Access your workspace and tools"),
+        within(screen.getByRole("option", { name: /^Sign In/i })).getByText(
+          "Access your workspace and tools",
+        ),
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Create a new DXKB account"),
+        within(screen.getByRole("option", { name: /^Sign Up/i })).getByText(
+          "Create a new DXKB account",
+        ),
       ).toBeInTheDocument();
     });
   });

@@ -42,14 +42,14 @@ describe("nearestBandIndex", () => {
   });
 
   it("scales mouseX by the viewport-to-SVG ratio", () => {
+    // The SVG renders at half its viewBox width, so a pointer at x is at
+    // 2x in viewBox units. Aim at the last band, which an unscaled pointer
+    // (landing near the first or second band) cannot reach.
     const renderedWidth = chartWidth / 2;
+    const lastIdx = years.length - 1;
+    const clientX = (centers[lastIdx] + chartMarginLeft) / 2;
     expect(
-      nearestBandIndex(
-        makeEvent(chartMarginLeft / 2),
-        svgRef(renderedWidth),
-        xScale,
-        years,
-      ),
-    ).toBe(0);
+      nearestBandIndex(makeEvent(clientX), svgRef(renderedWidth), xScale, years),
+    ).toBe(lastIdx);
   });
 });

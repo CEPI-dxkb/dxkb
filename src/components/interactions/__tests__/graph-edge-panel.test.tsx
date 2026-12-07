@@ -238,7 +238,14 @@ describe("GraphEdgePanel", () => {
     it("shows dashes for an end that is not in the node index", () => {
       renderPanel({ nodes: [from] });
 
-      expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+      const dls = [...document.querySelectorAll("dl")];
+      const dlFor = (caption: string) =>
+        dls.find((dl) => dl.querySelector("dt")?.textContent.includes(caption));
+      // The known end keeps its values; the missing end shows a dash for its genome and its locus tag.
+      const toEnd = dlFor("To");
+      expect(toEnd).toBeDefined();
+      expect(within(toEnd as HTMLElement).getAllByText("—")).toHaveLength(2);
+      expect(within(dlFor("From") as HTMLElement).queryByText("—")).toBeNull();
       expect(screen.queryByRole("link", { name: to.id })).not.toBeInTheDocument();
     });
   });

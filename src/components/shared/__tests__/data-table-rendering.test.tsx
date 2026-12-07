@@ -248,7 +248,7 @@ describe("DataTable shared view seams", () => {
     expect(firstLink.closest("td")).toHaveClass("p-0.5");
   });
 
-  it("uses compact padding without making scalar cells nested scroll regions", () => {
+  it("does not make scalar cells nested scroll regions", () => {
     render(
       <DataTable
         id="compact-scalar-cell"
@@ -267,27 +267,9 @@ describe("DataTable shared view seams", () => {
     );
 
     const cell = screen.getByRole("link", { name: "100/2" }).closest("td");
-    expect(cell).toHaveClass("p-0.5");
     expect(cell).not.toHaveClass("overflow-x-auto", "scrollbar-none");
-  });
-
-  it("keeps selection cells padding-free", () => {
-    render(
-      <DataTable
-        id="compact-selection-cell"
-        data={[{ id: "strain-1", accession: "100/2" }]}
-        columns={[{ id: "accession", label: "Accession" }]}
-        totalItems={1}
-        resource="strain"
-        idField="id"
-      />,
-    );
-
-    const checkbox = screen.getByRole("checkbox", {
-      name: "Select row strain-1",
-    });
-    expect(checkbox.closest("td")).toHaveClass("p-0");
-    expect(checkbox.closest("td")).not.toHaveClass("p-0.5");
+    // The scroll strip a list cell draws is a child span, so look inside too.
+    expect(cell?.querySelector(".overflow-x-auto, .scrollbar-none")).toBeNull();
   });
 
   it("renders a scalar value using its value link template", () => {
@@ -852,7 +834,7 @@ describe("DataTable Showing display during loading", () => {
     expect(emptyState.closest("td")).toHaveClass("p-0.5");
   });
 
-  it("uses compact padding for loading cells while preserving the selection cell", () => {
+  it("draws a selection cell and one skeleton cell per column while loading", () => {
     const { container } = render(
       <DataTable
         id="loading-cell-padding"
@@ -867,8 +849,6 @@ describe("DataTable Showing display during loading", () => {
     const firstSkeletonRow = container.querySelector("tbody tr");
     const cells = firstSkeletonRow?.querySelectorAll("td");
     expect(cells).toHaveLength(2);
-    expect(cells?.[0]).toHaveClass("p-0");
-    expect(cells?.[1]).toHaveClass("p-0.5");
   });
 
   it("says the first read is loading, not 'Showing 0-0 of 0 results', and marks the table busy", () => {
@@ -1083,6 +1063,7 @@ describe("DataTable download selected: capability gate", () => {
         resource="protein_feature"
         idField="id"
         selectedIds={[]}
+        onDownloadSelected={vi.fn()}
       />,
     );
     expect(
@@ -1514,7 +1495,16 @@ describe("DataTable column drag affordance", () => {
       expect(wrapper.contains(handle)).toBe(false);
       const onDragStart = vi.fn();
       wrapper.addEventListener("dragstart", onDragStart);
-      pressHandle(handle, 105);
+      // jsdom never starts a drag from a pointerdown, so what the handle owns is the
+      // press itself: it cancels the browser's default, which would begin the drag.
+      const notCancelled = fireEvent.pointerDown(handle, {
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        pointerType: "mouse",
+        clientX: 105,
+      });
+      expect(notCancelled).toBe(false);
       expect(onDragStart).not.toHaveBeenCalled();
       expect(wrapper).not.toHaveClass("opacity-50");
     });

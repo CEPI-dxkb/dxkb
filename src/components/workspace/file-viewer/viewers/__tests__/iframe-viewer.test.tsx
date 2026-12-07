@@ -1,10 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { IframeViewer } from "../iframe-viewer";
 
-vi.mock("../../file-viewer-registry", () => ({
-  getProxyUrl: vi.fn((path: string) => `/api/workspace/view/${path.replace(/^\//, "")}`),
-}));
-
 describe("IframeViewer", () => {
   it("renders an iframe with the proxy URL", () => {
     render(<IframeViewer filePath="/user/home/doc.pdf" />);

@@ -103,9 +103,9 @@ describe("getStructureViewerUrl", () => {
   });
 
   it("handles paths with special characters", () => {
-    const url = getStructureViewerUrl("/user@bvbrc/home/my folder/test.pdb");
-    expect(url).toContain("/viewer/structure/");
-    expect(url).toContain("my%20folder");
+    expect(getStructureViewerUrl("/user@bvbrc/home/my folder/test.pdb")).toBe(
+      "/viewer/structure/user@bvbrc/home/my%20folder/test.pdb",
+    );
   });
 });
 

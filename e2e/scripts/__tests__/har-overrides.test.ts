@@ -235,14 +235,15 @@ describe("harOverridesFor", () => {
       {
         request: {
           method: "GET",
-          url: "http://e2e-har-replay.local/api/services/app-service/jobs/job-42",
+          url: "http://e2e-har-replay.local/api/services/app-service/jobs/job-42?include=logs&limit=5",
         },
         response: { status: 200, content: { text: '{"id":"job-42"}' } },
       },
     ]);
 
+    // The query string survives, so a request with other parameters does not match.
     expect(harOverridesFor(harPath)[0]).toMatchObject({
-      url: "/api/services/app-service/jobs/job-42",
+      url: "/api/services/app-service/jobs/job-42?include=logs&limit=5",
       method: "GET",
     });
   });

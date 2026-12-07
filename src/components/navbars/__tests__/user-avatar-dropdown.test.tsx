@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { AuthUser } from "@/lib/auth/types";
 
-const { mockAuth } = vi.hoisted(() => ({
+const { mockAuth, exitImpersonation } = vi.hoisted(() => ({
+  exitImpersonation: vi.fn(),
   mockAuth: {
     user: null as AuthUser | null,
     isAdmin: false,
@@ -13,7 +14,7 @@ const { mockAuth } = vi.hoisted(() => ({
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => mockAuth,
   useAuthActions: () => ({ sendVerificationEmail: vi.fn() }),
-  useExitImpersonation: () => vi.fn(),
+  useExitImpersonation: () => exitImpersonation,
   useResendVerificationEmail: () => vi.fn(),
 }));
 
@@ -122,20 +123,42 @@ function setUser(user: Partial<AuthUser> | null) {
 
 describe("UserAvatarDropdown", () => {
   beforeEach(() => {
+    exitImpersonation.mockClear();
     setUser(null);
   });
 
-  it("gives Exit SU the shield-x icon, distinct from Sign Out's log-out", () => {
-    setUser({
+  describe("impersonation menu items", () => {
+    const alice = {
       id: "alice",
       username: "alice",
       email: "alice@example.com",
-      isImpersonating: true,
-    });
-    render(<UserAvatarDropdown />);
+    };
 
-    const exitSu = screen.getByText("Exit SU");
-    expect(exitSu.querySelector("svg")).toHaveAttribute("data-icon", "shield-x");
+    it("shows Exit SU, not SU Login, while impersonating, and calls exitImpersonation on click", () => {
+      setUser({ ...alice, isImpersonating: true, roles: ["admin"] });
+      render(<UserAvatarDropdown />);
+
+      expect(screen.queryByText("SU Login")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText("Exit SU"));
+      expect(exitImpersonation).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows SU Login, not Exit SU, for an admin who is not impersonating", () => {
+      setUser({ ...alice, roles: ["admin"] });
+      render(<UserAvatarDropdown />);
+
+      expect(screen.getByText("SU Login")).toBeInTheDocument();
+      expect(screen.queryByText("Exit SU")).not.toBeInTheDocument();
+      expect(exitImpersonation).not.toHaveBeenCalled();
+    });
+
+    it("shows neither for a regular user", () => {
+      setUser(alice);
+      render(<UserAvatarDropdown />);
+
+      expect(screen.queryByText("SU Login")).not.toBeInTheDocument();
+      expect(screen.queryByText("Exit SU")).not.toBeInTheDocument();
+    });
   });
 
   describe("greeting label", () => {

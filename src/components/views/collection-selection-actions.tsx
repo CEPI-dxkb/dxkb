@@ -25,13 +25,13 @@ import { encodeQueryComponent, toQueryString } from "@/lib/url";
 import { featuresHrefFromIds, genomesHrefFromIds } from "@/lib/views/hrefs";
 import {
   idsFromRows,
+  isOpenableListHref,
   selectionCopyMaxRows,
   selectionFeaturesMaxRows,
   selectionGenomesMaxRows,
   selectionGroupMaxIds,
   selectionGroupMaxRows,
   selectionListMaxIds,
-  selectionListMaxUrlLength,
   selectionServicesMaxIds,
   selectionServicesMaxRows,
 } from "@/lib/views/collection-selection";
@@ -121,10 +121,6 @@ function preloadGroupDialog(): void {
   import("@/components/workspace/selection-to-group-dialog").catch(
     () => undefined,
   );
-}
-
-function isOpenableListHref(href: string | null): href is string {
-  return !!href && href.length <= selectionListMaxUrlLength;
 }
 
 /**

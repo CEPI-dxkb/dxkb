@@ -1,0 +1,23 @@
+e2e/README.md
+  s_e9e8a2c823eedc::t_094420993611c8 35
+e2e/support/rsc-requests.ts
+  s_e9e8a2c823eedc::t_658e1a46f0786a 5,56-60
+e2e/tests/jobs-lifecycle.spec.ts
+  s_e9e8a2c823eedc::t_7c57ed0b6b5736 226-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b17634304bd92bca1ca22831474ee7ab6ecfe5b0",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

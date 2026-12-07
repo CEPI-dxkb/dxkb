@@ -25,13 +25,13 @@ import { encodeQueryComponent, toQueryString } from "@/lib/url";
 import { featuresHrefFromIds, genomesHrefFromIds } from "@/lib/views/hrefs";
 import {
   idsFromRows,
+  isOpenableListHref,
   selectionCopyMaxRows,
   selectionFeaturesMaxRows,
   selectionGenomesMaxRows,
   selectionGroupMaxIds,
   selectionGroupMaxRows,
   selectionListMaxIds,
-  selectionListMaxUrlLength,
   selectionServicesMaxIds,
   selectionServicesMaxRows,
 } from "@/lib/views/collection-selection";
@@ -64,6 +64,12 @@ const groupTargetByKind = {
   }
 >;
 
+/** Where an action reads its IDs from, when not `idField`/`idKind`. */
+interface SelectionIdSource {
+  field: string | readonly string[];
+  kind: SelectionServiceKind;
+}
+
 interface CollectionSelectionActionsProps {
   searchType:
     | "strain"
@@ -90,6 +96,11 @@ interface CollectionSelectionActionsProps {
    */
   idField: string | readonly string[];
   idKind?: SelectionServiceKind;
+  /**
+   * The field(s) the GENOMES action reads. Needed where `idField` names
+   * another kind, as Feature's `feature_id`.
+   */
+  genomeIdField?: string | readonly string[];
   selectedCount: number;
   hasNoAssociatedGenomes?: boolean;
   disabledActions?: Partial<Record<SearchActionId, string>>;
@@ -123,10 +134,6 @@ function preloadGroupDialog(): void {
   );
 }
 
-function isOpenableListHref(href: string | null): href is string {
-  return !!href && href.length <= selectionListMaxUrlLength;
-}
-
 /**
  * Kept out of ResourceCollection so the auth, workspace-repository and
  * query-client hooks mount only on resources that use them.
@@ -139,6 +146,7 @@ export function CollectionSelectionActions({
   extraEnabledActionIds,
   idField,
   idKind = "genome",
+  genomeIdField,
   selectedCount,
   hasNoAssociatedGenomes = false,
   disabledActions,
@@ -175,6 +183,11 @@ export function CollectionSelectionActions({
   const groupButtonRef = useRef<HTMLButtonElement>(null);
   const singularLabel = singularLabelProp ?? label.replace(/s$/, "");
   const groupCopy = groupTargetByKind[idKind];
+  // Chosen here, not in `runAction`: a conditional inside its `try` makes the
+  // React Compiler skip this component.
+  const genomeIdSource: SelectionIdSource | undefined = genomeIdField
+    ? { field: genomeIdField, kind: "genome" }
+    : undefined;
 
   /**
    * `maxRows` bounds the fetch; `maxIds` bounds what leaves the page, since one
@@ -185,21 +198,24 @@ export function CollectionSelectionActions({
     maxIds,
     actionLabel,
     advice,
+    source,
   }: {
     maxRows: number;
     maxIds: number;
     actionLabel: string;
     advice: string;
+    source?: SelectionIdSource;
   }) => {
-    const fields = typeof idField === "string" ? [idField] : idField;
+    const { field, kind } = source ?? { field: idField, kind: idKind };
+    const fields = typeof field === "string" ? [field] : field;
     const rows = await resolveActionRows(fields, maxRows, actionLabel);
-    const ids = idsFromRows(rows, idField);
+    const ids = idsFromRows(rows, field);
     if (ids.length === 0) {
-      throw new Error(`No ${idKind}s are associated with this selection.`);
+      throw new Error(`No ${kind}s are associated with this selection.`);
     }
     if (ids.length > maxIds) {
       throw new Error(
-        `This selection resolves to ${ids.length.toLocaleString()} ${idKind} IDs; ${actionLabel} supports at most ${maxIds.toLocaleString()}. ${advice}`,
+        `This selection resolves to ${ids.length.toLocaleString()} ${kind} IDs; ${actionLabel} supports at most ${maxIds.toLocaleString()}. ${advice}`,
       );
     }
     return ids;
@@ -231,6 +247,7 @@ export function CollectionSelectionActions({
             maxIds: selectionListMaxIds,
             actionLabel: "Genomes",
             advice: "Narrow the selection or create a Genome Group.",
+            source: genomeIdSource,
           }),
         );
         if (!isOpenableListHref(href)) {

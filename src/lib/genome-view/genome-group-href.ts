@@ -1,17 +1,20 @@
-import { maxRqlInValues, serializeInClause } from "@/lib/data-api/rql";
-import { toQueryString } from "@/lib/url";
+import { maxRqlInValues } from "@/lib/data-api/rql";
+import { isOpenableListHref } from "@/lib/views/collection-selection";
+import { genomesHrefFromIds } from "@/lib/views/hrefs";
 
 export type GenomeGroupHrefResult =
   | { ok: true; href: string }
   | { ok: false; message: string };
 
 /**
- * The Genome list's Genomes table scoped to a genome group's members, the
- * React counterpart of BV-BRC's `/view/GenomeGroup/<path>`. Not the Overview
- * tab: its charts read the Data API without the user's token, so a group's
- * private genomes would be missing from them. The list's RQL
- * takes explicit ids only (no `GenomeGroup(path)`), capped at
- * `maxRqlInValues`, so an empty or oversized group is a message instead.
+ * The Genome list scoped to a genome group's members, the React counterpart of
+ * BV-BRC's `/view/GenomeGroup/<path>`. It delegates to `genomesHrefFromIds`,
+ * the builder the table selection's GENOMES action uses, so both open the same
+ * link; the list lands on its Genomes tab by default, not Overview, whose
+ * charts read the Data API without the user's token and would miss a group's
+ * private genomes. The list's RQL takes explicit ids only (no
+ * `GenomeGroup(path)`), capped at `maxRqlInValues`, so an empty or oversized
+ * group is a message instead, as is a link too long to open safely.
  */
 export function genomeGroupHref(
   genomeIds: readonly string[],
@@ -26,8 +29,13 @@ export function genomeGroupHref(
       message: `This genome group has ${ids.length.toLocaleString()} genomes; the genome view can show up to ${maxRqlInValues.toLocaleString()}.`,
     };
   }
-  const params = new URLSearchParams();
-  params.set("rql", serializeInClause("genome", "genome_id", ids));
-  params.set("tab", "genomes");
-  return { ok: true, href: `/genome?${toQueryString(params)}` };
+  const href = genomesHrefFromIds(ids);
+  if (!isOpenableListHref(href)) {
+    return {
+      ok: false,
+      message:
+        "This genome group has too many genome IDs to open safely; the link would be too long.",
+    };
+  }
+  return { ok: true, href };
 }

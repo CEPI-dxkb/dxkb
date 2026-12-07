@@ -18,6 +18,11 @@ export const selectionGraphMaxRows = 10_000;
 /** List URLs carry every ID inline; browsers truncate beyond this. */
 export const selectionListMaxUrlLength = 8_000;
 
+/** A list link only opens when it stays under the URL-length bound. */
+export function isOpenableListHref(href: string | null): href is string {
+  return !!href && href.length <= selectionListMaxUrlLength;
+}
+
 /**
  * The destination renders the selection as `in(<idField>,(...))`, which the
  * Data API rejects above `maxRqlInValues`; `selectionListMaxUrlLength` is the

@@ -1,0 +1,23 @@
+src/lib/data-api/repository.ts
+  s_796850a87526e9::t_652644070435a5 108
+src/lib/api/upstream-failure.ts
+  s_796850a87526e9::t_4b6a0aa1f924ca 56-57
+src/lib/data-api/__tests__/repository-upstream-failures.test.ts
+  s_796850a87526e9::t_319577c1206f44 106-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0a6536c0fda3078bfabbd7ae06512e3072facd3",
+  "prompts": {},
+  "sessions": {
+    "s_796850a87526e9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2524976e-94e3-403e-a543-be71095c232b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

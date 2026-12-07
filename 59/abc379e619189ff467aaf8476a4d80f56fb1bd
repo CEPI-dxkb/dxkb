@@ -1,0 +1,21 @@
+e2e/a11y/routes.ts
+  s_e9e8a2c823eedc::t_7d86c512e6cf7a 1,16-25,721,728-731,740-743,750-752,764
+e2e/fixtures/overrides/workspace.ts
+  s_e9e8a2c823eedc::t_f7ac0fdc226480 4,446-448,483-484,493-518
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "59abc379e619189ff467aaf8476a4d80f56fb1bd",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

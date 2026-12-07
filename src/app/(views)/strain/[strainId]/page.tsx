@@ -43,8 +43,8 @@ export async function generateMetadata({
   if (loaded.unavailable !== undefined) return { title: `${loaded.strainId} | Strain` };
   const { strain } = loaded;
   return {
-    title: `${strain.strain ?? strain.id} | Strain`,
-    description: strain.species ?? `Strain record ${strain.id}`,
+    title: `${strain.strain || strain.id} | Strain`,
+    description: strain.species || `Strain record ${strain.id}`,
   };
 }
 

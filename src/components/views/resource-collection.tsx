@@ -71,6 +71,16 @@ export interface ResourceCollectionProfile<Row extends DataTableRow> {
   download?:
     | CollectionDownloadSpec
     | ((state: CollectionState) => CollectionDownloadSpec);
+  /**
+   * Where the table's saved column layout (visibility, order, widths) lives
+   * when it is not `collection:<resource>`. A scope that gives a column a
+   * different default than the same resource has elsewhere needs its own key:
+   * `diffBooleanOverrides` rewrites the whole visibility record against the
+   * writer's defaults, so two default sets under one key erase each other. The
+   * toolbar's favorite facets stay on `collection:<resource>`, since the facet
+   * set does not change with scope.
+   */
+  layoutKey?: string;
 }
 
 function combinePredicates(...predicates: (string | undefined)[]) {
@@ -158,8 +168,9 @@ export function ResourceCollection<Row extends DataTableRow>({
     keywordMode === "refine" && state.refine
       ? rqlKeyword(state.refine)
       : undefined;
+  const canonicalLayoutKey = `collection:${profile.resource}`;
   const [tableLayout, updateTableLayout] = useTableLayout(
-    `collection:${profile.resource}`,
+    profile.layoutKey ?? canonicalLayoutKey,
   );
   const defaultColumnVisibility = Object.fromEntries(
     profile.columns.map((column) => [column.id, column.visible !== false]),
@@ -428,7 +439,7 @@ export function ResourceCollection<Row extends DataTableRow>({
 
   const toolbar = (
     <ResourceFilterBar
-      layoutKey={`collection:${profile.resource}`}
+      layoutKey={canonicalLayoutKey}
       keyword={
         keywordMode === "server"
           ? state.keyword

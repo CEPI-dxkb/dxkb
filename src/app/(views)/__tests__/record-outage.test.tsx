@@ -110,6 +110,11 @@ describe.each(pages)("$name record page during a data-service outage", (record) 
 
     const title = `${record.name} ${record.id}`;
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([record.collectionHref]);
     expect(screen.getAllByRole("button", { name: /Overview/ }).length).toBeGreaterThan(0);
     const alert = screen.getByRole("alert");
     expect(

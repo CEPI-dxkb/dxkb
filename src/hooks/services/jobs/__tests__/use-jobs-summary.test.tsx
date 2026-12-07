@@ -21,7 +21,11 @@ function createWrapper(queryClient = new QueryClient({
   return Wrapper;
 }
 
-import { useJobsSummary, useJobsTaskSummary } from "../use-jobs-summary";
+import {
+  activeJobsPollInterval,
+  useJobsSummary,
+  useJobsTaskSummary,
+} from "../use-jobs-summary";
 
 /** The app's query defaults (`src/app/providers.tsx`): no focus refetch, 60 s stale time. */
 function appQueryClient() {
@@ -343,5 +347,49 @@ describe("useJobsTaskSummary", () => {
     await settleBackgroundWork();
 
     expect(calls).toBe(1);
+  });
+});
+
+describe("activeJobsPollInterval", () => {
+  it.each([
+    [{ running: 1 }, 3_000],
+    [{ "in-progress": 2 }, 3_000],
+    [{ queued: 1 }, 3_000],
+    [{ pending: 1 }, 3_000],
+    [{ init: 1 }, 3_000],
+    [{ completed: 9, failed: 1, running: 0 }, 30_000],
+    [{}, 30_000],
+    [undefined, 30_000],
+  ])("reads %j every %i ms", (taskSummary, expected) => {
+    expect(activeJobsPollInterval(taskSummary)).toBe(expected);
+  });
+});
+
+describe("useJobsTaskSummary sharing the Jobs page's summary", () => {
+  it("reads the full summary's key and request when sharedWithJobsPage", async () => {
+    const seen = { summary: 0, taskSummary: 0 };
+    server.use(
+      http.post("/api/services/app-service/jobs/summary", () => {
+        seen.summary += 1;
+        return HttpResponse.json({ taskSummary: { running: 2 }, appSummary: { Blast: 2 } });
+      }),
+      http.post("/api/services/app-service/jobs/task-summary", () => {
+        seen.taskSummary += 1;
+        return HttpResponse.json({ summary: { running: 2 } });
+      }),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(
+      () => useJobsTaskSummary(false, { sharedWithJobsPage: true }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
+
+    expect(result.current.data?.taskSummary).toEqual({ running: 2 });
+    expect(seen).toEqual({ summary: 1, taskSummary: 0 });
+    expect(queryClient.getQueryCache().find({ queryKey: ["jobs-summary", false] })).toBeDefined();
+    expect(nextRefetchInterval(queryClient, ["jobs-summary", false])).toBe(3_000);
   });
 });

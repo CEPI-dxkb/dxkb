@@ -7,7 +7,7 @@ export default function TaxonomyLoading() {
       role="status"
       aria-label="Loading taxonomy records"
     >
-      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-17.5 w-full rounded-lg sm:h-19.5" />
       <Skeleton className="h-10 w-full" />
       <Skeleton className="min-h-96 w-full flex-1" />
     </div>

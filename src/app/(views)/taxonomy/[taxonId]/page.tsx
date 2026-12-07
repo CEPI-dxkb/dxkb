@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 
 import { upstreamOutageMessage } from "@/components/errors/record-load-failure";
-import { TaxonBreadcrumb } from "@/components/organisms/taxon-breadcrumb";
-import { TaxonGenomeCount } from "@/components/organisms/taxon-genome-count";
+import { taxonHeaderProps } from "@/components/organisms/taxon-header";
 import { upstreamServices } from "@/lib/api/upstream-failure";
 import { OrganismLandingShell } from "@/components/organisms/landing-shell/landing-shell";
 import { buildTaxonViews } from "@/components/organisms/taxon-views";
@@ -128,17 +127,7 @@ export default async function TaxonomyPage({ params, searchParams }: TaxonomyPag
       activeViewKey={tab}
       tabParam={tab ?? null}
       streamedViews={streamedViews}
-      headerContent={
-        <TaxonBreadcrumb
-          taxon={taxon}
-          displayName={config.displayName}
-          genomeCount={
-            <Suspense fallback={null}>
-              <TaxonGenomeCount taxonId={taxon.taxonId} />
-            </Suspense>
-          }
-        />
-      }
+      header={taxonHeaderProps(taxon, config.displayName)}
     />
   );
 }

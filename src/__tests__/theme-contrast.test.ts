@@ -149,9 +149,10 @@ function themeScope(block: ThemeBlock): Scope {
   return { values: new Map([...derivedValues, ...block.values]) };
 }
 
-function serviceScope(block: ThemeBlock): Scope {
+/** Every declaration the `.service-surface` rules give a theme, in source order (later rules win, as in CSS). */
+function serviceDeclarations(block: ThemeBlock): Map<string, string> {
   const theme = themeOf(block) ?? "";
-  const values = new Map<string, string>();
+  const declarations = new Map<string, string>();
   for (const { selector, values: declared } of allBlocks) {
     const match =
       /^\[data-theme(\$?)=["']([^"']+)["']\]\s+\.service-surface$/.exec(
@@ -159,11 +160,27 @@ function serviceScope(block: ThemeBlock): Scope {
       );
     if (!match) continue;
     if (match[1] ? !theme.endsWith(match[2]) : theme !== match[2]) continue;
-    for (const [name, value] of declared) {
-      if (name.startsWith("--")) values.set(name, value);
-    }
+    for (const [name, value] of declared) declarations.set(name, value);
   }
+  return declarations;
+}
+
+function serviceScope(block: ThemeBlock): Scope {
+  const values = new Map(
+    [...serviceDeclarations(block)].filter(([name]) => name.startsWith("--")),
+  );
   return { values, parent: themeScope(block) };
+}
+
+/** The color the services page paints behind its content: what the `.service-surface` rule gives `background-color`, not a token the test guesses. */
+function servicePagePaint(block: ThemeBlock): Srgb {
+  const paint = serviceDeclarations(block).get("background-color");
+  if (paint === undefined) {
+    throw new Error(
+      `${themeOf(block) ?? "an unknown theme"} paints no .service-surface background`,
+    );
+  }
+  return oklabToSrgb(resolveColor(paint, serviceScope(block)));
 }
 
 describe("theme contrast: secondary surfaces", () => {
@@ -260,6 +277,42 @@ describe("theme contrast: the Circular Viewer's position labels", () => {
       expect(
         contrast(themeScope(block), "--muted-foreground", "--card"),
       ).toBeGreaterThanOrEqual(minimumContrast);
+    },
+  );
+});
+
+/** WCAG's floor for large text (24px, or 18.66px bold): the page title is 20px bold on a phone and 30px from `sm`. */
+const largeTextContrast = 3;
+/** Headroom over that floor, so a small tweak to a surface does not tip the title under it. */
+const pageTitleMargin = 0.2;
+
+describe("theme contrast: page-title", () => {
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the orange page title above the large-text floor on its card and page",
+    (_theme, block) => {
+      const scope = themeScope(block);
+      for (const surface of ["--card", "--background"]) {
+        expect(
+          contrast(scope, "--page-title", surface),
+          `page-title on ${surface}`,
+        ).toBeGreaterThanOrEqual(largeTextContrast + pageTitleMargin);
+      }
+    },
+  );
+
+  // The services page's plain header has no card: it sits on what the layout
+  // paints (a tint of the foreground in the light themes), which is neither
+  // `--card` nor `--background` there.
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the orange page title above the large-text floor on the services page surface",
+    (_theme, block) => {
+      const ratio = srgbContrast(
+        oklabToSrgb(resolveVariable("--page-title", serviceScope(block))),
+        servicePagePaint(block),
+      );
+      expect(ratio, "page-title on the services page").toBeGreaterThanOrEqual(
+        largeTextContrast + pageTitleMargin,
+      );
     },
   );
 });

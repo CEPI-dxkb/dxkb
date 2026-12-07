@@ -20,6 +20,7 @@
   --warning: oklch(0.555 0.163 48.998);
   --info: oklch(0.488 0.243 264.376);
   --link: oklch(0.546 0.245 262.881);
+  --page-title: oklch(0.64 0.182 37.18);
   --highlight: oklch(0.828 0.189 84.429);
   /* Status dots beside a value (search results): brighter than the text
      tokens, since the value beside a dot carries its meaning. */
@@ -75,6 +76,7 @@
   --warning: oklch(0.828 0.189 84.429);
   --info: oklch(0.707 0.165 254.624);
   --link: oklch(0.707 0.165 254.624);
+  --page-title: oklch(71.57% 0.182 37.18);
   --highlight: oklch(0.828 0.189 84.429);
   /* Status dots beside a value (search results): the theme's own state
      colors, already bright on a dark card. */

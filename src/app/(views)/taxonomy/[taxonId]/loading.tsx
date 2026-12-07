@@ -1,6 +1,6 @@
-import { DataSummarySkeleton } from "@/components/organisms/data-summary/data-summary-skeleton";
 import { LandingNavSkeleton } from "@/components/organisms/landing-shell/landing-nav-skeleton";
 import { MetadataDistributionsSkeleton } from "@/components/organisms/metadata-distributions/metadata-distributions-skeleton";
+import { TaxonomySummarySkeleton } from "@/components/organisms/taxonomy-summary/taxonomy-summary-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TaxonLoading() {
@@ -12,9 +12,9 @@ export default function TaxonLoading() {
     >
       <LandingNavSkeleton />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Skeleton className="h-18 rounded-lg" />
-        <div className="flex flex-col gap-6 py-flow">
-          <DataSummarySkeleton />
+        <Skeleton className="h-17.5 rounded-lg sm:h-19.5" />
+        <div className="flex flex-col gap-flow py-flow">
+          <TaxonomySummarySkeleton />
           <MetadataDistributionsSkeleton />
         </div>
       </div>

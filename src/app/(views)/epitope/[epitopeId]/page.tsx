@@ -51,7 +51,7 @@ export async function generateMetadata({
   const { epitope } = loaded;
   return {
     title: `${epitope.epitope_sequence ?? epitope.epitope_id} | Epitope`,
-    description: epitope.protein_name ?? `Epitope record ${epitope.epitope_id}`,
+    description: epitope.protein_name || `Epitope record ${epitope.epitope_id}`,
   };
 }
 

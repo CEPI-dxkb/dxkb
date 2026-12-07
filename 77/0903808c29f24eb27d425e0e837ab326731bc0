@@ -1,0 +1,23 @@
+e2e/scripts/__tests__/record-har.test.ts
+  s_e9e8a2c823eedc::t_9e66b4ac6ad626 201
+src/components/navbars/__tests__/user-avatar-dropdown-auth.test.tsx
+  s_e9e8a2c823eedc::t_dc15faf78c6fe5 64-74
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_e9e8a2c823eedc::t_58e6f221f17e67 1163-1164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "770903808c29f24eb27d425e0e837ab326731bc0",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

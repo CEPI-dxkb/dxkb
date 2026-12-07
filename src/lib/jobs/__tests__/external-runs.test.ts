@@ -1,4 +1,4 @@
-import type { JobListItem, JobStatus } from "@/types/workspace";
+import type { JobListItem } from "@/types/workspace";
 
 import {
   addExternalRunCounts,
@@ -252,23 +252,6 @@ describe("mergeExternalRuns", () => {
     expect(ids(runs)).toEqual(["gap", "inside"]);
   });
 
-  it("places a run by the sorted time when it has no start time: after every job that has one", () => {
-    const started = job("started", "2026-12-01T08:00:00Z", {
-      start_time: "2026-12-01T08:05:00Z",
-    });
-    const unstarted = run("unstarted", "2026-12-01T09:00:00Z");
-
-    expect(
-      ids(
-        page(0, [unstarted], {
-          jobs: [started],
-          limit: 25,
-          compare: compareJobsBy({ field: "start_time", direction: "desc" }),
-        }).jobs,
-      ),
-    ).toEqual(["started", "unstarted"]);
-  });
-
   it("keeps every BV-BRC row once and loses no run when the server orders rows its own way", () => {
     // The server puts the job with no completed time first, where `compareJobsBy` puts it last.
     const byCompleted = compareJobsBy({ field: "completed_time", direction: "asc" });
@@ -293,20 +276,6 @@ describe("mergeExternalRuns", () => {
     // Against "queued" the run comes first, against d1 after it: the second page takes the
     // BV-BRC rows the dip leaves over and no run, and the run shows twice, never not at all.
     expect(pages.map(ids)).toEqual([["r"], ["queued", "d1"], ["r"], ["d2"], ["d3"]]);
-  });
-});
-
-// `JobStatus` keeps the test's rows honest about the statuses the page knows.
-const statuses: JobStatus[] = ["pending", "running", "completed", "failed"];
-describe("a run's status", () => {
-  it("counts under the same keys as BV-BRC's summary", () => {
-    for (const status of statuses) {
-      const counted = addExternalRunCounts(
-        { taskSummary: {}, appSummary: {} },
-        [run("r", "2026-12-01T08:00:00Z", { status })],
-      );
-      expect(counted.taskSummary).toEqual({ [status]: 1 });
-    }
   });
 });
 

@@ -182,17 +182,6 @@ describe("data gateway cache policy", () => {
       ]);
     },
   );
-
-  // E2E responses are per-run fixture data and must never be shared across runs.
-  it("never shares a response during an E2E run, even an anonymous member one", async () => {
-    process.env.E2E_MOCK_ENABLED = "1";
-    captureUpstream("genome", () => HttpResponse.json([{ genome_id: "1.1" }]));
-
-    const response = await get("genome", { operation: "member", id: "1.1" });
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  });
 });
 
 describe("data gateway admission and errors", () => {

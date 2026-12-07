@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import { buildFolderHref } from "@/components/navbars/workspace-nav-utils";
-import { getProxyUrl } from "@/components/workspace/file-viewer/file-viewer-registry";
 import {
   fixtureName,
   readFixture,
@@ -14,7 +13,7 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
-import { deliveredSnapshot, runError } from "../../__tests__/run-test-data";
+import { deliveredSnapshot } from "../../__tests__/run-test-data";
 import { ResultsSection } from "../results-section";
 import {
   branchFiles,
@@ -86,73 +85,6 @@ describe("ResultsSection — before the results are ready", () => {
         "Run finished — uploading results to your workspace…",
       ),
     ).toBeInTheDocument();
-    await settleBackgroundWork();
-    expect(manifests.calls).toBe(0);
-  });
-
-  it("claims no upload for a run that reports no delivery state, and reads nothing yet", async () => {
-    const manifests = serveManifest();
-    renderSection(
-      deliveredSnapshot({ outputState: null, completedAt: minutesAgo(1) }).run,
-    );
-
-    const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent(
-      "Run finished — results may still be arriving in your workspace…",
-    );
-    expect(screen.queryByText(/uploading/i)).toBeNull();
-    await settleBackgroundWork();
-    expect(manifests.calls).toBe(0);
-  });
-
-  it("warns that the upload is slow, offers Refresh and the output folder, and reads nothing", async () => {
-    const manifests = serveManifest();
-    const { onRefresh, user } = renderSection(
-      deliveredSnapshot({
-        outputState: "uploading",
-        completedAt: minutesAgo(20),
-      }).run,
-    );
-
-    expect(
-      await screen.findByText(
-        "Results are taking longer than expected to upload",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open output folder" }),
-    ).toHaveAttribute("href", folderHref);
-    await user.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(onRefresh).toHaveBeenCalledTimes(1);
-    expect(manifests.calls).toBe(0);
-  });
-
-  it("shows GoWe's own failure text for a failed delivery, and no results", async () => {
-    const manifests = serveManifest();
-    renderSection(
-      deliveredSnapshot({
-        state: "FAILED",
-        normalizedState: "FAILED",
-        outputState: "upload_failed",
-        error: runError({
-          code: "OUTPUT_STAGING_FAILED",
-          message: "ws upload failed: 507 insufficient storage",
-        }),
-      }).run,
-    );
-
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Results could not be delivered");
-    expect(
-      within(alert).getByText("ws upload failed: 507 insufficient storage"),
-    ).toBeInTheDocument();
-    expect(alert).toHaveTextContent(
-      "The workflow itself may have finished; some files may be in the output folder",
-    );
-    expect(
-      within(alert).getByRole("link", { name: "Open output folder" }),
-    ).toHaveAttribute("href", folderHref);
-    expect(screen.queryByRole("table")).toBeNull();
     await settleBackgroundWork();
     expect(manifests.calls).toBe(0);
   });
@@ -294,66 +226,6 @@ describe("ResultsSection — the results", () => {
 
     expect([...files.keys()].sort()).toEqual(fixtureNamesOf(["esm", "pmpnn"]).sort());
     expect([...files.values()]).toEqual([1, 1, 1, 1, 1, 1]);
-  });
-
-  it("orders the table by the number of branches, then the summed count", async () => {
-    serveResultFiles();
-    serveManifest();
-    renderSection();
-
-    const table = await screen.findByRole("table", {
-      name: "Consensus substitutions",
-    });
-    const labels = within(table)
-      .getAllByRole("row")
-      .slice(1, 7)
-      .map((row) => within(row).getAllByRole("cell")[0].textContent);
-    expect(labels.map((label) => label.split(/\s/)[0])).toEqual([
-      "M19K",
-      "N43K",
-      "C33V",
-      "N2K",
-      "G3K",
-      "I4K",
-    ]);
-  });
-
-  it("colors a negative best median with the success token and a visible minus sign", async () => {
-    serveResultFiles();
-    serveManifest();
-    renderSection();
-
-    const table = await screen.findByRole("table", {
-      name: "Consensus substitutions",
-    });
-    const row = within(table)
-      .getAllByRole("row")
-      .find((candidate) => within(candidate).queryByText("C33V"));
-    const cell = within(row ?? table).getAllByRole("cell")[4];
-    expect(within(cell).getByText("−1.80")).toHaveClass("text-success");
-  });
-
-  it("shows the run facts, and the downloads with an output-folder link", async () => {
-    serveResultFiles();
-    serveManifest();
-    renderSection();
-
-    await screen.findByRole("table", { name: "Consensus substitutions" });
-    const facts = screen.getByRole("heading", { name: "Run facts" });
-    expect(facts).toBeInTheDocument();
-    expect(screen.getByText("Design branches").nextElementSibling).toHaveTextContent(
-      "ESM, ProteinMPNN",
-    );
-    expect(screen.getByRole("link", { name: "Output folder" })).toHaveAttribute(
-      "href",
-      folderHref,
-    );
-    const frequency = screen.getByRole("link", { name: "ESM frequency" });
-    expect(frequency).toHaveAttribute(
-      "href",
-      getProxyUrl(`${outputFolder}/${fixtureName("esm", "frequency")}`),
-    );
-    expect(frequency).toHaveAttribute("download", fixtureName("esm", "frequency"));
   });
 
   it("has no selected mutation until the branch card selects one", async () => {

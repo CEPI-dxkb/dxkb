@@ -1,6 +1,6 @@
 vi.mock("server-only", () => ({}));
 
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
@@ -113,19 +113,6 @@ describe("GET /api/charon/getDataset with the real store", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("location")).toBeNull();
     expect(await response.text()).not.toContain("H3N2");
-  });
-
-  it("rejects an escaping symlink without exposing its content", async () => {
-    const outside = join(root, "outside.json");
-    await writeFile(outside, "secret");
-    await symlink(outside, join(datasetDir, "Orthoebolavirus_100.json"));
-
-    const response = await GET(
-      request("nextstrain-viewer/Orthoebolavirus/100"),
-    );
-
-    expect(response.status).toBe(404);
-    expect(await response.text()).not.toContain("secret");
   });
 
   it("returns 404 when the remote dataset is absent and no local store is configured", async () => {

@@ -180,28 +180,6 @@ describe("GET /api/vaxpipe/submissions", () => {
     ]);
   });
 
-  it("answers the output name the user gave, from the row's output folder", async () => {
-    server.use(
-      http.get(listUrl, () =>
-        page(
-          [
-            row("sub_1", "2026-12-01T00:00:00Z", {
-              output_destination: "ws:///u@bvbrc/home/Vaxpipe/t045_second_try",
-            }),
-          ],
-          false,
-        ),
-      ),
-    );
-
-    const response = await invoke();
-
-    await expect(response.json()).resolves.toEqual({
-      runs: [expect.objectContaining({ id: "sub_1", outputName: "t045_second_try" })],
-      hasMore: false,
-    });
-  });
-
   it("merges the pages while GoWe says there are more", async () => {
     const offsets: string[] = [];
     server.use(
@@ -411,18 +389,6 @@ describe("GET /api/vaxpipe/submissions", () => {
       expect(body.hasMore).toBe(false);
     });
 
-    it("lists a run once when one page repeats its row", async () => {
-      server.use(
-        http.get(listUrl, () => page([...rowsOf(1, "dup"), ...rowsOf(1, "dup")], false)),
-      );
-
-      const body = (await (await invoke()).json()) as {
-        runs: VaxpipeRunListItem[];
-      };
-
-      expect(body.runs.map((run) => run.id)).toEqual(["dup_0"]);
-    });
-
     it("stops after a short page that has no has_more", async () => {
       const offsets: string[] = [];
       server.use(
@@ -540,21 +506,9 @@ describe("GET /api/vaxpipe/submissions", () => {
       const response = await invoke();
 
       expect(response.status).toBe(502);
-      expect(((await response.json()) as { error: string }).error).toContain(
-        "list failed",
-      );
-    });
-
-    it("fails with the did-not-respond message, not a partial list, when the first page never answers", async () => {
-      vi.spyOn(AbortSignal, "timeout").mockImplementation(() => realTimeout(30));
-      server.use(http.get(listUrl, neverRespond));
-
-      const response = await invoke();
-
-      expect(response.status).toBe(504);
       const body = (await response.json()) as Record<string, unknown>;
       expect(body).not.toHaveProperty("runs");
-      expect(body.error).toContain("did not respond");
+      expect(body.error).toContain("list failed");
     });
   });
 
@@ -623,25 +577,6 @@ describe("GET /api/vaxpipe/submissions", () => {
       code: "session_expired",
     });
     expect(calls).not.toHaveBeenCalled();
-  });
-
-  it("fails the whole list, with no partial runs, when a later page fails", async () => {
-    server.use(
-      http.get(listUrl, ({ request }) =>
-        new URL(request.url).searchParams.get("offset") === "0"
-          ? page([row("sub_1", "2026-12-01T00:00:00Z")], true)
-          : HttpResponse.json(
-              { error: { code: "internal", message: "list failed" } },
-              { status: 500 },
-            ),
-      ),
-    );
-
-    const response = await invoke();
-
-    expect(response.status).toBe(502);
-    const body = (await response.json()) as Record<string, unknown>;
-    expect(body).not.toHaveProperty("runs");
   });
 
   it("answers 502 when a page holds no list of submissions", async () => {

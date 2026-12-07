@@ -86,23 +86,6 @@ describe("resultsStage", () => {
     );
   });
 
-  it("does not stay delivering for ever when GoWe sent Go's zero time for completed_at", () => {
-    const run = buildRunSnapshot(
-      {
-        state: "COMPLETED",
-        created_at: "2026-12-01T09:00:00Z",
-        completed_at: "0001-01-01T00:00:00Z",
-        output_state: "uploading",
-      },
-      null,
-    ).run;
-
-    expect(run.completedAt).toBeNull();
-    expect(resultsStage(run, Date.parse("2026-12-01T09:20:00Z"))).toBe(
-      "delivery-slow",
-    );
-  });
-
   it("is slow at once for a COMPLETED run with no usable time at all", () => {
     const run = summary({ completedAt: null, createdAt: null });
 

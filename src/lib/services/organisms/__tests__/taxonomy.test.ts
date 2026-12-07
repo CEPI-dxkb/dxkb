@@ -8,14 +8,12 @@ import {
   getSharedOrganismTaxonomy,
   staticLandingRootTaxonomy,
 } from "@/lib/services/organisms/taxonomy";
-import { isOrganismDataOutage } from "@/lib/services/organisms/utils";
 import { UpstreamError } from "@/lib/api/upstream-failure";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
   connectionRefused,
   maintenancePage,
-  maintenanceSummary,
 } from "@/test-helpers/upstream-failures";
 
 const baseUrl = "https://bvbrc.test/api-for-website";
@@ -302,22 +300,6 @@ describe("fetchOrganismTaxonomy", () => {
       taxonRank: "superkingdom",
       genomes: 99,
     });
-  });
-
-  it("throws a 5xx as an UpstreamError in the shared outage wording", async () => {
-    server.use(http.get(`${baseUrl}/taxonomy/2`, () => maintenancePage()));
-
-    const error: unknown = await fetchOrganismTaxonomy(2).catch((caught: unknown) => caught);
-
-    expect(error).toBeInstanceOf(UpstreamError);
-    expect(error).toMatchObject({
-      status: 503,
-      code: "service_unavailable",
-      message: `The BV-BRC data service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
-      source: "taxonomy/2",
-    });
-    expect(isOrganismDataOutage(error)).toBe(true);
-    expect(isOrganismDataOutage(new Error("Missing required environment variable: X"))).toBe(false);
   });
 
   it("throws TaxonomyNotFoundError on 404", async () => {

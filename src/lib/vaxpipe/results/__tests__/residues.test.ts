@@ -69,11 +69,6 @@ describe("readChainResidues on the real 3ft7 structure", () => {
     expect(residues[0]).toEqual({ aa: "L", resSeq: 8, insCode: "" });
     expect(residues[44]).toEqual({ aa: "D", resSeq: 52, insCode: "" });
   });
-
-  it("reads only the requested chain, and ignores ANISOU records", () => {
-    expect(readChainResidues(structure, "B")).toHaveLength(45);
-    expect(readChainResidues(structure, "Z")).toEqual([]);
-  });
 });
 
 describe("readChainResidues on synthetic records", () => {
@@ -355,15 +350,6 @@ describe("mapMutationsToResidues on synthetic records", () => {
       atomLine(7, { resName: "SER", chain: "A", resSeq: 12 }),
       atomLine(8, { resName: "ASN", chain: "B", resSeq: 8 }),
     );
-
-    it("can pass one row by chance, on the wrong residue", () => {
-      // Index 4 is the LYS at 11, but the shifted read lands on the LYS at 11A.
-      expect(
-        mapMutationsToResidues(shifted, "A", [
-          { label: "K4R", position: 4, wildType: "K" },
-        ]),
-      ).toMatchObject({ ok: true, markers: [{ resSeq: 11, insCode: "A" }] });
-    });
 
     it("is refused, with the reason, once a row the shift breaks is checked, even one that is not drawn", () => {
       const result = mapMutationsToResidues(

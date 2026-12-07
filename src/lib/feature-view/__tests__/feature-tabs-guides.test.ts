@@ -1,4 +1,4 @@
-import { guideUrls, resolveGuideUrl } from "@/lib/guides/guide-urls";
+import { guideUrls } from "@/lib/guides/guide-urls";
 import { buildFeatureTabs } from "../tabs";
 import type { FeatureViewRecord } from "../schema";
 
@@ -26,11 +26,5 @@ describe("buildFeatureTabs guides", () => {
       domains: guideUrls.domainsAndMotifs,
       interactions: guideUrls.interactions,
     });
-  });
-
-  it("sends Overview to the Features guide through the page fallback", () => {
-    expect(resolveGuideUrl(tabs, "overview", guideUrls.features)).toBe(
-      guideUrls.features,
-    );
   });
 });

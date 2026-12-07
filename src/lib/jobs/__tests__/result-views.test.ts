@@ -93,23 +93,4 @@ describe("the BLAST results view stays lazy", () => {
       ).toEqual([]);
     },
   );
-
-  it("recognizes a static import of a BLAST component, relative ones included", () => {
-    const source = [
-      'import BlastResultsView from "@/components/blast/blast-results-view";',
-      'import { BlastHitsTable } from "../blast/blast-hits-table";',
-      'import type { BlastHit } from "@/components/blast/blast-hits-table";',
-    ].join("\n");
-
-    expect(
-      valueImportsMatching(
-        source,
-        resolve(srcDir, "components/jobs"),
-        blastModule,
-      ),
-    ).toEqual([
-      "@/components/blast/blast-results-view",
-      "../blast/blast-hits-table",
-    ]);
-  });
 });

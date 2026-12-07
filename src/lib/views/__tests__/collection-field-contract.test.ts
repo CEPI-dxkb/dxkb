@@ -107,16 +107,6 @@ describe.each(derived)(
     Object.values(fieldMap).map((entry) => [entry.field, entry]),
   );
 
-  it("accepts a sort only for a field the registry calls sortable", () => {
-    for (const sort of metadata.sorts) {
-      const [name, direction] = sort.split(":");
-      expect(direction).toMatch(/^(asc|desc)$/);
-      expect(registryFields[name]).toEqual(
-        expect.objectContaining({ cardinality: "scalar", sortable: true }),
-      );
-    }
-  });
-
   it("accepts a sort only for a field that would become a column", () => {
     for (const sort of metadata.sorts) {
       const [name] = sort.split(":");

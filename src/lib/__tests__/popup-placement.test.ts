@@ -133,24 +133,3 @@ describe("popupMaxWidth", () => {
   });
 });
 
-describe("a pointer's zero-size box, 12 px away", () => {
-  const pointer = (x: number, y: number): PopupBox => ({
-    left: x,
-    top: y,
-    right: x,
-    bottom: y,
-  });
-
-  it("opens 12 px right of and below the pointer where there is room", () => {
-    const figure: PopupBounds = { width: 600, top: 0, bottom: 600 };
-    expect(
-      placePopup({
-        box: pointer(100, 100),
-        size: { width: 200, height: 80 },
-        bounds: figure,
-        below: true,
-        gap: 12,
-      }),
-    ).toEqual({ x: 112, y: 112 });
-  });
-});

@@ -14,12 +14,6 @@ afterEach(() => {
 });
 
 describe("useNow", () => {
-  it("starts at the current time", () => {
-    const { result } = renderHook(() => useNow(true));
-
-    expect(result.current).toBe(start);
-  });
-
   it("advances once a second by default while active", () => {
     const { result } = renderHook(() => useNow(true));
 

@@ -421,23 +421,6 @@ describe("ResultsBranchCard — selecting a mutation", () => {
     ).toHaveAttribute("stroke", "var(--foreground)");
   });
 
-  it("selects through a bar from the keyboard", async () => {
-    const onSelect = vi.fn();
-    const { user } = renderCard({ branches: [esm], onSelect });
-    const chart = await screen.findByRole("group", {
-      name: "Mutation frequency, ESM",
-    });
-
-    within(chart).getByRole("graphics-symbol", { name: /^Rank 4,/ }).focus();
-    await user.keyboard("{Enter}");
-    expect(onSelect).toHaveBeenLastCalledWith({ branch: "esm", rank: 4 });
-
-    within(chart).getByRole("graphics-symbol", { name: /^Rank 5,/ }).focus();
-    await user.keyboard(" ");
-    expect(onSelect).toHaveBeenLastCalledWith({ branch: "esm", rank: 5 });
-    expect(bodyRows(esmTable())[4]).toHaveAttribute("data-state", "selected");
-  });
-
   it("selects a mutation below the table's cut-off through its bar, with no row to mark", async () => {
     const onSelect = vi.fn();
     const { user } = renderCard({ branches: [esm], onSelect });

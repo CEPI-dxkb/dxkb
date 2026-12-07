@@ -22,13 +22,11 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/experiment-view/server", () => ({
   getExperiment: mocks.getExperiment,
 }));
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
+vi.mock("@/components/views/resource-child-collection", async () => {
   const { useDownloadNameScope } = await import(
     "@/components/views/download-name-scope"
   );
   return {
-    ...original,
     ResourceChildCollection: ({
       resource,
       rql,

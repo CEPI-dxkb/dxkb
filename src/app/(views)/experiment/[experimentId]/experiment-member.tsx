@@ -4,7 +4,8 @@ import {
   PageHeaderDetails,
 } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell, ResourceChildCollection } from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import {
   experimentBiosetRql,
   experimentTabs,

@@ -3,14 +3,12 @@
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import {
-  EntityViewShell,
-  GenomeResourceCollection,
-  ResourceChildCollection,
-} from "@/components/views";
-import {
   DownloadNameScopeProvider,
   type DownloadNameOuterScope,
 } from "@/components/views/download-name-scope";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { GenomeResourceCollection } from "@/components/views/genome-resource-collection";
+import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import type { DataResource, DataSort } from "@/lib/data-api";
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
 import { featureListDefaultFilters } from "@/lib/feature-view";

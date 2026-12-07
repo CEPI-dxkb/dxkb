@@ -23,13 +23,11 @@ vi.mock("@/lib/genome-view/server", () => ({ getGenome: mocks.getGenome }));
 vi.mock("@/lib/taxonomy-view/server", () => ({
   getTaxonomy: mocks.getTaxonomy,
 }));
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
+vi.mock("@/components/views/experiment-resource-collection", async () => {
   const { useDownloadNameScope } = await import(
     "@/components/views/download-name-scope"
   );
   return {
-    ...original,
     ExperimentResourceCollection: ({ baseRql }: { baseRql: string }) => (
       <div
         data-testid="experiment-collection"
@@ -37,6 +35,13 @@ vi.mock("@/components/views", async (importOriginal) => {
         data-download-subject={useDownloadNameScope().subject}
       />
     ),
+  };
+});
+vi.mock("@/components/views/resource-child-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
     ResourceChildCollection: ({
       resource,
       idField,

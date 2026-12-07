@@ -1,10 +1,8 @@
 "use client";
 
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  SerologyResourceCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { SerologyResourceCollection } from "@/components/views/serology-resource-collection";
 import type { CollectionState } from "@/lib/views/collection-state";
 import { guideUrls } from "@/lib/guides/guide-urls";
 

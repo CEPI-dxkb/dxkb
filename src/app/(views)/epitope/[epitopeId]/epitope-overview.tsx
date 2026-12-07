@@ -1,5 +1,6 @@
 import { MetadataLink } from "@/components/detail-panel/metadata-link";
-import { OverviewSection, formatOverviewValue } from "@/components/views";
+import { OverviewSection } from "@/components/views/overview-section";
+import { formatOverviewValue } from "@/components/views/overview-value-policy";
 import type { EpitopeViewRecord } from "@/lib/epitope-view";
 import { taxonomyHref } from "@/lib/views/hrefs";
 import { isTaxonId } from "@/lib/taxonomy-view";

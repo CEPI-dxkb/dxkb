@@ -61,40 +61,58 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams.current,
 }));
 vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
-vi.mock("@/components/views", async () => {
+vi.mock("@/components/views/entity-view-shell", () => ({
+  EntityViewShell: (props: ShellProps) => {
+    shellProps.current = props;
+    return (
+      <div>
+        {props.tabs.map((tab) => (
+          <button key={tab.key} disabled={tab.enabled === false}>
+            {tab.label}
+          </button>
+        ))}
+        <span data-testid="active-tab">{props.activeTab}</span>
+        {props.children}
+      </div>
+    );
+  },
+}));
+vi.mock("@/components/views/genome-resource-collection", async () => {
   const { useDownloadNameScope } = await import(
     "@/components/views/download-name-scope"
   );
   return {
-    EntityViewShell: (props: ShellProps) => {
-      shellProps.current = props;
-      return (
-        <div>
-          {props.tabs.map((tab) => (
-            <button key={tab.key} disabled={tab.enabled === false}>
-              {tab.label}
-            </button>
-          ))}
-          <span data-testid="active-tab">{props.activeTab}</span>
-          {props.children}
-        </div>
-      );
-    },
     GenomeResourceCollection: (props: GenomeProps) => {
       downloadScopes.genome = useDownloadNameScope();
       genomeProps.current = props;
       return <div>Genome rows</div>;
     },
-    FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
-      <div data-testid="feature-rql">{baseRql}</div>
-    ),
-    ProteinFeatureResourceCollection: () => <div>Domain rows</div>,
-    ProteinStructureResourceCollection: () => <div>Structure rows</div>,
+  };
+});
+vi.mock("@/components/views/feature-resource-collection", () => ({
+  FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
+    <div data-testid="feature-rql">{baseRql}</div>
+  ),
+}));
+vi.mock("@/components/views/protein-feature-resource-collection", () => ({
+  ProteinFeatureResourceCollection: () => <div>Domain rows</div>,
+}));
+vi.mock("@/components/views/protein-structure-resource-collection", () => ({
+  ProteinStructureResourceCollection: () => <div>Structure rows</div>,
+}));
+vi.mock("@/components/views/resource-child-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
     ResourceChildCollection: (props: ChildProps) => {
       downloadScopes.child = useDownloadNameScope();
       childProps.current = props;
       return (
-        <div data-testid="child-collection" data-keyword-mode={props.keywordMode}>
+        <div
+          data-testid="child-collection"
+          data-keyword-mode={props.keywordMode}
+        >
           {props.rql}
         </div>
       );

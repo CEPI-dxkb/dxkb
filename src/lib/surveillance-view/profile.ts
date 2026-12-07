@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { surveillanceHref } from "@/lib/views/hrefs";
 import { surveillanceMetadata } from "./fields";
 import { surveillanceStructuralRql } from "./query";

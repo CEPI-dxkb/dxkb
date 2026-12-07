@@ -1,0 +1,31 @@
+.claude/rules/testing.md
+  s_e9e8a2c823eedc::t_15b1846de5400d 72
+src/app/api/services/sra-validation/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_3460cff2ebc118 151-152,154
+src/components/phylogeny/__tests__/use-phylogeny-data.test.tsx
+  s_e9e8a2c823eedc::t_b7763ceedcd6ff 81-82,125
+src/hooks/services/__tests__/use-feature-group-options.test.ts
+  s_e9e8a2c823eedc::t_f4257ec04ea981 100-128
+src/hooks/services/__tests__/use-genome-group-options.test.ts
+  s_e9e8a2c823eedc::t_9073227318eb12 143-198
+src/hooks/services/workspace/__tests__/use-workspace-action-dispatch.test.tsx
+  s_e9e8a2c823eedc::t_7c614f03e12e86 5,237-245,257
+src/lib/services/__tests__/genome.test.ts
+  s_e9e8a2c823eedc::t_26bfb819e0f5d4 338-367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2dbcd9f222a9fa927e37d7ef0338b549d7bb5675",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

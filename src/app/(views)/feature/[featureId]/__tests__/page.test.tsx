@@ -1,6 +1,9 @@
 import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http } from "msw";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
+import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 const mocks = vi.hoisted(() => ({
@@ -309,6 +312,42 @@ describe("Feature member route", () => {
     expect(
       screen.getByRole("button", { name: "Protein FASTA" }),
     ).toBeInTheDocument();
+  });
+
+  it("opens the sequence in a dialog when a sequence button is clicked", async () => {
+    const user = userEvent.setup();
+    const requested: unknown[] = [];
+    server.use(
+      http.post("*/api/data/genome_feature/fasta", async ({ request }) => {
+        requested.push(await request.json());
+        return new Response(">fig|1282460.2049.peg.1\nMNEA\n", {
+          headers: { "Content-Type": "text/x-fasta" },
+        });
+      }),
+    );
+    mocks.getFeature.mockResolvedValue({
+      feature: { ...feature, na_length: 100, aa_length: 33 },
+      usedAlternateId: false,
+    });
+    render(
+      await FeaturePage({
+        params: Promise.resolve({ featureId: feature.feature_id }),
+        searchParams: Promise.resolve({}),
+      }),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Protein FASTA" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Protein FASTA" });
+    expect(
+      await within(dialog).findByRole("region", {
+        name: "Protein FASTA sequence",
+      }),
+    ).toHaveTextContent("MNEA");
+    expect(requested).toEqual([
+      { type: "protein", ids: [feature.feature_id] },
+    ]);
   });
 
   it("offers no download for a record with no sequence", async () => {

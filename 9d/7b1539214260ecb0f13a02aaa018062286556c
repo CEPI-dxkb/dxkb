@@ -1,0 +1,102 @@
+e2e/support/rsc-requests.ts
+  s_e9e8a2c823eedc::t_a2d7b5b8645326 4
+  s_e9e8a2c823eedc::t_2217f433b61d45 20-21
+  s_e9e8a2c823eedc::t_54b2d439a41147 1-3,5-19,22-79
+  s_e9e8a2c823eedc::t_da5ccb5b84bd9b 80-88
+e2e/support/runtime-errors.ts
+  s_e9e8a2c823eedc::t_b08a76a0900343 5
+.claude/rules/testing.md
+  s_e9e8a2c823eedc::t_eda667873befba 71,82-89
+e2e/README.md
+  s_e9e8a2c823eedc::t_43864ffb2ddb70 35
+e2e/pages/jobs-list-page.ts
+  s_e9e8a2c823eedc::t_75e1f9e7a16198 47-51
+e2e/pages/navbar.ts
+  s_e9e8a2c823eedc::t_a48480a992fe64 20-24
+e2e/pages/organism-landing-page.ts
+  s_e9e8a2c823eedc::t_c1b7adab26cb92 3,10-18,24-31,39-76,102-113
+e2e/pages/service-form-page.ts
+  s_e9e8a2c823eedc::t_c80ddb7af4af62 3-4,24-36
+e2e/pages/workspace-page.ts
+  s_e9e8a2c823eedc::t_bdc8aabd9e12de 19-20,36
+e2e/tests/a11y/deep-tier.spec.ts
+  s_e9e8a2c823eedc::t_5e78580de6ed64 17,27,76-78,80-83,283-291,422-424
+e2e/tests/genome-browser.spec.ts
+  s_e9e8a2c823eedc::t_1d73475024979f 128,140-141
+e2e/tests/genome-view.spec.ts
+  s_e9e8a2c823eedc::t_4393b1f638ab1b 9-15,257-260,303,307,312,320
+e2e/tests/jobs-lifecycle.spec.ts
+  s_e9e8a2c823eedc::t_00e5da7ffd51ac 191,218,221-228
+e2e/tests/organisms/all.spec.ts
+  s_e9e8a2c823eedc::t_9b4f94ebf554aa 61,84
+e2e/tests/organisms/bacteria.spec.ts
+  s_e9e8a2c823eedc::t_b941ebb6f56f51 25,27-28,30-31,40,48-49,99,101,112-115
+e2e/tests/organisms/view-rail.spec.ts
+  s_e9e8a2c823eedc::t_e7e69e8ab757d8 10,30
+e2e/tests/organisms/viruses.spec.ts
+  s_e9e8a2c823eedc::t_4311d65cfd13ca 52,69,121,137,149-152
+e2e/tests/resource-collection-facets.spec.ts
+  s_e9e8a2c823eedc::t_607080e591de0a 519,530-532
+e2e/tests/search-keyboard.spec.ts
+  s_e9e8a2c823eedc::t_b9b540a9842a50 6,41
+e2e/tests/services/genome-assembly.spec.ts
+  s_e9e8a2c823eedc::t_8327965e037c66 10,173,176,187,190-195,199,202-204,207
+e2e/tests/visual/visual.spec.ts
+  s_e9e8a2c823eedc::t_57d772715bfe7b 1,9-26,42-54,63-66,73-78,83-90
+e2e/tests/workspace-browse.spec.ts
+  s_e9e8a2c823eedc::t_084fe307151ff3 10,18,52
+src/app/api/auth/__tests__/route-contracts.test.ts
+  s_e9e8a2c823eedc::t_b0696adfc99885 83,85,87,90
+src/app/api/e2e-mock/[...path]/__tests__/outage.test.ts
+  s_e9e8a2c823eedc::t_3f663e70e39611 12,294-295,309,318-321,328
+src/components/jobs/__tests__/job-live-view.test.tsx
+  s_e9e8a2c823eedc::t_476726102e7750 252-253
+src/components/jobs/__tests__/job-log-tail.test.tsx
+  s_e9e8a2c823eedc::t_d061af6aa1073d 230,258-260,278-279,386-387,395-396,401-403,431-434,456-459
+src/components/jobs/__tests__/job-logs-view.test.tsx
+  s_e9e8a2c823eedc::t_f97792460aa3a6 60,90-91,111-114,141-144,173,198
+src/components/jobs/__tests__/job-workspace-shell.test.tsx
+  s_e9e8a2c823eedc::t_2bf9f339df858b 6-9,233-234,296-297,311-314
+src/components/navbars/__tests__/mobile-navbar-favorites.test.tsx
+  s_e9e8a2c823eedc::t_689ad4b1e2a1a1 33,122
+src/components/views/__tests__/collection-download-action.test.tsx
+  s_e9e8a2c823eedc::t_0b2ad7b2b07a2f 360,364
+src/components/workspace/__tests__/workspace-object-selector.test.tsx
+  s_e9e8a2c823eedc::t_f5e746c1923ff0 12,232,305
+src/components/workspace/folder-picker/__tests__/folder-picker-new-folder.test.tsx
+  s_e9e8a2c823eedc::t_7d2b27f4717735 14,53
+src/hooks/copilot/__tests__/use-copilot-chat.test.tsx
+  s_e9e8a2c823eedc::t_eb20b92adc0c1a 13,813
+src/hooks/services/__tests__/use-service-runtime.test.tsx
+  s_e9e8a2c823eedc::t_ae8fa399cd6de6 15,253
+src/hooks/services/workspace/__tests__/use-ensure-user-workspace.test.tsx
+  s_e9e8a2c823eedc::t_6da87d256b6ee6 5-8,13,70,125,149,159,161,176,247,277,300,306,323,338
+src/hooks/services/workspace/__tests__/use-workspace-directory.test.tsx
+  s_e9e8a2c823eedc::t_f7aa1710b92bd7 7,208
+src/hooks/services/workspace/__tests__/use-workspace-object-search.test.tsx
+  s_e9e8a2c823eedc::t_680e4cddc99cea 11,250
+src/lib/copilot/__tests__/tuck.test.ts
+  s_e9e8a2c823eedc::t_86810455da1567 1,17,40,53
+src/lib/data-api/__tests__/query-options.test.ts
+  s_e9e8a2c823eedc::t_a6bcfbdc29bf38 1,6,40
+src/lib/forms/(genomics)/genome-annotation/__tests__/genome-annotation-service.test.ts
+  s_e9e8a2c823eedc::t_39653c0dd27d29 7,59,90
+src/test-helpers/react.ts
+  s_e9e8a2c823eedc::t_09a708d4f9a410 21-22,30,36-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d7b1539214260ecb0f13a02aaa018062286556c",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

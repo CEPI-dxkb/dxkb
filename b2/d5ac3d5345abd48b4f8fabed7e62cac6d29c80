@@ -1,0 +1,23 @@
+e2e/README.md
+  s_e9e8a2c823eedc::t_f6f5a3913f74b0 87
+e2e/fixtures/overrides/vaxpipe.ts
+  s_e9e8a2c823eedc::t_deb7668ee2c013 509,518,545,566
+e2e/tests/services/sequence-input-services.spec.ts
+  s_e9e8a2c823eedc::t_bb442c8338e6f1 30-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b2d5ac3d5345abd48b4f8fabed7e62cac6d29c80",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

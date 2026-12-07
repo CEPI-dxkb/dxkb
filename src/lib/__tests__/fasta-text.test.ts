@@ -1,0 +1,73 @@
+import {
+  cleanFastaText,
+  fastaPreviewMaxChars,
+  previewFastaText,
+} from "@/lib/fasta-text";
+
+describe("cleanFastaText", () => {
+  it("keeps records with sequence and counts residues", () => {
+    const result = cleanFastaText(">a one\nACGT\nAC\n>b two\nGGG\n");
+    expect(result).toEqual({
+      text: ">a one\nACGT\nAC\n>b two\nGGG\n",
+      recordCount: 2,
+      residueCount: 9,
+      droppedCount: 0,
+    });
+  });
+
+  it("drops a header-only record (mixed protein response)", () => {
+    const result = cleanFastaText(">cds\nMKV\n>rrna\n>pseudo\n\n>cds2\nMA\n");
+    expect(result.text).toBe(">cds\nMKV\n>cds2\nMA\n");
+    expect(result.recordCount).toBe(2);
+    expect(result.droppedCount).toBe(2);
+  });
+
+  it("handles a trailing header with no newline and an empty body", () => {
+    expect(cleanFastaText(">x")).toEqual({
+      text: "",
+      recordCount: 0,
+      residueCount: 0,
+      droppedCount: 1,
+    });
+    expect(cleanFastaText("")).toEqual({
+      text: "",
+      recordCount: 0,
+      residueCount: 0,
+      droppedCount: 0,
+    });
+  });
+
+  it("ignores CRLF line endings when counting residues", () => {
+    expect(cleanFastaText(">a\r\nAC\r\nGT\r\n").residueCount).toBe(4);
+  });
+});
+
+describe("previewFastaText", () => {
+  it("returns short text whole", () => {
+    expect(previewFastaText(">a\nAC\n", 100)).toEqual({
+      preview: ">a\nAC\n",
+      truncated: false,
+      shownRecords: 1,
+    });
+  });
+
+  it("cuts at the last record boundary within the limit", () => {
+    const text = ">a\nAAAA\n>b\nCCCC\n>c\nGGGG\n";
+    const result = previewFastaText(text, 15);
+    expect(result.preview).toBe(">a\nAAAA\n>b\nCCCC\n");
+    expect(result.truncated).toBe(true);
+    expect(result.shownRecords).toBe(2);
+  });
+
+  it("cuts a single oversized record at a line boundary", () => {
+    const text = `>a\n${"ACGT\n".repeat(10)}`;
+    const result = previewFastaText(text, 20);
+    expect(result.truncated).toBe(true);
+    expect(result.preview.endsWith("\n")).toBe(true);
+    expect(result.preview.length).toBeLessThanOrEqual(20);
+  });
+
+  it("exports a 1 MB default", () => {
+    expect(fastaPreviewMaxChars).toBe(1_000_000);
+  });
+});

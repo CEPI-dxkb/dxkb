@@ -68,6 +68,8 @@ Non-backend requests (Next.js assets, fonts, CDN) always pass through regardless
 
 Call `applyBackendMocks(page, { overrides })` in a `beforeEach`. **Strict is the default.** If you genuinely need to let real backend calls through for an exploratory test, pass `strict: false`.
 
+`applyBackendMocks` appends three default answers after your overrides: the job summary, and the header job pill's task summary and Vaxpipe runs list, all empty. It appends none when any override comes from `harOverridesFor` (marked `fromHar`), so a HAR replay lists the pill's polls itself (`headerJobPillOverrides`).
+
 `emptyBackendFallbackOverrides` (from `e2e/fixtures/overrides`) covers `/api/auth/`, `/api/services/`, `/api/workspace/` with generic, data-free 200 responses — spread it last in your override list so it answers anything a more specific override in your list didn't. It never returns named business data, so it's safe to include in any spec regardless of what that spec is testing.
 
 #### Canonical fixture records (`e2e/fixtures/overrides/catchall.ts`)
@@ -178,6 +180,9 @@ await applyBackendMocks(page, {
     // Signed-in identity itself comes from the production-named cookies and
     // server-side profile validation.
     ...authSessionOverrides,
+    // The header job pill's polls, which the recording predates. A replay
+    // gets none of applyBackendMocks' default answers.
+    ...headerJobPillOverrides,
     ...harOverridesFor("workspace-browse.har"),
     // No fallback layered on top — not `emptyBackendFallbackOverrides`, not a
     // broad aggregate. `emptyBackendFallbackOverrides` answers `/api/workspace/`

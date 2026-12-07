@@ -138,6 +138,52 @@ test.describe("applyBackendMocks", () => {
     ).toHaveLength(0);
   });
 
+  test("default overrides answer the header job pill's polls", async ({
+    page,
+    baseURL,
+  }) => {
+    await applyBackendMocks(page, { overrides: [], strict: true });
+    await page.goto(baseURL ?? "/");
+
+    const result = await inPageFetch(
+      page,
+      "/api/services/app-service/jobs/task-summary",
+      { method: "POST" },
+    );
+    expect(result.status).toBe(200);
+    expect(result.body).toEqual({ summary: {} });
+    expect(getUnmockedBackendRequests(page)).toEqual([]);
+  });
+
+  test("a HAR replay gets no default overrides, so unrecorded traffic leaks", async ({
+    page,
+    baseURL,
+  }) => {
+    const overrides: JsonOverride[] = [
+      {
+        url: "/api/services/genome/search",
+        method: "GET",
+        body: { genomes: [] },
+        fromHar: true,
+      },
+    ];
+    await applyBackendMocks(page, { overrides, strict: true });
+    await page.goto(baseURL ?? "/");
+
+    const result = await inPageFetch(
+      page,
+      "/api/services/app-service/jobs/task-summary",
+      { method: "POST" },
+    );
+    expect(result.status).toBe(0);
+    // The signed-in page's own pill polls leak too, so check membership only.
+    expect(getUnmockedBackendRequests(page)).toContainEqual(
+      expect.stringMatching(
+        /^POST \S+\/api\/services\/app-service\/jobs\/task-summary$/,
+      ),
+    );
+  });
+
   test("first matching override wins when multiple apply", async ({
     page,
     baseURL,

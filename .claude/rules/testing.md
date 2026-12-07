@@ -163,7 +163,7 @@ Because of the env-loading dance, the Playwright `webServer` runs `node e2e/scri
 
 ### HAR Replay Modes
 
-- **Strict HAR canary replay** — Add endpoint-specific setup overrides followed by `...harOverridesFor("journey.har")` inside `applyBackendMocks(page, { overrides: [...] })`. Do not layer `journeyOverrides`, `emptyBackendFallbackOverrides`, or another broad aggregate over replay; unrecorded traffic must fail loudly. See `e2e/README.md` and the HAR blocks in `workspace-browse.spec.ts` and `genome-assembly.spec.ts`.
+- **Strict HAR canary replay** — Add endpoint-specific setup overrides followed by `...harOverridesFor("journey.har")` inside `applyBackendMocks(page, { overrides: [...] })`. Do not layer `journeyOverrides`, `emptyBackendFallbackOverrides`, or another broad aggregate over replay; unrecorded traffic must fail loudly. `harOverridesFor` marks its overrides `fromHar`, so `applyBackendMocks` adds none of its default answers under a replay: traffic the recording predates (the header job pill's polls) goes in the setup overrides, as `headerJobPillOverrides`. See `e2e/README.md` and the HAR blocks in `workspace-browse.spec.ts` and `genome-assembly.spec.ts`.
 - **Body-aware journey replay** — `harOverridesFor("journey.har")` groups recorded entries by path, HTTP method, and JSON-RPC method. Repeated calls replay in HAR order through the generated override's body function; callers do not pass a second argument.
 - HAR files live in `e2e/fixtures/hars/` (committed). Record with `pnpm e2e:record <journey>` against a real backend (local only — never in CI).
 - Hand-written overrides live in `e2e/fixtures/overrides/` and run before HAR replay.

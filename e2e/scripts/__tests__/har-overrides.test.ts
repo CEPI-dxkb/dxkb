@@ -77,6 +77,25 @@ describe("harOverridesFor", () => {
     expect(overrides[1].matchBody).toBeUndefined();
   });
 
+  it("marks every override as recorded, so a replay gets no default answers", () => {
+    const harPath = writeHar(tmpDir, "marked.har", [
+      {
+        request: { method: "GET", url: "http://e2e-har-replay.local/api/auth/profile" },
+        response: { status: 200, content: { text: "{}" } },
+      },
+      {
+        request: {
+          method: "POST",
+          url: "http://e2e-har-replay.local/api/services/workspace",
+          postData: { text: '{"id":1,"method":"Workspace.ls","params":[]}' },
+        },
+        response: { status: 200, content: { text: '{"result":[]}' } },
+      },
+    ]);
+
+    expect(harOverridesFor(harPath).map((o) => o.fromHar)).toEqual([true, true]);
+  });
+
   it("fans /api/services/workspace out by JSON-RPC method via matchBody", () => {
     const harPath = writeHar(tmpDir, "workspace.har", [
       {

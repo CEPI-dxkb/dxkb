@@ -2,6 +2,7 @@ import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
   authSessionOverrides,
   workspaceOverrides,
+  workspaceSweepOverrides,
   jobsOverrides,
   buildBlastJobOverrides,
   mockRealBlastJob,
@@ -218,7 +219,7 @@ function buildOverrides(route: RouteEntry): JsonOverride[] {
   }
   return [
     ...authSessionOverrides,
-    ...(route.needsWorkspace ? workspaceOverrides : []),
+    ...(route.needsWorkspace ? workspaceSweepOverrides : []),
     ...(route.needsJobs ? jobsOverrides : []),
     ...(route.needsBlastJob
       ? buildBlastJobOverrides({ job: mockRealBlastJob })

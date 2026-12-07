@@ -1,0 +1,27 @@
+e2e/tests/a11y/keyboard.spec.ts
+  s_e9e8a2c823eedc::t_6e92fa4bccf92d 447-448,450-455
+src/components/circular-viewer/__tests__/circular-viewer-figure.test.tsx
+  s_e9e8a2c823eedc::t_d04c0d4d3bf4dc 86-90
+src/components/circular-viewer/__tests__/circular-viewer-panel.test.tsx
+  s_e9e8a2c823eedc::t_a655cf8a1fa676 222
+src/components/organisms/virus-families/__tests__/virus-families-section.test.tsx
+  s_e9e8a2c823eedc::t_3b0997493313f0 106,108,110-111
+src/components/search/__tests__/command-palette.test.tsx
+  s_e9e8a2c823eedc::t_972da7443475d7 408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6b273c0852f0d922e639c6cd4689351a90699229",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

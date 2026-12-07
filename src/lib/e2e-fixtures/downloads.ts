@@ -45,6 +45,8 @@ const xlsxPlaceholder: Uint8Array<ArrayBuffer> = new Uint8Array([
 
 export const e2eProteinResidues = "MNEADALDIV";
 
+export const e2eDnaResidues = "ATGAACGAAGCA";
+
 /** `serializeRql` percent-encodes each value (a BRC ID's `|` arrives as `%7C`), and a POST body is not re-encoded. */
 export function inClauseValues(body: string): string[] {
   const match = /in\([^,()]+,\(([^)]*)\)\)/.exec(body);
@@ -75,7 +77,7 @@ export function e2eDownloadFixture(
     if (accept === "application/protein+fasta")
       return { contentType, body: fastaFor(body, e2eProteinResidues) };
     if (accept === "application/dna+fasta")
-      return { contentType, body: fastaFor(body, "ATGAACGAAGCA") };
+      return { contentType, body: fastaFor(body, e2eDnaResidues) };
     return null;
   }
   if (core === "genome_sequence" && accept === "application/dna+fasta")

@@ -4,6 +4,26 @@ import { server } from "@/test-helpers/msw-server";
 
 import { fetchFeaturesFromGroup } from "../feature";
 
+/**
+ * Aborts as a browser page does, with the page's own `DOMException`: under
+ * jsdom, Node's fetch would otherwise reject with a `DOMException` from
+ * another realm, which no browser produces.
+ */
+function abortFromPage(controller: AbortController): void {
+  controller.abort(new DOMException("The operation was aborted.", "AbortError"));
+}
+
+/** Holds the response until the request is aborted, so a dropped `signal` leaves the call hanging. */
+function answerOnlyOnAbort(request: Request): Promise<Response> {
+  return new Promise((resolve) => {
+    const answer = () => {
+      resolve(HttpResponse.json({ results: [{ feature_id: "fig|1.1.peg.1" }] }));
+    };
+    if (request.signal.aborted) answer();
+    request.signal.addEventListener("abort", answer);
+  });
+}
+
 describe("fetchFeaturesFromGroup", () => {
   it.each([
     ["an empty path", ""],
@@ -45,11 +65,16 @@ describe("fetchFeaturesFromGroup", () => {
   });
 
   it("returns [] when the request is aborted", async () => {
-    const abortError = new DOMException("The operation was aborted.", "AbortError");
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(abortError);
+    const controller = new AbortController();
+    server.use(
+      http.post("/api/services/feature/from-group", ({ request }) => {
+        abortFromPage(controller);
+        return answerOnlyOnAbort(request);
+      }),
+    );
 
     const result = await fetchFeaturesFromGroup("/some/path", {
-      signal: AbortSignal.abort(),
+      signal: controller.signal,
     });
 
     expect(result).toEqual([]);

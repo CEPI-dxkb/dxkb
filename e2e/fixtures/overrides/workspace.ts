@@ -1,6 +1,7 @@
 import {
   buildBrowserRpcSuccess,
 } from "@/lib/e2e-fixtures/envelopes";
+import { workshopWorkspacePath } from "@/lib/services/workspace/workshop";
 import type { JsonOverride } from "../../mocks/backends";
 
 export const e2eUsername = "e2e-test-user@patricbrc.org";
@@ -442,10 +443,9 @@ export const workspaceEmptyOverrides = buildWorkspaceOverrides({
 
 const collaboratorUsername = "e2e-collaborator@patricbrc.org";
 
-// The public folder `/workspace/workshop` redirects to (`workshopWorkspacePath`
-// in src/lib/services/workspace/workshop.ts).
-const workshopOwner = "ARWattam@patricbrc.org";
-const workshopPath = `/${workshopOwner}/BV-BRC Workshop`;
+// The public folder `/workspace/workshop` redirects to.
+const workshopPath = workshopWorkspacePath;
+const workshopOwner = workshopPath.split("/")[1];
 
 const workshopItems: TupleItem[] = [
   {
@@ -480,7 +480,8 @@ const workshopItems: TupleItem[] = [
  * The a11y sweep's `needsWorkspace` routes, each listing a populated folder:
  * the home folder, the shared root (it lists `/` and `/<user>`, keeping the
  * user's own top-level folders and the ones others shared with them) and the
- * public workshop folder, which is read through `/api/workspace/public`.
+ * public workshop folder, which is read through `/api/workspace/public`,
+ * like the public root and the public user folder.
  */
 export const workspaceSweepOverrides: JsonOverride[] = [
   {
@@ -489,7 +490,32 @@ export const workspaceSweepOverrides: JsonOverride[] = [
     matchBody: (parsed) =>
       (parsed as { method?: string } | null)?.method === "Workspace.ls",
     body: buildBrowserRpcSuccess(
-      mockWorkspaceLsResult({ pathItems: { [workshopPath]: workshopItems } }),
+      mockWorkspaceLsResult({
+        pathItems: {
+          [workshopPath]: workshopItems,
+          // `fetchPublicRoot` and `fetchPublicUser` keep the items whose
+          // global permission is not "n".
+          "/": [
+            {
+              name: "Public Examples",
+              type: "folder",
+              parentPath: `/${collaboratorUsername}`,
+              ownerId: collaboratorUsername,
+              userPermission: "n",
+              globalPermission: "r",
+            },
+          ],
+          [`/${e2eUsername}`]: [
+            {
+              name: "Public Data",
+              type: "folder",
+              parentPath: `/${e2eUsername}`,
+              userPermission: "o",
+              globalPermission: "r",
+            },
+          ],
+        },
+      }),
     ),
   },
   ...buildWorkspaceOverrides({

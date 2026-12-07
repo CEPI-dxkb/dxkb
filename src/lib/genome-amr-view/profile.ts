@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { genomeAmrMetadata } from "./fields";
 import { genomeAmrStructuralRql } from "./query";
 

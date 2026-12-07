@@ -18,10 +18,12 @@ const { collectionProps } = vi.hoisted(() => ({
   collectionProps: { current: null as CollectionProps | null },
 }));
 
-vi.mock("@/components/views", () => ({
+vi.mock("@/components/views/entity-view-shell", () => ({
   EntityViewShell: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
+}));
+vi.mock("@/components/views/feature-resource-collection", () => ({
   FeatureResourceCollection: (props: CollectionProps) => {
     collectionProps.current = props;
     return null;

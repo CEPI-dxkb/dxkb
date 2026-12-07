@@ -24,24 +24,39 @@ vi.mock("next/navigation", () => ({
 }));
 
 // The real EntityViewShell draws the header; only the tables are stubbed.
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
-  const table = () => <div>Rows</div>;
-  return {
-    ...original,
-    EpitopeResourceCollection: table,
-    ExperimentResourceCollection: table,
-    FeatureResourceCollection: table,
-    GenomeResourceCollection: table,
-    ProteinFeatureResourceCollection: table,
-    ProteinStructureResourceCollection: table,
-    ResourceChildCollection: table,
-    SerologyResourceCollection: table,
-    StrainResourceCollection: table,
-    SurveillanceResourceCollection: table,
-    TaxonomyResourceCollection: table,
-  };
-});
+vi.mock("@/components/views/epitope-resource-collection", () => ({
+  EpitopeResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/experiment-resource-collection", () => ({
+  ExperimentResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/feature-resource-collection", () => ({
+  FeatureResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/genome-resource-collection", () => ({
+  GenomeResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/protein-feature-resource-collection", () => ({
+  ProteinFeatureResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/protein-structure-resource-collection", () => ({
+  ProteinStructureResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/serology-resource-collection", () => ({
+  SerologyResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/strain-resource-collection", () => ({
+  StrainResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/surveillance-resource-collection", () => ({
+  SurveillanceResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/taxonomy-resource-collection", () => ({
+  TaxonomyResourceCollection: () => <div>Rows</div>,
+}));
+vi.mock("@/components/views/resource-child-collection", () => ({
+  ResourceChildCollection: () => <div>Rows</div>,
+}));
 vi.mock("@/components/views/experiment-bioset-collection", () => ({
   ExperimentBiosetCollection: () => <div>Biosets</div>,
 }));

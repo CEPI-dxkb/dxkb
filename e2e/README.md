@@ -32,6 +32,7 @@ e2e/
   pages/                        # Page-object helpers (SignInPage, …) — import from "../pages"
   support/
     runtime-errors.ts           # failOnRuntimeErrors(page): fail on page errors / console errors
+    rsc-requests.ts             # trackRscRequests(page): wait for Next's `_rsc` prefetches and history re-fetches (networkidle misses them)
     url-params.ts               # expectUrlParams(page, {name: value | null}): poll the address bar's query params
     tab-history.ts              # routerPush, stepAndSampleFrames, collectionReads: watch a tab across Back/Forward
   fixtures/

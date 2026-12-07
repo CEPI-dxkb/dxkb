@@ -7,6 +7,7 @@ import {
   mockLifecycleJobs,
 } from "../../fixtures/overrides";
 import { JobPage, Navbar, ServiceFormPage } from "../../pages";
+import { failOnRuntimeErrors } from "../../support/runtime-errors";
 import { harOverridesFor } from "../../scripts/har-overrides";
 
 test.describe("genome assembly submission", () => {
@@ -169,14 +170,10 @@ test.describe("genome assembly submission", () => {
     await expect(pill).toHaveAccessibleName(/^1 queued\b.*view job status/i);
   });
 
-  test("number inputs preserve keyboard, focus, limit, and button behavior without runtime errors", async ({
+  test("number inputs take the form's defaults, step, and limit without runtime errors", async ({
     page,
   }) => {
-    const runtimeErrors: string[] = [];
-    page.on("console", (message) => {
-      if (message.type() === "error") runtimeErrors.push(message.text());
-    });
-    page.on("pageerror", (error) => runtimeErrors.push(error.message));
+    const assertNoRuntimeErrors = failOnRuntimeErrors(page);
 
     await applyBackendMocks(page, {
       overrides: [
@@ -187,42 +184,27 @@ test.describe("genome assembly submission", () => {
     });
     const form = new ServiceFormPage(page, /genome assembly/i);
     await form.goto("/services/genome-assembly");
+    await form.waitForHydration();
     await page.getByRole("button", { name: "Advanced Options" }).click();
 
-    const coverageGroup = page
-      .getByText("Target Genome Coverage", { exact: true })
-      .locator("..");
-    const iterationGroup = page
-      .getByText("Racon Iterations", { exact: true })
-      .locator("..");
-    const coverage = coverageGroup.getByRole("textbox");
-    const iterations = iterationGroup.getByRole("textbox");
+    // Stepping, clamping and focus are NumberInput's own (number-input.test.tsx);
+    // this checks the default, step and max the form hands each field.
+    const coverage = page.getByRole("textbox", {
+      name: "Target Genome Coverage",
+    });
+    const iterations = page.getByRole("textbox", { name: "Racon Iterations" });
     await expect(coverage).toHaveValue("200");
     await expect(iterations).toHaveValue("2");
 
-    await coverage.focus();
-    await page.keyboard.press("ArrowUp");
+    await coverage.press("ArrowUp");
     await expect(coverage).toHaveValue("250");
-    await expect(iterations).toHaveValue("2");
 
-    await iterations.focus();
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("ArrowUp");
+    await iterations.press("ArrowUp");
+    await iterations.press("ArrowUp");
+    await iterations.press("ArrowUp");
     await expect(iterations).toHaveValue("4");
 
-    const increase = iterationGroup.getByRole("button", {
-      name: "Increase value",
-    });
-    const decrease = iterationGroup.getByRole("button", {
-      name: "Decrease value",
-    });
-    await expect(increase).toBeDisabled();
-    await decrease.click();
-    await expect(iterations).toHaveValue("3");
-    await expect(increase).toBeEnabled();
-
-    expect(runtimeErrors).toEqual([]);
+    assertNoRuntimeErrors();
   });
 });
 

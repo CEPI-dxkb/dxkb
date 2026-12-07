@@ -188,6 +188,7 @@ test.describe("jobs lifecycle", () => {
     // The list polls every 10s while a job is active; flip job-running to "completed"
     // on the second enumerate call.
     let enumerateCalls = 0;
+    await page.clock.install();
     await applyBackendMocks(page, {
       overrides: [
         ...workspacePopulatedOverrides,
@@ -214,15 +215,17 @@ test.describe("jobs lifecycle", () => {
 
     const jobs = new JobsListPage(page);
     await jobs.goto();
-    await jobs.waitForRows();
+    await jobs.waitForJob("job-running");
     await jobs.selectJob("job-running");
 
-    const statusBadge = page
-      .locator("h3", { hasText: "job-running" })
-      .locator("xpath=following-sibling::span");
-    await expect(statusBadge).toContainText(/running/i);
-    // Refetch interval is 10s with active jobs; leave headroom for slow CI.
-    await expect(statusBadge).toContainText(/completed/i, { timeout: 20_000 });
+    // The details panel's <h3>; the same id also appears in the table cell.
+    await expect(
+      page.getByRole("heading", { level: 3, name: "job-running" }),
+    ).toBeVisible();
+    await expect(jobs.statusCell("job-running", "Running")).toBeVisible();
+    // One refetch interval (10 s with active jobs) on the page's clock.
+    await page.clock.fastForward(10_000);
+    await expect(jobs.statusCell("job-running", "Completed")).toBeVisible();
     expect(enumerateCalls).toBeGreaterThanOrEqual(2);
   });
 });

@@ -16,6 +16,8 @@ export class WorkspacePage {
   readonly newFolderButton: Locator;
   readonly uploadButton: Locator;
   readonly showDetailsButton: Locator;
+  /** The details panel's content (`workspace-shell.tsx`), named "Workspace details". */
+  readonly detailsPanel: Locator;
   readonly panels: PanelSplit;
   readonly notFoundDialog: Locator;
 
@@ -31,6 +33,7 @@ export class WorkspacePage {
     this.uploadButton = page.getByRole("button", { name: /^upload$/i });
     // By title: the button's accessible name is just "Show".
     this.showDetailsButton = page.getByTitle("Show details panel");
+    this.detailsPanel = page.getByLabel("Workspace details", { exact: true });
     this.panels = new PanelSplit(page);
   }
 

@@ -249,8 +249,8 @@ describe("JobLiveView", () => {
       // An active job's last fact is Elapsed, counted from the start.
       expect(headerFact("Elapsed")).toHaveTextContent(/^1m 5s since start$/);
       expect(
-        await findCodeMirrorText("Standard output log"),
-      ).toHaveTextContent("Searching query 4 of 10");
+        codeMirrorText(await findCodeMirrorText("Standard output log")),
+      ).toBe("Searching query 4 of 10\n");
       expect(requests.count).toBe(1);
 
       await advance(1_000);

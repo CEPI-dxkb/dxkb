@@ -12,6 +12,7 @@ import type { AuthUser } from "@/lib/auth/types";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import { createServiceDefinition } from "@/lib/services/service-definition";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -249,7 +250,7 @@ describe("useServiceRuntime", () => {
       { wrapper: wrapper(undefined, folderUser) },
     );
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
     expect(form.setFieldValue).not.toHaveBeenCalledWith(
       "output_path",
       "/ws/default",

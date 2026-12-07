@@ -1,20 +1,14 @@
-import { createElement, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, useQuery } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { noop } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientWrapper } from "@/test-helpers/react";
 import { DataRepository } from "../client";
 import {
   facetCountQueryOptions,
   memberQueryOptions,
 } from "../query-options";
-
-function wrapper(client: QueryClient) {
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return createElement(QueryClientProvider, { client }, children);
-  };
-}
 
 describe("memberQueryOptions", () => {
   it("issues a fresh HTTP request and returns the newly requested fields when the projection changes for the same ID", async () => {
@@ -33,10 +27,6 @@ describe("memberQueryOptions", () => {
     );
 
     const repository = new DataRepository();
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-
     const { result, rerender } = renderHook(
       ({ fields }: { fields: string[] }) =>
         useQuery(
@@ -47,7 +37,7 @@ describe("memberQueryOptions", () => {
           }),
         ),
       {
-        wrapper: wrapper(client),
+        wrapper: createQueryClientWrapper(),
         initialProps: { fields: ["genome_id", "genome_name"] },
       },
     );

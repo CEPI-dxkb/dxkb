@@ -14,7 +14,7 @@ import {
   buildPpiRows,
   buildPpiOverrides,
 } from "../../fixtures/overrides";
-import { awaitSettled } from "../../a11y/settle";
+import { awaitPanelLayoutCommitted, awaitSettled } from "../../a11y/settle";
 import { scanPage, formatBlocking, logWarnings } from "../../a11y/axe-scan";
 import { partition } from "../../a11y/gate";
 import { applyBaseline } from "../../a11y/baseline";
@@ -24,6 +24,7 @@ import generatedBaseline from "../../a11y/baseline.generated";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { FolderPickerDialog } from "../../pages/folder-picker-dialog";
 import { JobsListPage } from "../../pages/jobs-list-page";
+import { ServiceFormPage } from "../../pages/service-form-page";
 import { SettingsPage } from "../../pages/settings-page";
 import { TaxonInteractionsPage } from "../../pages/taxon-interactions-page";
 import type { BaselineMap } from "../../a11y/baseline";
@@ -72,11 +73,14 @@ test.describe("a11y deep tier: service forms", () => {
     await applyBackendMocks(page, {
       overrides: [...authSessionOverrides, ...a11yBackendOverrides],
     });
-    await page.goto("/services/genome-assembly");
-    await page.waitForLoadState("networkidle");
+    const form = new ServiceFormPage(page, /genome assembly/i);
+    await form.goto("/services/genome-assembly");
+    await form.waitForHydration();
 
-    await page.getByRole("button", { name: /assemble/i }).click();
-    await page.waitForTimeout(300);
+    await form.submit(/assemble/i);
+    // The pristine form's required fields fail together, in one render.
+    await expect(page.getByText("Output folder is required")).toBeVisible();
+    await expect(page.getByText("Output name is required")).toBeVisible();
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "genome-assembly/validation-errors", theme);
@@ -276,7 +280,15 @@ test.describe("a11y deep tier: workspace", () => {
     await awaitSettled(page);
 
     await wp.selectFile("sample.fastq");
-    await page.waitForLoadState("networkidle");
+    // The panel lists the file's path once it shows the selection.
+    await expect(
+      wp.detailsPanel
+        .getByRole("definition")
+        .filter({ hasText: `${e2eHomePath}/sample.fastq` }),
+    ).toBeVisible();
+    // The panel opens by resizing the split; scanning before the layout
+    // commits hits the server-rendered separator's aria-required-attr.
+    await awaitPanelLayoutCommitted(page);
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "workspace/details-panel-open", theme);
@@ -407,7 +419,9 @@ test.describe("a11y deep tier: search", () => {
       ],
     });
     await page.goto("/search?type=everything&q=zzznoresultsxxx");
-    await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByRole("heading", { level: 2, name: "No results found" }),
+    ).toBeVisible();
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "search/no-results", theme);

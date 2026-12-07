@@ -7,41 +7,15 @@ import {
   workspacePopulatedOverrides,
 } from "../fixtures/overrides";
 import { WorkspacePage } from "../pages";
+import { failOnRuntimeErrors } from "../support/runtime-errors";
 import { recordedTestUserId } from "../scripts/har-constants";
 import { harOverridesFor } from "../scripts/har-overrides";
-
-function failOnRuntimeErrors(page: Parameters<typeof applyBackendMocks>[0]) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => {
-    if (
-      message.type() === "error" &&
-      message.text() !==
-        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
-    ) {
-      errors.push(message.text());
-    }
-  });
-  return () => {
-    expect(errors, "workspace emitted runtime errors").toEqual([]);
-  };
-}
 
 test.describe("workspace browse", () => {
   test("home remains free of runtime errors across interactive rerenders", async ({
     page,
   }) => {
-    const runtimeErrors: string[] = [];
-    page.on("pageerror", (error) => runtimeErrors.push(error.message));
-    page.on("console", (message) => {
-      if (
-        message.type() === "error" &&
-        message.text() !==
-          "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
-      ) {
-        runtimeErrors.push(message.text());
-      }
-    });
+    const assertNoRuntimeErrors = failOnRuntimeErrors(page);
 
     await applyBackendMocks(page, {
       overrides: [...workspacePopulatedOverrides, ...journeyOverrides],
@@ -75,7 +49,7 @@ test.describe("workspace browse", () => {
     await listingRequest;
     await expect(workspace.rowByName("sample.fastq").first()).toBeVisible();
 
-    expect(runtimeErrors).toEqual([]);
+    assertNoRuntimeErrors();
   });
 
   test("populated listing renders rows for each workspace item", async ({

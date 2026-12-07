@@ -10,6 +10,7 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper, nextRefetchInterval } from "@/test-helpers/react";
 import { useCopilotChat, type CopilotSendResult } from "../use-copilot-chat";
 import { useCopilotSession } from "../use-copilot-queries";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const sessionId = "11111111-2222-3333-4444-555555555555";
 const otherSessionId = "66666666-7777-8888-9999-000000000000";
@@ -809,7 +810,7 @@ describe("useCopilotChat", () => {
     await expect(sending).resolves.toEqual(
       expect.objectContaining({ status: "sent", ended: "stopped", reloadError: null }),
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settleBackgroundWork();
     expect(sessionGets).toHaveBeenCalledTimes(1);
     expect(result.current.active).toBeNull();
     turn.end();

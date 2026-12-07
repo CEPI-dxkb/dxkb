@@ -18,7 +18,8 @@ export const testAuthUser: AuthUser = {
   email_verified: true,
 };
 
-export function createQueryClientWrapper() {
+/** A `QueryClientProvider` wrapper (`retry: false`) and the client it provides, for a test that seeds or inspects the cache. */
+export function createQueryClientHarness() {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -26,13 +27,18 @@ export function createQueryClientWrapper() {
     },
   });
 
-  return function Wrapper({ children }: { children: ReactNode }) {
+  function Wrapper({ children }: { children: ReactNode }) {
     return createElement(
       QueryClientProvider,
       { client: queryClient },
       children,
     );
-  };
+  }
+  return { queryClient, wrapper: Wrapper };
+}
+
+export function createQueryClientWrapper() {
+  return createQueryClientHarness().wrapper;
 }
 
 /** The polling interval of the first query whose key starts with `queryKey`, evaluating `refetchInterval` against its current state. */

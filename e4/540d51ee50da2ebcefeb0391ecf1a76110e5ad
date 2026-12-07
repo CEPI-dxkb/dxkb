@@ -1,0 +1,25 @@
+src/app/services/(protein-tools)/vaxpipe/runs/components/__tests__/copy-text-button.test.tsx
+  s_e9e8a2c823eedc::t_94bf5b5898066e 50-55,60,69
+src/hooks/services/jobs/__tests__/use-jobs-data.test.tsx
+  s_e9e8a2c823eedc::t_846929a636b7fc 269
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results-manifest.test.tsx
+  s_e9e8a2c823eedc::t_e2d9cc1d410d81 113,126,136-146,155-156
+src/lib/protein-structure-view/__tests__/protein-structure-view.test.ts
+  s_e9e8a2c823eedc::t_da667f0aa78959 18,376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e4540d51ee50da2ebcefeb0391ecf1a76110e5ad",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

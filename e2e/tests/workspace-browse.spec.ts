@@ -3,6 +3,7 @@ import {
   authSessionOverrides,
   buildWorkspaceOverrides,
   e2eHomePath,
+  headerJobPillOverrides,
   journeyOverrides,
   workspacePopulatedOverrides,
 } from "../fixtures/overrides";
@@ -314,6 +315,7 @@ test.describe("workspace browse via recorded HAR replay", () => {
     await applyBackendMocks(page, {
       overrides: [
         ...authSessionOverrides,
+        ...headerJobPillOverrides,
         ...harOverridesFor("workspace-browse.har"),
       ],
     });

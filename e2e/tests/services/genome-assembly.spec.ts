@@ -3,6 +3,7 @@ import {
   authSessionOverrides,
   buildJobsOverrides,
   buildWorkspaceOverrides,
+  headerJobPillOverrides,
   journeyOverrides,
   mockLifecycleJobs,
 } from "../../fixtures/overrides";
@@ -235,6 +236,7 @@ test.describe("genome assembly via recorded HAR replay", () => {
     await applyBackendMocks(page, {
       overrides: [
         ...authSessionOverrides,
+        ...headerJobPillOverrides,
         ...harOverridesFor("service-submit.har"),
       ],
     });

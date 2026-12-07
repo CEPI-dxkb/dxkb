@@ -36,6 +36,10 @@ export interface RouteEntry {
   pages: string[];
   unauthenticated?: boolean;
   redirectOnly?: boolean;
+  /**
+   * Serves populated workspace listings (`workspaceSweepOverrides`): the
+   * home folder, the shared root and the public workshop folder.
+   */
   needsWorkspace?: boolean;
   needsJobs?: boolean;
   /**

@@ -416,12 +416,12 @@ export function buildWorkspaceOverrides(
   ];
 }
 
+/**
+ * The file view and preview routes only. Workspace RPCs (`Workspace.ls` and
+ * the rest) are not answered here: a spec that lists a folder uses
+ * `buildWorkspaceOverrides`.
+ */
 export const workspaceOverrides: JsonOverride[] = [
-  {
-    url: /\/services\/Workspace/,
-    method: "POST",
-    body: buildBrowserRpcSuccess([mockWorkspaceItems]),
-  },
   {
     url: /\/api\/workspace\/view/,
     method: "GET",
@@ -439,3 +439,78 @@ export const workspacePopulatedOverrides = buildWorkspaceOverrides();
 export const workspaceEmptyOverrides = buildWorkspaceOverrides({
   pathItems: { [e2eHomePath]: [] },
 });
+
+const collaboratorUsername = "e2e-collaborator@patricbrc.org";
+
+// The public folder `/workspace/workshop` redirects to (`workshopWorkspacePath`
+// in src/lib/services/workspace/workshop.ts).
+const workshopOwner = "ARWattam@patricbrc.org";
+const workshopPath = `/${workshopOwner}/BV-BRC Workshop`;
+
+const workshopItems: TupleItem[] = [
+  {
+    name: "Tutorial Data",
+    type: "folder",
+    parentPath: workshopPath,
+    ownerId: workshopOwner,
+    userPermission: "n",
+    globalPermission: "r",
+  },
+  {
+    name: "sample_R1.fastq",
+    type: "reads",
+    parentPath: workshopPath,
+    ownerId: workshopOwner,
+    size: 1048576,
+    userPermission: "n",
+    globalPermission: "r",
+  },
+  {
+    name: "assembly.fasta",
+    type: "contigs",
+    parentPath: workshopPath,
+    ownerId: workshopOwner,
+    size: 4096,
+    userPermission: "n",
+    globalPermission: "r",
+  },
+];
+
+/**
+ * The a11y sweep's `needsWorkspace` routes, each listing a populated folder:
+ * the home folder, the shared root (it lists `/` and `/<user>`, keeping the
+ * user's own top-level folders and the ones others shared with them) and the
+ * public workshop folder, which is read through `/api/workspace/public`.
+ */
+export const workspaceSweepOverrides: JsonOverride[] = [
+  {
+    url: /\/api\/workspace\/public(?:$|\?)/,
+    method: "POST",
+    matchBody: (parsed) =>
+      (parsed as { method?: string } | null)?.method === "Workspace.ls",
+    body: buildBrowserRpcSuccess(
+      mockWorkspaceLsResult({ pathItems: { [workshopPath]: workshopItems } }),
+    ),
+  },
+  ...buildWorkspaceOverrides({
+    pathItems: {
+      [e2eHomePath]: defaultHomeItems,
+      [`/${e2eUsername}`]: [
+        { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
+      ],
+      "/": [
+        // The user's own workspace, which the shared root drops from this
+        // listing (it comes from `/<user>`), and one a collaborator shared.
+        { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
+        {
+          name: "Shared Project",
+          type: "folder",
+          parentPath: `/${collaboratorUsername}`,
+          ownerId: collaboratorUsername,
+          userPermission: "r",
+          globalPermission: "n",
+        },
+      ],
+    },
+  }),
+];

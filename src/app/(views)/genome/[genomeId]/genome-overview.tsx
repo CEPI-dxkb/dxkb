@@ -2,7 +2,7 @@ import { MetadataLink } from "@/components/detail-panel/metadata-link";
 import {
   OverviewSection,
   type OverviewSectionField,
-} from "@/components/views";
+} from "@/components/views/overview-section";
 import type { GenomeViewRecord } from "@/lib/genome-view";
 import { formatInteger } from "@/lib/number-format";
 import { genomeFeatureRql } from "@/lib/views/child-resources";

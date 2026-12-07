@@ -1,5 +1,79 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Dna, LifeBuoy } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+const linkClassName =
+  "text-primary underline dark:text-link dark:hover:text-foreground";
+
+interface ContactOption {
+  title: string;
+  description: string;
+  icon: ReactNode;
+  body: ReactNode;
+  action: ReactNode;
+}
+
+const contactOptions: ContactOption[] = [
+  {
+    title: "DXKB Support",
+    description: "Questions about DXKB, bug reports and feedback",
+    icon: <LifeBuoy className="size-6 text-secondary" />,
+    body: (
+      <>
+        Email{" "}
+        <a href="mailto:help@dxkb.org" className={linkClassName}>
+          help@dxkb.org
+        </a>{" "}
+        or use the contact form. For a problem, include the page address, what
+        you did and any error message you saw.
+      </>
+    ),
+    action: (
+      <Button variant="cta" nativeButton={false} render={<Link href="/contact" />}>
+        Contact Us
+      </Button>
+    ),
+  },
+  {
+    title: "BV-BRC Support",
+    description: "Questions about BV-BRC data and analysis tools",
+    icon: <Dna className="size-6 text-secondary" />,
+    body: (
+      <>
+        DXKB is built on BV-BRC. Questions about its data, annotations or
+        analysis methods can also go to{" "}
+        <a href="mailto:help@bv-brc.org" className={linkClassName}>
+          help@bv-brc.org
+        </a>
+        .
+      </>
+    ),
+    action: (
+      <Button
+        variant="cta"
+        nativeButton={false}
+        render={
+          <a
+            href="https://www.bv-brc.org/docs/"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+        }
+      >
+        BV-BRC Documentation
+      </Button>
+    ),
+  },
+];
 
 const ContactUs = () => {
   return (
@@ -8,78 +82,32 @@ const ContactUs = () => {
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="mb-4 text-2xl font-bold">Still Need Help?</h2>
           <p className="mb-8 text-muted-foreground">
-            Our support team is available to assist you with any questions or issues you may encounter.
+            Reach us by email or through the contact form.
           </p>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-secondary/20">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="text-secondary"
-                  >
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                  </svg>
-                </div>
-                <CardTitle className="text-center">Technical Support</CardTitle>
-                <CardDescription className="text-center">
-                  Get help with technical issues and bug reports
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-center">
-                <p className="mb-4 text-sm">
-                  Our technical support team is available Monday through Friday, 9 AM to 5 PM EST.
-                </p>
-                <Button variant="cta">Submit a Ticket</Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-secondary/20">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="text-secondary"
-                  >
-                    <path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h3.8a2 2 0 0 0 1.4-.6L12 4.6a2 2 0 0 1 1.4-.6h3.8a2 2 0 0 1 2 2v2.4Z" />
-                    <path d="M12 10v6" />
-                    <path d="M9 13h6" />
-                  </svg>
-                </div>
-                <CardTitle className="text-center">Research Support</CardTitle>
-                <CardDescription className="text-center">
-                  Get assistance with research-related questions
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-center">
-                <p className="mb-4 text-sm">
-                  Our scientific team can help with database content and research methodology questions.
-                </p>
-                <Button variant="cta">Contact Research Team</Button>
-              </CardContent>
-            </Card>
+            {contactOptions.map((option) => (
+              <Card key={option.title}>
+                <CardHeader>
+                  <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-secondary/20">
+                    {option.icon}
+                  </div>
+                  <CardTitle className="text-center">{option.title}</CardTitle>
+                  <CardDescription className="text-center">
+                    {option.description}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="text-center">
+                  <p className="mb-4 text-sm">{option.body}</p>
+                  {option.action}
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </div>
       </div>
     </section>
-  )
-}
+  );
+};
 
-export default ContactUs
+export default ContactUs;

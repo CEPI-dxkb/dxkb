@@ -22,25 +22,17 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/experiment-view/server", () => ({
   getExperiment: mocks.getExperiment,
 }));
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
-  return {
-    ...original,
-    ResourceChildCollection: ({
-      resource,
-      rql,
-    }: {
-      resource: string;
-      rql: string;
-    }) => (
-      <div
-        data-testid="resource-child"
-        data-resource={resource}
-        data-rql={rql}
-      />
-    ),
-  };
-});
+vi.mock("@/components/views/resource-child-collection", () => ({
+  ResourceChildCollection: ({
+    resource,
+    rql,
+  }: {
+    resource: string;
+    rql: string;
+  }) => (
+    <div data-testid="resource-child" data-resource={resource} data-rql={rql} />
+  ),
+}));
 
 import ExperimentPage, { generateMetadata } from "../page";
 

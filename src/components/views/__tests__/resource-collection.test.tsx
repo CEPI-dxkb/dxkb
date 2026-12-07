@@ -167,6 +167,9 @@ vi.mock("@/components/shared/data-table", () => ({
         {linkColumn?.href && rows.length > 0 ? (
           <a href={linkColumn.href(rows[0])}>{String(rows[0].genome_name)}</a>
         ) : null}
+        {typeof props.errorMessage === "string" ? (
+          <p>{props.errorMessage}</p>
+        ) : null}
       </div>
     );
   },
@@ -210,6 +213,8 @@ function repository(
 }
 
 beforeEach(() => {
+  // Cleared so a test never reads the props of an earlier test's table.
+  dataTableProps = {};
   useResourceCollection.mockReturnValue(collectionResult());
   // A subclass rather than a spread, so `URL` stays constructible for jsdom's
   // cookie jar.
@@ -1724,7 +1729,8 @@ describe("ResourceCollection loading and failure states", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(failure.message);
     expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("data-table")).toBeInTheDocument();
+    expect(dataTableProps.isLoading).toBe(true);
     expect(liveRegion(container)).toHaveTextContent("Retrying…");
 
     useResourceCollection.mockReturnValue(
@@ -1759,7 +1765,12 @@ describe("ResourceCollection loading and failure states", () => {
     expect(
       toolbar.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    const table = screen.getByTestId("data-table");
+    expect(table).toBeInTheDocument();
+    expect(
+      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(dataTableProps.errorMessage).toBe("Results could not be loaded.");
     expect(filterBarProps.filters).toEqual(state.filters);
   });
 
@@ -1773,14 +1784,32 @@ describe("ResourceCollection loading and failure states", () => {
     );
     rerender(view());
     expect(screen.getByRole("alert")).toHaveTextContent("Rows failed.");
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("data-table")).toBeInTheDocument();
     expect(screen.getByTestId("filter-bar")).toBe(toolbar);
 
     useResourceCollection.mockReturnValue(collectionResult());
     rerender(view());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("data-table")).toBeInTheDocument();
+    expect(dataTableProps.errorMessage).toBeUndefined();
     expect(screen.getByTestId("filter-bar")).toBe(toolbar);
+  });
+
+  it("keeps rows TanStack still holds when a refetch fails, with the alert above them", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({ error: new Error("Refresh failed.") }),
+    );
+
+    render(view());
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Refresh failed.");
+    const table = screen.getByTestId("data-table");
+    expect(
+      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(dataTableProps.data).toEqual([row]);
+    expect(dataTableProps.totalItems).toBe(1);
   });
 
   it("drops a kept error once the query changes under its retry", async () => {

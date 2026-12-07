@@ -97,6 +97,41 @@ describe("useWorkspaceDirectory", () => {
     });
   });
 
+  it("merges the shared folder's own permissions, so write access in it reaches the caller", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/bob@bvbrc/shared": [{ name: "doc.txt", type: "txt" }],
+      },
+      permissions: {
+        "/bob@bvbrc/shared": [
+          ["alice@bvbrc", "w"],
+          ["carol@bvbrc", "r"],
+        ],
+        "/bob@bvbrc/shared/doc.txt": [["alice@bvbrc", "r"]],
+      },
+    });
+    const { result } = renderHook(
+      () => useWorkspaceDirectory({ kind: "sharedPath", fullPath: "/bob@bvbrc/shared" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => {
+      expect(result.current.permissions).toEqual({
+        "/bob@bvbrc/shared": [
+          ["alice@bvbrc", "w"],
+          ["carol@bvbrc", "r"],
+        ],
+        "/bob@bvbrc/shared/doc.txt": [["alice@bvbrc", "r"]],
+      });
+    });
+    expect(
+      repo.calls.filter((call) => call.method === "listPermissions"),
+    ).toEqual(
+      expect.arrayContaining([
+        { method: "listPermissions", paths: ["/bob@bvbrc/shared"] },
+      ]),
+    );
+  });
+
   it("filters public root to globally permissioned folders", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {

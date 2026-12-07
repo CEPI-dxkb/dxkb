@@ -203,6 +203,23 @@ describe("DeltaBoxPlot", () => {
     expect(part(mark, "tick")).toHaveLength(0);
   });
 
+  it("ends the whiskers at the minimum and maximum, however far past 1.5 times the IQR they lie", () => {
+    // IQR = 2: Tukey's whiskers would stop at 5 and -3, the true extremes are at 30 and -20.
+    renderPlot({
+      rows: [plotRow(1, { lo: -20, q1: 0, med: 1, q3: 2, hi: 30 })],
+    });
+
+    const mark = marks()[0];
+    const [box] = part(mark, "box");
+    const boxTop = numberAttr(box, "y");
+    const boxBottom = boxTop + numberAttr(box, "height");
+    const caps = part(mark, "whisker-cap").map((cap) => numberAttr(cap, "y1"));
+    const pixelsPerUnit = (boxBottom - boxTop) / 2;
+
+    expect((boxTop - Math.min(...caps)) / pixelsPerUnit).toBeCloseTo(28, 5);
+    expect((Math.max(...caps) - boxBottom) / pixelsPerUnit).toBeCloseTo(20, 5);
+  });
+
   it("titles the axes", () => {
     renderPlot();
 

@@ -18,8 +18,20 @@ import {
   stubPickerBrowserApis,
 } from "./fixtures/picker-harness";
 
+interface PickerUser {
+  id?: string;
+  username?: string;
+  realm: string;
+}
+
+// The signed-in user is mutable so one case can sign in a legacy-realm user;
+// `beforeEach` puts back the harness's default.
+const signedIn = vi.hoisted((): { user: PickerUser | null } => ({
+  user: null,
+}));
+
 vi.mock("@/lib/auth/provider", () => ({
-  useAuth: () => ({ user: pickerUser }),
+  useAuth: () => ({ user: signedIn.user }),
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -40,9 +52,23 @@ function place(name: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  signedIn.user = pickerUser;
 });
 
 describe("WorkspaceFolderPickerDialog opening and closing", () => {
+  it("opens a legacy @patricbrc.org user's own home first", async () => {
+    signedIn.user = { username: "legacy", realm: "patricbrc.org" };
+    const repository = makePickerRepository();
+    const listDirectory = vi.spyOn(repository, "listDirectory");
+
+    renderPicker({}, repository);
+
+    await waitFor(() => {
+      expect(listDirectory).toHaveBeenCalled();
+    });
+    expect(listDirectory.mock.calls[0]?.[0].path).toBe("/legacy@patricbrc.org/home");
+  });
+
   it("uses the default title and explains how to choose", async () => {
     renderPicker();
 

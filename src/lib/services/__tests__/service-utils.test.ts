@@ -63,6 +63,27 @@ describe("submitServiceJob", () => {
     );
   });
 
+  it("carries the HTTP status of a failed submit, so 504 reads as the job service never answering", async () => {
+    server.use(
+      http.post("/api/services/app-service/submit", () =>
+        HttpResponse.json(
+          { error: "The job service did not respond within 30 s." },
+          { status: 504 },
+        ),
+      ),
+    );
+
+    const result = await submitServiceJob(appName, appParams);
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: false,
+        error: "The job service did not respond within 30 s.",
+        status: 504,
+      }),
+    );
+  });
+
   it("returns the error message and details from a JSON error body", async () => {
     server.use(
       http.post("/api/services/app-service/submit", () => {

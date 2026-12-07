@@ -2,11 +2,15 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
+import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
+import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
+import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { useWorkspaceActionDispatch } from "@/hooks/services/workspace/use-workspace-action-dispatch";
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
@@ -44,26 +48,6 @@ vi.mock("sonner", () => ({
     error: vi.fn(),
     info: vi.fn(),
   },
-}));
-
-vi.mock("@/lib/services/workspace/favorites", () => ({
-  toggleFavorite: vi.fn(),
-}));
-
-vi.mock("@/lib/services/workspace/helpers", () => ({
-  expandDownloadPaths: vi.fn(
-    (downloadable: WorkspaceItem[]) =>
-      downloadable.map((item) => item.path),
-  ),
-  getSiblingJobResultPathForDotFolder: vi.fn(() => null),
-}));
-
-vi.mock("@/lib/services/workspace/utils", () => ({
-  isFolderType: vi.fn((type: string) =>
-    ["folder", "directory", "job_result", "modelfolder", "genome_group", "feature_group", "experiment_group"].includes(
-      type.toLowerCase(),
-    ),
-  ),
 }));
 
 const makeItem = (
@@ -183,34 +167,108 @@ describe("useWorkspaceActionDispatch", () => {
     expect(mockDispatch).not.toHaveBeenCalled();
   });
 
-  it("calls toggleFavorite for folder items on favorite action", async () => {
-    const { toggleFavorite } = await import("@/lib/services/workspace/favorites");
-    const mockedToggleFavorite = vi.mocked(toggleFavorite);
-    mockedToggleFavorite.mockResolvedValue(true);
-
-    const options = createDefaultOptions();
-    const folderItem = makeItem({ name: "myFolder", path: "/user@bvbrc/home/myFolder", type: "folder" });
-
-    const { result } = renderHook(
-      () => useWorkspaceActionDispatch(options as never),
-      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
-    );
-
-    act(() => {
-      result.current.handleAction("favorite", [folderItem]);
+  describe("favorite action", () => {
+    const favoritesFile = "/user@bvbrc/home/.preferences/favorites.json";
+    const folderItem = makeItem({
+      name: "myFolder",
+      path: "/user@bvbrc/home/myFolder",
+      type: "folder",
     });
 
-    await waitFor(() => {
-      expect(mockedToggleFavorite).toHaveBeenCalledWith(
-        "/user@bvbrc/home",
-        "/user@bvbrc/home/myFolder",
+    /** A workspace with no favorites file or .preferences folder yet. */
+    function serveEmptyHome() {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.get": () => workspaceObjectNotFound(),
+        "Workspace.create": [],
+      });
+      server.use(handler);
+      return calls;
+    }
+
+    function renderFavorite() {
+      // The root the browser passes is the workspace username, not a path.
+      const options = { ...createDefaultOptions(), myWorkspaceRoot: "user@bvbrc" };
+      const invalidate = vi.spyOn(options.queryClient, "invalidateQueries");
+      const rendered = renderHook(
+        () => useWorkspaceActionDispatch(options as never),
+        { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
       );
+      return { ...rendered, invalidate };
+    }
+
+    it("writes the folder into the favorites file, refreshes the list and says so", async () => {
+      const calls = serveEmptyHome();
+      const { result, invalidate } = renderFavorite();
+
+      act(() => {
+        result.current.handleAction("favorite", [folderItem]);
+      });
+
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith("Added to favorites", {
+          description: "/user@bvbrc/home/myFolder",
+        });
+      });
+      const write = calls.find(
+        (call) =>
+          call.method === "Workspace.create" &&
+          JSON.stringify(call.params).includes(favoritesFile),
+      );
+      expect(write?.params).toEqual([
+        {
+          objects: [
+            [
+              favoritesFile,
+              "json",
+              {},
+              JSON.stringify({ folders: ["/user@bvbrc/home/myFolder"] }, null, 2),
+            ],
+          ],
+          overwrite: 1,
+        },
+      ]);
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: workspaceQueryKeys.favorites("user@bvbrc"),
+      });
+    });
+
+    it("shows the workspace's reason and writes nothing when favorites cannot be read", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        // The proxy route's own failure body, not the upstream JSON-RPC error.
+        "Workspace.get": () =>
+          HttpResponse.json(
+            {
+              error: "BV-BRC API error: 500 Internal Server Error",
+              apiResponse: { code: -32603, message: "Workspace is busy" },
+            },
+            { status: 500 },
+          ),
+        "Workspace.create": [],
+      });
+      server.use(handler);
+      const { result, invalidate } = renderFavorite();
+
+      act(() => {
+        result.current.handleAction("favorite", [folderItem]);
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "Couldn't update favorites, nothing was changed: Workspace is busy",
+        );
+      });
+      expect(calls.some((call) => call.method === "Workspace.create")).toBe(false);
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
     });
   });
 
   it("skips favorite action for non-folder items", async () => {
-    const { toggleFavorite } = await import("@/lib/services/workspace/favorites");
-    const mockedToggleFavorite = vi.mocked(toggleFavorite);
+    const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+      "Workspace.get": [],
+      "Workspace.create": [],
+    });
+    server.use(handler);
 
     const options = createDefaultOptions();
     const fileItem = makeItem({ name: "file.txt", path: "/user@bvbrc/home/file.txt", type: "contigs" });
@@ -224,7 +282,8 @@ describe("useWorkspaceActionDispatch", () => {
       result.current.handleAction("favorite", [fileItem]);
     });
 
-    expect(mockedToggleFavorite).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(calls).toEqual([]);
   });
 
   it("shows error toast when all selected items are forbidden download types", async () => {
@@ -362,7 +421,7 @@ describe("useWorkspaceActionDispatch", () => {
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith(
-          "/genome?rql=in(genome_id,(29461.10,1218315.3))&tab=genomes",
+          "/genome?rql=in(genome_id,(29461.10,1218315.3))",
         );
       });
       expect(requested).toEqual([[groupItem.path]]);
@@ -478,11 +537,11 @@ describe("useWorkspaceActionDispatch", () => {
       result.current.handleAction("download", items);
     });
 
-    expect(mockDispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "OPEN_DOWNLOAD_OPTIONS",
-      }),
-    );
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: "OPEN_DOWNLOAD_OPTIONS",
+      paths: ["/user@bvbrc/home/a.txt", "/user@bvbrc/home/b.txt"],
+      defaultName: "archive",
+    });
   });
 
   it("download: job_result item uses name without leading dot", () => {
@@ -507,10 +566,29 @@ describe("useWorkspaceActionDispatch", () => {
     );
   });
 
-  it("download: dot-folder with sibling job_result uses sibling name", async () => {
-    const { getSiblingJobResultPathForDotFolder } = await import("@/lib/services/workspace/helpers");
-    vi.mocked(getSiblingJobResultPathForDotFolder).mockReturnValue("/user@bvbrc/home/SiblingJob");
+  it("download: dot-folder with sibling job_result uses sibling name", () => {
+    const options = createDefaultOptions();
+    const dotFolder = makeItem({ name: ".hidden", path: "/user@bvbrc/home/.hidden", type: "folder" });
+    const sibling = makeItem({ name: "hidden", path: "/user@bvbrc/home/hidden", type: "job_result" });
+    options.items = [dotFolder, sibling];
 
+    const { result } = renderHook(
+      () => useWorkspaceActionDispatch(options as never),
+      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+    );
+
+    act(() => {
+      result.current.handleAction("download", [dotFolder]);
+    });
+
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: "OPEN_DOWNLOAD_OPTIONS",
+      paths: ["/user@bvbrc/home/.hidden", "/user@bvbrc/home/hidden"],
+      defaultName: "hidden",
+    });
+  });
+
+  it("download: dot-folder without a sibling job_result drops the dot from its own name", () => {
     const options = createDefaultOptions();
     const dotFolder = makeItem({ name: ".hidden", path: "/user@bvbrc/home/.hidden", type: "folder" });
     options.items = [dotFolder];
@@ -524,17 +602,19 @@ describe("useWorkspaceActionDispatch", () => {
       result.current.handleAction("download", [dotFolder]);
     });
 
-    expect(mockDispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "OPEN_DOWNLOAD_OPTIONS",
-        defaultName: "SiblingJob",
-      }),
-    );
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: "OPEN_DOWNLOAD_OPTIONS",
+      paths: ["/user@bvbrc/home/.hidden"],
+      defaultName: "hidden",
+    });
   });
 
   it("favorite: skips when currentUser is empty", async () => {
-    const { toggleFavorite } = await import("@/lib/services/workspace/favorites");
-    const mockedToggleFavorite = vi.mocked(toggleFavorite);
+    const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+      "Workspace.get": [],
+      "Workspace.create": [],
+    });
+    server.use(handler);
 
     const options = createDefaultOptions();
     options.currentUser = "";
@@ -549,12 +629,16 @@ describe("useWorkspaceActionDispatch", () => {
       result.current.handleAction("favorite", [folderItem]);
     });
 
-    expect(mockedToggleFavorite).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(calls).toEqual([]);
   });
 
   it("favorite: skips when myWorkspaceRoot is empty", async () => {
-    const { toggleFavorite } = await import("@/lib/services/workspace/favorites");
-    const mockedToggleFavorite = vi.mocked(toggleFavorite);
+    const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+      "Workspace.get": [],
+      "Workspace.create": [],
+    });
+    server.use(handler);
 
     const options = createDefaultOptions();
     options.myWorkspaceRoot = "";
@@ -569,6 +653,7 @@ describe("useWorkspaceActionDispatch", () => {
       result.current.handleAction("favorite", [folderItem]);
     });
 
-    expect(mockedToggleFavorite).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(calls).toEqual([]);
   });
 });

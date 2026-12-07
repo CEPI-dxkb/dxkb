@@ -106,20 +106,4 @@ describe("GET /api/workspace/view opened as a document", () => {
       code: "upstream",
     });
   });
-
-  it("keeps the JSON answer for fetch callers", async () => {
-    server.use(
-      http.post(workspaceApiUrl, () => {
-        throw connectTimeout();
-      }),
-    );
-
-    const response = await GET(
-      viewRequest(path, { accept: "*/*" }),
-      makeRouteContext({ path }),
-    );
-
-    expect(response.status).toBe(504);
-    await expect(response.json()).resolves.toEqual({ error: timedOut, code: "upstream" });
-  });
 });

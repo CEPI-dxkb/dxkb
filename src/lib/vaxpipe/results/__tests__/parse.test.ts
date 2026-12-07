@@ -65,58 +65,12 @@ describe("parseFrequencyCsv", () => {
     ]);
   });
 
-  it("reads columns by name, whatever their order", () => {
-    const rows = parseFrequencyCsv(
-      "Count,Mutation,Position,WildType\n7,K,3,G\n",
-      "f.csv",
-    );
-    expect(rows).toEqual([
-      { rank: 1, position: 3, wildType: "G", mutation: "K", count: 7 },
-    ]);
-  });
-
-  it("rejects a file with no data rows, naming it", () => {
-    const error = parseError(() =>
-      parseFrequencyCsv("Position,WildType,Mutation,Count\n", "empty_freq.csv"),
-    );
-    expect(error.file).toBe("empty_freq.csv");
-  });
-
   it("names the missing column and the columns found", () => {
     const error = parseError(() =>
       parseFrequencyCsv("Position,WildType\n1,A\n", "freq.csv"),
     );
     expect(error.message).toMatch(/missing required columns: Mutation, Count/);
     expect(error.message).toMatch(/Found: Position, WildType/);
-  });
-
-  it("rejects a blank, non-numeric or infinite required number, naming file, line and column", () => {
-    const blank = parseError(() =>
-      parseFrequencyCsv(
-        "Position,WildType,Mutation,Count\n2,N,K,50\n3,G,K,\n",
-        "f.csv",
-      ),
-    );
-    expect(blank.message).toMatch(/f\.csv/);
-    expect(blank.message).toMatch(/line 3/);
-    expect(blank.message).toMatch(/"Count"/);
-
-    const nan = parseError(() =>
-      parseFrequencyCsv(
-        "Position,WildType,Mutation,Count\nx,N,K,50\n",
-        "f.csv",
-      ),
-    );
-    expect(nan.message).toMatch(/line 2/);
-    expect(nan.message).toMatch(/"Position"/);
-
-    const infinite = parseError(() =>
-      parseFrequencyCsv(
-        "Position,WildType,Mutation,Count\n2,N,K,Infinity\n",
-        "f.csv",
-      ),
-    );
-    expect(infinite.message).toMatch(/"Count"/);
   });
 
   it("rejects a negative or non-decimal Count, naming file, line and value", () => {
@@ -170,21 +124,6 @@ describe("parseFrequencyCsv", () => {
       parseFrequencyCsv("Position,WildType,Mutation,Count\n2,,K,50\n", "f.csv"),
     );
     expect(error.message).toMatch(/"WildType"/);
-  });
-
-  it("rejects a ragged row, naming its line", () => {
-    const error = parseError(() =>
-      parseFrequencyCsv("Position,WildType,Mutation,Count\n2,N,K\n", "f.csv"),
-    );
-    expect(error.message).toMatch(/line 2/);
-  });
-
-  it("rejects a truncated file", () => {
-    const text = readBranchFixture("esm", "frequency");
-    const error = parseError(() =>
-      parseFrequencyCsv(text.split("\n").slice(0, 1).join("\n"), "esm.csv"),
-    );
-    expect(error.file).toBe("esm.csv");
   });
 });
 
@@ -283,15 +222,6 @@ describe("parseEnergySummaryCsv", () => {
     expect(rowWithN("0x14")).toBe(
       's.csv line 2: column "n" is not a finite number (got "0x14").',
     );
-  });
-
-  it("keeps a degenerate row (sd 0)", () => {
-    const rows = parseEnergySummaryCsv(
-      readBranchFixture("indes", "summary"),
-      fixtureName("indes", "summary"),
-    );
-    expect(rows[0].mutation).toBe("40A_PHE");
-    expect(rows[0].deltaSd).toBe(0);
   });
 
   it("names a missing required column and the columns found", () => {

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   awaitPanelLayoutCommitted,
   awaitSettled,
@@ -12,6 +12,16 @@ import {
  * wait for networkidle, which never opens there.
  */
 export type PrepareHook = (page: Page) => Promise<void>;
+
+/**
+ * Waits for a fixture item's row, so a workspace target is scanned with its
+ * populated listing and not the "Couldn't load" alert or a skeleton.
+ */
+async function expectListedRow(page: Page, name: string): Promise<void> {
+  await expect(
+    page.getByRole("row", { name: new RegExp(name) }).first(),
+  ).toBeVisible({ timeout: 10_000 });
+}
 
 interface RouteVariant {
   nameSuffix: string;
@@ -36,6 +46,10 @@ export interface RouteEntry {
   pages: string[];
   unauthenticated?: boolean;
   redirectOnly?: boolean;
+  /**
+   * Serves populated workspace listings (`workspaceSweepOverrides`): the
+   * home folder, the shared root and the public workshop folder.
+   */
   needsWorkspace?: boolean;
   needsJobs?: boolean;
   /**
@@ -410,6 +424,7 @@ export const routes: RouteEntry[] = [
     pages: ["jobs/page.tsx"],
     needsJobs: true,
     tripwire: true,
+    settle: { skeletonSelector: '[data-slot="skeleton"]' },
   },
   // A completed BLAST job: the workspace's header over a rail of three views (Hits, Logs, Job details). Each view is
   // a variant, opened through its own `?tab=` link.
@@ -703,12 +718,17 @@ export const routes: RouteEntry[] = [
       // collapses from a client effect that leaves a role="separator" without
       // aria-valuenow (see awaitPanelLayoutCommitted).
       await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
+      await expectListedRow(page, "Datasets");
     },
   },
   {
     name: "workspace-public",
     path: "/workspace/public",
     pages: ["workspace/public/page.tsx"],
+    needsWorkspace: true,
+    prepare: async (page) => {
+      await expectListedRow(page, "Public Examples");
+    },
   },
   {
     name: "workspace-public-user",
@@ -717,12 +737,19 @@ export const routes: RouteEntry[] = [
       "workspace/public/[username]/page.tsx",
       "workspace/public/[username]/[...path]/page.tsx",
     ],
+    needsWorkspace: true,
+    prepare: async (page) => {
+      await expectListedRow(page, "Public Data");
+    },
   },
   {
     name: "workspace-shared",
     path: "/workspace/shared",
     pages: ["workspace/shared/[[...path]]/page.tsx"],
     needsWorkspace: true,
+    prepare: async (page) => {
+      await expectListedRow(page, "Shared Project");
+    },
   },
   {
     name: "workspace-workshop",
@@ -734,6 +761,7 @@ export const routes: RouteEntry[] = [
         timeout: 10_000,
       });
       await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
+      await expectListedRow(page, "Tutorial Data");
     },
   },
 

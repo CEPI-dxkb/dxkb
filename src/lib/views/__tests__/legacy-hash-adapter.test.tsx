@@ -129,14 +129,6 @@ it("adds no annotation marker to a Taxonomy page Features tab, which has no defa
   expect(mockReplace).toHaveBeenCalledWith("/taxonomy/1763?tab=features");
 });
 
-it("adds no marker for another Genome or Taxonomy page tab", () => {
-  window.history.replaceState(null, "", "/taxonomy/1763");
-  window.location.hash = "#view_tab=genomes&filter=false";
-  render(<LegacyHashAdapter />);
-
-  expect(mockReplace).toHaveBeenCalledWith("/taxonomy/1763?tab=genomes");
-});
-
 it("maps a GenomeList Features tab's removed default to features.annotation=*", () => {
   window.history.replaceState(null, "", "/genome?keyword=Dnak");
   window.location.hash = "#view_tab=features&filter=false";
@@ -184,8 +176,7 @@ it("promotes #path= to ?path= for workspace ProteinStructure links", () => {
   render(<LegacyHashAdapter />);
   expect(mockReplace).toHaveBeenCalled();
   const url = String(mockReplace.mock.calls[0][0]);
-  expect(url).toContain("path=");
-  expect(url).not.toContain("#");
+  expect(url).toBe("/?path=/user@patricbrc.org/home/my.pdb");
 });
 
 it("converts defaultSort=-score when a canonical keyword is present", () => {

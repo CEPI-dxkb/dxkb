@@ -10,8 +10,19 @@ import {
 const reg = viewRegistry as ViewRegistry;
 
 describe("viewRegistry", () => {
-  it("has exactly 10 segments", () => {
-    expect(viewSegments).toHaveLength(10);
+  it("serves exactly the ten view segments proxy.ts mirrors", () => {
+    expect(viewSegments).toEqual([
+      "taxonomy",
+      "genome",
+      "feature",
+      "epitope",
+      "surveillance",
+      "serology",
+      "strain",
+      "domains-and-motifs",
+      "protein-structure",
+      "experiment",
+    ]);
   });
 
   it("keys each entry by its own segment", () => {

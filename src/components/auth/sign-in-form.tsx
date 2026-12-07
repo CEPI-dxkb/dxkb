@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "@tanstack/react-form";
 import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 
 import { AuthSubmitError } from "@/components/auth/auth-submit-error";
 import { RequiredFormLabel } from "@/components/forms/required-form-components";
@@ -22,12 +22,8 @@ import { safePostAuthDestination } from "@/lib/auth/redirect";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const formSchema = z.object({
-  username: z.string().min(1, {
-    error: "Username is required",
-  }),
-  password: z.string().min(1, {
-    error: "Password is required",
-  }),
+  username: z.string().check(z.minLength(1, { error: "Username is required" })),
+  password: z.string().check(z.minLength(1, { error: "Password is required" })),
 });
 
 export interface SignInFormProps {

@@ -2,17 +2,19 @@ import { render, screen } from "@testing-library/react";
 import ServicesIndexPage from "../page";
 
 describe("ServicesIndexPage", () => {
-  it("renders a category link for every bioinformatics category", () => {
+  it.each([
+    ["Genomics", "/services/genome-assembly"],
+    ["Metagenomics", "/services/metagenomic-binning"],
+    ["Phylogenomics", "/services/viral-genome-tree"],
+    ["Protein Tools", "/services/gene-protein-tree"],
+    ["Utilities", "/services/fastq-utilities"],
+    ["Viral Tools", "/services/viral-assembly"],
+  ])("sends the %s category to %s", (label, href) => {
     render(<ServicesIndexPage />);
-    for (const label of [
-      "Genomics",
-      "Metagenomics",
-      "Phylogenomics",
-      "Protein Tools",
-      "Utilities",
-      "Viral Tools",
-    ]) {
-      expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
-    }
+
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+      "href",
+      href,
+    );
   });
 });

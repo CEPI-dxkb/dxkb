@@ -53,7 +53,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams.current,
 }));
 vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
-vi.mock("@/components/views", () => ({
+vi.mock("@/components/views/entity-view-shell", () => ({
   EntityViewShell: (props: ShellProps) => {
     shellProps.current = props;
     return (
@@ -68,15 +68,25 @@ vi.mock("@/components/views", () => ({
       </div>
     );
   },
+}));
+vi.mock("@/components/views/genome-resource-collection", () => ({
   GenomeResourceCollection: (props: GenomeProps) => {
     genomeProps.current = props;
     return <div>Genome rows</div>;
   },
+}));
+vi.mock("@/components/views/feature-resource-collection", () => ({
   FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
     <div data-testid="feature-rql">{baseRql}</div>
   ),
+}));
+vi.mock("@/components/views/protein-feature-resource-collection", () => ({
   ProteinFeatureResourceCollection: () => <div>Domain rows</div>,
+}));
+vi.mock("@/components/views/protein-structure-resource-collection", () => ({
   ProteinStructureResourceCollection: () => <div>Structure rows</div>,
+}));
+vi.mock("@/components/views/resource-child-collection", () => ({
   ResourceChildCollection: (props: ChildProps) => {
     childProps.current = props;
     return (
@@ -144,6 +154,22 @@ describe("GenomeCollection", () => {
       ["surveillance", false],
       ["serology", false],
     ]);
+  });
+
+  it("opens an id-list link with no tab on the Genomes tab", () => {
+    // The GENOMES selection action and a genome group's View link both
+    // build /genome?rql=in(genome_id,(...)) with no tab param.
+    searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,2.2))");
+
+    render(
+      <GenomeCollection
+        initialState={{ ...initialState, rql: "in(genome_id,(1.1,2.2))" }}
+      />,
+    );
+
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("genomes");
+    expect(genomeProps.current).not.toBeNull();
+    expect(childProps.current).toBeNull();
   });
 
   it("falls back to the Genomes tab for a disabled or unknown tab", () => {

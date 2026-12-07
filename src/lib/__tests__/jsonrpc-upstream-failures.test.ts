@@ -2,8 +2,8 @@ import { http, HttpResponse } from "msw";
 
 import { UpstreamError } from "@/lib/api/upstream-failure";
 import { createAppService, submitTimeoutMessage } from "@/lib/app-service";
-import { errorResponse } from "@/lib/auth/server/errors";
-import { createBvBrcClient, JsonRpcError } from "@/lib/jsonrpc-client";
+import { errorResponse, withErrorHandling } from "@/lib/auth/server/errors";
+import { createBvBrcClient, JsonRpcError, jsonRpcErrorCodes } from "@/lib/jsonrpc-client";
 import { POST as submitRoute } from "@/app/api/services/app-service/submit/route";
 import { mockNextRequest, setTestSession } from "@/test-helpers/api-route-helpers";
 import { server } from "@/test-helpers/msw-server";
@@ -176,5 +176,66 @@ describe("errorResponse", () => {
       error: "Authentication token not available",
       code: "upstream",
     });
+  });
+
+  it.each([
+    ["UNAUTHORIZED", jsonRpcErrorCodes.UNAUTHORIZED, 401, "unauthenticated"],
+    ["FORBIDDEN", jsonRpcErrorCodes.FORBIDDEN, 403, "forbidden"],
+    ["NOT_FOUND", jsonRpcErrorCodes.NOT_FOUND, 404, "not_found"],
+    ["VALIDATION_ERROR", jsonRpcErrorCodes.VALIDATION_ERROR, 400, "validation"],
+    ["INVALID_PARAMS", jsonRpcErrorCodes.INVALID_PARAMS, 400, "validation"],
+  ])("maps a JSON-RPC %s error to its HTTP status with the original message and details", async (_name, rpcCode, status, code) => {
+    const response = errorResponse(
+      new JsonRpcError("Token expired for this user.", rpcCode, { field: "token" }),
+    );
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toEqual({
+      error: "Token expired for this user.",
+      code,
+      details: { field: "token" },
+    });
+  });
+
+  it("uses the caller's fallback status for a JSON-RPC code it does not map", async () => {
+    const response = errorResponse(
+      new JsonRpcError("Boom inside the service.", jsonRpcErrorCodes.INTERNAL_ERROR),
+      502,
+    );
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({
+      error: "Boom inside the service.",
+      code: "upstream",
+    });
+  });
+});
+
+describe("withErrorHandling", () => {
+  it("answers a thrown action error as {error, code} with its status", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const handler = withErrorHandling(
+      vi.fn().mockRejectedValue({ message: "Your session has expired.", code: "unauthorized" }),
+    );
+
+    const response = await handler(mockNextRequest({ method: "GET", url: "http://localhost/x" }), {});
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({
+      error: "Your session has expired.",
+      code: "unauthenticated",
+    });
+  });
+
+  it("answers a thrown JSON-RPC 403 with its status, not a 500", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const handler = withErrorHandling(() =>
+      Promise.reject(new JsonRpcError("Not allowed.", jsonRpcErrorCodes.FORBIDDEN)),
+    );
+
+    const response = await handler(mockNextRequest({ method: "GET", url: "http://localhost/x" }), {});
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual(
+      expect.objectContaining({ error: "Not allowed.", code: "forbidden" }),
+    );
   });
 });

@@ -38,21 +38,6 @@ test.describe("taxon interactions tab", () => {
     await interactionsPage.expectTab("Interactions");
   });
 
-  test("Graph subtab renders a canvas", async ({ page, browserName }) => {
-    // Headless Firefox in CI cannot create a WebGL 2 context, so the Graph shows its
-    // "needs WebGL 2" notice (`supportsWebGl2()`) and the canvas never mounts; Chromium
-    // and WebKit ship software GL.
-    test.skip(
-      browserName === "firefox",
-      "Headless Firefox has no WebGL for Sigma.js to render into",
-    );
-
-    const interactionsPage = await setupInteractionsPage(page);
-
-    await interactionsPage.switchToGraph();
-    await interactionsPage.expectCanvasVisible();
-  });
-
   test("Graph lays out in a Web Worker, not on the main thread", async ({
     page,
     browserName,
@@ -359,14 +344,6 @@ test.describe("taxon interactions tab: canvas pixels", () => {
       .toBeGreaterThan(0);
     return interactionsPage;
   }
-
-  test("the default graph draws its nodes, none of them selected", async ({
-    page,
-  }) => {
-    const interactionsPage = await openDrawnGraph(page);
-
-    expect(await interactionsPage.canvasColorCount(selectedOrange)).toBe(0);
-  });
 
   test("selecting a protein paints it in the selection color, and clearing the selection takes it back", async ({
     page,

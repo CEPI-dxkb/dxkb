@@ -90,6 +90,20 @@ describe("describeUpstreamFailure", () => {
     });
   });
 
+  it("says a body timeout was the service sending its response, not a plain timeout", () => {
+    expect(
+      describeUpstreamFailure(
+        undiciFetchFailure("UND_ERR_BODY_TIMEOUT", "Body Timeout Error"),
+        service,
+      ),
+    ).toMatchObject({
+      status: 504,
+      code: "upstream_timeout",
+      message:
+        "The BV-BRC workspace service did not respond (timed out while sending its response).",
+    });
+  });
+
   it("names the budget of an AbortSignal.timeout", () => {
     const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
     expect(describeUpstreamFailure(timeout, service, { timeoutMs: 30_000 })).toEqual({

@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { taxonomyHref } from "@/lib/views/hrefs";
 import { taxonomyMetadata } from "./fields";
 import { taxonomyStructuralRql } from "./query";

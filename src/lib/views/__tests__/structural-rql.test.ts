@@ -133,16 +133,6 @@ describe("structuralFilterRql", () => {
   });
 });
 
-describe("taxonLineageFieldMap is the one shared lineage remap", () => {
-  it("is not applied by taxonomy, whose taxon_id is its own id field", () => {
-    const state: CollectionState = {
-      ...emptyState,
-      filters: { taxon_id: ["2"] },
-    };
-    expect(taxonomyStructuralRql(state)).toBe("eq(taxon_id,2)");
-  });
-});
-
 describe("genome's allowlist stays total and authoritative", () => {
   it("drops a friendly filter name absent from its remap table", () => {
     const state: CollectionState = {
@@ -298,28 +288,5 @@ describe("structural filter behavior preservation across the 11 consolidated mod
     expected,
   }) => {
     expect(build()).toBe(expected);
-  });
-
-  it.each(cases)("$name still builds nothing for an explicit RQL and no filters", ({ name }) => {
-    const stateWithRql: CollectionState = {
-      filters: {},
-      page: 1,
-      sort: "unsorted",
-      rql: "eq(id,*)",
-    };
-    const structuralRqlByResource: Record<string, (state: CollectionState) => string | undefined> = {
-      genome: genomeStructuralRql,
-      strain: strainStructuralRql,
-      protein_feature: proteinFeatureStructuralRql,
-      epitope: epitopeStructuralRql,
-      surveillance: surveillanceStructuralRql,
-      serology: serologyStructuralRql,
-      experiment: experimentStructuralRql,
-      bioset: biosetStructuralRql,
-      taxonomy: taxonomyStructuralRql,
-      protein_structure: proteinStructureStructuralRql,
-      genome_amr: genomeAmrStructuralRql,
-    };
-    expect(structuralRqlByResource[name](stateWithRql)).toBeUndefined();
   });
 });

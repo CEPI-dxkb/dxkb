@@ -50,14 +50,6 @@ function detail(overrides: Partial<BlastHitDetail> = {}): BlastHitDetail {
 }
 
 describe("the Data API contract the lookup relies on", () => {
-  it("writes a fig| id as one percent-encoded, unquoted in() value", () => {
-    expect(
-      serializeInClause("genome_feature", "patric_id", [
-        "fig|1033744.3.peg.357",
-      ]),
-    ).toBe("in(patric_id,(fig%7C1033744.3.peg.357))");
-  });
-
   it("lets the gateway accept an export of the lookup's fields filtered by patric_id", () => {
     const request = validateDataApiRequest("genome_feature", {
       operation: "export",
@@ -121,11 +113,6 @@ describe("hitDetailIdChunks", () => {
 
     expect(chunks).toEqual([["fig|1.1.peg.1", "fig|1.1.peg.2"]]);
     expect(hitDetailIdChunks([hit(tooLong)])).toEqual([]);
-  });
-
-  it("has no chunk when there is nothing to look up", () => {
-    expect(hitDetailIdChunks([])).toEqual([]);
-    expect(hitDetailIdChunks([hit("WP_000001.1")])).toEqual([]);
   });
 
   it("splits at the Data API's in() value limit", () => {

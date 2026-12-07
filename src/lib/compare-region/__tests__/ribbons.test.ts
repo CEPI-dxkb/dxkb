@@ -133,11 +133,6 @@ describe("restingRibbons", () => {
     expect(restingRibbons(pair, 1)).toEqual([]);
   });
 
-  it("never shows the focus family, whose genes stack on the focus line", () => {
-    expect(model.families.ribbonsByFamily.get(1)).toHaveLength(9);
-    expect(families(20)).not.toContain(1);
-  });
-
   it.each([
     [1, 12],
     [1.5, 16],

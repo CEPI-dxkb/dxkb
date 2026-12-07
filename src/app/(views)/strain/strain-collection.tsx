@@ -1,7 +1,8 @@
 "use client";
 
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell, StrainResourceCollection } from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { StrainResourceCollection } from "@/components/views/strain-resource-collection";
 import type { CollectionState } from "@/lib/views/collection-state";
 import { guideUrls } from "@/lib/guides/guide-urls";
 

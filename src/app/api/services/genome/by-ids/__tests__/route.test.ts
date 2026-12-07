@@ -7,13 +7,15 @@ import {
   mockNextRequest,
   setTestSession,
 } from "@/test-helpers/api-route-helpers";
-vi.mock("@/lib/env", () => ({
-  getRequiredEnv: vi.fn(() => "http://mock-api"),
-}));
 
 describe("POST /api/services/genome/by-ids", () => {
   beforeEach(() => {
+    process.env.NEXT_PUBLIC_DATA_API = "http://mock-api";
     setTestSession();
+  });
+
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_DATA_API;
   });
 
   it("returns 401 when no auth token", async () => {
@@ -125,24 +127,27 @@ describe("POST /api/services/genome/by-ids", () => {
     );
   });
 
-  it("sets limit to Math.min(ids.length, 100)", async () => {
-    let capturedUrl: string | undefined;
-    server.use(
-      http.get("http://mock-api/genome/", ({ request }) => {
-        capturedUrl = request.url;
-        return HttpResponse.json([]);
-      }),
-    );
+  it.each([
+    { count: 3, limit: 3 },
+    { count: 100, limit: 100 },
+    { count: 101, limit: 100 },
+  ])(
+    "asks for at most 100 genomes: $count ids give limit($limit)",
+    async ({ count, limit }) => {
+      let capturedUrl: string | undefined;
+      server.use(
+        http.get("http://mock-api/genome/", ({ request }) => {
+          capturedUrl = request.url;
+          return HttpResponse.json([]);
+        }),
+      );
 
-    const ids = Array.from({ length: 3 }, (_, i) => `${String(i)}.1`);
-    const req = mockNextRequest({
-      method: "POST",
-      body: { genome_ids: ids },
-    });
-    await POST(req, {});
+      const ids = Array.from({ length: count }, (_, i) => `${String(i)}.1`);
+      await POST(mockNextRequest({ method: "POST", body: { genome_ids: ids } }), {});
 
-    expect(capturedUrl).toContain("limit(3)");
-  });
+      expect(capturedUrl).toMatch(new RegExp(`&limit\\(${String(limit)}\\)$`));
+    },
+  );
 
   it("returns results from array response", async () => {
     const genomes = [{ genome_id: "1.1", genome_name: "Test" }];

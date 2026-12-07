@@ -152,9 +152,16 @@ describe("CopilotComposer toolbar", () => {
     expect(onExecutionModeChange).toHaveBeenCalledWith("execute");
   });
 
-  it("puts the extra toolbar control after the mode menu, and drops the Shift+Enter hint", () => {
+  it("puts the extra toolbar control after the mode menu", () => {
     renderComposer({ toolbarExtra: <button type="button">Model picker</button> });
-    expect(screen.getByRole("button", { name: "Model picker" })).toBeInTheDocument();
-    expect(screen.queryByText(/Shift\+Enter/)).not.toBeInTheDocument();
+    const modeMenu = screen.getByRole("button", {
+      name: new RegExp(`^${copilotName} mode:`),
+    });
+    const extra = screen.getByRole("button", { name: "Model picker" });
+    expect(modeMenu.compareDocumentPosition(extra)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    // They share one toolbar row.
+    expect(extra.parentElement).toBe(modeMenu.parentElement);
   });
 });

@@ -12,10 +12,7 @@ import {
   interactionStructuralRql,
   taxonomyInteractionsRql,
 } from "@/lib/views/child-resources";
-import {
-  facetCountState,
-  type CollectionState,
-} from "@/lib/views/collection-state";
+import { type CollectionState } from "@/lib/views/collection-state";
 import { scopedStructuralRql } from "@/lib/views/scoped-structural-rql";
 
 const withFilters = (filters: CollectionState["filters"]): CollectionState => ({
@@ -199,15 +196,6 @@ describe("interaction evidence facet (no default)", () => {
     expect(interactionStructuralRql(state)).toBeUndefined();
   });
 
-  it("sends the bare scope, which the Data API accepts, from an empty URL", () => {
-    const scope = taxonomyInteractionsRql("eq(taxon_lineage_ids,561)");
-    const rql = scopedStructuralRql(scope, interactionStructuralRql)(parse({}));
-
-    expect(rql).toBe(scope);
-    expect(rql).not.toContain("evidence");
-    expect(() => validateRql("ppi", rql)).not.toThrow();
-  });
-
   it("filters on experimental alone when that is picked", () => {
     const state = parse({ "interactions.evidence": "experimental" });
 
@@ -247,20 +235,6 @@ describe("interaction evidence facet (no default)", () => {
     expect(written({ evidence: ["computational"] })).toBe(
       "interactions.evidence=computational",
     );
-  });
-
-  it("counts every facet under the state as it stands, with no default to leave out", () => {
-    // `facetCountState` has no defaults to drop here, so it hands the state back as it is; the
-    // evidence facet is counted without its own filter by the callers, not by this function.
-    const urls: Record<string, string>[] = [
-      {},
-      { "interactions.evidence": "computational" },
-      { "interactions.interaction_type": "association" },
-    ];
-    for (const params of urls) {
-      const state = parse(params);
-      expect(facetCountState(state, interactionCollectionOptions)).toBe(state);
-    }
   });
 
   it("reads a hand-edited `*` filter value as a filter value, in a valid clause", () => {

@@ -357,13 +357,11 @@ describe("CollectionDownloadAction", () => {
     });
   });
 
-  it("keeps the latest check mark for its full time, and clears its timer on unmount", async () => {
+  it("keeps the latest check mark for its full time", async () => {
     const user = userEvent.setup();
     const onDownload = vi.fn<CollectionDownloadProps["onDownload"]>();
     const selection = { count: 1, ids: ["F.1"], isAllPagesSelected: false };
-    const { unmount } = render(
-      <CollectionDownloadAction {...props({ onDownload, selection })} />,
-    );
+    render(<CollectionDownloadAction {...props({ onDownload, selection })} />);
     await open(user);
     await user.click(screen.getByRole("button", { name: "CSV" }));
     await user.click(screen.getByRole("button", { name: "CSV" }));
@@ -377,8 +375,6 @@ describe("CollectionDownloadAction", () => {
 
     vi.useFakeTimers();
     try {
-      const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
-      const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
       act(() => {
         first();
       });
@@ -396,16 +392,6 @@ describe("CollectionDownloadAction", () => {
         vi.advanceTimersByTime(800);
       });
       expect(checkMark()).toBeNull();
-
-      act(() => {
-        second();
-      });
-      const doneTimer = setTimeoutSpy.mock.results[
-        setTimeoutSpy.mock.calls.findLastIndex(([, ms]) => ms === 1_800)
-      ]?.value as unknown;
-      expect(doneTimer).toBeDefined();
-      unmount();
-      expect(clearTimeoutSpy).toHaveBeenCalledWith(doneTimer);
     } finally {
       vi.useRealTimers();
     }

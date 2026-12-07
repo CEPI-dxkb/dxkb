@@ -52,17 +52,6 @@ export class GenomeMemberPage {
     await expect(this.page.getByRole("row", { name })).toBeVisible();
   }
 
-  /**
-   * Heuristic wait. After a document-loading history step Next re-fetches the
-   * RSC payload, and WebKit cancels the next step if taken while it is
-   * pending; `networkidle` cannot see that fetch. If CI shows "Navigation
-   * canceled by policy check", track `?_rsc=` requests as `trackPrefetches`
-   * in `e2e/tests/organisms/view-rail.spec.ts` does.
-   */
-  async settle(): Promise<void> {
-    await this.page.waitForLoadState("networkidle");
-  }
-
   private sortButton(label: string): Locator {
     return this.page.getByRole("button", {
       name: `Sort by ${label}`,

@@ -152,7 +152,7 @@ describe("InMemoryWorkspaceRepository", () => {
     expect(urls[0]?.[0]).toContain("/x/y/z");
   });
 
-  it("raw tuple id matches object.id for non-first siblings", async () => {
+  it("raw tuple id matches the listed item's id for non-first siblings", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {
         "/u/home": [
@@ -161,9 +161,10 @@ describe("InMemoryWorkspaceRepository", () => {
         ],
       },
     });
-    const [meta] = await repo.getMetadata(["/u/home/second.fa"]);
-    const rawTuple = (meta.raw as unknown[][])[0];
-    expect(meta.object?.id).toBe("/u/home/second.fa#1");
+    const [, listed] = await repo.listDirectory({ path: "/u/home" });
+    const raw = (await repo.getRaw(["/u/home/second.fa"])) as unknown[][][];
+    const rawTuple = raw[0][0];
+    expect(listed.id).toBe("/u/home/second.fa#1");
     expect(rawTuple[4]).toBe("/u/home/second.fa#1");
   });
 

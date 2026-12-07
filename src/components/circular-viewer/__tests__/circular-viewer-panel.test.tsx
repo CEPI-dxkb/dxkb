@@ -218,10 +218,12 @@ describe("CircularViewerPanel", () => {
     render(<CircularViewerPanel genomeId="1.1" />, { wrapper: createQueryClientWrapper() });
     await screen.findByRole("img", { name: "Circular view of genome 1.1" });
     const card = screen.getByTestId("circular-viewer");
+    // One class per breakpoint contract: stacked by default, side by side from md.
     expect(card).toHaveClass("flex-col", "md:flex-row", "max-md:overflow-y-auto");
-    const sidebar = card.querySelector("aside");
-    expect(sidebar).toHaveClass("md:w-80", "md:shrink-0", "md:overflow-y-auto", "md:border-r");
-    expect(sidebar).not.toHaveClass("w-80");
-    expect(screen.getByTestId("circular-viewer-figure-area")).toHaveClass("max-md:aspect-square", "max-md:shrink-0", "md:flex-1");
+    expect(card.querySelector("aside")).toHaveClass("md:w-80");
+    expect(screen.getByTestId("circular-viewer-figure-area")).toHaveClass(
+      "max-md:aspect-square",
+      "md:flex-1",
+    );
   });
 });

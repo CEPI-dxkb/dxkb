@@ -1,16 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { SvgViewer } from "../svg-viewer";
 
-vi.mock("../../file-viewer-registry", () => ({
-  getProxyUrl: vi.fn((path: string) => `/api/workspace/view/${path.replace(/^\//, "")}`),
-}));
-
-vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button onClick={onClick} {...props}>{children}</button>
-  ),
-}));
-
 vi.mock("../text-viewer", () => ({
   TextViewer: vi.fn(() => <div data-testid="text-viewer" />),
 }));

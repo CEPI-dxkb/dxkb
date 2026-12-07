@@ -101,6 +101,93 @@ describe("canWriteToCurrentDir", () => {
     ).toBe(true);
   });
 
+  it("grants write through the full user@realm row list_permissions returns", () => {
+    expect(
+      canWriteToCurrentDir({
+        ...base,
+        mode: "shared",
+        currentDirPermissions: {
+          "/bob@bvbrc/project": [
+            ["carol@bvbrc", "r"],
+            ["alice@bvbrc", "w"],
+          ],
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it("does not grant write to another user's row or to a read-only row of the current user", () => {
+    expect(
+      canWriteToCurrentDir({
+        ...base,
+        mode: "shared",
+        currentDirPermissions: {
+          "/bob@bvbrc/project": [
+            ["carol@bvbrc", "w"],
+            ["alice@bvbrc", "r"],
+          ],
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("reads the permission row of a legacy @patricbrc.org user by its full workspace name", () => {
+    const legacy = {
+      ...base,
+      currentUser: "legacy",
+      fullWorkspaceUsername: "legacy@patricbrc.org",
+      myWorkspaceRoot: "legacy@patricbrc.org",
+      mode: "shared" as const,
+    };
+    expect(
+      canWriteToCurrentDir({
+        ...legacy,
+        currentDirPermissions: {
+          "/bob@bvbrc/project": [["legacy@patricbrc.org", "a"]],
+        },
+      }),
+    ).toBe(true);
+    expect(
+      canWriteToCurrentDir({
+        ...legacy,
+        fullWorkspaceUsername: "legacy@bvbrc",
+        currentDirPermissions: {
+          "/bob@bvbrc/project": [["legacy@patricbrc.org", "a"]],
+        },
+      }),
+    ).toBe(false);
+    expect(
+      canWriteToCurrentDir({
+        ...legacy,
+        fullPath: "/legacy@patricbrc.org/project",
+        currentDirPermissions: undefined,
+      }),
+    ).toBe(true);
+  });
+
+  it("finds the permission row through an encoded path key", () => {
+    expect(
+      canWriteToCurrentDir({
+        ...base,
+        mode: "shared",
+        fullPath: "/bob%40bvbrc/my%20project",
+        currentDirPermissions: {
+          "/bob@bvbrc/my project": [["alice@bvbrc", "w"]],
+        },
+      }),
+    ).toBe(true);
+    expect(
+      canWriteToCurrentDir({
+        ...base,
+        mode: "shared",
+        fullPath: "/bob%40bvbrc/my%20project",
+        currentDirPermissions: {
+          "/bob%40bvbrc/my%20project": [["alice@bvbrc", "w"]],
+        },
+      }),
+    ).toBe(true);
+  });
+
   it("returns false when permissions only grant read", () => {
     expect(
       canWriteToCurrentDir({

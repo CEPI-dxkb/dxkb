@@ -110,29 +110,34 @@ describe("JobStatusPill", () => {
   it("renders nothing when unauthenticated", async () => {
     setAuth(false);
     mockSummary({ completed: 3 });
-    renderPill();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(
-      screen.queryByRole("button", { name: /view job status/i }),
-    ).toBeNull();
+    const { container } = renderPill();
+    // Nothing at all, not even the loading pill, at once and after the summary would have landed.
+    expect(container).toBeEmptyDOMElement();
+    await settleBackgroundWork();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("renders nothing when displayable count is zero (no completed/running/queued jobs)", async () => {
     mockSummary({});
-    renderPill();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(
-      screen.queryByRole("button", { name: /view job status/i }),
-    ).toBeNull();
+    const { container } = renderPill();
+    // The loading pill also has no button, so wait until it is gone before asserting.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("status", { name: "Loading job status" }),
+      ).toBeNull();
+    });
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("renders nothing when only cancelled jobs exist", async () => {
     mockSummary({ cancelled: 3 });
-    renderPill();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(
-      screen.queryByRole("button", { name: /view job status/i }),
-    ).toBeNull();
+    const { container } = renderPill();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("status", { name: "Loading job status" }),
+      ).toBeNull();
+    });
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("shows a failed group summing failed and error, last in the accessible name", async () => {
@@ -162,29 +167,18 @@ describe("JobStatusPill", () => {
     expect(pill).not.toHaveAttribute("aria-label");
   });
 
-  it("hides the failed group at zero", async () => {
-    mockSummary({ completed: 4, failed: 0, error: 0 });
-    renderPill();
-    const pill = await screen.findByRole("button", {
-      name: /view job status/i,
-    });
-    expect(pill).toHaveAccessibleName("0 queued, 0 running, 4 completed, view job status");
-  });
-
   it.each([
-    ["renders running count aggregating running and in-progress statuses", { running: 2, "in-progress": 1 }, "3"],
-    ["renders queued count aggregating queued and pending statuses", { queued: 1, pending: 2 }, "3"],
-    ["counts an init job as queued", { init: 1 }, "1"],
-  ])("%s", async (_name, summary, count) => {
+    ["renders running count aggregating running and in-progress statuses", { running: 2, "in-progress": 1 }, "0 queued, 3 running, view job status"],
+    ["renders queued count aggregating queued and pending statuses", { queued: 1, pending: 2 }, "3 queued, 0 running, view job status"],
+    ["counts an init job as queued", { init: 1 }, "1 queued, 0 running, view job status"],
+  ])("%s", async (_name, summary, accessibleName) => {
     mockSummary(summary);
     mockJobsList([]);
     renderPill();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.getByText(count)).toBeInTheDocument();
+    // The name carries each group's label, so a status counted under the wrong group fails.
+    expect(
+      await screen.findByRole("button", { name: /view job status/i }),
+    ).toHaveAccessibleName(accessibleName);
   });
 
   it("renders multiple status groups without index-based keys causing stale order", async () => {
@@ -252,8 +246,9 @@ describe("JobStatusPill", () => {
     server.use(
       http.post(
         "/api/services/app-service/jobs/enumerate-tasks-filtered",
+        // Held for good: the list never answers, so "Loading…" is the only state on screen.
         async () => {
-          await new Promise((r) => setTimeout(r, 500));
+          await delay("infinite");
           return HttpResponse.json({ jobs: [], totalTasks: 0 });
         },
       ),
@@ -418,9 +413,9 @@ describe("JobStatusPill", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /view job status/i }),
     );
-    await waitFor(() =>
-      expect(screen.getByText("My Jobs")).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByRole("dialog", { name: "My Jobs" }),
+    ).toBeInTheDocument();
   });
 
   describe("when the summary fails", () => {
@@ -603,10 +598,7 @@ describe("JobStatusPill", () => {
   });
 
   describe("request trims", () => {
-    const flushMacrotask = () =>
-      act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      });
+    const flushMacrotask = () => act(settleBackgroundWork);
 
     function trackRequests() {
       const seen = { summary: 0, taskSummary: 0, list: 0 };
@@ -949,10 +941,13 @@ describe("JobStatusPill", () => {
 
       expect(runsCalls).toBe(1);
       expect(nextRefetchInterval(queryClient, vaxpipeRunsKey)).toBe(false);
-      const runsObserver = queryClient
-        .getQueryCache()
-        .find({ queryKey: vaxpipeRunsKey })?.observers[0];
-      expect(runsObserver?.options.refetchOnWindowFocus).toBe(false);
+      // Returning to the tab does not read the runs again either.
+      await act(async () => {
+        window.dispatchEvent(new Event("visibilitychange"));
+        window.dispatchEvent(new Event("focus"));
+        await settleBackgroundWork();
+      });
+      expect(runsCalls).toBe(1);
     });
 
     it("does not read the jobs list at the fast rate for a run that is going", async () => {

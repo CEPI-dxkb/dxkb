@@ -10,6 +10,7 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper, nextRefetchInterval } from "@/test-helpers/react";
 import { useCopilotChat, type CopilotSendResult } from "../use-copilot-chat";
 import { useCopilotSession } from "../use-copilot-queries";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const sessionId = "11111111-2222-3333-4444-555555555555";
 const otherSessionId = "66666666-7777-8888-9999-000000000000";
@@ -464,7 +465,87 @@ describe("useCopilotChat", () => {
     );
   });
 
+  it("reports a network failure on open as unreachable, keeping the original message", async () => {
+    server.use(
+      http.post("*/api/copilot/chat", () => HttpResponse.error()),
+      http.get("*/api/copilot/sessions/:id", () => storedSession()),
+    );
+    const { result } = renderChat();
+
+    let outcome: CopilotSendResult | undefined;
+    await act(async () => {
+      outcome = await result.current.send(sendOptions);
+    });
+
+    expect(outcome).toEqual({
+      status: "refused",
+      message: "Could not reach AskClark: Failed to fetch",
+    });
+    expect(result.current.active).toBeNull();
+    expect(result.current.error).toEqual(
+      expect.objectContaining({
+        kind: "turn",
+        message: "Could not reach AskClark: Failed to fetch",
+      }),
+    );
+  });
+
+  it("tracks a paused plan until it is resumed, per plan id", () => {
+    server.use(http.get("*/api/copilot/sessions/:id", () => storedSession()));
+    const { result, rerender } = renderChat();
+
+    act(() => {
+      result.current.pausePlan("plan-1");
+    });
+    expect(result.current.isPlanPaused("plan-1")).toBe(true);
+    expect(result.current.isPlanPaused("plan-2")).toBe(false);
+    expect([...result.current.pausedPlans]).toEqual(["plan-1"]);
+
+    act(() => {
+      result.current.pausePlan("plan-2");
+      result.current.resumePlan("plan-1");
+    });
+    expect(result.current.isPlanPaused("plan-1")).toBe(false);
+    expect(result.current.isPlanPaused("plan-2")).toBe(true);
+    expect([...result.current.pausedPlans]).toEqual(["plan-2"]);
+
+    rerender({ account: "user-b" });
+    expect(result.current.pausedPlans.size).toBe(0);
+    expect(result.current.isPlanPaused("plan-2")).toBe(false);
+  });
+
   describe("Stop", () => {
+    it("says Stop did not reach the assistant, with the gateway's reason, when the abort request fails", async () => {
+      const turn = endlessTurn();
+      server.use(
+        http.post("*/api/copilot/chat", ({ request }) => turn.response(request.signal)),
+        http.post("*/api/copilot/jobs/:jobId/abort", () =>
+          HttpResponse.json({ error: "Job service is down.", code: "upstream" }, { status: 502 }),
+        ),
+        http.get("*/api/copilot/sessions/:id", () => storedSession()),
+        http.post("*/api/copilot/sessions/:id/title", () => HttpResponse.json({ title: null })),
+      );
+      const { result } = renderChat();
+
+      act(() => {
+        void result.current.send(sendOptions);
+      });
+      await waitFor(() => {
+        expect(result.current.active?.turn.jobId).toBe("j7");
+      });
+      await act(async () => {
+        await result.current.stop();
+      });
+
+      expect(result.current.error).toEqual({
+        sessionId,
+        kind: "turn",
+        message: "Stop did not reach AskClark: Job service is down.",
+        query: null,
+      });
+      turn.end();
+    });
+
     function stopHandlers() {
       const turn = endlessTurn();
       let releaseAbort: () => void = () => undefined;
@@ -729,7 +810,7 @@ describe("useCopilotChat", () => {
     await expect(sending).resolves.toEqual(
       expect.objectContaining({ status: "sent", ended: "stopped", reloadError: null }),
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settleBackgroundWork();
     expect(sessionGets).toHaveBeenCalledTimes(1);
     expect(result.current.active).toBeNull();
     turn.end();

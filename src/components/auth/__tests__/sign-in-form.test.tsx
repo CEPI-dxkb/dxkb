@@ -89,6 +89,27 @@ describe("SignInForm", () => {
     );
   });
 
+  // Legacy BV-BRC accounts can have a one-character password; the server, not this form, judges it.
+  it("sends a one-character legacy password to the server unchanged", async () => {
+    let body: unknown;
+    server.use(
+      http.post("*/api/auth/sign-in/email", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ user: alice, session: null });
+      }),
+    );
+    const { user } = renderForm();
+
+    await user.type(screen.getByLabelText(/username or email/i), "legacy@example.com");
+    await user.type(screen.getByLabelText(/^password/i), "p");
+    await user.click(screen.getByRole("button", { name: "Sign In" }));
+
+    await waitFor(() => {
+      expect(body).toMatchObject({ username: "legacy@example.com", password: "p" });
+    });
+    expect(screen.queryByText("Password is required")).not.toBeInTheDocument();
+  });
+
   it("reports every empty field inline, with no native validation bubble", async () => {
     const { user } = renderForm();
 

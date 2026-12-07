@@ -25,11 +25,34 @@ describe("fastqUtilitiesFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload (no recipe, empty paths)", () => {
-    const result = fastqUtilitiesFormSchema.safeParse(
-      defaultFastqUtilitiesFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("rejects a form with no libraries of any kind", () => {
+    const result = fastqUtilitiesFormSchema.safeParse({
+      ...validPayload,
+      paired_end_libs: [],
+      single_end_libs: [],
+      srr_ids: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["paired_end_libs"],
+        message:
+          "At least one library (paired, single, or SRA) must be provided",
+      }),
+    ]);
+  });
+
+  it("requires a target genome when the align action is selected", () => {
+    const result = fastqUtilitiesFormSchema.safeParse({
+      ...validPayload,
+      recipe: ["align" as const],
+      reference_genome_id: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["reference_genome_id"],
+        message: "Target Genome is required when Align action is selected",
+      }),
+    ]);
   });
 
   it("safeParse rejects an empty recipe", () => {

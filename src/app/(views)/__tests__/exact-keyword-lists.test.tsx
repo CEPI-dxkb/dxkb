@@ -14,28 +14,43 @@ interface CollectionProps {
   serverKeywordMode?: string;
 }
 
-const { collectionProps } = vi.hoisted(() => ({
-  collectionProps: { current: null as CollectionProps | null },
-}));
-
-vi.mock("@/components/views", () => {
-  const capture = (props: CollectionProps) => {
-    collectionProps.current = props;
-    return null;
-  };
+const { capture, collectionProps } = vi.hoisted(() => {
+  const collectionProps = { current: null as CollectionProps | null };
   return {
-    EntityViewShell: ({ children }: { children: ReactNode }) => (
-      <div>{children}</div>
-    ),
-    EpitopeResourceCollection: capture,
-    ExperimentResourceCollection: capture,
-    ProteinFeatureResourceCollection: capture,
-    ProteinStructureResourceCollection: capture,
-    SerologyResourceCollection: capture,
-    StrainResourceCollection: capture,
-    SurveillanceResourceCollection: capture,
+    collectionProps,
+    capture: (props: CollectionProps) => {
+      collectionProps.current = props;
+      return null;
+    },
   };
 });
+
+vi.mock("@/components/views/entity-view-shell", () => ({
+  EntityViewShell: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+}));
+vi.mock("@/components/views/epitope-resource-collection", () => ({
+  EpitopeResourceCollection: capture,
+}));
+vi.mock("@/components/views/experiment-resource-collection", () => ({
+  ExperimentResourceCollection: capture,
+}));
+vi.mock("@/components/views/protein-feature-resource-collection", () => ({
+  ProteinFeatureResourceCollection: capture,
+}));
+vi.mock("@/components/views/protein-structure-resource-collection", () => ({
+  ProteinStructureResourceCollection: capture,
+}));
+vi.mock("@/components/views/serology-resource-collection", () => ({
+  SerologyResourceCollection: capture,
+}));
+vi.mock("@/components/views/strain-resource-collection", () => ({
+  StrainResourceCollection: capture,
+}));
+vi.mock("@/components/views/surveillance-resource-collection", () => ({
+  SurveillanceResourceCollection: capture,
+}));
 
 const state: CollectionState = { filters: {}, page: 1, sort: "unsorted" };
 

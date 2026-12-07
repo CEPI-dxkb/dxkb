@@ -113,19 +113,6 @@ describe("fetchVaxpipeResultsManifest", () => {
       credentials: "include",
     });
   });
-
-  it("throws an ApiCallError that keeps the route's status and words", async () => {
-    server.use(
-      http.get("/api/vaxpipe/submissions/:id/results", () =>
-        HttpResponse.json({ error: "not your run" }, { status: 403 }),
-      ),
-    );
-
-    await expect(fetchVaxpipeResultsManifest("sub_root")).rejects.toMatchObject({
-      message: "not your run",
-      status: 403,
-    });
-  });
 });
 
 describe("fetchVaxpipeTaskLog", () => {

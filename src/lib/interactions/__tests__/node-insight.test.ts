@@ -182,6 +182,31 @@ describe("partnersOf", () => {
     expect(partners.map((p) => p.node.id)).toEqual([leaf.id, hub.id]);
   });
 
+  it("puts a verified partner before a better connected unverified one", () => {
+    const center: GNode = { id: "c", kind: "microbial" };
+    const busy: GNode = { id: "busy", kind: "microbial" };
+    const quiet: GNode = { id: "quiet", kind: "microbial" };
+    const popular: GNode = { id: "popular", kind: "microbial" };
+    const other: GNode = { id: "other", kind: "microbial" };
+    const local = [
+      edge("l1", center, busy, false),
+      edge("l2", busy, other, false),
+      edge("l3", busy, popular, false),
+      edge("l4", center, quiet, true),
+      edge("l5", center, popular, true),
+      edge("l6", popular, other, false),
+    ];
+    const byId = new Map(
+      [center, busy, quiet, popular, other].map((n) => [n.id, n]),
+    );
+
+    // `busy` has 3 links and `quiet` 1, but only `quiet` has a verified record;
+    // of the verified two, `popular` has more links.
+    expect(
+      partnersOf(center, indexEdges(local), byId).map((p) => p.node.id),
+    ).toEqual(["popular", "quiet", "busy"]);
+  });
+
   it("skips a partner that is not in the node index", () => {
     const partial = new Map([[hub.id, hub]]);
 

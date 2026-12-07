@@ -12,13 +12,13 @@ import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
-const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
-  vi.hoisted(() => ({
+const { push, useResourceCollection, collectionDownload } = vi.hoisted(
+  () => ({
     push: vi.fn(),
-    downloadResourceExport: vi.fn(),
     useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
     collectionDownload: vi.fn(),
-  }));
+  }),
+);
 let dataTableProps: Record<string, unknown>;
 let actionBarProps: Record<string, unknown>;
 let filterBarProps: Record<string, unknown>;
@@ -60,9 +60,7 @@ vi.mock("@/components/workspace/selection-to-group-dialog", async () =>
   ).selectionToGroupDialogMock(),
 );
 vi.mock("../resource-export", async () =>
-  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(
-    downloadResourceExport,
-  ),
+  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(),
 );
 vi.mock("@/hooks/views/use-resource-collection", () => ({
   useResourceCollection,
@@ -262,61 +260,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(section).not.toHaveAttribute("aria-labelledby");
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByText("Field guide")).not.toBeInTheDocument();
-  });
-
-  it("keeps global and taxon-scoped views on the same profile and interaction surface", () => {
-    const global = render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-    const globalHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-    if (!globalHookOptions) throw new Error("Collection hook was not called");
-    const globalTable = dataTableProps;
-    const globalActions = actionBarProps;
-    const globalFacets = screen.getByTestId("filter-bar").dataset.definitions;
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
-    global.unmount();
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-        baseRql="eq(taxon_lineage_ids,561)"
-      />,
-    );
-    const scopedHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-
-    expect(scopedHookOptions).toMatchObject({
-      resource: globalHookOptions.resource,
-      idField: globalHookOptions.idField,
-      fields: globalHookOptions.fields,
-      detailFields: globalHookOptions.detailFields,
-      facetFields: globalHookOptions.facetFields,
-      structuralRql:
-        "and(eq(taxon_lineage_ids,561),eq(genome_status,Complete))",
-    });
-    expect(dataTableProps).toMatchObject({
-      columns: globalTable.columns,
-      pageIndex: globalTable.pageIndex,
-      pageSize: globalTable.pageSize,
-      sorting: globalTable.sorting,
-      onPageChange: globalTable.onPageChange,
-      onSortingChange: globalTable.onSortingChange,
-    });
-    expect(actionBarProps).toMatchObject({
-      searchType: globalActions.searchType,
-      selectedCount: globalActions.selectedCount,
-    });
-    expect(screen.getByTestId("filter-bar").dataset.definitions).toBe(
-      globalFacets,
-    );
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
   });
 
   it("reads an unsorted collection in the profile's unsorted order, with current rows", () => {
@@ -650,7 +593,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.getByText("keyword: dna gy")).toBeVisible();
     expect(exportAll).not.toHaveBeenCalled();
     expect(selected).not.toHaveBeenCalled();
-    expect(downloadResourceExport).not.toHaveBeenCalled();
   });
 
   it("matches array values case-insensitively and handles no local matches", async () => {
@@ -1219,10 +1161,16 @@ describe("ResourceCollection error presentation", () => {
 
 describe("ResourceCollection column layout", () => {
   const storageKey = "dxkb-table-layout:v1:collection:genome";
+  const scopedLayoutKey = "collection:genome:scoped";
+  const scopedStorageKey = "dxkb-table-layout:v1:collection:genome:scoped";
   const shownByDefault = genomeCollectionProfile.columns.find(
     (column) => column.visible !== false,
   );
   if (!shownByDefault) throw new Error("fixture needs a default-visible column");
+  const hiddenByDefault = genomeCollectionProfile.columns.find(
+    (column) => column.visible === false,
+  );
+  if (!hiddenByDefault) throw new Error("fixture needs a default-hidden column");
 
   beforeEach(() => {
     vi.stubGlobal("localStorage", jsdomLocalStorage());
@@ -1234,6 +1182,7 @@ describe("ResourceCollection column layout", () => {
   afterEach(() => {
     vi.stubGlobal("localStorage", jsdomLocalStorage());
     writeStorageItem(storageKey, null);
+    writeStorageItem(scopedStorageKey, null);
   });
 
   it("hides the columns the user hid on an earlier visit", () => {
@@ -1275,6 +1224,65 @@ describe("ResourceCollection column layout", () => {
     expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toStrictEqual({
       visibility: { [shownByDefault.id]: false },
     });
+  });
+
+  it("saves the layout under the profile's own layoutKey, not the resource's", () => {
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: scopedLayoutKey }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onColumnVisibilityChange as (
+      next: Record<string, boolean>,
+    ) => void;
+    act(() => {
+      change({
+        ...(dataTableProps.columnVisibility as Record<string, boolean>),
+        [shownByDefault.id]: false,
+      });
+    });
+    expect(
+      JSON.parse(localStorage.getItem(scopedStorageKey) ?? "null"),
+    ).toStrictEqual({ visibility: { [shownByDefault.id]: false } });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("reads the layout from the profile's layoutKey and ignores the resource's key", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { [shownByDefault.id]: false } }),
+    );
+    localStorage.setItem(
+      scopedStorageKey,
+      JSON.stringify({ visibility: { [hiddenByDefault.id]: true } }),
+    );
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: scopedLayoutKey }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(dataTableProps.columnVisibility).toMatchObject({
+      [shownByDefault.id]: true,
+      [hiddenByDefault.id]: true,
+    });
+  });
+
+  it("keeps the toolbar's favorite facets on the resource's key", () => {
+    render(
+      <ResourceCollection
+        profile={{ ...genomeCollectionProfile, layoutKey: scopedLayoutKey }}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(filterBarProps.layoutKey).toBe("collection:genome");
   });
 
   it("starts the table at the widths saved on an earlier visit", () => {
@@ -1380,6 +1388,38 @@ describe("ResourceCollection column layout", () => {
     expect(useResourceCollection.mock.calls.at(-1)?.[0].facetFields).toEqual(
       everyFacet,
     );
+  });
+
+  it("selecting every page replaces the row selection, and deselecting every page keeps what is left", () => {
+    const setSelection = vi.fn();
+    const setIsAllPagesSelected = vi.fn();
+    useResourceCollection.mockReturnValue(
+      collectionResult({ setSelection, setIsAllPagesSelected, total: 401 }),
+    );
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onAllPagesSelectionChange as (
+      selected: boolean,
+    ) => void;
+
+    act(() => {
+      change(true);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(true);
+    expect(setSelection).toHaveBeenCalledExactlyOnceWith({});
+
+    setSelection.mockClear();
+    act(() => {
+      change(false);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(false);
+    expect(setSelection).not.toHaveBeenCalled();
   });
 
   it("hands DataTable the saved column order, the selection column first", () => {

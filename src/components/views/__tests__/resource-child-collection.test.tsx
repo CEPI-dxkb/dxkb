@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
 import type { DataRepository, DataResource } from "@/lib/data-api";
@@ -437,24 +437,6 @@ describe("ResourceChildCollection URL state", () => {
         page: 3,
       });
     });
-
-    it("shows the restored page when Back changes only the keyword", () => {
-      window.history.replaceState(null, "", "/genome/1.1?q=bar&assays.page=3");
-      render(<UrlKeywordOwner />);
-      expect(lastResourceCollectionProps().state).toMatchObject({
-        keyword: "bar",
-        page: 3,
-      });
-
-      // Both entries are on page 3, so the page does not move with the keyword.
-      act(() => {
-        window.history.replaceState(null, "", "/genome/1.1?q=foo&assays.page=3");
-      });
-      expect(lastResourceCollectionProps().state).toMatchObject({
-        keyword: "foo",
-        page: 3,
-      });
-    });
   });
 });
 
@@ -502,6 +484,145 @@ describe("ResourceChildCollection scope changes", () => {
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       ResourceCollectionProfile<Record<string, unknown>> | undefined;
     expect(profile?.unsortedOrder).toBe(order);
+  });
+
+  it("hides the genome columns and uses its own layout key when genomeScoped", () => {
+    render(
+      <ResourceChildCollection
+        resource="genome_feature"
+        urlKey="features"
+        label="Features"
+        idField="feature_id"
+        rql="eq(genome_id,1.1)"
+        defaultSort="unsorted"
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:genome_feature:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    // The columns stay in the profile, so the Columns menu still offers them.
+    expect(profile?.columns.map((column) => column.id)).toEqual(
+      expect.arrayContaining(["genome_id", "genome_name", "product"]),
+    );
+    expect(visibleOf("product")).not.toBe(false);
+  });
+
+  it("keeps the genome columns and the shared layout key when not genomeScoped", () => {
+    render(
+      <ResourceChildCollection
+        resource="genome_feature"
+        urlKey="features"
+        label="Features"
+        idField="feature_id"
+        rql="and(eq(genome_id,*),genome(eq(taxon_id,562)))"
+        defaultSort="unsorted"
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBeUndefined();
+    expect(profile?.columns.map((column) => column.id)).toEqual(
+      expect.arrayContaining(["genome_id", "genome_name"]),
+    );
+    expect(visibleOf("genome_id")).not.toBe(false);
+    expect(visibleOf("genome_name")).not.toBe(false);
+  });
+
+  it("hides Genome Name on a genomeScoped AMR table, where Genome ID is already hidden", () => {
+    render(
+      <ResourceChildCollection
+        resource="genome_amr"
+        urlKey="amr"
+        label="AMR Phenotypes"
+        idField="id"
+        rql="eq(genome_id,1.1)"
+        defaultSort="unsorted"
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:genome_amr:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    expect(visibleOf("antibiotic")).not.toBe(false);
+  });
+
+  it("builds a genomeScoped supplied profile's layout key on its own key", () => {
+    const suppliedProfile: ResourceCollectionProfile<Record<string, unknown>> =
+      {
+        resource: "genome",
+        label: "Genomes",
+        idField: "genome_id",
+        layoutKey: "collection:genome:custom",
+        columns: [
+          { id: "genome_id", label: "Genome ID" },
+          { id: "genome_name", label: "Genome Name" },
+          { id: "strain", label: "Strain" },
+        ],
+      };
+
+    render(
+      <ResourceChildCollection
+        resource="genome"
+        urlKey="structures"
+        label="Related genomes"
+        idField="genome_id"
+        rql="eq(parent_id,parent-1)"
+        defaultSort="genome_id:asc"
+        profile={suppliedProfile}
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:genome:custom:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    expect(visibleOf("strain")).not.toBe(false);
+  });
+
+  it("hides the genome columns of a genomeScoped table built from bare columns", () => {
+    render(
+      <ResourceChildCollection
+        resource="epitope_assay"
+        urlKey="assays"
+        label="Assays"
+        idField="assay_id"
+        rql="eq(genome_id,1.1)"
+        columns={[
+          { id: "genome_id", label: "Genome ID" },
+          { id: "genome_name", label: "Genome Name" },
+          { id: "assay_id", label: "Assay ID" },
+        ]}
+        defaultSort="assay_id:asc"
+        genomeScoped
+      />,
+    );
+
+    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+      ResourceCollectionProfile<Record<string, unknown>> | undefined;
+    const visibleOf = (id: string) =>
+      profile?.columns.find((column) => column.id === id)?.visible;
+    expect(profile?.layoutKey).toBe("collection:epitope_assay:genome");
+    expect(visibleOf("genome_id")).toBe(false);
+    expect(visibleOf("genome_name")).toBe(false);
+    expect(visibleOf("assay_id")).not.toBe(false);
   });
 
   it("keeps a supplied profile scoped to its parent predicate", () => {
@@ -614,71 +735,6 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastResourceCollectionProps().onShowInGraph).toBeUndefined();
   });
 
-  it("does not open partial Bioset results for an all-pages selection", async () => {
-    const user = userEvent.setup();
-    const close = vi.fn();
-    const replace = vi.fn();
-    vi.stubGlobal(
-      "open",
-      vi.fn(() => ({ close, opener: window, location: { replace } })),
-    );
-    exportAll.mockResolvedValueOnce({
-      rows: [{ exp_id: "00042" }, { bioset_id: "bioset-2" }],
-    });
-    useResourceCollection.mockReturnValue(realCollectionResult({
-      activeId: null,
-      detail: null,
-      detailError: null,
-      facets: {},
-      isAllPagesSelected: true,
-      isDetailLoading: false,
-      isInitialLoading: false,
-      isRefreshing: false,
-      error: null,
-      refetch: vi.fn(),
-      rows: [{ bioset_id: "bioset-1", exp_id: "00042" }],
-      selection: {},
-      selectedIds: [],
-      sorting: [{ id: "bioset_id", desc: false }],
-      total: 2,
-      setIsAllPagesSelected: vi.fn(),
-      setSelection: vi.fn(),
-      setPageIndex: vi.fn(),
-      setSorting: vi.fn(),
-    }));
-    useRealResourceCollection.current = true;
-
-    render(
-      <ResourceChildCollection
-        resource="bioset"
-        urlKey="biosets"
-        label="Biosets"
-        idField="bioset_id"
-        rql="eq(exp_id,experiment-1)"
-        defaultSort="bioset_id:asc"
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Bioset Results" }));
-
-    await waitFor(() => {
-      expect(close).toHaveBeenCalledOnce();
-    });
-    expect(exportAll).toHaveBeenCalledWith(
-      "bioset",
-      expect.objectContaining({
-        rql: "eq(exp_id,experiment-1)",
-        fields: ["exp_id"],
-      }),
-    );
-    expect(replace).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(
-        "Some selected Biosets are not associated with experiments.",
-      ),
-    ).toBeInTheDocument();
-  });
-
   it("resets state when FeatureMember switches child tabs", () => {
     const feature = {
       feature_id: "feature-1",
@@ -727,6 +783,51 @@ describe("ResourceChildCollection scope changes", () => {
       sort: "unsorted",
     });
   });
+
+  it.each([
+    ["features", "collection:genome_feature:genome"],
+    ["proteins", "collection:genome_feature:genome"],
+    ["sequences", "collection:genome_sequence:genome"],
+    ["amr", "collection:genome_amr:genome"],
+  ] as const)(
+    "GenomeMember %s hides the genome columns under its own layout key",
+    (activeTab, layoutKey) => {
+      const genome = {
+        genome_id: "genome-1",
+        genome_name: "Genome 1",
+      } as GenomeViewRecord;
+      render(
+        <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab={activeTab} />,
+      );
+
+      const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+        ResourceCollectionProfile<Record<string, unknown>> | undefined;
+      expect(profile?.layoutKey).toBe(layoutKey);
+      expect(
+        profile?.columns.find((column) => column.id === "genome_id")?.visible,
+      ).toBe(false);
+      expect(
+        profile?.columns.find((column) => column.id === "genome_name")?.visible,
+      ).toBe(false);
+    },
+  );
+
+  it.each(["domains", "interactions"] as const)(
+    "GenomeMember %s keeps the resource's shared layout key",
+    (activeTab) => {
+      const genome = {
+        genome_id: "genome-1",
+        genome_name: "Genome 1",
+      } as GenomeViewRecord;
+      render(
+        <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab={activeTab} />,
+      );
+
+      const profile = resourceCollectionProfile.mock.lastCall?.[0] as
+        ResourceCollectionProfile<Record<string, unknown>> | undefined;
+      expect(profile?.layoutKey).toBeUndefined();
+    },
+  );
 
   it.each([
     ["strain", "strains", "Strains", "id", { id: "s1" }, "/strain/s1"],

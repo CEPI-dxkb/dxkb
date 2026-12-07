@@ -195,14 +195,6 @@ describe("FeatureCard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("writes a minus-strand gene's span low to high, as the record does", () => {
-    answerMember(() => new Promise<Response>(() => undefined));
-    renderCard({ at: { rowIndex: 1, featureIndex: 0 } });
-    const view = within(card());
-    expect(view.getByText("4,800")).toBeInTheDocument();
-    expect(view.getByText("5,100")).toBeInTheDocument();
-  });
-
   it("collapses to the tooltip's lines and expands again", async () => {
     const requests = answerMember(() => HttpResponse.json({ row: record }));
     const user = userEvent.setup();

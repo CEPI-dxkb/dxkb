@@ -2,8 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 /**
  * Fails the journey on a hydration mismatch or unhandled error. Call before
- * the first navigation and the returned assertion at the end; stricter than
- * the copy in workspace-browse.spec.ts, which lets a mocked 500 through.
+ * the first navigation and the returned assertion at the end.
  */
 export function failOnRuntimeErrors(page: Page) {
   const errors: string[] = [];

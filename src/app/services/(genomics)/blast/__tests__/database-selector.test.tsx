@@ -309,10 +309,12 @@ describe("TaxIDSelector", () => {
     });
 
     const input = screen.getByRole("textbox");
-    await user.clear(input);
-    await user.type(input, "10239");
+    // Typing onto the selected ID changes the selection (its value goes null)
+    // while the box keeps what was typed.
+    expect(input).toHaveValue("234");
+    await user.type(input, "5");
 
-    expect(input).toHaveValue("10239");
+    expect(input).toHaveValue("2345");
   });
 });
 

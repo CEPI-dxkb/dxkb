@@ -26,8 +26,11 @@ describe("computeShiftRangeIds", () => {
 
 describe("estimateHeaderWidth", () => {
   it("sizes by the longest word (headers wrap), not the whole label", () => {
-    expect(estimateHeaderWidth("Collection Year")).toBeGreaterThan(
-      estimateHeaderWidth("Genome Name"),
+    // "Collection" is the longest word: 10 characters * 7 + 32 padding.
+    expect(estimateHeaderWidth("Collection")).toBe(102);
+    expect(estimateHeaderWidth("Collection Year")).toBe(102);
+    expect(estimateHeaderWidth("Genome Name")).toBe(
+      estimateHeaderWidth("Genome"),
     );
   });
 

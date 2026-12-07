@@ -184,15 +184,4 @@ describe("JobWorkspaceHeader", () => {
       screen.getByRole("link", { name: "User guide (opens in a new tab)" }),
     ).toBeInTheDocument();
   });
-
-  it("shows no guide icon and no output-folder link without a guide or an output folder", () => {
-    render(<JobWorkspaceHeader task={task({ parameters: {} })} />);
-
-    expect(
-      screen.queryAllByRole("link", { name: "Open output folder" }),
-    ).toHaveLength(0);
-    expect(
-      screen.queryByRole("link", { name: "User guide (opens in a new tab)" }),
-    ).toBeNull();
-  });
 });

@@ -5,7 +5,6 @@ import { fetchAmrPhenotypeDistribution } from "@/lib/services/organisms/amr-dist
 import { fetchOrganismGenera } from "@/lib/services/organisms/genera";
 import { fetchOrganismMetadataFacets } from "@/lib/services/organisms/metadata-facets";
 import { fetchReferenceGenomes } from "@/lib/services/organisms/reference-genomes";
-import { fetchSerotypeDistribution } from "@/lib/services/organisms/serotype-distribution";
 import { fetchOrganismSummary } from "@/lib/services/organisms/summary";
 import { fetchTaxonomicDistribution } from "@/lib/services/organisms/taxonomic-distribution";
 import { fetchOrganismTaxonomy } from "@/lib/services/organisms/taxonomy";
@@ -163,8 +162,6 @@ describe("organism loaders on a maintenance page", () => {
       fetchTaxonomicDistribution(562)],
     ["fetchAmrPhenotypeDistribution", "Antimicrobial Resistance Profile: ", "genome_amr phenotype pivot", () =>
       fetchAmrPhenotypeDistribution(562)],
-    ["fetchSerotypeDistribution", "Serotype Distribution: ", "genome collection_year,serovar pivot", () =>
-      fetchSerotypeDistribution(562)],
   ] as const)(
     "%s says the data service is unavailable, never its endpoint or page source",
     async (_name, prefix, source, load) => {

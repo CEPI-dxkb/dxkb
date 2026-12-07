@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { POST } from "@/app/api/auth/ensure-workspace/route";
 import { mockNextRequest, setTestSession } from "@/test-helpers/api-route-helpers";
 import { server } from "@/test-helpers/msw-server";
+import { jsonRpcError, jsonRpcHandler } from "@/test-helpers/jsonrpc";
 import { connectTimeout, maintenancePage } from "@/test-helpers/upstream-failures";
 
 const workspaceApiUrl = "https://p3.theseed.test/services/Workspace";
@@ -57,6 +58,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.WORKSPACE_API_URL;
+  vi.unstubAllEnvs();
 });
 
 describe("POST /api/auth/ensure-workspace against the Workspace", () => {
@@ -155,6 +157,40 @@ describe("POST /api/auth/ensure-workspace against the Workspace", () => {
       failures: {},
     });
     expect(methods).toEqual(["Workspace.ls", "Workspace.create", "Workspace.create"]);
+  });
+
+  it("provisions the default realm's home for a session without a realm", async () => {
+    vi.stubEnv("DEFAULT_REALM", "dxkb");
+    setTestSession({ token: "token", userId: "alice" });
+    const defaultHome = "/alice@dxkb/home/";
+    const workspace = jsonRpcHandler(workspaceApiUrl, {
+      "Workspace.ls": jsonRpcError(
+        `_ERROR_User lacks permission to ${defaultHome}_ERROR_`,
+      ),
+      "Workspace.create": [[]],
+    });
+    server.use(workspace.handler);
+
+    const response = await POST(mockNextRequest({ method: "POST" }), {});
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      created: [
+        defaultHome,
+        ...["Genome Groups", "Feature Groups", "Experiments", "Experiment Groups"].map(
+          (name) => `${defaultHome}${name}`,
+        ),
+      ],
+      failures: {},
+    });
+    expect(workspace.calls[0]).toMatchObject({
+      method: "Workspace.ls",
+      params: [{ paths: [defaultHome] }],
+    });
+    expect(
+      workspace.calls.map((call) => call.headers.get("Authorization")),
+    ).toEqual(["token", "token", "token"]);
   });
 
   it("answers 200 with nothing created when the home is complete", async () => {

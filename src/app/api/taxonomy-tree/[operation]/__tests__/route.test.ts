@@ -142,7 +142,11 @@ describe("taxonomy tree route", () => {
     });
   });
 
-  it("rejects more parents than the upstream in(...) clause accepts", async () => {
+  it("rejects more parents than the upstream in(...) clause accepts, before any upstream is configured", async () => {
+    // The count check is the route's own: with no upstream configured, a
+    // request that skipped it would answer "not configured" instead.
+    delete process.env.DATA_API_URL;
+    delete process.env.NEXT_PUBLIC_DATA_API;
     const query = Array.from(
       { length: 501 },
       (_value, index) => `parentId=${String(index + 1)}`,

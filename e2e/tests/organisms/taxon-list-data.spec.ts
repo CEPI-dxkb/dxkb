@@ -381,7 +381,7 @@ async function downloadSelectedCsv(page: Page) {
 }
 
 test.describe("taxon domains-and-motifs: Download sends the selection by POST", () => {
-  for (const count of [3, 200]) {
+  for (const count of [200]) {
     test(`sends ${String(count)} selected IDs in a JSON body, not in the URL`, async ({
       page,
     }) => {

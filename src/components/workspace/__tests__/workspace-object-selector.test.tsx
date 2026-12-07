@@ -9,6 +9,7 @@ import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-con
 import { AuthBoundary } from "@/lib/auth/provider";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { testAuthUser } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 function Providers({ children }: { children: ReactNode }) {
   const repo = new InMemoryWorkspaceRepository({
@@ -228,7 +229,7 @@ describe("WorkspaceObjectSelector searchOnInteraction", () => {
 
   it("waits for the field to be used by default", async () => {
     const { user, searchCount } = renderFolderSelector({});
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
     expect(searchCount()).toBe(0);
 
     await user.click(screen.getByPlaceholderText("Search for folders..."));
@@ -301,7 +302,7 @@ describe("WorkspaceObjectSelector fields on one form", () => {
       );
     const user = userEvent.setup();
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
     expect(searches()).toEqual([]);
 
     await user.type(screen.getByPlaceholderText("Read file 1"), "s");

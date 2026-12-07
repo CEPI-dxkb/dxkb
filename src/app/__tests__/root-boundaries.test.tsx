@@ -29,7 +29,7 @@ describe("root error.tsx", () => {
     render(<RootError error={serverError()} reset={reset} retry={retry} />);
 
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
-    expect(screen.getByText("footer")).toBeInTheDocument();
+    expect(await screen.findByText("footer")).toBeInTheDocument();
     const alert = screen.getByRole("alert");
     expect(
       within(alert).getByRole("heading", { name: "This page could not be loaded" }),

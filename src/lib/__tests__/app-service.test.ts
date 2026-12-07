@@ -1,42 +1,64 @@
 import { http, HttpResponse } from "msw";
-import type { Mock } from "vitest";
 import { server } from "@/test-helpers/msw-server";
+import {
+  jsonRpcError,
+  jsonRpcHandler,
+  type JsonRpcAnswer,
+} from "@/test-helpers/jsonrpc";
 import { AppService, createAppService } from "@/lib/app-service";
-import { createBvBrcClient } from "@/lib/jsonrpc-client";
+import { JsonRpcError, jsonRpcErrorCodes } from "@/lib/jsonrpc-client";
 import { UpstreamError } from "@/lib/api/upstream-failure";
 import { connectTimeout } from "@/test-helpers/upstream-failures";
 
-vi.mock("@/lib/jsonrpc-client", () => ({
-  createBvBrcClient: vi.fn(() => ({
-    call: vi.fn(),
-    getAuthToken: vi.fn(),
-  })),
-}));
+const appServiceUrl = "https://app.example.test/services/app_service";
+const token = "un=alice@bvbrc|tokenid=t1|sig=s1";
+
+beforeEach(() => {
+  vi.stubEnv("APP_SERVICE_URL", appServiceUrl);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+/** Answers the job service's JSON-RPC methods over MSW and returns the calls it received. */
+function answerJobService(answers: Record<string, JsonRpcAnswer>) {
+  const { handler, calls } = jsonRpcHandler(appServiceUrl, answers);
+  server.use(handler);
+  return calls;
+}
 
 describe("AppService", () => {
   let service: AppService;
-  let mockClient: { call: ReturnType<typeof vi.fn>; getAuthToken: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    service = new AppService("test-token");
-    mockClient = ((createBvBrcClient as ReturnType<typeof vi.fn>).mock.results[0] as { value: typeof mockClient }).value;
+    service = new AppService(token);
   });
 
   describe("constructor", () => {
-    it("creates a client with the provided token", () => {
-      expect(createBvBrcClient).toHaveBeenCalledWith("test-token");
+    it("sends the user's token as the JSON-RPC Authorization header", async () => {
+      const calls = answerJobService({
+        "AppService.kill_task": [1, "Canceled 1"],
+      });
+
+      await service.killJob({ job_id: "1" });
+
+      expect(calls.map((call) => call.headers.get("Authorization"))).toEqual([
+        token,
+      ]);
     });
   });
 
   describe("killJob", () => {
     it("converts [1, msg] to { success: true, message }", async () => {
-      mockClient.call.mockResolvedValue([1, "Canceled 18978105"]);
+      const calls = answerJobService({
+        "AppService.kill_task": [1, "Canceled 18978105"],
+      });
 
       const result = await service.killJob({ job_id: "18978105" });
 
-      expect(mockClient.call).toHaveBeenCalledWith("AppService.kill_task", [
-        18978105,
-      ]);
+      // The legacy service takes the job id as a number, not the string the route receives.
+      expect(calls.map((call) => call.params)).toEqual([[18978105]]);
       expect(result).toEqual({
         success: true,
         message: "Canceled 18978105",
@@ -44,7 +66,7 @@ describe("AppService", () => {
     });
 
     it("converts [0, msg] to { success: false, message }", async () => {
-      mockClient.call.mockResolvedValue([0, "Task not found"]);
+      answerJobService({ "AppService.kill_task": [0, "Task not found"] });
 
       const result = await service.killJob({ job_id: "999" });
 
@@ -56,19 +78,7 @@ describe("AppService", () => {
   });
 
   describe("fetchJobOutput", () => {
-    const appServiceUrl = "https://app.example.test/services/app_service";
-
-    beforeEach(() => {
-      vi.stubEnv("APP_SERVICE_URL", appServiceUrl);
-    });
-
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
-
     it("makes GET request with OAuth auth header", async () => {
-      mockClient.getAuthToken.mockReturnValue("my-token");
-
       let capturedRequest: { url: string; headers: Headers } | undefined;
       server.use(
         http.get(
@@ -89,21 +99,17 @@ describe("AppService", () => {
       });
 
       expect(capturedRequest).toBeDefined();
-      expect(capturedRequest?.headers.get("Authorization")).toBe("OAuth my-token");
+      expect(capturedRequest?.headers.get("Authorization")).toBe(`OAuth ${token}`);
       expect(result).toBe("stdout content here");
     });
 
     it("throws when no auth token", async () => {
-      mockClient.getAuthToken.mockReturnValue(undefined);
-
       await expect(
-        service.fetchJobOutput({ job_id: "123", output_type: "stderr" }),
+        new AppService("").fetchJobOutput({ job_id: "123", output_type: "stderr" }),
       ).rejects.toThrow("Authentication token not available");
     });
 
     it("throws on HTTP error", async () => {
-      mockClient.getAuthToken.mockReturnValue("my-token");
-
       server.use(
         http.get(
           `${appServiceUrl}/task_info/123/stdout`,
@@ -120,7 +126,6 @@ describe("AppService", () => {
 
     it("builds the output URL from APP_SERVICE_URL, ignoring a trailing slash", async () => {
       vi.stubEnv("APP_SERVICE_URL", `${appServiceUrl}/`);
-      mockClient.getAuthToken.mockReturnValue("my-token");
       let requestedUrl: string | undefined;
       server.use(
         http.get(`${appServiceUrl}/task_info/123/stderr`, ({ request }) => {
@@ -136,7 +141,6 @@ describe("AppService", () => {
     });
 
     it("keeps a job id inside its own path segment", async () => {
-      mockClient.getAuthToken.mockReturnValue("my-token");
       let requestedUrl: string | undefined;
       server.use(
         http.get(`${appServiceUrl}/task_info/*`, ({ request }) => {
@@ -151,7 +155,6 @@ describe("AppService", () => {
     });
 
     it("keeps an upstream failure's status and names the job in its message", async () => {
-      mockClient.getAuthToken.mockReturnValue("my-token");
       server.use(
         http.get(`${appServiceUrl}/task_info/123/stdout`, () => {
           throw connectTimeout();
@@ -185,7 +188,6 @@ describe("AppService", () => {
     }
 
     it("answers output that times out mid-body as a 504 naming the job service", async () => {
-      mockClient.getAuthToken.mockReturnValue("my-token");
       server.use(
         http.get(`${appServiceUrl}/task_info/123/stdout`, () =>
           cutShort(new DOMException("The operation was aborted due to timeout", "TimeoutError")),
@@ -208,7 +210,6 @@ describe("AppService", () => {
     });
 
     it("answers output cut off by a dropped connection as a 502", async () => {
-      mockClient.getAuthToken.mockReturnValue("my-token");
       const reset = new TypeError("terminated", {
         cause: Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }),
       });
@@ -233,68 +234,33 @@ describe("AppService", () => {
   });
 
   describe("enumerateTasksFiltered", () => {
-    it("maps sort_field 'status' to 'service_status'", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
+    /** Answers `enumerate_tasks_filtered` with `result` and returns the params each call sent. */
+    function answerTasks(result: JsonRpcAnswer) {
+      const calls = answerJobService({
+        "AppService.enumerate_tasks_filtered": result,
+      });
+      return () => calls.map((call) => call.params);
+    }
+
+    it.each([
+      ["status", "service_status"],
+      ["app", "application_id"],
+      ["completed_time", "finish_time"],
+      ["submit_time", "submit_time"],
+    ])("sends sort_field '%s' as '%s'", async (sortField, sent) => {
+      const sentParams = answerTasks([[], 0]);
 
       await service.enumerateTasksFiltered({
         offset: 0,
         limit: 25,
-        sort_field: "status",
+        sort_field: sortField,
       });
 
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
-        [0, 25, { sort_field: "service_status" }],
-      );
-    });
-
-    it("maps sort_field 'app' to 'application_id'", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
-
-      await service.enumerateTasksFiltered({
-        offset: 0,
-        limit: 10,
-        sort_field: "app",
-      });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
-        [0, 10, { sort_field: "application_id" }],
-      );
-    });
-
-    it("maps sort_field 'completed_time' to 'finish_time'", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
-
-      await service.enumerateTasksFiltered({
-        offset: 0,
-        limit: 10,
-        sort_field: "completed_time",
-      });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
-        [0, 10, { sort_field: "finish_time" }],
-      );
-    });
-
-    it("passes through unmapped sort_field values as-is", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
-
-      await service.enumerateTasksFiltered({
-        offset: 0,
-        limit: 10,
-        sort_field: "submit_time",
-      });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
-        [0, 10, { sort_field: "submit_time" }],
-      );
+      expect(sentParams()).toEqual([[0, 25, { sort_field: sent }]]);
     });
 
     it("includes include_archived, sort_order, and app in opts", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
+      const sentParams = answerTasks([[], 0]);
 
       await service.enumerateTasksFiltered({
         offset: 5,
@@ -305,8 +271,7 @@ describe("AppService", () => {
         app: "GenomeAssembly2",
       });
 
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
+      expect(sentParams()).toEqual([
         [
           5,
           50,
@@ -317,25 +282,22 @@ describe("AppService", () => {
             app: "GenomeAssembly2",
           },
         ],
-      );
+      ]);
     });
 
     it("sends empty opts when no optional params provided", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
+      const sentParams = answerTasks([[], 0]);
 
       await service.enumerateTasksFiltered({
         offset: 0,
         limit: 25,
       });
 
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
-        [0, 25, {}],
-      );
+      expect(sentParams()).toEqual([[0, 25, {}]]);
     });
 
     it("passes start_time and end_time in opts", async () => {
-      mockClient.call.mockResolvedValue([[], 0]);
+      const sentParams = answerTasks([[], 0]);
 
       await service.enumerateTasksFiltered({
         offset: 0,
@@ -344,14 +306,13 @@ describe("AppService", () => {
         end_time: "2026-02-01",
       });
 
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
+      expect(sentParams()).toEqual([
         [0, 25, { start_time: "2026-01-01", end_time: "2026-02-01" }],
-      );
+      ]);
     });
 
     it("passes a status filter through in opts", async () => {
-      mockClient.call.mockResolvedValue([[], 3]);
+      const sentParams = answerTasks([[], 3]);
 
       const result = await service.enumerateTasksFiltered({
         offset: 0,
@@ -359,16 +320,13 @@ describe("AppService", () => {
         status: "queued",
       });
 
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.enumerate_tasks_filtered",
-        [0, 1, { status: "queued" }],
-      );
+      expect(sentParams()).toEqual([[0, 1, { status: "queued" }]]);
       expect(result.totalTasks).toBe(3);
     });
 
     it("answers totalTasks 0 to a list caller when the service sends no numeric total", async () => {
       const jobs = [{ id: "job-1" }];
-      mockClient.call.mockResolvedValue([jobs]);
+      answerTasks([jobs]);
 
       const result = await service.enumerateTasksFiltered({
         offset: 0,
@@ -380,7 +338,7 @@ describe("AppService", () => {
 
     it("parses [[...jobs], totalTasks] response format", async () => {
       const jobs = [{ id: "job-1" }, { id: "job-2" }];
-      mockClient.call.mockResolvedValue([jobs, 42]);
+      answerTasks([jobs, 42]);
 
       const result = await service.enumerateTasksFiltered({
         offset: 0,
@@ -392,42 +350,46 @@ describe("AppService", () => {
   });
 
   describe("queryTaskSummaryFresh", () => {
-    /** `mockClient.call` typed as the async JSON-RPC call it stands in for. */
-    function rpcCall() {
-      return mockClient.call as Mock<
-        (method: string, params: unknown[]) => Promise<unknown>
-      >;
-    }
-
-    /** Answers the cached summary and each status count; a status in `failing` rejects. */
+    /**
+     * Answers the cached summary and each fresh status count: `counts` holds a status's `enumerate_tasks_filtered`
+     * result (default `[[], 0]`), and a status in `failing` answers a JSON-RPC error.
+     */
     function answer(
-      cached: unknown,
-      counts: Record<string, number>,
+      cached: JsonRpcAnswer,
+      counts: Record<string, unknown>,
       failing: string[] = [],
     ) {
-      rpcCall().mockImplementation((method, params) => {
-        if (method === "AppService.query_task_summary_filtered") {
-          return Promise.resolve(cached);
-        }
-        const status = (params[2] as { status?: string }).status ?? "";
-        if (failing.includes(status)) {
-          return Promise.reject(new Error(`count ${status} failed`));
-        }
-        return Promise.resolve([[], counts[status] ?? 0]);
+      answerJobService({
+        "AppService.query_task_summary_filtered": cached,
+        "AppService.enumerate_tasks_filtered": (call) => {
+          const status = (call.params[2] as { status?: string }).status ?? "";
+          if (failing.includes(status)) {
+            return jsonRpcError(`count ${status} failed`);
+          }
+          return counts[status] ?? [[], 0];
+        },
       });
     }
 
     it("accepts a cached summary that is a plain record", async () => {
-      answer({ queued: 3 }, { queued: 1 });
+      // Two of the three cached queued jobs have moved on; `deleted` is not a fresh status, so only the cached record carries it.
+      answer({ queued: 3, deleted: 2 }, { queued: [[], 1] });
 
       const result = await service.queryTaskSummaryFresh({});
 
-      expect(result).toEqual(expect.objectContaining({ queued: 1 }));
+      expect(result).toEqual({
+        queued: 1,
+        deleted: 2,
+        pending: 0,
+        "in-progress": 0,
+        completed: 0,
+        failed: 0,
+      });
     });
 
     it("keeps the cached count when a status call fails and logs the failures once", async () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-      answer([{ queued: 4, failed: 2 }], { failed: 3 }, ["queued", "in-progress"]);
+      answer([{ queued: 4, failed: 2 }], { failed: [[], 3] }, ["queued", "in-progress"]);
 
       const result = await service.queryTaskSummaryFresh({});
 
@@ -438,8 +400,14 @@ describe("AppService", () => {
           /queued: count queued failed; in-progress: count in-progress failed/,
         ),
         {
-          queued: new Error("count queued failed"),
-          "in-progress": new Error("count in-progress failed"),
+          queued: new JsonRpcError(
+            "count queued failed",
+            jsonRpcErrorCodes.INTERNAL_ERROR,
+          ),
+          "in-progress": new JsonRpcError(
+            "count in-progress failed",
+            jsonRpcErrorCodes.INTERNAL_ERROR,
+          ),
         },
       );
       warn.mockRestore();
@@ -452,13 +420,7 @@ describe("AppService", () => {
       "keeps the cached count when a status call answers %s, and logs it",
       async (_label, countAnswer) => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        rpcCall().mockImplementation((method, params) => {
-          if (method === "AppService.query_task_summary_filtered") {
-            return Promise.resolve([{ queued: 2 }]);
-          }
-          const status = (params[2] as { status?: string }).status;
-          return Promise.resolve(status === "queued" ? countAnswer : [[], 0]);
-        });
+        answer([{ queued: 2 }], { queued: countAnswer });
 
         const result = await service.queryTaskSummaryFresh({});
 
@@ -482,24 +444,22 @@ describe("AppService", () => {
   });
 
   describe("submitService", () => {
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
-
     it("calls start_app2 with app_name, params, and APP_BASE_URL as the base_url", async () => {
       vi.stubEnv("APP_BASE_URL", "https://dev.dxkb.org/");
       const expected = { success: true, job: [{ id: "999" }] };
-      mockClient.call.mockResolvedValue(expected);
+      const calls = answerJobService({ "AppService.start_app2": expected });
 
       const result = await service.submitService({
         app_name: "GenomeAssembly2",
         app_params: { genome_id: "123" },
       });
 
-      expect(mockClient.call).toHaveBeenCalledWith("AppService.start_app2", [
-        "GenomeAssembly2",
-        { genome_id: "123" },
-        { base_url: "https://dev.dxkb.org" },
+      expect(calls.map((call) => call.params)).toEqual([
+        [
+          "GenomeAssembly2",
+          { genome_id: "123" },
+          { base_url: "https://dev.dxkb.org" },
+        ],
       ]);
       expect(result).toEqual(expected);
     });
@@ -513,18 +473,28 @@ describe("AppService", () => {
       ],
     ])("submits nothing when APP_BASE_URL is %s", async (_name, value, message) => {
       vi.stubEnv("APP_BASE_URL", value);
+      const calls = answerJobService({
+        "AppService.start_app2": { success: true },
+      });
 
       await expect(
         service.submitService({ app_name: "MyApp", app_params: {} }),
       ).rejects.toThrow(message);
-      expect(mockClient.call).not.toHaveBeenCalled();
+      expect(calls).toEqual([]);
     });
   });
 });
 
 describe("createAppService", () => {
-  it("passes token to the constructor", () => {
-    createAppService("factory-token");
-    expect(createBvBrcClient).toHaveBeenCalledWith("factory-token");
+  it("sends the given token as the JSON-RPC Authorization header", async () => {
+    const calls = answerJobService({
+      "AppService.kill_task": [1, "Canceled 1"],
+    });
+
+    await createAppService("factory-token").killJob({ job_id: "1" });
+
+    expect(calls.map((call) => call.headers.get("Authorization"))).toEqual([
+      "factory-token",
+    ]);
   });
 });

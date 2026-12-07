@@ -1,23 +1,50 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { createQueryClientWrapper } from "@/test-helpers/react";
-
-vi.mock("@/lib/services/workspace/shared", () => ({
-  getWorkspaceMetadata: vi.fn(),
-}));
-
-vi.mock("@/lib/services/workspace/helpers", () => ({
-  parseWorkspaceGetSingle: vi.fn(),
-}));
-
+import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
+import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { useWorkspacePathResolve } from "../use-workspace-path-resolve";
-import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
-import { parseWorkspaceGetSingle } from "@/lib/services/workspace/helpers";
+
+const workspaceUrl = "/api/services/workspace";
 
 describe("useWorkspacePathResolve", () => {
-  it("calls getWorkspaceMetadata and parses the result", async () => {
+  it("asks Workspace.get for the path's metadata and parses the answer", async () => {
     const wrapper = createQueryClientWrapper();
-    const rawResult = [[["myFile", "contigs", "/user/home/", "2024-01-01"]]];
-    const parsed = {
+    const { handler, calls } = jsonRpcHandler(workspaceUrl, {
+      "Workspace.get": [
+        [
+          [
+            [
+              "myFile",
+              "contigs",
+              "/user/home/",
+              "2024-01-01",
+              "abc",
+              "user",
+              100,
+              {},
+              {},
+            ],
+          ],
+        ],
+      ],
+    });
+    server.use(handler);
+
+    const { result } = renderHook(
+      () => useWorkspacePathResolve({ fullPath: "/user/home/myFile" }),
+      { wrapper },
+    );
+
+    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
+
+    expect(calls.map(({ method, params }) => ({ method, params }))).toEqual([
+      {
+        method: "Workspace.get",
+        params: [{ objects: ["/user/home/myFile"], metadata_only: true }],
+      },
+    ]);
+    expect(result.current.data).toEqual({
       name: "myFile",
       type: "contigs",
       path: "/user/home/myFile",
@@ -27,27 +54,12 @@ describe("useWorkspacePathResolve", () => {
       size: 100,
       userMeta: {},
       sysMeta: {},
-    };
-
-    vi.mocked(getWorkspaceMetadata).mockResolvedValue(rawResult);
-    vi.mocked(parseWorkspaceGetSingle).mockReturnValue(parsed);
-
-    const { result } = renderHook(
-      () => useWorkspacePathResolve({ fullPath: "/user/home/myFile" }),
-      { wrapper },
-    );
-
-    await waitFor(() => { expect(result.current.isSuccess).toBe(true); });
-
-    expect(getWorkspaceMetadata).toHaveBeenCalledWith(["/user/home/myFile"], { silent: true });
-    expect(parseWorkspaceGetSingle).toHaveBeenCalledWith(rawResult, 0);
-    expect(result.current.data).toEqual(parsed);
+    });
   });
 
-  it("returns null when parseWorkspaceGetSingle returns null", async () => {
+  it("returns null when the workspace has no object at the path", async () => {
     const wrapper = createQueryClientWrapper();
-    vi.mocked(getWorkspaceMetadata).mockResolvedValue([]);
-    vi.mocked(parseWorkspaceGetSingle).mockReturnValue(null);
+    server.use(jsonRpcHandler(workspaceUrl, { "Workspace.get": [[]] }).handler);
 
     const { result } = renderHook(
       () => useWorkspacePathResolve({ fullPath: "/user/home/missing" }),
@@ -58,7 +70,9 @@ describe("useWorkspacePathResolve", () => {
     expect(result.current.data).toBeNull();
   });
 
-  it("is disabled when fullPath is empty", () => {
+  it("is disabled when fullPath is empty", async () => {
+    const { handler, calls } = jsonRpcHandler(workspaceUrl, { "Workspace.get": [[]] });
+    server.use(handler);
     const wrapper = createQueryClientWrapper();
     const { result } = renderHook(
       () => useWorkspacePathResolve({ fullPath: "" }),
@@ -67,9 +81,13 @@ describe("useWorkspacePathResolve", () => {
 
     expect(result.current.isFetching).toBe(false);
     expect(result.current.data).toBeUndefined();
+    await settleBackgroundWork();
+    expect(calls).toEqual([]);
   });
 
-  it("is disabled when enabled is false", () => {
+  it("is disabled when enabled is false", async () => {
+    const { handler, calls } = jsonRpcHandler(workspaceUrl, { "Workspace.get": [[]] });
+    server.use(handler);
     const wrapper = createQueryClientWrapper();
     const { result } = renderHook(
       () =>
@@ -82,5 +100,7 @@ describe("useWorkspacePathResolve", () => {
 
     expect(result.current.isFetching).toBe(false);
     expect(result.current.data).toBeUndefined();
+    await settleBackgroundWork();
+    expect(calls).toEqual([]);
   });
 });

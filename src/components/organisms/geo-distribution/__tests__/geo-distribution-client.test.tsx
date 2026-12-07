@@ -3,8 +3,12 @@ import path from "node:path";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 
 import type { OrganismGeoDistribution } from "@/lib/services/organisms/types";
+import { server } from "@/test-helpers/msw-server";
+import { createQueryClientWrapper } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { GeoDistributionClient } from "../geo-distribution-client";
 import { MapTooltip } from "../map-tooltip";
@@ -24,7 +28,8 @@ const useQueryMock = vi.fn(
   }),
 );
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: (options: unknown) => useQueryMock(options),
 }));
 
@@ -173,15 +178,31 @@ describe("GeoDistributionClient", () => {
     expect(screen.getByText("No data available")).toBeVisible();
   });
 
-  it("does not request state topology when World is the default", () => {
-    render(<GeoDistributionClient data={distribution()} accent="bacteria" />);
-
-    expect(useQueryMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        queryKey: ["geo-distribution", "states-topo"],
-        enabled: false,
+  it("does not request state topology when World is the default", async () => {
+    // Run the real query, so the request that goes out is what is asserted.
+    const { useQuery: realUseQuery } = await vi.importActual<
+      typeof import("@tanstack/react-query")
+    >("@tanstack/react-query");
+    useQueryMock.mockImplementation(
+      realUseQuery as unknown as (options: unknown) => QueryState,
+    );
+    const requested: string[] = [];
+    server.use(
+      http.get("/maps/:file", ({ params }) => {
+        requested.push(String(params.file));
+        return HttpResponse.json(worldTopo);
       }),
     );
+
+    render(<GeoDistributionClient data={distribution()} accent="bacteria" />, {
+      wrapper: createQueryClientWrapper(),
+    });
+
+    await vi.waitFor(() => {
+      expect(requested).toEqual(["countries-110m.json"]);
+    });
+    await settleBackgroundWork();
+    expect(requested).toEqual(["countries-110m.json"]);
   });
 
   it.each([

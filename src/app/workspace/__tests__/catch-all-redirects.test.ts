@@ -1,17 +1,13 @@
-const mocks = vi.hoisted(() => ({
-  redirect: vi.fn((href: string) => {
-    throw new Error(`NEXT_REDIRECT:${href}`);
-  }),
-  requireAuthSessionOrRedirect: vi.fn(),
-}));
-
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("@/lib/auth/server/route", () => ({
-  requireAuthSessionOrRedirect: mocks.requireAuthSessionOrRedirect,
-}));
-
+import {
+  clearTestCookies,
+  setTestSession,
+} from "@/test-helpers/api-route-helpers";
 import WorkspaceHomeRedirect from "../home/[[...path]]/page";
 import WorkspaceSharedRedirect from "../shared/[[...path]]/page";
+
+// The real `requireAuthSessionOrRedirect` reads the session cookies
+// (`setTestSession`); `redirect` is the global `next/navigation` mock from
+// `vitest.setup.ts`, which throws `NEXT_REDIRECT: <url>` as Next's does.
 
 const userId = "e2e-test-user@patricbrc.org";
 
@@ -34,15 +30,14 @@ async function redirectTargetOf(
     await page(pageParams(segments));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return message.replace("NEXT_REDIRECT:", "");
+    return message.replace("NEXT_REDIRECT: ", "");
   }
   throw new Error("expected the page to redirect");
 }
 
 describe("workspace catch-all redirects", () => {
   beforeEach(() => {
-    mocks.redirect.mockClear();
-    mocks.requireAuthSessionOrRedirect.mockResolvedValue({ userId });
+    setTestSession({ token: "token", userId });
   });
 
   it.each([
@@ -81,7 +76,8 @@ describe("workspace catch-all redirects", () => {
   it("qualifies a bare session user id with the session realm", async () => {
     // The profile service returns `id` without a realm; legacy PATRIC accounts
     // live under `@patricbrc.org`, not `@bvbrc`.
-    mocks.requireAuthSessionOrRedirect.mockResolvedValue({
+    setTestSession({
+      token: "token",
       userId: "clark.cucinell",
       realm: "patricbrc.org",
     });
@@ -95,11 +91,15 @@ describe("workspace catch-all redirects", () => {
   });
 
   it("passes the singly encoded path to the auth redirect target too", async () => {
-    // `requireAuthSessionOrRedirect` receives the signed-out return path, so it
-    // has the same double-encoding exposure.
-    await redirectTargetOf(WorkspaceHomeRedirect, ["my folder"]);
+    // A signed-out visitor is sent to sign-in with the return path, so it has
+    // the same double-encoding exposure.
+    clearTestCookies();
 
-    expect(mocks.requireAuthSessionOrRedirect).toHaveBeenCalledWith(
+    const target = await redirectTargetOf(WorkspaceHomeRedirect, ["my folder"]);
+
+    const signIn = new URL(target, "http://localhost");
+    expect(signIn.pathname).toBe("/sign-in");
+    expect(signIn.searchParams.get("redirect")).toBe(
       "/workspace/home/my%20folder",
     );
   });

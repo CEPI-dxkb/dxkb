@@ -1,32 +1,53 @@
 import { renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { useGenomeGroupOptions } from "../use-genome-group-options";
 import { createQueryClientWrapper } from "@/test-helpers/react";
+import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import type { GenomeSummary } from "@/lib/services/genome";
 
-const { mockGetGenomeIdsFromGroup, mockFetchGenomesByIds } = vi.hoisted(() => ({
-  mockGetGenomeIdsFromGroup: vi.fn(),
-  mockFetchGenomesByIds: vi.fn(),
-}));
-
-vi.mock("@/lib/services/genome", () => ({
-  getGenomeIdsFromGroup: mockGetGenomeIdsFromGroup,
-  fetchGenomesByIds: mockFetchGenomesByIds,
-}));
+const workspaceUrl = "/api/services/workspace";
+const byIdsUrl = "/api/services/genome/by-ids";
 
 const sampleGenomes: GenomeSummary[] = [
   { genome_id: "1.1", genome_name: "Genome A" },
   { genome_id: "2.2", genome_name: "Genome B" },
 ];
 
-describe("useGenomeGroupOptions", () => {
-  beforeEach(() => {
-    mockGetGenomeIdsFromGroup.mockReset();
-    mockFetchGenomesByIds.mockReset();
+/** A `Workspace.get` answer holding a genome group with these ids. */
+function groupAnswer(ids: string[]) {
+  return HttpResponse.json({
+    result: [
+      [["metadata", JSON.stringify({ id_list: { genome_id: ids } })]],
+    ],
   });
+}
 
+/** Serves the workspace and by-ids routes; returns what each received. */
+function serveGroup(
+  workspace: () => Response,
+  byIds: () => Response = () => HttpResponse.json({ results: sampleGenomes }),
+) {
+  const workspaceBodies: unknown[] = [];
+  const byIdsBodies: unknown[] = [];
+  server.use(
+    http.post(workspaceUrl, async ({ request }) => {
+      workspaceBodies.push(await request.json());
+      return workspace();
+    }),
+    http.post(byIdsUrl, async ({ request }) => {
+      byIdsBodies.push(await request.json());
+      return byIds();
+    }),
+  );
+  return { workspaceBodies, byIdsBodies };
+}
+
+describe("useGenomeGroupOptions", () => {
   it("fetches genomes when enabled and path is provided", async () => {
-    mockGetGenomeIdsFromGroup.mockResolvedValue(["1.1", "2.2"]);
-    mockFetchGenomesByIds.mockResolvedValue(sampleGenomes);
+    const { workspaceBodies, byIdsBodies } = serveGroup(() =>
+      groupAnswer(["1.1", "2.2"]),
+    );
 
     const { result } = renderHook(
       () => useGenomeGroupOptions("/user/home/group1"),
@@ -36,12 +57,17 @@ describe("useGenomeGroupOptions", () => {
     await waitFor(() => { expect(result.current.isLoading).toBe(false); });
     expect(result.current.options).toEqual(sampleGenomes);
     expect(result.current.error).toBeNull();
-    expect(mockGetGenomeIdsFromGroup).toHaveBeenCalledWith("/user/home/group1", expect.objectContaining({ signal: expect.any(AbortSignal) as unknown as AbortSignal }));
-    expect(mockFetchGenomesByIds).toHaveBeenCalledWith(["1.1", "2.2"], expect.objectContaining({ signal: expect.any(AbortSignal) as unknown as AbortSignal }));
+    expect(workspaceBodies).toEqual([
+      {
+        method: "Workspace.get",
+        params: [{ objects: ["/user/home/group1"], metadata_only: false }],
+      },
+    ]);
+    expect(byIdsBodies).toEqual([{ genome_ids: ["1.1", "2.2"] }]);
   });
 
   it("returns empty array and skips fetchGenomesByIds when group has no genome IDs", async () => {
-    mockGetGenomeIdsFromGroup.mockResolvedValue([]);
+    const { byIdsBodies } = serveGroup(() => groupAnswer([]));
 
     const { result } = renderHook(
       () => useGenomeGroupOptions("/user/home/group1"),
@@ -51,10 +77,12 @@ describe("useGenomeGroupOptions", () => {
     await waitFor(() => { expect(result.current.isLoading).toBe(false); });
     expect(result.current.options).toEqual([]);
     expect(result.current.error).toBeNull();
-    expect(mockFetchGenomesByIds).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(byIdsBodies).toEqual([]);
   });
 
-  it("returns empty array and does not fetch when disabled", () => {
+  it("returns empty array and does not fetch when disabled", async () => {
+    const { workspaceBodies } = serveGroup(() => groupAnswer(["1.1"]));
     const { result } = renderHook(
       () => useGenomeGroupOptions("/user/home/group1", false),
       { wrapper: createQueryClientWrapper() },
@@ -63,21 +91,29 @@ describe("useGenomeGroupOptions", () => {
     expect(result.current.options).toEqual([]);
     expect(result.current.isLoading).toBe(false);
     expect(result.current.error).toBeNull();
-    expect(mockGetGenomeIdsFromGroup).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(workspaceBodies).toEqual([]);
   });
 
-  it("returns empty array and does not fetch when path is undefined", () => {
+  it("returns empty array and does not fetch when path is undefined", async () => {
+    const { workspaceBodies } = serveGroup(() => groupAnswer(["1.1"]));
     const { result } = renderHook(
       () => useGenomeGroupOptions(undefined),
       { wrapper: createQueryClientWrapper() },
     );
 
     expect(result.current.options).toEqual([]);
-    expect(mockGetGenomeIdsFromGroup).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(workspaceBodies).toEqual([]);
   });
 
   it("returns error string and empty options when getGenomeIdsFromGroup fails", async () => {
-    mockGetGenomeIdsFromGroup.mockRejectedValue(new Error("Group fetch failed"));
+    serveGroup(() =>
+      HttpResponse.json(
+        { error: "Workspace is down", apiResponse: { message: "_ERROR_Group fetch failed_ERROR_" } },
+        { status: 500 },
+      ),
+    );
 
     const { result } = renderHook(
       () => useGenomeGroupOptions("/user/home/group1"),
@@ -90,8 +126,10 @@ describe("useGenomeGroupOptions", () => {
   });
 
   it("returns error string and empty options when fetchGenomesByIds fails", async () => {
-    mockGetGenomeIdsFromGroup.mockResolvedValue(["1.1"]);
-    mockFetchGenomesByIds.mockRejectedValue(new Error("Genome fetch failed"));
+    serveGroup(
+      () => groupAnswer(["1.1"]),
+      () => HttpResponse.json({ error: "Genome fetch failed" }, { status: 502 }),
+    );
 
     const { result } = renderHook(
       () => useGenomeGroupOptions("/user/home/group1"),

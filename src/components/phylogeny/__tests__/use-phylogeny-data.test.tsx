@@ -1,12 +1,32 @@
 import { renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 
+import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useNextstrainInventory } from "../use-phylogeny-data";
 
+const inventoryUrl = "/api/phylogeny/nextstrain-datasets";
+
+/** Serves the inventory route and returns the requests it received. */
+function serveInventory(respond: () => Response) {
+  const requests: { search: string; accept: string | null }[] = [];
+  server.use(
+    http.get(inventoryUrl, ({ request }) => {
+      requests.push({
+        search: new URL(request.url).search,
+        accept: request.headers.get("accept"),
+      });
+      return respond();
+    }),
+  );
+  return requests;
+}
+
 describe("useNextstrainInventory", () => {
-  it("does not fetch without advertised dataset IDs", () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+  it("does not fetch without advertised dataset IDs", async () => {
+    const requests = serveInventory(() => HttpResponse.json({ ids: [] }));
 
     const { result } = renderHook(() => useNextstrainInventory([]), {
       wrapper: createQueryClientWrapper(),
@@ -14,21 +34,19 @@ describe("useNextstrainInventory", () => {
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(result.current.data).toEqual(new Set());
-    expect(fetchSpy).not.toHaveBeenCalled();
+    await settleBackgroundWork();
+    expect(requests).toEqual([]);
   });
 
   it("canonicalizes, deduplicates, and preserves case-sensitive IDs", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          ids: [
-            "/Influenza-A-Virus/H3N2/HA/",
-            "Influenza-A-Virus/H3N2/HA",
-            "influenza-A-Virus/H3N2/HA",
-          ],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
+    const requests = serveInventory(() =>
+      HttpResponse.json({
+        ids: [
+          "/Influenza-A-Virus/H3N2/HA/",
+          "Influenza-A-Virus/H3N2/HA",
+          "influenza-A-Virus/H3N2/HA",
+        ],
+      }),
     );
 
     const { result } = renderHook(
@@ -48,24 +66,47 @@ describe("useNextstrainInventory", () => {
     expect(result.current.data).toEqual(
       new Set(["Influenza-A-Virus/H3N2/HA", "influenza-A-Virus/H3N2/HA"]),
     );
-    expect(fetch).toHaveBeenCalledWith(
-      "/api/phylogeny/nextstrain-datasets?id=Influenza-A-Virus%2FH3N2%2FHA&id=Orthoebolavirus%2F100",
-      { headers: { Accept: "application/json" } },
-    );
+    expect(requests).toEqual([
+      {
+        search: "?id=Influenza-A-Virus%2FH3N2%2FHA&id=Orthoebolavirus%2F100",
+        accept: "application/json",
+      },
+    ]);
   });
 
   it.each([
-    ["HTTP failure", new Response("error", { status: 500 })],
-    ["non-object body", new Response("[]", { status: 200 })],
-    ["missing ids", new Response("{}", { status: 200 })],
-    ["non-array ids", new Response('{"ids":{}}', { status: 200 })],
-    ["non-string id", new Response('{"ids":[1]}', { status: 200 })],
+    [
+      "HTTP failure",
+      () => new Response("error", { status: 500 }),
+      "Nextstrain inventory: 500",
+    ],
+    [
+      "non-object body",
+      () => new Response("[]", { status: 200 }),
+      "Nextstrain inventory has an invalid shape",
+    ],
+    [
+      "missing ids",
+      () => new Response("{}", { status: 200 }),
+      "Nextstrain inventory has an invalid shape",
+    ],
+    [
+      "non-array ids",
+      () => new Response('{"ids":{}}', { status: 200 }),
+      "Nextstrain inventory has an invalid shape",
+    ],
+    [
+      "non-string id",
+      () => new Response('{"ids":[1]}', { status: 200 }),
+      "Nextstrain inventory contains an invalid identifier",
+    ],
     [
       "invalid id",
-      new Response('{"ids":["//example.org/tree"]}', { status: 200 }),
+      () => new Response('{"ids":["//example.org/tree"]}', { status: 200 }),
+      "Nextstrain inventory contains an invalid identifier",
     ],
-  ])("rejects %s", async (_name, response) => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+  ])("rejects %s", async (_name, respond, message) => {
+    serveInventory(respond);
 
     const { result } = renderHook(
       () =>
@@ -80,6 +121,7 @@ describe("useNextstrainInventory", () => {
     await waitFor(() => {
       expect(result.current.isError).toBe(true);
     });
+    expect(result.current.error?.message).toBe(message);
     expect(result.current.data).toBeUndefined();
   });
 });

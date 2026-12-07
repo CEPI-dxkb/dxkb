@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createElement, type ReactNode } from "react";
+import { fastaEmptyMessage } from "@/lib/data-api/fasta";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
-import { settleBackgroundWork } from "@/test-helpers/settle";
 import { useFastaText, type FastaTextRequest } from "../use-fasta-text";
 
 const fastaRoute = "*/api/data/genome_feature/fasta";
@@ -37,7 +37,7 @@ function serveFasta(body: string) {
 describe("useFastaText", () => {
   it("returns the cleaned text with its counts", async () => {
     serveFasta(">a\nACGT\n");
-    const { result } = renderHook(() => useFastaText(request, true), {
+    const { result } = renderHook(() => useFastaText(request), {
       wrapper: createQueryClientWrapper(),
     });
 
@@ -54,7 +54,7 @@ describe("useFastaText", () => {
 
   it("drops a header-only record and counts it", async () => {
     serveFasta(">a\nACGT\n>b\n");
-    const { result } = renderHook(() => useFastaText(request, true), {
+    const { result } = renderHook(() => useFastaText(request), {
       wrapper: createQueryClientWrapper(),
     });
 
@@ -72,7 +72,7 @@ describe("useFastaText", () => {
   it("treats an empty result as an error carrying the shared message", async () => {
     serveFasta("");
     const { result } = renderHook(
-      () => useFastaText({ ...request, type: "protein" }, true),
+      () => useFastaText({ ...request, type: "protein" }),
       { wrapper: createQueryClientWrapper() },
     );
 
@@ -82,6 +82,19 @@ describe("useFastaText", () => {
     expect(result.current.error?.message).toBe(
       "No protein sequence is available for the requested records.",
     );
+  });
+
+  it("treats a body of only header-only records as empty", async () => {
+    serveFasta(">b\n>c\n");
+    const { result } = renderHook(
+      () => useFastaText({ ...request, type: "protein" }),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(result.current.error?.message).toBe(fastaEmptyMessage("protein"));
   });
 
   it("surfaces the server's own message and asks only once, even where the app retries", async () => {
@@ -95,7 +108,7 @@ describe("useFastaText", () => {
       ),
     );
     server.use(http.post(fastaRoute, handler));
-    const { result } = renderHook(() => useFastaText(request, true), {
+    const { result } = renderHook(() => useFastaText(request), {
       wrapper: createRetryingWrapper(),
     });
 
@@ -108,24 +121,12 @@ describe("useFastaText", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it("makes no request while disabled", async () => {
-    const handler = serveFasta(">a\nACGT\n");
-    const { result } = renderHook(() => useFastaText(request, false), {
-      wrapper: createQueryClientWrapper(),
-    });
-
-    await settleBackgroundWork();
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(result.current.data).toBeUndefined();
-    expect(handler).not.toHaveBeenCalled();
-  });
-
   it("shares one request between two hooks with the same request", async () => {
     const handler = serveFasta(">a\nACGT\n");
     const { result } = renderHook(
       () => ({
-        first: useFastaText(request, true),
-        second: useFastaText({ ...request, ids: [...request.ids] }, true),
+        first: useFastaText(request),
+        second: useFastaText({ ...request, ids: [...request.ids] }),
       }),
       { wrapper: createQueryClientWrapper() },
     );

@@ -397,6 +397,12 @@ async function readFeatureFastaView(
   return { idsByType, types: [...types], featureCount: seen.size };
 }
 
+/** The FASTA dialog's title: "FASTA of 1 selected Feature", "FASTA of 2 selected Proteins". */
+export function fastaSelectionTitle(count: number, label: string): string {
+  const noun = count === 1 ? label.replace(/s$/, "") : label;
+  return `FASTA of ${formatInteger(count)} selected ${noun}`;
+}
+
 /** Adds only the reasons that are set: consumers assert a reason-less key is absent. */
 function withDisabledReasons(
   base: Partial<Record<SearchActionId, string>> | undefined,
@@ -905,9 +911,10 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
         resource="genome_feature"
         ids={fastaView.idsByType}
         types={fastaView.types}
-        title={`FASTA of ${formatInteger(fastaView.featureCount)} selected ${fastaView.featureCount === 1 ? profile.label.replace(/s$/, "") : profile.label}`}
+        title={fastaSelectionTitle(fastaView.featureCount, profile.label)}
         fileNameBase={`${download?.fileNameBase ?? profile.resource}-selected`}
         finalFocus={fastaButtonRef}
+        selectedCount={fastaView.featureCount}
       />
     ) : null;
 

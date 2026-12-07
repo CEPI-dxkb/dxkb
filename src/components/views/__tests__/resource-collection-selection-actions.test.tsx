@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import {
@@ -32,6 +32,7 @@ import {
 } from "../collection-selection-action-ids";
 import { noServicesReason } from "@/components/search/search-action-policy";
 import { ResourceCollection } from "../resource-collection";
+import { fastaSelectionTitle } from "../resource-collection-actions";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
 const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
@@ -1330,6 +1331,38 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
       type: "protein",
       ids: [codingFeature.feature_id],
     });
+    // The RNA feature is left out of the request, and the dialog says so.
+    expect(
+      screen.getByText(
+        "1 of the selected features has no protein sequence and is not shown.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("reads the rows once for two quick clicks", async () => {
+    serveFeatureFasta();
+    let release: (value: { rows: Record<string, unknown>[] }) => void = () =>
+      undefined;
+    const selected = vi.fn(
+      () =>
+        new Promise<{ rows: Record<string, unknown>[] }>((resolve) => {
+          release = resolve;
+        }),
+    );
+    renderFeatureTable({ rows: [codingFeature], selected });
+
+    // Two clicks before the first re-render can disable the button.
+    act(() => {
+      fastaButton().click();
+      fastaButton().click();
+    });
+    await act(async () => {
+      release({ rows: [codingFeature] });
+      await Promise.resolve();
+    });
+
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    expect(selected).toHaveBeenCalledOnce();
   });
 
   it("disables Protein, and never asks for it, when no selected feature has a protein sequence", async () => {
@@ -1476,6 +1509,23 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     expect(await screen.findByText("Could not complete action")).toBeVisible();
     expect(screen.getByText("Data service is unavailable (503)")).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // No longer loading, so it can be tried again.
+    expect(fastaButton()).toBeEnabled();
+  });
+
+  it("titles the dialog by the selection's size and the table's label", () => {
+    expect(fastaSelectionTitle(1, "Features")).toBe(
+      "FASTA of 1 selected Feature",
+    );
+    expect(fastaSelectionTitle(2, "Features")).toBe(
+      "FASTA of 2 selected Features",
+    );
+    expect(fastaSelectionTitle(1, "Proteins")).toBe(
+      "FASTA of 1 selected Protein",
+    );
+    expect(fastaSelectionTitle(1_234, "Proteins")).toBe(
+      "FASTA of 1,234 selected Proteins",
+    );
   });
 
   it("keeps the open dialog's request when the selection changes under it", async () => {

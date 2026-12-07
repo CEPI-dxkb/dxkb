@@ -209,7 +209,7 @@ describe("FastaViewerDialog", () => {
       );
     });
 
-    it("says how many non-coding features were skipped, and shows only what has a sequence", async () => {
+    it("says how many features had no sequence of the type, and shows only what has one", async () => {
       serveFasta(">a\nMKTA\n>b\n>c\n");
 
       renderDialog({ types: ["protein"] });
@@ -218,8 +218,19 @@ describe("FastaViewerDialog", () => {
       expect(region.textContent).toBe(">a\nMKTA\n");
       expect(
         screen.getByText(
-          "2 non-coding features without a sequence were skipped.",
+          "2 features without a protein sequence were skipped.",
         ),
+      ).toBeInTheDocument();
+    });
+
+    it("names DNA when a DNA record came back without a sequence", async () => {
+      serveFasta(">a\nACGT\n>b\n");
+
+      renderDialog({ types: ["dna"] });
+
+      await findSequence();
+      expect(
+        screen.getByText("1 feature without a DNA sequence was skipped."),
       ).toBeInTheDocument();
     });
 
@@ -230,7 +241,7 @@ describe("FastaViewerDialog", () => {
 
       await findSequence("Protein FASTA sequence");
       expect(
-        screen.getByText("1 non-coding feature without a sequence was skipped."),
+        screen.getByText("1 feature without a protein sequence was skipped."),
       ).toBeInTheDocument();
     });
 
@@ -602,6 +613,57 @@ describe("FastaViewerDialog", () => {
           { type: "dna", ids: ["PATRIC.2"] },
         ]);
       });
+    });
+
+    it("says how many selected features the shown type leaves out", async () => {
+      const user = userEvent.setup();
+      serveBodies();
+      renderDialog({
+        ids: {
+          dna: ["PATRIC.1", "PATRIC.2", "PATRIC.3"],
+          protein: ["PATRIC.1"],
+        },
+        types: ["dna", "protein"],
+        selectedCount: 3,
+      });
+      await findSequence();
+      expect(screen.queryByText(/are not shown|is not shown/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Protein" }));
+
+      await findSequence("Protein FASTA sequence");
+      expect(
+        screen.getByText(
+          "2 of the selected features have no protein sequence and are not shown.",
+        ),
+      ).toBeVisible();
+    });
+
+    it("says it in the singular, and follows a new count when it reopens", async () => {
+      serveBodies();
+      const props = dialogProps({
+        ids: { dna: ["PATRIC.1"], protein: ["PATRIC.1"] },
+        types: ["dna", "protein"],
+        selectedCount: 2,
+      });
+      const { rerender } = render(<FastaViewerDialog {...props} />, {
+        wrapper: createQueryClientWrapper(),
+      });
+      await findSequence();
+      expect(
+        screen.getByText(
+          "1 of the selected features has no DNA sequence and is not shown.",
+        ),
+      ).toBeVisible();
+      rerender(<FastaViewerDialog {...props} open={false} />);
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      rerender(<FastaViewerDialog {...props} selectedCount={1} />);
+
+      await findSequence();
+      expect(screen.queryByText(/is not shown/)).not.toBeInTheDocument();
     });
 
     it("names the selection and every missing type", () => {

@@ -63,8 +63,8 @@ describe("previewFastaText", () => {
     const text = `>a\n${"ACGT\n".repeat(10)}`;
     const result = previewFastaText(text, 20);
     expect(result.truncated).toBe(true);
-    expect(result.preview.endsWith("\n")).toBe(true);
-    expect(result.preview.length).toBeLessThanOrEqual(20);
+    // The last whole line within 20 characters ends at 18.
+    expect(result.preview).toBe(">a\n" + "ACGT\n".repeat(3));
   });
 
   it("exports a 1 MB default", () => {

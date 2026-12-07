@@ -27,12 +27,15 @@ async function fetchFastaText(
   return cleaned;
 }
 
-/** The FASTA text for a dialog; closing the dialog aborts the request through the query's signal. */
-export function useFastaText(request: FastaTextRequest, enabled: boolean) {
+/**
+ * The FASTA text for a dialog. TanStack Query cancels a request still in
+ * flight when its last observer unmounts, which the dialog's body does when
+ * the dialog closes.
+ */
+export function useFastaText(request: FastaTextRequest) {
   return useQuery({
     queryKey: ["fasta-text", request.resource, request.type, request.ids],
     queryFn: ({ signal }) => fetchFastaText(request, signal),
-    enabled,
     // The app client retries once by default; a retry would cost a second FASTA request.
     retry: false,
     staleTime: 60_000,

@@ -9,11 +9,7 @@ import {
   fastaGatewayOverrides,
   genomeFeatureScenarioOverrides,
 } from "../fixtures/overrides";
-import {
-  FastaViewerDialogPage,
-  FeatureMemberPage,
-  ResourceCollectionPage,
-} from "../pages";
+import { FeatureMemberPage, ResourceCollectionPage } from "../pages";
 
 /**
  * The FASTA viewer end to end: the Feature page's DNA/Protein FASTA buttons and
@@ -61,7 +57,7 @@ test.describe("Feature page", () => {
     );
     await featurePage.fastaButton("Protein").click();
 
-    const viewer = new FastaViewerDialogPage(page, "Protein FASTA");
+    const viewer = featurePage.fastaViewer("Protein");
     await expect(viewer.dialog).toBeVisible();
     expect((await sent).postDataJSON()).toEqual({
       type: "protein",
@@ -96,7 +92,7 @@ test.describe("Feature page", () => {
 
     await featurePage.fastaButton("DNA").click();
 
-    const viewer = new FastaViewerDialogPage(page, "DNA FASTA");
+    const viewer = featurePage.fastaViewer("DNA");
     await expect(viewer.dialog).toBeVisible();
     await expect(viewer.sequence("DNA")).toHaveText(dnaFasta);
 
@@ -119,7 +115,7 @@ test.describe("Feature page", () => {
     await featurePage.goto(feature.feature_id);
 
     await featurePage.fastaButton("Protein").click();
-    const viewer = new FastaViewerDialogPage(page, "Protein FASTA");
+    const viewer = featurePage.fastaViewer("Protein");
     const sequence = viewer.sequence("Protein");
     await expect(sequence).toHaveText(proteinFasta);
 

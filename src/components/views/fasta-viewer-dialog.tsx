@@ -56,6 +56,11 @@ export interface FastaViewerDialogProps {
   fileNameBase: string;
   /** Opener to refocus on close (no DialogTrigger). */
   finalFocus?: RefObject<HTMLElement | null>;
+  /**
+   * How many records the selection holds, when `ids` leaves some out of a
+   * type (a table selection): the dialog says how many the shown type lacks.
+   */
+  selectedCount?: number;
 }
 
 type FastaViewerRequest = Omit<
@@ -63,9 +68,9 @@ type FastaViewerRequest = Omit<
   "open" | "onOpenChange" | "finalFocus"
 >;
 
-const selectedNouns: Record<FastaResource, string> = {
-  genome_feature: "features",
-  genome_sequence: "sequences",
+const selectedNouns: Record<FastaResource, { one: string; many: string }> = {
+  genome_feature: { one: "feature", many: "features" },
+  genome_sequence: { one: "sequence", many: "sequences" },
 };
 
 const sequenceNouns: Record<FastaSequenceType, string> = {
@@ -79,7 +84,7 @@ export function fastaUnavailableMessage(
   types: readonly FastaSequenceType[],
 ): string {
   const kinds = types.map((type) => sequenceNouns[type]).join(" or ");
-  return `None of the selected ${selectedNouns[resource]} has a ${kinds} sequence.`;
+  return `None of the selected ${selectedNouns[resource].many} has a ${kinds} sequence.`;
 }
 
 function isIdList(ids: FastaViewerIds): ids is readonly string[] {
@@ -128,6 +133,7 @@ function sameRequest(first: FastaViewerRequest, second: FastaViewerRequest) {
     first.title === second.title &&
     first.fileNameBase === second.fileNameBase &&
     first.defaultType === second.defaultType &&
+    first.selectedCount === second.selectedCount &&
     sameIds(first.ids, second.ids) &&
     sameList(first.types, second.types)
   );
@@ -154,10 +160,28 @@ function describeText(
     : "Loading the sequences…";
 }
 
-function skippedLabel(count: number): string {
+/** Header-only records the response held for ids without a sequence of the type. */
+function skippedLabel(
+  count: number,
+  resource: FastaResource,
+  type: FastaSequenceType,
+): string {
+  const nouns = selectedNouns[resource];
   return count === 1
-    ? "1 non-coding feature without a sequence was skipped."
-    : `${formatInteger(count)} non-coding features without a sequence were skipped.`;
+    ? `1 ${nouns.one} without a ${sequenceNouns[type]} sequence was skipped.`
+    : `${formatInteger(count)} ${nouns.many} without a ${sequenceNouns[type]} sequence were skipped.`;
+}
+
+/** Selected records the caller left out of the type's request because they have no such sequence. */
+function notShownLabel(
+  count: number,
+  resource: FastaResource,
+  type: FastaSequenceType,
+): string {
+  const kind = sequenceNouns[type];
+  return count === 1
+    ? `1 of the selected ${selectedNouns[resource].many} has no ${kind} sequence and is not shown.`
+    : `${formatInteger(count)} of the selected ${selectedNouns[resource].many} have no ${kind} sequence and are not shown.`;
 }
 
 /** The text on show, cut at a record boundary when it is long; Copy and Download always use the whole of it. */
@@ -243,6 +267,7 @@ function FastaViewerBody({
   defaultType,
   title,
   fileNameBase,
+  selectedCount,
 }: FastaViewerRequest) {
   const [picked, setPicked] = useState<FastaSequenceType | null>(null);
   const offered = availableTypes(ids, types);
@@ -252,10 +277,10 @@ function FastaViewerBody({
       ? picked
       : firstType(offered.length > 0 ? offered : types, defaultType);
   const label = fastaTypeLabels[type];
-  const query = useFastaText(
-    { resource, type, ids: idsOfType(ids, type) },
-    true,
-  );
+  const typeIds = idsOfType(ids, type);
+  const query = useFastaText({ resource, type, ids: typeIds });
+  const notShownCount =
+    selectedCount === undefined ? 0 : selectedCount - typeIds.length;
   // Retry would otherwise swap the alert for the placeholder while it asks again.
   const retry = useRetryKeepingError(query, type);
   // A background refetch that fails leaves the text already loaded; keep showing it.
@@ -284,9 +309,14 @@ function FastaViewerBody({
         <DialogDescription>
           {describeText(data, error != null)}
         </DialogDescription>
+        {notShownCount > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {notShownLabel(notShownCount, resource, type)}
+          </p>
+        ) : null}
         {data && data.droppedCount > 0 ? (
           <p className="text-xs text-muted-foreground">
-            {skippedLabel(data.droppedCount)}
+            {skippedLabel(data.droppedCount, resource, type)}
           </p>
         ) : null}
       </DialogHeader>

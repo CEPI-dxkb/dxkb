@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { FastaViewerDialogPage } from "./fasta-viewer-dialog";
 import { expectHydrated } from "./hydration";
 
 /** A Feature page (`/feature/<id>`) and the FASTA buttons in its header. */
@@ -21,5 +22,10 @@ export class FeatureMemberPage {
       name: `${type} FASTA`,
       exact: true,
     });
+  }
+
+  /** The viewer a FASTA button opens, titled "<type> FASTA". */
+  fastaViewer(type: "DNA" | "Protein"): FastaViewerDialogPage {
+    return new FastaViewerDialogPage(this.page, `${type} FASTA`);
   }
 }

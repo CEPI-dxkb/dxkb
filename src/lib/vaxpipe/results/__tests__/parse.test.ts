@@ -178,6 +178,16 @@ describe("parseEnergySummaryCsv", () => {
     expect(parseEnergySummaryCsv(text, "s.csv")).toHaveLength(1);
   });
 
+  it("treats a blank quartile cell as absent", () => {
+    const text = [
+      "mutation_index,mutation,n,delta_min,delta_q1,delta_median,delta_q3,delta_max,delta_mean,delta_sd,lowest_design,lowest_control,lowest_delta",
+      "1,2A_LYS,20,1,,2,,3,2,0.5,-1,-2,1",
+    ].join("\n");
+    const [row] = parseEnergySummaryCsv(text, "s.csv");
+    expect(row.deltaQ1).toBeNull();
+    expect(row.deltaQ3).toBeNull();
+  });
+
   it.each(["delta_q1", "delta_q3"])(
     "rejects a repeated optional %s column rather than letting the last win",
     (column) => {

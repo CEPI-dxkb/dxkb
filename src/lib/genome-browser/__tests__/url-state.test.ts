@@ -177,4 +177,16 @@ describe("writeGenomeBrowserUrlState", () => {
       "/genome/1.1?tab=genome-browser&browser.loc=A:5..9&browser.tracks=refseqs,PATRICGenes&browser.highlight=A:6..7#notes",
     );
   });
+
+  it("drops the defaults it would otherwise write", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/genome/1.1?tab=genome-browser&browser.tracks=refseqs&browser.highlight=A:6..7",
+    );
+    writeGenomeBrowserUrlState({ location: "A:1..100", tracks: allTracks });
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
+      "/genome/1.1?tab=genome-browser&browser.loc=A:1..100",
+    );
+  });
 });

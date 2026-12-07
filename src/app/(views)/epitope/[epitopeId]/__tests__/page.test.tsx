@@ -26,22 +26,14 @@ interface ResourceChildCollectionProps {
   rql: string;
 }
 
-vi.mock("@/components/views", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/components/views")>();
-  return {
-    ...original,
-    ResourceChildCollection: ({
-      resource,
-      rql,
-    }: ResourceChildCollectionProps) => (
-      <div
-        data-testid="resource-child"
-        data-resource={resource}
-        data-rql={rql}
-      />
-    ),
-  };
-});
+vi.mock("@/components/views/resource-child-collection", () => ({
+  ResourceChildCollection: ({
+    resource,
+    rql,
+  }: ResourceChildCollectionProps) => (
+    <div data-testid="resource-child" data-resource={resource} data-rql={rql} />
+  ),
+}));
 
 import EpitopePage, { generateMetadata } from "../page";
 

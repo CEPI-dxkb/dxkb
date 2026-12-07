@@ -8,20 +8,6 @@ import pkg from "./package.json" with { type: "json" };
 // silently 404).
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 
-interface WebpackRuleLike {
-  test?: { test?(s: string): boolean };
-  issuer?: unknown;
-  resourceQuery?: { not?: unknown[] } | RegExp;
-  exclude?: RegExp;
-  use?: string[];
-}
-
-interface WebpackConfig {
-  module: {
-    rules: WebpackRuleLike[];
-  };
-}
-
 // Next's Server Action CSRF check compares the browser's `Origin` with the
 // forwarded host. Behind a reverse proxy that forwards the backend address
 // instead of the public one, the two differ and every Server Action (sign-out
@@ -86,47 +72,25 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  webpack(config: WebpackConfig): WebpackConfig {
-    const fileLoaderRule = config.module.rules.find((rule) =>
-      rule.test?.test?.(".svg"),
-    );
-
-    config.module.rules.push(
-      {
-        ...fileLoaderRule,
-        test: /\.svg$/i,
-        resourceQuery: /url/,
-      },
-
-      {
-        test: /\.svg$/i,
-        issuer: fileLoaderRule?.issuer,
-        resourceQuery: {
-          not: [
-            ...((
-              fileLoaderRule?.resourceQuery as { not?: unknown[] } | undefined
-            )?.not ?? []),
-            /url/,
-          ],
-        },
-        use: ["@svgr/webpack"],
-      },
-    );
-
-    if (fileLoaderRule) {
-      fileLoaderRule.exclude = /\.svg$/i;
-    }
-
-    return config;
-  },
-
+  // The hosts `/_next/image` may fetch, one per image the app renders:
+  // CEPI news (`cepiImageBase`, src/lib/cepi-news.ts), the carousel's stock
+  // photos (src/components/ui/news-carousel.tsx) and the /news fallback items
+  // (src/app/(footer)/news/page.tsx). An unlisted host is answered with a 400
+  // in production, and `NewsCardImage` then shows the CEPI logo; add a host
+  // here when one of those lists gains it. Never `hostname: "*"`: it turns
+  // the optimiser into a public image proxy and cache.
   images: {
     qualities: [25, 50, 75, 80, 90, 100],
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*",
+        hostname: "static.cepi.net",
+        pathname: "/images/**",
       },
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "plus.unsplash.com" },
+      { protocol: "https", hostname: "www.cdc.gov" },
+      { protocol: "https", hostname: "www.sciencealert.com" },
     ],
   },
 

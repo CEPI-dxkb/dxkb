@@ -86,7 +86,6 @@ export {
   vaxpipeRunsListOverride,
   vaxpipeScenarioOverrides,
   type Vaxpipe3ft7Options,
-  type Vaxpipe3ft7ReadFailure,
   type VaxpipeReadFailure,
   type VaxpipeRunAnswer,
 } from "./vaxpipe";

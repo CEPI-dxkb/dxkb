@@ -1,4 +1,4 @@
-import type { EntityViewTab } from "@/components/views";
+import type { EntityViewTab } from "@/components/views/entity-view-shell";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import type { GenomeViewRecord } from "./schema";
 

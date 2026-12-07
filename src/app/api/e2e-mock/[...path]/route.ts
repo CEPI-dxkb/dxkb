@@ -646,32 +646,7 @@ const supportedPivotKeys = new Set<string>([
   "state_province,host_common_name",
   "state_province,county",
   "state_province,county,genus",
-  "collection_year,serovar",
 ]);
-
-function solrSerotypePivot() {
-  const years = [2019, 2020, 2021, 2022, 2023];
-  const pivots = years.map((year, idx) => ({
-    field: "collection_year",
-    value: year,
-    count: 100 + idx * 10,
-    pivot: [
-      { field: "serovar", value: "Typhimurium", count: 60 + idx * 5 },
-      { field: "serovar", value: "Enteritidis", count: 40 + idx * 5 },
-    ],
-  }));
-  return {
-    response: {
-      numFound: pivots.reduce((sum, p) => sum + p.count, 0),
-      docs: [],
-    },
-    facet_counts: {
-      facet_pivot: {
-        "collection_year,serovar": pivots,
-      },
-    },
-  };
-}
 
 function solrFacet(field: string, count: number) {
   const values = sharedFacetFixtures[field] ?? [];
@@ -934,9 +909,6 @@ function maybeBvBrcWebsite(
           kind: "unhandled",
           reason: `unsupported pivot key '${pivotKey}'`,
         };
-      }
-      if (pivotKey === "collection_year,serovar") {
-        return { kind: "ok", body: solrSerotypePivot() };
       }
       // The real Data API has no county values, so this taxon answers with
       // empty county pivots, as production does; every other taxon keeps

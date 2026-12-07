@@ -1,0 +1,19 @@
+src/components/views/fasta-viewer-dialog.tsx
+  s_4e0bc46993aefd::t_e2698faeb5a465 353-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e8cdef92ab8a2a7ff2da9d4a653de0642fbae24a",
+  "prompts": {},
+  "sessions": {
+    "s_4e0bc46993aefd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34353281-15e3-4d39-9ad5-709f6fe26012",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

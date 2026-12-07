@@ -1,0 +1,55 @@
+src/app/api/auth/__tests__/auth-routes.integration.test.ts
+  s_e9e8a2c823eedc::t_23b9ffe27ab885 9-10,106-200
+src/components/workspace/__tests__/selection-to-group-dialog.test.tsx
+  s_e9e8a2c823eedc::t_c125ca8ffcbb1c 128-152
+src/app/(auth)/sign-up/__tests__/sign-up-view.test.tsx
+  s_e9e8a2c823eedc::t_86be8d57692717 1,19-21,136-182
+src/app/api/contact/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_0ccd148645db6f 183-286
+src/lib/data-api/__tests__/repository.test.ts
+  s_e9e8a2c823eedc::t_f95a1af42dde12 454-490
+src/components/navbars/__tests__/user-avatar-dropdown-auth.test.tsx
+  s_e9e8a2c823eedc::t_4a6f2e83c1d8e6 1-91,93,97,99,102,111-112,116
+  s_e9e8a2c823eedc::t_0df4be1df40260 92,94-96,98,100-101,103-108,118,121
+  s_e9e8a2c823eedc::t_ce9b23299c41e5 109-110,113-115,117,119-120,122-126
+src/test-helpers/api-route-helpers.ts
+  s_e9e8a2c823eedc::t_1be3288c4405e1 4,11,14-19,23-33,36
+src/lib/auth/server/__tests__/require-auth-session-or-redirect.test.ts
+  s_e9e8a2c823eedc::t_16c68edbf1e1eb 1-30
+src/app/api/services/workspace/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_f4c259e9944899 1-121
+.claude/rules/testing.md
+  s_e9e8a2c823eedc::t_870a592677fe97 68
+src/lib/__tests__/recent-workspace-folders.test.ts
+  s_e9e8a2c823eedc::t_e5f6e9cd028c27 142-161
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_e9e8a2c823eedc::t_0f88ecc9c0652f 1161-1210
+src/lib/circular-viewer/__tests__/server.test.ts
+  s_e9e8a2c823eedc::t_d4209ef2611ea7 145-175
+src/lib/data-api/__tests__/rql.test.ts
+  s_e9e8a2c823eedc::t_e1f09ba6a8c635 6,546-584
+src/lib/auth/server/__tests__/session-secure-cookies.test.ts
+  s_e9e8a2c823eedc::t_d7bf9fa8fe24f7 1-51
+e2e/scripts/__tests__/record-har.test.ts
+  s_e9e8a2c823eedc::t_0c548b5b3a6af8 197-213
+src/components/search/__tests__/command-palette.test.tsx
+  s_e9e8a2c823eedc::t_44fc3722392a97 469-491
+src/app/api/workspace/preview/__tests__/route-max-bytes.test.ts
+  s_e9e8a2c823eedc::t_4f78c5d895fe58 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "60722bae7779f58a651d32b4921f27e683c60633",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -38,24 +38,44 @@ export function cleanFastaText(raw: string): FastaText {
  * Cuts `text` for display at the last record boundary (else the last line
  * boundary) whose newline sits at or before index `maxChars`, so a cut preview
  * can run one character past `maxChars` (that newline). A text with no newline
- * in range is cut at `maxChars` exactly.
+ * in range, or whose only line in range is the header (one sequence line longer
+ * than `maxChars`), is cut at `maxChars` exactly so some residues show.
+ * `lastRecordCut` is true when the cut falls inside a record.
  */
 export function previewFastaText(
   text: string,
   maxChars: number,
-): { preview: string; truncated: boolean; shownRecords: number } {
+): {
+  preview: string;
+  truncated: boolean;
+  shownRecords: number;
+  lastRecordCut: boolean;
+} {
   if (text.length <= maxChars) {
     return {
       preview: text,
       truncated: false,
       shownRecords: recordsOf(text).length,
+      lastRecordCut: false,
     };
   }
   const recordBoundary = text.lastIndexOf("\n>", maxChars);
-  const cut =
-    recordBoundary > 0
-      ? recordBoundary + 1
-      : text.lastIndexOf("\n", maxChars) + 1;
-  const preview = text.slice(0, cut > 0 ? cut : maxChars);
-  return { preview, truncated: true, shownRecords: recordsOf(preview).length };
+  if (recordBoundary > 0) {
+    const preview = text.slice(0, recordBoundary + 1);
+    return {
+      preview,
+      truncated: true,
+      shownRecords: recordsOf(preview).length,
+      lastRecordCut: false,
+    };
+  }
+  const lineCut = text.lastIndexOf("\n", maxChars) + 1;
+  const headerEnd = text.indexOf("\n") + 1;
+  const preview = text.slice(0, lineCut > headerEnd ? lineCut : maxChars);
+  return {
+    preview,
+    truncated: true,
+    shownRecords: recordsOf(preview).length,
+    lastRecordCut: true,
+  };
 }

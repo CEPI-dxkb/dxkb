@@ -192,7 +192,7 @@ function FastaSequence({
   data: FastaText;
   label: string;
 }) {
-  const { preview, truncated, shownRecords } = previewFastaText(
+  const { preview, truncated, shownRecords, lastRecordCut } = previewFastaText(
     data.text,
     fastaPreviewMaxChars,
   );
@@ -209,7 +209,7 @@ function FastaSequence({
       </pre>
       {truncated ? (
         <p className="shrink-0 text-xs text-muted-foreground">
-          {`Showing the first ${formatInteger(shownRecords)} of ${formatInteger(data.recordCount)} records. Copy and Download include all of them.`}
+          {`Showing the first ${formatInteger(shownRecords)} of ${formatInteger(data.recordCount)} records${lastRecordCut ? ", the last one cut short" : ""}. Copy and Download include all of them.`}
         </p>
       ) : null}
     </>

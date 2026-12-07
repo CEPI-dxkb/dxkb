@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { cloneElement } from "react";
 import {
   parseRql,
   type DataRepository,
@@ -1365,6 +1366,65 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     expect(selected).toHaveBeenCalledOnce();
   });
 
+  function pendingRows() {
+    let release: (value: { rows: Record<string, unknown>[] }) => void = () =>
+      undefined;
+    const selected = vi.fn(
+      () =>
+        new Promise<{ rows: Record<string, unknown>[] }>((resolve) => {
+          release = resolve;
+        }),
+    );
+    return {
+      selected,
+      release: (rows: Record<string, unknown>[]) => {
+        release({ rows });
+      },
+    };
+  }
+
+  const servicesButton = () => screen.getByRole("button", { name: "services" });
+
+  it("holds SERVICES while the FASTA read is pending, so only one dialog can open", async () => {
+    const user = userEvent.setup();
+    serveFeatureFasta();
+    const { selected, release } = pendingRows();
+    renderFeatureTable({ rows: [codingFeature], selected });
+    expect(servicesButton()).toBeEnabled();
+
+    await user.click(fastaButton());
+
+    expect(servicesButton()).toBeDisabled();
+    await act(async () => {
+      release([codingFeature]);
+      await Promise.resolve();
+    });
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    // Hidden from the accessibility tree behind the open dialog, but enabled again.
+    expect(
+      screen.getByRole("button", { name: "services", hidden: true }),
+    ).toBeEnabled();
+  });
+
+  it("holds FASTA while the SERVICES read is pending, so only one dialog can open", async () => {
+    const user = userEvent.setup();
+    serveFeatureFasta();
+    const { selected, release } = pendingRows();
+    renderFeatureTable({ rows: [codingFeature], selected });
+    expect(fastaButton()).toBeEnabled();
+
+    await user.click(servicesButton());
+
+    expect(fastaButton()).toBeDisabled();
+    await act(async () => {
+      release([codingFeature]);
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(fastaButton()).toBeEnabled();
+    });
+  });
+
   it("disables Protein, and never asks for it, when no selected feature has a protein sequence", async () => {
     const user = userEvent.setup();
     const requests = serveFeatureFasta();
@@ -1545,7 +1605,12 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
         selectedIds: [rnaFeature.feature_id],
       }),
     );
-    rerender(element);
+    const readsBefore = useResourceCollection.mock.calls.length;
+    // A new element: React skips the subtree for the element it already rendered, so the hook would not be read again.
+    rerender(cloneElement(element));
+    expect(useResourceCollection.mock.calls.length).toBeGreaterThan(
+      readsBefore,
+    );
 
     await settleBackgroundWork();
     expect(screen.getByRole("dialog")).toBeInTheDocument();

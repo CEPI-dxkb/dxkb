@@ -548,7 +548,7 @@ describe("JobDetailsView", () => {
 
       await vi.waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith(
-          "Could not copy to the clipboard",
+          "Could not copy to the clipboard: denied",
         );
       });
       expect(toast.success).not.toHaveBeenCalled();

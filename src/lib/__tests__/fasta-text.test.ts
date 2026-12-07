@@ -48,6 +48,7 @@ describe("previewFastaText", () => {
       preview: ">a\nAC\n",
       truncated: false,
       shownRecords: 1,
+      lastRecordCut: false,
     });
   });
 
@@ -57,6 +58,7 @@ describe("previewFastaText", () => {
     expect(result.preview).toBe(">a\nAAAA\n>b\nCCCC\n");
     expect(result.truncated).toBe(true);
     expect(result.shownRecords).toBe(2);
+    expect(result.lastRecordCut).toBe(false);
   });
 
   it("cuts a single oversized record at a line boundary", () => {
@@ -65,6 +67,27 @@ describe("previewFastaText", () => {
     expect(result.truncated).toBe(true);
     // The last whole line within 20 characters ends at 18.
     expect(result.preview).toBe(">a\n" + "ACGT\n".repeat(3));
+    expect(result.lastRecordCut).toBe(true);
+  });
+
+  it("cuts inside a sequence line when the header is the only line in range", () => {
+    const text = `>a\n${"A".repeat(100)}\n`;
+    const result = previewFastaText(text, 20);
+    expect(result.truncated).toBe(true);
+    expect(result.preview).toBe(text.slice(0, 20));
+    expect(result.preview).toContain("AAAA");
+    expect(result.shownRecords).toBe(1);
+    expect(result.lastRecordCut).toBe(true);
+  });
+
+  it("cuts at the limit when the text has no newline at all", () => {
+    const text = `>${"x".repeat(50)}`;
+    expect(previewFastaText(text, 20)).toEqual({
+      preview: text.slice(0, 20),
+      truncated: true,
+      shownRecords: 1,
+      lastRecordCut: true,
+    });
   });
 
   it("exports a 1 MB default", () => {

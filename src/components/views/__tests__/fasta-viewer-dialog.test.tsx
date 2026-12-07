@@ -288,6 +288,22 @@ describe("FastaViewerDialog", () => {
         ),
       ).toBeInTheDocument();
     });
+
+    it("shows residues and says the record is cut short when one unwrapped sequence line exceeds the cap", async () => {
+      serveFasta(`>r1\n${"A".repeat(1_500_000)}\n`);
+
+      renderDialog();
+
+      const region = await findSequence();
+      expect(region.textContent).toBe(
+        `>r1\n${"A".repeat(fastaPreviewMaxChars - 4)}`,
+      );
+      expect(
+        screen.getByText(
+          "Showing the first 1 of 1 records, the last one cut short. Copy and Download include all of them.",
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("Copy", () => {

@@ -94,6 +94,10 @@ interface CollectionSelectionActionsProps {
   selectedCount: number;
   hasNoAssociatedGenomes?: boolean;
   disabledActions?: Partial<Record<SearchActionId, string>>;
+  /**
+   * Actions the owner resolves itself (FASTA, Biosets, `onOtherAction`) that are loading now. They count
+   * as a resolution in flight: every other action waits, so two reads cannot open two dialogs.
+   */
   externalLoadingActionIds?: readonly SearchActionId[];
   /**
    * Buttons of the actions dispatched through `onOtherAction` whose dialogs
@@ -325,11 +329,12 @@ export function CollectionSelectionActions({
   const redirect = `${pathname}${query ? `?${query}` : ""}`;
   const signInHref = `/sign-in?redirect=${encodeQueryComponent(redirect)}`;
   const noGenomesReason = `No genomes are associated with this ${singularLabel.toLowerCase()}`;
-  const resolvingActionId = loadingActionIds.at(0);
+  const resolvingActionId =
+    loadingActionIds.at(0) ?? externalLoadingActionIds.at(0);
   const mergedDisabledActions: Partial<Record<SearchActionId, string>> = {
     ...(resolvingActionId
       ? Object.fromEntries(
-          actionIds
+          [...actionIds, ...(extraEnabledActionIds ?? [])]
             .filter((id) => id !== resolvingActionId)
             .map((id) => [id, "Another selection action is still resolving."]),
         )

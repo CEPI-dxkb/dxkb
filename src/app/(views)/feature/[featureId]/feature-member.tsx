@@ -6,12 +6,10 @@ import {
   PageHeaderDetails,
 } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  FastaDownloadButtons,
-  ProteinStructureResourceCollection,
-  ResourceChildCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { FastaDownloadButtons } from "@/components/views/fasta-download-buttons";
+import { ProteinStructureResourceCollection } from "@/components/views/protein-structure-resource-collection";
+import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import {
   buildFeatureTabs,
   type CompareRegionAvailability,

@@ -1,6 +1,6 @@
 import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell } from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
 import { serologyTabs, type SerologyViewRecord } from "@/lib/serology-view";
 import { displaySummary } from "@/lib/views/summary";
 import { guideUrls } from "@/lib/guides/guide-urls";

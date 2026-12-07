@@ -1,9 +1,9 @@
+import { linkListField } from "@/components/views/overview-link-list-field";
+import { OverviewSection } from "@/components/views/overview-section";
 import {
-  OverviewSection,
   formatOverviewValue,
   isOverviewValueAvailable,
-  linkListField,
-} from "@/components/views";
+} from "@/components/views/overview-value-policy";
 import type { ExperimentViewRecord } from "@/lib/experiment-view";
 import { experimentHref, genomeHref } from "@/lib/views/hrefs";
 

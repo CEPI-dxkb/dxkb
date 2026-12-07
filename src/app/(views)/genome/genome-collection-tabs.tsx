@@ -1,4 +1,4 @@
-import type { EntityViewTab } from "@/components/views";
+import type { EntityViewTab } from "@/components/views/entity-view-shell";
 import { viewIcons } from "@/components/views/view-icons";
 import { guideUrls } from "@/lib/guides/guide-urls";
 

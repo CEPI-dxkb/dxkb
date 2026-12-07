@@ -1,10 +1,8 @@
 "use client";
 
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  SurveillanceResourceCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { SurveillanceResourceCollection } from "@/components/views/surveillance-resource-collection";
 import type { CollectionState } from "@/lib/views/collection-state";
 import { guideUrls } from "@/lib/guides/guide-urls";
 

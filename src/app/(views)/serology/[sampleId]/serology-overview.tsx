@@ -1,4 +1,5 @@
-import { OverviewSection, overviewGroupFields } from "@/components/views";
+import { overviewGroupFields } from "@/components/views/overview-group-fields";
+import { OverviewSection } from "@/components/views/overview-section";
 import { serologyFields } from "@/constants/datafields/serology";
 import {
   formatSerologyDate,

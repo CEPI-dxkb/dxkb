@@ -53,7 +53,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParams.current,
 }));
 vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
-vi.mock("@/components/views", () => ({
+vi.mock("@/components/views/entity-view-shell", () => ({
   EntityViewShell: (props: ShellProps) => {
     shellProps.current = props;
     return (
@@ -68,15 +68,25 @@ vi.mock("@/components/views", () => ({
       </div>
     );
   },
+}));
+vi.mock("@/components/views/genome-resource-collection", () => ({
   GenomeResourceCollection: (props: GenomeProps) => {
     genomeProps.current = props;
     return <div>Genome rows</div>;
   },
+}));
+vi.mock("@/components/views/feature-resource-collection", () => ({
   FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
     <div data-testid="feature-rql">{baseRql}</div>
   ),
+}));
+vi.mock("@/components/views/protein-feature-resource-collection", () => ({
   ProteinFeatureResourceCollection: () => <div>Domain rows</div>,
+}));
+vi.mock("@/components/views/protein-structure-resource-collection", () => ({
   ProteinStructureResourceCollection: () => <div>Structure rows</div>,
+}));
+vi.mock("@/components/views/resource-child-collection", () => ({
   ResourceChildCollection: (props: ChildProps) => {
     childProps.current = props;
     return (

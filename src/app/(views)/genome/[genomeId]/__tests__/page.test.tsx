@@ -25,10 +25,17 @@ vi.mock("@/lib/taxonomy-view/server", () => ({
 }));
 vi.mock("@/components/views", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/views")>();
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
   return {
     ...original,
     ExperimentResourceCollection: ({ baseRql }: { baseRql: string }) => (
-      <div data-testid="experiment-collection" data-rql={baseRql} />
+      <div
+        data-testid="experiment-collection"
+        data-rql={baseRql}
+        data-download-subject={useDownloadNameScope().subject}
+      />
     ),
     ResourceChildCollection: ({
       resource,
@@ -60,6 +67,7 @@ vi.mock("@/components/views", async (importOriginal) => {
           unsortedOrder ? JSON.stringify(unsortedOrder) : undefined
         }
         data-show-header="false"
+        data-download-subject={useDownloadNameScope().subject}
       >
         {label}
       </div>
@@ -429,6 +437,27 @@ describe("Genome member route", () => {
       "eq(genome_id,83332.12)",
     );
   });
+
+  it.each([
+    ["features", "resource-collection"],
+    ["sequences", "resource-collection"],
+    ["interactions", "resource-collection"],
+    ["experiments", "experiment-collection"],
+  ])(
+    "names the %s tab's downloads after the genome's id",
+    async (tab, testId) => {
+      render(
+        await GenomePage({
+          params: Promise.resolve({ genomeId: "83332.12" }),
+          searchParams: Promise.resolve({ tab }),
+        }),
+      );
+      expect(screen.getByTestId(testId)).toHaveAttribute(
+        "data-download-subject",
+        "genome-83332.12",
+      );
+    },
+  );
 
   it("uses notFound for malformed and missing IDs", async () => {
     await expect(

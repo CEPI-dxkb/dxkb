@@ -12,6 +12,8 @@ import {
 } from "@/lib/views/child-resources";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { FeatureMember } from "@/app/(views)/feature/[featureId]/feature-member";
+import { EpitopeMember } from "@/app/(views)/epitope/[epitopeId]/epitope-member";
+import { ExperimentMember } from "@/app/(views)/experiment/[experimentId]/experiment-member";
 import { GenomeMember } from "@/app/(views)/genome/[genomeId]/genome-member";
 import { ResourceChildCollection } from "../resource-child-collection";
 import {
@@ -83,9 +85,23 @@ vi.mock("@/lib/data-api", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@/components/views/entity-view-shell", () => ({
-  EntityViewShell: ({ children }: { children: ReactNode }) => children,
-}));
+// The real shell provides `downloadSubject` the same way (entity-view-shell.test.tsx).
+vi.mock("@/components/views/entity-view-shell", async () => {
+  const { DownloadNameScopeProvider } = await import("../download-name-scope");
+  return {
+    EntityViewShell: ({
+      children,
+      downloadSubject,
+    }: {
+      children: ReactNode;
+      downloadSubject?: string;
+    }) => (
+      <DownloadNameScopeProvider subject={downloadSubject}>
+        {children}
+      </DownloadNameScopeProvider>
+    ),
+  };
+});
 
 vi.mock("@/hooks/views/use-resource-collection", () => ({
   useResourceCollection,
@@ -1157,6 +1173,140 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
     await downloadFromTile("CSV");
     expect(lastDownload().request).toMatchObject({
       scope: { kind: "query", keywordMode: "exact" },
+    });
+  });
+});
+
+describe("ResourceChildCollection download names on member pages", () => {
+  const genome = {
+    genome_id: "511145.12",
+    genome_name: "Escherichia coli str. K-12 substr. MG1655",
+  } as GenomeViewRecord;
+  const feature = {
+    feature_id: "PATRIC.511145.12.NC_000913.CDS.190.255.fwd",
+    patric_id: "fig|511145.12.peg.1",
+    genome_id: "511145.12",
+  } as FeatureViewRecord;
+
+  beforeEach(() => {
+    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
+    useRealResourceCollection.current = true;
+  });
+
+  it("names a genome's Features download after the genome, without the tab's untouched default", async () => {
+    window.history.replaceState(null, "", "/genome/511145.12?tab=features");
+    render(
+      <GenomeMember
+        genome={genome}
+        lineage={Promise.resolve([])}
+        activeTab="features"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "features_genome-511145.12",
+    });
+  });
+
+  it("puts a genome tab's own pick after the genome", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/genome/511145.12?tab=features&features.feature_type=CDS",
+    );
+    render(
+      <GenomeMember
+        genome={genome}
+        lineage={Promise.resolve([])}
+        activeTab="features"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "features_genome-511145.12_patric_cds",
+    });
+  });
+
+  it("names a genome's selected rows after the genome alone", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/genome/511145.12?tab=sequences&sequences.sequence_type=chromosome",
+    );
+    useResourceCollection.mockReturnValue(
+      realCollectionResult({
+        rows: [{ sequence_id: "NC_000913" }],
+        selection: { NC_000913: true },
+        selectedIds: ["NC_000913"],
+        total: 1,
+      }),
+    );
+    render(
+      <GenomeMember
+        genome={genome}
+        lineage={Promise.resolve([])}
+        activeTab="sequences"
+      />,
+    );
+
+    await downloadFromTile("CSV", "Selected");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "sequences_genome-511145.12-selected",
+    });
+  });
+
+  it("names a feature's Interactions download once after the feature", async () => {
+    // The feature scopes the table through its rql, not an `interactor` filter,
+    // so its identifier appears once.
+    window.history.replaceState(
+      null,
+      "",
+      `/feature/${feature.feature_id}?tab=interactions`,
+    );
+    render(
+      <FeatureMember
+        feature={feature}
+        compare={{ peg: "fig|511145.12.peg.1" }}
+        lineage={Promise.resolve([])}
+        activeTab="interactions"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "interactions_fig-511145.12-peg-1",
+    });
+  });
+
+  it("names an epitope's Assays download after the epitope", async () => {
+    window.history.replaceState(null, "", "/epitope/15780?tab=assays");
+    render(
+      <EpitopeMember
+        epitope={{ epitope_id: "15780" }}
+        activeTab="assays"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "assays_epitope-15780",
+    });
+  });
+
+  it("names an experiment's Biosets download after the experiment", async () => {
+    window.history.replaceState(null, "", "/experiment/00042?tab=biosets");
+    render(
+      <ExperimentMember
+        experiment={{ exp_id: "00042" }}
+        activeTab="biosets"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "biosets_experiment-00042",
     });
   });
 });

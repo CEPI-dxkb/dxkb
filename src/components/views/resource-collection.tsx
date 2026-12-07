@@ -8,6 +8,7 @@ import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout"
 import { ResourceFilterBar } from "./resource-filter-bar";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 import { ResourceWorkspace } from "./resource-workspace";
+import { useDownloadNameScope } from "./download-name-scope";
 import { useResourceCollectionActions } from "./resource-collection-actions";
 import { useResourceCollectionRowResolution } from "./use-resource-collection-row-resolution";
 import {
@@ -160,6 +161,7 @@ export function ResourceCollection<Row extends DataTableRow>({
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
   const toolbarLayout = useCollectionToolbarLayout();
+  const { subject: downloadSubject } = useDownloadNameScope();
   const [internalLoadedKeyword, setInternalLoadedKeyword] = useState("");
   const loadedKeyword = loadedKeywordValue ?? internalLoadedKeyword;
   const normalizedLoadedKeyword = loadedKeyword.trim().toLowerCase();
@@ -370,23 +372,24 @@ export function ResourceCollection<Row extends DataTableRow>({
     : keywordMode === "refine"
       ? state.refine
       : undefined;
-  const downloadQueryLabel = hasLoadedKeyword
-    ? `keyword: ${loadedKeyword.trim()}`
-    : shownKeyword
-      ? `keyword: ${shownKeyword}`
-      : state.rql
-        ? "custom query"
-        : undefined;
+  // One keyword for the tile's query label and the file name, so they cannot drift.
   const nameKeyword = hasLoadedKeyword ? loadedKeyword.trim() : shownKeyword;
+  const downloadQueryLabel = nameKeyword
+    ? `keyword: ${nameKeyword}`
+    : state.rql
+      ? "custom query"
+      : undefined;
   const nameLabel = profile.exportFileName ?? profile.label;
   const downloadNameBase = collectionDownloadFileNameBase({
     label: nameLabel,
+    subject: downloadSubject,
     filters: (facetState ?? state).filters,
     keyword: nameKeyword,
     customQuery: Boolean(state.rql),
   });
   const selectedDownloadNameBase = collectionDownloadFileNameBase({
     label: nameLabel,
+    subject: downloadSubject,
   });
 
   const { actionBar, actionDialogs } = useResourceCollectionActions({

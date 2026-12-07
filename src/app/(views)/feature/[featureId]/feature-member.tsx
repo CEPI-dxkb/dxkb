@@ -205,6 +205,8 @@ export function FeatureMember({
       activeTab={activeTab}
       defaultTab="overview"
       guideUrl={guideUrls.features}
+      // The name the header's FASTA buttons save under.
+      downloadSubject={name}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

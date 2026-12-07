@@ -87,6 +87,7 @@ export function ExperimentMember({
       activeTab={activeTab}
       defaultTab="overview"
       guideUrl={guideUrls.experiments}
+      downloadSubject={`experiment-${experiment.exp_id}`}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

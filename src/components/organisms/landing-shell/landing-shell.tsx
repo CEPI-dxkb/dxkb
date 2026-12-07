@@ -3,6 +3,8 @@ import {
   type LandingHeaderProps,
 } from "./landing-shell-client";
 
+import { DownloadNameScopeProvider } from "@/components/views/download-name-scope";
+
 export type { LandingHeaderProps };
 import type {
   OrganismLandingConfig,
@@ -40,6 +42,16 @@ function toNavItems(
       guideUrl,
     }),
   );
+}
+
+/**
+ * What the page's table downloads are named after: the page's own name ("Bacteria",
+ * a taxon's name, "All Organisms"). Never the bare `taxonId` on All Organisms, which
+ * holds only the first of its roots; a taxon page names its taxon "Taxon <id>" when
+ * it has no record, so the id is only a fallback for a blank name.
+ */
+function organismSubject(config: OrganismLandingConfig): string {
+  return config.displayName.trim() || `taxon-${String(config.taxonId)}`;
 }
 
 function isOrganismViewKey(
@@ -80,7 +92,9 @@ export function OrganismLandingShell({
       layout={activeView.layout ?? "scroll"}
       tabParam={tabParam}
     >
-      <ActiveViewComponent />
+      <DownloadNameScopeProvider subject={organismSubject(config)}>
+        <ActiveViewComponent />
+      </DownloadNameScopeProvider>
     </LandingShellClient>
   );
 }

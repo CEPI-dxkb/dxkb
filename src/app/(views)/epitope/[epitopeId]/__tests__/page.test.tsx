@@ -28,6 +28,9 @@ interface ResourceChildCollectionProps {
 
 vi.mock("@/components/views", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/views")>();
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
   return {
     ...original,
     ResourceChildCollection: ({
@@ -38,6 +41,7 @@ vi.mock("@/components/views", async (importOriginal) => {
         data-testid="resource-child"
         data-resource={resource}
         data-rql={rql}
+        data-download-subject={useDownloadNameScope().subject}
       />
     ),
   };
@@ -141,6 +145,10 @@ describe("Epitope member route", () => {
     expect(screen.getByTestId("resource-child")).toHaveAttribute(
       "data-rql",
       "eq(epitope_id,15780)",
+    );
+    expect(screen.getByTestId("resource-child")).toHaveAttribute(
+      "data-download-subject",
+      "epitope-15780",
     );
   });
 

@@ -7,6 +7,7 @@ import { genomeCollectionProfile } from "@/lib/genome-view/profile";
 import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
 import type { CollectionState } from "@/lib/views/collection-state";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
+import { DownloadNameScopeProvider } from "../download-name-scope";
 import { ResourceCollection } from "../resource-collection";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
@@ -929,15 +930,25 @@ describe("ResourceCollection Download tile", () => {
     function renderNamed(
       collectionState: CollectionState,
       props: { keywordMode?: "server" | "loaded" | "refine" } = {},
+      subject?: string,
     ) {
-      render(
+      const collection = (
         <ResourceCollection
           profile={genomeCollectionProfile}
           repository={repository()}
           state={collectionState}
           onStateChange={vi.fn()}
           {...props}
-        />,
+        />
+      );
+      render(
+        subject === undefined ? (
+          collection
+        ) : (
+          <DownloadNameScopeProvider subject={subject}>
+            {collection}
+          </DownloadNameScopeProvider>
+        ),
       );
     }
 
@@ -1053,6 +1064,53 @@ describe("ResourceCollection Download tile", () => {
       await user.click(screen.getByRole("radio", { name: /^Selected/ }));
       await user.click(screen.getByRole("button", { name: "CSV" }));
       expect(lastBase()).toBe("genomes-selected");
+    });
+
+    it("puts the page's subject after the label", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      renderNamed(namedState(), {}, "Escherichia coli");
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_escherichia-coli");
+    });
+
+    it("keeps the subject before the filters for all results, and alone for selected rows", async () => {
+      const user = userEvent.setup();
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] } }),
+        {},
+        "Escherichia coli",
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_escherichia-coli-selected");
+
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_escherichia-coli_china");
+    });
+
+    it("keeps the subject and the filters in the name of an all-pages selection", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        isAllPagesSelected: true,
+        total: 401,
+      });
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] }, keyword: "coli" }),
+        {},
+        "Bacteria",
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_bacteria_china_coli-selected");
     });
 
     it("names the label override, not the label, when a profile has one", async () => {

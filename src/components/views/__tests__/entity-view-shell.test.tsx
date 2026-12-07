@@ -23,6 +23,7 @@ import {
   type EntityViewShellProps,
   type EntityViewTab,
 } from "../entity-view-shell";
+import { useDownloadNameScope } from "../download-name-scope";
 import { useTabContentSearchParams } from "../tab-content-search-params";
 
 type TabKey = "summary" | "records" | "history";
@@ -648,5 +649,45 @@ describe("guide help icon", () => {
     expect(
       help.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+describe("EntityViewShell download subject", () => {
+  function SubjectProbe() {
+    const { subject } = useDownloadNameScope();
+    return <output>{subject ?? "none"}</output>;
+  }
+
+  function renderWithSubject(
+    layout: "scroll" | "fill",
+    downloadSubject?: string,
+  ) {
+    render(
+      <EntityViewShell
+        viewLabel="Genome View"
+        title="Escherichia coli K-12"
+        tabs={tabs}
+        activeTab="records"
+        defaultTab="summary"
+        layout={layout}
+        serverTab
+        downloadSubject={downloadSubject}
+      >
+        <SubjectProbe />
+      </EntityViewShell>,
+    );
+  }
+
+  it.each(["scroll", "fill"] as const)(
+    "gives the %s tab content the page's download subject",
+    (layout) => {
+      renderWithSubject(layout, "genome-511145.12");
+      expect(screen.getByRole("status")).toHaveTextContent("genome-511145.12");
+    },
+  );
+
+  it("gives the content no subject when the page names none", () => {
+    renderWithSubject("fill");
+    expect(screen.getByRole("status")).toHaveTextContent("none");
   });
 });

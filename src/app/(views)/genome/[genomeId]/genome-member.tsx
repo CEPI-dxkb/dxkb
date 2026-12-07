@@ -194,6 +194,8 @@ export function GenomeMember({
       activeTab={activeTab}
       defaultTab="overview"
       guideUrl={guideUrls.genomes}
+      // The id, not the long genome name, and it is unambiguous.
+      downloadSubject={`genome-${genome.genome_id}`}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

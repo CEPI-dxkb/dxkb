@@ -113,6 +113,7 @@ export function EpitopeMember({ epitope, activeTab }: EpitopeMemberProps) {
       activeTab={activeTab}
       defaultTab="overview"
       guideUrl={guideUrls.epitopes}
+      downloadSubject={`epitope-${epitope.epitope_id}`}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

@@ -1,0 +1,14 @@
+package.json
+  h_dbd94c95afa702 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4f05b33cd7030c8fda77aadb0775b7fed7cb281f",
+  "prompts": {},
+  "humans": {
+    "h_dbd94c95afa702": {
+      "author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

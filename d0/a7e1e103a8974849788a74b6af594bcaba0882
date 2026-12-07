@@ -1,0 +1,27 @@
+e2e/a11y/routes.ts
+  s_e9e8a2c823eedc::t_3d0b7e2bd6a152 413
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_e9e8a2c823eedc::t_dfd1bc8d07a191 384
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_e9e8a2c823eedc::t_83801800a91d8f 11
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_e9e8a2c823eedc::t_2a1fb83724db62 2
+src/components/views/collection-filters/__tests__/toolbar-layout.test.tsx
+  s_e9e8a2c823eedc::t_fc20f18435f85e 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0a7e1e103a8974849788a74b6af594bcaba0882",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

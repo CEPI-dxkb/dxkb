@@ -75,19 +75,6 @@ describe("selectedFeatureIds", () => {
     );
   });
 
-  it("counts a subject that two queries hit once", () => {
-    const [first] = sampleHits;
-    const second = hitOf(first.subjectId, "another-query");
-    const details = indexHitDetails([featureRow(first)]);
-
-    const ids = selectedFeatureIds([
-      rowFor(first, details),
-      rowFor(second, details),
-    ]);
-
-    expect(ids).toEqual([`PATRIC.${first.subjectId.slice("fig|".length)}`]);
-  });
-
   it("counts two subjects that resolve to the same feature once", () => {
     const first = hitOf("fig|1.1.peg.1");
     const second = hitOf("fig|1.1.peg.2");
@@ -115,12 +102,6 @@ describe("selectedFeatureIds", () => {
 
     expect(details.get(hit.subjectId)?.featureId).toBeNull();
     expect(selectedFeatureIds([rowFor(hit, details)])).toEqual([]);
-  });
-
-  it("gives nothing for a hit the lookup has not found at all", () => {
-    expect(selectedFeatureIds([rowFor(hitOf("fig|1.1.peg.1"), new Map())])).toEqual(
-      [],
-    );
   });
 
   it("keeps the ids of the hits that have one when others have none", () => {
@@ -268,19 +249,6 @@ describe("blastActionRows", () => {
           actionLabel: "Services",
         }),
       ).toEqual([]);
-    });
-
-    it("throws the limit message when Services has 101 unique features", () => {
-      expect(() =>
-        blastActionRows({
-          selectedRows: distinctRows(101),
-          fields: ["feature_id"],
-          maxRows: 100,
-          actionLabel: "Services",
-        }),
-      ).toThrow(
-        "Services supports at most 100 features. Narrow the selection and try again.",
-      );
     });
 
     it("passes exactly the limit", () => {

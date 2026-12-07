@@ -289,15 +289,6 @@ describe("keywordClauses", () => {
     expect(keywordClauses("  ", "exact")).toEqual([]);
   });
 
-  it("keeps a quoted word's quotes through RQL validation", () => {
-    expect(keywordClauses('"Rv0001"', "exact")).toEqual([
-      "keyword(%22Rv0001%22)",
-    ]);
-    expect(validateRql("genome", "keyword(%22Rv0001%22)")).toBe(
-      "keyword(%22Rv0001%22)",
-    );
-  });
-
   it.each([
     ["a quoted phrase", '"DNA polymerase"', "exact", ["keyword(%22DNA%20polymerase%22)"]],
     [

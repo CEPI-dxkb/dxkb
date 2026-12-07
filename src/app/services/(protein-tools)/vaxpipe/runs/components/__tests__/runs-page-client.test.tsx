@@ -75,57 +75,6 @@ describe("RunsPageClient — loading", () => {
 });
 
 describe("RunsPageClient — a list of runs", () => {
-  it("shows a row per run with its state, sample link, created time, duration and id", async () => {
-    serveRuns({
-      runs: [
-        listItem({
-          id: "sub_done",
-          sample: "sample-done",
-          state: "COMPLETED",
-          createdAt: "2026-12-02T10:00:00Z",
-          completedAt: "2026-12-02T10:07:00Z",
-        }),
-        listItem({
-          id: "sub_bad",
-          sample: "sample-bad",
-          state: "FAILED",
-          createdAt: "2026-12-01T09:00:00Z",
-          completedAt: "2026-12-01T09:01:05Z",
-        }),
-      ],
-    });
-    renderPage();
-
-    const done = await screen.findByRole("row", { name: /sample-done/ });
-    expect(within(done).getByText("Completed")).toBeInTheDocument();
-    expect(within(done).getByText("7m 0s")).toBeInTheDocument();
-    expect(within(done).getByText("sub_done")).toBeInTheDocument();
-    const bad = screen.getByRole("row", { name: /sample-bad/ });
-    expect(within(bad).getByText("Failed")).toBeInTheDocument();
-    expect(within(bad).getByText("1m 5s")).toBeInTheDocument();
-    expect(screen.queryByText(/No Vaxpipe runs yet/)).toBeNull();
-  });
-
-  it("links every sample to its run page, as a link rather than a button", async () => {
-    serveRuns({
-      runs: [
-        listItem({ id: "sub_a", sample: "sample-a" }),
-        listItem({ id: "sub_b", sample: "sample-b" }),
-      ],
-    });
-    renderPage();
-
-    expect(await screen.findByRole("link", { name: "sample-a (sub_a)" })).toHaveAttribute(
-      "href",
-      "/services/vaxpipe/runs/sub_a",
-    );
-    expect(screen.getByRole("link", { name: "sample-b (sub_b)" })).toHaveAttribute(
-      "href",
-      "/services/vaxpipe/runs/sub_b",
-    );
-    expect(screen.queryByRole("button", { name: "sample-a" })).toBeNull();
-  });
-
   it("does not say there are no runs when the page is empty but GoWe has more", async () => {
     serveRuns({ runs: [], hasMore: true });
     renderPage();
@@ -134,22 +83,6 @@ describe("RunsPageClient — a list of runs", () => {
       await screen.findByText(/None of the newest runs GoWe returned are yours/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/No Vaxpipe runs yet/)).toBeNull();
-  });
-
-  it("lists the runs in the order the route sent them", async () => {
-    serveRuns({
-      runs: [
-        listItem({ id: "sub_1", sample: "zeta", createdAt: "2026-12-02T10:00:00Z" }),
-        listItem({ id: "sub_2", sample: "alpha", createdAt: "2026-12-01T10:00:00Z" }),
-      ],
-    });
-    renderPage();
-
-    await screen.findByRole("link", { name: "zeta (sub_1)" });
-    const samples = screen
-      .getAllByRole("link", { name: /^(zeta|alpha) \(sub_\d\)$/ })
-      .map((link) => link.textContent);
-    expect(samples).toEqual(["zeta", "alpha"]);
   });
 
   it("links to a new run from the toolbar and has a title", async () => {

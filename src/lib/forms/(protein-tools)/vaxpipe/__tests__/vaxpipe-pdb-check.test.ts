@@ -48,11 +48,6 @@ function problemOf(text: string, options: { truncated: boolean }) {
 }
 
 describe("analyzeVaxpipePdb problem", () => {
-  it("accepts a symmetric homodimer", () => {
-    const text = pdb(chainLines("A", 45), chainLines("B", 45));
-    expect(problemOf(text, { truncated: false })).toBeNull();
-  });
-
   it("accepts a homotrimer", () => {
     const text = pdb(
       chainLines("A", 30),

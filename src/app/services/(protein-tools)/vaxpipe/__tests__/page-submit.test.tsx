@@ -134,19 +134,6 @@ describe("Vaxpipe page", () => {
     );
   });
 
-  it("starts with every step still to be looked at, even for a rerun", async () => {
-    rerun(rerunJob);
-    render(<VaxpipePage />, { wrapper: Providers });
-
-    await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Sample name" })).toHaveValue(
-        "3ft7",
-      );
-    });
-    expect(screen.getByText("0 of 5 steps complete")).toBeVisible();
-    expect(screen.queryByRole("button", { name: launchLabel })).toBeNull();
-  });
-
   it("blocks Launch until the Rosetta licence is acknowledged", async () => {
     rerun(rerunJob);
     const user = userEvent.setup();

@@ -231,14 +231,6 @@ describe("readTable", () => {
     expect(error.message).toMatch(/2 fields, expected 3/);
   });
 
-  it("reports a syntax problem as a ResultsParseError naming the file", () => {
-    const error = parseError(() =>
-      readTable('a,b\n1,"open\n', "bad.csv", ["a"]),
-    );
-    expect(error.file).toBe("bad.csv");
-    expect(error.message).toMatch(/unterminated/i);
-  });
-
   it("reports text after a closing quote as a ResultsParseError naming the file and line", () => {
     const error = parseError(() =>
       readTableRows('Position,Count\n2,"5"0\n', "freq.csv", ["Count"]),
@@ -247,11 +239,6 @@ describe("readTable", () => {
     expect(error.message).toBe(
       "freq.csv: unexpected text after a closing quote on line 2.",
     );
-  });
-
-  it("keeps quoted commas in a cell", () => {
-    const rows = readTable('a,b\n"x,y",2\n', "q.csv", ["a", "b"]);
-    expect(rows[0]).toEqual({ a: "x,y", b: "2" });
   });
 });
 

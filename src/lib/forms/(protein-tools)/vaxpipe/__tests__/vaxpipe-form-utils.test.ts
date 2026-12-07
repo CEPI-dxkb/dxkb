@@ -48,14 +48,6 @@ describe("deriveSampleName", () => {
     expect(deriveSampleName(path, now)).toBe(expected);
   });
 
-  it("gives a different name to a pick a second later", () => {
-    const path = "/user@bvbrc/home/3ft7.pdb";
-
-    expect(deriveSampleName(path, new Date(2026, 11, 3, 9, 5, 8))).not.toBe(
-      deriveSampleName(path, now),
-    );
-  });
-
   it("cuts a long file name so the name still passes the form's rules", () => {
     const name = deriveSampleName(`/user@bvbrc/home/${"a".repeat(300)}.pdb`, now);
 

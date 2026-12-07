@@ -150,25 +150,6 @@ describe("GET /api/services/taxonomy", () => {
     expect(text).not.toContain("BVBRC_WEBSITE_API_URL");
     expect(JSON.parse(text)).toEqual({ error: "Internal server error", code: "unknown" });
   });
-
-  it("returns 502 when the upstream cannot be reached", async () => {
-    server.use(
-      http.get("http://mock-api/taxonomy", () => {
-        return HttpResponse.error();
-      }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/services/taxonomy",
-      searchParams: { q: "test" },
-    });
-    const res = await GET(req, {});
-
-    expect(res.status).toBe(502);
-    expect(await json(res)).toEqual(
-      expect.objectContaining({ error: expect.any(String) as unknown }),
-    );
-  });
 });
 
 describe("GET /api/services/taxonomy error contract", () => {

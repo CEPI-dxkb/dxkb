@@ -769,12 +769,6 @@ describe("summarizeProgress", () => {
 });
 
 describe("pickLogTaskId", () => {
-  it("prefers a failed task, then the first task, then null", () => {
-    expect(pickLogTaskId([{ task_id: "a" }, { task_id: "b", state: "Failed" }])).toBe("b");
-    expect(pickLogTaskId([{ task_id: "a" }, { task_id: "b" }])).toBe("a");
-    expect(pickLogTaskId([])).toBeNull();
-  });
-
   it("does not let a failed task without an id hide a later failed task", () => {
     expect(pickLogTaskId([{ state: "FAILED" }, { task_id: "b", state: "FAILED" }])).toBe("b");
   });

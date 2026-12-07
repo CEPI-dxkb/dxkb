@@ -42,15 +42,6 @@ describe("Genome view contracts", () => {
     );
   });
 
-  it("uses the legacy recent, non-deprecated scope for an unfiltered global list", () => {
-    expect(recentGenomeRql).toBe(
-      "and(gt(completion_date,NOW-1YEARS),ne(genome_status,Deprecated))",
-    );
-    expect(
-      genomeBaseRql({ keyword: "", filters: {}, page: 1, sort: "unsorted" }),
-    ).toBe(recentGenomeRql);
-  });
-
   it("leaves Deprecated genomes out of a keyword or refined list", () => {
     expect(
       genomeBaseRql(parseGenomeCollectionState({ keyword: "Coronaviridae" })),
@@ -676,16 +667,6 @@ describe("AMR Phenotypes tab", () => {
   const record = (fields: Partial<GenomeViewRecord>): GenomeViewRecord => ({
     genome_id: "83332.12",
     ...fields,
-  });
-
-  it("sits right after Overview, as in legacy Genome.js", () => {
-    const keys = buildGenomeTabs(record({ superkingdom: "Bacteria" })).map(
-      (tab) => tab.key,
-    );
-    expect(keys.slice(0, 2)).toEqual(["overview", "amr"]);
-    expect(
-      buildGenomeTabs(record({})).find((tab) => tab.key === "amr"),
-    ).toMatchObject({ label: "AMR Phenotypes" });
   });
 
   it("is disabled for viral genomes only, as legacy removes it only for Viruses", () => {

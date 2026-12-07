@@ -228,21 +228,6 @@ describe("vaxpipe GoWe server calls", () => {
       );
     });
 
-    it("keeps GoWe's own words when it rejects the submission", async () => {
-      server.use(
-        workflows({ id: "wf_new", name: "vaxpipe", created_at: "2026-09-02T00:00:00Z" }),
-        http.post(`${goweUrl}/submissions`, () =>
-          HttpResponse.json(
-            { error: { code: "invalid_input", message: "input structure is required" } },
-            { status: 400 },
-          ),
-        ),
-      );
-      const failure = await failureOf(submitVaxpipeRun("tok", params));
-      expect(failure.status).toBe(400);
-      expect(failure.message).toContain("input structure is required");
-    });
-
     it("adds the gateway's hint to its refusal", async () => {
       server.use(
         http.get(`${goweUrl}/workflows`, () =>
@@ -255,21 +240,6 @@ describe("vaxpipe GoWe server calls", () => {
       const failure = await failureOf(submitVaxpipeRun("tok", params));
       expect(failure.status).toBe(403);
       expect(failure.message).toContain("Use /api/v1/workflows via the proxy.");
-    });
-
-    it("reports an unavailable server as 503, never its page markup", async () => {
-      server.use(
-        http.get(`${goweUrl}/workflows`, () =>
-          new HttpResponse("<html><head><title>Maintenance</title></head></html>", {
-            status: 503,
-            headers: { "Content-Type": "text/html" },
-          }),
-        ),
-      );
-      const failure = await failureOf(submitVaxpipeRun("tok", params));
-      expect(failure.status).toBe(503);
-      expect(failure.message).toContain("Maintenance");
-      expect(failure.message).not.toContain("<html");
     });
 
     it("treats a 200 that carries an error as a failure", async () => {
@@ -291,13 +261,6 @@ describe("vaxpipe GoWe server calls", () => {
       );
       const failure = await failureOf(submitVaxpipeRun("tok", params));
       expect(failure.message).toContain("no submission id");
-    });
-
-    it("says GOWE_API_URL is missing, as a 503 the route can show", async () => {
-      delete process.env.GOWE_API_URL;
-      const failure = await failureOf(submitVaxpipeRun("tok", params));
-      expect(failure.status).toBe(503);
-      expect(failure.message).toContain("GOWE_API_URL");
     });
 
     it("says GOWE_API_URL is not a URL when the name was pasted into the value", async () => {

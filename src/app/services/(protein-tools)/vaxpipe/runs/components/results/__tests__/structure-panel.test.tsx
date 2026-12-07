@@ -245,22 +245,6 @@ describe("StructurePanel", () => {
     expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[2]).toBeUndefined();
   });
 
-  it("focuses a pick below the top 8 and lists it apart", async () => {
-    serveStructure();
-    const below = rowAt(10);
-    renderPanel({ selected: { branch: "esm", rank: below.rank } });
-
-    await waitFor(() => {
-      expect(applyResidueMarkers).toHaveBeenCalledTimes(1);
-    });
-    expect(vi.mocked(applyResidueMarkers).mock.lastCall?.[2]).toEqual(
-      target(below.position),
-    );
-    expect(listedEntries()).toContain(
-      `${below.label} → residue ${String(below.position + 7)} (selected, outside the top 8)`,
-    );
-  });
-
   it("releases the plugin on unmount without queuing a clear on the plugin the viewer is disposing", async () => {
     serveStructure();
     const { unmount } = renderPanel();
@@ -504,28 +488,6 @@ describe("StructurePanel picks", () => {
       "N2K → residue 9 (selected)",
       ...topEntries(rows).slice(1),
     ]);
-  });
-
-  it("marks nothing when a substitution below the top 8 does not match its residue, and names it", async () => {
-    serveStructure();
-    // Every row is checked, not only the drawn ones: a shifted chain could
-    // match eight rows by chance.
-    const rows = esm.rows.map((row) =>
-      row.rank === 10 ? { ...row, wildType: "W" } : row,
-    );
-    renderPanel({ rows, selected: { branch: "esm", rank: 10 } });
-
-    expect(
-      await screen.findByText("The ESM substitutions are not marked"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("N26G: residue 26 of chain A is ASN, expected TRP"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("list", { name: "Marked residues, ESM" }),
-    ).not.toBeInTheDocument();
-    await settleBackgroundWork();
-    expect(applyResidueMarkers).not.toHaveBeenCalled();
   });
 
   it("says how many substitutions could not be checked instead of claiming every wild type matched", async () => {

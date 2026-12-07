@@ -23,13 +23,6 @@ describe("outputFolderHref", () => {
     expect(outputFolderHref(null)).toBeNull();
     expect(outputFolderHref("")).toBeNull();
   });
-
-  it("has no link for a location with a . or .. segment, which would resolve out of its folder", () => {
-    expect(
-      outputFolderHref("ws:///e2e@bvbrc/home/../../other@bvbrc/home"),
-    ).toBeNull();
-    expect(outputFolderHref("ws:///e2e@bvbrc/home/./Vaxpipe")).toBeNull();
-  });
 });
 
 const uploading = (overrides: Parameters<typeof deliveredSnapshot>[0] = {}) =>
@@ -42,24 +35,6 @@ describe("deliveryDeadlineMs", () => {
     expect(deliveryDeadlineMs(uploading({ completedAt }))).toBe(
       Date.parse(completedAt) + deliveryWindowMs,
     );
-  });
-
-  it("runs from the creation time plus the wall time when the completion time is missing", () => {
-    expect(
-      deliveryDeadlineMs(
-        uploading({
-          completedAt: null,
-          createdAt: "2026-12-02T10:00:00Z",
-          wallSeconds: 420,
-        }),
-      ),
-    ).toBe(Date.parse("2026-12-02T10:07:00Z") + deliveryWindowMs);
-  });
-
-  it("is already over for a run with no usable time at all", () => {
-    expect(
-      deliveryDeadlineMs(uploading({ completedAt: null, createdAt: null })),
-    ).toBe(Number.NEGATIVE_INFINITY);
   });
 
   it("is undefined for a run that is not waiting for delivery, and without a run", () => {

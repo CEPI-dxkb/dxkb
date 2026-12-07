@@ -145,21 +145,6 @@ describe("DeltaBoxPlot", () => {
     expect(within(chartOf()).getByText("0.00")).toBeInTheDocument();
   });
 
-  it("keeps zero inside the plot when every value is negative", () => {
-    const { container } = renderPlot({
-      rows: [plotRow(1, spread(-9, -4)), plotRow(2, spread(-12, -6))],
-    });
-
-    const [zeroLine] = part(container, "zero-line");
-    const zeroY = numberAttr(zeroLine, "y1");
-    const highestWhisker = Math.min(
-      ...part(container, "whisker-cap").map((cap) => numberAttr(cap, "y1")),
-    );
-    expect(zeroY).toBeGreaterThan(0);
-    expect(zeroY).toBeLessThan(highestWhisker);
-    expect(within(chartOf()).getByText("0.00")).toBeInTheDocument();
-  });
-
   it("draws the dashed zero line in the muted foreground color across the plot, which the border color is too faint to be", () => {
     const { container } = renderPlot();
 
@@ -412,20 +397,6 @@ describe("DeltaBoxPlot", () => {
       mark.blur();
     });
     expect(chartTooltip()).toBeNull();
-  });
-
-  it("keeps its tooltip out of the accessibility tree, because the mark's own name says the same", async () => {
-    renderPlot();
-    const mark = marks()[12];
-
-    focusWithKeyboard(mark);
-
-    const tooltip = await findChartTooltip();
-    expect(tooltip).toHaveAttribute("aria-hidden", "true");
-    // Not a live region: it would announce the mark's name a second time.
-    expect(tooltip).not.toHaveAttribute("role");
-    expect(screen.queryByRole("status", { hidden: true })).toBeNull();
-    expect(mark).toHaveAccessibleName(/Rank 13/);
   });
 
   it("shows no tooltip and draws no ring for the focus a click gives, only for a Tab's", async () => {

@@ -1,10 +1,8 @@
 "use client";
 
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  ProteinFeatureResourceCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { ProteinFeatureResourceCollection } from "@/components/views/protein-feature-resource-collection";
 import type { CollectionState } from "@/lib/views/collection-state";
 import { guideUrls } from "@/lib/guides/guide-urls";
 

@@ -1,10 +1,8 @@
 "use client";
 
 import { viewIcons } from "@/components/views/view-icons";
-import {
-  EntityViewShell,
-  ExperimentResourceCollection,
-} from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { ExperimentResourceCollection } from "@/components/views/experiment-resource-collection";
 import { ExperimentBiosetCollection } from "@/components/views/experiment-bioset-collection";
 import type { ExperimentCollectionTab } from "@/lib/experiment-view";
 import type { CollectionState } from "@/lib/views/collection-state";

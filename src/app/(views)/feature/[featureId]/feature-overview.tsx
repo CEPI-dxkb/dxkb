@@ -1,9 +1,9 @@
 import { MetadataLink } from "@/components/detail-panel/metadata-link";
 import {
   OverviewSection,
-  formatOverviewValue,
   type OverviewSectionField,
-} from "@/components/views";
+} from "@/components/views/overview-section";
+import { formatOverviewValue } from "@/components/views/overview-value-policy";
 import { cleanFeatureProduct, type FeatureViewRecord } from "@/lib/feature-view";
 import { genomeHref, taxonomyHref } from "@/lib/views/hrefs";
 import { isTaxonId } from "@/lib/taxonomy-view";

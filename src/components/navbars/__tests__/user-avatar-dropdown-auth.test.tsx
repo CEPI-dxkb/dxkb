@@ -61,6 +61,17 @@ describe("UserAvatarDropdown under the real AuthBoundary", () => {
     },
   );
 
+  it("offers SU Login to an admin who is not impersonating", async () => {
+    const menu = await openMenuFor({ ...alice, roles: ["admin"] });
+
+    expect(
+      within(menu).getByRole("menuitem", { name: "SU Login" }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).queryByRole("menuitem", { name: "Exit SU" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("offers no nested SU Login to an admin who is already impersonating", async () => {
     const menu = await openMenuFor({
       ...alice,

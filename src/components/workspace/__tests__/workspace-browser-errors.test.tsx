@@ -251,10 +251,13 @@ describe("WorkspaceBrowser for a legacy @patricbrc.org user", () => {
 
   it("does not treat another user's home as the signed-in user's own", async () => {
     signedIn.user = {
-      id: "legacy",
-      username: "legacy",
+      // A user no earlier test signs in as: the ensure hook remembers the
+      // users it already set up at module level, which would skip the request
+      // whether or not the ownership check held.
+      id: "legacy2",
+      username: "legacy2",
       realm: "patricbrc.org",
-      email: "legacy@example.test",
+      email: "legacy2@example.test",
     };
     const proxy = workspaceProxy({ ls: listing("/bob@patricbrc.org/home", []) });
 

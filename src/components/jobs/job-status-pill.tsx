@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   CheckCircle2,
   CircleAlert,
@@ -13,7 +14,10 @@ import {
 } from "lucide-react";
 import { cn, formatUserFacingErrorMessage, noop } from "@/lib/utils";
 import { useAuth } from "@/lib/auth/provider";
-import { useJobsTaskSummary } from "@/hooks/services/jobs/use-jobs-summary";
+import {
+  activeJobsPollInterval,
+  useJobsTaskSummary,
+} from "@/hooks/services/jobs/use-jobs-summary";
 import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs";
 import {
   jobsDataQueryOptions,
@@ -46,6 +50,9 @@ import { CirclePlaySpinner } from "@/lib/jobs/icons";
 import { getJobResultHref, getOutputFile } from "@/lib/jobs/formatting";
 import { serviceDisplayName } from "@/lib/services/service-names";
 import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
+
+// The Jobs page polls the full summary, which holds these counts; the pill reads it there.
+const jobsPagePath = "/jobs";
 
 const summaryErrorFallback = "The job service did not answer.";
 const runsErrorFallback = "GoWe did not return your runs.";
@@ -88,7 +95,11 @@ export function JobStatusPill() {
   // While the session is unverified the job service may reject the token too: fetch once, then only
   // on request. The Vaxpipe runs below follow the same rule.
   const polls = !isSessionUnverified;
-  const summaryQuery = useJobsTaskSummary(false, { poll: polls });
+  const onJobsPage = usePathname() === jobsPagePath;
+  const summaryQuery = useJobsTaskSummary(false, {
+    poll: polls,
+    sharedWithJobsPage: onJobsPage,
+  });
   const summary = summaryQuery.data;
   // A refetch of a summary that never loaded puts it back to pending; keep its error so the
   // unavailable pill stays up.
@@ -169,11 +180,7 @@ export function JobStatusPill() {
     },
   ].filter(({ count, alwaysShown }) => alwaysShown || count > 0);
 
-  const activeRefetchInterval =
-    sumStatusCounts(jobServiceCounts, runningJobStatuses) > 0 ||
-    sumStatusCounts(jobServiceCounts, queuedJobStatuses) > 0
-      ? 3_000
-      : 30_000;
+  const activeRefetchInterval = activeJobsPollInterval(jobServiceCounts);
 
   // BV-BRC's counts never loaded. Runs that did load are still shown, with the reason beside them,
   // and the BV-BRC list is not read.

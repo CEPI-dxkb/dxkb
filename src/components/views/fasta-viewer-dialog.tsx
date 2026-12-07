@@ -350,7 +350,8 @@ function FastaViewerBody({
               value={option}
               className="flex min-h-0 flex-1 flex-col"
             >
-              {body}
+              {/* Base UI keeps the leaving panel mounted through its exit transition (WebKit holds it longer), and `body` follows `type`: render it in the active panel only, or the leaving one shows a second copy. */}
+              {option === type ? body : null}
             </TabsContent>
           ))}
         </Tabs>

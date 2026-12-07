@@ -1,0 +1,24 @@
+src/lib/views/__tests__/download-name.test.ts
+  s_ea131e6b044da2::t_ec675fc612cf73 1-124
+src/lib/views/download-name.ts
+  s_ea131e6b044da2::t_b7901b9a8bb96b 33
+  s_ea131e6b044da2::t_376c9d0aed8737 1-17,21-32,34-43,47-62,66-79
+  s_ea131e6b044da2::t_758469a2eaaac9 44-46,63-65
+  s_ea131e6b044da2::t_c697c2159508a5 18-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af32419107bbb37c621d90107a9c767c92361316",
+  "prompts": {},
+  "sessions": {
+    "s_ea131e6b044da2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23e2ed17-8afb-4a41-8419-f4ddf8e96835",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

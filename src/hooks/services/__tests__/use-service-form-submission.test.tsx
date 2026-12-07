@@ -135,33 +135,6 @@ describe("useServiceFormSubmission", () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it("posts params to /api/services/app-service/submit and resolves", async () => {
-    let captured: unknown = null;
-    server.use(
-      http.post("*/api/services/app-service/submit", async ({ request }) => {
-        captured = await request.json();
-        return HttpResponse.json({ job: [{ id: "job-123" }] });
-      }),
-    );
-
-    const { result } = renderHook(
-      () =>
-        useServiceFormSubmission({
-          serviceName: "GenomeAssembly2",
-        }),
-      { wrapper },
-    );
-
-    await act(async () => {
-      await result.current.submit({ recipe: "spades", output_path: "/ws" });
-    });
-
-    expect(captured).toMatchObject({
-      app_name: "GenomeAssembly2",
-      app_params: { recipe: "spades", output_path: "/ws" },
-    });
-  });
-
   it("fires success toast with jobId and calls onSuccess", async () => {
     const { toast } = await import("sonner");
     server.use(

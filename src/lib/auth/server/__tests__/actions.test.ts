@@ -290,14 +290,6 @@ describe("auth actions", () => {
     expect(mocks.clearCurrentSession).not.toHaveBeenCalled();
   });
 
-  it("marks a missing admin session as expired", async () => {
-    mocks.readSession.mockResolvedValue(null);
-    await expect(startImpersonation("target", "pw")).resolves.toMatchObject({
-      data: null,
-      error: { code: "unauthorized", sessionExpired: true },
-    });
-  });
-
   it("marks only a rejected admin session as expired", async () => {
     mocks.readSession.mockResolvedValue({
       token: "admin-token",

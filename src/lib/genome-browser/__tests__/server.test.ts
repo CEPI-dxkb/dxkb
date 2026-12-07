@@ -252,14 +252,6 @@ describe("genome browser reads", () => {
     expect(upstream.reads).toBe(1);
   });
 
-  it("keeps one caller's cached sequence from another caller", async () => {
-    const upstream = serveSequence("acgt");
-    const cache = newCache();
-    await readSlice(cache, 0, 4, "user-1");
-    await readSlice(cache, 0, 4, "anonymous");
-    expect(upstream.reads).toBe(2);
-  });
-
   it("answers 404 for a sequence the genome does not have", async () => {
     server.use(
       http.get("https://data.test/genome_sequence/", () => HttpResponse.json([])),

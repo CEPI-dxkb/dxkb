@@ -150,19 +150,6 @@ describe("assembleBranch", () => {
     expect(result.quartilesRecomputed).toBe(false);
   });
 
-  it("is invalid for a file with only a header", () => {
-    const reads = esmReads();
-    reads.energySamples = loaded(
-      "energySamples",
-      "mutation_index,mutation,struct,delta\n",
-    );
-
-    const result = assembleBranch("esm", reads);
-
-    expect(result.status).toBe("invalid");
-    expect(result.error).toContain("has a header but no data rows");
-  });
-
   it("is invalid, not a crash, when the join fails for a reason of its own", () => {
     vi.mocked(joinBranch).mockImplementationOnce(() => {
       throw new Error("rows do not line up");

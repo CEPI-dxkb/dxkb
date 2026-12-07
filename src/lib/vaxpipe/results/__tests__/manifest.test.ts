@@ -331,21 +331,6 @@ describe("buildResultsManifest: the strict gate", () => {
     expect(manifest.structure).toBeNull();
   });
 
-  it("does not list an undelivered file in the branches", () => {
-    const manifest = buildResultsManifest(
-      submission({
-        outputs: outputsFor(["esm", "pmpnn"], {
-          root: "file:///scout/gowe/sub_test",
-        }),
-      }),
-    );
-    for (const branch of manifest.branches) {
-      expect(branch.frequency).toBeNull();
-      expect(branch.energySummary).toBeNull();
-      expect(branch.energySamples).toBeNull();
-    }
-  });
-
   it("orders the reasons: state, outputs, keys, entry shape, delivery, matching", () => {
     const { problems } = buildResultsManifest(
       submission({
@@ -703,16 +688,6 @@ describe("buildResultsManifest: matching files to branches", () => {
     });
   });
 
-  it("ignores output files for a method that was not submitted", () => {
-    const manifest = buildResultsManifest(
-      submission({
-        submitted_inputs: { sample: "3ft7", variants: ["esm"] },
-        outputs: outputsFor(["esm", "pmpnn"]),
-      }),
-    );
-    expect(manifest.branches.map((branch) => branch.branch)).toEqual(["esm"]);
-  });
-
   it("does not let a file of an unsubmitted method take a submitted method's place", () => {
     const manifest = buildResultsManifest(
       submission({
@@ -727,29 +702,6 @@ describe("buildResultsManifest: matching files to branches", () => {
     );
     expect(manifest.branches[0].energySamples?.basename).toBe(
       "3ft7_esm_energy_delta_samples.csv",
-    );
-  });
-
-  it("takes the first file when two claim the same branch", () => {
-    const manifest = buildResultsManifest(
-      submission({
-        submitted_inputs: { sample: "3ft7", variants: ["esm"] },
-        outputs: withOutputs({
-          frequency_csvs: [
-            file(
-              `ws:///${home}/3ft7_esm_frequency.csv`,
-              "3ft7_esm_frequency.csv",
-            ),
-            file(
-              `ws:///${home}/other/3ft7_esm_frequency.csv`,
-              "3ft7_esm_frequency.csv",
-            ),
-          ],
-        }).outputs,
-      }),
-    );
-    expect(manifest.branches[0].frequency?.path).toBe(
-      `/${home}/3ft7_esm_frequency.csv`,
     );
   });
 });

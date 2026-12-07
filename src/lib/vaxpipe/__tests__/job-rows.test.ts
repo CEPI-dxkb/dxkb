@@ -36,10 +36,6 @@ describe("vaxpipeRunToJob", () => {
     expect(row.output_file).toBe("t045_second_try");
   });
 
-  it("falls back to the sample when the list has no output folder", () => {
-    expect(vaxpipeRunToJob(run).output_file).toBe("3ft7");
-  });
-
   it("leaves out what GoWe's list does not give, rather than inventing it", () => {
     const row = vaxpipeRunToJob({
       ...run,

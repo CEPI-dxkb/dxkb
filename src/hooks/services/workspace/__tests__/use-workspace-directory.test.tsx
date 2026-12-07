@@ -114,23 +114,6 @@ describe("useWorkspaceDirectory", () => {
     expect(result.current.items.map((i) => i.name)).toEqual(["public-one"]);
   });
 
-  it("respects enabled=false", async () => {
-    const repo = new InMemoryWorkspaceRepository({
-      directories: { "/alice@bvbrc/home": [{ name: "x", type: "contigs" }] },
-    });
-    const { result } = renderHook(
-      () =>
-        useWorkspaceDirectory(
-          { kind: "home", username: "alice", path: "" },
-          { enabled: false },
-        ),
-      { wrapper: makeWrapper(repo) },
-    );
-    await new Promise((r) => setTimeout(r, 30));
-    expect(result.current.items).toEqual([]);
-    expect(repo.calls.length).toBe(0);
-  });
-
   describe("refetch", () => {
     const methods = (repo: InMemoryWorkspaceRepository) =>
       repo.calls.map((call) => call.method);

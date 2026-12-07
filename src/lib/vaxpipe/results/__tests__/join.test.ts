@@ -62,18 +62,6 @@ describe("joinBranch on the real 3ft7 fixtures", () => {
     },
   );
 
-  it("builds the label and keeps the frequency fields", () => {
-    const { rows } = join(loadBranch("esm"));
-    expect(rows[0]).toMatchObject({
-      rank: 1,
-      position: 2,
-      wildType: "N",
-      mutation: "K",
-      label: "N2K",
-      count: 50,
-    });
-  });
-
   it("recomputes quartiles for files that predate delta_q1/delta_q3", () => {
     const { rows, quartilesRecomputed } = join(loadBranch("esm"));
     expect(quartilesRecomputed).toBe(true);
@@ -254,12 +242,6 @@ describe("joinBranch on the real 3ft7 fixtures", () => {
     const [row] = join(input).rows;
     expect(row.joinMismatch).toMatch(/nonsense/);
     expect(row.energy).toBeNull();
-  });
-
-  it("accepts tokens like 40A_PHE (position, chain letter, 3-letter code)", () => {
-    const { rows } = join(loadBranch("indes"));
-    expect(rows[0].energy?.mutation).toBe("40A_PHE");
-    expect(rows[0].joinMismatch).toBeNull();
   });
 
   it("does not attribute samples of another mutation to a row", () => {

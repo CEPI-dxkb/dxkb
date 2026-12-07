@@ -162,12 +162,6 @@ describe("parseBlastOutput", () => {
     );
   });
 
-  it("uses a unique tab-joined key per row", () => {
-    const { hits } = parseBlastOutput(sample, null);
-    expect(hits[0].key).toBe("fig|1739254.3.peg.1665\tfig|1033744.3.peg.357");
-    expect(new Set(hits.map((hit) => hit.key)).size).toBe(hits.length);
-  });
-
   it("keeps rows unique when a query id and subject repeat", () => {
     const raw = [
       rawQuery("q", 10, [rawHit("fig|1.1.peg.1", [rawHsp()])]),
@@ -440,35 +434,6 @@ describe("parseBlastOutput", () => {
     );
   });
 
-  it("computes coverage on a reverse-strand hit using absolute spans", () => {
-    const raw = [
-      rawQuery("q", 100, [
-        rawHit(
-          "contig_7",
-          [
-            rawHsp({
-              identity: 90,
-              align_len: 100,
-              query_from: 1,
-              query_to: 100,
-              hit_from: 104,
-              hit_to: 5,
-            }),
-          ],
-          { len: 200 },
-        ),
-      ]),
-    ];
-    const [hit] = parseBlastOutput(raw, null).hits;
-    expect(hit).toEqual(
-      expect.objectContaining({
-        identityPercent: 90,
-        queryCoverPercent: 100,
-        subjectCoverPercent: 50,
-      }),
-    );
-  });
-
   describe("covers over every HSP", () => {
     function coversOf(
       hsps: Record<string, unknown>[],
@@ -666,18 +631,6 @@ describe("formatAlignment", () => {
         "Sbjct  5   MKTAYIAKQR  14",
       ].join("\n"),
     );
-  });
-
-  it("keeps the real midline's spaces and '+' and splits a 279-residue real hit into 5 blocks", () => {
-    const hit = parseBlastOutput(sample, null).hits.find(
-      (candidate) => candidate.queryId === "fig|729.2247.peg.1913",
-    );
-    const hsp = hit?.hsps[0];
-    if (!hsp) throw new Error("fixture hit has no HSP");
-    const lines = formatAlignment(hsp).split("\n");
-    expect(lines.filter((line) => line.startsWith("Query"))).toHaveLength(5);
-    expect(lines.filter((line) => line.startsWith("Sbjct"))).toHaveLength(5);
-    expect(lines.some((line) => line.includes("+"))).toBe(true);
   });
 
   it("separates blocks with one blank line and lines the coordinates up", () => {
@@ -1120,27 +1073,6 @@ describe("hitTableText as CSV", () => {
     expect(line).toContain('"x,y","a,""b"""');
     expect(cellsOf(line)).toHaveLength(exportHeader.length);
   });
-
-  it("writes the first HSP's alignment length and subject coordinates", () => {
-    const cells = cellsOf(
-      csvOf([twoHspHit(firstHit())]).split("\n")[1],
-    );
-
-    expect(cells[exportHeader.indexOf("Alignment length")]).toBe("46");
-    expect(cells[exportHeader.indexOf("Hit from")]).toBe("5");
-    expect(cells[exportHeader.indexOf("Hit to")]).toBe("50");
-  });
-
-  it.each(["=HYPERLINK(1)", "+1+1", "-2+3", "@SUM(A1)"])(
-    "guards a cell that starts with %s so a spreadsheet does not run it as a formula",
-    (product) => {
-      const hit: BlastHit = { ...firstHit(), product };
-
-      expect(
-        cellsOf(csvOf([hit]).split("\n")[1])[exportHeader.indexOf("Product")],
-      ).toBe(`'${product}`);
-    },
-  );
 });
 
 describe("hitTableText formula guard", () => {

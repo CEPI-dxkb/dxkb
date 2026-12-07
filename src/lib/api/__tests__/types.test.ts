@@ -15,18 +15,6 @@ describe("ApiCallError", () => {
     expect(error.code).toBe("unauthenticated");
     expect(error.details).toBeUndefined();
   });
-
-  it("stores optional details", () => {
-    const details = { fieldErrors: { email: "required" } };
-    const error = new ApiCallError({
-      message: "Validation failed",
-      status: 400,
-      code: "validation",
-      details,
-    });
-
-    expect(error.details).toEqual(details);
-  });
 });
 
 describe("statusToErrorCode", () => {

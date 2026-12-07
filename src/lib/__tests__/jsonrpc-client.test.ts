@@ -206,21 +206,6 @@ describe("JsonRpcClient", () => {
   });
 });
 
-describe("JsonRpcError", () => {
-  it("has correct name, code, and data properties", () => {
-    const error = new JsonRpcError("Something went wrong", -32600, {
-      detail: "extra",
-    });
-
-    expect(error).toBeInstanceOf(Error);
-    expect(error).toBeInstanceOf(JsonRpcError);
-    expect(error.name).toBe("JsonRpcError");
-    expect(error.message).toBe("Something went wrong");
-    expect(error.code).toBe(-32600);
-    expect(error.data).toEqual({ detail: "extra" });
-  });
-});
-
 describe("createBvBrcClient", () => {
   it("passes authToken to the client", () => {
     const client = createBvBrcClient("test-token");

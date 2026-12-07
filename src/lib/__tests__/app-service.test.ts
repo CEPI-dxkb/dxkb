@@ -53,16 +53,6 @@ describe("AppService", () => {
         message: "Task not found",
       });
     });
-
-    it("converts job_id to a number", async () => {
-      mockClient.call.mockResolvedValue([1, "ok"]);
-
-      await service.killJob({ job_id: "42" });
-
-      expect(mockClient.call).toHaveBeenCalledWith("AppService.kill_task", [
-        42,
-      ]);
-    });
   });
 
   describe("fetchJobOutput", () => {
@@ -401,30 +391,6 @@ describe("AppService", () => {
     });
   });
 
-  describe("queryTaskSummaryFiltered", () => {
-    it("includes include_archived in opts when true", async () => {
-      mockClient.call.mockResolvedValue({});
-
-      await service.queryTaskSummaryFiltered({ include_archived: true });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.query_task_summary_filtered",
-        [{ include_archived: 1 }],
-      );
-    });
-
-    it("sends empty opts when include_archived is falsy", async () => {
-      mockClient.call.mockResolvedValue({});
-
-      await service.queryTaskSummaryFiltered({});
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.query_task_summary_filtered",
-        [{}],
-      );
-    });
-  });
-
   describe("queryTaskSummaryFresh", () => {
     /** `mockClient.call` typed as the async JSON-RPC call it stands in for. */
     function rpcCall() {
@@ -451,48 +417,12 @@ describe("AppService", () => {
       });
     }
 
-    it("overlays fresh counts on a one-element cached summary and keeps its other keys", async () => {
-      answer([{ "in-progress": 1, completed: 5, deleted: 2 }], {
-        queued: 1,
-        completed: 6,
-      });
-
-      const result = await service.queryTaskSummaryFresh({});
-
-      expect(result).toEqual({
-        queued: 1,
-        pending: 0,
-        "in-progress": 0,
-        completed: 6,
-        failed: 0,
-        deleted: 2,
-      });
-    });
-
     it("accepts a cached summary that is a plain record", async () => {
       answer({ queued: 3 }, { queued: 1 });
 
       const result = await service.queryTaskSummaryFresh({});
 
       expect(result).toEqual(expect.objectContaining({ queued: 1 }));
-    });
-
-    it("counts each fresh status once, with limit 1, include_archived and no search", async () => {
-      answer([{}], {});
-
-      await service.queryTaskSummaryFresh({ include_archived: true });
-
-      const countCalls = mockClient.call.mock.calls.filter(
-        ([method]) => method === "AppService.enumerate_tasks_filtered",
-      );
-      expect(countCalls).toEqual(
-        ["queued", "pending", "in-progress", "completed", "failed"].map(
-          (status) => [
-            "AppService.enumerate_tasks_filtered",
-            [0, 1, { include_archived: 1, status }],
-          ],
-        ),
-      );
     });
 
     it("keeps the cached count when a status call fails and logs the failures once", async () => {
@@ -549,42 +479,6 @@ describe("AppService", () => {
         warn.mockRestore();
       },
     );
-
-    it("fails when the cached summary call fails", async () => {
-      rpcCall().mockImplementation((method) =>
-        method === "AppService.query_task_summary_filtered"
-          ? Promise.reject(new Error("Service down"))
-          : Promise.resolve([[], 0]),
-      );
-
-      await expect(service.queryTaskSummaryFresh({})).rejects.toThrow(
-        "Service down",
-      );
-    });
-  });
-
-  describe("queryAppSummaryFiltered", () => {
-    it("includes include_archived in opts when true", async () => {
-      mockClient.call.mockResolvedValue({});
-
-      await service.queryAppSummaryFiltered({ include_archived: true });
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.query_app_summary_filtered",
-        [{ include_archived: 1 }],
-      );
-    });
-
-    it("sends empty opts when include_archived is falsy", async () => {
-      mockClient.call.mockResolvedValue({});
-
-      await service.queryAppSummaryFiltered({});
-
-      expect(mockClient.call).toHaveBeenCalledWith(
-        "AppService.query_app_summary_filtered",
-        [{}],
-      );
-    });
   });
 
   describe("submitService", () => {

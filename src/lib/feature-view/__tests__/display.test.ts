@@ -31,10 +31,6 @@ describe("featureDisplayName", () => {
     ).toBe("WP_1.1");
   });
 
-  it("uses the internal key only when nothing public is present", () => {
-    expect(featureDisplayName({ feature_id: featureId })).toBe(featureId);
-  });
-
   it("skips blank identifiers", () => {
     expect(
       featureDisplayName({

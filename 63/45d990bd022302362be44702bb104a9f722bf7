@@ -1,0 +1,52 @@
+src/components/organisms/metadata-distributions/__tests__/metadata-distributions.test.tsx
+  s_e5285a46bd7b66::t_2e99d7b4166679 349,363
+src/lib/data-api/client.ts
+  s_e5285a46bd7b66::t_052b82b34a569e 1,135-141,143
+  s_e5285a46bd7b66::t_b2f3f802b7186a 142
+  s_e5285a46bd7b66::t_c4043bab6d345a 133-134,144-145,153
+src/lib/data-api/__tests__/repository-upstream-failures.test.ts
+  s_e5285a46bd7b66::t_65df45b0b52359 106-124,126,128-130,244-265,267
+  s_e5285a46bd7b66::t_ff2f62a507f0e8 131-169
+  s_e5285a46bd7b66::t_b52a532bb9ed02 125,127
+src/lib/data-api/repository.ts
+  s_e5285a46bd7b66::t_f08b61fe0f7ff9 109,1022
+  s_e5285a46bd7b66::t_052b82b34a569e 1024
+  s_e5285a46bd7b66::t_7787ae31ec7ba9 6
+src/lib/services/organisms/__tests__/response-error-message.test.ts
+  s_e5285a46bd7b66::t_65df45b0b52359 101
+src/lib/api/query-retry.ts
+  s_e5285a46bd7b66::t_052b82b34a569e 1-6,14
+src/lib/data-api/__tests__/client.test.ts
+  s_e5285a46bd7b66::t_ffc052710acd79 199-215,221-240,254,264-284,286-295,297-299
+  s_e5285a46bd7b66::t_b52a532bb9ed02 216-220,241-253,255-263,285,296
+docs/architecture.md
+  s_e5285a46bd7b66::t_6577d866c67f41 90
+  s_e5285a46bd7b66::t_cc3d96fe7899cb 426
+src/lib/api/__tests__/query-retry.test.ts
+  s_e5285a46bd7b66::t_b52a532bb9ed02 7
+src/lib/api/upstream-failure.ts
+  s_e5285a46bd7b66::t_052b82b34a569e 56-57,60-64,69-70,362-369,387-388
+  s_e5285a46bd7b66::t_15416f2ebb25f0 58-59,65,67-68
+  s_e5285a46bd7b66::t_6577d866c67f41 66
+  s_e5285a46bd7b66::t_f08b61fe0f7ff9 392,396-402
+src/lib/api/__tests__/upstream-failure.test.ts
+  s_e5285a46bd7b66::t_65df45b0b52359 247-297
+  s_e5285a46bd7b66::t_b52a532bb9ed02 7,309-316
+  s_e5285a46bd7b66::t_50c1ca3c7c2ebc 317-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6345d990bd022302362be44702bb104a9f722bf7",
+  "prompts": {},
+  "sessions": {
+    "s_e5285a46bd7b66": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94416322-24bd-4931-b6d4-546d8a8cf1a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

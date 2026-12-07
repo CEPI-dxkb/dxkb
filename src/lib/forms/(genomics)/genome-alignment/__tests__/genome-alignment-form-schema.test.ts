@@ -16,11 +16,17 @@ describe("genomeAlignmentFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload (no genomes, empty paths)", () => {
-    const result = genomeAlignmentFormSchema.safeParse(
-      defaultGenomeAlignmentFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("rejects a single genome with the at-least-two message", () => {
+    const result = genomeAlignmentFormSchema.safeParse({
+      ...validPayload,
+      genome_ids: ["83332.111"],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["genome_ids"],
+        message: "Select at least two genomes",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

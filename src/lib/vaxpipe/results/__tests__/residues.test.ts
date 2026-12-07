@@ -243,7 +243,10 @@ describe("mapMutationsToResidues on the real 3ft7 structure", () => {
     const result = mapMutationsToResidues(structure, "A", [
       { label: "X", position, wildType: "N" },
     ]);
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      ok: false,
+      reason: `X: position ${String(position)} is not a residue index (1 to 45)`,
+    });
   });
 
   it("fails when the chain has no residues, naming the chain", () => {

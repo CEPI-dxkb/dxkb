@@ -91,7 +91,15 @@ describe("GenomeAssembly page — rerun + submit flow", () => {
       output_file: "my-assembly",
       recipe: "unicycler",
     });
-    expect(Array.isArray(body.app_params.paired_end_libs)).toBe(true);
+    expect(body.app_params.paired_end_libs).toEqual([
+      {
+        read1: "/ws/testuser/sample_R1.fq",
+        read2: "/ws/testuser/sample_R2.fq",
+        platform: "illumina",
+        interleaved: false,
+        read_orientation_outward: false,
+      },
+    ]);
   });
 
   it("restores the job's advanced options, genome size included", async () => {

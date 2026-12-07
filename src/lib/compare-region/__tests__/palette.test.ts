@@ -1,4 +1,5 @@
 import { focusRow, testGene } from "@/test-helpers/compare-region";
+import { oklchContrast } from "@/test-helpers/oklch-contrast";
 import {
   deepen,
   familyColor,
@@ -99,7 +100,12 @@ describe("focusInk", () => {
 
 describe("labelInk", () => {
   it("is a dark ink that reads on every family fill", () => {
-    expect(labelInk).toBe("oklch(0.25 0.03 265)");
+    for (let family = 1; family <= 500; family += 1) {
+      expect(
+        oklchContrast(labelInk, familyColor(family)),
+        `family ${String(family)}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

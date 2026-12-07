@@ -424,21 +424,41 @@ describe("useTanstackLibrarySelection", () => {
   });
 
   describe("normalizeLibraries", () => {
-    it("invokes custom normalizeLibraries callback", () => {
-      const normalize = vi.fn((next: Library[]) => next);
+    it("keeps the normalizer's result and hands it the previous list", () => {
+      // Tags each library with the size of the previous list, so the kept
+      // state shows both what the normalizer returned and what it was given.
+      const normalize = (next: Library[], previous: Library[]) =>
+        next.map((lib) => ({
+          ...lib,
+          name: `${String(previous.length)}:${lib.name}`,
+        }));
       const config = createHookConfig({ normalizeLibraries: normalize });
       const { result } = renderHook(() => useTanstackLibrarySelection(config));
-
-      act(() => {
-        result.current.addSingleLibrary({
-          read: "/ws/reads.fq",
-          buildLibrary: (read) => ({
-            library: { id: read, name: "S", type: "single", files: [read] },
-          }),
+      const add = (read: string) => {
+        act(() => {
+          result.current.addSingleLibrary({
+            read,
+            buildLibrary: (r) => ({
+              library: { id: r, name: "S", type: "single", files: [r] },
+            }),
+          });
         });
-      });
+      };
 
-      expect(normalize).toHaveBeenCalled();
+      add("/ws/a.fq");
+      add("/ws/b.fq");
+
+      expect(result.current.selectedLibraries.map((lib) => lib.name)).toEqual([
+        "1:0:S",
+        "1:S",
+      ]);
+      expect(
+        (config.form as { setFieldValue: ReturnType<typeof vi.fn> })
+          .setFieldValue,
+      ).toHaveBeenCalledWith("single_end_libs", [
+        { _id: "/ws/a.fq", _type: "single" },
+        { _id: "/ws/b.fq", _type: "single" },
+      ]);
     });
   });
 });

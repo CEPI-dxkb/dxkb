@@ -112,8 +112,7 @@ describe("RunsTable", () => {
 
     const row = rowFor("failing");
     expect(within(row).getByText("Failed")).toBeInTheDocument();
-    expect(within(row).getByText("sub_f").tagName).toBe("TD");
-    expect(within(row).getByText("sub_f")).toHaveClass("font-mono");
+    expect(within(row).getByRole("cell", { name: "sub_f" })).toBeInTheDocument();
   });
 
   it("shows a finished run's duration from its timestamps, with no 'so far'", () => {

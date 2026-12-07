@@ -2,11 +2,7 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  getFolderPathsFromItems,
-  getNonEmptyFolderPaths,
-  ensureDestinationWriteAccess,
-} from "@/lib/services/workspace/helpers";
+import { ensureDestinationWriteAccess } from "@/lib/services/workspace/helpers";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
@@ -42,15 +38,9 @@ vi.mock("@/lib/services/workspace/helpers", async () => {
   );
   return {
     ...actual,
-    getFolderPathsFromItems: vi.fn(() => []),
-    getNonEmptyFolderPaths: vi.fn(() => Promise.resolve([])),
     ensureDestinationWriteAccess: vi.fn(() => Promise.resolve({ ok: true })),
   };
 });
-
-vi.mock("@/lib/services/workspace/utils", () => ({
-  isFolder: vi.fn((type: string) => type === "folder"),
-}));
 
 vi.mock("@/lib/services/workspace/path-utils", () => ({
   sanitizePathSegment: vi.fn((s: string) => s),
@@ -325,26 +315,29 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
-  it("dispatches SET_DELETE_NON_EMPTY_PATHS when delete dialog opens with folders", async () => {
-    const folderItem = makeItem({
-      name: "my-folder",
-      path: "/testuser/home/my-folder",
+  it("dispatches SET_DELETE_NON_EMPTY_PATHS for the folders that hold something", async () => {
+    const fullFolder = makeItem({
+      name: "full-folder",
+      path: "/testuser/home/full-folder",
       type: "folder",
     });
-
-    vi.mocked(getFolderPathsFromItems).mockReturnValue([
-      "/testuser/home/my-folder",
-    ]);
-    vi.mocked(getNonEmptyFolderPaths).mockResolvedValue([
-      "/testuser/home/my-folder",
-    ]);
+    const emptyFolder = makeItem({
+      name: "empty-folder",
+      path: "/testuser/home/empty-folder",
+      type: "folder",
+    });
+    const plainFile = makeItem({ name: "a.txt", path: "/testuser/home/a.txt" });
 
     mockActiveDialog.value = {
       type: "delete",
-      items: [folderItem],
+      items: [fullFolder, emptyFolder, plainFile],
       nonEmptyPaths: [],
     };
-    const repo = new InMemoryWorkspaceRepository();
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/testuser/home/full-folder": [{ name: "inner.txt", type: "txt" }],
+      },
+    });
 
     renderHook(() => useWorkspaceDialogHandlers(defaultOptions()), {
       wrapper: makeWrapper(repo),
@@ -353,7 +346,7 @@ describe("useWorkspaceDialogHandlers", () => {
     await waitFor(() => {
       expect(mockDispatch).toHaveBeenCalledWith({
         type: "SET_DELETE_NON_EMPTY_PATHS",
-        paths: ["/testuser/home/my-folder"],
+        paths: ["/testuser/home/full-folder"],
       });
     });
   });

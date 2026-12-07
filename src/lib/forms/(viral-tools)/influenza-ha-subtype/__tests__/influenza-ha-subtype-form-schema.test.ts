@@ -17,11 +17,18 @@ describe("influenzaHaSubtypeFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = influenzaHaSubtypeFormSchema.safeParse(
-      defaultInfluenzaHaSubtypeFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires pasted FASTA data for the fasta_data input source", () => {
+    const result = influenzaHaSubtypeFormSchema.safeParse({
+      ...validPayload,
+      input_source: "fasta_data",
+      input_fasta_data: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["input_fasta_data"],
+        message: "Enter at least one protein sequence in FASTA format",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

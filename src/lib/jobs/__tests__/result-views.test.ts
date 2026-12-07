@@ -63,9 +63,27 @@ describe("a workspace view's loading placeholder", () => {
       }),
     );
 
+    // Read from the shell's own source: the page offset on its root and the
+    // gutters on its content row, so a retuned shell fails here.
+    const shell = readFileSync(
+      resolve("src/components/jobs/job-workspace-shell.tsx"),
+      "utf8",
+    );
+    const shellClasses = (pattern: RegExp): string[] => {
+      const match = pattern.exec(shell);
+      if (!match) throw new Error(`The shell has no ${String(pattern)}`);
+      return match[1].split(/\s+/);
+    };
+    const offset = shellClasses(/className="([^"]*\bpt-4\b[^"]*)"/).filter(
+      (token) => token === "pt-4",
+    );
+    const gutters = shellClasses(/className="([^"]*\bpx-2\b[^"]*)"/).filter(
+      (token) => /^(sm:|lg:)?px-\d/.test(token),
+    );
+    expect([...offset, ...gutters]).toHaveLength(4);
     expect(
       screen.getByRole("status", { name: "Loading results" }),
-    ).toHaveClass("pt-4", "px-2", "sm:px-3", "lg:px-4");
+    ).toHaveClass(...offset, ...gutters);
     // The chunk resolves after the test and would mount the view without a query client.
     unmount();
   });

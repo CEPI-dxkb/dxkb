@@ -88,7 +88,15 @@ describe("BoundedCache", () => {
   it("clears", () => {
     const cache = new BoundedCache<string>({ maxWeight: 2 });
     cache.set("a", "1");
+    cache.set("b", "2");
     cache.clear();
     expect(cache.size).toBe(0);
+    expect(cache.get("a")).toBeUndefined();
+    // The weight is reset too: a full cache's worth of entries all survive.
+    cache.set("c", "3");
+    cache.set("d", "4");
+    expect(cache.get("c")).toBe("3");
+    expect(cache.get("d")).toBe("4");
+    expect(cache.size).toBe(2);
   });
 });

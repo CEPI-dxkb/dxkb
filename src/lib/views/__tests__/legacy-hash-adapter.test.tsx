@@ -176,8 +176,7 @@ it("promotes #path= to ?path= for workspace ProteinStructure links", () => {
   render(<LegacyHashAdapter />);
   expect(mockReplace).toHaveBeenCalled();
   const url = String(mockReplace.mock.calls[0][0]);
-  expect(url).toContain("path=");
-  expect(url).not.toContain("#");
+  expect(url).toBe("/?path=/user@patricbrc.org/home/my.pdb");
 });
 
 it("converts defaultSort=-score when a canonical keyword is present", () => {

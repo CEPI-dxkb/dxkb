@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import vm from "node:vm";
 import {
   buildWorkspaceStructureSource,
   canonicalProteinStructureQuery,
@@ -16,6 +15,7 @@ import {
   resolveProteinStructureSources,
   featureProteinStructureRql,
 } from "@/lib/protein-structure-view";
+import { aliasPath, valueImportsMatching } from "@/test-helpers/static-imports";
 
 describe("Protein Structure view contracts", () => {
   it("parses collection, accession, and workspace path modes", () => {
@@ -342,53 +342,51 @@ describe("Protein Structure view contracts", () => {
     ).toBeUndefined();
   });
 
-  const manifestPath = resolve(
-    process.cwd(),
-    ".next/server/app/(views)/protein-structure/page_client-reference-manifest.js",
-  );
+  it("keeps Mol* out of the collection's static import graph, behind a dynamic import", () => {
+    const pageDir = resolve(
+      process.cwd(),
+      "src/app/(views)/protein-structure",
+    );
+    const molstarModule =
+      /^(?:molstar(?:\/.*)?|@\/components\/workspace\/file-viewer\/viewers\/(?:structure-source-viewer|molstar-[a-z-]+|use-molstar-plugin))$/;
+    const anyAliasModule = /^@\//;
+    const resolveSource = (specifier: string): string | undefined =>
+      [".ts", ".tsx", "/index.ts", "/index.tsx"]
+        .map((suffix) =>
+          resolve(process.cwd(), "src", `${specifier.slice(2)}${suffix}`),
+        )
+        .find((candidate) => existsSync(candidate));
 
-  it.skipIf(!existsSync(manifestPath))(
-    "keeps Mol* out of the collection's initial client chunks",
-    () => {
-      const context: {
-        globalThis: { __RSC_MANIFEST?: Record<string, unknown> };
-      } = {
-        globalThis: {},
-      };
-      vm.runInNewContext(readFileSync(manifestPath, "utf8"), context);
-      const manifest = context.globalThis.__RSC_MANIFEST?.[
-        "/(views)/protein-structure/page"
-      ] as
-        | {
-            clientModules?: Record<
-              string,
-              { chunks?: string[]; async?: boolean }
-            >;
-          }
-        | undefined;
-      const collection = Object.entries(manifest?.clientModules ?? {}).find(
-        ([name]) => name.endsWith("protein-structure-collection.tsx"),
-      )?.[1];
-      const member = Object.entries(manifest?.clientModules ?? {}).find(
-        ([name]) => name.endsWith("protein-structure-member.tsx"),
-      )?.[1];
-      expect(collection?.chunks).toBeDefined();
-      expect(member?.chunks).toBeDefined();
-      expect(collection?.chunks).toEqual(member?.chunks);
-      for (const chunk of collection?.chunks ?? []) {
-        const contents = readFileSync(
-          resolve(process.cwd(), `.next${chunk.replace("/_next", "")}`),
-          "utf8",
-        );
-        expect(contents.toLowerCase()).not.toContain("molstar");
+    // Every file the collection and member pages pull in by a value import.
+    const visited = new Set<string>();
+    const queue = [
+      resolve(pageDir, "protein-structure-collection.tsx"),
+      resolve(pageDir, "protein-structure-member.tsx"),
+    ];
+    const offenders: string[] = [];
+    for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
+      if (visited.has(file)) continue;
+      visited.add(file);
+      const source = readFileSync(file, "utf8");
+      const dir = resolve(file, "..");
+      for (const specifier of valueImportsMatching(source, dir, molstarModule)) {
+        offenders.push(`${file}: ${specifier}`);
       }
-      expect(
-        Object.keys(manifest?.clientModules ?? {}).some((name) =>
-          name.includes("structure-source-viewer"),
-        ),
-      ).toBe(false);
-    },
-  );
+      for (const specifier of valueImportsMatching(source, dir, anyAliasModule)) {
+        const next = resolveSource(aliasPath(specifier, dir));
+        if (next) queue.push(next);
+      }
+    }
+
+    expect(visited.size).toBeGreaterThan(2);
+    expect(offenders).toEqual([]);
+    // The member page loads the viewer on demand, so it stays out of the graph above.
+    expect(
+      readFileSync(resolve(pageDir, "protein-structure-member.tsx"), "utf8"),
+    ).toMatch(
+      /dynamic\(\s*\(\) =>\s*import\("@\/components\/workspace\/file-viewer\/viewers\/structure-source-viewer"\)/,
+    );
+  });
 
   it("resolves AlphaFold identifiers and workspace paths", () => {
     expect(resolveProteinStructureSources({ pdb_id: "AF-Q9Y2X3-F2" })).toEqual([

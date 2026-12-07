@@ -31,9 +31,18 @@ describe("metaCatsFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = metaCatsFormSchema.safeParse(defaultMetaCatsFormValues);
-    expect(result.success).toBe(false);
+  it("requires at least one feature group for the auto input type", () => {
+    const result = metaCatsFormSchema.safeParse({
+      ...validPayload,
+      input_type: "auto",
+      auto_groups: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["auto_groups"],
+        message: "At least one feature group must be added",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

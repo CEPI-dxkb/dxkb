@@ -14,29 +14,22 @@ const { comfortable, compact } = densitySpecs;
 
 describe("densitySpecs", () => {
   it("sizes Comfortable rows roomier than Compact ones", () => {
-    expect(comfortable).toEqual(
-      expect.objectContaining({
-        geneHeight: 16,
-        overlapHeight: 16,
-        blastHeight: 5,
-        headLength: 7,
-        restingRibbons: "bands",
-        rowTint: false,
-        speciesSize: 13,
-        strainSize: 11.5,
-      }),
-    );
-    expect(compact).toEqual(
-      expect.objectContaining({
-        geneHeight: 12,
-        overlapHeight: 8,
-        blastHeight: 3,
-        headLength: 5.5,
-        restingRibbons: "connectors",
-        rowTint: true,
-        speciesSize: 12,
-        strainSize: 10.5,
-      }),
+    for (const key of [
+      "geneHeight",
+      "overlapHeight",
+      "blastHeight",
+      "headLength",
+      "speciesSize",
+      "strainSize",
+    ] as const) {
+      expect(comfortable[key], key).toBeGreaterThan(compact[key]);
+    }
+    expect(comfortable.restingRibbons).not.toBe(compact.restingRibbons);
+    expect(comfortable.rowTint).not.toBe(compact.rowTint);
+
+    const layout = layoutCompareRegion(rows10.rows as CompareRegionRow[]);
+    expect(measureFigure(layout, comfortable).height).toBeGreaterThan(
+      measureFigure(layout, compact).height,
     );
   });
 });

@@ -244,7 +244,10 @@ describe("hidden-field policy", () => {
       )
       .map((entry) => entry.field);
 
-    expect(hiddenSortable).toHaveLength(23);
+    // Non-vacuity, not a count of the Feature datafields: plfam_id is one of
+    // several, so the loop below is not a single-field check.
+    expect(hiddenSortable).toContain("plfam_id");
+    expect(hiddenSortable.length).toBeGreaterThan(1);
     for (const name of hiddenSortable) {
       expect(featureMetadata.sorts).toContain(`${name}:asc`);
       expect(featureMetadata.columns.map((column) => column.id)).not.toContain(

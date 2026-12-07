@@ -107,6 +107,7 @@ const resourceTimeoutMs: Partial<Record<DataResource, number>> = {
   genome_amr: upstreamTimeoutMs.dataApiGenomeAmr,
   genome_feature: upstreamTimeoutMs.dataApiGenomeFeature,
   genome_sequence: upstreamTimeoutMs.dataApiGenomeSequence,
+  protein_structure: upstreamTimeoutMs.dataApiProteinStructure,
 };
 
 interface Endpoint {

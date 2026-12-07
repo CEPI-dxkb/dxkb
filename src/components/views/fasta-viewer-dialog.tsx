@@ -19,6 +19,7 @@ import { useFastaText } from "@/hooks/views/use-fasta-text";
 import {
   fastaContentType,
   fastaFileName,
+  fastaSequenceTypes,
   fastaTypeLabels,
   type FastaResource,
   type FastaSequenceType,
@@ -33,11 +34,20 @@ import { downloadBlob, formatUserFacingErrorMessage } from "@/lib/utils";
 import { QueryRetryButton } from "./query-retry-button";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 
+/**
+ * One id list for every type, or a list per type (a table selection, where
+ * only some rows have a protein): a type whose list is missing or empty is
+ * shown disabled, with the reason, and never asked for.
+ */
+export type FastaViewerIds =
+  | readonly string[]
+  | Partial<Record<FastaSequenceType, readonly string[]>>;
+
 export interface FastaViewerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   resource: FastaResource;
-  ids: readonly string[];
+  ids: FastaViewerIds;
   /** Types the dialog may show; one entry hides the switch. */
   types: readonly FastaSequenceType[];
   defaultType?: FastaSequenceType; // else types[0]
@@ -52,6 +62,54 @@ type FastaViewerRequest = Omit<
   FastaViewerDialogProps,
   "open" | "onOpenChange" | "finalFocus"
 >;
+
+const selectedNouns: Record<FastaResource, string> = {
+  genome_feature: "features",
+  genome_sequence: "sequences",
+};
+
+const sequenceNouns: Record<FastaSequenceType, string> = {
+  dna: "DNA",
+  protein: "protein",
+};
+
+/** Why a selection offers none of `types`: "None of the selected features has a protein sequence." */
+export function fastaUnavailableMessage(
+  resource: FastaResource,
+  types: readonly FastaSequenceType[],
+): string {
+  const kinds = types.map((type) => sequenceNouns[type]).join(" or ");
+  return `None of the selected ${selectedNouns[resource]} has a ${kinds} sequence.`;
+}
+
+function isIdList(ids: FastaViewerIds): ids is readonly string[] {
+  return Array.isArray(ids);
+}
+
+function idsOfType(
+  ids: FastaViewerIds,
+  type: FastaSequenceType,
+): readonly string[] {
+  return isIdList(ids) ? ids : (ids[type] ?? []);
+}
+
+/** A single list serves every type; a per-type map offers only the types it has ids for. */
+function availableTypes(
+  ids: FastaViewerIds,
+  types: readonly FastaSequenceType[],
+): readonly FastaSequenceType[] {
+  if (isIdList(ids)) return types;
+  return types.filter((type) => idsOfType(ids, type).length > 0);
+}
+
+function sameIds(first: FastaViewerIds, second: FastaViewerIds): boolean {
+  return (
+    isIdList(first) === isIdList(second) &&
+    fastaSequenceTypes.every((type) =>
+      sameList(idsOfType(first, type), idsOfType(second, type)),
+    )
+  );
+}
 
 function countLabel(count: number, one: string, many: string): string {
   return `${formatInteger(count)} ${count === 1 ? one : many}`;
@@ -70,7 +128,7 @@ function sameRequest(first: FastaViewerRequest, second: FastaViewerRequest) {
     first.title === second.title &&
     first.fileNameBase === second.fileNameBase &&
     first.defaultType === second.defaultType &&
-    sameList(first.ids, second.ids) &&
+    sameIds(first.ids, second.ids) &&
     sameList(first.types, second.types)
   );
 }
@@ -187,12 +245,17 @@ function FastaViewerBody({
   fileNameBase,
 }: FastaViewerRequest) {
   const [picked, setPicked] = useState<FastaSequenceType | null>(null);
+  const offered = availableTypes(ids, types);
+  const unavailable = types.filter((option) => !offered.includes(option));
   const type =
-    picked !== null && types.includes(picked)
+    picked !== null && offered.includes(picked)
       ? picked
-      : firstType(types, defaultType);
+      : firstType(offered.length > 0 ? offered : types, defaultType);
   const label = fastaTypeLabels[type];
-  const query = useFastaText({ resource, type, ids }, true);
+  const query = useFastaText(
+    { resource, type, ids: idsOfType(ids, type) },
+    true,
+  );
   // Retry would otherwise swap the alert for the placeholder while it asks again.
   const retry = useRetryKeepingError(query, type);
   // A background refetch that fails leaves the text already loaded; keep showing it.
@@ -237,11 +300,20 @@ function FastaViewerBody({
         >
           <TabsList className="w-fit shrink-0" aria-label="Sequence type">
             {types.map((option) => (
-              <TabsTrigger key={option} value={option}>
+              <TabsTrigger
+                key={option}
+                value={option}
+                disabled={unavailable.includes(option)}
+              >
                 {fastaTypeLabels[option]}
               </TabsTrigger>
             ))}
           </TabsList>
+          {unavailable.length > 0 ? (
+            <p className="shrink-0 text-xs text-muted-foreground">
+              {fastaUnavailableMessage(resource, unavailable)}
+            </p>
+          ) : null}
           {types.map((option) => (
             <TabsContent
               key={option}

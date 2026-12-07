@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   SearchActionBar,
+  type SearchActionBarProps,
   type SearchActionId,
 } from "@/components/search/search-action-bar";
 import { noServicesReason } from "@/components/search/search-action-policy";
@@ -94,6 +95,11 @@ interface CollectionSelectionActionsProps {
   hasNoAssociatedGenomes?: boolean;
   disabledActions?: Partial<Record<SearchActionId, string>>;
   externalLoadingActionIds?: readonly SearchActionId[];
+  /**
+   * Buttons of the actions dispatched through `onOtherAction` whose dialogs
+   * the caller owns (FASTA), so those dialogs can hand focus back on close.
+   */
+  actionRefs?: SearchActionBarProps["actionRefs"];
   hasSelectableServices?: boolean;
   columns: readonly DataTableColumn[];
   columnVisibility: Record<string, boolean>;
@@ -143,6 +149,7 @@ export function CollectionSelectionActions({
   hasNoAssociatedGenomes = false,
   disabledActions,
   externalLoadingActionIds = [],
+  actionRefs,
   hasSelectableServices = true,
   columns,
   columnVisibility,
@@ -376,6 +383,7 @@ export function CollectionSelectionActions({
         }
         disabledActions={resolvedDisabledActions}
         actionRefs={{
+          ...actionRefs,
           copyRows: copyButtonRef,
           services: servicesButtonRef,
           group: groupButtonRef,

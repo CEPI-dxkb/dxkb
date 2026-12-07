@@ -19,12 +19,19 @@ import type {
   DownloadScope,
   ResolvedCollectionDownloadSpec,
 } from "@/lib/data-api/downloads";
+import type { FastaTypeFor } from "@/lib/data-api/fasta";
 import type { DataSort } from "@/lib/data-api/types";
 import { useCollectionDownload } from "@/hooks/views/use-collection-download";
 import { navigateReservedTab } from "@/lib/reserved-tab-navigation";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { fastaTypesOfRow } from "@/lib/feature-view/display";
+import { formatInteger } from "@/lib/number-format";
 import { genomeIdsFromStrains } from "@/lib/strain-view";
-import { selectionGraphMaxRows } from "@/lib/views/collection-selection";
+import {
+  idsFromRows,
+  selectionFastaMaxIds,
+  selectionGraphMaxRows,
+} from "@/lib/views/collection-selection";
 import {
   maxTaxonomyActionIds,
   normalizeTaxonIds,
@@ -57,6 +64,10 @@ import {
 } from "./collection-selection-action-ids";
 import { CollectionDownloadAction } from "./collection-download/collection-download-action";
 import { CollectionSelectionActions } from "./collection-selection-actions";
+import {
+  FastaViewerDialog,
+  fastaUnavailableMessage,
+} from "./fasta-viewer-dialog";
 import { openMemberTab } from "./open-member-tab";
 import type { SelectionServiceKind } from "./selection-service-chooser";
 import { TaxonomyServiceChooser } from "./taxonomy-service-chooser";
@@ -100,7 +111,9 @@ const selectionActionsConfigByResource = {
   genome_feature: {
     searchType: "genome_feature",
     actionIds: featureSelectionActionIds,
-    extraEnabledActionIds: [],
+    // Here and not in the shared `featureSelectionActionIds`, which the BLAST
+    // hits rail also uses and which keeps FASTA coming soon there.
+    extraEnabledActionIds: ["fasta"],
     idField: "feature_id",
     idKind: "feature",
     singularLabel: "Feature",
@@ -315,6 +328,88 @@ function showInGraphDisabledReason(
   return undefined;
 }
 
+type FeatureFastaType = FastaTypeFor<"genome_feature">;
+
+const featureFastaTypeOrder = [
+  "dna",
+  "protein",
+] as const satisfies readonly FeatureFastaType[];
+
+/** What a feature row needs read to know which FASTA types it can produce (`fastaTypesOfRow`). */
+const featureFastaRowFields = [
+  "feature_id",
+  "na_length",
+  "aa_length",
+  "na_sequence_md5",
+  "aa_sequence_md5",
+];
+
+const featureFastaLimitReason = `View up to ${formatInteger(selectionFastaMaxIds)} features at once; use Download for more.`;
+
+/** A selection's FASTA, snapshotted when FASTA is pressed, so the open dialog does not follow later selection changes. */
+interface FeatureFastaView {
+  idsByType: Record<FeatureFastaType, string[]>;
+  types: FeatureFastaType[];
+  featureCount: number;
+}
+
+/**
+ * The FASTA types a feature table offers: those of its sequence downloads, so a
+ * table that narrows them (Proteins: protein only) narrows the viewer too; a
+ * table that lists none offers both.
+ */
+function featureFastaTypesOffered(
+  download: ResourceCollectionDownloadOptions | undefined,
+): FeatureFastaType[] {
+  const formats: readonly string[] = download?.spec.sequenceFormats ?? [];
+  const offered = featureFastaTypeOrder.filter((type) =>
+    formats.includes(`${type}-fasta`),
+  );
+  return offered.length > 0 ? offered : [...featureFastaTypeOrder];
+}
+
+/**
+ * Reads the selection's sequence fields and files each feature under the types
+ * it can produce. Protein for a feature without a translation returns a
+ * header-only record, and a request where no feature has one hangs until the
+ * upstream gives up, so those features are left out of that type's request.
+ */
+async function readFeatureFastaView(
+  resolveActionRows: ResourceCollectionActionsOptions<DataTableRow>["resolveActionRows"],
+  types: readonly FeatureFastaType[],
+): Promise<FeatureFastaView> {
+  const rows = await resolveActionRows(
+    featureFastaRowFields,
+    selectionFastaMaxIds,
+    "FASTA",
+  );
+  const idsByType: Record<FeatureFastaType, string[]> = { dna: [], protein: [] };
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const id = idsFromRows([row], "feature_id").at(0);
+    if (id === undefined || seen.has(id)) continue;
+    seen.add(id);
+    for (const type of fastaTypesOfRow(row)) idsByType[type].push(id);
+  }
+  if (types.every((type) => idsByType[type].length === 0)) {
+    throw new Error(fastaUnavailableMessage("genome_feature", types));
+  }
+  return { idsByType, types: [...types], featureCount: seen.size };
+}
+
+/** Adds only the reasons that are set: consumers assert a reason-less key is absent. */
+function withDisabledReasons(
+  base: Partial<Record<SearchActionId, string>> | undefined,
+  reasons: Partial<Record<SearchActionId, string | undefined>>,
+): Partial<Record<SearchActionId, string>> | undefined {
+  const added: Partial<Record<SearchActionId, string>> = {};
+  for (const id of Object.keys(reasons) as SearchActionId[]) {
+    const reason = reasons[id];
+    if (reason) added[id] = reason;
+  }
+  return Object.keys(added).length === 0 ? base : { ...base, ...added };
+}
+
 export interface ResourceCollectionActionsProfile<Row extends DataTableRow> {
   resource: DataResource;
   label: string;
@@ -488,6 +583,11 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
   /** SERVICES, which takes focus back when the Taxonomy chooser closes. */
   const taxonomyServicesButtonRef = useRef<HTMLButtonElement>(null);
   const pendingBiosetActionRef = useRef(false);
+  /** FASTA, which takes focus back when the FASTA dialog closes. */
+  const fastaButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingFastaActionRef = useRef(false);
+  const [fastaView, setFastaView] = useState<FeatureFastaView | null>(null);
+  const [isFastaOpen, setIsFastaOpen] = useState(false);
   const [loadingActionIds, setLoadingActionIds] = useState<SearchActionId[]>(
     [],
   );
@@ -510,14 +610,20 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
   const showInGraphReason = offersShowInGraph
     ? showInGraphDisabledReason(selection)
     : undefined;
+  const offersFasta = profile.resource === "genome_feature";
+  const fastaTypes = featureFastaTypesOffered(download);
+  const fastaReason =
+    offersFasta && selection.count > selectionFastaMaxIds
+      ? featureFastaLimitReason
+      : undefined;
   const resourceDisabledActions = resolveDisabledActions(
     profile.resource,
     targets,
   );
-  // Only a real reason is added: consumers assert a reason-less key is absent.
-  const disabledActions = showInGraphReason
-    ? { ...resourceDisabledActions, showInGraph: showInGraphReason }
-    : resourceDisabledActions;
+  const disabledActions = withDisabledReasons(resourceDisabledActions, {
+    showInGraph: showInGraphReason,
+    fasta: fastaReason,
+  });
 
   const matchingTotal = async () =>
     selection.isPlaceholderData ? selection.currentTotal() : selection.total;
@@ -642,6 +748,24 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     setLoadingActionIds([]);
   };
 
+  const openFastaViewer = async () => {
+    onError(null);
+    if (pendingFastaActionRef.current) return;
+    pendingFastaActionRef.current = true;
+    setLoadingActionIds(["fasta"]);
+    try {
+      const view = await readFeatureFastaView(resolveActionRows, fastaTypes);
+      setFastaView(view);
+      setIsFastaOpen(true);
+    } catch (error) {
+      if (!(error instanceof CancelledError)) {
+        onError(formatUserFacingErrorMessage(error, genericActionErrorMessage));
+      }
+    }
+    pendingFastaActionRef.current = false;
+    setLoadingActionIds([]);
+  };
+
   const dispatchAction = (actionId: SearchActionId) => {
     if (
       profile.resource === "taxonomy" &&
@@ -655,6 +779,8 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     ) {
       onError(null);
       onShowInGraph([...selection.displayedIds]);
+    } else if (actionId === "fasta" && offersFasta && !fastaReason) {
+      void openFastaViewer();
     } else if (actionId === "biosets" && targets.hasBiosetSelection) {
       void openBiosetResults();
     } else if (actionId === "genome" && targets.selectedGenomeId) {
@@ -748,6 +874,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       hasNoAssociatedGenomes={targets.knownSingleStrainHasNoGenomes}
       disabledActions={disabledActions}
       externalLoadingActionIds={loadingActionIds}
+      actionRefs={{ fasta: fastaButtonRef }}
       hasSelectableServices={selectionActionsConfig.hasSelectableServices}
       columns={profile.columns}
       columnVisibility={columnVisibility}
@@ -768,6 +895,22 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     />
   );
 
+  // Here, not in the action bar: a failed background refetch drops the bar,
+  // which would take an open dialog with it.
+  const fastaDialog =
+    offersFasta && fastaView ? (
+      <FastaViewerDialog
+        open={isFastaOpen}
+        onOpenChange={setIsFastaOpen}
+        resource="genome_feature"
+        ids={fastaView.idsByType}
+        types={fastaView.types}
+        title={`FASTA of ${formatInteger(fastaView.featureCount)} selected ${fastaView.featureCount === 1 ? profile.label.replace(/s$/, "") : profile.label}`}
+        fileNameBase={`${download?.fileNameBase ?? profile.resource}-selected`}
+        finalFocus={fastaButtonRef}
+      />
+    ) : null;
+
   return {
     actionBar: withDownloadTile(bar),
     actionDialogs:
@@ -778,6 +921,8 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
           taxonIds={taxonomyServiceIds}
           finalFocus={taxonomyServicesButtonRef}
         />
-      ) : null,
+      ) : (
+        fastaDialog
+      ),
   };
 }

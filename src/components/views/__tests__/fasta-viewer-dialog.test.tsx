@@ -11,6 +11,7 @@ import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
   FastaViewerDialog,
+  fastaUnavailableMessage,
   type FastaViewerDialogProps,
 } from "../fasta-viewer-dialog";
 
@@ -472,6 +473,144 @@ describe("FastaViewerDialog", () => {
 
       protein.open();
       await findSequence("Protein FASTA sequence");
+    });
+  });
+
+  describe("ids per type", () => {
+    /** Records each request's type and ids. */
+    function serveBodies() {
+      const bodies: { type: FastaSequenceType; ids: string[] }[] = [];
+      server.use(
+        http.post(fastaRoute, async ({ request }) => {
+          const sent = (await request.json()) as {
+            type: FastaSequenceType;
+            ids: string[];
+          };
+          bodies.push(sent);
+          return fastaResponse(sent.type === "dna" ? dnaText : proteinText);
+        }),
+      );
+      return bodies;
+    }
+
+    it("asks for each type with that type's ids", async () => {
+      const user = userEvent.setup();
+      const bodies = serveBodies();
+      renderDialog({
+        ids: { dna: ["PATRIC.1", "PATRIC.rna"], protein: ["PATRIC.1"] },
+        types: ["dna", "protein"],
+      });
+      await findSequence();
+
+      await user.click(screen.getByRole("tab", { name: "Protein" }));
+
+      await findSequence("Protein FASTA sequence");
+      expect(bodies).toEqual([
+        { type: "dna", ids: ["PATRIC.1", "PATRIC.rna"] },
+        { type: "protein", ids: ["PATRIC.1"] },
+      ]);
+      expect(
+        screen.queryByText(/None of the selected/),
+      ).not.toBeInTheDocument();
+    });
+
+    it("disables a type without ids, says why, and never asks for it", async () => {
+      const bodies = serveBodies();
+      renderDialog({
+        ids: { dna: ["PATRIC.rna"], protein: [] },
+        types: ["dna", "protein"],
+      });
+
+      await findSequence();
+      expect(screen.getByRole("tab", { name: "Protein" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(
+        screen.getByText("None of the selected features has a protein sequence."),
+      ).toBeVisible();
+      await settleBackgroundWork();
+      expect(bodies).toEqual([{ type: "dna", ids: ["PATRIC.rna"] }]);
+    });
+
+    it("opens on the first type that has ids, whatever the default", async () => {
+      const bodies = serveBodies();
+      renderDialog({
+        ids: { protein: ["PATRIC.1"] },
+        types: ["dna", "protein"],
+        defaultType: "dna",
+      });
+
+      await findSequence("Protein FASTA sequence");
+      expect(screen.getByRole("tab", { name: "DNA" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(
+        screen.getByText("None of the selected features has a DNA sequence."),
+      ).toBeVisible();
+      expect(bodies).toEqual([{ type: "protein", ids: ["PATRIC.1"] }]);
+    });
+
+    it("does not ask again when the owner hands an equal map", async () => {
+      const bodies = serveBodies();
+      const props = dialogProps({
+        ids: { dna: ["PATRIC.1"], protein: ["PATRIC.1"] },
+        types: ["dna", "protein"],
+      });
+      const { rerender } = render(<FastaViewerDialog {...props} />, {
+        wrapper: createQueryClientWrapper(),
+      });
+      await findSequence();
+
+      rerender(
+        <FastaViewerDialog
+          {...props}
+          ids={{ dna: ["PATRIC.1"], protein: ["PATRIC.1"] }}
+        />,
+      );
+
+      await settleBackgroundWork();
+      expect(bodies).toHaveLength(1);
+    });
+
+    it("asks for the new ids when it reopens with another map", async () => {
+      const bodies = serveBodies();
+      const props = dialogProps({
+        ids: { dna: ["PATRIC.1"], protein: ["PATRIC.1"] },
+        types: ["dna", "protein"],
+      });
+      const { rerender } = render(<FastaViewerDialog {...props} />, {
+        wrapper: createQueryClientWrapper(),
+      });
+      await findSequence();
+      rerender(<FastaViewerDialog {...props} open={false} />);
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      rerender(
+        <FastaViewerDialog
+          {...props}
+          ids={{ dna: ["PATRIC.2"], protein: ["PATRIC.2"] }}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(bodies).toEqual([
+          { type: "dna", ids: ["PATRIC.1"] },
+          { type: "dna", ids: ["PATRIC.2"] },
+        ]);
+      });
+    });
+
+    it("names the selection and every missing type", () => {
+      expect(fastaUnavailableMessage("genome_feature", ["dna", "protein"])).toBe(
+        "None of the selected features has a DNA or protein sequence.",
+      );
+      expect(fastaUnavailableMessage("genome_sequence", ["dna"])).toBe(
+        "None of the selected sequences has a DNA sequence.",
+      );
     });
   });
 

@@ -1,6 +1,7 @@
 import {
   cleanFeatureProduct,
   featureDisplayName,
+  fastaTypesOfRow,
   featureFastaTypes,
   featureHeaderParts,
 } from "../display";
@@ -80,6 +81,32 @@ describe("featureFastaTypes", () => {
   it("offers nothing for a record with no sequence", () => {
     expect(
       featureFastaTypes({ feature_id: featureId, na_length: 0, aa_length: "" }),
+    ).toEqual([]);
+  });
+});
+
+describe("fastaTypesOfRow", () => {
+  it("reads a table row the way featureFastaTypes reads a record", () => {
+    expect(
+      fastaTypesOfRow({ feature_id: featureId, na_length: 267, aa_length: 88 }),
+    ).toEqual(["dna", "protein"]);
+    expect(
+      fastaTypesOfRow({ feature_id: featureId, na_length: "1490", aa_length: 0 }),
+    ).toEqual(["dna"]);
+    expect(
+      fastaTypesOfRow({ feature_id: featureId, aa_sequence_md5: "e5a5" }),
+    ).toEqual(["protein"]);
+  });
+
+  it("offers nothing for a row without sequence fields or with non-text hashes", () => {
+    expect(fastaTypesOfRow({ feature_id: featureId })).toEqual([]);
+    expect(
+      fastaTypesOfRow({
+        feature_id: featureId,
+        na_length: null,
+        na_sequence_md5: 12,
+        aa_sequence_md5: "",
+      }),
     ).toEqual([]);
   });
 });

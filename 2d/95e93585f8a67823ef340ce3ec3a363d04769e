@@ -1,0 +1,53 @@
+src/components/views/collection-selection-actions.tsx
+  s_4e0bc46993aefd::t_b083e6b7626622 12,98-102,152,386
+src/lib/feature-view/__tests__/display.test.ts
+  s_4e0bc46993aefd::t_78672adbd2da0c 4,88-109,111
+  s_4e0bc46993aefd::t_0fcf5cc324bfff 110,112-113
+src/components/views/__tests__/fasta-viewer-dialog.test.tsx
+  s_4e0bc46993aefd::t_20d34bed47090c 14,479-573,604-610
+  s_4e0bc46993aefd::t_dfc51cdb514e57 574-603,615-616
+  s_4e0bc46993aefd::t_29134facc61189 611-614
+src/lib/feature-view/display.ts
+  s_4e0bc46993aefd::t_c05495860346d9 127,131-142,145-146,150-156
+src/components/views/__tests__/collection-selection-actions-focus.test.tsx
+  s_4e0bc46993aefd::t_fc4a25159eccd8 3-5,8,195-275
+  s_4e0bc46993aefd::t_04eba04085a39e 276
+src/components/views/fasta-viewer-dialog.tsx
+  s_4e0bc46993aefd::t_66822715498709 66-68,82
+  s_4e0bc46993aefd::t_316bbdab699208 22,37-45,69-81,83-113,131,248-249,251,253,255-258,303-307
+  s_4e0bc46993aefd::t_93e55e38f9a1aa 50,312-316
+src/components/views/resource-collection-actions.tsx
+  s_4e0bc46993aefd::t_39fbe5ccb06b4b 402,404
+  s_4e0bc46993aefd::t_5d58aaeb428638 389,403
+  s_4e0bc46993aefd::t_8f7ad7e1742dd0 405-410
+  s_4e0bc46993aefd::t_b083e6b7626622 22,27-28,30-34,67-70,114-116,331-388,390-401,586-590,613-618,623-626,751-768,782-783,877,898-913,924-925
+  s_4e0bc46993aefd::t_a5d63bbf063919 411-412,926
+src/lib/views/__tests__/collection-selection.test.ts
+  s_4e0bc46993aefd::t_78672adbd2da0c 1,5,62-64
+  s_4e0bc46993aefd::t_9d9c16d4badfa4 65
+src/components/views/__tests__/resource-collection-selection-actions.test.tsx
+  s_4e0bc46993aefd::t_d5ba989e56973f 17-23,631,818,1161-1184,1191-1239,1242-1247,1250,1252-1263,1265-1293,1297-1303,1305-1375,1377-1385,1387-1389,1391-1467,1471-1485,1487-1513,1515-1520,1522-1523,1534,1549,1557,1560
+  s_4e0bc46993aefd::t_e14d8ce07e02cb 1514,1521,1524-1533,1535-1548,1550-1556,1558
+  s_4e0bc46993aefd::t_5d58aaeb428638 1240-1241,1248-1249,1251,1264,1294-1296,1304,1376,1386,1390,1468-1470,1486
+  s_4e0bc46993aefd::t_5d98ef8df5113c 1185-1190
+  s_4e0bc46993aefd::t_90fc1902e09d48 3,16,1559
+src/lib/views/collection-selection.ts
+  s_4e0bc46993aefd::t_c05495860346d9 1,42-47
+  s_4e0bc46993aefd::t_567905e3270796 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2d95e93585f8a67823ef340ce3ec3a363d04769e",
+  "prompts": {},
+  "sessions": {
+    "s_4e0bc46993aefd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34353281-15e3-4d39-9ad5-709f6fe26012",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

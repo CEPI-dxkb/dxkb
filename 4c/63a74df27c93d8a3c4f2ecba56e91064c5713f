@@ -1,0 +1,34 @@
+src/components/views/collection-selection-actions.tsx
+  s_ac95345b6c0dd7::t_8d98f6819c2a35 28
+src/app/(views)/genome/__tests__/genome-collection.test.tsx
+  s_ac95345b6c0dd7::t_244f4248301764 150
+  s_ac95345b6c0dd7::t_19683e026b4eef 149,151-164
+src/lib/views/__tests__/collection-selection.test.ts
+  s_ac95345b6c0dd7::t_11a5c4620e1927 4,8
+  s_ac95345b6c0dd7::t_a608b3e76a6223 63-76
+src/lib/genome-view/__tests__/genome-group-href.test.ts
+  s_ac95345b6c0dd7::t_dd708299fc0c8d 3,9,16,42-61
+src/lib/views/collection-selection.ts
+  s_ac95345b6c0dd7::t_50fb1a3e792a69 21-22,24-25
+  s_ac95345b6c0dd7::t_5ea56475171b78 23
+src/lib/genome-view/genome-group-href.ts
+  s_ac95345b6c0dd7::t_056ea4c8f5cca1 1-3,10-17,32-40
+src/hooks/services/workspace/__tests__/use-workspace-action-dispatch.test.tsx
+  s_ac95345b6c0dd7::t_884fadeca56e9d 365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4c63a74df27c93d8a3c4f2ecba56e91064c5713f",
+  "prompts": {},
+  "sessions": {
+    "s_ac95345b6c0dd7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7043b6a1-e526-4da6-8568-17caeb9921a8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+e2e/scripts/__tests__/har-overrides.test.ts
+  s_e9e8a2c823eedc::t_84de32f0a15a95 238,244,246
+e2e/tests/a11y/coverage.meta.spec.ts
+  s_e9e8a2c823eedc::t_df2cbc8c090dc4 2,150-161,190-192,194-197
+e2e/tests/a11y/keyboard.spec.ts
+  s_e9e8a2c823eedc::t_6292c109a5cbf7 15,52,54-56,59-61,63-68,70-71,75-77,90-101,103-111,114-116,444,452-454,456-463
+e2e/tests/a11y/reduced-motion.spec.ts
+  s_e9e8a2c823eedc::t_1ea3b95b083150 34-72,118,128-130,132-133
+e2e/tests/a11y/routes-sweep.spec.ts
+  s_e9e8a2c823eedc::t_db7ee141e65ff0 1,272-279,305,316-321
+e2e/tests/public.spec.ts
+  s_e9e8a2c823eedc::t_99b61f119f83ef 1
+src/__tests__/graph-notice-contrast.test.ts
+  s_e9e8a2c823eedc::t_2a55e6eed66725 212-213
+src/__tests__/proxy.test.ts
+  s_e9e8a2c823eedc::t_7f0217d615d8b6 1-2,158-176
+src/__tests__/theme-token-order.test.ts
+  s_e9e8a2c823eedc::t_de9d569e26b92b 1,3,7,10-13,16-18,47
+src/app/(views)/genome/[genomeId]/__tests__/page.test.tsx
+  s_e9e8a2c823eedc::t_abe2f481d0aaf4 291-295
+src/components/auth/__tests__/sign-in-form.test.tsx
+  s_e9e8a2c823eedc::t_d91c1203fe5ddd 92-112
+src/components/circular-viewer/__tests__/circular-viewer-figure.test.tsx
+  s_e9e8a2c823eedc::t_b4d10b8c8e2691 82-83
+src/components/circular-viewer/__tests__/circular-viewer-panel.test.tsx
+  s_e9e8a2c823eedc::t_3e3892470bfcd2 221-227
+src/components/copilot/__tests__/copilot-composer.test.tsx
+  s_e9e8a2c823eedc::t_31e661e65227e3 155,157-165
+src/components/detail-panel/__tests__/detail-key-value.test.tsx
+  s_e9e8a2c823eedc::t_e7ac5727a09fc7 2,24-28,54-58
+src/components/headers/__tests__/page-header.test.tsx
+  s_e9e8a2c823eedc::t_5eb8f1598875fa 2,212-216,218-220
+src/components/interactions/__tests__/graph-edge-panel.test.tsx
+  s_e9e8a2c823eedc::t_f848cc8f0088b7 241-248
+src/components/interactions/__tests__/interactions-graph-skeleton.test.tsx
+  s_e9e8a2c823eedc::t_13dd9e3424f426 1,22-25
+src/components/interactions/__tests__/interactions-graph.test.tsx
+  s_e9e8a2c823eedc::t_6bb6ac7adaad25 793,808
+src/components/interactions/__tests__/zoom-control.test.tsx
+  s_e9e8a2c823eedc::t_76466182849738 74-76,78,83-84,92
+src/components/jobs/__tests__/job-details-view.test.tsx
+  s_e9e8a2c823eedc::t_496210914cdf49 467,471,474-475
+src/components/jobs/__tests__/job-status-pill.test.tsx
+  s_e9e8a2c823eedc::t_590f9cd29d5814 113-117,122-129,134-140,171-174,178-181,249,251,416-418,601,944-950
+src/components/navbars/__tests__/user-avatar-dropdown.test.tsx
+  s_e9e8a2c823eedc::t_46233b9213cdd3 1,4-5,17,126,130-131,135-143,146-161
+src/components/navbars/__tests__/user-avatar-theme-submenu.test.tsx
+  s_e9e8a2c823eedc::t_a634072e4d8c99 1,49-53,56,58-60,151-161
+src/components/organisms/data-summary/__tests__/data-summary.test.tsx
+  s_e9e8a2c823eedc::t_d779a8023cb7f2 321
+src/components/organisms/genera-grid/__tests__/featured-organism-categories-grid.test.tsx
+  s_e9e8a2c823eedc::t_0931f512f34547 1,32-51
+src/components/organisms/genera-grid/__tests__/featured-organisms-grid.test.tsx
+  s_e9e8a2c823eedc::t_7a534b9045780f 8-12,16,19,22,25-36
+src/components/organisms/genera-grid/__tests__/featured-viruses-data.test.ts
+  s_e9e8a2c823eedc::t_3c1c06034d0b57 1-2,12-15,20,26-29
+src/components/organisms/landing-shell/__tests__/landing-shell.test.tsx
+  s_e9e8a2c823eedc::t_8957a7dc933793 63-65,71
+src/components/organisms/metadata-distributions/__tests__/amr-bar-stack-chart.test.tsx
+  s_e9e8a2c823eedc::t_c00b2f94312e83 91-98
+src/components/organisms/metadata-distributions/__tests__/bar-chart.test.tsx
+  s_e9e8a2c823eedc::t_4850a856f96813 1,24-30
+src/components/organisms/metadata-distributions/__tests__/metadata-distributions.test.tsx
+  s_e9e8a2c823eedc::t_7a9e282c3a3e15 132-134,140-145
+src/components/organisms/metadata-distributions/_shared/__tests__/use-svg-band-pointer.test.ts
+  s_e9e8a2c823eedc::t_0a4840e0597f22 45-47,49-50,52-53
+src/components/organisms/virus-families/__tests__/virus-families-section.test.tsx
+  s_e9e8a2c823eedc::t_8b2bdf2e1649a7 21,24-35,78,80-81,83-108
+src/components/phylogeny/__tests__/viral-tree-picker.test.tsx
+  s_e9e8a2c823eedc::t_697d65acc20d5e 53-64,66-78,319-320,328-339,341-345,347-348,350
+src/components/search/__tests__/command-palette.test.tsx
+  s_e9e8a2c823eedc::t_de0b62a505afee 7,398,402-410,413,417-429,432,437-439,442-444,447-449
+src/components/services/__tests__/anchored-suggestion-portal.test.tsx
+  s_e9e8a2c823eedc::t_c030437227b0f0 110,125-143
+src/components/services/__tests__/read-library-input-section.test.tsx
+  s_e9e8a2c823eedc::t_048247892b579a 73-90
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_e9e8a2c823eedc::t_4fad3f7494b1d5 251,271-272,837,1066,1498-1507
+src/components/shared/__tests__/data-table.test.ts
+  s_e9e8a2c823eedc::t_76fb23a20acac2 29-33
+src/components/taxonomy/__tests__/use-taxon-children.test.ts
+  s_e9e8a2c823eedc::t_a975c8a87ee048 151-154,158,165,169-189
+src/components/ui/number-input.test.tsx
+  s_e9e8a2c823eedc::t_1941ad1969fad8 64-65,67-70,74-75,79
+src/components/views/__tests__/resource-collection.test.tsx
+  s_e9e8a2c823eedc::t_47fdb9e6b0527a 15-16,20-21,63
+src/components/views/__tests__/resource-filter-bar.test.tsx
+  s_e9e8a2c823eedc::t_f516654629a2fc 312,328
+src/components/views/__tests__/use-resource-collection-row-resolution.test.tsx
+  s_e9e8a2c823eedc::t_8c36caf227e74e 197,200,203-207,214
+src/components/views/collection-filters/__tests__/filters-menu.test.tsx
+  s_e9e8a2c823eedc::t_757ddd2334a415 44,55-63
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_e9e8a2c823eedc::t_ce193ccd1cf61d 117-118
+src/components/workspace/__tests__/upload-dialog.test.tsx
+  s_e9e8a2c823eedc::t_5ea7c9e2a6c505 147,166-168
+src/components/workspace/__tests__/workspace-browser-errors.test.tsx
+  s_e9e8a2c823eedc::t_c6a8a3154f75db 10,198,255,284
+src/components/workspace/__tests__/workspace-file-table-navigation.test.tsx
+  s_e9e8a2c823eedc::t_6f0f2128ac0a44 40,46,63,66
+src/components/workspace/__tests__/workspace-item-details.test.tsx
+  s_e9e8a2c823eedc::t_cbe9a408c9fff4 60-65,100,107
+src/components/workspace/file-viewer/__tests__/file-viewer-registry.test.ts
+  s_e9e8a2c823eedc::t_e256adc0dfe0c6 106-108
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-languages.test.ts
+  s_e9e8a2c823eedc::t_e47d5b0c284da5 5-17,35,40
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-viewer.test.tsx
+  s_e9e8a2c823eedc::t_80ae1ef1c91973 2,6,145-149,166,169-174
+src/components/workspace/folder-picker/__tests__/folder-picker-dialog-resize.test.tsx
+  s_e9e8a2c823eedc::t_5b9fa7a79a1ba7 326-327
+src/constants/datafields/__tests__/metadata-links.test.ts
+  s_e9e8a2c823eedc::t_19bb963f74e39f 125-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1f4cf42b755d7df632d9296878e707b620604a0b",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -15,6 +15,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => searchParamsRef.current,
 }));
+
+const hardNavigate = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/hard-navigate", () => ({ hardNavigate }));
 
 // jsdom does not lay out, so it has no scrollIntoView.
 const scrollIntoView = vi.fn();
@@ -129,5 +132,52 @@ describe("SignupView", () => {
       "href",
       "/sign-in?redirect=/workspace/home/Genome%2520Groups",
     );
+  });
+
+  describe("after a successful sign-up", () => {
+    beforeEach(() => {
+      server.use(
+        http.post("*/api/auth/sign-up/email", () =>
+          HttpResponse.json({
+            user: {
+              id: "alice",
+              username: "alice",
+              email: "alice@example.org",
+              email_verified: false,
+            },
+            session: null,
+          }),
+        ),
+      );
+    });
+
+    async function signUpWithRedirect(redirect: string) {
+      searchParamsRef.current = new URLSearchParams({ redirect });
+      render(<SignupView />, { wrapper: createQueryClientWrapper() });
+      const user = await fillSignupForm();
+      await user.click(screen.getByRole("button", { name: "Create account" }));
+    }
+
+    it("leaves for a same-site redirect with a full page load", async () => {
+      await signUpWithRedirect("/workspace/home?tab=jobs");
+
+      await waitFor(() => {
+        expect(hardNavigate).toHaveBeenCalledWith("/workspace/home?tab=jobs");
+      });
+    });
+
+    // e2e (auth.spec.ts) covers the landing on / without a redirect.
+    it.each([
+      "https://evil.example/phish",
+      "//evil.example/phish",
+      "/\\evil.example/phish",
+    ])("lands on / instead of the off-site redirect %s", async (redirect) => {
+      await signUpWithRedirect(redirect);
+
+      await waitFor(() => {
+        expect(hardNavigate).toHaveBeenCalledWith("/");
+      });
+      expect(hardNavigate).toHaveBeenCalledOnce();
+    });
   });
 });

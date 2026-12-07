@@ -1,0 +1,25 @@
+AGENTS.md
+  s_ea131e6b044da2::t_38d8678fe10c30 119
+e2e/tests/collection-download.spec.ts
+  s_ea131e6b044da2::t_397353cb5830c0 66,70,114,117,158,198
+docs/architecture.md
+  s_ea131e6b044da2::t_317050d23d1c90 232
+  s_ea131e6b044da2::t_07bb229d1ad486 325
+  s_ea131e6b044da2::t_468354c1bface2 233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3646648efa905a2b8293ab80b13e29b70f662b13",
+  "prompts": {},
+  "sessions": {
+    "s_ea131e6b044da2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23e2ed17-8afb-4a41-8419-f4ddf8e96835",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -410,6 +410,7 @@ export const routes: RouteEntry[] = [
     pages: ["jobs/page.tsx"],
     needsJobs: true,
     tripwire: true,
+    settle: { skeletonSelector: '[data-slot="skeleton"]' },
   },
   // A completed BLAST job: the workspace's header over a rail of three views (Hits, Logs, Job details). Each view is
   // a variant, opened through its own `?tab=` link.

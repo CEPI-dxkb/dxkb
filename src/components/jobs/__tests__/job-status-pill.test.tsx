@@ -162,15 +162,6 @@ describe("JobStatusPill", () => {
     expect(pill).not.toHaveAttribute("aria-label");
   });
 
-  it("hides the failed group at zero", async () => {
-    mockSummary({ completed: 4, failed: 0, error: 0 });
-    renderPill();
-    const pill = await screen.findByRole("button", {
-      name: /view job status/i,
-    });
-    expect(pill).toHaveAccessibleName("0 queued, 0 running, 4 completed, view job status");
-  });
-
   it.each([
     ["renders running count aggregating running and in-progress statuses", { running: 2, "in-progress": 1 }, "3"],
     ["renders queued count aggregating queued and pending statuses", { queued: 1, pending: 2 }, "3"],

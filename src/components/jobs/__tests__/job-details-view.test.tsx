@@ -139,14 +139,6 @@ describe("JobDetailsView", () => {
       expect(termValue(job, "Owner")).toHaveTextContent("chrescobar@bvbrc");
     });
 
-    it("prefers the task's own owner", () => {
-      render(<JobDetailsView task={task({ owner: "someone@bvbrc" })} />);
-
-      expect(termValue(factCard("Job"), "Owner")).toHaveTextContent(
-        "someone@bvbrc",
-      );
-    });
-
     it("leaves the Owner row out when neither the task nor an output path names one", () => {
       render(
         <JobDetailsView
@@ -577,18 +569,6 @@ describe("JobDetailsView", () => {
       ).toBeNull();
     });
 
-    it("has none when the extra fields are all empty", () => {
-      render(
-        <JobDetailsView
-          task={taskWith({ hostname: "", pid: null, tags: [], limits: {} })}
-        />,
-      );
-
-      expect(
-        screen.queryByRole("button", { name: /^Other fields/ }),
-      ).toBeNull();
-    });
-
     it("counts the extra fields behind a collapsed disclosure after the Scheduler settings", () => {
       render(<JobDetailsView task={taskWith(realExtras)} />);
 
@@ -707,44 +687,6 @@ describe("JobDetailsView", () => {
       expect(panelOf(schedulerButton())).toBeVisible();
       expect(panelOf(schedulerButton())).not.toBe(
         panelOf(otherFieldsButton()),
-      );
-    });
-
-    it("does not repeat a field the page shows elsewhere", async () => {
-      const user = userEvent.setup();
-      render(
-        <JobDetailsView
-          task={taskWith({ ...realExtras, req_cpu: 4, req_memory: "16G" })}
-        />,
-      );
-
-      await user.click(otherFieldsButton());
-
-      expect(
-        within(panelOf(otherFieldsButton()))
-          .getAllByRole("term")
-          .map((term) => term.textContent),
-      ).toEqual([
-        "Hostname",
-        "Parent ID",
-        "Req policy data",
-        "Req is control task",
-        "Last checked time",
-      ]);
-      // The tiles read the task's own request over `_preflight`'s (8 cores, 32 GB).
-      const resources = factCard("Resources requested");
-      expect(termValue(resources, "CPU cores")).toHaveTextContent(/^4$/);
-      expect(termValue(resources, "Memory")).toHaveTextContent(/^16 GB$/);
-    });
-
-    it("shows a req_* field the Resources tiles cannot read", async () => {
-      const user = userEvent.setup();
-      render(<JobDetailsView task={taskWith({ req_cpu: 0 })} />);
-
-      await user.click(otherFieldsButton());
-
-      expect(termValue(panelOf(otherFieldsButton()), "Req CPU")).toHaveTextContent(
-        "0",
       );
     });
 

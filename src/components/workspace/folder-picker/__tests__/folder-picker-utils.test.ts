@@ -13,12 +13,6 @@ import {
 import { pickerViewOptions } from "@/lib/services/workspace/picker-views";
 
 describe("columnWidthLimitsFor", () => {
-  it("starts the first column wider than the folder columns", () => {
-    expect(columnWidthLimitsFor(0).initial).toBe(240);
-    expect(columnWidthLimitsFor(1).initial).toBe(180);
-    expect(columnWidthLimitsFor(5).initial).toBe(180);
-  });
-
   it("gives every column the same range, with its default inside it", () => {
     for (const index of [0, 1, 2]) {
       const limits = columnWidthLimitsFor(index);

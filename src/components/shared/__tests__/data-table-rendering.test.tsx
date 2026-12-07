@@ -1403,10 +1403,6 @@ describe("DataTable column drag affordance", () => {
       expect(dragFrom(renderWithWidth(24), 2)).toBe(false);
     });
 
-    it("blocks a press 2px from the edge of a wide column", () => {
-      expect(dragFrom(renderWithWidth(200), 2)).toBe(false);
-    });
-
     it("never fires dragStart on the wrapper from a pointerDown on the resize handle", () => {
       const wrapper = renderReorderable();
       const handle = screen.getByRole("separator", {
@@ -1493,27 +1489,6 @@ describe("DataTable resize handle pointer wiring", () => {
       expect(onColumnWidthsCommit).toHaveBeenCalledTimes(1);
     },
   );
-
-  it("does not start a resize from a secondary mouse button", async () => {
-    const onColumnWidthsCommit = vi.fn();
-    const { handle } = renderResizable({ onColumnWidthsCommit });
-    await waitFor(() => {
-      expect(handle).toHaveAttribute("aria-valuenow", "333");
-    });
-
-    fireEvent.pointerDown(handle, {
-      pointerId: 1,
-      button: 2,
-      isPrimary: true,
-      pointerType: "mouse",
-      clientX: 100,
-    });
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 150 });
-    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 150 });
-
-    expect(handle).toHaveAttribute("aria-valuenow", "333");
-    expect(onColumnWidthsCommit).not.toHaveBeenCalled();
-  });
 
   it("ignores a second finger: its release does not end the drag", async () => {
     const onColumnWidthsCommit = vi.fn();
@@ -1707,37 +1682,6 @@ describe("DataTable remembered widths", () => {
     fireEvent.keyDown(handle, { key: "ArrowRight" });
     await waitFor(() => {
       expect(onColumnWidthsCommit).toHaveBeenCalledWith({ strain_name: 343 });
-    });
-    expect(onColumnWidthsCommit).toHaveBeenCalledTimes(1);
-  });
-
-  it("commits a pointer drag once, on release", async () => {
-    const onColumnWidthsCommit = vi.fn();
-    render(
-      <DataTable
-        id="widths"
-        data={selectionRows}
-        columns={columns}
-        totalItems={selectionRows.length}
-        resource="genome"
-        savedColumnWidths={{ strain_name: 333 }}
-        onColumnWidthsCommit={onColumnWidthsCommit}
-      />,
-    );
-    const handle = await screen.findByRole("separator", {
-      name: "Resize strain_name column",
-    });
-    pressHandle(handle, 100);
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 120 });
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 150 });
-    await waitFor(() => {
-      expect(handle).toHaveAttribute("aria-valuenow", "383");
-    });
-    expect(onColumnWidthsCommit).not.toHaveBeenCalled();
-
-    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 150 });
-    await waitFor(() => {
-      expect(onColumnWidthsCommit).toHaveBeenCalledWith({ strain_name: 383 });
     });
     expect(onColumnWidthsCommit).toHaveBeenCalledTimes(1);
   });

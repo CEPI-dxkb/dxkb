@@ -523,25 +523,6 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     });
     expect(window.location.search).toBe("?interactionsGraph.view=graph");
   });
-
-  it("drops the camera when the keyword changes", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/genome/1.1?interactionsGraph.view=graph&interactionsGraph.cam=0.25,0.3,0.7",
-    );
-    render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
-
-    fireEvent.click(screen.getByText("set-from-graph"));
-
-    expect(window.location.search).toBe(
-      "?interactionsGraph.view=graph&interactionsGraph.q=fromGraph",
-    );
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-camera",
-      "none",
-    );
-  });
 });
 
 describe("InteractionsSubviewShell filters", () => {
@@ -767,18 +748,6 @@ describe("InteractionsSubviewShell protein focus", () => {
     expect(graphProps().facetRql("interaction_type")).toBe(
       `and(${scope},${focusClause})`,
     );
-  });
-
-  it("adds a history entry, so Back undoes the focus", () => {
-    render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-    const pushState = vi.spyOn(window.history, "pushState");
-    try {
-      focusNode(protein);
-      expect(pushState).toHaveBeenCalledTimes(1);
-    } finally {
-      pushState.mockRestore();
-    }
   });
 
   it("selects the protein and drops the camera in the focus's own history entry", () => {

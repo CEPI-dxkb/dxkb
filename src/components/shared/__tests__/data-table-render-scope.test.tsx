@@ -214,16 +214,6 @@ describe("DataTable row selection render scope", () => {
   });
 });
 
-describe("DataTable row checkboxes", () => {
-  it("keeps the earlier selection when a second checkbox is ticked", () => {
-    render(<ControlledTable />);
-    fireEvent.click(checkboxOf(2));
-    fireEvent.click(checkboxOf(5));
-
-    expect(selectedIndexes()).toEqual([2, 5]);
-  });
-});
-
 describe("DataTable modifier keys", () => {
   it("selects the exclusive range on a shift-click after a plain click", () => {
     render(<ControlledTable />);

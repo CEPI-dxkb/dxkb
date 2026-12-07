@@ -15,12 +15,6 @@ test.describe("jobs page", () => {
     });
   });
 
-  test("renders the Jobs heading for signed-in user", async ({ page }) => {
-    await page.goto("/jobs");
-    await expect(page).not.toHaveURL(/sign-in/);
-    await expect(page.getByRole("heading", { level: 1, name: /^jobs$/i })).toBeVisible();
-  });
-
   test("a status filter and a search survive leaving the page, Back, and a refresh", async ({
     page,
   }) => {

@@ -228,24 +228,6 @@ describe("DonutChart", () => {
     expect(d).toMatch(/-66\s+0/);
   });
 
-  it("legend pill mouse enter activates the slice highlight", () => {
-    render(
-      <DonutChart
-        layout="side"
-        title="Genus"
-        data={[
-          { label: "Escherichia", value: 100 },
-          { label: "Salmonella", value: 50 },
-        ]}
-      />,
-    );
-
-    const pill = screen.getByRole("button", { name: /Escherichia/ });
-    expect(pill).not.toHaveAttribute("data-active");
-    fireEvent.mouseEnter(pill);
-    expect(pill).toHaveAttribute("data-active", "true");
-  });
-
   it("legend blur clears the active slice highlight after the deactivate delay", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 

@@ -1,0 +1,33 @@
+e2e/tests/backend-outage.spec.ts
+  s_e5285a46bd7b66::t_bbba9df0d4b80c 33,98-100,104-110,112-141
+  s_e5285a46bd7b66::t_e366fe8146cbd0 101-103
+  s_e5285a46bd7b66::t_bd62f77eea5856 111
+  s_e5285a46bd7b66::t_4e8d8a0765ff08 142
+e2e/fixtures/overrides/outage.ts
+  s_e5285a46bd7b66::t_ac4c3b56a91dd4 67-70
+e2e/README.md
+  s_e5285a46bd7b66::t_9d7ef05f5fb402 129
+e2e/tests/taxon-sequences.spec.ts
+  s_e5285a46bd7b66::t_06d1cb34de798a 14
+  s_e5285a46bd7b66::t_9dc0107b7ba1b7 1-13,15-27
+e2e/pages/taxon-page.ts
+  s_e5285a46bd7b66::t_62b8950b8540d2 53-61
+  s_e5285a46bd7b66::t_bbba9df0d4b80c 34-48
+  s_e5285a46bd7b66::t_932e6c9a774a33 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6841d54758af1437107fc3aa7d2b3805441cde6d",
+  "prompts": {},
+  "sessions": {
+    "s_e5285a46bd7b66": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94416322-24bd-4931-b6d4-546d8a8cf1a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -7,16 +7,21 @@ import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { recentWorkspaceFoldersStorageKey } from "@/lib/recent-workspace-folders";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
+
+const signedIn = vi.hoisted(() => ({
+  user: {
+    id: "alice",
+    username: "alice",
+    realm: "bvbrc",
+    email: "alice@example.test",
+  },
+}));
 
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({
-    user: {
-      id: "alice",
-      username: "alice",
-      realm: "bvbrc",
-      email: "alice@example.test",
-    },
+    user: signedIn.user,
     status: "authed",
     isAuthenticated: true,
   }),
@@ -83,13 +88,18 @@ interface ProxyAnswers {
 }
 
 function workspaceProxy(answers: ProxyAnswers) {
-  const record = { methods: [] as string[], ensureCalls: 0 };
+  const record = {
+    methods: [] as string[],
+    ensureCalls: 0,
+    favoritesReads: [] as string[],
+  };
   server.use(
     http.post("/api/services/workspace", async ({ request }) => {
       const body = (await request.json()) as RpcBody;
       record.methods.push(body.method);
       const objects = body.params[0].objects ?? [];
       if (body.method === "Workspace.get" && objects[0]?.endsWith("favorites.json")) {
+        record.favoritesReads.push(objects[0]);
         return rpcResult([]);
       }
       if (body.method === "Workspace.ls") return answers.ls(body);
@@ -123,11 +133,11 @@ function makeWrapper() {
   };
 }
 
-function renderBrowser(path: string) {
+function renderBrowser(path: string, username = "alice@bvbrc") {
   return render(
     <WorkspaceBrowser
       mode="home"
-      username="alice@bvbrc"
+      username={username}
       path={path}
       workspaceGuideUrl="https://example.test/workspace-guide"
     />,
@@ -185,7 +195,7 @@ describe("WorkspaceBrowser during a workspace outage", () => {
       expect(lsCalls()).toBe(2);
     });
 
-    await settle();
+    await settleBackgroundWork();
     expect(proxy.ensureCalls).toBe(0);
     expect(storedRecentPaths()).toEqual([]);
     expect(proxy.methods).not.toContain("Workspace.list_permissions");
@@ -204,6 +214,55 @@ describe("WorkspaceBrowser when the folder is really missing", () => {
     expect(screen.getByText("Object not found!")).toBeInTheDocument();
     expect(screen.queryByText("This folder is empty")).not.toBeInTheDocument();
     expect(storedRecentPaths()).toEqual([]);
+  });
+});
+
+describe("WorkspaceBrowser for a legacy @patricbrc.org user", () => {
+  afterEach(() => {
+    signedIn.user = {
+      id: "alice",
+      username: "alice",
+      realm: "bvbrc",
+      email: "alice@example.test",
+    };
+  });
+
+  it("treats the user's own @patricbrc.org home as their own, setting up an empty one", async () => {
+    signedIn.user = {
+      id: "legacy",
+      username: "legacy",
+      realm: "patricbrc.org",
+      email: "legacy@example.test",
+    };
+    const proxy = workspaceProxy({ ls: listing("/legacy@patricbrc.org/home", []) });
+
+    renderBrowser("", "legacy@patricbrc.org");
+
+    await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
+    await waitFor(() => {
+      expect(proxy.ensureCalls).toBe(1);
+    });
+    await waitFor(() => {
+      expect(proxy.favoritesReads).toEqual([
+        "/legacy@patricbrc.org/home/.preferences/favorites.json",
+      ]);
+    });
+  });
+
+  it("does not treat another user's home as the signed-in user's own", async () => {
+    signedIn.user = {
+      id: "legacy",
+      username: "legacy",
+      realm: "patricbrc.org",
+      email: "legacy@example.test",
+    };
+    const proxy = workspaceProxy({ ls: listing("/bob@patricbrc.org/home", []) });
+
+    renderBrowser("", "bob@patricbrc.org");
+
+    await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
+    await settle();
+    expect(proxy.ensureCalls).toBe(0);
   });
 });
 

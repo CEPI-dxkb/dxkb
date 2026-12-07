@@ -84,4 +84,29 @@ describe("use-shared-with-user", () => {
       { method: "listDirectory", input: { path: "/alice@bvbrc" } },
     ]);
   });
+
+  it("keeps a legacy @patricbrc.org user's own realm, plain or percent-encoded", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/legacy@patricbrc.org": [{ name: "workspace-l", type: "folder" }],
+      },
+    });
+
+    const { result, rerender } = renderHook(
+      ({ username }: { username: string }) => useUserWorkspaces({ username }),
+      { wrapper: makeWrapper(repo), initialProps: { username: "legacy@patricbrc.org" } },
+    );
+    await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+    expect(result.current.data?.map((item) => item.path)).toEqual([
+      "/legacy@patricbrc.org/workspace-l",
+    ]);
+
+    rerender({ username: "legacy%40patricbrc.org" });
+    await waitFor(() => {
+      expect(repo.calls).toEqual([
+        { method: "listDirectory", input: { path: "/legacy@patricbrc.org" } },
+        { method: "listDirectory", input: { path: "/legacy@patricbrc.org" } },
+      ]);
+    });
+  });
 });

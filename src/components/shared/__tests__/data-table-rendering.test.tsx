@@ -129,6 +129,59 @@ describe("DataTable cross-page selection", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks the owner to select every page when the banner link is pressed", async () => {
+    const user = userEvent.setup();
+    const onAllPagesSelectionChange = vi.fn();
+    render(
+      <DataTable
+        id="all-pages-select"
+        data={selectionRows}
+        columns={columns}
+        totalItems={40}
+        resource="genome"
+        crossPageSelection
+        rowSelection={{ "100.1": true, "100.2": true, "100.3": true, "100.4": true }}
+        onRowSelectionChange={vi.fn()}
+        onAllPagesSelectionChange={onAllPagesSelectionChange}
+      />,
+    );
+
+    expect(screen.getByText("All 4 results on this page are selected.")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Select all 40 results across all pages" }),
+    );
+
+    expect(onAllPagesSelectionChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("clears both the all-pages flag and the row selection on Clear selection", async () => {
+    const user = userEvent.setup();
+    const onAllPagesSelectionChange = vi.fn();
+    const onRowSelectionChange = vi.fn();
+    render(
+      <DataTable
+        id="all-pages-clear"
+        data={selectionRows}
+        columns={columns}
+        totalItems={40}
+        resource="genome"
+        crossPageSelection
+        isAllPagesSelected
+        rowSelection={{ "100.1": true }}
+        onRowSelectionChange={onRowSelectionChange}
+        onAllPagesSelectionChange={onAllPagesSelectionChange}
+      />,
+    );
+
+    expect(screen.getByText("All 40 results are selected across all pages.")).toBeVisible();
+    expect(screen.queryByText(/results on this page are selected/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+
+    expect(onAllPagesSelectionChange).toHaveBeenCalledWith(false);
+    expect(onAllPagesSelectionChange).not.toHaveBeenCalledWith(true);
+    expect(onRowSelectionChange).toHaveBeenLastCalledWith({});
+  });
+
   it("leaves the page selection alone when the owner turns it off", async () => {
     const user = userEvent.setup();
     const onRowSelectionChange = vi.fn();

@@ -1,0 +1,88 @@
+src/lib/auth/server/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_170a57c519936f 1-6,8-9,13,22-24,26-29,31-33,37,41-46
+src/test-helpers/jsonrpc.ts
+  s_e9e8a2c823eedc::t_725a428338bb07 1-110,112
+  s_e9e8a2c823eedc::t_3b03532a8ab33e 111,113-114
+src/components/services/__tests__/service-sign-in-gate.test.tsx
+  s_e9e8a2c823eedc::t_b99ca383d9e1ca 2,10-11,13,16-34,46-50,54-61,69-70,74
+src/lib/__tests__/app-service.test.ts
+  s_e9e8a2c823eedc::t_03c04087e9a338 3-7,9,13-29,35,39-48,54-56,60-61,69,102,108,237-240,242-243,245-251,255-256,259,263,274,285,289,296,300,309,311,315,323,329,341,353-356,358-359,362-370,375-376,380-387,392,403-410,423,450,457-462,476-478,483,489-493,496
+  s_e9e8a2c823eedc::t_627a3d31e5eaf3 494-495,497-498
+src/lib/auth/server/__tests__/actions.test.ts
+  s_e9e8a2c823eedc::t_b77d9bc469558f 1-12,25-63,79-192,195-212,217-220,222-227,229-234,240-247,258,260,266-274,276-277,281-291,293-295,299-302,304-328,333-334,337-348,350,361-364,368,373-391,396-397,399-405,411-413,417-418,422-427,432-433,437-441,448-450,454-458,461-463,465-469,471-473,477-492,498-504,508-520,523,527-531,536-540,542-543,550-551,556-557,560-561,567-569,572,575,577-581,585,587-598,600-602,605-608,610,612,614-618,622-626,628-635
+  s_e9e8a2c823eedc::t_0e6087295d22f7 636-639
+.claude/rules/testing.md
+  s_e9e8a2c823eedc::t_30148a6baae11d 72
+src/app/api/auth/ensure-workspace/__tests__/route-upstream.test.ts
+  s_e9e8a2c823eedc::t_304a6b2472fbc2 5,61,162-195
+src/app/api/auth/ensure-workspace/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_aec802f255c239 5-6
+src/app/api/charon/getDataset/__tests__/route.integration.test.ts
+  s_e9e8a2c823eedc::t_2167b997982c47 6,10,15,18-24,39-45,80-87,89-91,99-102,148-153
+src/app/api/services/sra-validation/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_ab9ee88e815b98 4,8-15,17-24,115-117,123-125,140,151-154
+src/app/workspace/__tests__/catch-all-redirects.test.ts
+  s_e9e8a2c823eedc::t_9336bce6444538 1-4,8-11,33,40,79-80,94-98,100-102
+src/components/organisms/genera-grid/__tests__/genera-grid.test.tsx
+  s_e9e8a2c823eedc::t_a700025e717fa2 2,5,8-17,26-35,40-48
+src/components/organisms/geo-distribution/__tests__/geo-distribution-client.test.tsx
+  s_e9e8a2c823eedc::t_9e51fba1b44b9e 6,9-11,31-32,181-193,196-205
+src/components/organisms/geo-distribution/__tests__/geo-distribution.test.tsx
+  s_e9e8a2c823eedc::t_f830839406897a 2,5,9,11-12,14-22,25-32,37-60,65-81,87-89
+src/components/phylogeny/__tests__/use-phylogeny-data.test.tsx
+  s_e9e8a2c823eedc::t_e29bf81fb848f7 2,4,6,10-26,28-29,37-38,42-49,69-74,78-102,105-106,108-109,124
+src/components/phylogeny/__tests__/viral-phylogeny-panel.test.tsx
+  s_e9e8a2c823eedc::t_a44b6ba2577e81 21,29-33,217-222,224-231,233-238,240-248,250-253,255-264,266-277,280-327
+src/components/services/__tests__/output-folder.test.tsx
+  s_e9e8a2c823eedc::t_c997d1da1c7268 2,6-18,287-298,313,339-346,367-384,398,410
+src/components/workspace/file-viewer/viewers/__tests__/csv-viewer.test.tsx
+  s_e9e8a2c823eedc::t_6e7aa842f2f589 34,36-39,49-50
+src/hooks/services/__tests__/use-feature-group-options.test.ts
+  s_e9e8a2c823eedc::t_9aa84d53b17c7d 2,5-6,9,16-29,32,42,45-46,55-56,59-60,67-68,72-77,85,89-90,97-98
+src/hooks/services/__tests__/use-genome-group-options.test.ts
+  s_e9e8a2c823eedc::t_f718ffbace2123 2,5-6,9-10,17-22,24-44,46,48-50,60-66,70,80-81,84-85,94-95,98-99,106-107,111-116,129-132
+src/hooks/services/workspace/__tests__/use-workspace-action-dispatch.test.tsx
+  s_e9e8a2c823eedc::t_a08706684059f0 5-7,13,170-176,178-186,188-197,199-201,203-215,217-254,259-263,277-278,532-536,561-581,583,597-601,605-609,624-625,629-633,648-649
+src/hooks/services/workspace/__tests__/use-workspace-path-resolve.test.tsx
+  s_e9e8a2c823eedc::t_4bc460346ae60f 3-5,7-8,11,13-47,57,60,62,73-75,84-85,88-90,103-104
+src/hooks/services/workspace/__tests__/use-workspace.test.tsx
+  s_e9e8a2c823eedc::t_8d3f1758a29fdc 2,4,7-20,31-33,44,48-50,68-70,83,88-90
+src/hooks/views/__tests__/use-fasta-download.test.tsx
+  s_e9e8a2c823eedc::t_014f5bd78e7596 30-36,52
+src/lib/__tests__/jsonrpc-client.test.ts
+  s_e9e8a2c823eedc::t_abd15534566f1a 4,17-20,22-28,31-33,35-43,214-230
+src/lib/auth/__tests__/provider.test.tsx
+  s_e9e8a2c823eedc::t_4713e3fd090b9e 3,7,9,19-22,80-81,88-89,96-97,104-105,112-115,124,127,133-139,144-145,153-161
+src/lib/auth/server/adapters/__tests__/bvbrc-identity.test.ts
+  s_e9e8a2c823eedc::t_2103450d8e4ce1 4,386-391
+src/lib/phylogeny/__tests__/dataset-store.test.ts
+  s_e9e8a2c823eedc::t_58badae4fe72ea 6-8,20-43,226-236,238,242,248,251
+src/lib/services/__tests__/feature.test.ts
+  s_e9e8a2c823eedc::t_ecce4a3094e547 7-26,68-74,77
+src/lib/services/__tests__/genome.test.ts
+  s_e9e8a2c823eedc::t_f0c1d3054ac395 14-22,59-71,74-76,311-328,331-333
+src/lib/services/organisms/__tests__/structure-count.test.ts
+  s_e9e8a2c823eedc::t_7ac4b5100b8aa3 64-77,81
+src/lib/services/workspace/__tests__/favorites.test.ts
+  s_e9e8a2c823eedc::t_46880e2c2dac92 7-8,10,12-17,41-42,46,51-53,58-60,72-79,87-95
+src/lib/services/workspace/__tests__/shared.test.ts
+  s_e9e8a2c823eedc::t_62340b9e557011 4-5,7-14,19-20,24,29,31-32,36-44
+src/test-helpers/__tests__/jsonrpc.test.ts
+  s_e9e8a2c823eedc::t_31be4729391923 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d95496ef478a9e605d48ba4d846e66eb04d33a14",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

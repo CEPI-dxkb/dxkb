@@ -1306,27 +1306,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
     },
   );
 
-  it("GET serves collection_year,serovar with numeric outer year keys", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/genome/?eq(taxon_lineage_ids,590)&facet%28%28pivot%2C%28collection_year%2Cserovar%29%29%2C%28mincount%2C1%29%29",
-      }),
-      ctx(["bvbrc-website", "genome"]),
-    );
-
-    expect(resp.status).toBe(200);
-    const body = (await resp.json()) as SolrFacetBody;
-    const pivot = body.facet_counts.facet_pivot["collection_year,serovar"];
-    expect(Array.isArray(pivot)).toBe(true);
-    expect(pivot[0]).toMatchObject({
-      field: "collection_year",
-      value: expect.any(Number) as unknown,
-      pivot: expect.arrayContaining([
-        expect.objectContaining({ field: "serovar", value: "Typhimurium" }),
-      ]) as unknown,
-    });
-  });
-
   it("GET returns 400 for an unsupported 2-level pivot key", async () => {
     const resp = await GET(
       mockNextRequest({

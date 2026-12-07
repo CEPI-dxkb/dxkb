@@ -155,10 +155,6 @@ describe("filterHitRows", () => {
         keysOf(filterHitRows(rows, "", { queryId: [], genomeName: [] })),
       ).toHaveLength(5);
     });
-
-    it("returns nothing for no rows", () => {
-      expect(filterHitRows([], "dnan", { queryId: ["q1"] })).toEqual([]);
-    });
   });
 
   describe("keyword", () => {

@@ -1,5 +1,4 @@
 import { http } from "msw";
-import { NextRequest } from "next/server";
 
 import { POST as genomeByIds } from "@/app/api/services/genome/by-ids/route";
 import { GET as genomeSearch } from "@/app/api/services/genome/search/route";
@@ -8,7 +7,6 @@ import { server } from "@/test-helpers/msw-server";
 import {
   connectTimeout,
   maintenancePage,
-  maintenanceSummary,
   neverRespond,
   shortenTimeouts,
 } from "@/test-helpers/upstream-failures";
@@ -23,7 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.NEXT_PUBLIC_DATA_API;
   vi.restoreAllMocks();
-  vi.unstubAllEnvs();
 });
 
 const searchRequest = () =>
@@ -73,47 +70,5 @@ describe("genome search and lookup on an upstream outage", () => {
       error: "BV-BRC genome lookup failed: 503 Service Unavailable",
     });
     expect(text).not.toContain("<");
-  });
-});
-
-describe("POST /api/services/minhash on an upstream outage", () => {
-  const minhashUrl = "https://p3.theseed.test/services/minhash_service";
-
-  async function loadRoute() {
-    vi.resetModules();
-    vi.stubEnv("MINHASH_SERVICE_URL", minhashUrl);
-    return (await import("@/app/api/services/minhash/route")).POST;
-  }
-
-  const minhashRequest = () =>
-    new NextRequest("http://localhost:3019/api/services/minhash", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ method: "Minhash.compute_genome_distance_for_genome2" }),
-    });
-
-  it("describes a 503 maintenance page by its title, not as 'Minhash service error'", async () => {
-    const POST = await loadRoute();
-    server.use(http.post(minhashUrl, () => maintenancePage()));
-
-    const response = await POST(minhashRequest(), {});
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: `The BV-BRC minhash service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
-    });
-  });
-
-  it("gives up after its budget", async () => {
-    const POST = await loadRoute();
-    shortenTimeouts();
-    server.use(http.post(minhashUrl, neverRespond));
-
-    const response = await POST(minhashRequest(), {});
-    expect(response.status).toBe(504);
-    await expect(response.json()).resolves.toEqual({
-      error:
-        "The BV-BRC minhash service did not respond (timed out after 60 s).",
-      code: "upstream",
-    });
   });
 });

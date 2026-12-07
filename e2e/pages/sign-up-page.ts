@@ -15,8 +15,6 @@ export class SignUpPage {
   readonly passwordInput: Locator;
   readonly passwordRepeatInput: Locator;
   readonly submitButton: Locator;
-  readonly successToast: Locator;
-  readonly errorAlert: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -27,12 +25,6 @@ export class SignUpPage {
     this.passwordInput = page.locator('input[name="password"]');
     this.passwordRepeatInput = page.locator('input[name="password_repeat"]');
     this.submitButton = page.getByRole("button", { name: /^create account$/i });
-    this.successToast = page.locator("[data-sonner-toast]", {
-      hasText: /account created successfully/i,
-    });
-    // Scoped to the destructive variant (role="alert") so informational
-    // alerts do not match.
-    this.errorAlert = page.locator('[role="alert"][data-slot="alert"]');
   }
 
   async goto(): Promise<void> {

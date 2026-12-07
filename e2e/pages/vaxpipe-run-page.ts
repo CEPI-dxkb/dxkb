@@ -21,7 +21,6 @@ export class VaxpipeRunPage {
   readonly progressBar: Locator;
   readonly nowRunning: Locator;
   readonly steps: Locator;
-  readonly failedSteps: Locator;
   readonly cancelButton: Locator;
   readonly cancelDialog: Locator;
   readonly finishedNotice: Locator;
@@ -45,7 +44,6 @@ export class VaxpipeRunPage {
     });
     this.nowRunning = page.getByRole("list", { name: "Now running" });
     this.steps = page.getByRole("list", { name: "Workflow steps" });
-    this.failedSteps = page.getByRole("region", { name: "Failed steps" });
     // The confirmation's own action has the same name, so the page-level
     // button is read while the dialog is closed.
     this.cancelButton = page.getByRole("button", { name: "Cancel run" });
@@ -95,17 +93,6 @@ export class VaxpipeRunPage {
 
   caption(text: string): Locator {
     return this.page.getByText(text, { exact: true });
-  }
-
-  /** A failed leaf step's row in the Failed steps panel. */
-  failedStep(stepId: string): Locator {
-    return this.failedSteps.getByRole("listitem").filter({ hasText: stepId });
-  }
-
-  logToggle(stepId: string): Locator {
-    return this.failedStep(stepId).getByRole("button", {
-      name: `Log of ${stepId}`,
-    });
   }
 
   /**

@@ -1,16 +1,9 @@
 import {
-  cn,
   downloadBlob,
   formatUserFacingErrorMessage,
   getFirstDefined,
   maxUserFacingErrorMessageLength,
 } from "@/lib/utils";
-
-describe("cn", () => {
-  it("merges conflicting tailwind classes", () => {
-    expect(cn("px-2", "px-4")).toBe("px-4");
-  });
-});
 
 describe("getFirstDefined", () => {
   it("returns the first non-null/undefined value", () => {

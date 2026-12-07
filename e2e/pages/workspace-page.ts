@@ -11,12 +11,10 @@ import { PanelSplit } from "./panel-split";
 export class WorkspacePage {
   readonly page: Page;
   readonly breadcrumbs: Locator;
-  readonly typeFilterTrigger: Locator;
   readonly searchInput: Locator;
   readonly refreshButton: Locator;
   readonly newFolderButton: Locator;
   readonly uploadButton: Locator;
-  readonly showHiddenButton: Locator;
   readonly showDetailsButton: Locator;
   readonly panels: PanelSplit;
   readonly notFoundDialog: Locator;
@@ -27,14 +25,10 @@ export class WorkspacePage {
       name: "Folder not found",
     });
     this.breadcrumbs = page.getByRole("navigation", { name: /workspace path/i });
-    this.typeFilterTrigger = page.getByRole("combobox").first();
     this.searchInput = page.getByPlaceholder(/search files/i);
     this.refreshButton = page.getByRole("button", { name: /^refresh$/i });
     this.newFolderButton = page.getByRole("button", { name: /^new folder$/i });
     this.uploadButton = page.getByRole("button", { name: /^upload$/i });
-    this.showHiddenButton = page.getByRole("button", {
-      name: /^(show|hide) hidden$/i,
-    });
     // By title: the button's accessible name is just "Show".
     this.showDetailsButton = page.getByTitle("Show details panel");
     this.panels = new PanelSplit(page);
@@ -93,10 +87,5 @@ export class WorkspacePage {
     await expect(
       this.page.getByRole("dialog").getByRole("heading", { name: /^create folder$/i }),
     ).toBeVisible();
-  }
-
-  async dataRowCount(): Promise<number> {
-    const rows = this.page.locator("tbody tr");
-    return rows.count();
   }
 }

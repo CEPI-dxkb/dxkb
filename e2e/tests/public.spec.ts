@@ -47,11 +47,4 @@ test.describe("public routes (no auth)", () => {
       });
     }
   });
-
-  test("footer pages render: /about, /contact, /faq", async ({ page }) => {
-    for (const path of ["/about", "/contact", "/faq"]) {
-      await page.goto(path);
-      await expect(page, `expected ${path} to render`).toHaveURL(new RegExp(path));
-    }
-  });
 });

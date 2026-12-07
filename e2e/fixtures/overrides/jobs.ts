@@ -529,9 +529,6 @@ function buildBlastResultOverrides(): JsonOverride[] {
   ];
 }
 
-export const blastResultOverrides: JsonOverride[] =
-  buildBlastResultOverrides();
-
 /**
  * The BLAST job's standard output unless a spec passes its own: plain lines around the JSON block of parameters that
  * the job script dumps, so the Logs view's line numbers and fold arrow have something to draw (the block opens on

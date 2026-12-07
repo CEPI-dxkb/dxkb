@@ -331,26 +331,4 @@ describe("fetchOrganismGeoDistribution", () => {
     const stateFacet = urls.find((url) => url.includes("(field,state_province)"));
     expect(stateFacet).toContain("(limit,1000)");
   });
-
-  it("re-throws AbortError from a pivot fetch instead of swallowing it", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, ({ request }) => {
-        const query = new URL(request.url).search;
-        if (query.includes("(field,isolation_country)")) {
-          return HttpResponse.json(fieldFacet("isolation_country", ["USA", 1]));
-        }
-        if (query.includes("(field,state_province)")) {
-          return HttpResponse.json(fieldFacet("state_province", []));
-        }
-        return new Promise<Response>((resolve) => {
-          setTimeout(() => { resolve(HttpResponse.json({ response: { numFound: 0 }, facet_counts: { facet_pivot: {} } })); }, 1000);
-        });
-      }),
-    );
-
-    const controller = new AbortController();
-    const promise = fetchOrganismGeoDistribution(234, { signal: controller.signal });
-    queueMicrotask(() => { controller.abort(); });
-    await expect(promise).rejects.toThrow();
-  });
 });

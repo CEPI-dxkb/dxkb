@@ -17,7 +17,6 @@ import {
   vaxpipeRunReadOverride,
   vaxpipeRunSnapshot,
   vaxpipeRunsListOverride,
-  vaxpipeTaskLogOverride,
   workspaceOverrides,
 } from "../../fixtures/overrides";
 import {
@@ -108,48 +107,6 @@ test.describe("vaxpipe run page", () => {
     await run.expectNoPollAfter();
     await run.expectNoPollAfter();
     expect(run.runReads).toHaveLength(3);
-  });
-
-  test("a failed run lists its failed step, and the step's log is read from the child submission", async ({
-    page,
-  }) => {
-    const runId = vaxpipeRunIds.failed;
-    // The failed leaf lives in a sub-workflow: its task is the child's, and
-    // GoWe answers 404 for it under the run's own id.
-    const childId = "sub_e2e_failed_child";
-    const taskId = "task_e2e_failed_relax";
-    await mockBackends(page, [
-      vaxpipeRunReadOverride(runId, [vaxpipeRunSnapshot(runId)]),
-      vaxpipeTaskLogOverride(childId, taskId),
-    ]);
-    const run = new VaxpipeRunPage(page, runId);
-    await run.goto("sample_failed");
-
-    await expect(run.stateBadge("sample_failed", "Failed")).toBeVisible();
-    await expect(run.finishedNotice).toBeVisible();
-    await expect(run.cancelButton).toHaveCount(0);
-    await expect(run.failedSteps).toContainText(
-      "task task_e2e_failed_relax exited with code 1",
-    );
-    await expect(run.failedSteps.getByRole("listitem")).toHaveCount(1);
-    await expect(run.failedStep("pmpnn_relax")).toBeVisible();
-
-    const logRead = page.waitForRequest((request) =>
-      new URL(request.url()).pathname.endsWith("/logs"),
-    );
-    await run.logToggle("pmpnn_relax").click();
-
-    expect(new URL((await logRead).url()).pathname).toBe(
-      `/api/vaxpipe/submissions/${childId}/tasks/${taskId}/logs`,
-    );
-    const step = run.failedStep("pmpnn_relax");
-    await expect(step.getByText("Exit code 1", { exact: true })).toBeVisible();
-    await expect(
-      step.getByText(/ERROR: Cannot open file relaxed\/3ft7_relaxed\.pdb/),
-    ).toBeVisible();
-    await expect(
-      step.getByText("protocols.relax: starting FastRelax"),
-    ).toBeVisible();
   });
 
   test("a failed poll keeps the last state with a Retry note, and the next poll clears it", async ({

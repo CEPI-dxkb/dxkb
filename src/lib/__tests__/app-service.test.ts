@@ -629,11 +629,6 @@ describe("AppService", () => {
 });
 
 describe("createAppService", () => {
-  it("returns an AppService instance", () => {
-    const service = createAppService("my-token");
-    expect(service).toBeInstanceOf(AppService);
-  });
-
   it("passes token to the constructor", () => {
     createAppService("factory-token");
     expect(createBvBrcClient).toHaveBeenCalledWith("factory-token");

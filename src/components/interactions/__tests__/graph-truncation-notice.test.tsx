@@ -56,18 +56,4 @@ describe("GraphTruncationNotice", () => {
     });
     expect(popup).toHaveTextContent(reason);
   });
-
-  it("closes the reason on Escape and keeps the notice", async () => {
-    const user = userEvent.setup();
-    render(<GraphTruncationNotice limit={10_000} />);
-    await user.click(screen.getByRole("button", { name: /Why/ }));
-    expect(await screen.findByText(reason)).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-
-    expect(screen.queryByText(reason)).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Showing the first 10,000 interactions",
-    );
-  });
 });

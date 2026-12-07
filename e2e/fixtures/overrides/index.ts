@@ -27,7 +27,6 @@ export {
   blastDefaultStdout,
   blastPythonDumpStdout,
   blastJobId,
-  blastResultOverrides,
   blastSample,
   blastSubjectDetails,
   buildBlastJobOverrides,
@@ -84,9 +83,7 @@ export {
   vaxpipeRunWith,
   vaxpipeRunsListOverride,
   vaxpipeScenarioOverrides,
-  vaxpipeTaskLogOverride,
   type Vaxpipe3ft7Options,
-  type Vaxpipe3ft7ReadFailure,
   type VaxpipeReadFailure,
   type VaxpipeRunAnswer,
 } from "./vaxpipe";

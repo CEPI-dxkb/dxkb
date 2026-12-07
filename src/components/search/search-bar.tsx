@@ -2,7 +2,6 @@
 
 import { useId, useState, Suspense, type SyntheticEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 
 import {
   Select,
@@ -83,7 +82,6 @@ function SearchBarForm({
   collapseAdvanced = false,
 }: SearchBarProps & { initialType?: string }) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const typeId = useId();
 
   const [inputValue, setInputValue] = useState(initialValue);
@@ -99,12 +97,6 @@ function SearchBarForm({
     const searchType = searchTypes.find((type) => type.id === selected);
     if (!searchType) return;
     router.push(searchHref(searchType, inputValue));
-    void queryClient.invalidateQueries({
-      predicate: (query) => {
-        const key = query.queryKey[0];
-        return key === "genome-meta" || key === "genome-full";
-      },
-    });
   };
 
   return (

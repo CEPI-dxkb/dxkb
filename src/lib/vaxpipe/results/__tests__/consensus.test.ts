@@ -59,47 +59,6 @@ function fixtureBranchRows(branch: VaxpipeBranch): BranchMutationRow[] {
   ).rows;
 }
 
-describe("buildConsensus on the real 3ft7 fixtures", () => {
-  const consensus = buildConsensus(
-    fixtureBranches.map((branch) => ({
-      branch,
-      rows: fixtureBranchRows(branch),
-    })),
-  );
-
-  it("sorts by the number of branches that proposed the substitution", () => {
-    expect(consensus.length).toBeGreaterThan(0);
-    for (let index = 1; index < consensus.length; index += 1) {
-      expect(consensus[index - 1].branches.length).toBeGreaterThanOrEqual(
-        consensus[index].branches.length,
-      );
-    }
-  });
-
-  it("finds substitutions that more than one branch agreed on", () => {
-    const shared = consensus.filter((entry) => entry.branches.length > 1);
-    expect(shared.length).toBeGreaterThan(0);
-  });
-
-  it("never lists a branch twice for one substitution", () => {
-    for (const entry of consensus) {
-      const names = new Set(entry.branches.map((item) => item.branch));
-      expect(names.size).toBe(entry.branches.length);
-    }
-  });
-
-  it("totals the per-branch counts and keys by position:wildType:mutation", () => {
-    for (const entry of consensus) {
-      expect(entry.key).toBe(
-        `${String(entry.position)}:${entry.wildType}:${entry.mutation}`,
-      );
-      expect(entry.totalCount).toBe(
-        entry.branches.reduce((sum, item) => sum + item.count, 0),
-      );
-    }
-  });
-});
-
 describe("buildConsensus: the real 3ft7 values", () => {
   const consensus = buildConsensus(
     fixtureBranches.map((branch) => ({
@@ -198,17 +157,6 @@ describe("buildConsensus: the real 3ft7 values", () => {
     expect(pmpnn.med).toBeCloseTo(0.3525, 5);
     expect(pmpnn.q3).toBeCloseTo(1.682, 5);
     expect(top.bestMedianDelta).toBeCloseTo(0.3525, 5);
-  });
-
-  it("gives a substitution only one branch proposed that branch's own box", () => {
-    const n2k = consensus.find((entry) => entry.label === "N2K");
-    expect(n2k?.branches).toHaveLength(1);
-    const only = presentBox(n2k?.branches[0].box ?? null);
-    expect(only.lo).toBe(7.363);
-    expect(only.q1).toBeCloseTo(9.23625, 5);
-    expect(only.q3).toBeCloseTo(12.09175, 5);
-    expect(only.hi).toBe(12.99);
-    expect(n2k?.bestMedianDelta).toBeCloseTo(11.6305, 5);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { featureHref } from "@/lib/views/hrefs";
 import { proteinFeatureMetadata } from "./fields";
 import { proteinFeatureStructuralRql } from "./query";

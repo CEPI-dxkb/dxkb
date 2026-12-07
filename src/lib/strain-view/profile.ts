@@ -1,4 +1,4 @@
-import type { ResourceCollectionProfile } from "@/components/views";
+import type { ResourceCollectionProfile } from "@/components/views/resource-collection";
 import { strainHref } from "@/lib/views/hrefs";
 import { strainMetadata } from "./fields";
 import { strainStructuralRql } from "./query";

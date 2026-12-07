@@ -1,4 +1,4 @@
-import type { EntityViewTab } from "@/components/views";
+import type { EntityViewTab } from "@/components/views/entity-view-shell";
 
 export const epitopeTabKeys = ["overview", "assays"] as const;
 export type EpitopeTab = (typeof epitopeTabKeys)[number];

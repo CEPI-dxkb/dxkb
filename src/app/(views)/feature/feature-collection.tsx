@@ -1,7 +1,8 @@
 "use client";
 
 import { viewIcons } from "@/components/views/view-icons";
-import { EntityViewShell, FeatureResourceCollection } from "@/components/views";
+import { EntityViewShell } from "@/components/views/entity-view-shell";
+import { FeatureResourceCollection } from "@/components/views/feature-resource-collection";
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
 import {
   featureGridDefaultOrder,

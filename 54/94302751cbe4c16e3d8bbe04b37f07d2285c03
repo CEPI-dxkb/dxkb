@@ -1,0 +1,46 @@
+src/app/services/(genomics)/similar-genome-finder/actions.test.ts
+  s_e9e8a2c823eedc::t_719c8b6215c95e 5-9
+  s_e9e8a2c823eedc::t_547ed7b4915c4a 131-153
+src/lib/services/workspace/adapters/__tests__/in-memory-workspace-repository.test.ts
+  s_e9e8a2c823eedc::t_c468d3d42a2cb6 155,164-167
+docs/architecture.md
+  s_e9e8a2c823eedc::t_2fcaf5013fe737 90
+e2e/pages/experiment-page.ts
+  s_e9e8a2c823eedc::t_e254ffadcc8a8a 1
+e2e/pages/settings-page.ts
+  s_e9e8a2c823eedc::t_79048d0ec31b24 5
+src/__tests__/react-compiler-config.test.ts
+  s_e9e8a2c823eedc::t_05ec6a85f405f9 1
+src/components/search/__tests__/command-palette.test.tsx
+  s_e9e8a2c823eedc::t_28d72420361141 60,350-351
+src/components/search/__tests__/search-bar.test.tsx
+  s_e9e8a2c823eedc::t_4280714389990f 23
+src/hooks/services/workspace/__tests__/use-job-result-data.test.tsx
+  s_e9e8a2c823eedc::t_75880a90ac2fb6 1,10,43
+src/hooks/services/workspace/use-job-result-data.ts
+  s_e9e8a2c823eedc::t_9986002cec13dc 3,10,14
+src/lib/services/__tests__/statistics.test.ts
+  s_e9e8a2c823eedc::t_36223825563e45 47,56,75,107,128,148
+src/lib/services/organisms/__tests__/utils.test.ts
+  s_e9e8a2c823eedc::t_dedd3157e3dea1 3
+src/lib/services/workspace/adapters/in-memory-workspace-repository.ts
+  s_e9e8a2c823eedc::t_68bf94b10b779b 114-115
+src/lib/services/workspace/workspace-repository.ts
+  s_e9e8a2c823eedc::t_0686296aeb7c10 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5494302751cbe4c16e3d8bbe04b37f07d2285c03",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

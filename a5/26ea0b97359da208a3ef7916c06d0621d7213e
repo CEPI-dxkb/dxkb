@@ -1,0 +1,27 @@
+src/components/views/__tests__/fasta-download-buttons.test.tsx
+  s_4e0bc46993aefd::t_2c71a7a9860879 1,7,102-229
+  s_4e0bc46993aefd::t_fbf5654ccfa42a 230
+src/components/views/fasta-download-buttons.tsx
+  s_4e0bc46993aefd::t_8aeb35ab4209c5 3-4,11,14,16,23-32,37,60-123
+src/app/(views)/feature/[featureId]/__tests__/page.test.tsx
+  s_4e0bc46993aefd::t_e490f858aa6c9f 2-3,6,317-350
+  s_4e0bc46993aefd::t_e0e525a8ac4d82 351-352
+src/app/(views)/feature/[featureId]/feature-member.tsx
+  s_4e0bc46993aefd::t_27ac81e08e00db 209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a526ea0b97359da208a3ef7916c06d0621d7213e",
+  "prompts": {},
+  "sessions": {
+    "s_4e0bc46993aefd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34353281-15e3-4d39-9ad5-709f6fe26012",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -29,7 +29,6 @@ test.describe("viruses organism landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("viruses");
-    await page.waitForLoadState("networkidle");
 
     await expect(page.getByRole("heading", { level: 1, name: "Viruses" })).toBeVisible();
     await expect(page.getByRole("contentinfo")).toHaveCount(0);
@@ -50,6 +49,7 @@ test.describe("viruses organism landing page", () => {
       "Interactions",
     ]);
 
+    await landing.viewNav.waitForHydration();
     await page.getByRole("button", { name: /Genomes/ }).click();
     await expect(page).toHaveURL(/\/organisms\/viruses\?tab=genomes/);
     await expect(page.getByRole("table")).toBeVisible();
@@ -66,7 +66,7 @@ test.describe("viruses organism landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("viruses");
-    await page.waitForLoadState("networkidle");
+    await landing.waitForPathogensToggles();
 
     const toggle = landing.getPathogensToggle("Coronaviridae");
     const panel = landing.getPathogensPanel("Coronaviridae");
@@ -118,7 +118,7 @@ test.describe("viruses organism landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("viruses");
-    await page.waitForLoadState("networkidle");
+    await landing.waitForPathogensToggles();
 
     const panel = landing.getPathogensPanel("Flaviviridae");
 
@@ -134,7 +134,7 @@ test.describe("viruses organism landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("viruses");
-    await page.waitForLoadState("networkidle");
+    await landing.waitForPathogensToggles();
 
     await landing.getPathogensToggle("Asfarviridae").click();
     await expect(landing.getPathogensPanel("Asfarviridae")).toContainText(
@@ -146,7 +146,10 @@ test.describe("viruses organism landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("viruses");
-    await page.waitForLoadState("networkidle");
+    await landing.waitForOverview(
+      ["Phylogeny", "AMR Phenotypes", "Interactions"],
+      ["Family", "Host Group", "Isolation Country"],
+    );
     await expect(page).toHaveScreenshot("viruses-organism-landing.png", {
       fullPage: true,
       timeout: 15_000,

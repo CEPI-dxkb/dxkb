@@ -8,6 +8,7 @@ import {
   useWorkspaceObjectSearch,
 } from "@/hooks/services/workspace/use-workspace-object-search";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
   const qc = new QueryClient({
@@ -246,7 +247,7 @@ describe("useWorkspaceObjectSearch", () => {
       () => useWorkspaceObjectSearch({ username: "" }),
       { wrapper: makeWrapper(repo) },
     );
-    await new Promise((r) => setTimeout(r, 20));
+    await settleBackgroundWork();
     expect(result.current.items).toHaveLength(0);
     expect(result.current.objects).toHaveLength(0);
     expect(result.current.filteredItems).toHaveLength(0);

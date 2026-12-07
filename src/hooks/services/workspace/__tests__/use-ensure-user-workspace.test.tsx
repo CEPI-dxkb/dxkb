@@ -1,10 +1,12 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
   useEnsureUserWorkspace,
   type UseEnsureUserWorkspaceOptions,
@@ -43,8 +45,6 @@ const lacksPermission = () =>
     500,
   );
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-
 function renderEnsure(
   options: UseEnsureUserWorkspaceOptions,
   wrapper = createQueryClientWrapper(),
@@ -66,7 +66,7 @@ describe("useEnsureUserWorkspace", () => {
       homeAppearsEmpty: true,
     });
 
-    await settle();
+    await settleBackgroundWork();
     expect(tracker.calls).toBe(0);
   });
 
@@ -121,7 +121,7 @@ describe("useEnsureUserWorkspace", () => {
       homeAppearsEmpty: true,
     });
 
-    await settle();
+    await settleBackgroundWork();
     expect(tracker.calls).toBe(0);
   });
 
@@ -145,7 +145,7 @@ describe("useEnsureUserWorkspace", () => {
     first.unmount();
 
     renderEnsure(options);
-    await settle();
+    await settleBackgroundWork();
     expect(tracker.calls).toBe(1);
 
     renderEnsure({ ...options, userKey: nextUser() });
@@ -155,16 +155,9 @@ describe("useEnsureUserWorkspace", () => {
   });
 
   function spyingWrapper() {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient, wrapper } = createQueryClientHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
-    function Wrapper({ children }: { children: ReactNode }) {
-      return (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      );
-    }
-    return { invalidate, Wrapper };
+    return { invalidate, Wrapper: wrapper };
   }
 
   it("does not refetch workspace queries when nothing was created", async () => {
@@ -179,7 +172,7 @@ describe("useEnsureUserWorkspace", () => {
     await waitFor(() => {
       expect(tracker.calls).toBe(1);
     });
-    await settle();
+    await settleBackgroundWork();
     expect(invalidate).not.toHaveBeenCalled();
   });
 
@@ -250,7 +243,7 @@ describe("useEnsureUserWorkspace", () => {
     await waitFor(() => {
       expect(tracker.calls).toBe(1);
     });
-    await settle();
+    await settleBackgroundWork();
     expect(invalidate).not.toHaveBeenCalled();
   });
 
@@ -280,7 +273,7 @@ describe("useEnsureUserWorkspace", () => {
       await waitFor(() => {
         expect(tracker.calls).toBe(1);
       });
-      await settle();
+      await settleBackgroundWork();
 
       act(() => {
         result.current.retrySetup();
@@ -303,13 +296,13 @@ describe("useEnsureUserWorkspace", () => {
       await waitFor(() => {
         expect(tracker.calls).toBe(1);
       });
-      await settle();
+      await settleBackgroundWork();
 
       act(() => {
         result.current.retrySetup();
       });
 
-      await settle();
+      await settleBackgroundWork();
       expect(tracker.calls).toBe(1);
     });
 
@@ -326,7 +319,7 @@ describe("useEnsureUserWorkspace", () => {
       await waitFor(() => {
         expect(tracker.calls).toBe(1);
       });
-      await settle();
+      await settleBackgroundWork();
 
       rerender({
         ...options,
@@ -341,7 +334,7 @@ describe("useEnsureUserWorkspace", () => {
         result.current.retrySetup();
       });
 
-      await settle();
+      await settleBackgroundWork();
       expect(tracker.calls).toBe(1);
     });
   });

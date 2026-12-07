@@ -3,6 +3,7 @@ import {
   journeyOverrides,
   workspacePopulatedOverrides,
 } from "../fixtures/overrides";
+import { Navbar } from "../pages";
 
 // /api/data/search returns zero hits so /search renders "No results found"; both
 // describe blocks navigate there.
@@ -37,9 +38,7 @@ test.describe("global search (keyboard journey)", () => {
     // Home hides the navbar SearchBar; /jobs is signed in and renders it.
     await page.goto("/jobs");
 
-    const searchInput = page
-      .getByPlaceholder(/search by virus name|protein|gene|taxonomy/i)
-      .first();
+    const searchInput = new Navbar(page).searchField();
     await expect(searchInput).toBeVisible();
 
     await searchInput.click();
@@ -102,7 +101,6 @@ test.describe("command palette (Cmd+K)", () => {
 
   test("Esc closes the palette", async ({ page }) => {
     await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
     const dialog = await openCommandPalette(page);
 
     await page.keyboard.press("Escape");
@@ -111,7 +109,6 @@ test.describe("command palette (Cmd+K)", () => {
 
   test("ArrowDown then Enter routes to a navigation item", async ({ page }) => {
     await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
     await openCommandPalette(page);
 
     await page.keyboard.press("ArrowDown");
@@ -123,7 +120,6 @@ test.describe("command palette (Cmd+K)", () => {
 
   test("typing a query then Enter routes to /search", async ({ page }) => {
     await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
     await openCommandPalette(page);
 
     await page.keyboard.type("influenza");

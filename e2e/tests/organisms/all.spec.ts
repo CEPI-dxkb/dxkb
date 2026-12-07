@@ -34,7 +34,6 @@ test.describe("all organisms landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("all");
-    await page.waitForLoadState("networkidle");
 
     await expect(page.getByRole("heading", { level: 1, name: "All Organisms" })).toBeVisible();
     await expect(page.getByRole("contentinfo")).toHaveCount(0);
@@ -59,6 +58,7 @@ test.describe("all organisms landing page", () => {
     await expect(landing.viewNav.disabledViewButtons).toHaveText(["Phylogeny"]);
     await expect(page.getByRole("button", { name: /Interactions/ })).toBeVisible();
 
+    await landing.viewNav.waitForHydration();
     await page.getByRole("button", { name: /Taxa Tree/ }).click();
     await expect(page).toHaveURL(/\/organisms\/all\?tab=taxa-tree/);
     await expect(page.getByRole("table")).toHaveCount(1);
@@ -81,7 +81,7 @@ test.describe("all organisms landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("all");
-    await page.waitForLoadState("networkidle");
+    await landing.waitForOverview(["Phylogeny"], ["Host Group", "Isolation Country"]);
     await expect(page).toHaveScreenshot("all-organism-landing.png", {
       fullPage: true,
       timeout: 15_000,

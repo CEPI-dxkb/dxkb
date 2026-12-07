@@ -6,7 +6,13 @@ import {
   genomeSequenceScenarioOverrides,
   taxonGenomesScenarioOverrides,
 } from "../fixtures/overrides";
-import { CollectionToolbar, GenomeMemberPage, SiteChrome } from "../pages";
+import {
+  CollectionToolbar,
+  GenomeMemberPage,
+  Navbar,
+  SiteChrome,
+} from "../pages";
+import { trackRscRequests } from "../support/rsc-requests";
 
 const genomeViewOverrides = [
   ...taxonGenomesScenarioOverrides,
@@ -248,6 +254,10 @@ test.describe("Genome view", () => {
   test("a nested table keeps its sort across a refresh, one Back step undoes it, and a tab switch clears it", async ({
     page,
   }) => {
+    // A history step taken while Next's RSC re-fetch or a navbar prefetch is
+    // pending is cancelled in WebKit, so each step waits for them to settle.
+    const rsc = trackRscRequests(page);
+    const settle = () => rsc.awaitPrefetchesSettled(new Navbar(page).links());
     const genome = new GenomeMemberPage(page);
     await genome.goto("1282460.2049");
     expect(
@@ -290,16 +300,16 @@ test.describe("Genome view", () => {
     await expect(page).toHaveURL(/\/genome\/1282460\.2049\?tab=features$/);
     await genome.expectSort("Product", "none");
     await genome.expectRow(/replicase polyprotein/);
-    await genome.settle();
+    await settle();
     await page.goBack();
     await expect(page).toHaveURL(/\/genome\/1282460\.2049$/);
     await expect(genome.heading).toBeVisible();
-    await genome.settle();
+    await settle();
 
     await page.goForward();
     await genome.expectUrlParams({ tab: "features", "features.sort": null });
     await genome.expectRow(/replicase polyprotein/);
-    await genome.settle();
+    await settle();
     await page.goForward();
     await genome.expectUrlParams({
       tab: "features",
@@ -307,7 +317,7 @@ test.describe("Genome view", () => {
     });
     await genome.expectRow(/replicase polyprotein/);
     await genome.expectSort("Product", "ascending");
-    await genome.settle();
+    await settle();
 
     await genome.openTab("Sequences");
     await expect(page).toHaveURL(/\/genome\/1282460\.2049\?tab=sequences$/);

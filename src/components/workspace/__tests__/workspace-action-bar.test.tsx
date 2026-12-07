@@ -233,6 +233,53 @@ describe("WorkspaceActionBar", () => {
     });
   });
 
+  describe("readOnly (public workspace)", () => {
+    const writeActions = [
+      /^delete$/i,
+      /^move$/i,
+      /edit type/i,
+      /^copy$/i,
+      /^rename$/i,
+    ];
+
+    it("offers the write actions on a writable item when the workspace is not read-only", () => {
+      render(<WorkspaceActionBar {...defaultProps} selection={[makeItem()]} />);
+      for (const name of writeActions) {
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      }
+    });
+
+    it("hides every write action even for an item the user owns, and keeps DOWNLOAD", () => {
+      render(<WorkspaceActionBar {...defaultProps} readOnly selection={[makeItem()]} />);
+      for (const name of writeActions) {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      }
+      expect(screen.getByRole("button", { name: "DOWNLOAD" })).toBeInTheDocument();
+    });
+
+    it("hides SHARE on a folder when read-only, and offers it otherwise", () => {
+      const folder = makeItem({ type: "folder" });
+      const { unmount } = render(
+        <WorkspaceActionBar {...defaultProps} selection={[folder]} />,
+      );
+      expect(screen.getByRole("button", { name: /^share$/i })).toBeInTheDocument();
+      unmount();
+      render(<WorkspaceActionBar {...defaultProps} readOnly selection={[folder]} />);
+      expect(screen.queryByRole("button", { name: /^share$/i })).not.toBeInTheDocument();
+    });
+
+    it("hides FAVORITE on a folder, which a read-only visitor cannot save", () => {
+      render(
+        <WorkspaceActionBar
+          {...defaultProps}
+          readOnly
+          selection={[makeItem({ type: "folder" })]}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: /favorite/i })).not.toBeInTheDocument();
+    });
+  });
+
   describe("read-only permission restrictions", () => {
     it.each([
       ["DELETE", /delete/i],

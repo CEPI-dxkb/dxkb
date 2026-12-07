@@ -123,6 +123,26 @@ describe("UploadDialog", () => {
     });
   });
 
+  it("creates the upload node with the type chosen in the Upload type select", async () => {
+    const { repository, user } = renderUploadDialog();
+
+    await user.click(screen.getByRole("combobox", { name: "Upload type" }));
+    await user.click(await screen.findByRole("option", { name: "Aligned DNA FASTA" }));
+    chooseFile("reads.fa");
+    await user.click(screen.getByRole("button", { name: "Start Upload" }));
+
+    await waitFor(() => {
+      expect(repository.calls).toContainEqual({
+        method: "createUploadNode",
+        input: {
+          directoryPath: targetPath,
+          filename: "reads.fa",
+          type: "aligned_dna_fasta",
+        },
+      });
+    });
+  });
+
   it("removes the new entry when the file never reaches storage", async () => {
     server.use(
       http.post("*/api/services/workspace/upload", () => HttpResponse.error()),

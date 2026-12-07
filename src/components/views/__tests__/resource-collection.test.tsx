@@ -1393,6 +1393,38 @@ describe("ResourceCollection column layout", () => {
     );
   });
 
+  it("selecting every page replaces the row selection, and deselecting every page keeps what is left", () => {
+    const setSelection = vi.fn();
+    const setIsAllPagesSelected = vi.fn();
+    useResourceCollection.mockReturnValue(
+      collectionResult({ setSelection, setIsAllPagesSelected, total: 401 }),
+    );
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onAllPagesSelectionChange as (
+      selected: boolean,
+    ) => void;
+
+    act(() => {
+      change(true);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(true);
+    expect(setSelection).toHaveBeenCalledExactlyOnceWith({});
+
+    setSelection.mockClear();
+    act(() => {
+      change(false);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(false);
+    expect(setSelection).not.toHaveBeenCalled();
+  });
+
   it("hands DataTable the saved column order, the selection column first", () => {
     const [first, second, ...rest] = genomeCollectionProfile.columns.map(
       (column) => column.id,

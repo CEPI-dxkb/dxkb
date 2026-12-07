@@ -451,6 +451,43 @@ describe("ServerDataRepository", () => {
     expect(requested[0].headers.get("Authorization")).toBe("raw-token");
   });
 
+  it("refuses a member lookup that matches two records, rather than show either", async () => {
+    const requested = captureGets("genome", [
+      { genome_id: "1.1", genome_name: "First" },
+      { genome_id: "1.1", genome_name: "Second" },
+    ]);
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).member(
+        "genome",
+        { operation: "member", id: "1.1" },
+      ),
+    ).rejects.toMatchObject({
+      message: "Multiple genome records matched genome_id.",
+      status: 409,
+      code: "ambiguous_member",
+    });
+    expect(requested[0].headers.get("Range")).toBe("items=0-2");
+  });
+
+  it("refuses to look a member up by a field that does not identify it, before any request", async () => {
+    const requested = captureGets("genome_feature", [
+      { feature_id: "PATRIC.1.1.peg.1", product: "hypothetical protein" },
+    ]);
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).member(
+        "genome_feature",
+        { operation: "member", id: "hypothetical protein", idField: "product" },
+      ),
+    ).rejects.toMatchObject({
+      name: "DataApiValidationError",
+      message: "Field product cannot identify genome_feature.",
+      status: 400,
+    });
+    expect(requested).toHaveLength(0);
+  });
+
   describe("values the Data API cannot round-trip (DXKBCORE-415)", () => {
     const utrId = "PATRIC.1173523.10.JQ434005.5'UTR.1.384.fwd";
 

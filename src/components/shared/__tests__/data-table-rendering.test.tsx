@@ -1158,6 +1158,56 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
       'Value,Other\n"A, comma","B"',
     );
   });
+
+  // A leading tab is not guarded here (BLAST's export guards it); that is a
+  // product gap, so only the four characters guarded today are pinned.
+  it.each(["=HYPERLINK(1)", "+1+1", "-1+1", "@SUM(1)"])(
+    "prefixes a CSV cell starting %s with a quote, so a spreadsheet reads text, not a formula",
+    async (value) => {
+      const user = userEvent.setup();
+      const download = captureLocalDownload();
+      renderLocalFallbackTable(value);
+
+      await user.click(
+        screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
+      );
+
+      await waitFor(() => {
+        expect(download.filename()).toBe("protein_feature.csv");
+      });
+      await expect(download.text()).resolves.toBe(
+        `Value,Other\n"'${value}","B"`,
+      );
+    },
+  );
+
+  it.each([
+    { format: "CSV", row: '"one two three four","B"' },
+    { format: "TXT", row: "one two three four\tB" },
+  ])(
+    "flattens line breaks inside a $format cell so it cannot forge a row",
+    async ({ format, row }) => {
+      const user = userEvent.setup();
+      const download = captureLocalDownload();
+      renderLocalFallbackTable("one\ntwo\r\nthree\rfour");
+
+      await user.click(
+        screen.getByRole("button", {
+          name: new RegExp(`^Download \\(${format}\\)$`, "i"),
+        }),
+      );
+
+      await waitFor(() => {
+        expect(download.filename()).toBe(
+          `protein_feature.${format.toLowerCase()}`,
+        );
+      });
+      const separator = format === "CSV" ? "," : "\t";
+      await expect(download.text()).resolves.toBe(
+        `Value${separator}Other\n${row}`,
+      );
+    },
+  );
 });
 
 describe("DataTable 'Downloading...' indicator via onDownloadAll", () => {

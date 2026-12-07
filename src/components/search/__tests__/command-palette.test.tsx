@@ -454,5 +454,28 @@ describe("CommandPalette", () => {
       });
       expect(clearSpy).toHaveBeenCalledOnce();
     });
+
+    it("empties the query cache, so the next account never reads this one's data", async () => {
+      setAuth(true, { username: "alice", realm: "bvbrc" });
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <CommandPalette />
+        </QueryClientProvider>,
+      );
+      queryClient.setQueryData(["workspace", "/alice@bvbrc/home"], ["Genomes"]);
+      queryClient.setQueryData(["jobs", "alice@bvbrc"], [{ id: "job-1" }]);
+      await openPalette();
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("option", { name: /sign out/i }));
+
+      await waitFor(() => {
+        expect(mockSignOut).toHaveBeenCalled();
+      });
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
+    });
   });
 });

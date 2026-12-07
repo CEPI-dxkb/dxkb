@@ -194,4 +194,25 @@ describe("assertNoSensitiveData", () => {
       assertNoSensitiveData(harPath, "", "");
     }).toThrow(/sig=<hex>/);
   });
+
+  // The Bearer-token check is not pinned: its pattern matches only a bare
+  // `"Authorization": "Bearer …"` object key, never a HAR header
+  // (`{ name, value }`) or an escaped JSON body, so a test would need a shape
+  // a real recording never has. It is a known defect, tracked separately.
+  it("refuses and deletes a HAR that still names the live user", () => {
+    const harPath = writeHar(tmpDir, "user.har", [
+      {
+        request: {
+          method: "GET",
+          url: "https://p3.theseed.test/services/Workspace/live.user@patricbrc.org/home",
+        },
+        response: { status: 200 },
+      },
+    ]);
+
+    expect(() => {
+      assertNoSensitiveData(harPath, "live.user@patricbrc.org", "");
+    }).toThrow('live username "live.user@patricbrc.org" appears in HAR');
+    expect(fs.existsSync(harPath)).toBe(false);
+  });
 });

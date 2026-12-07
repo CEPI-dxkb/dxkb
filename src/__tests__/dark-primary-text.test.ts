@@ -4,8 +4,6 @@ import { join, relative, resolve } from "node:path";
 const repoRoot = resolve(__dirname, "..", "..");
 
 const allowed = new Map([
-  // The help search box is a white island in every theme.
-  ["src/components/heros/help-hero.tsx", "sits on bg-white"],
   // The checked dot of a radio, a state indicator rather than text.
   ["src/components/ui/radio-group.tsx", "radio dot, not text"],
 ]);

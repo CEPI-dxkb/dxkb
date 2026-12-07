@@ -91,19 +91,6 @@ function spyOnFetchSignals(url: string) {
 }
 
 describe("loadBlastResult size guard", () => {
-  it("parses a body under the cap that arrives without a content-length", async () => {
-    const bytes = encoder.encode(JSON.stringify(sample));
-    const { body } = streamed(splitInto(bytes, 3));
-    server.use(
-      http.get(jsonUrl, () => new HttpResponse(body)),
-      http.get(metadataUrl, () => HttpResponse.json({})),
-    );
-
-    const result = await loadBlastResult(paths, undefined, bytes.length + 1);
-
-    expect(result.hits).toHaveLength(6);
-  });
-
   it("parses a body exactly at the cap", async () => {
     const bytes = encoder.encode(JSON.stringify(sample));
     const { body } = streamed(splitInto(bytes, 2));

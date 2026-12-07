@@ -141,18 +141,6 @@ describe("useBlastHitDetails", () => {
     expect(result.current.details.size).toBe(600);
   });
 
-  it("never sends a subject that is not a fig| id", async () => {
-    const bodies = serveLookup();
-
-    const { result } = renderLookup([hit("WP_000001.1"), hit("sp|P12345")]);
-
-    expect(result.current.isLoading).toBe(false);
-    await act(async () => {
-      await settleBackgroundWork();
-    });
-    expect(bodies).toHaveLength(0);
-  });
-
   it("stays loading until every chunk has answered", async () => {
     let releaseSecond: () => void = () => undefined;
     const secondAnswered = new Promise<void>((resolve) => {

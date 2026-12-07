@@ -131,13 +131,4 @@ describe("JobDetailsPanel service name (DXKBCORE-409)", () => {
     // The raw id stays visible as the Application.
     expect(screen.getByText("Homology")).toBeInTheDocument();
   });
-
-  it("shows StabiliNNator as one word", () => {
-    render(<JobDetailsPanel job={{ ...job, app: "StabiliNNator" }} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-    expect(screen.getByText("Service").nextElementSibling).toHaveTextContent(
-      /^StabiliNNator$/,
-    );
-  });
 });

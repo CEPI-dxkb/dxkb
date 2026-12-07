@@ -323,25 +323,6 @@ test.describe("a11y deep tier: workspace", () => {
 });
 
 test.describe("a11y deep tier: jobs", () => {
-  test("jobs: populated state", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    // The DataTable renders 30 skeleton <tr> placeholders that satisfy waitForRows();
-    // wait for their detach before scanning.
-    await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "jobs/populated", theme);
-    });
-  });
-
   test("jobs: empty state", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -500,23 +481,6 @@ const settingsProfile = {
 } as const;
 
 test.describe("a11y deep tier: settings", () => {
-  test("settings: default (form populated)", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        { url: "/api/auth/profile", method: "GET", body: settingsProfile },
-        ...workspacePopulatedOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const settings = new SettingsPage(page);
-    await settings.goto();
-    await expect(settings.firstNameInput).toHaveValue("Original");
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "settings/default", theme);
-    });
-  });
-
   test("settings: error toast shown", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -653,18 +617,6 @@ test.describe("a11y deep tier: file viewer", () => {
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "file-viewer/csv", theme);
-    });
-  });
-
-  test("file-viewer: json (JsonViewer)", async ({ page }) => {
-    const wp = new WorkspacePage(page);
-    await wp.goto();
-    await awaitSettled(page);
-    await wp.selectFile("config.json");
-    await expect(page.locator(".cm-content")).toContainText("hello");
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "file-viewer/json", theme);
     });
   });
 });

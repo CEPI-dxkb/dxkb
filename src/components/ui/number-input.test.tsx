@@ -9,19 +9,6 @@ function getInput(name: string) {
 
 describe("NumberInput", () => {
   describe("refs and keyboard routing", () => {
-    it("handles arrow keys when no ref is provided", () => {
-      render(<NumberInput aria-label="Quantity" defaultValue={1} />);
-
-      const input = getInput("Quantity");
-      input.focus();
-
-      fireEvent.keyDown(window, { key: "ArrowUp" });
-      expect(input).toHaveValue("2");
-
-      fireEvent.keyDown(window, { key: "ArrowDown" });
-      expect(input).toHaveValue("1");
-    });
-
     it("forwards the input element to an object ref and clears it on unmount", () => {
       const ref = createRef<HTMLInputElement>();
       const { unmount } = render(

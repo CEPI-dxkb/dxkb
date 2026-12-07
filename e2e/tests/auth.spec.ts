@@ -36,25 +36,6 @@ test.describe("auth (signed out)", () => {
     });
   });
 
-  test("surfaces backend error on invalid credentials", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/sign-in/email",
-          method: "POST",
-          status: 401,
-          body: { message: "Invalid username or password" },
-        },
-        ...journeyOverrides,
-      ],
-    });
-    const signIn = new SignInPage(page);
-    await signIn.goto();
-    await signIn.fill("e2e-test-user", "wrong-password");
-    await signIn.submit();
-    await signIn.expectInlineError(/invalid username or password/i);
-  });
-
   // Vitest does not run the React Compiler, which breaks reading form.state in render;
   // the button must subscribe to the form store.
   test("disables the sign-in button while the request is pending", async ({

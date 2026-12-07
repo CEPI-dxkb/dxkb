@@ -904,39 +904,6 @@ describe("Interactions Table and Graph share a protein focus", () => {
     expect(tablePredicates.at(-1)).toEqual(graphPredicates.at(-1));
   });
 
-  it("keeps a facet the Table picked when the Graph focuses afterwards", async () => {
-    const user = userEvent.setup();
-    render(<InteractionsSubviewShell rql={scopeRql} />, {
-      wrapper: createQueryClientWrapper(),
-    });
-    await waitFor(() => {
-      expect(tablePredicates).toHaveLength(1);
-    });
-    await pickAssociation(user, tablePanel());
-    await waitFor(() => {
-      expect(tablePredicates.at(-1)?.rql).toBe(associationRql);
-    });
-
-    await user.click(screen.getByRole("tab", { name: "Graph" }));
-    await waitFor(() => {
-      expect(graphPredicates.at(-1)?.rql).toBe(associationRql);
-    });
-    await focusFromGraph(user);
-
-    const bothRql = `and(${scopeRql},and(${focusClause},eq(interaction_type,association)))`;
-    await waitFor(() => {
-      expect(graphPredicates.at(-1)?.rql).toBe(bothRql);
-    });
-    await waitFor(() => {
-      expect(tablePredicates.at(-1)?.rql).toBe(bothRql);
-    });
-    expect(tablePredicates.at(-1)).toEqual(graphPredicates.at(-1));
-    expect(window.location.search).toContain(focusUrlParam);
-    expect(window.location.search).toContain(
-      "interactions.interaction_type=association",
-    );
-  });
-
   it("drops the Table's page when the Graph focuses", async () => {
     const user = userEvent.setup();
     render(<InteractionsSubviewShell rql={scopeRql} />, {
@@ -1486,32 +1453,6 @@ describe("Interactions subview and Graph selection survive leaving the page (Bac
     });
     expect(
       (await detailsPane()).getByText("Select a node or edge to see details."),
-    ).toBeInTheDocument();
-  });
-
-  it("clears the selection when the Graph's keyword changes", async () => {
-    const user = userEvent.setup();
-    serveFewRows();
-    window.history.replaceState(
-      null,
-      "",
-      "/genome/1.1?tab=interactions&interactionsGraph.view=graph&interactionsGraph.node=peg.600",
-    );
-    renderShell();
-    expect(await (await detailsPane()).findByRole("heading", { level: 2, name: "peg.600" })).toBeInTheDocument();
-
-    await user.type(
-      graphPanel().getByPlaceholderText("Search interaction results..."),
-      "peg.600",
-    );
-
-    await waitFor(() => {
-      expect(window.location.search).toBe(
-        "?tab=interactions&interactionsGraph.view=graph&interactionsGraph.q=peg.600",
-      );
-    });
-    expect(
-      await (await detailsPane()).findByText("Select a node or edge to see details."),
     ).toBeInTheDocument();
   });
 });

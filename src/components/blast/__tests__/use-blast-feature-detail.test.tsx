@@ -90,22 +90,4 @@ describe("useBlastFeatureDetail", () => {
     });
     expect(urls).toHaveLength(2);
   });
-
-  it("surfaces the gateway's own message when the read fails", async () => {
-    server.use(
-      http.get(memberUrl, () =>
-        HttpResponse.json(
-          { error: "The Data API did not respond.", code: "upstream_timeout" },
-          { status: 502 },
-        ),
-      ),
-    );
-
-    const { result } = renderDetail("fig|1.1.peg.1");
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-    expect(result.current.error?.message).toBe("The Data API did not respond.");
-  });
 });

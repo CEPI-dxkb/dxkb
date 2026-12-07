@@ -103,6 +103,30 @@ describe("ServerDataRepository upstream failures", () => {
     expect(timeoutSpy).not.toHaveBeenCalledWith(20_000);
   });
 
+  it("gives protein structure reads their longer budget", async () => {
+    // A taxon Protein Structures tab joins genome(...) uncached; Viruses outlasts the shared 20 s.
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    shortenTimeouts();
+    server.use(http.get("https://data.test/protein_structure/", neverRespond));
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "protein_structure",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(and(eq(taxon_lineage_ids,10239),ne(genome_status,Deprecated))))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 504,
+      code: "upstream_timeout",
+      message:
+        "The BV-BRC data service did not respond (timed out after 60 s).",
+    });
+    expect(timeoutSpy).toHaveBeenCalledWith(60_000);
+    expect(timeoutSpy).not.toHaveBeenCalledWith(20_000);
+  });
+
   it("summarizes a fast 503 maintenance page instead of forwarding its HTML", async () => {
     server.use(http.get(genomeUrl, () => maintenancePage()));
 

@@ -1047,6 +1047,38 @@ describe("DataTable empty state", () => {
       screen.getByRole("button", { name: /Columns/i }),
     ).toBeInTheDocument();
   });
+
+  it("withholds the zero count in the footer while errorMessage is set", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        errorMessage="Results could not be loaded."
+      />,
+    );
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Showing 0-0 of 0 results/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the footer count when errorMessage is set but rows are still shown", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[{ genome_id: "100.1", strain_name: "kept" }]}
+        columns={columns}
+        totalItems={1}
+        resource="strain"
+        errorMessage="Results could not be loaded."
+      />,
+    );
+    expect(screen.getByText(/Showing 1-1 of 1 results/)).toBeInTheDocument();
+    expect(screen.queryByText("Results unavailable")).not.toBeInTheDocument();
+  });
 });
 
 describe("DataTable download selected: capability gate", () => {

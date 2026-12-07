@@ -976,6 +976,7 @@ function useDataTableContent(
           isLoading={isLoading}
           isAllPagesSelected={isAllPagesSelected}
           totalSelectedCount={totalSelectedCount}
+          errorMessage={errorMessage}
         />
       </div>
     </div>

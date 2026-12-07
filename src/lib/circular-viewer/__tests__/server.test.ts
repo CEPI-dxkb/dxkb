@@ -142,6 +142,37 @@ describe("circular viewer request parsing", () => {
       "strand must be one of both, forward, reverse.",
     );
   });
+
+  it("caps the keyword at 200 characters after trimming", () => {
+    const longest = "a".repeat(200);
+    expect(
+      parseCustomQuery(
+        params(`genomeId=1.1&type=CDS&strand=both&keyword=+${longest}+`),
+      ),
+    ).toMatchObject({ keyword: longest });
+    expect(() =>
+      parseCustomQuery(
+        params(`genomeId=1.1&type=CDS&strand=both&keyword=${longest}b`),
+      ),
+    ).toThrow("keyword must be at most 200 characters.");
+  });
+
+  // The type picks a clause from an allowlist; it is never spliced into RQL.
+  it.each(["tRNA", "cds", "CDS),eq(public,true"])(
+    "rejects the feature type %j",
+    (type) => {
+      expect(() =>
+        parseCustomQuery(
+          new URLSearchParams({
+            genomeId: "1.1",
+            type,
+            strand: "both",
+            keyword: "secretion",
+          }),
+        ),
+      ).toThrow("type must be one of CDS, RNA, Miscellaneous.");
+    },
+  );
 });
 
 describe("circular viewer reads", () => {

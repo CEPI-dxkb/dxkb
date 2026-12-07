@@ -65,6 +65,7 @@ The core four (Lint, Typecheck, Build, Test) must pass before merging. `pnpm typ
   - `mockNextRequest({ method, url, body, headers, searchParams })` — Build a `NextRequest` for route handler tests. Use this instead of `new Request(...)` or hand-rolling Next internals.
   - `makeRouteContext(params)` — Build the `{ params: Promise<…> }` second argument for App Router route handlers from the params object (`makeRouteContext({ id })`).
   - `json(res)` — Tiny `res.json()` shorthand.
+  - `testCookieOptions(name)` — The options (`secure`, `httpOnly`, `sameSite`, `path`, `maxAge`) of the last `testCookieStore.set` write to a cookie (`get` returns only `{ name, value }`, and a cookie seeded by `setTestSession` records no options); `src/lib/auth/server/__tests__/session-secure-cookies.test.ts` uses it.
 - `react.ts`:
   - `createQueryClientWrapper()` — `QueryClientProvider` wrapper (with `retry: false`) for `renderHook` and React tests that touch TanStack Query.
   - `nextRefetchInterval(queryClient, queryKey)` — the polling interval a mounted query's `refetchInterval` function returns for its current state, so a polling test asserts the real interval (`10_000`, `false`) without advancing timers (the Vaxpipe run and runs-list hooks use it).

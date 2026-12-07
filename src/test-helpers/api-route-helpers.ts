@@ -1,20 +1,39 @@
 import { NextRequest } from "next/server";
 
 const testCookies = new Map<string, string>();
+const testCookieWriteOptions = new Map<string, Record<string, unknown>>();
 
 export const testCookieStore = {
   get: vi.fn((name: string) => {
     const value = testCookies.get(name);
     return value === undefined ? undefined : { name, value };
   }),
-  set: vi.fn((name: string, value: string, _options?: unknown) => {
+  set: vi.fn((name: string, value: string, options?: unknown) => {
     if (value) testCookies.set(name, value);
     else testCookies.delete(name);
+    testCookieWriteOptions.set(
+      name,
+      typeof options === "object" && options !== null
+        ? { ...(options as Record<string, unknown>) }
+        : {},
+    );
   }),
 };
 
+/**
+ * The options (`httpOnly`, `secure`, `sameSite`, `path`, `maxAge`, …) of the
+ * last write to a cookie, which `testCookieStore.get` does not return;
+ * `undefined` when nothing wrote it since the last `clearTestCookies`.
+ */
+export function testCookieOptions(
+  name: string,
+): Record<string, unknown> | undefined {
+  return testCookieWriteOptions.get(name);
+}
+
 export function clearTestCookies(): void {
   testCookies.clear();
+  testCookieWriteOptions.clear();
   testCookieStore.get.mockClear();
   testCookieStore.set.mockClear();
 }

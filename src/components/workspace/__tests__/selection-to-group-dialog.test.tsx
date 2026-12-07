@@ -125,6 +125,31 @@ describe("SelectionToGroupDialog", () => {
     expect(screen.getByRole("button", { name: "Create Group" })).toBeDisabled();
   });
 
+  // Same bug class as the literal "." folder of DXKBCORE-411: the name is a
+  // path segment, and "." or ".." would resolve to the folder or its parent.
+  it.each([".", "..", "  ..  "])(
+    "rejects the group name %j, which would name a folder, not a group",
+    async (name) => {
+      const props = renderDialog();
+
+      fireEvent.change(screen.getByLabelText("Group name"), {
+        target: { value: name },
+      });
+
+      expect(
+        screen.getByText('Group name cannot be "." or "..".'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Create Group" }),
+      ).toBeDisabled();
+      fireEvent.keyDown(screen.getByLabelText("Group name"), { key: "Enter" });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(props.onCreate).not.toHaveBeenCalled();
+    },
+  );
+
   it("appends to the selected genome group path", async () => {
     const props = renderDialog({ ids: ["1"] });
 

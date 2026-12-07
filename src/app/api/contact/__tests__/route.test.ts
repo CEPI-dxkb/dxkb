@@ -180,4 +180,108 @@ describe("POST /api/contact", () => {
       expect.objectContaining({ replyTo: "ada@example.org" }),
     );
   });
+
+  describe("SMTP TLS policy", () => {
+    function relayAccepts() {
+      vi.mocked(nodemailer.createTransport).mockReturnValue({
+        sendMail: vi.fn().mockResolvedValue({}),
+      } as unknown as ReturnType<typeof nodemailer.createTransport>);
+    }
+
+    function transportOptions() {
+      return vi.mocked(nodemailer.createTransport).mock.lastCall?.[0] as
+        | Record<string, unknown>
+        | undefined;
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("keeps certificate verification when it sends credentials", async () => {
+      vi.stubEnv("SMTP_USER", "relay-user");
+      vi.stubEnv("SMTP_PASSWORD", "relay-secret");
+      relayAccepts();
+
+      const response = await POST(contactRequest(), {});
+
+      expect(response.status).toBe(201);
+      expect(transportOptions()).toMatchObject({
+        auth: { user: "relay-user", pass: "relay-secret" },
+      });
+      expect(transportOptions()).not.toHaveProperty("tls");
+    });
+
+    it.each([
+      { user: undefined, pass: undefined },
+      { user: "relay-user", pass: undefined },
+      { user: undefined, pass: "relay-secret" },
+    ])(
+      "relaxes verification only for an unauthenticated relay (user $user, password $pass)",
+      async ({ user, pass }) => {
+        vi.stubEnv("SMTP_USER", user);
+        vi.stubEnv("SMTP_PASSWORD", pass);
+        relayAccepts();
+
+        const response = await POST(contactRequest(), {});
+
+        expect(response.status).toBe(201);
+        expect(transportOptions()).toMatchObject({
+          tls: { rejectUnauthorized: false },
+        });
+        expect(transportOptions()).not.toHaveProperty("auth");
+      },
+    );
+  });
+
+  describe("abuse guards", () => {
+    function submit(body: unknown, ip: string) {
+      return POST(
+        mockNextRequest({
+          method: "POST",
+          url: "http://localhost:3019/api/contact",
+          body,
+          headers: { "x-forwarded-for": ip },
+        }),
+        {},
+      );
+    }
+
+    it("answers the sixth message in an hour from one address with 429", async () => {
+      const sendMail = vi.fn().mockResolvedValue({});
+      vi.mocked(nodemailer.createTransport).mockReturnValue({
+        sendMail,
+      } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+      for (let sent = 0; sent < 5; sent += 1) {
+        expect((await submit(submission, "198.51.100.7")).status).toBe(201);
+      }
+      const limited = await submit(submission, "198.51.100.7");
+
+      expect(limited.status).toBe(429);
+      expect(await json(limited)).toEqual({
+        error: "Too many messages sent. Please try again later.",
+        code: "rate_limited",
+      });
+      const retryAfter = Number(limited.headers.get("Retry-After"));
+      expect(retryAfter).toBeGreaterThan(3_500);
+      expect(retryAfter).toBeLessThanOrEqual(3_600);
+      expect(sendMail).toHaveBeenCalledTimes(5);
+      expect((await submit(submission, "198.51.100.8")).status).toBe(201);
+    });
+
+    it("answers an invalid submission with 400 and its first problem, sending nothing", async () => {
+      const response = await submit(
+        { ...submission, email: "not-an-address" },
+        "198.51.100.9",
+      );
+
+      expect(response.status).toBe(400);
+      expect(await json(response)).toEqual({
+        error: "Please enter a valid email address.",
+        code: "invalid_request",
+      });
+      expect(nodemailer.createTransport).not.toHaveBeenCalled();
+    });
+  });
 });

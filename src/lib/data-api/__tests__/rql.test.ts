@@ -3,6 +3,7 @@ import {
   eq,
   keywordClauses,
   maxRqlInValues,
+  maxRqlLength,
   parseRql,
   serializeRql,
   taxonomyKeywordClause,
@@ -541,4 +542,43 @@ describe("upstreamRql", () => {
     ])
       expect(upstreamRql(rql)).toBe(rql);
   });
+});
+
+describe("parseRql input bounds and boolean values", () => {
+  const rqlOfLength = (length: number) => {
+    const shell = "eq(genome_id,)";
+    return `eq(genome_id,${"1".repeat(length - shell.length)})`;
+  };
+  const lengthMessage = `RQL must be between 1 and ${String(maxRqlLength)} characters.`;
+
+  it("accepts RQL up to its length bound and refuses empty or longer RQL", () => {
+    expect(parseRql("genome", rqlOfLength(maxRqlLength))).toMatchObject({
+      operator: "eq",
+      field: "genome_id",
+    });
+    expect(() => parseRql("genome", rqlOfLength(maxRqlLength + 1))).toThrow(
+      lengthMessage,
+    );
+    expect(() => parseRql("genome", "")).toThrow(lengthMessage);
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("reads public=%s as a boolean, not a string", (text, value) => {
+    expect(parseRql("genome", `eq(public,${text})`)).toEqual({
+      operator: "eq",
+      field: "public",
+      value,
+    });
+  });
+
+  it.each(["yes", "1", "TRUE", "%22true%22"])(
+    "refuses the boolean value %j",
+    (text) => {
+      expect(() => parseRql("genome", `eq(public,${text})`)).toThrow(
+        "RQL boolean value must be true or false.",
+      );
+    },
+  );
 });

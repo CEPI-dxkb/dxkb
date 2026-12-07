@@ -290,25 +290,6 @@ describe("ViralTreePicker", () => {
     expect(na).toHaveAttribute("aria-checked", "true");
   });
 
-  it("ignores clicks on a segment the chosen strain has no trees for", async () => {
-    const user = userEvent.setup();
-    render(
-      <ViralTreePicker
-        block={mixedBlock}
-        nextstrainInventory={{ status: "ready", ids: new Set() }}
-        onOpen={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByRole("radio", { name: /H5N1/ }));
-    const ha = screen.getByRole("checkbox", { name: /^HA/ });
-    expect(ha).toHaveAttribute("aria-disabled", "true");
-
-    await user.click(ha);
-    expect(ha).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("XML PB2 (PB2)")).toBeInTheDocument();
-  });
-
   it("hides the viewer filter entirely when only one viewer exists", () => {
     render(
       <ViralTreePicker

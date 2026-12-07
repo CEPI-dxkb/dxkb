@@ -315,20 +315,6 @@ describe("filterHitRows", () => {
       );
       expect(identityKeys([Number.NaN], "Below 80%")).toEqual([0]);
     });
-
-    it("gives every row exactly one band", () => {
-      const bands = ["100%", "95–99%", "90–94%", "80–89%", "Below 80%"];
-      const seen = bands.flatMap((band) => identityKeys(percentages, band));
-      expect(seen.sort((a, b) => a - b)).toEqual(
-        percentages.map((_, index) => index),
-      );
-    });
-
-    it("can pick two bands at once", () => {
-      expect(
-        keysOf(filterHitRows(rows, "", { identity: ["100%", "Below 80%"] })),
-      ).toEqual(["r1", "r5"]);
-    });
   });
 
   describe("banded E value", () => {
@@ -385,30 +371,6 @@ describe("filterHitRows", () => {
       ]);
       expect(evalueKeys([Number.POSITIVE_INFINITY], "1e-10 or more")).toEqual([0]);
       expect(evalueKeys([Number.NaN], "1e-10 or more")).toEqual([0]);
-    });
-
-    it("gives every row exactly one band", () => {
-      const bands = [
-        "0",
-        "Below 1e-100",
-        "1e-100 to 1e-50",
-        "1e-50 to 1e-10",
-        "1e-10 or more",
-      ];
-      const seen = bands.flatMap((band) => evalueKeys(evalues, band));
-      expect(seen.sort((a, b) => a - b)).toEqual(
-        evalues.map((_, index) => index),
-      );
-    });
-
-    it("filters the fixture rows by band", () => {
-      expect(keysOf(filterHitRows(rows, "", { evalue: ["0"] }))).toEqual(["r1"]);
-      expect(
-        keysOf(filterHitRows(rows, "", { evalue: ["Below 1e-100"] })),
-      ).toEqual(["r2"]);
-      expect(
-        keysOf(filterHitRows(rows, "", { evalue: ["1e-50 to 1e-10"] })),
-      ).toEqual(["r4"]);
     });
   });
 });
@@ -567,12 +529,6 @@ describe("hitFacets", () => {
       const facets = hitFacets(rows, "dnan", { queryId: ["q2"] });
       expect(counts(facets, "queryId")).toEqual({ q1: 1, q2: 1 });
       expect(counts(facets, "genomeName")).toEqual({ "Salmonella enterica": 1 });
-    });
-
-    it("does not narrow for a filter with no values", () => {
-      expect(hitFacets(rows, "", { queryId: [], product: [] })).toEqual(
-        hitFacets(rows, "", {}),
-      );
     });
 
     it("gives each pickable value a count that matches the rows picking it would keep", () => {

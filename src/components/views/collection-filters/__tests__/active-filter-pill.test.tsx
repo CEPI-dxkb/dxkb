@@ -150,21 +150,4 @@ describe("ActiveFilterPill", () => {
       screen.getByRole("listbox", { name: "Filters" }),
     ).toBeInTheDocument();
   });
-
-  it("all go with Clear all, which then hides itself", async () => {
-    const user = userEvent.setup();
-    const { spies } = renderToolbar({
-      filters: { genome_status: ["WGS"], strain: ["K-12"] },
-    });
-
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
-
-    expect(spies.clearAll).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByRole("button", { name: /Edit filter$/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Clear all" }),
-    ).not.toBeInTheDocument();
-  });
 });

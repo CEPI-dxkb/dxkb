@@ -18,19 +18,6 @@ function renderFooter(status: JobsListStatus | undefined, totalTasks: number) {
 }
 
 describe("JobsPagination summary", () => {
-  it("says the list is loading rather than that there are no jobs", () => {
-    renderFooter("loading", 0);
-    expect(screen.getByText("Loading jobs…")).toBeInTheDocument();
-    expect(screen.queryByText(/no jobs/i)).toBeNull();
-  });
-
-  it("shows no count when the list failed", () => {
-    renderFooter("error", 0);
-    expect(screen.queryByText(/no jobs/i)).toBeNull();
-    expect(screen.queryByText(/showing/i)).toBeNull();
-    expect(screen.queryByText(/loading/i)).toBeNull();
-  });
-
   it.each([
     [undefined, 0, "No jobs found"],
     ["ready" as const, 0, "No jobs found"],

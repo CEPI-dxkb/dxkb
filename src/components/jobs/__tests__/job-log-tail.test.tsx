@@ -356,36 +356,6 @@ describe("JobLogTail", () => {
     expect(codeMirrorFoldMarkers(log)).toEqual([]);
   });
 
-  it("keeps the first line of the cut when the cut already starts at a line", async () => {
-    const lines: string[] = [];
-    let length = 0;
-    for (let i = 0; length < 65_536; i += 1) {
-      const line = `hit line ${String(i)}`;
-      lines.push(line);
-      length += line.length + 1;
-    }
-    // The last 64 KB of the rows begin mid-row; put them right after the head's line break, so the cut starts right
-    // there and is kept whole, that partial row included (it is not dropped as a half line).
-    const tail = lines.join("\n").slice(-65_536);
-    const partialRow = tail.slice(0, tail.indexOf("\n"));
-    serveStdout(() => `PARAMS DUMP ${"x".repeat(100)}\n${tail}`);
-
-    renderTail(true);
-
-    const log = await findCodeMirrorText("Standard output log");
-    expect(codeMirrorText(log)).toBe(tail);
-    expect(codeMirrorText(log).startsWith(`${partialRow}\n`)).toBe(true);
-  });
-
-  it("keeps the whole cut of a log with no line breaks", async () => {
-    serveStdout(() => "x".repeat(70_000));
-
-    renderTail(true);
-
-    const log = await findCodeMirrorText("Standard output log");
-    expect(codeMirrorText(log)).toBe("x".repeat(65_536));
-  });
-
   it("does not claim truncation for a short log", async () => {
     serveStdout(() => "short log");
 

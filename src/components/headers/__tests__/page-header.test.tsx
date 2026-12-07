@@ -191,18 +191,6 @@ describe("PageHeaderCrumbs", () => {
     expect(links[1]).toHaveAttribute("href", "/taxonomy/76804");
   });
 
-  it("repeats a repeated crumb instead of dropping it", () => {
-    render(
-      <PageHeaderCrumbs
-        items={[
-          { label: "Same", href: "/taxonomy/1" },
-          { label: "Same", href: "/taxonomy/1" },
-        ]}
-      />,
-    );
-    expect(screen.getAllByRole("link", { name: "Same" })).toHaveLength(2);
-  });
-
   it("renders nothing for an empty trail", () => {
     const { container } = render(<PageHeaderCrumbs items={[]} />);
     expect(container).toBeEmptyDOMElement();

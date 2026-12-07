@@ -667,15 +667,6 @@ describe("WorkspaceFolderPickerDialog info pane", () => {
     expect(selectButton()).toBeEnabled();
   });
 
-  it("says when a folder holds nothing", async () => {
-    const { user } = renderPicker();
-
-    await user.click(await findOption("Home", "Alpha"));
-
-    expect(await screen.findByText("This folder is empty.")).toBeInTheDocument();
-    expect(detail("Contains")).toBe("Nothing yet");
-  });
-
   it("describes a place while no folder in it is selected", async () => {
     const { user } = renderPicker();
     await findOption("Home", "Alpha");

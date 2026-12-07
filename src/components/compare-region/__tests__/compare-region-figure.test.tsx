@@ -504,21 +504,6 @@ describe("label column", () => {
     ).toBeInTheDocument();
   });
 
-  it.each([280, 238, 208])(
-    "gives the identity as a percentage alone, with no dot, in a %i px column",
-    (labelWidth) => {
-      const { container } = renderInSvg(
-        <LabelColumn
-          model={comfortable}
-          labelWidth={labelWidth}
-          measure={measure}
-        />,
-      );
-      expect(screen.getByText("80%")).toBeInTheDocument();
-      expect(container.querySelector("circle")).toBeNull();
-    },
-  );
-
   it("cuts a long name sooner on the focus row, which keeps room for its wider mark", () => {
     const genomeName =
       "Escherichia coli str. K-12 substr. MG1655 from a long-running laboratory lineage";

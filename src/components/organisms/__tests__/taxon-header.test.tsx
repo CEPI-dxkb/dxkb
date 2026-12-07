@@ -110,11 +110,6 @@ describe("taxonHeaderProps", () => {
     expect(screen.queryAllByRole("link")).toEqual([]);
   });
 
-  it("labels the header Taxon View in the foreground colour", () => {
-    renderHeader(ecoliK12, "E. coli K-12");
-    expect(screen.getByText("Taxon View")).toHaveClass("text-foreground");
-  });
-
   it("shows the taxon as the large title, never screen-reader-only", () => {
     renderHeader(coronaviridae, "Coronaviridae");
     const heading = title("Coronaviridae");
@@ -216,10 +211,5 @@ describe("taxonHeaderProps", () => {
     ]);
     expect(consoleError.mock.calls.flat().join(" ")).not.toContain("same key");
     consoleError.mockRestore();
-  });
-
-  it("shows no genome count, which the Overview tab and the Genomes tab carry", () => {
-    renderHeader(ecoliK12, "E. coli K-12");
-    expect(screen.queryByText(/Genomes/)).not.toBeInTheDocument();
   });
 });

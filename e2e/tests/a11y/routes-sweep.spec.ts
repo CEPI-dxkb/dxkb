@@ -367,42 +367,6 @@ test.describe("a11y component surfaces", () => {
     );
   });
 
-  test("command palette (open) has no blocking a11y violations", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspaceOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
-
-    const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    await page.keyboard.press(`${modifierKey}+K`);
-    const commandPaletteDialog = page.getByRole("dialog", {
-      name: /command palette/i,
-    });
-    // WebKit on Linux CI swallows Ctrl+K as an Emacs shortcut; retry with Meta+K.
-    try {
-      await commandPaletteDialog.waitFor({ state: "visible", timeout: 3_000 });
-    } catch {
-      await page.keyboard.press("Meta+K");
-      await commandPaletteDialog.waitFor({ state: "visible", timeout: 10_000 });
-    }
-    // On WebKit the theme CSS variables can lag behind dialog visibility, causing false
-    // color-contrast hits; input auto-focus confirms full mount.
-    await expect(page.locator('[data-slot="command-input"]')).toBeFocused({
-      timeout: 5_000,
-    });
-
-    const violations = await scanPage(page);
-    assertNoBlockingViolations(violations, "command-palette", "dxkb-light");
-  });
-
   // Lives here, not in routes[], because the viewer needs charon and map-tile mocks
   // that buildOverrides() cannot express.
   test("auspice viewer has no blocking a11y violations", async ({

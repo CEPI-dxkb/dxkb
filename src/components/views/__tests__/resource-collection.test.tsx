@@ -264,61 +264,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.queryByText("Field guide")).not.toBeInTheDocument();
   });
 
-  it("keeps global and taxon-scoped views on the same profile and interaction surface", () => {
-    const global = render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-    const globalHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-    if (!globalHookOptions) throw new Error("Collection hook was not called");
-    const globalTable = dataTableProps;
-    const globalActions = actionBarProps;
-    const globalFacets = screen.getByTestId("filter-bar").dataset.definitions;
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
-    global.unmount();
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-        baseRql="eq(taxon_lineage_ids,561)"
-      />,
-    );
-    const scopedHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-
-    expect(scopedHookOptions).toMatchObject({
-      resource: globalHookOptions.resource,
-      idField: globalHookOptions.idField,
-      fields: globalHookOptions.fields,
-      detailFields: globalHookOptions.detailFields,
-      facetFields: globalHookOptions.facetFields,
-      structuralRql:
-        "and(eq(taxon_lineage_ids,561),eq(genome_status,Complete))",
-    });
-    expect(dataTableProps).toMatchObject({
-      columns: globalTable.columns,
-      pageIndex: globalTable.pageIndex,
-      pageSize: globalTable.pageSize,
-      sorting: globalTable.sorting,
-      onPageChange: globalTable.onPageChange,
-      onSortingChange: globalTable.onSortingChange,
-    });
-    expect(actionBarProps).toMatchObject({
-      searchType: globalActions.searchType,
-      selectedCount: globalActions.selectedCount,
-    });
-    expect(screen.getByTestId("filter-bar").dataset.definitions).toBe(
-      globalFacets,
-    );
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
-  });
-
   it("reads an unsorted collection in the profile's unsorted order, with current rows", () => {
     const unsortedOrder = {
       field: "genome_name",

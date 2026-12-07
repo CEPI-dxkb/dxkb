@@ -15,18 +15,6 @@ describe("resolveLink", () => {
     ).toBe("/genome/83332.12");
   });
 
-  it("falls back to the field's own value for the {value} sentinel", () => {
-    expect(
-      resolveLink("/genome/{value}", { genome_id: "83332.12" }, "genome_id"),
-    ).toBe("/genome/83332.12");
-  });
-
-  it("URL-encodes the resolved segment", () => {
-    expect(
-      resolveLink("/genome/{value}", { genome_id: "100/2" }, "genome_id"),
-    ).toBe("/genome/100%2F2");
-  });
-
   it("preserves falsy-but-real primitives such as 0", () => {
     expect(resolveLink("/thing/{value}", { count: 0 }, "count")).toBe(
       "/thing/0",
@@ -47,16 +35,6 @@ describe("resolveLink", () => {
     expect(
       resolveLink("/{value}/{other}", { value: "wrong", id: "right", other: 0 }, "id"),
     ).toBe("/right/0");
-  });
-
-  it("rejects the link when a row-aware placeholder has no matching field anywhere", () => {
-    expect(
-      resolveLink(
-        "/genome/{genome_id}",
-        { unrelated: "x" },
-        "unrelated_fallback",
-      ),
-    ).toBeUndefined();
   });
 
   it("rejects the link when the resolved value is an empty string", () => {

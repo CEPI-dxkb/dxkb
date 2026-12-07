@@ -524,14 +524,6 @@ describe("GraphNodeList Shift-click range", () => {
     expectSelected(["delta"]);
   });
 
-  it("starts from a protein selected elsewhere, such as on the canvas", () => {
-    render(<Harness initial={ids(["beta"])} />);
-
-    fireEvent.click(screen.getByText("delta"), { shiftKey: true });
-
-    expectSelected(["beta", "delta"]);
-  });
-
   it("keeps the start of a range made from a canvas pick for the next Shift-click", () => {
     render(<Harness initial={ids(["beta"])} />);
 

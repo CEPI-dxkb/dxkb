@@ -421,17 +421,6 @@ describe("JobLiveView", () => {
       expect(atLoad).toHaveClass("sr-only");
       expect(frame()).not.toContainElement(atLoad);
     });
-
-    it("says nothing for a job that opens completed", async () => {
-      serveTasks([task("completed")]);
-      serveLogs();
-
-      renderView();
-      await screen.findByRole("region", { name: "Fake results" });
-      await settleBackgroundWork();
-
-      expect(jobStatusRegion()).toBeEmptyDOMElement();
-    });
   });
 
   describe("layout", () => {

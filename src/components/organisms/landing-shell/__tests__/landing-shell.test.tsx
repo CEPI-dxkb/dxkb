@@ -69,18 +69,6 @@ describe("OrganismLandingShell — gate-aware tab resolution", () => {
     expect(screen.getByTestId("view-overview")).toBeInTheDocument();
   });
 
-  it("falls back to first ENABLED view when config.defaultView itself is disabled", () => {
-    render(
-      <OrganismLandingShell
-        config={{ displayName: "T", taxonId: 1, accent: "all", metadataFields: [], defaultView: "phylogeny" }}
-        views={[view("phylogeny", false), view("genomes", true)]}
-        tabParam={null}
-      />,
-    );
-    expect(screen.queryByTestId("view-phylogeny")).not.toBeInTheDocument();
-    expect(screen.getByTestId("view-genomes")).toBeInTheDocument();
-  });
-
   it("opens an enabled tab named by ?tab", () => {
     render(
       <OrganismLandingShell

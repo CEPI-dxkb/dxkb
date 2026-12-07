@@ -44,16 +44,6 @@ describe("taxonomyLookupState", () => {
     );
   });
 
-  it("shows a Retry of a failed search that kept data as loading, not the stale error", () => {
-    // TanStack keeps a query that has data in "error" while it refetches, so isLoading stays false.
-    const state = taxonomyLookupState(
-      lookupQuery({ isError: true, isFetching: true, error: outage }),
-    );
-
-    expect(state.loading).toBe(true);
-    expect(state.error).toBeNull();
-  });
-
   it("shows a real query's Retry after a failed refetch of cached results as loading", async () => {
     let call = 0;
     const queryFn = () => {

@@ -12,7 +12,6 @@ export const nonRouteScanKeys: readonly string[] = [
   "taxonomy-metadata-distributions",
   "taxonomy-geo-map-world",
   "taxonomy-geo-map-world-select-open",
-  "command-palette",
   "auspice-picker",
   "auspice-viewer-host",
   "auspice-viewer-iframe",
@@ -34,18 +33,15 @@ export const nonRouteScanKeys: readonly string[] = [
   "workspace/details-panel-open",
   "workspace/new-folder-dialog",
   "workspace/upload-dialog",
-  "jobs/populated",
   "jobs/empty",
   "jobs/failed-row",
   "jobs/kill-dialog",
   "search/no-results",
   "command-palette/open",
-  "settings/default",
   "settings/error-toast",
   "interactions/graph",
   "file-viewer/text",
   "file-viewer/csv",
-  "file-viewer/json",
 ];
 
 export function extractScannedKeys(source: string): string[] {

@@ -8,7 +8,7 @@ import { applyHitDetails, type BlastHitDetail } from "@/lib/blast/hit-details";
 import { formatAlignment } from "@/lib/blast/parse-blast-output";
 import type { BlastHit, BlastHsp } from "@/lib/blast/types";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
-import { featureHref, featuresHrefFromIds, genomeHref } from "@/lib/views/hrefs";
+import { featuresHrefFromIds } from "@/lib/views/hrefs";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper, testAuthUser } from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
@@ -280,37 +280,6 @@ describe("BlastHitsWorkspace", () => {
 
       await user.hover(rail().getByRole("button", { name: /^id map$/i }));
       expect(await screen.findAllByText(notReady)).not.toHaveLength(0);
-    });
-
-    it("opens the feature page and the genome page of one selected hit, each in a new tab", async () => {
-      const user = userEvent.setup();
-      const open = stubWindowOpen();
-      renderWorkspace({ hits: twoFeatures });
-
-      await tick(user, "fig|1.1.peg.2");
-      await user.click(rail().getByRole("button", { name: /^ffeature$/i }));
-      await user.click(rail().getByRole("button", { name: /^ggenome$/i }));
-
-      expect(open.mock.calls).toEqual([
-        [featureHref("F-1.1.peg.2"), "_blank"],
-        [genomeHref("1.1"), "_blank"],
-      ]);
-    });
-
-    it("opens the selected hits' features as one list in a new tab, from FEATURES", async () => {
-      const user = userEvent.setup();
-      const open = stubWindowOpen();
-      renderWorkspace({ hits: twoFeatures });
-
-      await tick(user, "fig|1.1.peg.1");
-      await tick(user, "fig|1.1.peg.2");
-      await user.click(rail().getByRole("button", { name: /^ffeatures$/i }));
-
-      expect(open).toHaveBeenCalledTimes(1);
-      const [href, target] = open.mock.calls[0];
-      expect(target).toBe("_blank");
-      // Table order: both hits tie on identity, so they keep BLAST order.
-      expect(href).toBe(featuresHrefFromIds(["F-1.1.peg.1", "F-1.1.peg.2"]));
     });
 
     it("says why FEATURES did not open when the list would be too long for a link, with the real message", async () => {

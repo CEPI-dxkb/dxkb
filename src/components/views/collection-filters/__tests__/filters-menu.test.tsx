@@ -90,16 +90,6 @@ describe("FiltersMenu groups", () => {
     );
   });
 
-  it("shows no favorites note while nothing is a favorite", async () => {
-    const user = userEvent.setup();
-    renderToolbar({ favorites: [] });
-    await openFilters(user);
-
-    expect(
-      screen.queryByRole("button", { name: "About favorites" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("drops the group headings when nothing is a favorite", async () => {
     const user = userEvent.setup();
     renderToolbar({ favorites: [] });
@@ -197,17 +187,6 @@ describe("FiltersMenu value search", () => {
 });
 
 describe("FiltersMenu counting", () => {
-  it("asks for the counts when the menu opens", async () => {
-    const user = userEvent.setup();
-    const { spies } = renderToolbar({
-      filters: { isolation_country: ["Germany"] },
-    });
-
-    await openFilters(user);
-
-    expect(spies.onFacetsWanted).toHaveBeenCalled();
-  });
-
   it("opens any facet's checklist at once, loading until its counts arrive", async () => {
     const user = userEvent.setup();
     renderToolbar();

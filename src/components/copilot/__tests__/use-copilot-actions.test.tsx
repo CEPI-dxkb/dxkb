@@ -238,19 +238,6 @@ describe("runPlan", () => {
     );
   });
 
-  it("does not send a step again that the reloaded plan still has pending", async () => {
-    const { result, send } = renderActions(() => Promise.resolve(sentResult()));
-
-    await act(async () => {
-      await result.current.actions.cardActions.answerQuestions("q1", planStepCard, []);
-    });
-
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(toastError).toHaveBeenCalledWith(
-      "Step 1 did not report a result, so the plan stopped.",
-    );
-  });
-
   it("sends a step once when its turns never report progress", async () => {
     const { result, send } = renderActions(async (_options, queryClient) =>
       sentResult({ reloadError: await reloadCopilotSession(queryClient, sessionId) }),

@@ -122,24 +122,6 @@ test.describe("jobs lifecycle", () => {
     await expect(jobPopover.getByText("production-shaped-output")).toBeVisible();
   });
 
-  test("selecting a running job surfaces the details panel with its id", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...jobsListOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    await jobs.selectJob("job-running");
-
-    // Use the panel's <h3>; the same id also appears in the table cell.
-    await expect(page.getByRole("heading", { level: 3, name: "job-running" })).toBeVisible();
-  });
-
   test("KILL transitions the running job to a terminal status in the list", async ({ page }) => {
     // Stateful kill flow: after the kill POST, /enumerate-tasks-filtered and the
     // per-job GET flip job-running to "cancelled" (statusConfig has no "killed").

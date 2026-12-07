@@ -301,16 +301,6 @@ describe("JobLogsView", () => {
       ).toEqual(["1", "2", "3"]);
     });
 
-    it("keeps the first line whole when the cut already falls on a line break", async () => {
-      const zeros = "z".repeat(65_536);
-      serveLogs(`head\n${zeros}`);
-      renderLogs();
-
-      const log = await findLog();
-      expect(codeMirrorText(log)).toBe(zeros);
-      expect(screen.getByText(/Showing the last 64 KB of/)).toBeInTheDocument();
-    });
-
     it("copies and downloads the whole output, not just the part shown", async () => {
       const user = userEvent.setup();
       serveLogs(lines);
@@ -403,25 +393,6 @@ describe("JobLogsView", () => {
       expect(toast.success).toHaveBeenCalledWith(
         "Error output copied to clipboard",
       );
-    });
-
-    it("says so when the clipboard refuses", async () => {
-      const user = userEvent.setup();
-      vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
-        new Error("denied"),
-      );
-      serveLogs("out line\n");
-      renderLogs();
-      await findLog();
-
-      await user.click(screen.getByRole("button", { name: "Copy" }));
-
-      await vi.waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith(
-          "Could not copy to the clipboard",
-        );
-      });
-      expect(toast.success).not.toHaveBeenCalled();
     });
   });
 

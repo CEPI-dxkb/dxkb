@@ -109,31 +109,31 @@ const Footer = () => {
             </span>
             <div className="mt-4 flex lg:gap-4">
               <Link
-                href="https://twitter.com"
+                href="https://x.com/argonne"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={socialLinkClassName}
               >
                 <SocialIcon name="X" />
-                <span className="sr-only">X</span>
+                <span className="sr-only">Argonne National Laboratory on X</span>
               </Link>
               <Link
-                href="https://facebook.com"
+                href="https://www.facebook.com/argonne"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={socialLinkClassName}
               >
                 <SocialIcon name="Facebook" />
-                <span className="sr-only">Facebook</span>
+                <span className="sr-only">Argonne National Laboratory on Facebook</span>
               </Link>
               <Link
-                href="https://instagram.com"
+                href="https://www.instagram.com/argonne/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={socialLinkClassName}
               >
                 <SocialIcon name="Instagram" />
-                <span className="sr-only">Instagram</span>
+                <span className="sr-only">Argonne National Laboratory on Instagram</span>
               </Link>
               <Link
                 href="https://github.com/CEPI-dxkb"
@@ -142,16 +142,16 @@ const Footer = () => {
                 className={socialLinkClassName}
               >
                 <SocialIcon name="GitHub" />
-                <span className="sr-only">GitHub</span>
+                <span className="sr-only">DXKB on GitHub</span>
               </Link>
               <Link
-                href="https://youtube.com"
+                href="https://www.youtube.com/@ArgonneLab"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={socialLinkClassName}
               >
                 <SocialIcon name="YouTube" />
-                <span className="sr-only">YouTube</span>
+                <span className="sr-only">Argonne National Laboratory on YouTube</span>
               </Link>
             </div>
           </div>

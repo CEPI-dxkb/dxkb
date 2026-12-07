@@ -5,9 +5,10 @@ import type { DownloadNameInput } from "@/lib/views/download-name";
 
 /**
  * The query of an outer list whose rows a table below lists data for (the
- * Genome list's related tabs): `ResourceCollection` names its downloads after
- * these before its own filters, and takes the keyword and query flag when it
- * has none of its own.
+ * Genome list's related tabs): `ResourceCollection` merges these filters with
+ * its own (its own value wins on a shared field) and names its downloads after
+ * them all in field-name order, and takes the keyword and query flag only when
+ * it has none of its own.
  */
 export type DownloadNameOuterScope = Pick<
   DownloadNameInput,

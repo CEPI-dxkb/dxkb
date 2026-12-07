@@ -41,7 +41,9 @@ function filterParts(
     .flatMap((field) => {
       const values = filters[field];
       if (values.length === 0) return [];
-      const format = valueFormatters[field];
+      const format = Object.hasOwn(valueFormatters, field)
+        ? valueFormatters[field]
+        : undefined;
       const shown = values
         .slice(0, maxValuesPerField)
         .map((value) =>
@@ -58,7 +60,9 @@ function filterParts(
  * The name a table download is saved under, without the `-selected` suffix or
  * the extension: `<label>[_<subject>][_<filters>][_<keyword>][_query]`.
  * A part that would carry the base past `maxBaseLength` is skipped whole (never
- * cut in half), so the label always survives and later, shorter parts still fit.
+ * cut in half), so a label of up to `maxBaseLength` characters always survives
+ * and later, shorter parts still fit; a longer label is cut at `maxBaseLength`,
+ * possibly mid-part.
  */
 export function collectionDownloadFileNameBase(input: DownloadNameInput): string {
   const label = slugPart(input.label) || "download";

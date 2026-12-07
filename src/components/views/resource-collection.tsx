@@ -383,8 +383,9 @@ export function ResourceCollection<Row extends DataTableRow>({
       : undefined;
   const nameLabel = profile.exportFileName ?? profile.label;
   // An outer list's query (the Genome list's, on its related tabs) scopes these
-  // rows too: its filters come first and yield to this table's own on the same
-  // field, and its keyword and query flag stand in only when this table has none.
+  // rows too: its filters are merged with this table's own (the table's value
+  // wins on a shared field) and the name lists them all in field-name order;
+  // its keyword and query flag apply only when this table has none of its own.
   const downloadNameBase = collectionDownloadFileNameBase({
     label: nameLabel,
     subject: downloadSubject,

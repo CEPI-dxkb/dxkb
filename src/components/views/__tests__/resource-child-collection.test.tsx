@@ -1334,7 +1334,7 @@ describe("ResourceChildCollection download names on the Genome list's related ta
     ["the list's filter", "/genome?isolation_country=China&tab=sequences", "sequences_china"],
     ["the list's keyword", "/genome?keyword=coli&tab=sequences", "sequences_coli"],
     [
-      "the list's filter before the tab's own pick",
+      "the list's filter beside the tab's own pick, in field-name order",
       "/genome?isolation_country=China&tab=sequences&sequences.sequence_type=chromosome",
       "sequences_china_chromosome",
     ],

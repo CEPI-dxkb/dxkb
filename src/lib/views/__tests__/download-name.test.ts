@@ -13,6 +13,8 @@ describe("slugPart", () => {
     expect(slugPart("genome-511145.12")).toBe("genome-511145.12");
     expect(slugPart("str. K-12")).toBe("str-k-12");
     expect(slugPart("fig|83332.12.peg.1")).toBe("fig-83332.12-peg-1");
+    expect(slugPart("a.1")).toBe("a-1");
+    expect(slugPart("v1.2.3")).toBe("v1.2.3");
   });
 
   it("returns an empty string for text with no letters or digits", () => {
@@ -70,6 +72,30 @@ describe("collectionDownloadFileNameBase", () => {
     ).toBe("genomes_public");
   });
 
+  it("marks the rest when only one of three or more values survives slugging", () => {
+    expect(
+      collectionDownloadFileNameBase({
+        label: "Genomes",
+        filters: { host_group: ["***", "Human", "x"] },
+      }),
+    ).toBe("genomes_human-more");
+  });
+
+  it("treats a field named like an Object.prototype member as any other field", () => {
+    expect(
+      collectionDownloadFileNameBase({
+        label: "Genomes",
+        filters: { toString: ["x"] },
+      }),
+    ).toBe("genomes_x");
+    expect(
+      collectionDownloadFileNameBase({
+        label: "Genomes",
+        filters: { hasOwnProperty: ["Human"] },
+      }),
+    ).toBe("genomes_human");
+  });
+
   it("ignores a field with no values", () => {
     expect(
       collectionDownloadFileNameBase({
@@ -119,6 +145,7 @@ describe("collectionDownloadFileNameBase", () => {
       label: "Genomes",
       subject: "Ünïcödé 病毒",
     });
+    expect(base).toBe("genomes_unicode");
     expect(base).toMatch(/^[\x20-\x7e]+$/);
   });
 });

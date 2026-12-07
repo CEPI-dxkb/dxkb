@@ -3,8 +3,6 @@ import {
   type LandingHeaderProps,
 } from "./landing-shell-client";
 
-import { DownloadNameScopeProvider } from "@/components/views/download-name-scope";
-
 export type { LandingHeaderProps };
 import type {
   OrganismLandingConfig,
@@ -12,6 +10,7 @@ import type {
   OrganismLandingView,
   OrganismViewKey,
 } from "@/components/organisms/types";
+import { DownloadNameScopeProvider } from "@/components/views/download-name-scope";
 
 interface OrganismLandingShellProps {
   config: OrganismLandingConfig;

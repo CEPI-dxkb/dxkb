@@ -110,6 +110,7 @@ describe("useVaxpipeResultsManifest", () => {
         return HttpResponse.json(manifest);
       }),
     );
+    vi.useFakeTimers({ toFake: ["Date"] });
     const queryClient = newQueryClient();
     const wrapper = createWrapper(queryClient);
 
@@ -122,6 +123,7 @@ describe("useVaxpipeResultsManifest", () => {
     });
     first.unmount();
 
+    vi.advanceTimersByTime(59_000);
     const remounted = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),
       { wrapper },
@@ -131,6 +133,17 @@ describe("useVaxpipeResultsManifest", () => {
     // A refetch the mount started would reach MSW within this wait.
     await settleBackgroundWork();
     expect(requested).toEqual(["sub_root"]);
+    remounted.unmount();
+
+    vi.advanceTimersByTime(2_000);
+    const stale = renderHook(
+      () => useVaxpipeResultsManifest("sub_root", true),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(requested).toEqual(["sub_root", "sub_root"]);
+    });
+    stale.unmount();
 
     const other = renderHook(
       () => useVaxpipeResultsManifest("sub_other", true),
@@ -139,6 +152,7 @@ describe("useVaxpipeResultsManifest", () => {
     await waitFor(() => {
       expect(other.result.current.isSuccess).toBe(true);
     });
-    expect(requested).toEqual(["sub_root", "sub_other"]);
+    expect(requested).toEqual(["sub_root", "sub_root", "sub_other"]);
+    vi.useRealTimers();
   });
 });

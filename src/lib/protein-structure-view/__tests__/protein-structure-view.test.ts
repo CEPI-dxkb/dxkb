@@ -15,7 +15,7 @@ import {
   resolveProteinStructureSources,
   featureProteinStructureRql,
 } from "@/lib/protein-structure-view";
-import { valueImportsMatching } from "@/test-helpers/static-imports";
+import { aliasPath, valueImportsMatching } from "@/test-helpers/static-imports";
 
 describe("Protein Structure view contracts", () => {
   it("parses collection, accession, and workspace path modes", () => {
@@ -373,7 +373,7 @@ describe("Protein Structure view contracts", () => {
         offenders.push(`${file}: ${specifier}`);
       }
       for (const specifier of valueImportsMatching(source, dir, anyAliasModule)) {
-        const next = resolveSource(specifier);
+        const next = resolveSource(aliasPath(specifier, dir));
         if (next) queue.push(next);
       }
     }

@@ -47,10 +47,17 @@ describe("CopyTextButton", () => {
       screen.getByRole("button", { name: "Copy submission id" }),
     ).toBeInTheDocument();
 
+    const iconClass = () =>
+      screen
+        .getByRole("button", { name: /^(Copy submission id|Copied)$/ })
+        .querySelector("svg")?.getAttribute("class") ?? "";
+    expect(iconClass()).toContain("lucide-copy");
+
     await clickCopy();
 
     expect(writeText).toHaveBeenCalledWith("sub_root");
     expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(iconClass()).toContain("lucide-check");
     expect(toast.error).not.toHaveBeenCalled();
 
     act(() => {
@@ -59,6 +66,7 @@ describe("CopyTextButton", () => {
     expect(
       screen.getByRole("button", { name: "Copy submission id" }),
     ).toBeInTheDocument();
+    expect(iconClass()).toContain("lucide-copy");
   });
 
   it("names the button Copied while the check shows, then its label again", async () => {

@@ -2,7 +2,7 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
-import { jsonRpcHandler, jsonRpcError } from "@/test-helpers/jsonrpc";
+import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import type { ReactNode } from "react";
@@ -234,7 +234,15 @@ describe("useWorkspaceActionDispatch", () => {
 
     it("shows the workspace's reason and writes nothing when favorites cannot be read", async () => {
       const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
-        "Workspace.get": jsonRpcError("Workspace is busy"),
+        // The proxy route's own failure body, not the upstream JSON-RPC error.
+        "Workspace.get": () =>
+          HttpResponse.json(
+            {
+              error: "BV-BRC API error: 500 Internal Server Error",
+              apiResponse: { code: -32603, message: "Workspace is busy" },
+            },
+            { status: 500 },
+          ),
         "Workspace.create": [],
       });
       server.use(handler);
@@ -246,7 +254,7 @@ describe("useWorkspaceActionDispatch", () => {
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith(
-          expect.stringContaining("Couldn't update favorites, nothing was changed"),
+          "Couldn't update favorites, nothing was changed: Workspace is busy",
         );
       });
       expect(calls.some((call) => call.method === "Workspace.create")).toBe(false);

@@ -97,4 +97,33 @@ describe("useFeatureGroupOptions", () => {
     await settleBackgroundWork();
     expect(bodies).toEqual([]);
   });
+
+  it("aborts the request when the hook unmounts", async () => {
+    let aborted = false;
+    let started!: () => void;
+    const requestStarted = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    server.use(
+      http.post(fromGroupUrl, async ({ request }) => {
+        started();
+        await new Promise<void>((resolve) => {
+          request.signal.addEventListener("abort", () => {
+            aborted = true;
+            resolve();
+          });
+        });
+        return HttpResponse.json({ results: sampleFeatures });
+      }),
+    );
+
+    const { unmount } = renderHook(
+      () => useFeatureGroupOptions("/user/home/group1"),
+      { wrapper: createQueryClientWrapper() },
+    );
+    await requestStarted;
+    unmount();
+
+    await waitFor(() => { expect(aborted).toBe(true); });
+  });
 });

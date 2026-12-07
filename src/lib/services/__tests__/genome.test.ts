@@ -335,6 +335,36 @@ describe("genome service", () => {
       expect(result).toEqual([]);
     });
 
+    it("sends the caller's signal, so an abort ends a request still waiting for its response", async () => {
+      const controller = new AbortController();
+      let requestSignal: AbortSignal | undefined;
+      let started!: () => void;
+      const requestStarted = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      server.use(
+        http.post("/api/services/workspace", async ({ request }) => {
+          requestSignal = request.signal;
+          started();
+          // Answers only if the request is aborted, which only happens when
+          // the service passed the caller's signal to fetch.
+          await new Promise<void>((resolve) => {
+            request.signal.addEventListener("abort", () => { resolve(); });
+          });
+          return HttpResponse.json({ result: [] });
+        }),
+      );
+
+      const pending = getGenomeIdsFromGroup("/user/slow", {
+        signal: controller.signal,
+      });
+      await requestStarted;
+      abortFromPage(controller);
+
+      await expect(pending).resolves.toEqual([]);
+      expect(requestSignal?.aborted).toBe(true);
+    });
+
     it("handles container-as-object with metadata/data format", async () => {
       server.use(
         http.post("/api/services/workspace", () =>

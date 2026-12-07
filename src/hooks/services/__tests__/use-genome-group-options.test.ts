@@ -140,4 +140,60 @@ describe("useGenomeGroupOptions", () => {
     expect(result.current.error).toBe("Genome fetch failed");
     expect(result.current.options).toEqual([]);
   });
+
+  describe("when the hook unmounts mid-request", () => {
+    /** Holds the request at `url` open until it aborts; flags the abort. */
+    function holdUntilAborted(url: string) {
+      const state = { aborted: false };
+      let started!: () => void;
+      const requestStarted = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      return {
+        state,
+        requestStarted,
+        handler: http.post(url, async ({ request }) => {
+          started();
+          await new Promise<void>((resolve) => {
+            request.signal.addEventListener("abort", () => {
+              state.aborted = true;
+              resolve();
+            });
+          });
+          return HttpResponse.json({ results: sampleGenomes });
+        }),
+      };
+    }
+
+    it("aborts the group read", async () => {
+      const held = holdUntilAborted(workspaceUrl);
+      server.use(held.handler);
+
+      const { unmount } = renderHook(
+        () => useGenomeGroupOptions("/user/home/group1"),
+        { wrapper: createQueryClientWrapper() },
+      );
+      await held.requestStarted;
+      unmount();
+
+      await waitFor(() => { expect(held.state.aborted).toBe(true); });
+    });
+
+    it("aborts the genome lookup", async () => {
+      const held = holdUntilAborted(byIdsUrl);
+      server.use(
+        http.post(workspaceUrl, () => groupAnswer(["1.1"])),
+        held.handler,
+      );
+
+      const { unmount } = renderHook(
+        () => useGenomeGroupOptions("/user/home/group1"),
+        { wrapper: createQueryClientWrapper() },
+      );
+      await held.requestStarted;
+      unmount();
+
+      await waitFor(() => { expect(held.state.aborted).toBe(true); });
+    });
+  });
 });

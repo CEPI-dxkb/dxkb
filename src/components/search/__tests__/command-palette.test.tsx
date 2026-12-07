@@ -405,6 +405,7 @@ describe("CommandPalette", () => {
         .getByText("⌘")
         .closest('[data-slot="input-group-addon"]');
       expect(inputGroup).toContainElement(chipAddon as HTMLElement);
+      expect(chipAddon).toHaveAttribute("data-align", "inline-end");
       expect(chipAddon).toContainElement(screen.getByText("K"));
       expect(screen.getByText("⌘").tagName).toBe("KBD");
       expect(screen.getByText("K").tagName).toBe("KBD");

@@ -103,9 +103,12 @@ describe("VirusFamiliesSection", () => {
       }),
     );
     expect(others.length).toBeGreaterThan(0);
+    // Only the idle cards dim: the dim class is gated on data-open=false.
     for (const el of others) {
-      expect(el.className).toContain(dimClass);
+      expect(el).toHaveClass(`data-[open=false]:${dimClass}`);
     }
+    expect(open[0]).not.toHaveClass(dimClass);
+    expect(open[0]).toHaveClass(`data-[open=false]:${dimClass}`);
   });
 
   it("keeps the family card link and its existing label", () => {

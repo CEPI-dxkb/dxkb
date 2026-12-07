@@ -444,10 +444,15 @@ test.describe("keyboard: command palette (WCAG 2.1.1)", () => {
     await expect(page.getByRole("main").first()).toBeVisible();
 
     const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    await page.keyboard.press(`${modifierKey}+K`);
-
+    // The CommandPalette listener attaches in a useEffect, after the server-rendered
+    // main is already visible; retry the shortcut so a slow hydration cannot lose it.
     const dialog = page.getByRole("dialog", { name: /command palette/i });
-    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await page.keyboard.press(`${modifierKey}+K`);
+      }
+      await expect(dialog).toBeVisible();
+    }).toPass({ timeout: 10_000 });
 
     // The first ArrowDown gives the list an active option; a second one must
     // move the active descendant to a different option.

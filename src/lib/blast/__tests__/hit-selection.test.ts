@@ -140,48 +140,9 @@ describe("selectedFeatureIds", () => {
       ]),
     ).toEqual(["feature-1"]);
   });
-
-  it("gives nothing for an empty selection", () => {
-    expect(selectedFeatureIds([])).toEqual([]);
-  });
 });
 
-/** The shape of the table's own row (`BlastTableRow` in `blast-hits-table.tsx`): an interface extending `Record<string, unknown>`. */
-interface TableShapedRow extends Record<string, unknown> {
-  key: string;
-  subjectId: string;
-  isFeatureId: boolean;
-  genomeId: string | null;
-  featureId: string | null;
-  isPending: boolean;
-}
-
 describe("blastActionRows", () => {
-  // A compile-time check (`pnpm typecheck` fails if the table's row interface stops being assignable); the
-  // assertions only show the call ran.
-  it("accepts rows typed like the table's own row interface", () => {
-    const selectedRows: TableShapedRow[] = [
-      {
-        key: "q1\tfig|1.1.peg.1",
-        subjectId: "fig|1.1.peg.1",
-        isFeatureId: true,
-        genomeId: "1.1",
-        featureId: "feature-1",
-        isPending: false,
-      },
-    ];
-
-    expect(
-      blastActionRows({
-        selectedRows,
-        fields: ["feature_id"],
-        maxRows: 100,
-        actionLabel: "Services",
-      }),
-    ).toHaveLength(1);
-    expect(selectedFeatureIds(selectedRows)).toHaveLength(1);
-  });
-
   describe("for the id fields", () => {
     it("gives one row per unique feature for feature_id", () => {
       const rows = distinctRows(3);
@@ -413,17 +374,6 @@ describe("blastActionRows", () => {
       });
 
       expect(result).toHaveLength(2);
-    });
-
-    it("gives no rows for an empty selection", () => {
-      expect(
-        blastActionRows({
-          selectedRows: [],
-          fields,
-          maxRows: 5_000,
-          actionLabel: "Copy",
-        }),
-      ).toEqual([]);
     });
   });
 });

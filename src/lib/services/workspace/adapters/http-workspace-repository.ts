@@ -10,11 +10,9 @@ import type {
   ListPermissionsResult,
   SearchWorkspaceObjectsInput,
   WorkspaceItem,
-  WorkspaceMetadata,
   WorkspaceReadOptions,
 } from "../domain";
 import { WorkspaceApiError } from "../domain";
-import { parseWorkspaceGetSingle } from "../helpers";
 import { buildEncodedSegmentPath, parsePathSegments } from "../path-utils";
 import {
   appendIdGroupContent,
@@ -102,43 +100,6 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
       silent,
     });
     return parseLsResult(rawResult, path);
-  }
-
-  async getMetadata(
-    paths: string[],
-    options?: WorkspaceReadOptions,
-  ): Promise<WorkspaceMetadata[]> {
-    if (paths.length === 0) return [];
-    const raw = await this.getRaw(paths, options);
-    return paths.map((path, index) => {
-      const pathRaw = getWorkspaceGetPathRaw(raw, index);
-      const object = Array.isArray(raw)
-        ? parseWorkspaceGetSingle(raw, index)
-        : null;
-      if (!object) return { path, raw: pathRaw, object: null };
-      const parsedTimestamp = object.creation_time
-        ? Date.parse(object.creation_time)
-        : Number.NaN;
-      return {
-        path,
-        raw: pathRaw,
-        object: {
-          id: object.id,
-          name: object.name,
-          path: object.path,
-          type: object.type,
-          size: object.size,
-          ownerId: object.owner_id,
-          createdAt: object.creation_time,
-          timestamp: Number.isNaN(parsedTimestamp)
-            ? undefined
-            : parsedTimestamp,
-          userMeta: object.userMeta,
-          autoMeta: object.sysMeta,
-          raw: object,
-        },
-      };
-    });
   }
 
   async getRaw(

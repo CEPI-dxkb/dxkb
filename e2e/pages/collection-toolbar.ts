@@ -44,10 +44,6 @@ export class CollectionToolbar {
     return this.facetList().getByRole("option");
   }
 
-  facetSearch(): Locator {
-    return this.page.getByRole("combobox", { name: "Find a filter or value" });
-  }
-
   async openFilters(): Promise<void> {
     if (await this.facetList().isVisible()) return;
     await this.filtersButton().click();
@@ -86,14 +82,6 @@ export class CollectionToolbar {
     return this.valueList(label).getByRole("option", {
       name: new RegExp(`^${escapeRegExp(value)}${countPattern}$`),
     });
-  }
-
-  valuePlaceholders(label: string): Locator {
-    return this.valueList(label).locator('[data-slot="skeleton"]');
-  }
-
-  noValues(label: string): Locator {
-    return this.valueList(label).getByText("No values in these results");
   }
 
   favoriteToggle(): Locator {
@@ -176,14 +164,6 @@ export class CollectionToolbar {
     await this.root()
       .getByRole("button", { name: `Clear ${label} filter`, exact: true })
       .click();
-  }
-
-  clearAllButton(): Locator {
-    return this.root().getByRole("button", { name: "Clear all", exact: true });
-  }
-
-  async clearAll(): Promise<void> {
-    await this.clearAllButton().click();
   }
 
   /** The chip for a hand-written `rql`; it opens a popover with the query. */

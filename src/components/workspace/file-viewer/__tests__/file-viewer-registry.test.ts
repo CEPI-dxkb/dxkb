@@ -6,8 +6,6 @@ import {
   isHtmlFile,
   getMimeType,
   getProxyUrl,
-  getPreviewUrl,
-  previewMaxBytes,
 } from "../file-viewer-registry";
 
 describe("resolveViewer", () => {
@@ -127,22 +125,6 @@ describe("getProxyUrl", () => {
   it("builds encoded view URL (keeps @ unencoded)", () => {
     expect(getProxyUrl("/user@bvbrc/home/file.fasta")).toBe(
       "/api/workspace/view/user@bvbrc/home/file.fasta",
-    );
-  });
-});
-
-describe("getPreviewUrl", () => {
-  it("builds preview URL with default maxBytes", () => {
-    const url = getPreviewUrl("/user@bvbrc/home/file.fasta");
-    expect(url).toBe(
-      `/api/workspace/preview/user@bvbrc/home/file.fasta?maxBytes=${String(previewMaxBytes)}`,
-    );
-  });
-
-  it("builds preview URL with custom maxBytes", () => {
-    const url = getPreviewUrl("/user@bvbrc/home/file.fasta", 2048);
-    expect(url).toBe(
-      "/api/workspace/preview/user@bvbrc/home/file.fasta?maxBytes=2048",
     );
   });
 });

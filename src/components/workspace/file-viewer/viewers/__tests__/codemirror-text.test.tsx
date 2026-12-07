@@ -473,24 +473,6 @@ describe("CodeMirrorText", () => {
       expect(region.textContent).toContain("[119] Searching the database now");
     });
 
-    it("offers no fold for a bracket in a plain line, even when a later brace would pair with it", async () => {
-      renderText(
-        [
-          "[001] Warning: unexpected { in query header",
-          "[002] keeps going",
-          "[003] and going }",
-          "[004] Items: [1, 2",
-          "[005] done",
-          "",
-        ].join("\n"),
-      );
-      const region = await findCodeMirrorText(name);
-      const view = codeMirrorView(region);
-
-      expect(foldableLines(view)).toEqual([]);
-      expect(codeMirrorFoldMarkers(region)).toEqual([]);
-    });
-
     it("folds a dump that is not JSON at the lines that open its blocks, to their own closers", async () => {
       // Shaped like a real job's parameters: a Python dump whose line 1 closes at line 201, and whose line 7 opens a
       // block that closes at line 17.

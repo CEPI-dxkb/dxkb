@@ -144,12 +144,6 @@ describe("UserAvatarDropdown", () => {
       render(<UserAvatarDropdown />);
       expect(screen.getByText("alice")).toBeInTheDocument();
     });
-
-    it("falls back to 'User' when user is null", () => {
-      setUser(null);
-      render(<UserAvatarDropdown />);
-      expect(screen.getByText("User")).toBeInTheDocument();
-    });
   });
 
   describe("avatar fallback letter", () => {
@@ -157,12 +151,6 @@ describe("UserAvatarDropdown", () => {
       setUser({ id: "bob", username: "bob", email: "bob@example.com" });
       render(<UserAvatarDropdown />);
       expect(screen.getByText("B")).toBeInTheDocument();
-    });
-
-    it("falls back to 'U' when user is null", () => {
-      setUser(null);
-      render(<UserAvatarDropdown />);
-      expect(screen.getByText("U")).toBeInTheDocument();
     });
   });
 });

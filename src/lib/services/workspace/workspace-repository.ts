@@ -11,7 +11,6 @@ import type {
   ListPermissionsResult,
   SearchWorkspaceObjectsInput,
   WorkspaceItem,
-  WorkspaceMetadata,
   WorkspaceReadOptions,
 } from "./domain";
 
@@ -64,12 +63,7 @@ export interface WorkspaceTextStart {
 export interface WorkspaceRepository {
   listDirectory(input: ListDirectoryInput): Promise<WorkspaceItem[]>;
 
-  getMetadata(
-    paths: string[],
-    options?: WorkspaceReadOptions,
-  ): Promise<WorkspaceMetadata[]>;
-
-  /** Fetch raw Workspace.get payload (rarely needed; prefer getMetadata). */
+  /** Fetch the raw Workspace.get payload. */
   getRaw(paths: string[], options?: WorkspaceReadOptions): Promise<unknown>;
 
   listPermissions(paths: string[]): Promise<ListPermissionsResult>;

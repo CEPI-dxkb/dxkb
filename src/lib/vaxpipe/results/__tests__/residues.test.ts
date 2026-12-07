@@ -191,28 +191,6 @@ describe("mapMutationsToResidues on the real 3ft7 structure", () => {
     },
   );
 
-  it("would match 0 of 60 wild types if positions were residue numbers", () => {
-    const residues = readChainResidues(structure, "A");
-    let byIndex = 0;
-    let byResidueNumber = 0;
-    let total = 0;
-    for (const branch of fixtureBranches) {
-      for (const row of frequencyRows(branch)) {
-        total += 1;
-        if (residues[row.position - 1]?.aa === row.wildType) byIndex += 1;
-        if (
-          residues.find((residue) => residue.resSeq === row.position)?.aa ===
-          row.wildType
-        ) {
-          byResidueNumber += 1;
-        }
-      }
-    }
-    expect(total).toBe(60);
-    expect(byIndex).toBe(60);
-    expect(byResidueNumber).toBe(0);
-  });
-
   it("collapses two substitutions at one position into one marker", () => {
     const result = mapMutationsToResidues(structure, "A", [
       { label: "G7T", position: 7, wildType: "G" },

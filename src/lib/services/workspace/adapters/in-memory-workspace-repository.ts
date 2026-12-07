@@ -33,7 +33,6 @@ import type {
 
 type CallRecord =
   | { method: "listDirectory"; input: ListDirectoryInput }
-  | { method: "getMetadata"; paths: string[]; options?: WorkspaceReadOptions }
   | { method: "getRaw"; paths: string[]; options?: WorkspaceReadOptions }
   | { method: "listPermissions"; paths: string[] }
   | { method: "createFolder"; path: string }
@@ -112,8 +111,8 @@ function toBrowserItem(
   };
 }
 
-// Mirrors the `Workspace.get` tuple layout so `WorkspaceMetadata.raw` matches
-// what the HTTP adapter produces.
+// Mirrors the `Workspace.get` tuple layout so `getRaw` answers with the tuples
+// the HTTP adapter receives.
 function toGetTuple(
   parent: string,
   fixture: InMemoryFixtureItem,
@@ -221,17 +220,6 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
         if (term && !item.name.toLowerCase().includes(term)) return false;
         return true;
       });
-    });
-  }
-
-  getMetadata(
-    paths: string[],
-    options?: WorkspaceReadOptions,
-  ): Promise<WorkspaceMetadata[]> {
-    return this.run(() => {
-      this.calls.push({ method: "getMetadata", paths, options });
-      this.throwIfConfigured("getMetadata");
-      return this.buildMetadata(paths);
     });
   }
 

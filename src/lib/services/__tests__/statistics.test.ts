@@ -10,11 +10,9 @@ import {
   neverRespond,
   shortenTimeouts,
 } from "@/test-helpers/upstream-failures";
-import { upstreamTimeoutMs } from "@/lib/api/upstream-failure";
 import {
   createStatisticsCache,
   dbStatisticsDefinitions,
-  fetchDbStatistics,
   fetchStatisticCounts,
   getDbStatistics,
   type StatisticDefinition,
@@ -46,23 +44,7 @@ function mockAllCores(countByCore: Partial<Record<string, number>>, fallback = 0
   );
 }
 
-describe("fetchDbStatistics", () => {
-  it("applies the shared Data API budget while preserving a caller abort signal", async () => {
-    const callerSignal = new AbortController().signal;
-    const timeoutSignal = new AbortController().signal;
-    const timeoutSpy = vi
-      .spyOn(AbortSignal, "timeout")
-      .mockReturnValue(timeoutSignal);
-    const anySpy = vi.spyOn(AbortSignal, "any").mockReturnValue(callerSignal);
-    mockAllCores({}, 1);
-
-    await fetchDbStatistics({ signal: callerSignal });
-
-    expect(timeoutSpy).toHaveBeenCalledTimes(dbStatisticsDefinitions.length);
-    expect(timeoutSpy).toHaveBeenCalledWith(upstreamTimeoutMs.dataApi);
-    expect(anySpy).toHaveBeenCalledWith([callerSignal, timeoutSignal]);
-  });
-
+describe("fetchStatisticCounts over the DB statistics definitions", () => {
   it("names the Data API budget when a slow count runs out of time", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     shortenTimeouts();
@@ -71,7 +53,7 @@ describe("fetchDbStatistics", () => {
       http.get(`${dataApi}/:core/`, () => solrCount(1)),
     );
 
-    const { counts, unavailableReason } = await fetchDbStatistics();
+    const { counts, unavailableReason } = await fetchStatisticCounts(dbStatisticsDefinitions);
 
     expect(unavailableReason).toBeNull();
     expect(counts.proteinEntries).toBeNull();
@@ -90,7 +72,7 @@ describe("fetchDbStatistics", () => {
       http.get(`${dataApi}/:core/`, () => solrCount(1)),
     );
 
-    await fetchDbStatistics();
+    await fetchStatisticCounts(dbStatisticsDefinitions);
 
     const logged = errorSpy.mock.calls.flat().join(" ");
     expect(logged).toContain("BV-BRC overloaded — try again");
@@ -122,7 +104,7 @@ describe("fetchDbStatistics", () => {
       }),
     );
 
-    const { counts, unavailableReason } = await fetchDbStatistics();
+    const { counts, unavailableReason } = await fetchStatisticCounts(dbStatisticsDefinitions);
 
     expect(unavailableReason).toBeNull();
     expect(counts).toEqual({
@@ -143,7 +125,7 @@ describe("fetchDbStatistics", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     server.use(http.get(`${dataApi}/:core/`, () => maintenancePage()));
 
-    const { counts, unavailableReason } = await fetchDbStatistics();
+    const { counts, unavailableReason } = await fetchStatisticCounts(dbStatisticsDefinitions);
 
     expect(counts.genomes).toBeNull();
     expect(unavailableReason).toBe(
@@ -163,7 +145,7 @@ describe("fetchDbStatistics", () => {
       }),
     );
 
-    const { unavailableReason } = await fetchDbStatistics();
+    const { unavailableReason } = await fetchStatisticCounts(dbStatisticsDefinitions);
 
     expect(unavailableReason).toMatch(
       /^The BV-BRC data service did not respond \(connection timed out/,

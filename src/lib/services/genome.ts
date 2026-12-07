@@ -67,24 +67,6 @@ export async function fetchGenomesByIds(
   }
 }
 
-export async function fetchAllGenomeIds(
-  options: { signal?: AbortSignal } = {},
-): Promise<GenomeSummary[]> {
-  try {
-    const data = await apiCall<{ results: GenomeSummary[] }>(
-      "/api/services/genome/get-all-ids",
-      {},
-      { signal: options.signal },
-    );
-    return Array.isArray(data.results) ? data.results : [];
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return [];
-    }
-    throw error;
-  }
-}
-
 export async function getGenomeIdsFromGroup(
   path: string,
   options: { signal?: AbortSignal } = {},

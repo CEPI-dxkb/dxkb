@@ -147,7 +147,7 @@ describe("GenomeCollection", () => {
   });
 
   it("opens an id-list link with no tab on the Genomes tab", () => {
-    // The Open Genomes selection action and a genome group's View link both
+    // The GENOMES selection action and a genome group's View link both
     // build /genome?rql=in(genome_id,(...)) with no tab param.
     searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,2.2))");
 

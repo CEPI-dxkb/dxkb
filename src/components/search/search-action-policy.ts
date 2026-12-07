@@ -198,9 +198,10 @@ export const searchActionConfig: SearchActionConfig[] = [
     // Below two rows the per-row GENOME tile already opens the one genome;
     // BV-BRC's `ViewGenomeItems` is also `min: 2`.
     minSelection: 2,
-    // Shown only where a consumer lists it in `enabledActions`, so the BLAST
-    // hits rail (the same `genome_feature` search type, with its own action
-    // handling) does not grow a dead tile.
+    // Shown only where a consumer lists it in `enabledActions`. The BLAST hits
+    // rail shares the `genome_feature` search type with its own action
+    // handling and passes no `genomeIdField`, so a tile there would send
+    // feature ids to `/genome`.
     optIn: true,
   },
   {

@@ -5,6 +5,7 @@ import { CancelledError } from "@tanstack/react-query";
 import {
   selectionGenomesMaxRows,
   selectionGroupMaxRows,
+  selectionListMaxIds,
   selectionServicesMaxIds,
   selectionServicesMaxRows,
 } from "@/lib/views/collection-selection";
@@ -435,6 +436,32 @@ describe("CollectionSelectionActions GENOMES id source", () => {
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
         "No genomes are associated with this selection.",
+      );
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("rejects Feature rows whose distinct genomes pass the list ceiling", async () => {
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    const distinctGenomes = selectionListMaxIds + 1;
+    renderFeatureActions({
+      resolveActionRows: vi.fn(() =>
+        Promise.resolve(
+          Array.from({ length: distinctGenomes }, (_, index) => ({
+            feature_id: `fig|11320.${String(index)}.peg.1`,
+            genome_id: `11320.${String(index)}`,
+          })),
+        ),
+      ),
+      onError,
+    });
+
+    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(
+        `This selection resolves to ${distinctGenomes.toLocaleString()} genome IDs; Genomes supports at most ${selectionListMaxIds.toLocaleString()}. Narrow the selection or create a Genome Group.`,
       );
     });
     expect(push).not.toHaveBeenCalled();

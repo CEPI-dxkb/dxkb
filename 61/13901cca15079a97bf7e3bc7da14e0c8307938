@@ -1,0 +1,21 @@
+src/lib/genome-browser/__tests__/url-state.test.ts
+  s_e9e8a2c823eedc::t_db01e30f353643 180-191
+src/lib/vaxpipe/results/__tests__/parse.test.ts
+  s_e9e8a2c823eedc::t_e74e93816d4863 181-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6113901cca15079a97bf7e3bc7da14e0c8307938",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

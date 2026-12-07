@@ -1,0 +1,22 @@
+src/lib/fasta-text.ts
+  s_4e0bc46993aefd::t_dc278eee68e998 1-61
+src/lib/__tests__/fasta-text.test.ts
+  s_4e0bc46993aefd::t_897dbf94dcfc3d 1-65,68-73
+  s_4e0bc46993aefd::t_d4eba5b9872367 66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a09fe961e41175e52a1537684eec7c91be7fb283",
+  "prompts": {},
+  "sessions": {
+    "s_4e0bc46993aefd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34353281-15e3-4d39-9ad5-709f6fe26012",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

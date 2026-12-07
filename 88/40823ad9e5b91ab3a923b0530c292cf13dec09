@@ -1,0 +1,35 @@
+src/app/api/charon/getDataset/__tests__/route.integration.test.ts
+  s_e9e8a2c823eedc::t_588ecb17904fd6 3
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_e9e8a2c823eedc::t_190b9d32d0acf9 511,513
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-branch-card-flow.test.tsx
+  s_e9e8a2c823eedc::t_5b783a550373bc 8
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/__tests__/results-section.test.tsx
+  s_e9e8a2c823eedc::t_5c3337ce0ca79d 16
+src/lib/feature-view/__tests__/feature-tabs-guides.test.ts
+  s_e9e8a2c823eedc::t_c077a1730b0bba 1
+src/lib/jobs/__tests__/external-runs.test.ts
+  s_e9e8a2c823eedc::t_7431207ad223d6 1
+src/lib/views/__tests__/compound-sample-page.test.ts
+  s_e9e8a2c823eedc::t_9bd9be5c60c0a8 26
+src/lib/views/__tests__/interaction-collection-profile.test.ts
+  s_e9e8a2c823eedc::t_b8766bac972048 15
+src/lib/views/__tests__/interaction-predicates.test.ts
+  s_e9e8a2c823eedc::t_7e301e7a65f5e6 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8840823ad9e5b91ab3a923b0530c292cf13dec09",
+  "prompts": {},
+  "sessions": {
+    "s_e9e8a2c823eedc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fa7606ab-a12c-4a12-99ce-05b2b48e792d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

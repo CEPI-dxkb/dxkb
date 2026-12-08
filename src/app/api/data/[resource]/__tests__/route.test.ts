@@ -102,17 +102,12 @@ function createLazyStream(chunkCount: number, chunkSize: number) {
   };
 }
 
-const envVarNames = [
-  "DATA_API_URL",
-  "NEXT_PUBLIC_DATA_API",
-  "E2E_MOCK_ENABLED",
-] as const;
+const envVarNames = ["NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"] as const;
 const originalEnv: Partial<Record<(typeof envVarNames)[number], string>> = {};
 
 beforeEach(() => {
   for (const name of envVarNames) originalEnv[name] = process.env[name];
-  process.env.DATA_API_URL = dataApiOrigin;
-  delete process.env.NEXT_PUBLIC_DATA_API;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
   delete process.env.E2E_MOCK_ENABLED;
 });
 
@@ -259,7 +254,7 @@ describe("data gateway admission and errors", () => {
   });
 
   it("names the missing configuration instead of the generic failure", async () => {
-    delete process.env.DATA_API_URL;
+    delete process.env.NEXT_PUBLIC_DATA_API;
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -274,9 +269,9 @@ describe("data gateway admission and errors", () => {
       error: "The data service is not configured for this deployment.",
       code: "not_configured",
     });
-    expect(body.error).not.toContain("DATA_API_URL");
+    expect(body.error).not.toContain("NEXT_PUBLIC_DATA_API");
     expect(consoleError).toHaveBeenCalledWith(
-      "Data API gateway is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+      "Data API gateway is not configured: set NEXT_PUBLIC_DATA_API.",
     );
   });
 

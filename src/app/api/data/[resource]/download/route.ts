@@ -120,7 +120,7 @@ export async function POST(
       readScope: "query",
       notConfigured: {
         message: dataApiNotConfiguredMessage,
-        log: "Download gateway is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+        log: "Download gateway is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
     const body = await repository.download(resource, download, request.signal);

@@ -223,11 +223,15 @@ describe("Nextstrain dataset store", () => {
   });
 
   it.each([
-    ["a rejected probe", () => HttpResponse.error(), "Failed to fetch"],
+    [
+      "a rejected probe",
+      () => HttpResponse.error(),
+      "Could not reach the BV-BRC Nextstrain dataset service: Failed to fetch.",
+    ],
     [
       "a 5xx probe",
       () => new HttpResponse(null, { status: 503 }),
-      "remote dataset probe: 503",
+      "The BV-BRC Nextstrain dataset service is unavailable (HTTP 503 Service Unavailable).",
     ],
   ])("preserves %s for remote dataset fetching", async (_state, probe, message) => {
     const requests = remoteStore(probe);
@@ -238,10 +242,61 @@ describe("Nextstrain dataset store", () => {
     expect(requests).toEqual(["HEAD nextstrain-viewer/Orthoebolavirus/100"]);
   });
 
-  it("lets availability checks fail closed when a remote probe fails", async () => {
-    remoteStore(() => HttpResponse.error());
+  it.each([
+    [
+      "a 503 probe",
+      () => new HttpResponse(null, { status: 503 }),
+      503,
+      "service_unavailable",
+      "The BV-BRC Nextstrain dataset service is unavailable (HTTP 503 Service Unavailable).",
+    ],
+    [
+      "a 302 probe",
+      () => new HttpResponse(null, { status: 302 }),
+      502,
+      "upstream_error",
+      "The BV-BRC Nextstrain dataset service rejected the request (HTTP 302 Found).",
+    ],
+    [
+      "a 403 probe",
+      () => new HttpResponse(null, { status: 403 }),
+      502,
+      "upstream_error",
+      "The BV-BRC Nextstrain dataset service rejected the request (HTTP 403 Forbidden).",
+    ],
+  ])(
+    "rejects %s with a status a route can answer",
+    async (_state, probe, status, code, message) => {
+      remoteStore(probe);
+
+      await expect(
+        remoteDatasetExists("Orthoebolavirus/100"),
+      ).rejects.toMatchObject({
+        name: "UpstreamError",
+        status,
+        code,
+        message,
+        host: "www.bv-brc.org",
+      });
+    },
+  );
+
+  it("answers false only for a 404 probe", async () => {
+    remoteStore(() => new HttpResponse(null, { status: 404 }));
 
     await expect(remoteDatasetExists("Orthoebolavirus/100")).resolves.toBe(false);
+  });
+
+  it("rejects when a remote probe cannot reach the store", async () => {
+    remoteStore(() => HttpResponse.error());
+
+    await expect(remoteDatasetExists("Orthoebolavirus/100")).rejects.toMatchObject({
+      name: "UpstreamError",
+      status: 502,
+      code: "service_unavailable",
+      message:
+        "Could not reach the BV-BRC Nextstrain dataset service: Failed to fetch.",
+    });
   });
 
   it("returns null when a remote probe confirms the dataset is missing", async () => {

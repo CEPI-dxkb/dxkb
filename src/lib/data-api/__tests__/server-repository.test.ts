@@ -13,12 +13,11 @@ function jsonResponse(value: unknown, init?: ResponseInit): Response {
   });
 }
 
-const envVarNames = ["DATA_API_URL", "NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"] as const;
+const envVarNames = ["NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"] as const;
 const originalEnv: Partial<Record<(typeof envVarNames)[number], string>> = {};
 
 beforeEach(() => {
   for (const name of envVarNames) originalEnv[name] = process.env[name];
-  delete process.env.DATA_API_URL;
   delete process.env.NEXT_PUBLIC_DATA_API;
   delete process.env.E2E_MOCK_ENABLED;
 });
@@ -35,14 +34,14 @@ describe("createServerDataRepository", () => {
     const rejection = createServerDataRepository({ readScope: "member" });
     await expect(rejection).rejects.toBeInstanceOf(DataApiError);
     await expect(rejection).rejects.toMatchObject({
-      message: "DATA_API_URL is not configured.",
+      message: "NEXT_PUBLIC_DATA_API is not configured.",
       status: 500,
       code: "not_configured",
     });
   });
 
   it("caches an anonymous member lookup for 300 seconds and sends no token", async () => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
@@ -62,7 +61,7 @@ describe("createServerDataRepository", () => {
   });
 
   it("does not cache an anonymous query lookup", async () => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(jsonResponse({ response: { numFound: 0, docs: [] } }));
@@ -80,7 +79,7 @@ describe("createServerDataRepository", () => {
   });
 
   it("builds an anonymous repository for a signed-in visitor when asked", async () => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     setTestSession({ token: "secret-token" });
     const fetchMock = vi
       .fn<typeof fetch>()
@@ -102,7 +101,7 @@ describe("createServerDataRepository", () => {
   });
 
   it("skips Next's data cache for a caller that caches the result itself", async () => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));

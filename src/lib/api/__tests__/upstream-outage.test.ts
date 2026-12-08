@@ -209,7 +209,6 @@ describe("isUpstreamOutageError and isUpstreamDown on a DataApiError", () => {
 
   describe("without a configured data service", () => {
     beforeEach(() => {
-      vi.stubEnv("DATA_API_URL", "");
       vi.stubEnv("NEXT_PUBLIC_DATA_API", "");
     });
 

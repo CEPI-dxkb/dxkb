@@ -12,6 +12,7 @@ const viralFamilyBaseUrl = `${contentOrigin}/api/content/phyloxml_trees/families
 const phylogenyMetadataFetchTimeoutMs = 2000;
 const phylogenyTreeFetchTimeoutMs = 30_000;
 const treeService = "the BV-BRC phylogeny tree service";
+const inventoryService = "the Nextstrain dataset inventory";
 
 export interface PhyloTreeRef {
   name: string;
@@ -97,6 +98,23 @@ function parseJson(body: string): unknown {
   }
 }
 
+/** A phylogeny route's failure: its own `{error}` text with the status attached (the retry policy skips 502–504), else the status and page title name the cause. */
+function routeResponseError(
+  response: Response,
+  body: string,
+  service: string,
+): Error {
+  const parsed = parseJson(body);
+  if (
+    isRecord(parsed) &&
+    typeof parsed.error === "string" &&
+    parsed.error.trim() !== ""
+  ) {
+    return Object.assign(new Error(parsed.error), { status: response.status });
+  }
+  return new UpstreamError(describeUpstreamResponse(response, body, service));
+}
+
 function parseFamilyBlock(value: unknown): PhyloFamilyBlock {
   if (!isRecord(value) || !Array.isArray(value.groups)) {
     throw new Error("viral family response has an invalid shape");
@@ -141,14 +159,7 @@ export async function fetchBacterialTreeXml(
       if (response.ok) return parsed;
       // Without a route `{error}`, the status and page title name the cause;
       // the status lets the retry policy skip an outage (502–504).
-      if (isRecord(parsed) && typeof parsed.error === "string") {
-        throw Object.assign(new Error(parsed.error), {
-          status: response.status,
-        });
-      }
-      throw new UpstreamError(
-        describeUpstreamResponse(response, body, treeService),
-      );
+      throw routeResponseError(response, body, treeService);
     },
   );
   if (
@@ -189,8 +200,13 @@ export async function fetchNextstrainInventory(
   const response = await fetch(`/api/phylogeny/nextstrain-datasets?${params}`, {
     headers: { Accept: "application/json" },
   });
-  if (!response.ok)
-    throw new Error(`Nextstrain inventory: ${String(response.status)}`);
+  if (!response.ok) {
+    throw routeResponseError(
+      response,
+      await response.text().catch(() => ""),
+      inventoryService,
+    );
+  }
 
   const value: unknown = await response.json();
   if (!isRecord(value) || !Array.isArray(value.ids)) {

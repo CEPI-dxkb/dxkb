@@ -77,9 +77,12 @@ describe("useNextstrainInventory", () => {
   it.each([
     [
       "HTTP failure",
-      () => new Response("error", { status: 500 }),
-      // Any non-empty message: its wording is a known defect (DXKBCORE-444).
-      expect.stringMatching(/\S/) as unknown as string,
+      () =>
+        HttpResponse.json(
+          { error: "Nextstrain datasets are unavailable" },
+          { status: 503 },
+        ),
+      "Nextstrain datasets are unavailable",
     ],
     [
       "non-object body",

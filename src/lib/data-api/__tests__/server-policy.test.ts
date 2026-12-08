@@ -20,16 +20,11 @@ function jsonResponse(value: unknown): Response {
   });
 }
 
-const envVarNames = [
-  "DATA_API_URL",
-  "NEXT_PUBLIC_DATA_API",
-  "E2E_MOCK_ENABLED",
-] as const;
+const envVarNames = ["NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"] as const;
 const originalEnv: Partial<Record<(typeof envVarNames)[number], string>> = {};
 
 beforeEach(() => {
   for (const name of envVarNames) originalEnv[name] = process.env[name];
-  delete process.env.DATA_API_URL;
   delete process.env.NEXT_PUBLIC_DATA_API;
   delete process.env.E2E_MOCK_ENABLED;
 });
@@ -87,7 +82,7 @@ describe("readScopeForOperation", () => {
 
 describe("resolveServerDataRepository cache policy", () => {
   beforeEach(() => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
   });
 
   it("caches an anonymous member read and sends no token", async () => {
@@ -146,7 +141,7 @@ describe("resolveServerDataRepository cache policy", () => {
 
 describe("resolveServerDataRepository anonymous", () => {
   beforeEach(() => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
   });
 
   it("never reads the session and sends no token for a signed-in visitor", async () => {
@@ -185,7 +180,7 @@ describe("resolveServerDataRepository anonymous", () => {
 
 describe("resolveServerDataRepository bypassDataCache", () => {
   beforeEach(() => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
   });
 
   it.each([
@@ -207,32 +202,7 @@ describe("resolveServerDataRepository bypassDataCache", () => {
 });
 
 describe("resolveServerDataRepository base URL resolution", () => {
-  it.each(["", "   "])(
-    "falls back to NEXT_PUBLIC_DATA_API when DATA_API_URL is %j",
-    async (primary) => {
-      process.env.DATA_API_URL = primary;
-      process.env.NEXT_PUBLIC_DATA_API = "  https://public.example  ";
-      const fetchMock = vi
-        .fn<typeof fetch>()
-        .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
-
-      const { repository } = await resolveServerDataRepository({
-        readScope: "member",
-        notConfigured: notConfiguredForTest,
-        fetch: fetchMock,
-      });
-      await repository.member("genome", { operation: "member", id: "1.1" });
-
-      const [requested] = fetchMock.mock.calls[0] ?? [];
-      expect(requested instanceof URL ? requested.origin : requested).toBe(
-        "https://public.example",
-      );
-    },
-  );
-
-  it("prefers and trims DATA_API_URL when both are set", async () => {
-    process.env.DATA_API_URL = "  https://preferred.example  ";
-    process.env.NEXT_PUBLIC_DATA_API = "https://fallback.example";
+  async function requestedOrigin(): Promise<unknown> {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
@@ -245,24 +215,38 @@ describe("resolveServerDataRepository base URL resolution", () => {
     await repository.member("genome", { operation: "member", id: "1.1" });
 
     const [requested] = fetchMock.mock.calls[0] ?? [];
-    expect(requested instanceof URL ? requested.origin : requested).toBe(
-      "https://preferred.example",
-    );
+    return requested instanceof URL ? requested.origin : requested;
+  }
+
+  it("trims the configured NEXT_PUBLIC_DATA_API", async () => {
+    process.env.NEXT_PUBLIC_DATA_API = "  https://public.example  ";
+
+    expect(await requestedOrigin()).toBe("https://public.example");
+  });
+
+  it("reads the base URL at call time", async () => {
+    process.env.NEXT_PUBLIC_DATA_API = "https://a.example";
+    expect(await requestedOrigin()).toBe("https://a.example");
+
+    process.env.NEXT_PUBLIC_DATA_API = "https://b.example";
+    expect(await requestedOrigin()).toBe("https://b.example");
   });
 });
 
 describe("resolveServerDataRepository missing configuration", () => {
-  it("treats empty primary and fallback values as missing", async () => {
-    process.env.DATA_API_URL = " ";
-    process.env.NEXT_PUBLIC_DATA_API = "\t";
+  it.each(["", " ", "\t"])(
+    "treats a %j NEXT_PUBLIC_DATA_API as missing",
+    async (value) => {
+      process.env.NEXT_PUBLIC_DATA_API = value;
 
-    await expect(
-      resolveServerDataRepository({
-        readScope: "member",
-        notConfigured: notConfiguredForTest,
-      }),
-    ).rejects.toMatchObject({ code: "not_configured" });
-  });
+      await expect(
+        resolveServerDataRepository({
+          readScope: "member",
+          notConfigured: notConfiguredForTest,
+        }),
+      ).rejects.toMatchObject({ code: "not_configured" });
+    },
+  );
 
   it("throws the caller's message with the 500/not_configured discriminator", async () => {
     const rejection = resolveServerDataRepository({
@@ -287,7 +271,7 @@ describe("resolveServerDataRepository missing configuration", () => {
       readScope: "member",
       notConfigured: {
         message: "Sanitized for the client.",
-        log: "Some route is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+        log: "Some route is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
 
@@ -295,7 +279,7 @@ describe("resolveServerDataRepository missing configuration", () => {
       message: "Sanitized for the client.",
     });
     expect(consoleError).toHaveBeenCalledWith(
-      "Some route is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+      "Some route is not configured: set NEXT_PUBLIC_DATA_API.",
     );
   });
 
@@ -333,7 +317,7 @@ describe("resolveServerDataRepository missing configuration", () => {
   // A cookie-store failure with valid configuration must propagate untouched;
   // `protein-structure-view/server.ts` depends on this.
   it("propagates a session lookup failure instead of relabeling it", async () => {
-    process.env.DATA_API_URL = "https://data.example";
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     const cookieStoreError = new Error(
       "Cookie store unavailable in this rendering mode",
     );

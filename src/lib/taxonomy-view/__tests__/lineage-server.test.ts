@@ -13,11 +13,11 @@ import { maintenancePage } from "@/test-helpers/upstream-failures";
 import { loadLineageCrumbs } from "../lineage-server";
 
 beforeEach(() => {
-  process.env.DATA_API_URL = "https://data.test";
+  process.env.NEXT_PUBLIC_DATA_API = "https://data.test";
 });
 
 afterEach(() => {
-  delete process.env.DATA_API_URL;
+  delete process.env.NEXT_PUBLIC_DATA_API;
   vi.useRealTimers();
 });
 

@@ -3,6 +3,7 @@ import {
   getProfile,
   updateProfile,
 } from "@/lib/auth/server/adapters/bvbrc-identity";
+import { getCurrentProfile } from "@/lib/auth/server/actions";
 import { forgetProfile } from "@/lib/auth/server/profile-cache";
 import { withAuth } from "@/lib/auth/server/route";
 import {
@@ -64,7 +65,7 @@ function isProfilePatch(value: unknown): value is ProfilePatch {
 }
 
 export const GET = withAuth(async (_request, { token, userId }) => {
-  const result = await getProfile(userId, token);
+  const result = await getCurrentProfile({ userId, token });
   if (result.error) return respondWithUpstreamFailure(result.error);
 
   return NextResponse.json(result.data);
@@ -97,10 +98,11 @@ export const POST = withAuth(
       upstreamPatches = mergeSettingsPatches(patches, stored.data.settings);
     }
     const result = await updateProfile(userId, token, upstreamPatches);
-    if (result.error) return respondWithUpstreamFailure(result.error);
-    // The `router.refresh()` after a save re-renders the root layout, whose
-    // `getCurrentUser()` must read the new profile.
+    // After the write, never before: a read in between would store the old
+    // profile. Also when the write fails: a timed-out write may have landed.
+    // The refetched GET and the `router.refresh()` layout read must see it.
     forgetProfile(token);
+    if (result.error) return respondWithUpstreamFailure(result.error);
     return respondWithAck(result);
   },
 );

@@ -34,7 +34,11 @@ describe("recordUnavailableMessage", () => {
   it("never renders a configuration error, whose message names an env var", () => {
     expect(
       recordUnavailableMessage(
-        new DataApiError("DATA_API_URL is not configured.", 500, "not_configured"),
+        new DataApiError(
+          "NEXT_PUBLIC_DATA_API is not configured.",
+          500,
+          "not_configured",
+        ),
       ),
     ).toBeNull();
     expect(

@@ -184,9 +184,9 @@ test.describe("taxon strains actions", () => {
     context,
   }) => {
     let referer: string | undefined;
-    // The guide opens in a new tab, which a page route never sees: route the
-    // context, or the tab reaches the real site and the test depends on it
-    // being up (Playwright emits "page" only once the tab's response starts).
+    // Context-level, not page.route: the guide opens in a new tab, which a
+    // page route does not cover, so the popup would load the live BV-BRC site
+    // and an outage there would stall the "page" event below.
     await context.route("https://www.bv-brc.org/docs/**", async (route) => {
       referer = route.request().headers()["referer"];
       await route.fulfill({

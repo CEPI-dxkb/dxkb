@@ -2,10 +2,14 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 
-import type { MsaControls } from "@/components/msa/msa-controls";
+import type {
+  MsaControls,
+  MsaSelectionInfo,
+} from "@/components/msa/msa-controls";
 import { workspaceFileTextKey } from "@/lib/services/workspace/workspace-query-keys";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientHarness } from "@/test-helpers/react";
+import { stubResizableGeometry } from "@/test-helpers/resizable";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { MsaViewer } from "../msa-viewer";
@@ -17,13 +21,19 @@ const panel = vi.hoisted(() => ({
   reported: [] as {
     zoomIn: ReturnType<typeof vi.fn>;
     exportSvg: ReturnType<typeof vi.fn>;
+    clearSelection: ReturnType<typeof vi.fn>;
+    rowNames: ReturnType<typeof vi.fn>;
   }[],
   mounts: 0,
 }));
 
+// The side panel sits in the real `ResourceWorkspace`, whose resizable group
+// needs the layout jsdom lacks.
+stubResizableGeometry();
+
 // The real panel loads react-msaview and needs a canvas; the stub shows the
 // props the viewer composes and lets a test report "ready" the way the library
-// does after each (re)mount.
+// does after each (re)mount, or report a selection the way a Shift + drag does.
 vi.mock("@/components/msa/lazy-msa-panel", async () => {
   const { useEffect } = await import("react");
   return {
@@ -32,6 +42,7 @@ vi.mock("@/components/msa/lazy-msa-panel", async () => {
       tree?: string;
       nucleotide: boolean;
       onReady?: (controls: MsaControls) => void;
+      onSelectionChange?: (selection: MsaSelectionInfo | undefined) => void;
     }) => {
       useEffect(() => {
         panel.mounts += 1;
@@ -59,6 +70,34 @@ vi.mock("@/components/msa/lazy-msa-panel", async () => {
             }}
           >
             Report ready
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              props.onSelectionChange?.({
+                start: 3,
+                end: 9,
+                rows: ["fig|83332.12.peg.1", "83332.13", "sample_7"],
+              });
+            }}
+          >
+            Select some rows
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              props.onSelectionChange?.({ start: 1, end: 4 });
+            }}
+          >
+            Select every row
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              props.onSelectionChange?.(undefined);
+            }}
+          >
+            Deselect
           </button>
         </div>
       );
@@ -678,6 +717,148 @@ describe("MsaViewer", () => {
       await user.click(entire);
 
       expect(panel.reported[0].exportSvg).toHaveBeenCalledWith("entire");
+    });
+  });
+
+  describe("the selection panel", () => {
+    async function renderWithSelection(user: ReturnType<typeof userEvent.setup>) {
+      serveFiles({ alignment: text(proteinAlignment), tree: text(newick) });
+      renderViewer();
+      await reportReady(user);
+      await user.click(screen.getByRole("button", { name: "Select some rows" }));
+    }
+
+    it("invites a Shift + drag while nothing is selected, once the panel is opened", async () => {
+      const user = userEvent.setup();
+      serveFiles({ alignment: text(proteinAlignment), tree: text(newick) });
+      renderViewer();
+      await reportReady(user);
+
+      expect(screen.queryByText("Selected sequences")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Show" }));
+
+      expect(
+        screen.getByText("Shift + drag on the alignment to select sequences"),
+      ).toBeVisible();
+      expect(screen.queryByText("Selected sequences")).not.toBeInTheDocument();
+    });
+
+    it("opens with the selected ids, each linked to its genome, when the viewer reports a selection", async () => {
+      const user = userEvent.setup();
+      await renderWithSelection(user);
+
+      expect(await screen.findByText("Selected sequences")).toBeVisible();
+      expect(
+        screen.getByRole("heading", { level: 2, name: "3 sequences" }),
+      ).toBeVisible();
+      expect(screen.getByText("3–9")).toBeVisible();
+      expect(
+        screen.getByRole("link", { name: "fig|83332.12.peg.1" }),
+      ).toHaveAttribute("href", "/genome/83332.12");
+      expect(screen.getByRole("link", { name: "83332.13" })).toHaveAttribute(
+        "href",
+        "/genome/83332.13",
+      );
+      expect(
+        screen.getByRole("link", { name: "Open 2 genomes" }),
+      ).toHaveAttribute("href", "/genome?rql=in(genome_id,(83332.12,83332.13))");
+      // The panel is beside the viewer, which stays drawn.
+      expect(screen.getByTestId("msa-panel-stub")).toBeInTheDocument();
+    });
+
+    it("counts a whole-alignment selection against the rows the viewer drew", async () => {
+      const user = userEvent.setup();
+      panel.rowNames = ["a", "b", "c"];
+      serveFiles({ alignment: text(proteinAlignment), tree: text(newick) });
+      renderViewer();
+      await reportReady(user);
+
+      await user.click(screen.getByRole("button", { name: "Select every row" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "All 3 sequences" }),
+      ).toBeVisible();
+      expect(screen.getByText("1–4")).toBeVisible();
+    });
+
+    it("counts a whole-alignment selection against the rows drawn when it is made, not when the viewer mounted", async () => {
+      const user = userEvent.setup();
+      panel.rowNames = ["a", "b", "c"];
+      serveFiles({ alignment: text(proteinAlignment), tree: text(newick) });
+      renderViewer();
+      await reportReady(user);
+
+      // Collapsing a clade changes the drawn rows without a remount.
+      panel.rowNames = ["a", "b"];
+      await user.click(screen.getByRole("button", { name: "Select every row" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "All 2 sequences" }),
+      ).toBeVisible();
+    });
+
+    it("asks the latest model for the drawn rows, not an earlier one", async () => {
+      const user = userEvent.setup();
+      panel.rowNames = ["a", "b", "c"];
+      serveFiles({ alignment: text(proteinAlignment), tree: text(newick) });
+      renderViewer();
+      await reportReady(user);
+      await reportReady(user);
+      // The first model is dead; whatever it would answer must not be used.
+      panel.reported[0].rowNames.mockImplementation(() => ["stale"]);
+
+      await user.click(screen.getByRole("button", { name: "Select every row" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "All 3 sequences" }),
+      ).toBeVisible();
+      expect(panel.reported[1].rowNames).toHaveBeenCalled();
+    });
+
+    it("closes when the viewer reports no selection", async () => {
+      const user = userEvent.setup();
+      await renderWithSelection(user);
+      expect(await screen.findByText("Selected sequences")).toBeVisible();
+
+      await user.click(screen.getByRole("button", { name: "Deselect" }));
+
+      await waitFor(() => {
+        expect(screen.queryByText("Selected sequences")).not.toBeInTheDocument();
+      });
+      expect(screen.queryByRole("link", { name: "83332.13" })).not.toBeInTheDocument();
+    });
+
+    it("clears the viewer's selection through its latest controls, not an earlier model's", async () => {
+      const user = userEvent.setup();
+      serveFiles({ alignment: text(proteinAlignment), tree: text(newick) });
+      renderViewer();
+      await reportReady(user);
+      // The viewer remounts: the first model's controls are dead.
+      await reportReady(user);
+      await user.click(screen.getByRole("button", { name: "Select some rows" }));
+
+      await user.click(
+        await screen.findByRole("button", { name: "Clear selection" }),
+      );
+
+      expect(panel.reported).toHaveLength(2);
+      expect(panel.reported[0].clearSelection).not.toHaveBeenCalled();
+      expect(panel.reported[1].clearSelection).toHaveBeenCalledTimes(1);
+    });
+
+    it("forgets the selection when the viewer reports a new model", async () => {
+      const user = userEvent.setup();
+      await renderWithSelection(user);
+      expect(await screen.findByText("Selected sequences")).toBeVisible();
+
+      // A remount draws a model with nothing selected.
+      await reportReady(user);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Selected sequences")).not.toBeInTheDocument();
+      });
+      expect(screen.queryByRole("link", { name: "83332.13" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Show" })).toBeVisible();
     });
   });
 });

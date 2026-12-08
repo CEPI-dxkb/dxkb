@@ -4,7 +4,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, Dna, Download } from "lucide-react";
 
 import { LazyMsaPanel } from "@/components/msa/lazy-msa-panel";
-import type { MsaControls } from "@/components/msa/msa-controls";
+import type {
+  MsaControls,
+  MsaSelectionInfo,
+} from "@/components/msa/msa-controls";
 import { MsaToolbar } from "@/components/msa/msa-toolbar";
 import { SectionError } from "@/components/organisms/shared/section-error";
 import {
@@ -17,6 +20,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { ResourceWorkspace } from "@/components/views/resource-workspace";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { getProxyUrl } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { useWorkspaceFileText } from "@/hooks/services/workspace/use-workspace-file-text";
@@ -28,6 +32,8 @@ import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { readRouteParamSegments } from "@/lib/views/route-params";
 
+import { MsaSelectionPanel } from "./msa-selection-panel";
+
 interface MsaViewerProps {
   /** The route's catch-all segments, still percent-encoded as Next gives them. */
   path?: string[];
@@ -36,6 +42,12 @@ interface MsaViewerProps {
 }
 
 type MsaLocation = NonNullable<ReturnType<typeof msaLocationFromRoute>>;
+
+interface ViewerSelection {
+  info: MsaSelectionInfo;
+  /** The rows drawn when the selection was made: what "every row" meant then. Empty when `info.rows` names them. */
+  drawnRows: string[];
+}
 
 function plural(count: number, one: string, many: string): string {
   return `${formatInteger(count)} ${count === 1 ? one : many}`;
@@ -163,9 +175,11 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
   const treeRetry = useRetryKeepingError(treeQuery, treePath ?? "");
 
   // The viewer's controls die with its model, so each `onReady` replaces them
-  // and bumps the counter that re-keys the toolbar holding them.
+  // and bumps the counter that re-keys the toolbar holding them. A new model
+  // also starts with nothing selected, so the selection is reset there too.
   const [controls, setControls] = useState<MsaControls | null>(null);
   const [controlsVersion, setControlsVersion] = useState(0);
+  const [selection, setSelection] = useState<ViewerSelection | undefined>();
   const [reconciliation, setReconciliation] =
     useState<RowReconciliation | null>(null);
   const [treeDisabled, setTreeDisabled] = useState(false);
@@ -250,12 +264,27 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
   function handleReady(next: MsaControls) {
     setControls(next);
     setControlsVersion((version) => version + 1);
+    setSelection(undefined);
     setReconciliation(
       reconcileRows(
         alignment.records.map((record) => record.id),
         next.rowNames(),
       ),
     );
+  }
+
+  // `info.rows` is absent when every row is selected, and which rows those are
+  // changes without a remount (collapsing a clade), so they are read from the
+  // latest model's controls when the selection is made, not at `onReady`.
+  function handleSelectionChange(info: MsaSelectionInfo | undefined) {
+    if (info === undefined) {
+      setSelection(undefined);
+      return;
+    }
+    setSelection({
+      info,
+      drawnRows: info.rows === undefined ? (controls?.rowNames() ?? []) : [],
+    });
   }
 
   const unmatchedAlert = treeText !== undefined && reconciliation?.matched === 0;
@@ -363,14 +392,31 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
         />
       </div>
 
-      <div className="relative min-h-0 flex-1">
-        <LazyMsaPanel
-          msa={alignmentText}
-          tree={treeText}
-          nucleotide={nucleotide}
-          onReady={handleReady}
-        />
-      </div>
+      <ResourceWorkspace
+        hasSidePanel={selection !== undefined}
+        emptySelectionMessage="Shift + drag on the alignment to select sequences"
+        sidePanel={
+          selection === undefined ? null : (
+            <MsaSelectionPanel
+              selection={selection.info}
+              rowNames={selection.drawnRows}
+              onClear={() => {
+                controls?.clearSelection();
+              }}
+            />
+          )
+        }
+      >
+        <div className="relative min-h-0 flex-1">
+          <LazyMsaPanel
+            msa={alignmentText}
+            tree={treeText}
+            nucleotide={nucleotide}
+            onReady={handleReady}
+            onSelectionChange={handleSelectionChange}
+          />
+        </div>
+      </ResourceWorkspace>
     </MsaFrame>
   );
 }

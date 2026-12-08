@@ -391,3 +391,224 @@ describe("POST /api/auth/profile", () => {
     expect(upstreamPost).not.toHaveBeenCalled();
   });
 });
+
+function serveStoredProfile() {
+  let storedProfile = validProfile;
+  let profileReads = 0;
+  server.use(
+    http.get(`${userUrl}/user1`, () => {
+      profileReads += 1;
+      return HttpResponse.json(storedProfile);
+    }),
+    http.post(`${userUrl}/user1`, () => {
+      storedProfile = { ...storedProfile, first_name: "Renamed" };
+      return HttpResponse.json({ success: true });
+    }),
+  );
+  return { reads: () => profileReads };
+}
+
+const renameRequest = () =>
+  mockNextRequest({
+    method: "POST",
+    body: [{ op: "replace", path: "/first_name", value: "Renamed" }],
+  });
+
+describe("profile cache", () => {
+  it("cold visit: one upstream read for the layout and the GET", async () => {
+    setAuthCookies("the-token", "user1");
+    const { reads } = serveStoredProfile();
+
+    await getCurrentUser();
+    const response = await GET(mockNextRequest(), {});
+
+    expect(response.status).toBe(200);
+    expect(reads()).toBe(1);
+  });
+
+  it("warm visit: the GET reads nothing upstream", async () => {
+    setAuthCookies("the-token", "user1");
+    const { reads } = serveStoredProfile();
+    await getCurrentUser();
+    expect(reads()).toBe(1);
+
+    await getCurrentUser();
+    await GET(mockNextRequest(), {});
+
+    expect(reads()).toBe(1);
+  });
+
+  it("serves the same JSON from the cache as from upstream", async () => {
+    setAuthCookies("the-token", "user1");
+    const { reads } = serveStoredProfile();
+
+    const first = (await (await GET(mockNextRequest(), {})).json()) as unknown;
+    const second = (await (await GET(mockNextRequest(), {})).json()) as unknown;
+
+    expect(second).toEqual(first);
+    expect(first).toEqual(validProfile);
+    expect(reads()).toBe(1);
+  });
+
+  it("profile save: POST, then GET, then getCurrentUser cost one read", async () => {
+    setAuthCookies("the-token", "user1");
+    const { reads } = serveStoredProfile();
+    await getCurrentUser();
+    const before = reads();
+
+    await POST(renameRequest(), {});
+    const refetched = await GET(mockNextRequest(), {});
+    await expect(getCurrentUser()).resolves.toMatchObject({
+      first_name: "Renamed",
+    });
+
+    await expect(refetched.json()).resolves.toMatchObject({
+      first_name: "Renamed",
+    });
+    expect(reads() - before).toBe(1);
+  });
+
+  it("preferences save: the merge read plus one GET, then getCurrentUser hits", async () => {
+    setAuthCookies("the-token", "user1");
+    const { reads } = serveStoredProfile();
+    await getCurrentUser();
+    const before = reads();
+
+    await POST(
+      mockNextRequest({
+        method: "POST",
+        body: [
+          {
+            op: "add",
+            path: "/settings",
+            value: { default_job_folder: "/user1/home/Jobs" },
+          },
+        ],
+      }),
+      {},
+    );
+    await GET(mockNextRequest(), {});
+    await getCurrentUser();
+
+    expect(reads() - before).toBe(2);
+  });
+
+  it("does not cache a failed GET", async () => {
+    setAuthCookies("the-token", "user1");
+    let reads = 0;
+    server.use(
+      http.get(`${userUrl}/user1`, () => {
+        reads += 1;
+        return reads === 1
+          ? new HttpResponse(null, { status: 404 })
+          : HttpResponse.json(validProfile);
+      }),
+    );
+
+    expect((await GET(mockNextRequest(), {})).status).toBe(404);
+    expect((await GET(mockNextRequest(), {})).status).toBe(200);
+    expect(reads).toBe(2);
+  });
+
+  it("a save landing while a GET is in flight cannot re-store the stale profile", async () => {
+    setAuthCookies("the-token", "user1");
+    let storedProfile = validProfile;
+    let reads = 0;
+    const readArrived = Promise.withResolvers<undefined>();
+    const releaseRead = Promise.withResolvers<undefined>();
+    server.use(
+      http.get(`${userUrl}/user1`, async () => {
+        reads += 1;
+        const answer = storedProfile; // the profile as it was before the save
+        if (reads === 1) {
+          readArrived.resolve(undefined);
+          await releaseRead.promise;
+        }
+        return HttpResponse.json(answer);
+      }),
+      http.post(`${userUrl}/user1`, () => {
+        storedProfile = { ...storedProfile, first_name: "Renamed" };
+        return HttpResponse.json({ success: true });
+      }),
+    );
+
+    const pendingGet = GET(mockNextRequest(), {});
+    await readArrived.promise;
+    await POST(renameRequest(), {});
+    releaseRead.resolve(undefined);
+    await expect((await pendingGet).json()).resolves.toMatchObject({
+      first_name: "Test",
+    });
+
+    const next = await GET(mockNextRequest(), {});
+    await expect(next.json()).resolves.toMatchObject({
+      first_name: "Renamed",
+    });
+    expect(reads).toBe(2);
+  });
+
+  it("forgets the cached profile when the write fails, since it may have landed", async () => {
+    setAuthCookies("the-token", "user1");
+    let reads = 0;
+    server.use(
+      http.get(`${userUrl}/user1`, () => {
+        reads += 1;
+        return HttpResponse.json(validProfile);
+      }),
+      http.post(
+        `${userUrl}/user1`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await getCurrentUser();
+
+    const failed = await POST(renameRequest(), {});
+    expect(failed.status).toBe(500);
+    await expect(failed.json()).resolves.toStrictEqual({
+      error:
+        "The BV-BRC profile service is unavailable (HTTP 500 Internal Server Error).",
+      code: "upstream",
+    });
+    await GET(mockNextRequest(), {});
+
+    expect(reads).toBe(2);
+  });
+
+  it("a GET while the write is in flight does not leave the old profile cached", async () => {
+    setAuthCookies("the-token", "user1");
+    let storedProfile = validProfile;
+    let reads = 0;
+    const postArrived = Promise.withResolvers<undefined>();
+    const releasePost = Promise.withResolvers<undefined>();
+    server.use(
+      http.get(`${userUrl}/user1`, () => {
+        reads += 1;
+        return HttpResponse.json(storedProfile);
+      }),
+      http.post(`${userUrl}/user1`, async () => {
+        postArrived.resolve(undefined);
+        await releasePost.promise;
+        storedProfile = { ...storedProfile, first_name: "Renamed" };
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    await getCurrentUser();
+    expect(reads).toBe(1);
+
+    const pendingPost = POST(renameRequest(), {});
+    await postArrived.promise;
+    // The write has not landed. A GET here must not store the old profile,
+    // which it would if the route forgot the cache before the write.
+    const midWrite = await GET(mockNextRequest(), {});
+    await expect(midWrite.json()).resolves.toMatchObject({
+      first_name: "Test",
+    });
+    releasePost.resolve(undefined);
+    expect((await pendingPost).status).toBe(200);
+
+    const next = await GET(mockNextRequest(), {});
+    await expect(next.json()).resolves.toMatchObject({
+      first_name: "Renamed",
+    });
+  });
+});

@@ -1,0 +1,33 @@
+src/app/viewer/msa/[[...path]]/__tests__/msa-viewer.test.tsx
+  s_172ed373e7d5ff::t_eb9e9bc6157147 12,30-33,36,45,74-101,722-781,816-860,862
+  s_172ed373e7d5ff::t_8821f7dafac827 24,861
+  s_172ed373e7d5ff::t_05cc9d54675229 25,782-815
+  s_172ed373e7d5ff::t_aa2f1c778b4957 5-8,863
+src/app/viewer/msa/[[...path]]/__tests__/msa-selection-panel.test.tsx
+  s_172ed373e7d5ff::t_82d94de05dcf69 1-53,68-151,160-239
+  s_172ed373e7d5ff::t_05cc9d54675229 54-67,152-159
+src/app/viewer/msa/[[...path]]/msa-selection-panel.tsx
+  s_172ed373e7d5ff::t_b289fa55784282 72-73,75,91,99,113
+  s_172ed373e7d5ff::t_2857fcee77f953 1-71,74,76-90,92-98,100-112,114-120,124-134
+  s_172ed373e7d5ff::t_4f1a4890325a70 121-123
+src/app/viewer/msa/[[...path]]/msa-viewer.tsx
+  s_172ed373e7d5ff::t_4f1a4890325a70 407
+  s_172ed373e7d5ff::t_b1be2ebf3b242c 23,35-36,46-51,178-179,182,267,276-289,395-406,408-410
+  s_172ed373e7d5ff::t_97ab46962d459d 7-10,411-419
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ddf4546b7226c6f02f451d6f3f1b805872a9c5cd",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

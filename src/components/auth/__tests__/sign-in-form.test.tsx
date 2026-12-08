@@ -151,7 +151,7 @@ describe("SignInForm", () => {
 
   it("shows and focuses the route's error and does not call onSignedIn when sign-in fails", async () => {
     const message =
-      "The BV-BRC authentication service did not respond (timed out after 15 s).";
+      "The BV-BRC authentication service did not respond.";
     server.use(
       http.post("*/api/auth/sign-in/email", () =>
         HttpResponse.json(

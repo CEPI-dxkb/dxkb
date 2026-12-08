@@ -1,9 +1,13 @@
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import {
   setTestSession,
   testCookieStore,
 } from "@/test-helpers/api-route-helpers";
+import {
+  neverRespond,
+  shortenTimeouts,
+} from "@/test-helpers/upstream-failures";
 import { getCurrentUser } from "../actions";
 import { requireCurrentUserOrRedirect } from "../page-auth";
 
@@ -51,7 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.USER_URL;
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 function expectSessionCookiesKept(): void {
@@ -190,27 +194,16 @@ describe("getCurrentUser", () => {
   });
 
   it("gives up on a hung profile lookup after 5 seconds and keeps the session", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    server.use(
-      http.get(profileUrl, async () => {
-        await delay("infinite");
-        return HttpResponse.json(validProfile);
-      }),
-    );
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    shortenTimeouts();
+    server.use(http.get(profileUrl, neverRespond));
 
-    let settled = false;
-    const pending = getCurrentUser().finally(() => {
-      settled = true;
-    });
-    await vi.advanceTimersByTimeAsync(4_900);
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(100);
-
-    await expect(pending).resolves.toMatchObject({
+    await expect(getCurrentUser()).resolves.toMatchObject({
       id: "alice@patricbrc.org",
       sessionUnverified: true,
       sessionUnverifiedReason: "The account service did not respond in time.",
     });
+    expect(timeout).toHaveBeenCalledWith(5_000);
     expectSessionCookiesKept();
   });
 

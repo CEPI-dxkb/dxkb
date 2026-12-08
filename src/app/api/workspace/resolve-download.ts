@@ -82,6 +82,53 @@ function jsonRpcErrorMessage(body: string): string | null {
   }
 }
 
+/**
+ * Shock answers `{"data":null,"error":["…"],"status":403}`. The summarizer in
+ * `describeUpstreamResponse` would print that JSON as it is, so pass on only
+ * the first message. An envelope whose `error` list holds no message (empty,
+ * or only non-strings and blanks) yields "", so the user sees just the status
+ * and never the raw JSON. Any other body (a maintenance page, plain text, JSON
+ * that is not this envelope) is left to it unchanged.
+ */
+function shockErrorText(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown };
+    if (!Array.isArray(parsed.error)) return body;
+    return (
+      parsed.error.find(
+        (entry): entry is string =>
+          typeof entry === "string" && entry.trim() !== "",
+      ) ?? ""
+    );
+  } catch {
+    return body;
+  }
+}
+
+/**
+ * `streamBody` lets go of `fetchUpstream`'s budget at the headers, so a failed
+ * answer's body is read under its own: aborting the request's signal both ends
+ * the wait and closes the connection. A body that does not arrive in time reads
+ * as empty, so the status still reaches the user.
+ */
+async function readShockErrorBody(
+  response: Response,
+  abort: AbortController,
+): Promise<string> {
+  const budget = AbortSignal.timeout(upstreamTimeoutMs.fileStorage);
+  const stop = () => {
+    abort.abort(budget.reason);
+  };
+  budget.addEventListener("abort", stop, { once: true });
+  try {
+    return await response.text();
+  } catch {
+    return "";
+  } finally {
+    budget.removeEventListener("abort", stop);
+  }
+}
+
 export async function resolveWorkspaceDownload(
   segments: string[],
 ): Promise<ResolvedDownload | NextResponse> {
@@ -170,9 +217,11 @@ export async function resolveWorkspaceDownload(
   }
 
   // Only the wait for Shock to start answering is bounded; the file streams unbounded.
+  // `shockAbort` cuts off a failed answer's body (`readShockErrorBody`); it is never aborted on success.
+  const shockAbort = new AbortController();
   const shockResponse = await fetchUpstream(
     downloadUrl,
-    {},
+    { signal: shockAbort.signal },
     {
       service: upstreamServices.fileStorage,
       timeoutMs: upstreamTimeoutMs.fileStorage,
@@ -181,14 +230,21 @@ export async function resolveWorkspaceDownload(
   );
 
   if (!shockResponse.ok) {
+    const responseText = await readShockErrorBody(shockResponse, shockAbort);
     console.error(
-      "Shock download error:",
+      `Shock download error from ${hostOf(shockResponse.url) ?? "the file store"}:`,
       shockResponse.status,
       shockResponse.statusText,
+      responseText,
+    );
+    const failure = describeUpstreamResponse(
+      shockResponse,
+      shockErrorText(responseText),
+      upstreamServices.fileStorage,
     );
     return NextResponse.json(
-      { error: "Failed to fetch file content from storage" },
-      { status: 502 },
+      { error: failure.message, code: statusToErrorCode(failure.status) },
+      { status: failure.status },
     );
   }
 

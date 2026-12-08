@@ -56,3 +56,31 @@ const realTimeout = AbortSignal.timeout.bind(AbortSignal);
 export function shortenTimeouts(ms = 20): void {
   vi.spyOn(AbortSignal, "timeout").mockImplementation(() => realTimeout(ms));
 }
+
+/**
+ * Headers arrive, then the body stalls until the client aborts. MSW does not
+ * tie a request's abort to a mocked body, so a plain stalled stream would hang
+ * the test forever; this one errors with the abort's reason the way undici's
+ * body does, so a budget that must bound the body read actually fires.
+ */
+export function stalledBodyUntilAborted({
+  request,
+}: {
+  request: Request;
+}): HttpResponse<ReadableStream> {
+  return new HttpResponse(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("partial"));
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            controller.error(request.signal.reason);
+          },
+          { once: true },
+        );
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } },
+  );
+}

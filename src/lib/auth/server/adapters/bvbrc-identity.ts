@@ -9,14 +9,14 @@ import type {
 } from "@/lib/auth/types";
 import {
   describeUpstreamResponse,
+  fetchUpstream,
   hostOf,
   upstreamCauseCode,
-  upstreamTimeoutFailure,
+  UpstreamError,
+  upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { fail, networkFailure, ok } from "../result";
-
-const requestTimeoutMs = 15_000;
 
 function joinUrl(base: string, path = ""): string {
   return path
@@ -42,30 +42,47 @@ function logUpstreamFailure(
   );
 }
 
+/** The `name` of the error a failure came from, looking through `fetchUpstream`'s `UpstreamError`. */
+function causeName(cause: unknown): string | undefined {
+  const inner = cause instanceof UpstreamError ? cause.cause : cause;
+  if (typeof inner !== "object" || inner === null || !("name" in inner)) {
+    return undefined;
+  }
+  return typeof inner.name === "string" ? inner.name : undefined;
+}
+
+/** A spent budget (headers or body) logs as a timeout; everything else by its socket code or error name. */
+function failureOutcome(cause: unknown, timeoutMs: number): string {
+  const name = causeName(cause);
+  if (name === "TimeoutError") {
+    return `timed out (budget ${String(timeoutMs)} ms)`;
+  }
+  return upstreamCauseCode(cause) ?? name ?? "network error";
+}
+
 /**
  * `service` is the lower-case phrase failure messages name, so a timeout reads
  * "… did not respond (timed out after 15 s)" rather than a fallback sentence
- * with a suffix glued on.
+ * with a suffix glued on. `fetchUpstream` owns the budget and its e2e cap.
  */
 async function request(
   input: string,
   init: RequestInit,
   service: string,
-  timeoutMs = requestTimeoutMs,
+  timeoutMs: number = upstreamTimeoutMs.identity,
 ): Promise<Result<Response>> {
   const startedAt = Date.now();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
+  const headers = new Headers(init.headers);
+  headers.set("User-Agent", bvbrcServerUserAgent);
   try {
-    const headers = new Headers(init.headers);
-    headers.set("User-Agent", bvbrcServerUserAgent);
-    const response = await fetch(input, {
-      ...init,
-      headers,
-      signal: controller.signal,
-    });
+    const response = await fetchUpstream(
+      input,
+      { ...init, headers },
+      { service, timeoutMs },
+    );
+    // The budget also bounds the body: a stalled body rejects here with the
+    // budget's TimeoutError, outside fetchUpstream's mapping, so the catch maps
+    // it. Keep the buffering: callers read the body without a catch.
     const body = response.body ? await response.arrayBuffer() : null;
     // A 4xx is the caller's (wrong password, taken username), not an outage;
     // logging it adds noise.
@@ -86,28 +103,16 @@ async function request(
       }),
     );
   } catch (cause) {
-    if (cause instanceof Error && cause.name === "AbortError") {
-      logUpstreamFailure(
-        service,
-        input,
-        init,
-        `timed out (budget ${String(timeoutMs)} ms)`,
-        startedAt,
-      );
-      const failure = upstreamTimeoutFailure(service, { timeoutMs });
-      return fail("service_unavailable", failure.message, failure.status);
-    }
     logUpstreamFailure(
       service,
       input,
       init,
-      upstreamCauseCode(cause) ??
-        (cause instanceof Error ? cause.name : "network error"),
+      failureOutcome(cause, timeoutMs),
       startedAt,
     );
-    return { data: null, error: networkFailure(cause, service) };
-  } finally {
-    clearTimeout(timeout);
+    // An UpstreamError passes through; a raw body-read TimeoutError is worded
+    // from the same budget, so both read "timed out after 15 s".
+    return { data: null, error: networkFailure(cause, service, { timeoutMs }) };
   }
 }
 

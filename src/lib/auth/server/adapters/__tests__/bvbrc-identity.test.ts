@@ -6,6 +6,8 @@ import {
   maintenancePage,
   maintenanceSummary,
   neverRespond,
+  shortenTimeouts,
+  stalledBodyUntilAborted,
 } from "@/test-helpers/upstream-failures";
 import type { ProfilePatch, SignupCredentials } from "@/lib/auth/types";
 import {
@@ -32,6 +34,8 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.APP_BASE_URL;
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 const validProfile = {
@@ -457,16 +461,47 @@ describe("named BV-BRC identity operations", () => {
     });
 
     it("gives up after 15 s when the service accepts but never answers", async () => {
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const timeout = vi.spyOn(AbortSignal, "timeout");
+      shortenTimeouts();
       server.use(http.post("https://auth.test/reset", neverRespond));
 
-      const pending = requestPasswordReset("u@x");
-      await vi.advanceTimersByTimeAsync(15_000);
-      expect((await pending).error).toEqual({
+      expect((await requestPasswordReset("u@x")).error).toEqual({
         code: "service_unavailable",
         status: 504,
         message:
           "The BV-BRC password reset service did not respond (timed out after 15 s).",
+      });
+      expect(timeout).toHaveBeenCalledWith(15_000);
+    });
+
+    it("gives up after 15 s when headers arrive and the body stalls", async () => {
+      const timeout = vi.spyOn(AbortSignal, "timeout");
+      shortenTimeouts();
+      server.use(http.post("https://auth.test/reset", stalledBodyUntilAborted));
+
+      expect((await requestPasswordReset("u@x")).error).toEqual({
+        code: "service_unavailable",
+        status: 504,
+        message:
+          "The BV-BRC password reset service did not respond (timed out after 15 s).",
+      });
+      expect(timeout).toHaveBeenCalledWith(15_000);
+    });
+
+    it("ends a hung call at the e2e budget cap instead of the 15 s production budget", async () => {
+      vi.stubEnv("E2E_MOCK_ENABLED", "1");
+      vi.stubEnv("E2E_UPSTREAM_BUDGET_MS", "50");
+      server.use(http.post("https://auth.test/register", neverRespond));
+
+      const startedAt = Date.now();
+      const result = await registerUser(signupInput);
+
+      expect(Date.now() - startedAt).toBeLessThan(1_000);
+      expect(result.error).toEqual({
+        code: "service_unavailable",
+        status: 504,
+        message:
+          "The BV-BRC registration service did not respond (timed out after 15 s).",
       });
     });
   });

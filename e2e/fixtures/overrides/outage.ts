@@ -64,6 +64,10 @@ export const outagePassthroughOverrides = {
     },
   ],
   search: [{ url: /\/api\/data\/search(?:$|\?)/, method: "POST", passthrough: true }],
+  // The taxon Sequences tab's join read, for a keyword that names an outage record.
+  sequences: [
+    { url: /\/api\/data\/genome_sequence(?:\?|$)/, method: "GET", passthrough: true },
+  ],
   // The Vaxpipe run pages' reads, for a session whose `gowe` service is down.
   vaxpipe: [
     { url: /\/api\/vaxpipe\/submissions(?:\/|\?|$)/, passthrough: true },

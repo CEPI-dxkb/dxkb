@@ -1,3 +1,4 @@
+import { isGatewayTimeoutStatus } from "@/lib/api/upstream-failure";
 import { encodePathSegment } from "@/lib/url";
 import { downloadFormats, type DownloadRequest } from "./downloads";
 import {
@@ -129,6 +130,19 @@ export async function retryRateLimited<T>(
   }
 }
 
+/** The message for a response whose body carries no `error` string: a proxy or gateway in front of our route answered. */
+function statusFallback(response: Response): string {
+  const { status } = response;
+  const lead = isGatewayTimeoutStatus(status)
+    ? "The BV-BRC data service did not respond"
+    : status === 502 || status === 503
+      ? "The BV-BRC data service is unavailable"
+      : undefined;
+  if (!lead) return `Data request failed with status ${String(status)}.`;
+  const statusText = response.statusText.trim();
+  return `${lead} (HTTP ${String(status)}${statusText ? ` ${statusText}` : ""}).`;
+}
+
 async function responseError(response: Response): Promise<DataRepositoryError> {
   const payload: unknown = await response.json().catch(() => null);
   const body =
@@ -136,9 +150,7 @@ async function responseError(response: Response): Promise<DataRepositoryError> {
       ? (payload as { error?: unknown; code?: unknown })
       : {};
   return new DataRepositoryError(
-    typeof body.error === "string"
-      ? body.error
-      : `Data request failed with status ${String(response.status)}.`,
+    typeof body.error === "string" ? body.error : statusFallback(response),
     response.status,
     typeof body.code === "string" ? body.code : "request_failed",
     retryDelay(response),

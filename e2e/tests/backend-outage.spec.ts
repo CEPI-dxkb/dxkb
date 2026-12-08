@@ -30,6 +30,7 @@ test.describe("data service outage", () => {
     await applyBackendMocks(page, {
       overrides: [
         ...outagePassthroughOverrides.search,
+        ...outagePassthroughOverrides.sequences,
         ...emptyBackendFallbackOverrides,
       ],
     });
@@ -92,6 +93,51 @@ test.describe("data service outage", () => {
     await expect(
       unavailable.root.getByRole("link", { name: "Browse taxa" }),
     ).toBeVisible();
+  });
+
+  test("a taxon's Sequences tab whose join never answers says the service did not respond", async ({
+    page,
+  }) => {
+    // A single 5 s wait (E2E_UPSTREAM_BUDGET_MS in .env.e2e.test; a 504 is not
+    // retried), so the 30 s expect timeout below is a wide margin. The message
+    // still names the production `genome_sequence` budget, 90 s.
+    test.slow();
+    const taxon = new TaxonPage(page);
+    await taxon.gotoSequences("11974", outageRecords.hang.keyword);
+
+    const failed = taxon.sequencesLoadError;
+    await expect(failed.root).toBeVisible({ timeout: 30_000 });
+    await expect(failed.root).toContainText(
+      "did not respond (timed out after 90 s)",
+    );
+    await expect(failed.root).not.toContainText("</");
+    await expect(failed.retryButton).toBeVisible();
+  });
+
+  test("a taxon's Sequences tab behind a gateway timeout page says the service did not respond", async ({
+    page,
+  }) => {
+    // Cloudflare answers a join that outruns it with its own HTML 504 page,
+    // which the route never sees; the tab used to show "Data request failed
+    // with status 504."
+    await page.route(/\/api\/data\/genome_sequence/, (route) =>
+      route.fulfill({
+        status: 504,
+        contentType: "text/html",
+        body: "<html><title>504 Gateway Time-out</title></html>",
+      }),
+    );
+    const taxon = new TaxonPage(page);
+    await taxon.gotoSequences("11974");
+
+    const failed = taxon.sequencesLoadError;
+    await expect(failed.root).toBeVisible();
+    await expect(failed.root).toContainText(
+      /The BV-BRC data service did not respond \(HTTP 504/,
+    );
+    await expect(failed.root).not.toContainText("</");
+    await expect(failed.root).not.toContainText("Data request failed");
+    await expect(failed.retryButton).toBeVisible();
   });
 
   test("a search says the results could not be loaded and retries", async ({

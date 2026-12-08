@@ -41,7 +41,8 @@ async function expectViewerChrome(viewer: MsaViewerPage): Promise<void> {
     "aria-label",
     /^Alignment\./,
   );
-  expect(await viewer.panelHost.locator("canvas").count()).toBeGreaterThanOrEqual(2);
+  // At least two canvas tiles (tree and alignment); retried like the rest.
+  await expect(viewer.panelHost.locator("canvas").nth(1)).toBeAttached();
   await expect(viewer.heading).toHaveText("test.afa");
   await expect(viewer.summary()).toHaveText(
     "Protein alignment · 6 sequences × 40 columns",
@@ -64,6 +65,9 @@ test.describe("MSA viewer (/viewer/msa)", () => {
 
     await treeRequest;
     await expectViewerChrome(viewer);
+    // These pass at once, so they only mean something because `goto` waited
+    // for the enabled toolbar: `onReady` has run, and the tree reconciliation
+    // that would raise a tree notice is set in that same `onReady`.
     await expect(page.getByRole("alert").filter({ hasText: /tree/i })).toHaveCount(0);
     await expect(page.getByText(/^No tree loaded/)).toHaveCount(0);
   });
@@ -119,6 +123,40 @@ test.describe("MSA viewer (/viewer/msa)", () => {
     await expect(viewer.heading).toHaveText("test.afa");
   });
 
+  test("a path whose encoded slashes hide .. segments is refused before any read", async ({
+    page,
+  }) => {
+    // Unguarded, `..%2F..%2F..%2Fauth%2Fprofile` decodes to `../../../auth/profile`
+    // and the preview read resolves to a credentialed GET of /api/auth/profile.
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (
+        pathname === "/api/auth/profile" ||
+        pathname.startsWith("/api/workspace/")
+      ) {
+        reads.push(request.url());
+      }
+    });
+    await applyMsaMocks(page);
+    const viewer = new MsaViewerPage(page);
+    await page.goto(
+      "/viewer/msa/e2e-test-user%40patricbrc.org/..%2F..%2F..%2Fauth%2Fprofile",
+    );
+
+    const alert = viewer.alert("Invalid workspace path");
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText(
+      'The workspace path is not valid: it contains a "." or ".." segment.',
+    );
+    await expect(viewer.heading).toHaveText("MSA Viewer");
+    await expect(viewer.canvas).toHaveCount(0);
+    // The page has hydrated and rendered its final state; give a stray read
+    // the time to start before checking that none did.
+    await page.waitForLoadState("networkidle");
+    expect(reads).toEqual([]);
+  });
+
   test("the toolbar drives the viewer without console errors", async ({
     page,
   }) => {
@@ -150,7 +188,7 @@ test.describe("MSA viewer (/viewer/msa)", () => {
       errors,
       errors.length === 0
         ? undefined
-        : `console errors while using the MSA toolbar:\n  ${errors.join("\n  ")}`,
+        : `console errors while loading and using the MSA viewer:\n  ${errors.join("\n  ")}`,
     ).toEqual([]);
   });
 

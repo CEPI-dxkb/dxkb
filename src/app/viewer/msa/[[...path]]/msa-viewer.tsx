@@ -27,7 +27,7 @@ import { useWorkspaceFileText } from "@/hooks/services/workspace/use-workspace-f
 import { entireExportDisabledReason } from "@/lib/msa/export-limit";
 import { parseAlignmentResult } from "@/lib/msa/parse-alignment";
 import { reconcileRows, type RowReconciliation } from "@/lib/msa/reconcile-rows";
-import { msaLocationFromRoute } from "@/lib/msa/viewer-url";
+import { msaLocationFromRoute, type MsaLocation } from "@/lib/msa/viewer-url";
 import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { readRouteParamSegments } from "@/lib/views/route-params";
@@ -40,8 +40,6 @@ interface MsaViewerProps {
   /** `?tree=`: the workspace path of the Newick file, already decoded by `searchParams`. */
   tree?: string;
 }
-
-type MsaLocation = NonNullable<ReturnType<typeof msaLocationFromRoute>>;
 
 interface ViewerSelection {
   info: MsaSelectionInfo;
@@ -82,6 +80,26 @@ export function MsaViewer({ path, tree }: MsaViewerProps) {
       <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
         <h1 className="text-sm font-medium text-foreground">MSA Viewer</h1>
         <p>No file path provided.</p>
+      </div>
+    );
+  }
+
+  // A `.` or `..` segment would let the preview read resolve outside
+  // `/api/workspace/preview/`, so such a path is refused before any read.
+  if ("invalid" in location) {
+    return (
+      <div className="flex flex-col items-start gap-3 p-4">
+        <h1 className="text-sm font-medium">MSA Viewer</h1>
+        <Alert variant="destructive">
+          <AlertTriangle aria-hidden="true" />
+          <AlertTitle>Invalid workspace path</AlertTitle>
+          <AlertDescription>
+            <p>
+              The workspace path is not valid: it contains a &quot;.&quot; or
+              &quot;..&quot; segment.
+            </p>
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -330,10 +348,13 @@ function MsaViewerBody({ location }: { location: MsaLocation }) {
             <AlertTitle>Tree could not be loaded</AlertTitle>
             <AlertDescription>
               <p className="wrap-break-word">{treeMessage}</p>
-              <QueryRetryButton
-                retrying={treeRetry.retrying}
-                onRetry={treeRetry.retry}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <QueryRetryButton
+                  retrying={treeRetry.retrying}
+                  onRetry={treeRetry.retry}
+                />
+                {treePath !== null ? <DownloadLink path={treePath} /> : null}
+              </div>
             </AlertDescription>
           </Alert>
         </div>

@@ -273,7 +273,7 @@ describe("JobMetadataCard MSA alignment link", () => {
       taskData,
     });
 
-  it("opens the finished job's alignment and tree in the MSA viewer, in a new tab", () => {
+  it("opens the finished job's alignment in the MSA viewer, in a new tab, leaving the viewer to derive the tree", () => {
     render(<JobMetadataCard resolvedJobMeta={msaMeta()} />);
 
     const paths = msaResultPaths("/user@bvbrc/home/My Jobs", "Ftsl");
@@ -281,12 +281,12 @@ describe("JobMetadataCard MSA alignment link", () => {
     expect(link).toHaveTextContent("View alignment");
     expect(screen.getByText("(opens in a new tab)")).toHaveClass("sr-only");
     expect(link).toContainElement(screen.getByText("(opens in a new tab)"));
+    expect(link).toHaveAttribute("href", msaViewerHref(paths.alignment));
+    // No ?tree=: an explicit tree would turn a missing FastTree file into a
+    // destructive alert instead of the derived tree's muted note.
     expect(link).toHaveAttribute(
       "href",
-      msaViewerHref(paths.alignment, paths.tree),
-    );
-    expect(link.getAttribute("href")).toMatch(
-      /^\/viewer\/msa\/user@bvbrc\/home\/My%20Jobs\/\.Ftsl\/Ftsl\.afa\?tree=/,
+      "/viewer/msa/user@bvbrc/home/My%20Jobs/.Ftsl/Ftsl.afa",
     );
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

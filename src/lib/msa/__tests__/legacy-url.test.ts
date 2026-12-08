@@ -263,9 +263,47 @@ describe("mapLegacyMsaPath", () => {
       expect(mapped?.pathname).toBe("/viewer/msa/u/a%5Cb%3Fc%23d.afa");
     });
 
+    it.each([
+      "/../../api/auth/profile",
+      "/u/home/../x_fasttree.nwk",
+      "/u/./t.nwk",
+      "..",
+    ])("rejects a treePath with a dot segment (%j), from the pathname and the query", (treePath) => {
+      expect(
+        mapLegacyMsaPath(
+          `/view/MSATree/&path=%2Fu%2Fhome%2Fx.afa&treePath=${encodeURIComponent(treePath)}`,
+          none,
+        ),
+      ).toBeNull();
+      expect(
+        mapLegacyMsaPath(
+          "/view/MSATree",
+          new URLSearchParams({ path: "/u/home/x.afa", treePath }),
+        ),
+      ).toBeNull();
+    });
+
+    it("rejects a percent-encoded dot segment in treePath", () => {
+      expect(
+        mapLegacyMsaPath(
+          "/view/MSATree/&path=%2Fu%2Fx.afa&treePath=%2Fu%2F%2e%2e%2F%2E%2E%2Fapi%2Fx",
+          none,
+        ),
+      ).toBeNull();
+    });
+
+    it("keeps a treePath whose names only contain dots", () => {
+      expect(
+        mapLegacyMsaPath(
+          "/view/MSATree/&path=%2Fu%2Fx.afa&treePath=%2Fu%2F.Ftsl%2Ft..nwk",
+          none,
+        )?.search,
+      ).toBe("?tree=/u/.Ftsl/t..nwk");
+    });
+
     it("never puts treePath in the pathname", () => {
       const mapped = mapLegacyMsaPath(
-        "/view/MSATree/&path=/u/home/x.afa&treePath=https://evil.com/../x",
+        "/view/MSATree/&path=/u/home/x.afa&treePath=https://evil.com/x",
         none,
       );
       expect(mapped?.pathname).toBe("/viewer/msa/u/home/x.afa");

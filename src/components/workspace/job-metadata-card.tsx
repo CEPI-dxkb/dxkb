@@ -40,8 +40,10 @@ interface JobMetadataCardProps {
 }
 
 /**
- * The MSA viewer's URL for an MSA job's alignment and tree, read from the output folder the job was submitted with;
- * null for any other app or a job that recorded no output location.
+ * The MSA viewer's URL for an MSA job's alignment, read from the output folder the job was submitted with; null for
+ * any other app or a job that recorded no output location. The tree is not passed: the viewer derives the same
+ * `_fasttree.nwk` itself, and a derived tree that is missing (too few sequences for FastTree) is a muted note there,
+ * where an explicit `?tree=` would make it a destructive alert.
  */
 function msaAlignmentHref(
   appId: string | undefined,
@@ -51,8 +53,7 @@ function msaAlignmentHref(
   const { output_path: outputPath, output_file: outputFile } = parameters;
   if (typeof outputPath !== "string" || !outputPath) return null;
   if (typeof outputFile !== "string" || !outputFile) return null;
-  const paths = msaResultPaths(outputPath, outputFile);
-  return msaViewerHref(paths.alignment, paths.tree);
+  return msaViewerHref(msaResultPaths(outputPath, outputFile).alignment);
 }
 
 export function JobMetadataCard({

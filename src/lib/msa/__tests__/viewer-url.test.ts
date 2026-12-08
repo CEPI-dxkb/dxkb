@@ -1,5 +1,6 @@
 import {
   derivedTreePath,
+  hasDotSegment,
   msaLocationFromRoute,
   msaViewerHref,
   msaViewerLocation,
@@ -66,8 +67,8 @@ describe("msaLocationFromRoute", () => {
     });
   });
   it("passes an explicit tree through unchanged, even when it is not an absolute workspace path", () => {
-    // No validation here: the route's tree reader (Task 4) reports a path it
-    // cannot open as a failure to load the tree.
+    // Only dot segments are refused here (below): the route's tree reader
+    // reports any other path it cannot open as a failure to load the tree.
     expect(msaLocationFromRoute(["u", "x.afa"], "relative/tree.nwk")).toEqual({
       alignmentPath: "/u/x.afa",
       treePath: "relative/tree.nwk",
@@ -79,6 +80,61 @@ describe("msaLocationFromRoute", () => {
       alignmentPath: "/u/x.fasta",
       treePath: null,
       treeIsExplicit: false,
+    });
+  });
+});
+
+describe("hasDotSegment", () => {
+  it.each(["..", ".", " .. ", "/u/../x.afa", "/u/./x.afa", "../../auth/profile", "/../../auth/profile"])(
+    "finds a dot segment in %j",
+    (path) => {
+      expect(hasDotSegment(path)).toBe(true);
+    },
+  );
+
+  it.each(["/u/home/x.afa", "/u/a.b/c..d.afa", "/u/home/.Ftsl/x.afa", "/u/...", "/u/%2e%2e/x.afa", ""])(
+    "finds none in %j",
+    (path) => {
+      expect(hasDotSegment(path)).toBe(false);
+    },
+  );
+});
+
+describe("msaLocationFromRoute with a dot segment", () => {
+  const invalid = { invalid: "dot-segment" };
+
+  it("refuses an alignment path with a .. segment", () => {
+    expect(msaLocationFromRoute(["u", "..", "x.afa"], null)).toEqual(invalid);
+  });
+
+  it("refuses a segment whose encoded slashes decode into .. segments", () => {
+    // `/viewer/msa/u%40bvbrc/..%2F..%2Fauth%2Fprofile`, decoded per segment.
+    expect(
+      msaLocationFromRoute(["u@bvbrc", "../../auth/profile"], null),
+    ).toEqual(invalid);
+  });
+
+  it("refuses a %2e%2e segment once the route has decoded it", () => {
+    expect(
+      msaLocationFromRoute(["u", decodeURIComponent("%2e%2e"), "x.afa"], null),
+    ).toEqual(invalid);
+    expect(msaLocationFromRoute(["u", ".", "x.afa"], null)).toEqual(invalid);
+  });
+
+  it("refuses an explicit tree with a dot segment", () => {
+    expect(
+      msaLocationFromRoute(["u", "home", "x.afa"], "/../../auth/profile"),
+    ).toEqual(invalid);
+    expect(
+      msaLocationFromRoute(["u", "home", "x.afa"], "/u/home/./t.nwk"),
+    ).toEqual(invalid);
+  });
+
+  it("keeps names that only contain dots", () => {
+    expect(msaLocationFromRoute(["u", "a.b", "c..d.afa"], "/u/.Ftsl/t..nwk")).toEqual({
+      alignmentPath: "/u/a.b/c..d.afa",
+      treePath: "/u/.Ftsl/t..nwk",
+      treeIsExplicit: true,
     });
   });
 });

@@ -34,6 +34,31 @@ export function derivedTreePath(alignmentPath: string): string | null {
 }
 
 /**
+ * Whether a workspace path holds a `.` or `..` segment (after the trimming
+ * `parsePathSegments` does). `encodePathSegment` leaves such a segment as it
+ * is, so `fetch` would resolve it and lift a preview read out of
+ * `/api/workspace/preview/` onto any same-origin `/api/*` path. A name that
+ * merely contains dots (`.Ftsl`, `a..b.afa`) is not one.
+ */
+export function hasDotSegment(path: string): boolean {
+  return parsePathSegments(path).some(
+    (segment) => segment === "." || segment === "..",
+  );
+}
+
+/** The alignment and tree a viewer URL names. */
+export interface MsaLocation {
+  alignmentPath: string;
+  treePath: string | null;
+  treeIsExplicit: boolean;
+}
+
+/** What `msaLocationFromRoute` returns for a path it refuses to read. */
+export interface InvalidMsaLocation {
+  invalid: "dot-segment";
+}
+
+/**
  * The files a viewer URL names. `decodedSegments` are the route's catch-all
  * segments already decoded (`readRouteParamSegments(…, "page")`); `tree` is the
  * `?tree=` value as `searchParams` gives it (already decoded).
@@ -41,14 +66,14 @@ export function derivedTreePath(alignmentPath: string): string | null {
 export function msaLocationFromRoute(
   decodedSegments: string[],
   tree: string | null,
-): {
-  alignmentPath: string;
-  treePath: string | null;
-  treeIsExplicit: boolean;
-} | null {
+): MsaLocation | InvalidMsaLocation | null {
   const segments = decodedSegments.filter(Boolean);
   if (segments.length === 0) return null;
+  // Joined first: a decoded `%2F` turns one route segment into several.
   const alignmentPath = `/${segments.join("/")}`;
+  if (hasDotSegment(alignmentPath) || (tree && hasDotSegment(tree))) {
+    return { invalid: "dot-segment" };
+  }
   if (tree) return { alignmentPath, treePath: tree, treeIsExplicit: true };
   return {
     alignmentPath,

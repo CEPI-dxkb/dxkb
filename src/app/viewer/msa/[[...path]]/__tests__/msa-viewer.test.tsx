@@ -195,7 +195,53 @@ describe("MsaViewer", () => {
     renderViewer({ path: [] });
 
     expect(screen.getByText("No file path provided.")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "MSA Viewer" }),
+    ).toBeVisible();
     expect(screen.queryByTestId("msa-panel-stub")).not.toBeInTheDocument();
+  });
+
+  describe("a path with a . or .. segment", () => {
+    /** Every request the page makes, whether or not a handler answers it. */
+    function recordRequests(): string[] {
+      const urls: string[] = [];
+      const listener = ({ request }: { request: Request }) => {
+        urls.push(request.url);
+      };
+      server.events.on("request:start", listener);
+      onTestFinished(() => {
+        server.events.removeListener("request:start", listener);
+      });
+      return urls;
+    }
+
+    const dotSegmentMessage =
+      'The workspace path is not valid: it contains a "." or ".." segment.';
+
+    it("refuses an alignment path whose encoded slashes decode to .. segments, and reads nothing", async () => {
+      const requested = recordRequests();
+      // `/viewer/msa/u%40bvbrc/..%2F..%2Fauth%2Fprofile`: without the guard the
+      // preview read resolves to a credentialed GET of /api/auth/profile.
+      renderViewer({ path: ["u%40bvbrc", "..%2F..%2Fauth%2Fprofile"] });
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("Invalid workspace path");
+      expect(alert).toHaveTextContent(dotSegmentMessage);
+      expect(screen.queryByText("No file path provided.")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "MSA Viewer" })).toBeVisible();
+      await settleBackgroundWork();
+      expect(requested).toEqual([]);
+      expect(screen.queryByTestId("msa-panel-stub")).not.toBeInTheDocument();
+    });
+
+    it("refuses an explicit ?tree= with .. segments, and reads neither file", async () => {
+      const requested = recordRequests();
+      renderViewer({ path: encodedPath, tree: "/../../auth/profile" });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(dotSegmentMessage);
+      await settleBackgroundWork();
+      expect(requested).toEqual([]);
+    });
   });
 
   it("reads the alignment and its derived tree, then draws both", async () => {
@@ -411,6 +457,24 @@ describe("MsaViewer", () => {
       });
       expect(attempts).toBe(2);
       expect(screen.queryByText("Tree could not be loaded")).not.toBeInTheDocument();
+    });
+
+    it("offers the tree file for download beside Retry, since a tree over 10 MB fails on every retry", async () => {
+      serveFiles({
+        alignment: text(proteinAlignment),
+        tree: () =>
+          HttpResponse.json({ error: "Read failed" }, { status: 500 }),
+      });
+      renderViewer({ path: encodedPath, tree: explicitTreeFilePath });
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Tree could not be loaded");
+      const download = within(alert).getByRole("link", { name: "Download" });
+      expect(download).toHaveAttribute(
+        "href",
+        "/api/workspace/view/u@bvbrc/home/run/tree.nwk",
+      );
+      expect(download).toHaveAttribute("download");
     });
 
     it("treats an empty tree file as a failure with its own message", async () => {

@@ -5,7 +5,9 @@ import { aliasPath, valueImportsMatching } from "@/test-helpers/static-imports";
 
 const repoRoot = resolve(__dirname, "..", "..", "..", "..");
 
-const msaviewTarget = /^react-msaview$/;
+// The package and any subpath of it (`react-msaview/dist/…`), not a package
+// that merely starts with the name.
+const msaviewTarget = /^react-msaview(?:\/|$)/;
 // The panel carries react-msaview, MUI, emotion and mobx: any specifier whose
 // last segment is msa-panel, relative or `@/`, with or without an extension.
 const msaPanelTarget = /(?:^|\/)msa-panel(?:\.(?:tsx|ts|js))?$/;
@@ -113,6 +115,19 @@ describe("MSA viewer containment", () => {
       expect(valueImportsOf(source, msaDir, msaviewTarget)).toEqual([
         "react-msaview",
       ]);
+    });
+
+    it.each([
+      'import { MSAViewer } from "react-msaview/dist/index.js";',
+      'const lib = await import("react-msaview/dist/model");',
+    ])("flags a value import of a react-msaview subpath: %s", (source) => {
+      expect(valueImportsOf(source, msaDir, msaviewTarget)).toHaveLength(1);
+    });
+
+    it("lets a package that only starts with the name through", () => {
+      expect(
+        valueImportsOf('import x from "react-msaview-extra";', msaDir, msaviewTarget),
+      ).toEqual([]);
     });
 
     it("skips type-only react-msaview imports, also across lines", () => {

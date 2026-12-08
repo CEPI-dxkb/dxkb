@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  fetchUpstream,
+  upstreamResponseError,
+  upstreamServices,
+  upstreamTimeoutMs,
+} from "@/lib/api/upstream-failure";
+import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 
 const structureOrigin = "https://www.bv-brc.org";
 
@@ -33,13 +40,28 @@ export async function GET(
     .map(encodeURIComponent)
     .join("/")}`;
   try {
-    const response = await fetch(url, {
-      cache: "force-cache",
-      // Cloudflare challenges Node's default Undici user agent for these files.
-      headers: { "User-Agent": "curl/8.7.1" },
-      next: { revalidate: 300 },
-    });
+    const response = await fetchUpstream(
+      url,
+      {
+        cache: "force-cache",
+        // Cloudflare challenges Node's default Undici user agent for these files.
+        headers: { "User-Agent": "curl/8.7.1" },
+        next: { revalidate: 300 },
+      },
+      {
+        service: upstreamServices.structureFiles,
+        timeoutMs: upstreamTimeoutMs.structureFiles,
+        // The file is piped to the client, so the budget bounds only the wait for headers.
+        streamBody: true,
+      },
+    );
     if (!response.ok) {
+      if (response.status >= 500) {
+        return upstreamFailureResponse(
+          await upstreamResponseError(response, upstreamServices.structureFiles),
+          upstreamServices.structureFiles,
+        );
+      }
       return NextResponse.json(
         {
           error: `BV-BRC structure request failed: ${String(response.status)} ${response.statusText}`,
@@ -57,9 +79,6 @@ export async function GET(
     // matches the streamed body.
     return new NextResponse(response.body, { status: 200, headers });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : String(error) },
-      { status: 502 },
-    );
+    return upstreamFailureResponse(error, upstreamServices.structureFiles);
   }
 }

@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  fetchUpstream,
+  upstreamResponseError,
+  upstreamServices,
+  upstreamTimeoutMs,
+} from "@/lib/api/upstream-failure";
+import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { withAuth } from "@/lib/auth/server/route";
 import { getRequiredEnv } from "@/lib/env";
 import type { ViralGenomeValidationResult } from "@/lib/services/genome";
@@ -27,16 +34,25 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
   const queryString = `?in(genome_id,(${inClause}))&select(genome_id,superkingdom,genome_length,contigs)&limit(${String(Math.min(genomeIds.length, 5000))})`;
   const url = `${getRequiredEnv("NEXT_PUBLIC_DATA_API")}/genome/${queryString}`;
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: token,
+  const response = await fetchUpstream(
+    url,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: token,
+      },
     },
-  });
+    { service: upstreamServices.dataApi, timeoutMs: upstreamTimeoutMs.dataApi },
+  );
 
   if (!response.ok) {
-    const errorText = await response.text();
+    // An outage keeps its 502/503/504 wording; a 4xx keeps this route's own message.
+    if (response.status >= 500) {
+      throw await upstreamResponseError(response, upstreamServices.dataApi);
+    }
+    // A stalled error body is still under the budget: keep this route's own 4xx answer.
+    const errorText = await response.text().catch(() => "");
     console.error("Genome validation error:", response.status, errorText);
     return NextResponse.json(
       {
@@ -46,7 +62,17 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
     );
   }
 
-  const data = (await response.json()) as ViralGenomeValidationResult[] | { items?: ViralGenomeValidationResult[] };
+  // The budget also covers the body, so a stall surfaces here, not in fetchUpstream.
+  let data:
+    | ViralGenomeValidationResult[]
+    | { items?: ViralGenomeValidationResult[] };
+  try {
+    data = (await response.json()) as
+      | ViralGenomeValidationResult[]
+      | { items?: ViralGenomeValidationResult[] };
+  } catch (error) {
+    return upstreamFailureResponse(error, upstreamServices.dataApi);
+  }
   const results: ViralGenomeValidationResult[] = Array.isArray(data) ? data : data.items ?? [];
 
   return NextResponse.json({ results });

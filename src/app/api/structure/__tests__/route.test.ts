@@ -1,12 +1,40 @@
+import { http, HttpResponse } from "msw";
+
 import {
   makeRouteContext,
   mockNextRequest,
 } from "@/test-helpers/api-route-helpers";
+import { server } from "@/test-helpers/msw-server";
+import {
+  connectionRefused,
+  connectTimeout,
+  maintenancePage,
+  maintenanceSummary,
+  neverRespond,
+  shortenTimeouts,
+} from "@/test-helpers/upstream-failures";
 import { GET } from "../[...path]/route";
+
+const upstreamUrl = "https://www.bv-brc.org/structure/pdb/1abc.pdb";
 
 function context(path?: string[]) {
   return makeRouteContext({ path });
 }
+
+function getStructure(path: string[] = ["pdb", "1abc.pdb"]) {
+  return GET(
+    mockNextRequest({ url: "http://localhost/api/structure/test" }),
+    context(path),
+  );
+}
+
+function upstreamAnswers(resolver: Parameters<typeof http.get>[1]) {
+  server.use(http.get(upstreamUrl, resolver));
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("GET /api/structure/[...path]", () => {
   it.each([
@@ -21,32 +49,27 @@ describe("GET /api/structure/[...path]", () => {
   ])(
     "proxies $upstreamPath only to the fixed BV-BRC structure origin",
     async ({ path, upstreamPath }) => {
-      const fetchMock = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValue(
-          new Response("ATOM", {
-            headers: { "Content-Type": "chemical/x-pdb" },
-          }),
-        );
-
-      const response = await GET(
-        mockNextRequest({ url: "http://localhost/api/structure/test" }),
-        context(path),
+      let userAgent: string | null = null;
+      server.use(
+        http.get(
+          `https://www.bv-brc.org/structure/${upstreamPath}`,
+          ({ request }) => {
+            userAgent = request.headers.get("User-Agent");
+            return new HttpResponse("ATOM", {
+              headers: { "Content-Type": "chemical/x-pdb" },
+            });
+          },
+        ),
       );
 
-      expect(fetchMock).toHaveBeenCalledWith(
-        `https://www.bv-brc.org/structure/${upstreamPath}`,
-        {
-          cache: "force-cache",
-          headers: { "User-Agent": "curl/8.7.1" },
-          next: { revalidate: 300 },
-        },
-      );
+      const response = await getStructure(path);
+
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("public, max-age=300");
       expect(response.headers.get("Content-Type")).toBe("chemical/x-pdb");
       expect(response.headers.has("Content-Length")).toBe(false);
       expect(await response.text()).toBe("ATOM");
+      expect(userAgent).toBe("curl/8.7.1");
     },
   );
 
@@ -55,34 +78,157 @@ describe("GET /api/structure/[...path]", () => {
     { path: ["..", "evil"] },
     { path: ["https://evil.example/model.pdb"] },
   ])("rejects an unsafe path: $path", async ({ path }) => {
-    const fetchMock = vi.spyOn(globalThis, "fetch");
-    const response = await GET(
-      mockNextRequest({ url: "http://localhost/api/structure/test" }),
-      context(path),
-    );
-    expect(response.status).toBe(400);
-    expect(fetchMock).not.toHaveBeenCalled();
+    const requests: string[] = [];
+    const listener = ({ request }: { request: Request }) => {
+      requests.push(request.url);
+    };
+    server.events.on("request:start", listener);
+    try {
+      const response = await getStructure(path);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: "Invalid structure path",
+      });
+      expect(requests).toEqual([]);
+    } finally {
+      server.events.removeListener("request:start", listener);
+    }
   });
 
-  it("preserves an upstream error", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(null, { status: 404, statusText: "Not Found" }),
+  it("keeps an upstream 404 as a 404 the file viewer recognises", async () => {
+    upstreamAnswers(
+      () => new HttpResponse("nope", { status: 404, statusText: "Not Found" }),
     );
-    const response = await GET(mockNextRequest(), context(["missing.pdb"]));
+
+    const response = await getStructure();
+
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({
       error: "BV-BRC structure request failed: 404 Not Found",
     });
   });
 
-  it("returns 502 when the upstream request fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(
-      new Error("upstream unavailable"),
-    );
+  it("names a connect timeout instead of 'fetch failed'", async () => {
+    upstreamAnswers(() => {
+      throw connectTimeout();
+    });
 
-    const response = await GET(mockNextRequest(), context(["model.pdb"]));
+    const response = await getStructure();
+
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual({
+      error:
+        "The BV-BRC structure file service did not respond (connection timed out after 10 s).",
+      code: "upstream",
+    });
+  });
+
+  it("names a refused connection", async () => {
+    upstreamAnswers(() => {
+      throw connectionRefused();
+    });
+
+    const response = await getStructure();
 
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "upstream unavailable" });
+    expect(await response.json()).toEqual({
+      error:
+        "Could not reach the BV-BRC structure file service: connection refused.",
+      code: "upstream",
+    });
+  });
+
+  it("gives up with 504 when the upstream never answers", async () => {
+    shortenTimeouts();
+    upstreamAnswers(neverRespond);
+
+    const response = await getStructure();
+
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual({
+      error:
+        "The BV-BRC structure file service did not respond (timed out after 30 s).",
+      code: "upstream",
+    });
+  });
+
+  it("describes a 503 maintenance page by its status and title, never the HTML", async () => {
+    upstreamAnswers(() => maintenancePage());
+
+    const response = await getStructure();
+
+    expect(response.status).toBe(503);
+    const text = await response.text();
+    const { error, code } = JSON.parse(text) as { error: string; code: string };
+    expect(error).toBe(
+      `The BV-BRC structure file service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
+    );
+    expect(code).toBe("upstream");
+    expect(text).not.toContain("<");
+  });
+
+  it("answers an upstream 500 page with 502", async () => {
+    upstreamAnswers(() => maintenancePage(500));
+
+    const response = await getStructure();
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: `The BV-BRC structure file service is unavailable (HTTP 500 Internal Server Error: ${maintenanceSummary}).`,
+      code: "upstream",
+    });
+  });
+
+  it("answers a Cloudflare 524 with 504", async () => {
+    upstreamAnswers(
+      () => new HttpResponse("error code: 524", { status: 524 }),
+    );
+
+    const response = await getStructure();
+
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual({
+      error:
+        "The BV-BRC structure file service did not respond (HTTP 524: error code: 524).",
+      code: "upstream",
+    });
+  });
+
+  it("streams a body that outlasts the budget, which bounds only the headers", async () => {
+    // A budget of 100 ms leaves the headers room on a loaded machine; the late
+    // chunk, at 250 ms, still lands after it.
+    shortenTimeouts(100);
+    const encoder = new TextEncoder();
+    // MSW never aborts a mocked body, so the stream fails itself the way undici
+    // would if the request signal has fired by the time the last chunk is due.
+    // Without `streamBody` this could only pass falsely if the undici `Request`
+    // were garbage-collected inside the window, because MSW's clone signal
+    // follows the budget only through undici's WeakRef; the mechanism is also
+    // proven deterministically by the `fetcher`-captured signal test in
+    // `src/lib/api/__tests__/upstream-failure.test.ts`.
+    upstreamAnswers(
+      ({ request }) =>
+        new HttpResponse(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(encoder.encode("ATOM 1\n"));
+              setTimeout(() => {
+                if (request.signal.aborted) {
+                  controller.error(request.signal.reason);
+                  return;
+                }
+                controller.enqueue(encoder.encode("ATOM 2\n"));
+                controller.close();
+              }, 250);
+            },
+          }),
+          { headers: { "Content-Type": "chemical/x-pdb" } },
+        ),
+    );
+
+    const response = await getStructure();
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("ATOM 1\nATOM 2\n");
   });
 });

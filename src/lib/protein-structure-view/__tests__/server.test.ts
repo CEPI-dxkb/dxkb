@@ -6,18 +6,14 @@ import { server } from "@/test-helpers/msw-server";
 import { testCookieStore } from "@/test-helpers/api-route-helpers";
 import { getProteinStructures } from "@/lib/protein-structure-view/server";
 
-const originalDataApiUrl = process.env.DATA_API_URL;
 const originalPublicDataApi = process.env.NEXT_PUBLIC_DATA_API;
 const structureUrl = "https://data.example/protein_structure/";
 
 beforeEach(() => {
-  process.env.DATA_API_URL = "https://data.example";
-  delete process.env.NEXT_PUBLIC_DATA_API;
+  process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
 });
 
 afterEach(() => {
-  if (originalDataApiUrl === undefined) delete process.env.DATA_API_URL;
-  else process.env.DATA_API_URL = originalDataApiUrl;
   if (originalPublicDataApi === undefined) delete process.env.NEXT_PUBLIC_DATA_API;
   else process.env.NEXT_PUBLIC_DATA_API = originalPublicDataApi;
 });
@@ -67,7 +63,7 @@ describe("getProteinStructures", () => {
   });
 
   it("returns a generic per-accession error, without naming the env var, when the data API is not configured", async () => {
-    delete process.env.DATA_API_URL;
+    delete process.env.NEXT_PUBLIC_DATA_API;
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -80,14 +76,14 @@ describe("getProteinStructures", () => {
       { accession: "1ABC", metadata: null, error: expectedError },
       { accession: "2XYZ", metadata: null, error: expectedError },
     ]);
-    expect(result.every((entry) => !entry.error?.includes("DATA_API_URL"))).toBe(
-      true,
-    );
+    expect(
+      result.every((entry) => !entry.error?.includes("NEXT_PUBLIC_DATA_API")),
+    ).toBe(true);
     expect(consoleError).toHaveBeenCalled();
   });
 
   it("propagates a readSession/cookies failure instead of reporting it as a configuration problem", async () => {
-    // DATA_API_URL is set, so this is a session lookup failure under valid configuration; it guards against `getProteinStructures` relabeling any factory failure as "not configured".
+    // NEXT_PUBLIC_DATA_API is set, so this is a session lookup failure under valid configuration; it guards against `getProteinStructures` relabeling any factory failure as "not configured".
     const cookieStoreError = new Error(
       "Cookie store unavailable in this rendering mode",
     );

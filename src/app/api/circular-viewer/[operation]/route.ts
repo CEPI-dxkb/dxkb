@@ -39,7 +39,7 @@ async function dataRepository(): Promise<ServerDataRepository> {
     readScope: "query",
     notConfigured: {
       message: dataApiNotConfiguredMessage,
-      log: "Circular Viewer route is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+      log: "Circular Viewer route is not configured: set NEXT_PUBLIC_DATA_API.",
     },
   });
   return repository;

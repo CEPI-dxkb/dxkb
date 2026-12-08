@@ -34,11 +34,11 @@ vi.mock("next/navigation", () => ({
 const dataApiUrl = "https://data.record-outage.test";
 
 beforeEach(() => {
-  process.env.DATA_API_URL = dataApiUrl;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiUrl;
 });
 
 afterEach(() => {
-  delete process.env.DATA_API_URL;
+  delete process.env.NEXT_PUBLIC_DATA_API;
 });
 
 interface RecordPage {

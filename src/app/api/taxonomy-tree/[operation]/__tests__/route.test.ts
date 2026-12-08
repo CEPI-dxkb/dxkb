@@ -36,11 +36,11 @@ function call(operation: string, query = "") {
 }
 
 beforeEach(() => {
-  process.env.DATA_API_URL = "https://data.test";
+  process.env.NEXT_PUBLIC_DATA_API = "https://data.test";
 });
 
 afterEach(() => {
-  delete process.env.DATA_API_URL;
+  delete process.env.NEXT_PUBLIC_DATA_API;
 });
 
 describe("taxonomy tree route", () => {
@@ -145,7 +145,6 @@ describe("taxonomy tree route", () => {
   it("rejects more parents than the upstream in(...) clause accepts, before any upstream is configured", async () => {
     // The count check is the route's own: with no upstream configured, a
     // request that skipped it would answer "not configured" instead.
-    delete process.env.DATA_API_URL;
     delete process.env.NEXT_PUBLIC_DATA_API;
     const query = Array.from(
       { length: 501 },
@@ -163,7 +162,6 @@ describe("taxonomy tree route", () => {
   });
 
   it("validates requests before configuration and session resolution", async () => {
-    delete process.env.DATA_API_URL;
     delete process.env.NEXT_PUBLIC_DATA_API;
 
     const children = await call("children", "?parentId=invalid");
@@ -231,7 +229,6 @@ describe("taxonomy tree route", () => {
   });
 
   it("names the missing configuration instead of the generic failure", async () => {
-    delete process.env.DATA_API_URL;
     delete process.env.NEXT_PUBLIC_DATA_API;
     const consoleError = vi
       .spyOn(console, "error")
@@ -246,7 +243,7 @@ describe("taxonomy tree route", () => {
     });
     // The log names this route, not the gateway, so an operator knows which is unconfigured.
     expect(consoleError).toHaveBeenCalledWith(
-      "Taxa Tree route is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+      "Taxa Tree route is not configured: set NEXT_PUBLIC_DATA_API.",
     );
   });
 

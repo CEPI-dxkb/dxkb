@@ -231,7 +231,7 @@ tooltip (for example "No experiments for this taxon.").
   `src/lib/taxon-view/tab-availability.ts`, and the reason text for each is in
   `dataGateReasons` in `src/lib/taxon-view/tab-policy.tsx`.
 - **One batched query.** The page sends a single multi-query,
-  `POST <DATA_API_URL>/query/`, with one entry per probe of the form
+  `POST <NEXT_PUBLIC_DATA_API>/query/`, with one entry per probe of the form
   `eq(taxon_lineage_ids,<id>)&select(<id field>)&limit(1)`. The answer carries a
   `numFound` for each entry, so five counts cost one round trip. The result is
   kept in the shared `taxon-tab-availability` cache (one hour fresh, anonymous

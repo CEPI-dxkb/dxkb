@@ -78,17 +78,12 @@ function forbidUpstream() {
   return hit;
 }
 
-const envVarNames = [
-  "DATA_API_URL",
-  "NEXT_PUBLIC_DATA_API",
-  "E2E_MOCK_ENABLED",
-] as const;
+const envVarNames = ["NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"] as const;
 const originalEnv: Partial<Record<(typeof envVarNames)[number], string>> = {};
 
 beforeEach(() => {
   for (const name of envVarNames) originalEnv[name] = process.env[name];
-  process.env.DATA_API_URL = dataApiOrigin;
-  delete process.env.NEXT_PUBLIC_DATA_API;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
   delete process.env.E2E_MOCK_ENABLED;
 });
 
@@ -259,7 +254,7 @@ describe("POST /api/data/[resource]/fasta", () => {
   });
 
   it("reports a missing Data API configuration without naming the env var", async () => {
-    delete process.env.DATA_API_URL;
+    delete process.env.NEXT_PUBLIC_DATA_API;
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -272,7 +267,7 @@ describe("POST /api/data/[resource]/fasta", () => {
       code: "not_configured",
     });
     expect(consoleError).toHaveBeenCalledWith(
-      "FASTA download gateway is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+      "FASTA download gateway is not configured: set NEXT_PUBLIC_DATA_API.",
     );
     consoleError.mockRestore();
   });

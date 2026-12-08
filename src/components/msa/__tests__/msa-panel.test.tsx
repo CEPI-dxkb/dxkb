@@ -139,6 +139,13 @@ describe("MsaPanel", () => {
     );
   });
 
+  it("makes its host a stacking context", () => {
+    render(<MsaPanel msa={fasta} nucleotide={false} />);
+    // `isolate` keeps react-msaview's z-index 100-1000 layers below the app's
+    // z-50 popups; jsdom cannot paint, so the e2e checks the stacking itself.
+    expect(screen.getByTestId("msa-panel")).toHaveClass("isolate");
+  });
+
   it("leaves the tree out for an alignment-only view", () => {
     render(<MsaPanel msa={fasta} nucleotide={false} />);
     resizeHost(300);

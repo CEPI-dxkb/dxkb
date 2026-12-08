@@ -192,6 +192,35 @@ test.describe("MSA viewer (/viewer/msa)", () => {
     ).toEqual([]);
   });
 
+  test("the toolbar's popups paint over the drawn viewer", async ({ page }) => {
+    await applyMsaMocks(page);
+    const viewer = new MsaViewerPage(page);
+    await viewer.goto(msaViewerUrl);
+    // Zoomed in, the alignment overflows and the viewer draws its minimap
+    // with the scroll thumb (z-index 100) the bug report showed over the list;
+    // the tree's hover canvas (z-index 1000) lies under the list either way.
+    await viewer.zoomIn.click();
+    await viewer.zoomIn.click();
+
+    await viewer.colorScheme.click();
+    const schemes = await viewer.pointsNotOnPopup(viewer.schemeList());
+    // Without an overlap the check below would pass whatever the viewer does.
+    expect(schemes.overViewer).toBeGreaterThan(0);
+    // Soft, so a failure reports both popups.
+    expect
+      .soft(schemes.covered, "points of the color scheme list painted over")
+      .toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(viewer.schemeList()).toHaveCount(0);
+
+    await viewer.exportButton.click();
+    const exports = await viewer.pointsNotOnPopup(viewer.exportMenu());
+    expect(exports.overViewer).toBeGreaterThan(0);
+    expect
+      .soft(exports.covered, "points of the Export SVG menu painted over")
+      .toEqual([]);
+  });
+
   test("Shift + drag opens the selection panel and Clear selection closes it", async ({
     page,
   }) => {

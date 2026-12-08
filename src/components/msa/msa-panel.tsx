@@ -149,9 +149,12 @@ export default function MsaPanel({
   }, [msa, tree]);
 
   return (
+    // `isolate` keeps react-msaview's z-indexes (the minimap's scroll thumb and
+    // the tree's blocks at 100, its hover canvases at 1000) inside the viewer,
+    // so they cannot paint over popups, menus and dialogs portaled to body.
     <div
       ref={host}
-      className="size-full min-h-0 overflow-hidden"
+      className="isolate size-full min-h-0 overflow-hidden"
       data-testid="msa-panel"
     >
       {height ? (

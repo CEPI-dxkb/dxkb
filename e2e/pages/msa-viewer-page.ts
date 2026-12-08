@@ -21,6 +21,7 @@ export class MsaViewerPage {
   readonly zoomOut: Locator;
   readonly fit: Locator;
   readonly colorScheme: Locator;
+  readonly exportButton: Locator;
   /** The selection panel's label; the panel is open while it shows. */
   readonly selectionLabel: Locator;
   readonly clearSelection: Locator;
@@ -38,6 +39,9 @@ export class MsaViewerPage {
     this.fit = this.toolbar.getByRole("button", { name: "Fit to window" });
     this.colorScheme = this.toolbar.getByRole("combobox", {
       name: "Color scheme",
+    });
+    this.exportButton = this.toolbar.getByRole("button", {
+      name: "Export SVG",
     });
     this.selectionLabel = page.getByText("Selected sequences", {
       exact: true,
@@ -73,6 +77,89 @@ export class MsaViewerPage {
   /** A destructive notice found by title (Next's route announcer is an alert too). */
   alert(title: string | RegExp): Locator {
     return this.page.getByRole("alert").filter({ hasText: title });
+  }
+
+  /** The color scheme select's open list. */
+  schemeList(): Locator {
+    return this.page.getByRole("listbox");
+  }
+
+  /** The Export SVG dropdown's open menu. */
+  exportMenu(): Locator {
+    return this.page.getByRole("menu");
+  }
+
+  /**
+   * Hit-tests a grid of points inside an open popup (corners included, 8 px in
+   * from each edge so the rounded corners still belong to it) and returns how
+   * many of them lie over the viewer host, and every point where something
+   * other than the popup is on top, described with what won.
+   *
+   * `elementFromPoint` skips `pointer-events: none`, and react-msaview draws
+   * its hover layers that way (the tree's z-index 1000 hover canvas, the
+   * hovered-column band over the tracks), so while sampling, every element in
+   * the host is made hit-testable: the hit is then the topmost painted
+   * element, which is the stacking order the user sees.
+   */
+  async pointsNotOnPopup(
+    popup: Locator,
+  ): Promise<{ sampled: number; overViewer: number; covered: string[] }> {
+    await expect(popup).toBeVisible();
+    const style = await this.page.addStyleTag({
+      content:
+        '[data-testid="msa-panel"], [data-testid="msa-panel"] * { pointer-events: auto !important; }',
+    });
+    try {
+      return await popup.evaluate(async (element) => {
+        // The popup zooms in; sample its final box.
+        await Promise.all(
+          element
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished.catch(() => undefined)),
+        );
+        const host = document.querySelector('[data-testid="msa-panel"]');
+        if (!host) throw new Error("The viewer host is not on the page");
+        const hostBox = host.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const inset = 8;
+        const xs = [0, 0.25, 0.5, 0.75, 1].map(
+          (share) => box.left + inset + share * (box.width - 2 * inset),
+        );
+        const ys: number[] = [];
+        for (let y = box.top + inset; y < box.bottom - inset; y += 12) {
+          ys.push(y);
+        }
+        ys.push(box.bottom - inset);
+        let sampled = 0;
+        let overViewer = 0;
+        const covered: string[] = [];
+        for (const y of ys) {
+          for (const x of xs) {
+            sampled += 1;
+            if (
+              x >= hostBox.left &&
+              x <= hostBox.right &&
+              y >= hostBox.top &&
+              y <= hostBox.bottom
+            ) {
+              overViewer += 1;
+            }
+            const hit = document.elementFromPoint(x, y);
+            if (hit && element.contains(hit)) continue;
+            const where = hit && host.contains(hit) ? "viewer" : "page";
+            const name = hit
+              ? `${hit.tagName.toLowerCase()} z-index ${getComputedStyle(hit).zIndex}`
+              : "nothing";
+            covered.push(
+              `(${String(Math.round(x))}, ${String(Math.round(y))}): ${where} ${name}`,
+            );
+          }
+        }
+        return { sampled, overViewer, covered };
+      });
+    } finally {
+      await style.evaluate((node) => node.parentNode?.removeChild(node));
+    }
   }
 
   async canvasBox(): Promise<{ width: number; height: number }> {

@@ -40,6 +40,8 @@ export const upstreamServices = {
   workspace: "the BV-BRC workspace service",
   jobService: "the BV-BRC job service",
   fileStorage: "the BV-BRC file storage service",
+  structureFiles: "the BV-BRC structure file service",
+  ncbiSra: "NCBI's SRA service",
   minhash: "the BV-BRC minhash service",
   compareRegion: "the BV-BRC compare region service",
   copilot: "the BV-BRC Copilot service",
@@ -77,6 +79,10 @@ export const upstreamTimeoutMs = {
   workspace: 30_000,
   jobService: 30_000,
   fileStorage: 30_000,
+  /** Bounds only the wait for headers (`streamBody`); a structure file streams through. */
+  structureFiles: 30_000,
+  /** Past this the accession form accepts the accession as one unverified run (`{ timeout: true }`). */
+  ncbiSra: 15_000,
   minhash: 60_000,
   /** compare_regions pins homologs in every compared genome first: 72 s for 50 genomes. */
   compareRegion: 120_000,

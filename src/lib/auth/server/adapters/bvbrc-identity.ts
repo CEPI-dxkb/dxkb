@@ -61,6 +61,22 @@ function failureOutcome(cause: unknown, timeoutMs: number): string {
 }
 
 /**
+ * `new Headers` rejects a value HTTP cannot carry, and its message quotes the
+ * value, which for `Authorization` is a session token. The reason stays; the
+ * quoted value does not, so it reaches no log, response or banner.
+ */
+function requestHeaders(init: RequestInit): Headers {
+  try {
+    const headers = new Headers(init.headers);
+    headers.set("User-Agent", bvbrcServerUserAgent);
+    return headers;
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : "invalid header";
+    throw new TypeError(reason.replace(/"[\s\S]*"/, '"…"'));
+  }
+}
+
+/**
  * `service` is the lower-case phrase failure messages name, so a timeout reads
  * "… did not respond (timed out after 15 s)" rather than a fallback sentence
  * with a suffix glued on. `fetchUpstream` owns the budget and its e2e cap.
@@ -72,12 +88,13 @@ async function request(
   timeoutMs: number = upstreamTimeoutMs.identity,
 ): Promise<Result<Response>> {
   const startedAt = Date.now();
-  const headers = new Headers(init.headers);
-  headers.set("User-Agent", bvbrcServerUserAgent);
   try {
+    // Inside the try: a session token comes from a cookie, and a newline or
+    // non-Latin-1 character in it makes the headers throw. That must read as a
+    // failed lookup, not escape to a caller with no catch (the root layout).
     const response = await fetchUpstream(
       input,
-      { ...init, headers },
+      { ...init, headers: requestHeaders(init) },
       { service, timeoutMs },
     );
     // The budget also bounds the body: a stalled body rejects here with the

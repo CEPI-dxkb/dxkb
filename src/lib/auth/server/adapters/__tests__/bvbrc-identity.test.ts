@@ -405,6 +405,32 @@ describe("named BV-BRC identity operations", () => {
     });
   });
 
+  // The session token is read from a cookie a sibling subdomain can plant, so
+  // a newline in it makes `new Headers` throw. That must come back as a
+  // failure result: the root layout awaits the profile lookup without a catch.
+  it("returns a network failure, never throws, for a token that is not a valid header value", async () => {
+    let requestsSeen = 0;
+    server.use(
+      http.get("https://user.test/user/alice", () => {
+        requestsSeen += 1;
+        return HttpResponse.json(validProfile);
+      }),
+    );
+    const invalidToken = "un=alice\n|sig";
+
+    const result = await getProfile("alice", invalidToken);
+
+    expect(result.data).toBeNull();
+    expect(result.error).toMatchObject({ code: "network", status: 502 });
+    expect(result.error?.message).toMatch(
+      /^Could not reach the BV-BRC profile service: /,
+    );
+    // undici's own message quotes the rejected value; the token must not leak.
+    expect(result.error?.message).not.toContain("un=alice");
+    expect(result.error?.message).not.toContain("sig");
+    expect(requestsSeen).toBe(0);
+  });
+
   describe("outage wording", () => {
     afterEach(() => {
       vi.useRealTimers();

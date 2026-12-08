@@ -87,7 +87,7 @@ async function probeFailure(response: Response): Promise<UpstreamError> {
       });
 }
 
-/** `true` when the store has the dataset, `false` only on its 404. Any other answer, or none, rejects with an `UpstreamError`: an outage is not a missing dataset. */
+/** `true` when the store has the dataset, `false` only on its 404. Any other answer, or none, normally rejects with an `UpstreamError`: an outage is not a missing dataset. */
 export async function remoteDatasetExists(datasetId: string): Promise<boolean> {
   const response = await fetchUpstream(
     remoteUrl(datasetId),

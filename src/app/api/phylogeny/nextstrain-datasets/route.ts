@@ -10,7 +10,7 @@ import { canonicalDatasetId } from "@/lib/phylogeny/nextstrain-dataset";
 
 export const runtime = "nodejs";
 
-// Each remote probe is a 30s outbound HEAD, so cap distinct ids and concurrency.
+// Each remote probe is an outbound HEAD with a budget of upstreamTimeoutMs.nextstrain, so cap distinct ids and concurrency.
 const maxProbedDatasetIds = 20;
 const probeConcurrency = 5;
 

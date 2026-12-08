@@ -87,6 +87,10 @@ export const upstreamTimeoutMs = {
   gowe: 30_000,
   /** The Nextstrain dataset store's HEAD probe (`/charon/getDataset`); a bounded wait for a store that accepts the connection and never answers. */
   nextstrain: 30_000,
+  /** Every identity adapter call except `getCurrentUser`'s profile lookup (sign-in, sign-up, profile edits, impersonation, password reset and change, email verification). */
+  identity: 15_000,
+  /** `getCurrentUser`'s profile lookup runs in the root layout before any byte is sent, so a hung profile service must not hold navigation for the 15 s an interactive sign-in is allowed. */
+  identityCurrentUser: 5_000,
 } as const;
 
 const timeoutCodes = new Set([

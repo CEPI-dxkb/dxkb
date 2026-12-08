@@ -5,6 +5,8 @@ import {
   connectTimeout,
   maintenancePage,
   neverRespond,
+  shortenTimeouts,
+  stalledBodyUntilAborted,
 } from "@/test-helpers/upstream-failures";
 
 import { authenticate, getProfile, updateProfile } from "../bvbrc-identity";
@@ -35,7 +37,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("identity upstream failure logging", () => {
@@ -53,17 +55,30 @@ describe("identity upstream failure logging", () => {
   });
 
   it("logs a spent budget as a timeout", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    shortenTimeouts();
     server.use(http.get("https://user.test/user/alice", neverRespond));
 
-    const pending = getProfile("alice", "un=alice|tok-123");
-    await vi.advanceTimersByTimeAsync(15_000);
-    await pending;
+    await getProfile("alice", "un=alice|tok-123");
 
     const lines = loggedLines();
-    expect(lines).toEqual([
-      "[auth] the BV-BRC profile service (user.test) GET failed: timed out (budget 15000 ms) after 15000 ms",
-    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(
+      /^\[auth\] the BV-BRC profile service \(user\.test\) GET failed: timed out \(budget 15000 ms\) after \d+ ms$/,
+    );
+    expectNoSecrets(lines);
+  });
+
+  it("logs a budget spent on a stalled body as a timeout too", async () => {
+    shortenTimeouts();
+    server.use(http.get("https://user.test/user/alice", stalledBodyUntilAborted));
+
+    await getProfile("alice", "un=alice|tok-123");
+
+    const lines = loggedLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(
+      /^\[auth\] the BV-BRC profile service \(user\.test\) GET failed: timed out \(budget 15000 ms\) after \d+ ms$/,
+    );
     expectNoSecrets(lines);
   });
 

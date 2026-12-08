@@ -1,0 +1,27 @@
+src/app/api/workspace/resolve-download.ts
+  s_cdfb4340f9da9a::t_cb7fa4e6c411ed 88-91,96-102
+  s_cdfb4340f9da9a::t_1eaf886bd3e1e7 85-87,92-95,103-104
+  s_cdfb4340f9da9a::t_c88298070e34fd 207,210-215,218-219
+  s_cdfb4340f9da9a::t_94973072a39bda 105,205
+src/app/api/workspace/__tests__/resolve-download.test.ts
+  s_cdfb4340f9da9a::t_a19b3acc3bfef2 335
+  s_cdfb4340f9da9a::t_962d0970222d64 5-7
+  s_cdfb4340f9da9a::t_b83f60a3a716da 228-334,336-347
+  s_cdfb4340f9da9a::t_4eead071cb1db0 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ebcfdd7f4707ff8054e030ee36b98b6944bc7bcf",
+  "prompts": {},
+  "sessions": {
+    "s_cdfb4340f9da9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a95d7bf4-b15b-45c8-9d36-30e0e47965ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

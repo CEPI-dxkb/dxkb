@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
-import { apiCall, apiGet, apiGetText } from "../client";
+import { apiCall, apiGet, apiGetText, throwResponseError } from "../client";
 
 describe("API client", () => {
   it("sends credentialed JSON POST requests", async () => {
@@ -116,6 +116,33 @@ describe("API client", () => {
         message: "The BV-BRC job service did not respond",
         status: 504,
         code: "upstream",
+      });
+    });
+  });
+
+  describe("throwResponseError", () => {
+    it("falls back to the status line when the body is JSON null", async () => {
+      const response = new Response("null", {
+        status: 500,
+        statusText: "Internal Server Error",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      await expect(throwResponseError(response)).rejects.toMatchObject({
+        message: "HTTP 500 Internal Server Error",
+        status: 500,
+      });
+    });
+
+    it("does not leave a trailing space when the status text is empty", async () => {
+      const response = new Response("<html>Bad Gateway</html>", {
+        status: 502,
+        statusText: "",
+      });
+
+      await expect(throwResponseError(response)).rejects.toMatchObject({
+        message: "HTTP 502",
+        status: 502,
       });
     });
   });

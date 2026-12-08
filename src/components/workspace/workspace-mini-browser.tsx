@@ -15,6 +15,9 @@ import {
   usernameFromWorkspaceRoot,
 } from "@/lib/services/workspace/mini-browser-items";
 import { isFolderType } from "@/lib/services/workspace/utils";
+import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
+import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
+import type { WorkspaceTableLoadError } from "./workspace-file-table";
 import { WorkspaceMiniBrowserTable } from "./workspace-mini-browser-table";
 
 export interface WorkspaceMiniBrowserProps {
@@ -80,6 +83,17 @@ function useMiniBrowserItems({
     error: isAtRoot
       ? (userWorkspacesQuery.error ?? sharedQuery.error)
       : pathQuery.error,
+    isFetching: isAtRoot
+      ? userWorkspacesQuery.isFetching || sharedQuery.isFetching
+      : pathQuery.isFetching,
+    refetch: () => {
+      if (!isAtRoot) return pathQuery.refetch();
+      // The root view reads two queries; refetch only the ones that failed.
+      return Promise.all([
+        userWorkspacesQuery.isError ? userWorkspacesQuery.refetch() : undefined,
+        sharedQuery.isError ? sharedQuery.refetch() : undefined,
+      ]);
+    },
   };
 }
 
@@ -109,7 +123,24 @@ export function WorkspaceMiniBrowser({
     normalizedRoot,
     isLoading,
     error,
+    isFetching,
+    refetch,
   } = useMiniBrowserItems({ currentPath, workspaceRoot, mode, showHidden });
+  const retry = useRetryKeepingError({ error, isFetching, refetch }, currentPath);
+  const loadError: WorkspaceTableLoadError | null =
+    retry.error == null
+      ? null
+      : {
+          title: isAtRoot
+            ? "Couldn't load your workspaces"
+            : "Couldn't load this folder",
+          message: workspaceErrorMessage(
+            retry.error,
+            "The workspace service returned an error.",
+          ),
+          retrying: retry.retrying,
+          onRetry: retry.retry,
+        };
   const pathSegments = currentPath.split("/").filter(Boolean);
   const isInSharedFolder =
     !!workspaceRoot &&
@@ -146,6 +177,8 @@ export function WorkspaceMiniBrowser({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // A focused control inside the region (Retry) keeps its own keys.
+    if (event.target instanceof Element && event.target.closest("button")) return;
     if (event.key === "Enter") {
       if (focusedRow === "parent") {
         if (!showParentRow) return;
@@ -218,7 +251,7 @@ export function WorkspaceMiniBrowser({
         containerRef={tableContainerRef}
         items={items}
         isLoading={isLoading}
-        error={error}
+        loadError={loadError}
         selectedPath={selectedPath}
         focusedRow={focusedRow}
         showParentRow={showParentRow}

@@ -438,6 +438,7 @@ export interface ResourceCollectionDownloadOptions {
   sort?: DataSort;
   visibleColumnIds: readonly string[];
   fileNameBase: string;
+  selectedFileNameBase?: string;
   queryLabel?: string;
 }
 
@@ -722,6 +723,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
           isPlaceholderData={selection.isPlaceholderData}
           visibleColumnIds={download.visibleColumnIds}
           fileNameBase={download.fileNameBase}
+          selectedFileNameBase={download.selectedFileNameBase}
           queryLabel={download.queryLabel}
           pending={collectionDownload.pending}
           onDownload={(request, options) => {

@@ -63,11 +63,11 @@ test("downloads every matching Genome as Text with nothing selected", async ({
   expect(body).toMatchObject({
     format: "tsv",
     scope: { kind: "query", keyword: "influenza" },
-    fileNameBase: "genome",
+    fileNameBase: "genomes_influenza",
     total: 1,
   });
   const download = await saved;
-  expect(download.suggestedFilename()).toBe("genome.txt");
+  expect(download.suggestedFilename()).toBe("genomes_influenza.txt");
   expect(await savedText(download)).toBe(genomeDownloadTsv);
 });
 
@@ -111,12 +111,10 @@ test("downloads the selected Features as Protein FASTA, in selection order", asy
       kind: "selected",
       ids: [second.feature_id, first.feature_id],
     },
-    fileNameBase: "genome_feature-selected",
+    fileNameBase: "features-selected",
   });
   const download = await saved;
-  expect(download.suggestedFilename()).toBe(
-    "genome_feature-selected.protein.fasta",
-  );
+  expect(download.suggestedFilename()).toBe("features-selected.protein.fasta");
   expect(await savedText(download)).toBe(
     `>${second.feature_id}\n${e2eProteinResidues}\n>${first.feature_id}\n${e2eProteinResidues}\n`,
   );
@@ -157,7 +155,7 @@ test("streams an all-results download above 10,000 rows straight to disk", async
     nonce: expect.stringMatching(/^[0-9a-f]{32}$/),
   });
   const download = await saved;
-  expect(download.suggestedFilename()).toBe("genome.txt");
+  expect(download.suggestedFilename()).toBe("genomes_influenza.txt");
   expect(await savedText(download)).toBe(genomeDownloadTsv);
   await expect(collection.downloadFormat("Text")).toBeEnabled();
 });
@@ -197,7 +195,7 @@ test("streams a selected Genome's contigs straight to disk, however few rows", a
     nonce: expect.stringMatching(/^[0-9a-f]{32}$/),
   });
   const download = await saved;
-  expect(download.suggestedFilename()).toBe("genome-selected.dna.fasta");
+  expect(download.suggestedFilename()).toBe("genomes-selected.dna.fasta");
   expect(await savedText(download)).toBe(
     `>${downloadGenomeRow.genome_id}\nACGTACGTACGT\n`,
   );

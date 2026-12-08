@@ -1,0 +1,23 @@
+src/lib/api/__tests__/client.test.ts
+  s_80d4a9708c56df::t_8f1c9b34e0eb3f 4
+  s_80d4a9708c56df::t_10f9cd33c33ec8 122-148
+src/lib/api/client.ts
+  s_80d4a9708c56df::t_e20d3dc82764e0 53
+  s_80d4a9708c56df::t_9b40be41481715 30-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9a24eb6440e40909ee224b4bef4cead33e9f71ee",
+  "prompts": {},
+  "sessions": {
+    "s_80d4a9708c56df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "43145be1-5666-4a25-84b8-aa765ad9b2eb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

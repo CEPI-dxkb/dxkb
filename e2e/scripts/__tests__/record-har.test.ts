@@ -269,6 +269,11 @@ describe("assertNoSensitiveData", () => {
       ["indent 2", 2],
     ];
 
+    // A pretty-printed JSON document with a real newline between the colon and
+    // the value. Encoded into a string of another JSON document, the newline
+    // is stored as `\n` with one more backslash per level of nesting.
+    const innerWithNewline = '{"Authorization":\n  "Bearer abc123def456"}';
+
     const refusedHars: [string, MinimalEntry][] = [
       [
         "a request header pair",
@@ -344,6 +349,20 @@ describe("assertNoSensitiveData", () => {
         entryWith({
           requestBody: JSON.stringify({
             payload: JSON.stringify({ Authorization: "Bearer abc123def456" }),
+          }),
+        }),
+      ],
+      [
+        "a pretty-printed JSON string inside a JSON body (escaped newline at depth 2)",
+        entryWith({
+          requestBody: JSON.stringify({ payload: innerWithNewline }),
+        }),
+      ],
+      [
+        "a pretty-printed JSON string inside a JSON body (escaped newline at depth 3)",
+        entryWith({
+          requestBody: JSON.stringify({
+            outer: JSON.stringify({ payload: innerWithNewline }),
           }),
         }),
       ],

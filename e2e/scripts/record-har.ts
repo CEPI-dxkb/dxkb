@@ -31,7 +31,7 @@ const sensitiveHeaderNames = new Set([
 const bearerHeaderPairPattern =
   /"name"\s*:\s*"(?:proxy-)?authorization"\s*,\s*"value"\s*:\s*"bearer\s+[\w.~+/-]|"value"\s*:\s*"bearer\s+[\w.~+/-](?:[^"\\]|\\.)*"\s*,\s*"name"\s*:\s*"(?:proxy-)?authorization"/i;
 const bearerJsonKeyPattern =
-  /"authorization\\*"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\*"bearer\s+[\w.~+/-]/i;
+  /"authorization\\*"(?:\s|\\+[nrt])*:(?:\s|\\+[nrt])*\\*"bearer\s+[\w.~+/-]/i;
 // No `g` flag on either: `test()` on a global regex keeps `lastIndex` state.
 const bearerTokenPatterns = [bearerHeaderPairPattern, bearerJsonKeyPattern];
 

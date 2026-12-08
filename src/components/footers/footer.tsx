@@ -1,37 +1,6 @@
 import Link from "next/link";
-import {
-  FaFacebook,
-  FaGithub,
-  FaInstagram,
-  FaXTwitter,
-  FaYoutube,
-} from "react-icons/fa6";
 import Logo from "@/components/ui/logo";
 import ThemeContent from "@/components/ui/theme-content";
-
-/**
- * Ghost icon button styles for a server component (avoids importing client-only
- * buttonVariants).
- */
-const socialLinkClassName =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 icon-link";
-
-const socialIcons = {
-  X: FaXTwitter,
-  Facebook: FaFacebook,
-  Instagram: FaInstagram,
-  GitHub: FaGithub,
-  YouTube: FaYoutube,
-} as const;
-
-interface SocialIconProps {
-  name: keyof typeof socialIcons;
-}
-
-function SocialIcon({ name }: SocialIconProps) {
-  const Icon = socialIcons[name];
-  return <Icon aria-hidden className="size-4" data-icon="inline-start" />;
-}
 
 interface FooterLink {
   name: string;
@@ -107,53 +76,6 @@ const Footer = () => {
             <span className="mt-1 text-sm text-white/80">
               <ThemeContent type="funding-statement" as="span" />
             </span>
-            <div className="mt-4 flex lg:gap-4">
-              <Link
-                href="https://x.com/argonne"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={socialLinkClassName}
-              >
-                <SocialIcon name="X" />
-                <span className="sr-only">Argonne National Laboratory on X</span>
-              </Link>
-              <Link
-                href="https://www.facebook.com/argonne"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={socialLinkClassName}
-              >
-                <SocialIcon name="Facebook" />
-                <span className="sr-only">Argonne National Laboratory on Facebook</span>
-              </Link>
-              <Link
-                href="https://www.instagram.com/argonne/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={socialLinkClassName}
-              >
-                <SocialIcon name="Instagram" />
-                <span className="sr-only">Argonne National Laboratory on Instagram</span>
-              </Link>
-              <Link
-                href="https://github.com/CEPI-dxkb"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={socialLinkClassName}
-              >
-                <SocialIcon name="GitHub" />
-                <span className="sr-only">DXKB on GitHub</span>
-              </Link>
-              <Link
-                href="https://www.youtube.com/@ArgonneLab"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={socialLinkClassName}
-              >
-                <SocialIcon name="YouTube" />
-                <span className="sr-only">Argonne National Laboratory on YouTube</span>
-              </Link>
-            </div>
           </div>
           <div
             id="footer-links"

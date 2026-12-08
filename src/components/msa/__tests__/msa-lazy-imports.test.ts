@@ -52,26 +52,47 @@ function filesMatching(dir: string, matches: (file: string) => boolean) {
     .sort();
 }
 
-function importsValuesOf(target: RegExp) {
-  return (file: string) =>
-    valueImportsOf(readFileSync(file, "utf8"), dirname(file), target).length >
-    0;
+/**
+ * Whether a file value-imports `target`. A file that never writes `needle`
+ * (a substring every matching specifier contains) cannot import it, so only
+ * the few that do are parsed: parsing all of `src` took over 5 s in CI under
+ * coverage and timed the test out.
+ */
+function importsValuesOf(target: RegExp, needle: string) {
+  return (file: string) => {
+    const source = readFileSync(file, "utf8");
+    return (
+      source.includes(needle) &&
+      valueImportsOf(source, dirname(file), target).length > 0
+    );
+  };
 }
+
+// A scan of the whole tree reads every source file; give a slow runner room.
+const scanTimeoutMs = 30_000;
 
 const msaDir = join(repoRoot, "src/components/msa");
 
 describe("MSA viewer containment", () => {
-  it("imports react-msaview values only in the panel", () => {
-    expect(filesMatching("src", importsValuesOf(msaviewTarget))).toEqual([
-      "src/components/msa/msa-panel.tsx",
-    ]);
-  });
+  it(
+    "imports react-msaview values only in the panel",
+    () => {
+      expect(
+        filesMatching("src", importsValuesOf(msaviewTarget, "react-msaview")),
+      ).toEqual(["src/components/msa/msa-panel.tsx"]);
+    },
+    scanTimeoutMs,
+  );
 
-  it("loads the panel only through the lazy wrapper", () => {
-    expect(filesMatching("src", importsValuesOf(msaPanelTarget))).toEqual([
-      "src/components/msa/lazy-msa-panel.tsx",
-    ]);
-  });
+  it(
+    "loads the panel only through the lazy wrapper",
+    () => {
+      expect(
+        filesMatching("src", importsValuesOf(msaPanelTarget, "msa-panel")),
+      ).toEqual(["src/components/msa/lazy-msa-panel.tsx"]);
+    },
+    scanTimeoutMs,
+  );
 
   it("does not import JBrowse", () => {
     expect(

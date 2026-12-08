@@ -1,0 +1,35 @@
+src/proxy.ts
+  s_172ed373e7d5ff::t_6dee2819d27df5 7,19-25
+src/lib/msa/legacy-url.ts
+  s_172ed373e7d5ff::t_e4cb574be425a6 7,22,35-37
+  s_172ed373e7d5ff::t_4fbb485046b17b 1-4,6,9-19,23-31,33-34,38-41,48-51
+  s_172ed373e7d5ff::t_ea47dc6a8e6014 8,32
+  s_172ed373e7d5ff::t_e888be62e18839 5,20-21,42-47
+src/lib/msa/__tests__/legacy-url.test.ts
+  s_172ed373e7d5ff::t_8b20a4b29e8f54 70-93
+  s_172ed373e7d5ff::t_698023c3f89ea2 1-69,94-130,176,190,202-207,242-243,245,248-250,252-271,276-280
+  s_172ed373e7d5ff::t_a48fbfbda490e7 131-175,177-189,191-201,208-241,244,246-247,251
+  s_172ed373e7d5ff::t_ea47dc6a8e6014 272-275
+  s_172ed373e7d5ff::t_29cc93bf141ab3 281
+docs/url-schema/2026-06-16-url-schema-design.md
+  s_172ed373e7d5ff::t_0bd63fb55cf772 691-699
+  s_172ed373e7d5ff::t_8b20a4b29e8f54 700-704
+src/__tests__/proxy.test.ts
+  s_172ed373e7d5ff::t_4ec93306da9f87 156-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "246de449b36d9b64ed12ca9c8cf7ff0955825282",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

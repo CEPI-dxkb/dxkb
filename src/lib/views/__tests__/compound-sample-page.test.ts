@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { loadCompoundSampleState } from "../compound-sample-page";
-import { connectTimeout, maintenancePage } from "@/test-helpers/upstream-failures";
+import { maintenancePage } from "@/test-helpers/upstream-failures";
 
 const dataApiUrl = "https://data.compound-sample-page.test";
 
@@ -131,22 +131,6 @@ describe.each(views)(
         sampleId: "sample-1",
         unavailable: expect.stringMatching(
           /^The BV-BRC data service is unavailable \(HTTP 503 Service Unavailable: Site Maintenance/,
-        ) as unknown,
-      });
-    });
-
-    it("names the unreachable data service for a connect timeout", async () => {
-      server.use(
-        http.get(`${dataApiUrl}/${resourcePath}/`, () => {
-          throw connectTimeout();
-        }),
-      );
-
-      const loaded = await loadCompoundSampleState("sample-1", undefined, options);
-
-      expect(loaded).toMatchObject({
-        unavailable: expect.stringContaining(
-          "did not respond (connection timed out after 10 s)",
         ) as unknown,
       });
     });

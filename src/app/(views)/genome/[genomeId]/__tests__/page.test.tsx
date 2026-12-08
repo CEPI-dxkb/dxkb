@@ -23,47 +23,62 @@ vi.mock("@/lib/genome-view/server", () => ({ getGenome: mocks.getGenome }));
 vi.mock("@/lib/taxonomy-view/server", () => ({
   getTaxonomy: mocks.getTaxonomy,
 }));
-vi.mock("@/components/views/experiment-resource-collection", () => ({
-  ExperimentResourceCollection: ({ baseRql }: { baseRql: string }) => (
-    <div data-testid="experiment-collection" data-rql={baseRql} />
-  ),
-}));
-vi.mock("@/components/views/resource-child-collection", () => ({
-  ResourceChildCollection: ({
-    resource,
-    idField,
-    label,
-    rql,
-    defaultFilters,
-    defaultSort,
-    unsortedOrder,
-  }: {
-    resource: string;
-    idField: string;
-    label: string;
-    rql: string;
-    defaultFilters?: unknown;
-    defaultSort: string;
-    unsortedOrder?: unknown;
-  }) => (
-    <div
-      data-testid="resource-collection"
-      data-resource={resource}
-      data-id-field={idField}
-      data-rql={rql}
-      data-default-filters={
-        defaultFilters ? JSON.stringify(defaultFilters) : undefined
-      }
-      data-default-sort={defaultSort}
-      data-unsorted-order={
-        unsortedOrder ? JSON.stringify(unsortedOrder) : undefined
-      }
-      data-show-header="false"
-    >
-      {label}
-    </div>
-  ),
-}));
+vi.mock("@/components/views/experiment-resource-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    ExperimentResourceCollection: ({ baseRql }: { baseRql: string }) => (
+      <div
+        data-testid="experiment-collection"
+        data-rql={baseRql}
+        data-download-subject={useDownloadNameScope().subject}
+      />
+    ),
+  };
+});
+vi.mock("@/components/views/resource-child-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    ResourceChildCollection: ({
+      resource,
+      idField,
+      label,
+      rql,
+      defaultFilters,
+      defaultSort,
+      unsortedOrder,
+    }: {
+      resource: string;
+      idField: string;
+      label: string;
+      rql: string;
+      defaultFilters?: unknown;
+      defaultSort: string;
+      unsortedOrder?: unknown;
+    }) => (
+      <div
+        data-testid="resource-collection"
+        data-resource={resource}
+        data-id-field={idField}
+        data-rql={rql}
+        data-default-filters={
+          defaultFilters ? JSON.stringify(defaultFilters) : undefined
+        }
+        data-default-sort={defaultSort}
+        data-unsorted-order={
+          unsortedOrder ? JSON.stringify(unsortedOrder) : undefined
+        }
+        data-show-header="false"
+        data-download-subject={useDownloadNameScope().subject}
+      >
+        {label}
+      </div>
+    ),
+  };
+});
 
 import GenomePage, { generateMetadata } from "../page";
 
@@ -286,10 +301,11 @@ describe("Genome member route", () => {
         searchParams: Promise.resolve({ tab: "sequences" }),
       }),
     );
-    expect(screen.getByTestId("resource-collection")).toHaveAttribute(
-      "data-show-header",
-      "false",
-    );
+    const sequences = screen.getByTestId("resource-collection");
+    expect(sequences).toHaveAttribute("data-show-header", "false");
+    // The Sequences tab reads this genome's sequences by exact scope.
+    expect(sequences).toHaveAttribute("data-resource", "genome_sequence");
+    expect(sequences).toHaveAttribute("data-rql", "eq(genome_id,83332.12)");
     expect(screen.queryByText("Length:")).not.toBeInTheDocument();
     expect(screen.queryByText("Contigs:")).not.toBeInTheDocument();
     expect(screen.queryByText("Status:")).not.toBeInTheDocument();
@@ -427,6 +443,27 @@ describe("Genome member route", () => {
       "eq(genome_id,83332.12)",
     );
   });
+
+  it.each([
+    ["features", "resource-collection"],
+    ["sequences", "resource-collection"],
+    ["interactions", "resource-collection"],
+    ["experiments", "experiment-collection"],
+  ])(
+    "names the %s tab's downloads after the genome's id",
+    async (tab, testId) => {
+      render(
+        await GenomePage({
+          params: Promise.resolve({ genomeId: "83332.12" }),
+          searchParams: Promise.resolve({ tab }),
+        }),
+      );
+      expect(screen.getByTestId(testId)).toHaveAttribute(
+        "data-download-subject",
+        "genome-83332.12",
+      );
+    },
+  );
 
   it("uses notFound for malformed and missing IDs", async () => {
     await expect(

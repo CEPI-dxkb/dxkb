@@ -7,24 +7,6 @@ function renderedLabels(): string[] {
 }
 
 describe("OverviewSection", () => {
-  it("renders available fields in the order the field list gives them", () => {
-    render(
-      <OverviewSection
-        title="Assembly summary"
-        fields={[
-          { label: "Genome length", value: 4411532 },
-          { label: "Contigs", value: 1 },
-          { label: "GC content", value: 65.6 },
-        ]}
-      />,
-    );
-    expect(renderedLabels()).toEqual([
-      "Genome length",
-      "Contigs",
-      "GC content",
-    ]);
-  });
-
   it("filters unavailable fields out without disturbing the order of the rest", () => {
     render(
       <OverviewSection

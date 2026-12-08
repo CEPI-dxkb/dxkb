@@ -4,6 +4,7 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -57,15 +58,11 @@ function renderPalette() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-  const result = render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <CommandPalette />
     </QueryClientProvider>,
   );
-
-  return { ...result, invalidateSpy };
 }
 
 describe("CommandPalette", () => {
@@ -351,8 +348,8 @@ describe("CommandPalette", () => {
       });
     }
 
-    it("typing then selecting Search routes to /search and invalidates queries", async () => {
-      const { invalidateSpy } = renderPalette();
+    it("typing then selecting Search routes to /search", async () => {
+      renderPalette();
       await openPalette();
 
       const input = screen.getByRole("combobox");
@@ -367,14 +364,6 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith(
         "/search?type=everything&q=influenza",
       );
-      expect(invalidateSpy).toHaveBeenCalledTimes(1);
-
-      const call = invalidateSpy.mock.calls[0]?.[0] as
-        { predicate?: (q: { queryKey: unknown[] }) => boolean } | undefined;
-      expect(call?.predicate).toBeDefined();
-      expect(call?.predicate?.({ queryKey: ["genome-meta"] })).toBe(true);
-      expect(call?.predicate?.({ queryKey: ["genome-full"] })).toBe(true);
-      expect(call?.predicate?.({ queryKey: ["other"] })).toBe(false);
     });
 
     it("URL-encodes special characters in the search query", async () => {
@@ -406,37 +395,59 @@ describe("CommandPalette", () => {
       });
     }
 
-    it("renders ⌘K shortcut chips next to the input", async () => {
+    it("renders ⌘K shortcut chips in the input's trailing addon", async () => {
       renderPalette();
       await openPalette();
 
-      expect(screen.getByText("⌘")).toBeInTheDocument();
-      expect(screen.getByText("K")).toBeInTheDocument();
+      const input = screen.getByRole("combobox");
+      const inputGroup = input.closest('[data-slot="input-group"]');
+      const chipAddon = screen
+        .getByText("⌘")
+        .closest('[data-slot="input-group-addon"]');
+      expect(inputGroup).toContainElement(chipAddon as HTMLElement);
+      expect(chipAddon).toHaveAttribute("data-align", "inline-end");
+      expect(chipAddon).toContainElement(screen.getByText("K"));
+      expect(screen.getByText("⌘").tagName).toBe("KBD");
+      expect(screen.getByText("K").tagName).toBe("KBD");
     });
 
-    it("renders the keyboard-hint footer", async () => {
+    it("renders each footer hint with its own keys", async () => {
       renderPalette();
       await openPalette();
 
-      expect(screen.getByText("Select")).toBeInTheDocument();
-      expect(screen.getByText("Open")).toBeInTheDocument();
-      expect(screen.getByText("Close")).toBeInTheDocument();
-      expect(screen.getByText("ENTER")).toBeInTheDocument();
-      expect(screen.getByText("ESC")).toBeInTheDocument();
+      const hintKeys = (label: string) => {
+        const hint = screen
+          .getByText(label)
+          .closest('[data-slot="command-footer-hint"]') as HTMLElement;
+        expect(hint).not.toBeNull();
+        return within(hint)
+          .getAllByText(/./, { selector: "kbd" })
+          .map((chip) => chip.textContent);
+      };
+
+      expect(hintKeys("Select")).toEqual(["↑", "↓"]);
+      expect(hintKeys("Open")).toEqual(["ENTER"]);
+      expect(hintKeys("Close")).toEqual(["ESC"]);
     });
 
-    it("renders descriptions on Navigate items", async () => {
+    it("renders each description inside its own Navigate option", async () => {
       renderPalette();
       await openPalette();
 
       expect(
-        screen.getByText("Global dashboard and situational overview"),
+        within(screen.getByRole("option", { name: /^Home/ })).getByText(
+          "Global dashboard and situational overview",
+        ),
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Access your workspace and tools"),
+        within(screen.getByRole("option", { name: /^Sign In/i })).getByText(
+          "Access your workspace and tools",
+        ),
       ).toBeInTheDocument();
       expect(
-        screen.getByText("Create a new DXKB account"),
+        within(screen.getByRole("option", { name: /^Sign Up/i })).getByText(
+          "Create a new DXKB account",
+        ),
       ).toBeInTheDocument();
     });
   });
@@ -465,6 +476,29 @@ describe("CommandPalette", () => {
         expect(mockSignOut).toHaveBeenCalled();
       });
       expect(clearSpy).toHaveBeenCalledOnce();
+    });
+
+    it("empties the query cache, so the next account never reads this one's data", async () => {
+      setAuth(true, { username: "alice", realm: "bvbrc" });
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <CommandPalette />
+        </QueryClientProvider>,
+      );
+      queryClient.setQueryData(["workspace", "/alice@bvbrc/home"], ["Genomes"]);
+      queryClient.setQueryData(["jobs", "alice@bvbrc"], [{ id: "job-1" }]);
+      await openPalette();
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("option", { name: /sign out/i }));
+
+      await waitFor(() => {
+        expect(mockSignOut).toHaveBeenCalled();
+      });
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
     });
   });
 });

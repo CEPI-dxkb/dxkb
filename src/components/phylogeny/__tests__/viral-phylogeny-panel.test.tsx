@@ -18,12 +18,18 @@ vi.mock("../archaeopteryx-phylogeny", () => ({
 }));
 
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test-helpers/msw-server";
+import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { ViralPhylogenyPanel } from "../viral-phylogeny-panel";
 
@@ -208,100 +214,117 @@ describe("ViralPhylogenyPanel", () => {
   });
 
   // TanStack resets a query without data to pending the moment it refetches;
-  // these drive that by hand.
-  it("keeps a family failure up, retrying, until Retry answers", () => {
-    const refetch = vi.fn();
-    const error = new Error(
-      "The BV-BRC phylogeny tree service did not respond (timed out after 2 s).",
-    );
-    useViralFamily.mockReturnValue({
-      isPending: false,
-      isError: true,
-      isFetching: false,
-      error,
-      refetch,
+  // these run the real queries against MSW so that reset happens for real.
+  describe("retrying a failure", () => {
+    const familyUrl =
+      "https://www.bv-brc.org/api/content/phyloxml_trees/families/2955291/2955291.json";
+    const treeUrl = "https://www.bv-brc.org/tree.xml";
+    const inventoryUrl = "/api/phylogeny/nextstrain-datasets";
+
+    async function useRealQueries() {
+      const actual = await vi.importActual<
+        typeof import("../use-phylogeny-data")
+      >("../use-phylogeny-data");
+      useViralFamily.mockImplementation(actual.useViralFamily);
+      useNextstrainInventory.mockImplementation(actual.useNextstrainInventory);
+      useViralTreeXml.mockImplementation(actual.useViralTreeXml);
+    }
+
+    function renderPanel() {
+      return render(
+        <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
+        { wrapper: createQueryClientWrapper() },
+      );
+    }
+
+    it("keeps a family failure up, retrying, until Retry answers", async () => {
+      await useRealQueries();
+      server.use(
+        http.get(inventoryUrl, () => HttpResponse.json({ ids: [] })),
+        http.get(familyUrl, () =>
+          HttpResponse.json({ error: "gone" }, { status: 503 }),
+        ),
+      );
+      renderPanel();
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "The BV-BRC phylogeny tree service is unavailable (HTTP 503",
+      );
+
+      let release: () => void = () => undefined;
+      server.use(
+        http.get(familyUrl, async () => {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return HttpResponse.json(family);
+        }),
+      );
+      fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+
+      expect(
+        await within(alert).findByRole("button", { name: "Retrying…" }),
+      ).toBeDisabled();
+      expect(alert).toHaveTextContent("phylogeny tree service is unavailable");
+      expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+
+      act(() => {
+        release();
+      });
+
+      expect(await screen.findByText("XML HA (HA)")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
     });
-    const { rerender } = render(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(refetch).toHaveBeenCalledTimes(1);
-    useViralFamily.mockReturnValue({
-      isPending: true,
-      isError: false,
-      isFetching: true,
-      error: null,
-      refetch,
+    it("keeps a tree failure up, retrying, until Retry answers", async () => {
+      await useRealQueries();
+      server.use(
+        http.get(inventoryUrl, () => HttpResponse.json({ ids: [] })),
+        http.get(familyUrl, () => HttpResponse.json(family)),
+        http.get(treeUrl, () =>
+          HttpResponse.json({ error: "gone" }, { status: 503 }),
+        ),
+      );
+      renderPanel();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Open XML HA (HA) in Archaeopteryx",
+        }),
+      );
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("This tree could not be loaded");
+      expect(alert).toHaveTextContent(
+        "The BV-BRC phylogeny tree service is unavailable (HTTP 503",
+      );
+
+      let release: () => void = () => undefined;
+      server.use(
+        http.get(treeUrl, async () => {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return new Response("<phyloxml />");
+        }),
+      );
+      fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+
+      expect(
+        await within(alert).findByRole("button", { name: "Retrying…" }),
+      ).toBeDisabled();
+      expect(alert).toHaveTextContent("phylogeny tree service is unavailable");
+      expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+
+      act(() => {
+        release();
+      });
+
+      expect(
+        await screen.findByText("Archaeopteryx: XML HA (HA)"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
     });
-    rerender(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
-
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent(error.message);
-    expect(
-      within(alert).getByRole("button", { name: "Retrying…" }),
-    ).toBeDisabled();
-    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
-
-    useViralFamily.mockReturnValue({
-      data: family,
-      isPending: false,
-      isError: false,
-      isFetching: false,
-      error: null,
-      refetch,
-    });
-    rerender(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
-
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(row("XML HA (HA)")).toBeInTheDocument();
-  });
-
-  it("keeps a tree failure up, retrying, until Retry answers", () => {
-    const refetch = vi.fn();
-    const error = new Error(
-      "The BV-BRC phylogeny tree service is unavailable (HTTP 503 Service Unavailable).",
-    );
-    useViralTreeXml.mockReturnValue({
-      isPending: false,
-      isError: true,
-      isFetching: false,
-      error,
-      refetch,
-    });
-    const { rerender } = render(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
-    fireEvent.click(
-      within(row("XML HA (HA)")).getByRole("button", {
-        name: "Open XML HA (HA) in Archaeopteryx",
-      }),
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(refetch).toHaveBeenCalledTimes(1);
-    useViralTreeXml.mockReturnValue({
-      isPending: true,
-      isError: false,
-      isFetching: true,
-      error: null,
-      refetch,
-    });
-    rerender(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
-
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("This tree could not be loaded");
-    expect(alert).toHaveTextContent(error.message);
-    expect(
-      within(alert).getByRole("button", { name: "Retrying…" }),
-    ).toBeDisabled();
-    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
   });
 
   it.each([

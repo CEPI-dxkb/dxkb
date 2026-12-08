@@ -4,14 +4,17 @@ import {
   loadFavorites,
   toggleFavorite,
 } from "@/lib/services/workspace/favorites";
+import { server } from "@/test-helpers/msw-server";
+import { jsonRpcHandler, type JsonRpcAnswer } from "@/test-helpers/jsonrpc";
 
-const { mockMakeRequest } = vi.hoisted(() => ({
-  mockMakeRequest: vi.fn(),
-}));
+const favoritesPath = "/user@bvbrc/home/.preferences/favorites.json";
 
-vi.mock("@/lib/services/workspace/client", () => ({
-  workspaceApi: { makeRequest: mockMakeRequest },
-}));
+/** Answers the workspace proxy's JSON-RPC methods and returns the calls it received. */
+function answerWorkspace(answers: Record<string, JsonRpcAnswer>) {
+  const { handler, calls } = jsonRpcHandler("/api/services/workspace", answers);
+  server.use(handler);
+  return calls;
+}
 
 describe("favorites", () => {
   describe("getFavoritesFilePath", () => {
@@ -35,21 +38,26 @@ describe("favorites", () => {
 
   describe("loadFavorites", () => {
     it("returns empty array for empty userId", async () => {
+      const calls = answerWorkspace({ "Workspace.get": [] });
+
       const result = await loadFavorites("");
 
       expect(result).toEqual([]);
-      expect(mockMakeRequest).not.toHaveBeenCalled();
+      expect(calls).toEqual([]);
     });
 
     it("returns empty array when JSON has no folders key", async () => {
       const content = JSON.stringify({ other: "data" });
-      mockMakeRequest.mockResolvedValue([
-        [[["meta-data"], content]],
-      ]);
+      const calls = answerWorkspace({
+        "Workspace.get": [[[["meta-data"], content]]],
+      });
 
       const result = await loadFavorites("user@bvbrc");
 
       expect(result).toEqual([]);
+      expect(calls.map((call) => call.params)).toEqual([
+        [{ objects: [favoritesPath] }],
+      ]);
     });
   });
 
@@ -61,10 +69,14 @@ describe("favorites", () => {
           "/user@bvbrc/home/folder2",
         ],
       });
-      mockMakeRequest
-        .mockResolvedValueOnce([[[[null], existingContent]]])
-        .mockResolvedValueOnce([[["dir-entry"]]])
-        .mockResolvedValueOnce([]);
+      const calls = answerWorkspace({
+        // The favorites file, then the .preferences folder check (metadata only), which finds the folder.
+        "Workspace.get": (call) =>
+          (call.params[0] as { metadata_only?: boolean }).metadata_only
+            ? [[["dir-entry"]]]
+            : [[[[null], existingContent]]],
+        "Workspace.create": [[]],
+      });
 
       const result = await toggleFavorite(
         "user@bvbrc",
@@ -72,11 +84,15 @@ describe("favorites", () => {
       );
 
       expect(result).toBe(false);
-
-      const saveCall = mockMakeRequest.mock.calls[2] as [string, [{ objects: [unknown, string, unknown, string][] }]];
-      const savedContent = JSON.parse(saveCall[1][0].objects[0][3]) as { folders: string[] };
-      expect(savedContent.folders).not.toContain("/user@bvbrc/home/folder1");
-      expect(savedContent.folders).toContain("/user@bvbrc/home/folder2");
+      const writes = calls
+        .filter((call) => call.method === "Workspace.create")
+        .map((call) => call.params[0] as { objects: [string, string, object, string][] });
+      expect(writes).toEqual([
+        { objects: [[favoritesPath, "json", {}, expect.any(String)]], overwrite: 1 },
+      ]);
+      expect(JSON.parse(writes[0]?.objects[0]?.[3] ?? "")).toEqual({
+        folders: ["/user@bvbrc/home/folder2"],
+      });
     });
 
     it.each([

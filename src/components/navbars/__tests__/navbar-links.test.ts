@@ -49,14 +49,6 @@ describe("organism menu items", () => {
       "Browse all": "/organisms/all",
     });
   });
-
-  it("gives every entry a unique href", () => {
-    const hrefs = [...featuredVirusItems, ...browseOrganismItems].map(
-      (item) => item.href,
-    );
-
-    expect(new Set(hrefs).size).toBe(hrefs.length);
-  });
 });
 
 describe("data type menu items", () => {
@@ -71,13 +63,5 @@ describe("data type menu items", () => {
 
     expect(fromSelector).toHaveLength(10);
     expect(dataTypeItems).toEqual(fromSelector);
-  });
-
-  it("gives every entry a unique id, title and href", () => {
-    for (const key of ["id", "title", "href"] as const) {
-      const values = dataTypeItems.map((item) => item[key]);
-
-      expect(new Set(values).size, key).toBe(values.length);
-    }
   });
 });

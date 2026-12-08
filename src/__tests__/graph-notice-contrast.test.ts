@@ -209,7 +209,8 @@ const noticeSource = readFileSync(join(repoRoot, noticePath), "utf8");
 
 describe("the Graph truncation notice's text contrast on the canvas", () => {
   it("is plain text over the canvas, so the canvas fill is its whole background", () => {
-    expect(noticeSource).toMatch(/\btext-destructive\b/);
+    // Not the `text-destructive` inside `dark:text-destructive-inverse`.
+    expect(noticeSource).toMatch(/(?<![\w:-])text-destructive(?![\w/-])/);
     expect(noticeSource).toMatch(/\bdark:text-destructive-inverse\b/);
     expect(noticeSource).toMatch(/\bhover:text-foreground\b/);
     expect(noticeSource).not.toMatch(/(?<![\w:-])(?:\w+:)*bg-/);

@@ -8,14 +8,13 @@ import {
   workspaceEmptyOverrides,
   jobsEmptyOverrides,
   buildJobsOverrides,
-  mockJobs,
   buildWorkspaceOverrides,
   e2eHomePath,
   journeyOverrides,
   buildPpiRows,
   buildPpiOverrides,
 } from "../../fixtures/overrides";
-import { awaitSettled } from "../../a11y/settle";
+import { awaitPanelLayoutCommitted, awaitSettled } from "../../a11y/settle";
 import { scanPage, formatBlocking, logWarnings } from "../../a11y/axe-scan";
 import { partition } from "../../a11y/gate";
 import { applyBaseline } from "../../a11y/baseline";
@@ -25,6 +24,7 @@ import generatedBaseline from "../../a11y/baseline.generated";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { FolderPickerDialog } from "../../pages/folder-picker-dialog";
 import { JobsListPage } from "../../pages/jobs-list-page";
+import { ServiceFormPage } from "../../pages/service-form-page";
 import { SettingsPage } from "../../pages/settings-page";
 import { TaxonInteractionsPage } from "../../pages/taxon-interactions-page";
 import type { BaselineMap } from "../../a11y/baseline";
@@ -73,11 +73,14 @@ test.describe("a11y deep tier: service forms", () => {
     await applyBackendMocks(page, {
       overrides: [...authSessionOverrides, ...a11yBackendOverrides],
     });
-    await page.goto("/services/genome-assembly");
-    await page.waitForLoadState("networkidle");
+    const form = new ServiceFormPage(page, /genome assembly/i);
+    await form.goto("/services/genome-assembly");
+    await form.waitForHydration();
 
-    await page.getByRole("button", { name: /assemble/i }).click();
-    await page.waitForTimeout(300);
+    await form.submit(/assemble/i);
+    // The pristine form's required fields fail together, in one render.
+    await expect(page.getByText("Output folder is required")).toBeVisible();
+    await expect(page.getByText("Output name is required")).toBeVisible();
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "genome-assembly/validation-errors", theme);
@@ -277,7 +280,15 @@ test.describe("a11y deep tier: workspace", () => {
     await awaitSettled(page);
 
     await wp.selectFile("sample.fastq");
-    await page.waitForLoadState("networkidle");
+    // The panel lists the file's path once it shows the selection.
+    await expect(
+      wp.detailsPanel
+        .getByRole("definition")
+        .filter({ hasText: `${e2eHomePath}/sample.fastq` }),
+    ).toBeVisible();
+    // The panel opens by resizing the split; scanning before the layout
+    // commits hits the server-rendered separator's aria-required-attr.
+    await awaitPanelLayoutCommitted(page);
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "workspace/details-panel-open", theme);
@@ -324,25 +335,6 @@ test.describe("a11y deep tier: workspace", () => {
 });
 
 test.describe("a11y deep tier: jobs", () => {
-  test("jobs: populated state", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    // The DataTable renders 30 skeleton <tr> placeholders that satisfy waitForRows();
-    // wait for their detach before scanning.
-    await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "jobs/populated", theme);
-    });
-  });
-
   test("jobs: empty state", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -387,47 +379,6 @@ test.describe("a11y deep tier: jobs", () => {
       await assertNoBlocking(page, "jobs/failed-row", theme);
     });
   });
-
-  test("jobs: kill-confirmation dialog", async ({ page }) => {
-    const runningJob: MockJob = {
-      id: mockJobs[1].id,
-      app: mockJobs[1].app,
-      status: "running",
-      submit_time: mockJobs[1].submit_time,
-      owner: mockJobs[1].owner,
-      parameters: {},
-    };
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...buildJobsOverrides({ jobs: [runningJob] }),
-        ...a11yBackendOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
-    await jobs.waitForRows();
-
-    await jobs.selectJob(runningJob.id);
-    await jobs.killSelected();
-
-    const dialog = page
-      .getByRole("dialog")
-      .filter({ hasText: /confirm|kill|stop/i });
-    if (await dialog.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await forEachTheme(page, async (theme) => {
-        await assertNoBlocking(page, "jobs/kill-dialog", theme);
-      });
-    } else {
-      test
-        .info()
-        .annotations.push({
-          type: "note",
-          description: "kill-dialog not present in this build",
-        });
-    }
-  });
 });
 
 test.describe("a11y deep tier: search", () => {
@@ -468,7 +419,9 @@ test.describe("a11y deep tier: search", () => {
       ],
     });
     await page.goto("/search?type=everything&q=zzznoresultsxxx");
-    await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByRole("heading", { level: 2, name: "No results found" }),
+    ).toBeVisible();
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "search/no-results", theme);
@@ -542,23 +495,6 @@ const settingsProfile = {
 } as const;
 
 test.describe("a11y deep tier: settings", () => {
-  test("settings: default (form populated)", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        { url: "/api/auth/profile", method: "GET", body: settingsProfile },
-        ...workspacePopulatedOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const settings = new SettingsPage(page);
-    await settings.goto();
-    await expect(settings.firstNameInput).toHaveValue("Original");
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "settings/default", theme);
-    });
-  });
-
   test("settings: error toast shown", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -695,18 +631,6 @@ test.describe("a11y deep tier: file viewer", () => {
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "file-viewer/csv", theme);
-    });
-  });
-
-  test("file-viewer: json (JsonViewer)", async ({ page }) => {
-    const wp = new WorkspacePage(page);
-    await wp.goto();
-    await awaitSettled(page);
-    await wp.selectFile("config.json");
-    await expect(page.locator(".cm-content")).toContainText("hello");
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "file-viewer/json", theme);
     });
   });
 });

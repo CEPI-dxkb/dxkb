@@ -516,6 +516,7 @@ test.describe("resource collection facet counts", () => {
       (url) => url.searchParams.get("isolation_country") === "USA",
     );
 
+    await page.clock.install();
     await collection.goto("influenza");
     await toolbar.openFacet("Isolation Country");
     const option = toolbar.facetValueOption("Isolation Country", "USA");
@@ -526,8 +527,9 @@ test.describe("resource collection facet counts", () => {
     await option.click();
     await navigation.requested;
 
-    // Past the 3 s the overlay used to last, with the navigation still held.
-    await page.waitForTimeout(4_000);
+    // Past the 3 s the overlay used to last, on the page's clock, with the
+    // navigation still held.
+    await page.clock.runFor(4_000);
     await expect(option).toHaveAttribute("aria-selected", "true");
     expect(new URL(page.url()).searchParams.has("isolation_country")).toBe(
       false,

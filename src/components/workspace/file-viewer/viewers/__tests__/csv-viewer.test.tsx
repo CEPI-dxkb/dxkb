@@ -5,11 +5,6 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { CsvViewer } from "../csv-viewer";
 
-vi.mock("../../file-viewer-registry", () => ({
-  getProxyUrl: vi.fn(() => "/api/csv-preview"),
-  previewMaxBytes: 10 * 1024 * 1024,
-}));
-
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count, estimateSize }: { count: number; estimateSize: () => number }) => ({
     getVirtualItems: () =>
@@ -36,10 +31,12 @@ function renderedNames(): string[] {
 
 describe("CsvViewer", () => {
   it("refreshes virtual rows for ascending and descending client sorting", async () => {
+    const requested: string[] = [];
     server.use(
-      http.get("/api/csv-preview", () =>
-        HttpResponse.text("name,value\nsample_12,2\nsample_2,1\nsample_1,3\n"),
-      ),
+      http.get("/api/workspace/view/*", ({ request }) => {
+        requested.push(new URL(request.url).pathname);
+        return HttpResponse.text("name,value\nsample_12,2\nsample_2,1\nsample_1,3\n");
+      }),
     );
     const user = userEvent.setup();
 
@@ -48,6 +45,8 @@ describe("CsvViewer", () => {
     await waitFor(() => {
       expect(renderedNames()).toEqual(["sample_12", "sample_2", "sample_1"]);
     });
+
+    expect(requested).toEqual(["/api/workspace/view/workspace/samples.csv"]);
 
     await user.click(screen.getByRole("button", { name: "Sort by name" }));
     expect(renderedNames()).toEqual(["sample_1", "sample_2", "sample_12"]);

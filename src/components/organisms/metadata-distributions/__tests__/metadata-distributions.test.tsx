@@ -129,13 +129,20 @@ describe("MetadataDistributions", () => {
     await renderServer(
       MetadataDistributions({
         taxonId: 42,
-        fields: ["host_common_name", taxonomicDistributionSentinel],
+        // Sentinel first: a no-sentinel run appends the chart last, so only
+        // honoring the sentinel puts it ahead of the host chart.
+        fields: [taxonomicDistributionSentinel, "host_common_name"],
       }),
     );
 
-    expect(screen.getByText("Taxonomic Distribution")).toBeInTheDocument();
     expect(fetchOrganismMetadataFacets).toHaveBeenCalledWith(42, ["host_common_name"]);
     expect(screen.getAllByText("Taxonomic Distribution")).toHaveLength(1);
+    const taxonomic = screen.getByText("Taxonomic Distribution");
+    const host = screen.getByRole("img", { name: /host/i });
+    expect(
+      taxonomic.compareDocumentPosition(host) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("does not fetch or render the AMR chart by default", async () => {

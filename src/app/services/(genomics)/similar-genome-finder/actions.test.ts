@@ -2,7 +2,11 @@ import { http, HttpResponse } from "msw";
 
 import { setTestSession } from "@/test-helpers/api-route-helpers";
 import { server } from "@/test-helpers/msw-server";
-import { connectTimeout } from "@/test-helpers/upstream-failures";
+import {
+  connectTimeout,
+  neverRespond,
+  shortenTimeouts,
+} from "@/test-helpers/upstream-failures";
 import { submitSimilarGenomes } from "./actions";
 
 const minhashUrl = "https://p3.theseed.test/services/minhash_service";
@@ -121,6 +125,29 @@ it("keeps the service's own error from a MinHash JSON-RPC error body", async () 
   await expect(submitSimilarGenomes(formData)).resolves.toEqual({
     success: false,
     error: "genome 83332.12 not found",
+  });
+});
+
+it("keeps the service's own error from a non-OK MinHash answer with a JSON body", async () => {
+  server.use(
+    http.post(minhashUrl, () =>
+      HttpResponse.json({ error: "bad request" }, { status: 400 }),
+    ),
+  );
+
+  await expect(submitSimilarGenomes(formData)).resolves.toEqual({
+    success: false,
+    error: "bad request",
+  });
+});
+
+it("gives up on MinHash after its 60 s budget", async () => {
+  shortenTimeouts();
+  server.use(http.post(minhashUrl, neverRespond));
+
+  await expect(submitSimilarGenomes(formData)).resolves.toEqual({
+    success: false,
+    error: "The BV-BRC minhash service did not respond (timed out after 60 s).",
   });
 });
 

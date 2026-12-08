@@ -148,34 +148,44 @@ describe("fetchTaxonChildCounts", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  /**
-   * The distinct messages the route's malformed-facet rejections produce (owned by
-   * `src/lib/data-api/__tests__/taxonomy-tree.test.ts`): the caller must see that exact
-   * text, never a generic failure.
-   */
-  it.each([
-    "missing facet_counts header",
-    "invalid facet_counts JSON",
-    "missing facet_fields.parent_id",
-    "expected parent/count pairs",
-    "invalid parent id not-an-id",
-    "invalid child count -1",
-    "unexpected parent id 999",
-    "duplicate parent id 235",
-  ])("surfaces the route's %s rejection verbatim", async (detail) => {
+  it("surfaces the route's failure message verbatim", async () => {
+    // The route's distinct malformed-facet messages are owned by
+    // `src/lib/data-api/__tests__/taxonomy-tree.test.ts`; every one reaches the client
+    // through the same 502 path, so one stands for them.
     server.use(
       http.get(childCountsPath, () =>
         HttpResponse.json(
-          { error: detail, code: "malformed_response" },
+          { error: "duplicate parent id 235", code: "malformed_response" },
           { status: 502 },
         ),
       ),
     );
 
     await expect(fetchTaxonChildCounts([235])).rejects.toThrow(
-      `taxonomy child counts: ${detail}`,
+      "taxonomy child counts: duplicate parent id 235",
     );
   });
+
+  it.each([
+    { id: "not-an-id", count: 1, message: "invalid parent id not-an-id" },
+    { id: "0", count: 1, message: "invalid parent id 0" },
+    { id: "235", count: -1, message: "invalid child count -1" },
+    { id: "235", count: 1.5, message: "invalid child count 1.5" },
+    { id: "235", count: "3", message: "invalid child count 3" },
+  ])(
+    "rejects a 200 payload with $message",
+    async ({ id, count, message }) => {
+      server.use(
+        http.get(childCountsPath, () =>
+          HttpResponse.json({ counts: { [id]: count } }),
+        ),
+      );
+
+      await expect(fetchTaxonChildCounts([235])).rejects.toThrow(
+        `taxonomy child counts: ${message}`,
+      );
+    },
+  );
 
   it("rejects a counts payload that is not an object of counts", async () => {
     server.use(

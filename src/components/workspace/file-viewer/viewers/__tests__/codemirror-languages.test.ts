@@ -2,16 +2,19 @@ import { getLanguageExtension } from "../codemirror-languages";
 
 describe("getLanguageExtension", () => {
   it.each([
-    [".json", "data.json"],
-    [".py", "script.py"],
-    [".ts", "index.ts"],
-    [".html", "page.html"],
-    [".md", "readme.md"],
-    [".xml", "config.xml"],
-  ])("returns a LanguageSupport for %s", async (_extension, fileName) => {
-    const ext = await getLanguageExtension(fileName);
-    expect(ext).not.toBeNull();
-  });
+    [".json", "data.json", "json"],
+    [".py", "script.py", "python"],
+    [".ts", "index.ts", "typescript"],
+    [".html", "page.html", "html"],
+    [".md", "readme.md", "markdown"],
+    [".xml", "config.xml", "xml"],
+  ])(
+    "returns the %s language support",
+    async (_extension, fileName, languageName) => {
+      const ext = await getLanguageExtension(fileName);
+      expect(ext?.language.name).toBe(languageName);
+    },
+  );
 
   it("returns null for .gff and .vcf (tab-delimited, not XML)", async () => {
     expect(await getLanguageExtension("data.gff")).toBeNull();
@@ -29,11 +32,11 @@ describe("getLanguageExtension", () => {
 
   it("handles uppercase extensions by lowercasing", async () => {
     const ext = await getLanguageExtension("Config.JSON");
-    expect(ext).not.toBeNull();
+    expect(ext?.language.name).toBe("json");
   });
 
   it("uses last dot for extension detection", async () => {
     const ext = await getLanguageExtension("archive.tar.json");
-    expect(ext).not.toBeNull();
+    expect(ext?.language.name).toBe("json");
   });
 });

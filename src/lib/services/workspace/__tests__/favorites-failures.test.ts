@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { loadFavorites, toggleFavorite } from "@/lib/services/workspace/favorites";
 import { server } from "@/test-helpers/msw-server";
+import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
 const proxyUrl = "/api/services/workspace";
 const userId = "alice@bvbrc";
@@ -142,6 +143,37 @@ describe("toggleFavorite never overwrites favorites from a failed read", () => {
     expect(JSON.parse(objects[0][3])).toEqual({
       folders: ["/alice@bvbrc/home/a", "/alice@bvbrc/home/b", "/alice@bvbrc/home/c"],
     });
+  });
+
+  it("creates the .preferences folder, then the file, when the first check answers not found", async () => {
+    const created: unknown[] = [];
+    const methods: string[] = [];
+    let gets = 0;
+    server.use(
+      http.post(proxyUrl, async ({ request }) => {
+        const body = (await request.json()) as RpcBody;
+        methods.push(body.method);
+        if (body.method === "Workspace.get") {
+          gets += 1;
+          // The favorites read finds nothing, and so does the folder check; the proxy's empty result and the 500 are both "not found".
+          return gets === 1
+            ? HttpResponse.json({ id: 1, jsonrpc: "2.0", result: [] })
+            : workspaceObjectNotFound();
+        }
+        created.push(body.params[0]);
+        return HttpResponse.json({ id: 1, jsonrpc: "2.0", result: [[]] });
+      }),
+    );
+
+    await expect(toggleFavorite(userId, "/alice@bvbrc/home/first")).resolves.toBe(true);
+
+    expect(methods).toEqual(["Workspace.get", "Workspace.get", "Workspace.create", "Workspace.create"]);
+    expect(created[0]).toEqual({
+      objects: [["/alice@bvbrc/home/.preferences", "folder", {}]],
+    });
+    const file = (created[1] as { objects: [string, string, object, string][] }).objects[0];
+    expect(file[0]).toBe(favoritesPath);
+    expect(JSON.parse(file[3])).toEqual({ folders: ["/alice@bvbrc/home/first"] });
   });
 
   it("does not create the preferences folder when its existence check fails", async () => {

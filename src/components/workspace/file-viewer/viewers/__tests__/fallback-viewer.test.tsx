@@ -11,10 +11,6 @@ vi.mock("@/lib/utils", async (importOriginal) => {
   };
 });
 
-vi.mock("../../file-viewer-registry", () => ({
-  getProxyUrl: vi.fn((path: string) => `/api/workspace/view/${path.replace(/^\//, "")}`),
-}));
-
 describe("FallbackViewer", () => {
   beforeEach(() => {
     mockTriggerDownload.mockClear();

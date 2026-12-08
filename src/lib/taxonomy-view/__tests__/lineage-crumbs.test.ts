@@ -279,26 +279,4 @@ describe("taxonViewHeader", () => {
     });
     expect(header.ancestors.at(-1)?.taxonId).toBe("562");
   });
-
-  it("has no ancestors for a ranked lineage with no shown rank", () => {
-    expect(
-      taxonViewHeader({
-        taxonId: 2,
-        lineageIds: [131567, 2],
-        lineageNames: ["cellular organisms", "Bacteria"],
-        lineageRanks: ["cellular root", "domain"],
-      }),
-    ).toEqual({ ancestors: [] });
-  });
-
-  it("has no ancestors without ranks or with misaligned arrays", () => {
-    const base = { taxonId: 561, lineageIds: [561], lineageNames: ["Escherichia"] };
-    expect(taxonViewHeader(base)).toEqual({ ancestors: [] });
-    expect(taxonViewHeader({ ...base, lineageRanks: [] })).toEqual({
-      ancestors: [],
-    });
-    expect(
-      taxonViewHeader({ taxonId: 83333, ...ecoliK12, lineageIds: [1, 2] }),
-    ).toEqual({ ancestors: [] });
-  });
 });

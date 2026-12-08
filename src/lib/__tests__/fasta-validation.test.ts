@@ -62,7 +62,7 @@ describe("FASTA Validation", () => {
       expect(result.message).toBe("");
     });
 
-    it("should reject DNA when protein expected", () => {
+    it("should accept DNA when protein expected, flagged as DNA", () => {
       const fasta = ">seq1\nATCG";
       const result = validateFasta(fasta, "aa");
 

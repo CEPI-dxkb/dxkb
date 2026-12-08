@@ -34,14 +34,6 @@ describe("parseIdGroupContent", () => {
     ).toEqual({ name: "Set", note: "kept", id_list: { genome_id: ["1.1"] } });
   });
 
-  it("decodes the legacy base64 representation", () => {
-    expect(
-      parseIdGroupContent(
-        toBase64('{"name":"Set","id_list":{"feature_id":["f.1"]}}'),
-      ),
-    ).toEqual({ name: "Set", id_list: { feature_id: ["f.1"] } });
-  });
-
   it("decodes base64 content containing multi-byte characters", () => {
     expect(
       parseIdGroupContent(

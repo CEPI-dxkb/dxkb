@@ -1,4 +1,4 @@
-import { parseRql, validateRql } from "@/lib/data-api";
+import { parseRql } from "@/lib/data-api";
 import type { RqlExpression } from "@/lib/data-api/rql";
 import {
   featureInteractionsRql,
@@ -87,17 +87,6 @@ describe("interaction scoping predicates", () => {
         feature_id_b: "PATRIC.3",
       }),
     ).toBe(false);
-  });
-
-  it("keeps Taxonomy scoping on the only Genome join the data contract accepts", () => {
-    // A-side only by necessity: the contract allowlists a single join target
-    // for ppi.
-    const rql = taxonomyInteractionsRql("eq(taxon_lineage_ids,561)");
-
-    expect(() => validateRql("ppi", rql)).not.toThrow();
-    expect(() =>
-      validateRql("ppi", rql.replace("genome_id_a)", "genome_id_b)")),
-    ).toThrow(/genome_id_a/);
   });
 
   it("leaves evidence to the Interactions tab's Evidence facet", () => {

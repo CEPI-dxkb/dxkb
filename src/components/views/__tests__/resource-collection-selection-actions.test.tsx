@@ -23,8 +23,9 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import {
+  amrSelectionActionIds,
   copyAndServicesSelectionActionIds,
-  featureSelectionActionIds,
+  featureCollectionSelectionActionIds,
   genomeSelectionActionIds,
   interactionSelectionActionIds,
   sequenceSelectionActionIds,
@@ -197,7 +198,7 @@ async function downloadFromTile(
 function expectSelectionDownload(
   resource: DataResource,
   ids: string[],
-  fileNameBase: string = resource,
+  fileNameBase: string,
 ) {
   expect(collectionDownload).toHaveBeenCalledWith(
     resource,
@@ -250,11 +251,15 @@ describe("ResourceCollection sequence actions", () => {
 
     expect(actionBarProps).toMatchObject({
       searchType: "genome_sequence",
-      enabledActions: ["copyRows", "services", "group", "features"],
+      enabledActions: ["copyRows", "services", "genomes", "group", "features"],
       disabledActions: undefined,
     });
     await downloadFromTile(user);
-    expectSelectionDownload("genome_sequence", [sequenceRow.sequence_id]);
+    expectSelectionDownload(
+      "genome_sequence",
+      [sequenceRow.sequence_id],
+      "sequences",
+    );
     expect(selected).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Genome action" }));
@@ -385,7 +390,7 @@ describe("ResourceCollection selection actions", () => {
     );
 
     expect(actionBarProps).toMatchObject({
-      enabledActions: ["copyRows", "services", "group"],
+      enabledActions: ["copyRows", "services", "genomes", "group"],
       disabledActions: undefined,
     });
 
@@ -599,7 +604,7 @@ describe("ResourceCollection selection actions", () => {
     );
 
     await downloadFromTile(user);
-    expectSelectionDownload("epitope", [epitopeRow.epitope_id]);
+    expectSelectionDownload("epitope", [epitopeRow.epitope_id], "epitopes");
   });
 
   it("resolves Feature IDs for the SERVICES chooser and the Feature Group", async () => {
@@ -630,7 +635,7 @@ describe("ResourceCollection selection actions", () => {
 
     expect(actionBarProps).toMatchObject({
       searchType: "genome_feature",
-      enabledActions: ["copyRows", "services", "group", "fasta"],
+      enabledActions: ["copyRows", "services", "genomes", "group", "fasta"],
       disabledActions: undefined,
     });
     // FEATURES on genome_feature is opt-in: the Features collection's rail
@@ -653,6 +658,44 @@ describe("ResourceCollection selection actions", () => {
       "data-kind",
       "feature",
     );
+  });
+
+  it("opens the selected Features' genomes from their Genome IDs", async () => {
+    const user = userEvent.setup();
+    const featureRows = [
+      { feature_id: "feature-1", genome_id: "83332.12" },
+      { feature_id: "feature-2", genome_id: "83332.13" },
+    ];
+    const selected = vi.fn(() => Promise.resolve({ rows: featureRows }));
+    push.mockReset();
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      activeId: "feature-1",
+      detail: featureRows[0],
+      rows: featureRows,
+      selection: { "feature-1": true, "feature-2": true },
+      selectedIds: ["feature-1", "feature-2"],
+    });
+
+    render(
+      <ResourceCollection
+        profile={featureCollectionProfile}
+        repository={{ selected } as unknown as DataRepository}
+        state={{ filters: {}, page: 1, sort: "unsorted" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Genomes action" }));
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith(
+        "/genome?rql=in(genome_id,(83332.12,83332.13))",
+      );
+    });
+    expect(selected).toHaveBeenCalledWith("genome_feature", {
+      ids: ["feature-1", "feature-2"],
+      fields: ["genome_id", "feature_id"],
+    });
   });
 
   it("enables COPY ROWS and disables SERVICES for Protein Structures", async () => {
@@ -779,15 +822,19 @@ describe("ResourceCollection selection actions", () => {
 const actionMatrixFixtures: {
   resource: DataResource;
   label: string;
+  nameBase: string;
   idField: string;
   rows: Record<string, unknown>[];
   enabledActions: string[];
   disabledActions?: Record<string, string | undefined>;
   noServices?: string;
+  /** The rows' GENOMES tile: from two selected rows on, or never. */
+  genomesTile?: "fromTwoRows" | "never";
 }[] = [
   {
     resource: "taxonomy",
     label: "Taxa",
+    nameBase: "taxa",
     idField: "taxon_id",
     rows: [
       { taxon_id: "234", taxon_name: "Brucella" },
@@ -798,6 +845,7 @@ const actionMatrixFixtures: {
   {
     resource: "strain",
     label: "Strains",
+    nameBase: "strains",
     idField: "id",
     rows: [
       { id: "strain-1", genome_ids: ["83332.12"] },
@@ -808,41 +856,50 @@ const actionMatrixFixtures: {
   {
     resource: "genome",
     label: "Genomes",
+    nameBase: "genomes",
     idField: "genome_id",
     rows: [{ genome_id: "83332.12" }, { genome_id: "83332.13" }],
     enabledActions: [...genomeSelectionActionIds],
+    genomesTile: "fromTwoRows",
   },
   {
     resource: "genome_feature",
     label: "Features",
+    nameBase: "features",
     idField: "feature_id",
     rows: [{ feature_id: "PATRIC.1" }, { feature_id: "PATRIC.2" }],
-    enabledActions: [...featureSelectionActionIds, "fasta"],
+    enabledActions: [...featureCollectionSelectionActionIds, "fasta"],
+    genomesTile: "fromTwoRows",
   },
   {
     resource: "genome_sequence",
     label: "Sequences",
+    nameBase: "sequences",
     idField: "sequence_id",
     rows: [
       { sequence_id: "83332.12.con.0001", genome_id: "83332.12" },
       { sequence_id: "83332.12.con.0002", genome_id: "83332.12" },
     ],
     enabledActions: [...sequenceSelectionActionIds, "features"],
+    genomesTile: "fromTwoRows",
   },
   {
     resource: "genome_amr",
     label: "AMR Phenotypes",
+    nameBase: "amr-phenotypes",
     idField: "id",
     rows: [
       { id: "amr-1", genome_id: "83332.12" },
       { id: "amr-2", genome_id: "83332.12" },
     ],
-    enabledActions: [...genomeSelectionActionIds],
+    enabledActions: [...amrSelectionActionIds],
     noServices: "AMR Phenotype",
+    genomesTile: "never",
   },
   {
     resource: "protein_feature",
     label: "Domains and Motifs",
+    nameBase: "domains-and-motifs",
     idField: "id",
     rows: [
       { id: "pf-1", genome_id: "83332.12" },
@@ -854,6 +911,7 @@ const actionMatrixFixtures: {
   {
     resource: "protein_structure",
     label: "Protein Structures",
+    nameBase: "protein-structures",
     idField: "pdb_id",
     rows: [
       { pdb_id: "1ABC", genome_id: "83332.12", feature_id: "PATRIC.1" },
@@ -870,6 +928,7 @@ const actionMatrixFixtures: {
   {
     resource: "sequence_feature",
     label: "Sequence Features",
+    nameBase: "sequence-features",
     idField: "id",
     rows: [{ id: "sfvt-1" }, { id: "sfvt-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -878,6 +937,7 @@ const actionMatrixFixtures: {
   {
     resource: "epitope",
     label: "Epitopes",
+    nameBase: "epitopes",
     idField: "epitope_id",
     rows: [{ epitope_id: "EPI-1" }, { epitope_id: "EPI-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -886,6 +946,7 @@ const actionMatrixFixtures: {
   {
     resource: "serology",
     label: "Serology",
+    nameBase: "serology",
     idField: "id",
     rows: [{ id: "sero-1" }, { id: "sero-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -894,6 +955,7 @@ const actionMatrixFixtures: {
   {
     resource: "surveillance",
     label: "Surveillance",
+    nameBase: "surveillance",
     idField: "id",
     rows: [{ id: "surv-1" }, { id: "surv-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -902,6 +964,7 @@ const actionMatrixFixtures: {
   {
     resource: "ppi",
     label: "Interactions",
+    nameBase: "interactions",
     idField: "id",
     rows: [
       { id: "ppi-1", feature_id_a: "A1", feature_id_b: "B1" },
@@ -913,6 +976,7 @@ const actionMatrixFixtures: {
   {
     resource: "experiment",
     label: "Experiments",
+    nameBase: "experiments",
     idField: "exp_id",
     rows: [{ exp_id: "00042" }, { exp_id: "00051" }],
     enabledActions: [...servicesOnlySelectionActionIds],
@@ -921,6 +985,7 @@ const actionMatrixFixtures: {
   {
     resource: "bioset",
     label: "Biosets",
+    nameBase: "biosets",
     idField: "bioset_id",
     rows: [
       { bioset_id: "bioset-1", exp_id: "00042" },
@@ -938,11 +1003,13 @@ describe.each(actionMatrixFixtures)(
   ({
     resource,
     label,
+    nameBase,
     idField,
     rows,
     enabledActions,
     disabledActions,
     noServices,
+    genomesTile,
   }) => {
     const ids = rows.map((row) => String(row[idField]));
     const selectionStates = [
@@ -1021,6 +1088,16 @@ describe.each(actionMatrixFixtures)(
               }
             : disabledActions,
         );
+        if (genomesTile) {
+          const genomesButton = screen.queryByRole("button", {
+            name: "Genomes action",
+          });
+          if (genomesTile === "fromTwoRows" && count >= 2) {
+            expect(genomesButton).toBeEnabled();
+          } else {
+            expect(genomesButton).not.toBeInTheDocument();
+          }
+        }
 
         await downloadFromTile(user);
         const [downloadResource, request] = collectionDownload.mock
@@ -1033,7 +1110,7 @@ describe.each(actionMatrixFixtures)(
               ? { kind: "query" }
               : { kind: "selected", ids: selectedIds },
           sort: { field: idField, direction: "asc" },
-          fileNameBase: count === 0 ? resource : `${resource}-selected`,
+          fileNameBase: count === 0 ? nameBase : `${nameBase}-selected`,
           total: isAllPagesSelected || count === 0 ? actionMatrixTotal : count,
         });
         expect(selected).not.toHaveBeenCalled();

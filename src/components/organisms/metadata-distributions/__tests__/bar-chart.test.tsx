@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -21,9 +21,13 @@ describe("BarChart", () => {
     expect(
       screen.getByRole("group", { name: "Collection Year distribution" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("2018: 50")).toBeInTheDocument();
-    expect(screen.getByLabelText("2020: 100")).toBeInTheDocument();
-    expect(screen.getByLabelText("2022: 200")).toBeInTheDocument();
+    const group = screen.getByRole("group", {
+      name: "Collection Year distribution",
+    });
+    const barLabels = within(group)
+      .getAllByRole("graphics-symbol")
+      .map((bar) => bar.getAttribute("aria-label"));
+    expect(barLabels).toEqual(["2018: 50", "2020: 100", "2022: 200"]);
   });
 
   it("shows tooltip on hover", () => {

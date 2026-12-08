@@ -54,8 +54,9 @@ import {
   taxonomyHref,
 } from "@/lib/views/hrefs";
 import {
+  amrSelectionActionIds,
   copyAndServicesSelectionActionIds,
-  featureSelectionActionIds,
+  featureCollectionSelectionActionIds,
   genomeSelectionActionIds,
   interactionSelectionActionIds,
   sequenceSelectionActionIds,
@@ -110,12 +111,13 @@ const selectionActionsConfigByResource = {
   },
   genome_feature: {
     searchType: "genome_feature",
-    actionIds: featureSelectionActionIds,
-    // Here and not in the shared `featureSelectionActionIds`, which the BLAST
-    // hits rail also uses and which keeps FASTA coming soon there.
+    actionIds: featureCollectionSelectionActionIds,
+    // Here and not in `featureSelectionActionIds`, which the BLAST hits rail
+    // also uses and which keeps FASTA coming soon there.
     extraEnabledActionIds: ["fasta"],
     idField: "feature_id",
     idKind: "feature",
+    genomeIdField: "genome_id",
     singularLabel: "Feature",
     hasSelectableServices: true,
   },
@@ -131,7 +133,7 @@ const selectionActionsConfigByResource = {
   genome_amr: {
     searchType: "genome_amr",
     // Legacy AMRPanelGridContainer's GROUP adds the rows' genomes to a Genome Group.
-    actionIds: genomeSelectionActionIds,
+    actionIds: amrSelectionActionIds,
     extraEnabledActionIds: [],
     idField: "genome_id",
     idKind: "genome",
@@ -242,6 +244,7 @@ const selectionActionsConfigByResource = {
       extraEnabledActionIds: readonly SearchActionId[];
       idField: string | readonly string[];
       idKind: SelectionServiceKind;
+      genomeIdField?: string | readonly string[];
       singularLabel: string;
       hasSelectableServices: boolean;
     }
@@ -536,6 +539,7 @@ export interface ResourceCollectionDownloadOptions {
   sort?: DataSort;
   visibleColumnIds: readonly string[];
   fileNameBase: string;
+  selectedFileNameBase?: string;
   queryLabel?: string;
 }
 
@@ -851,6 +855,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
           isPlaceholderData={selection.isPlaceholderData}
           visibleColumnIds={download.visibleColumnIds}
           fileNameBase={download.fileNameBase}
+          selectedFileNameBase={download.selectedFileNameBase}
           queryLabel={download.queryLabel}
           pending={collectionDownload.pending}
           onDownload={(request, options) => {
@@ -876,6 +881,11 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       }
       idField={selectionActionsConfig.idField}
       idKind={selectionActionsConfig.idKind}
+      genomeIdField={
+        "genomeIdField" in selectionActionsConfig
+          ? selectionActionsConfig.genomeIdField
+          : undefined
+      }
       selectedCount={selection.count}
       hasNoAssociatedGenomes={targets.knownSingleStrainHasNoGenomes}
       disabledActions={disabledActions}
@@ -912,7 +922,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
         ids={fastaView.idsByType}
         types={fastaView.types}
         title={fastaSelectionTitle(fastaView.featureCount, profile.label)}
-        fileNameBase={`${download?.fileNameBase ?? profile.resource}-selected`}
+        fileNameBase={`${download?.selectedFileNameBase ?? download?.fileNameBase ?? profile.resource}-selected`}
         finalFocus={fastaButtonRef}
         selectedCount={fastaView.featureCount}
       />

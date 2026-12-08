@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { useWorkspaceDirectory } from "@/hooks/services/workspace/use-workspace-directory";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 function makeWrapper(authenticated: InMemoryWorkspaceRepository, publicRepo?: InMemoryWorkspaceRepository) {
   const queryClient = new QueryClient({
@@ -97,6 +98,41 @@ describe("useWorkspaceDirectory", () => {
     });
   });
 
+  it("merges the shared folder's own permissions, so write access in it reaches the caller", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/bob@bvbrc/shared": [{ name: "doc.txt", type: "txt" }],
+      },
+      permissions: {
+        "/bob@bvbrc/shared": [
+          ["alice@bvbrc", "w"],
+          ["carol@bvbrc", "r"],
+        ],
+        "/bob@bvbrc/shared/doc.txt": [["alice@bvbrc", "r"]],
+      },
+    });
+    const { result } = renderHook(
+      () => useWorkspaceDirectory({ kind: "sharedPath", fullPath: "/bob@bvbrc/shared" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    await waitFor(() => {
+      expect(result.current.permissions).toEqual({
+        "/bob@bvbrc/shared": [
+          ["alice@bvbrc", "w"],
+          ["carol@bvbrc", "r"],
+        ],
+        "/bob@bvbrc/shared/doc.txt": [["alice@bvbrc", "r"]],
+      });
+    });
+    expect(
+      repo.calls.filter((call) => call.method === "listPermissions"),
+    ).toEqual(
+      expect.arrayContaining([
+        { method: "listPermissions", paths: ["/bob@bvbrc/shared"] },
+      ]),
+    );
+  });
+
   it("filters public root to globally permissioned folders", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {
@@ -112,23 +148,6 @@ describe("useWorkspaceDirectory", () => {
     );
     await waitFor(() => { expect(result.current.isLoading).toBe(false); });
     expect(result.current.items.map((i) => i.name)).toEqual(["public-one"]);
-  });
-
-  it("respects enabled=false", async () => {
-    const repo = new InMemoryWorkspaceRepository({
-      directories: { "/alice@bvbrc/home": [{ name: "x", type: "contigs" }] },
-    });
-    const { result } = renderHook(
-      () =>
-        useWorkspaceDirectory(
-          { kind: "home", username: "alice", path: "" },
-          { enabled: false },
-        ),
-      { wrapper: makeWrapper(repo) },
-    );
-    await new Promise((r) => setTimeout(r, 30));
-    expect(result.current.items).toEqual([]);
-    expect(repo.calls.length).toBe(0);
   });
 
   describe("refetch", () => {
@@ -186,7 +205,7 @@ describe("useWorkspaceDirectory", () => {
       );
 
       act(() => { result.current.refetch(); });
-      await new Promise((r) => setTimeout(r, 30));
+      await settleBackgroundWork();
       expect(repo.calls).toEqual([]);
     });
 

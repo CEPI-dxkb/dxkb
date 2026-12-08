@@ -257,6 +257,53 @@ describe("visibleSearchActions", () => {
     });
   });
 
+  it("offers GENOMES on Genome, Sequence and Feature tables from two selected rows where a consumer lists it", () => {
+    for (const searchType of ["genome", "genome_sequence", "genome_feature"]) {
+      const ids = (selectedCount: number) =>
+        visibleSearchActions({
+          searchType,
+          selectedCount,
+          enabledActions: ["genomes"],
+        }).map((action) => action.id);
+      expect(ids(1)).not.toContain("genomes");
+      expect(ids(2)).toContain("genomes");
+    }
+  });
+
+  it("keeps GENOMES off a Genome, Sequence or Feature table that does not list it, such as the BLAST hits rail", () => {
+    for (const searchType of ["genome", "genome_sequence", "genome_feature"]) {
+      const ids = (enabledActions?: readonly SearchActionId[]) =>
+        visibleSearchActions({
+          searchType,
+          selectedCount: 2,
+          enabledActions,
+        }).map((action) => action.id);
+      expect(ids()).not.toContain("genomes");
+      // What a rail that lists other actions passes.
+      expect(ids(["copyRows", "services", "group"])).not.toContain("genomes");
+    }
+  });
+
+  it("keeps GENOMES off AMR phenotypes and on from one Strain", () => {
+    const ids = (
+      searchType: string,
+      selectedCount: number,
+      enabledActions?: readonly SearchActionId[],
+    ) =>
+      visibleSearchActions({ searchType, selectedCount, enabledActions }).map(
+        (action) => action.id,
+      );
+    expect(ids("genome_amr", 2, ["genomes"])).not.toContain("genomes");
+    expect(ids("strain", 1)).toContain("genomes");
+  });
+
+  it("gives every action entry a unique React key", () => {
+    const keys = searchActionConfig.map(
+      (action) => action.configKey ?? action.id,
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
   it("drops SHOW IN GRAPH until a row is selected, even when enabled", () => {
     expect(
       visibleSearchActions({

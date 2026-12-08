@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 
-import { chartColors, chartTooltipStyle, donutFallbackColor } from "@/lib/services/organisms/chart-utils";
+import { chartTooltipStyle } from "@/lib/services/organisms/chart-utils";
 import {
   buildGenomeFacetUrl,
   buildGenomeGeoFacetUrl,
@@ -325,8 +325,7 @@ describe("chartTooltipStyle", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
 
     const style = chartTooltipStyle(180, 100, 150, 30);
-    expect(style.left).toBeUndefined();
-    expect(style.right).toBeDefined();
+    expect(style).toEqual({ right: 32, top: 64 });
   });
 
   it("flips top when the tooltip would overflow above the viewport", () => {
@@ -334,16 +333,7 @@ describe("chartTooltipStyle", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
 
     const style = chartTooltipStyle(100, 10, 150, 30);
-    expect(style.top).toBeGreaterThan(10);
-  });
-});
-
-describe("chart palette exports", () => {
-  it("exports 10 chart colors and a fallback color for donut Others", () => {
-    expect(chartColors).toHaveLength(10);
-    expect(chartColors[0]).toBe("var(--chart-1)");
-    expect(chartColors[9]).toBe("var(--chart-10)");
-    expect(donutFallbackColor).toBe("var(--muted-foreground)");
+    expect(style).toEqual({ left: 112, top: 46 });
   });
 });
 

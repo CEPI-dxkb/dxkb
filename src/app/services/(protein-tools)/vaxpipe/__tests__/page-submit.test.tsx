@@ -134,19 +134,6 @@ describe("Vaxpipe page", () => {
     );
   });
 
-  it("starts with every step still to be looked at, even for a rerun", async () => {
-    rerun(rerunJob);
-    render(<VaxpipePage />, { wrapper: Providers });
-
-    await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Sample name" })).toHaveValue(
-        "3ft7",
-      );
-    });
-    expect(screen.getByText("0 of 5 steps complete")).toBeVisible();
-    expect(screen.queryByRole("button", { name: launchLabel })).toBeNull();
-  });
-
   it("blocks Launch until the Rosetta licence is acknowledged", async () => {
     rerun(rerunJob);
     const user = userEvent.setup();
@@ -319,6 +306,56 @@ describe("Vaxpipe page", () => {
       output_path: "/testuser/home/out",
       output_file: "vaxpipe-3ft7",
     });
+  });
+
+  it("keeps the filled form when the submit fails, so Launch can be pressed again", async () => {
+    rerun(rerunJob);
+    let attempts = 0;
+    server.use(
+      http.post("*/api/vaxpipe/submissions", async ({ request }) => {
+        submissions.push((await request.json()) as Record<string, unknown>);
+        attempts += 1;
+        if (attempts === 1) {
+          return HttpResponse.json(
+            {
+              error:
+                "GoWe refused the submission: workflow vaxpipe is disabled.",
+            },
+            { status: 502 },
+          );
+        }
+        return HttpResponse.json({ success: true, job: [{ id: "sub_1" }] });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<VaxpipePage />, { wrapper: Providers });
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Sample name" })).toHaveValue(
+        "3ft7",
+      );
+    });
+
+    const launch = await readyToLaunch(user);
+    await user.click(launch);
+    await waitFor(() => {
+      expect(submissions).toHaveLength(1);
+    });
+
+    // Nothing was reset: the licence is still ticked, every step is still done, and Launch works again.
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: launchLabel })).toBeEnabled();
+    });
+    expect(screen.getByRole("checkbox", { name: licenceLabel })).toBeChecked();
+    expect(screen.queryByText("0 of 5 steps complete")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: launchLabel }));
+    await waitFor(() => {
+      expect(submissions).toHaveLength(2);
+    });
+    expect(submissions[1]).toEqual(submissions[0]);
+    expect(submissions[1]).toEqual(
+      expect.objectContaining({ structure: "/testuser/home/3ft7.pdb", sample: "3ft7" }),
+    );
   });
 
   it("reopens past numeric and mode settings from a rerun", async () => {

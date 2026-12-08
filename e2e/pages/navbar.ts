@@ -17,6 +17,11 @@ export class Navbar {
     return this.page.getByRole("banner").first();
   }
 
+  /** The showing header's links (logo, Sign In, …), which Next prefetches once in view. */
+  links(): Locator {
+    return this.header().getByRole("link");
+  }
+
   signInLink(): Locator {
     return this.headerControl("link", "Sign In");
   }

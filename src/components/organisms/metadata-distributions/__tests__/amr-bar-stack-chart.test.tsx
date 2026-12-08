@@ -88,7 +88,14 @@ describe("AmrBarStackChart", () => {
 
     const overlay = screen.getByTestId("amr-chart-overlay");
     fireEvent.mouseMove(overlay, { clientX: 50, clientY: 50 });
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    const tooltip = screen.getByRole("status");
+    expect(within(tooltip).getByText("ciprofloxacin")).toBeInTheDocument();
+    // Phenotypes with a zero count (Intermediate) are left out; the rest run
+    // from the largest count to the smallest.
+    expect(tooltip).not.toHaveTextContent("Intermediate");
+    expect(tooltip.textContent).toMatch(
+      /Susceptible\s*12,336\s*Resistant\s*5,815$/,
+    );
 
     fireEvent.mouseLeave(overlay);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();

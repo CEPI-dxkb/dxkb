@@ -39,15 +39,6 @@ export class SignInPage {
     await expect(this.heading).toBeVisible();
   }
 
-  /** The sentence naming the service a signed-out visitor was sent here from (`signInPrompt`). */
-  servicePrompt(serviceTitle: string): Locator {
-    return this.page
-      .getByText(
-        `To access the ${serviceTitle} service, you must sign in or create an account.`,
-      )
-      .filter({ visible: true });
-  }
-
   async gotoProtected(path: string): Promise<void> {
     await this.page.goto(path);
     await expect(this.page).toHaveURL(
@@ -83,9 +74,5 @@ export class SignInPage {
 
   async expectInlineError(text: string | RegExp): Promise<void> {
     await expect(this.alert).toContainText(text);
-  }
-
-  async expectValidationError(text: string | RegExp): Promise<void> {
-    await expect(this.page.getByText(text)).toBeVisible();
   }
 }

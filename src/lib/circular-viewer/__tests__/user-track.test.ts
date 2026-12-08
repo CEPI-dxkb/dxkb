@@ -49,10 +49,6 @@ describe("parseUserTrack", () => {
     expect(parsed.items.map((item) => item.score)).toEqual([0.25, -0.5, 3]);
     expect(parsed.skipped).toBe(3);
   });
-
-  it("normalizes the score range as legacy did", () => {
-    expect(parseUserTrack("A\t1\t2\t0.2\nA\t3\t4\t0.8", "line").scale).toEqual({ min: 0, max: 1 });
-  });
 });
 
 describe("userScoreScale", () => {

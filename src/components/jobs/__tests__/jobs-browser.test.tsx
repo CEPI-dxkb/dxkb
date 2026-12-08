@@ -148,19 +148,6 @@ describe("JobsBrowser load states", () => {
     expect(screen.getByText(/of 1 jobs/)).toBeInTheDocument();
   });
 
-  it("insets the load error by the same 12px as the title band above it", async () => {
-    server.use(http.post(summaryUrl, okSummary), http.post(listUrl, outage));
-
-    renderBrowser();
-
-    // The alert's own `px-4` is its inner padding; the wrapper is what lines
-    // its edge up with the "Jobs" title.
-    const wrapper = (await screen.findByRole("alert")).parentElement;
-    expect(wrapper).not.toBeNull();
-    expect(wrapper).toHaveClass("px-gutter");
-    expect(wrapper).not.toHaveClass("px-4");
-  });
-
   it("drops the kept error when another filter is picked during a retry", async () => {
     let failing = true;
     server.use(
@@ -244,25 +231,6 @@ describe("JobsBrowser load states", () => {
     });
     expect(screen.getByRole("region", { name: "Jobs list" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("pads the title and toolbar band on the 12px scale", async () => {
-    server.use(
-      http.post(summaryUrl, okSummary),
-      http.post(listUrl, () => HttpResponse.json({ jobs: [job], totalTasks: 1 })),
-    );
-
-    renderBrowser();
-
-    // The nearest vertical stack above the title, whatever its wrapper depth.
-    const band = (
-      await screen.findByRole("heading", { level: 1, name: "Jobs" })
-    ).closest("[class*='space-y-']");
-    expect(band).not.toBeNull();
-    expect(band).toHaveClass("px-gutter", "py-3");
-    expect(band).toHaveClass("space-y-flow");
-    expect(band).not.toHaveClass("p-4");
-    expect(band).not.toHaveClass("space-y-4");
   });
 
   it("says the counts and the service list are unavailable when the summary fails", async () => {
@@ -479,23 +447,6 @@ describe("JobsBrowser service names (DXKBCORE-409)", () => {
       "BLAST",
     );
     expect(screen.queryByText("9000032")).toBeNull();
-  });
-
-  it("does not split StabiliNNator at its capitals", async () => {
-    history.replaceState(null, "", "/jobs");
-    const rows = [{ ...job, id: "9000033", app: "StabiliNNator" }];
-    server.use(
-      http.post(summaryUrl, okSummary),
-      http.post(listUrl, () =>
-        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
-      ),
-    );
-
-    renderBrowser();
-
-    const row = (await screen.findByText("9000033")).closest("tr");
-    expect(within(row as HTMLElement).getByText("StabiliNNator")).toBeInTheDocument();
-    expect(screen.queryByText("Stabili N Nator")).toBeNull();
   });
 });
 

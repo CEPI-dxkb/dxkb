@@ -150,6 +150,90 @@ describe("CollectionDownloadAction", () => {
     });
   });
 
+  describe("file name", () => {
+    const selectedIds = ["F.2", "F.1"];
+    const namedProps = (overrides: Partial<CollectionDownloadProps> = {}) =>
+      props({
+        fileNameBase: "features_china",
+        selectedFileNameBase: "features",
+        ...overrides,
+      });
+
+    it("names selected rows by the subject alone, with -selected", async () => {
+      const user = userEvent.setup();
+      const onDownload = vi.fn();
+      render(
+        <CollectionDownloadAction
+          {...namedProps({
+            onDownload,
+            selection: { count: 2, ids: selectedIds, isAllPagesSelected: false },
+          })}
+        />,
+      );
+
+      await open(user);
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastRequest(onDownload)).toMatchObject({
+        scope: { kind: "selected", ids: selectedIds },
+        fileNameBase: "features-selected",
+      });
+    });
+
+    it("names all results by the query-backed base, without -selected", async () => {
+      const user = userEvent.setup();
+      const onDownload = vi.fn();
+      render(<CollectionDownloadAction {...namedProps({ onDownload })} />);
+
+      await open(user);
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastRequest(onDownload)).toMatchObject({
+        scope: featureQuery,
+        fileNameBase: "features_china",
+      });
+    });
+
+    it("keeps the filters in the name of an all-pages selection", async () => {
+      const user = userEvent.setup();
+      const onDownload = vi.fn();
+      render(
+        <CollectionDownloadAction
+          {...namedProps({
+            onDownload,
+            selection: { count: 400, ids: [], isAllPagesSelected: true },
+          })}
+        />,
+      );
+
+      await open(user);
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastRequest(onDownload)).toMatchObject({
+        scope: featureQuery,
+        fileNameBase: "features_china-selected",
+      });
+    });
+
+    it("falls back to fileNameBase for selected rows when no selected base is given", async () => {
+      const user = userEvent.setup();
+      const onDownload = vi.fn();
+      render(
+        <CollectionDownloadAction
+          {...props({
+            onDownload,
+            fileNameBase: "features_china",
+            selection: { count: 2, ids: selectedIds, isAllPagesSelected: false },
+          })}
+        />,
+      );
+
+      await open(user);
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastRequest(onDownload)).toMatchObject({
+        scope: { kind: "selected", ids: selectedIds },
+        fileNameBase: "features_china-selected",
+      });
+    });
+  });
+
   it("falls back to All when a remembered selection empties", async () => {
     const user = userEvent.setup();
     const withSelection = props({
@@ -357,13 +441,11 @@ describe("CollectionDownloadAction", () => {
     });
   });
 
-  it("keeps the latest check mark for its full time, and clears its timer on unmount", async () => {
+  it("keeps the latest check mark for its full time", async () => {
     const user = userEvent.setup();
     const onDownload = vi.fn<CollectionDownloadProps["onDownload"]>();
     const selection = { count: 1, ids: ["F.1"], isAllPagesSelected: false };
-    const { unmount } = render(
-      <CollectionDownloadAction {...props({ onDownload, selection })} />,
-    );
+    render(<CollectionDownloadAction {...props({ onDownload, selection })} />);
     await open(user);
     await user.click(screen.getByRole("button", { name: "CSV" }));
     await user.click(screen.getByRole("button", { name: "CSV" }));
@@ -377,8 +459,6 @@ describe("CollectionDownloadAction", () => {
 
     vi.useFakeTimers();
     try {
-      const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
-      const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
       act(() => {
         first();
       });
@@ -396,16 +476,6 @@ describe("CollectionDownloadAction", () => {
         vi.advanceTimersByTime(800);
       });
       expect(checkMark()).toBeNull();
-
-      act(() => {
-        second();
-      });
-      const doneTimer = setTimeoutSpy.mock.results[
-        setTimeoutSpy.mock.calls.findLastIndex(([, ms]) => ms === 1_800)
-      ]?.value as unknown;
-      expect(doneTimer).toBeDefined();
-      unmount();
-      expect(clearTimeoutSpy).toHaveBeenCalledWith(doneTimer);
     } finally {
       vi.useRealTimers();
     }

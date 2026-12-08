@@ -7,18 +7,19 @@ import { genomeCollectionProfile } from "@/lib/genome-view/profile";
 import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
 import type { CollectionState } from "@/lib/views/collection-state";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
+import { DownloadNameScopeProvider } from "../download-name-scope";
 import { ResourceCollection } from "../resource-collection";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
-const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
-  vi.hoisted(() => ({
+const { push, useResourceCollection, collectionDownload } = vi.hoisted(
+  () => ({
     push: vi.fn(),
-    downloadResourceExport: vi.fn(),
     useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
     collectionDownload: vi.fn(),
-  }));
+  }),
+);
 let dataTableProps: Record<string, unknown>;
 let actionBarProps: Record<string, unknown>;
 let filterBarProps: Record<string, unknown>;
@@ -60,9 +61,7 @@ vi.mock("@/components/workspace/selection-to-group-dialog", async () =>
   ).selectionToGroupDialogMock(),
 );
 vi.mock("../resource-export", async () =>
-  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(
-    downloadResourceExport,
-  ),
+  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(),
 );
 vi.mock("@/hooks/views/use-resource-collection", () => ({
   useResourceCollection,
@@ -167,6 +166,9 @@ vi.mock("@/components/shared/data-table", () => ({
         {linkColumn?.href && rows.length > 0 ? (
           <a href={linkColumn.href(rows[0])}>{String(rows[0].genome_name)}</a>
         ) : null}
+        {typeof props.errorMessage === "string" ? (
+          <p>{props.errorMessage}</p>
+        ) : null}
       </div>
     );
   },
@@ -210,6 +212,8 @@ function repository(
 }
 
 beforeEach(() => {
+  // Cleared so a test never reads the props of an earlier test's table.
+  dataTableProps = {};
   useResourceCollection.mockReturnValue(collectionResult());
   // A subclass rather than a spread, so `URL` stays constructible for jsdom's
   // cookie jar.
@@ -262,61 +266,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(section).not.toHaveAttribute("aria-labelledby");
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByText("Field guide")).not.toBeInTheDocument();
-  });
-
-  it("keeps global and taxon-scoped views on the same profile and interaction surface", () => {
-    const global = render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-    const globalHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-    if (!globalHookOptions) throw new Error("Collection hook was not called");
-    const globalTable = dataTableProps;
-    const globalActions = actionBarProps;
-    const globalFacets = screen.getByTestId("filter-bar").dataset.definitions;
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
-    global.unmount();
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-        baseRql="eq(taxon_lineage_ids,561)"
-      />,
-    );
-    const scopedHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-
-    expect(scopedHookOptions).toMatchObject({
-      resource: globalHookOptions.resource,
-      idField: globalHookOptions.idField,
-      fields: globalHookOptions.fields,
-      detailFields: globalHookOptions.detailFields,
-      facetFields: globalHookOptions.facetFields,
-      structuralRql:
-        "and(eq(taxon_lineage_ids,561),eq(genome_status,Complete))",
-    });
-    expect(dataTableProps).toMatchObject({
-      columns: globalTable.columns,
-      pageIndex: globalTable.pageIndex,
-      pageSize: globalTable.pageSize,
-      sorting: globalTable.sorting,
-      onPageChange: globalTable.onPageChange,
-      onSortingChange: globalTable.onSortingChange,
-    });
-    expect(actionBarProps).toMatchObject({
-      searchType: globalActions.searchType,
-      selectedCount: globalActions.selectedCount,
-    });
-    expect(screen.getByTestId("filter-bar").dataset.definitions).toBe(
-      globalFacets,
-    );
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
   });
 
   it("reads an unsorted collection in the profile's unsorted order, with current rows", () => {
@@ -642,7 +591,7 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       "genome",
       expect.objectContaining({
         scope: { kind: "selected", ids: ["83332.13"] },
-        fileNameBase: "genome",
+        fileNameBase: "genomes_complete_dna-gy",
         total: 1,
       }),
       expect.anything(),
@@ -650,7 +599,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.getByText("keyword: dna gy")).toBeVisible();
     expect(exportAll).not.toHaveBeenCalled();
     expect(selected).not.toHaveBeenCalled();
-    expect(downloadResourceExport).not.toHaveBeenCalled();
   });
 
   it("matches array values case-insensitively and handles no local matches", async () => {
@@ -863,7 +811,7 @@ describe("ResourceCollection Download tile", () => {
         },
         sort: { field: "genome_length", direction: "desc" },
         fields: undefined,
-        fileNameBase: "genome",
+        fileNameBase: "genomes_complete_coli",
         total: 401,
       },
       expect.anything(),
@@ -910,10 +858,245 @@ describe("ResourceCollection Download tile", () => {
           keywordMode: "exact",
         },
         sort: undefined,
-        fileNameBase: "genomes tab",
+        fileNameBase: "genomes-tab_coli_query",
       }),
       expect.anything(),
     );
+  });
+
+  describe("file name", () => {
+    const namedState = (
+      overrides: Partial<CollectionState> = {},
+    ): CollectionState => ({
+      filters: {},
+      page: 1,
+      sort: "genome_id:asc",
+      ...overrides,
+    });
+
+    function renderNamed(
+      collectionState: CollectionState,
+      props: { keywordMode?: "server" | "loaded" | "refine" } = {},
+      subject?: string,
+    ) {
+      const collection = (
+        <ResourceCollection
+          profile={genomeCollectionProfile}
+          repository={repository()}
+          state={collectionState}
+          onStateChange={vi.fn()}
+          {...props}
+        />
+      );
+      render(
+        subject === undefined ? (
+          collection
+        ) : (
+          <DownloadNameScopeProvider subject={subject}>
+            {collection}
+          </DownloadNameScopeProvider>
+        ),
+      );
+    }
+
+    const lastBase = () =>
+      (collectionDownload.mock.lastCall as [string, DownloadRequest])[1]
+        .fileNameBase;
+
+    async function downloadAll(user: ReturnType<typeof userEvent.setup>) {
+      await downloadFromTile(user);
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+    }
+
+    beforeEach(() => {
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        total: 401,
+      });
+    });
+
+    it("names an unfiltered table by its label alone", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      renderNamed(namedState());
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes");
+    });
+
+    it("adds an applied filter to the name of all results, and drops it for selected rows", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ filters: { isolation_country: ["China"] } }));
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes-selected");
+
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_china");
+    });
+
+    it("keeps the filters in the name of an all-pages selection", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        isAllPagesSelected: true,
+        total: 401,
+      });
+      renderNamed(namedState({ filters: { isolation_country: ["China"] } }));
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_china-selected");
+    });
+
+    it("adds a server keyword to the name of all results", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli");
+    });
+
+    it("names a table with a custom rql as a query", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ rql: "eq(genome_name,x)" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_query");
+    });
+
+    it("adds a refinement keyword to the name when the table refines", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ refine: "gyrase" }), { keywordMode: "refine" });
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_gyrase");
+    });
+
+    it("names both the keyword and the refinement when a refining table has both", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli", refine: "gyrase" }), {
+        keywordMode: "refine",
+      });
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli-gyrase");
+    });
+
+    it("ignores a refinement in a table that does not refine", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli", refine: "gyrase" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli");
+    });
+
+    it("puts a typed loaded keyword in the name of all results, not of selected rows", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        rows: [
+          row,
+          {
+            genome_id: "83332.13",
+            genome_name: "DNA gyrase fixture",
+            genome_length: 5678,
+          },
+        ],
+        selection: { "83332.13": true },
+        selectedIds: ["83332.13"],
+        total: 2,
+      });
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] } }),
+        { keywordMode: "loaded" },
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: "Filter loaded rows" }),
+      );
+      await downloadFromTile(user);
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_china_dna-gy");
+
+      await user.click(screen.getByRole("radio", { name: /^Selected/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes-selected");
+    });
+
+    it("puts the page's subject after the label", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      renderNamed(namedState(), {}, "Escherichia coli");
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_escherichia-coli");
+    });
+
+    it("keeps the subject before the filters for all results, and alone for selected rows", async () => {
+      const user = userEvent.setup();
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] } }),
+        {},
+        "Escherichia coli",
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_escherichia-coli-selected");
+
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_escherichia-coli_china");
+    });
+
+    it("keeps the subject and the filters in the name of an all-pages selection", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        isAllPagesSelected: true,
+        total: 401,
+      });
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] }, keyword: "coli" }),
+        {},
+        "Bacteria",
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_bacteria_china_coli-selected");
+    });
+
+    it("names the label override, not the label, when a profile has one", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      render(
+        <ResourceCollection
+          profile={{ ...plainProfile, exportFileName: "genomes tab" }}
+          repository={repository()}
+          state={namedState({ filters: { isolation_country: ["China"] } })}
+          onStateChange={vi.fn()}
+        />,
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes-tab_china");
+    });
   });
 
   it("downloads an unsorted collection in the profile's unsorted order", async () => {
@@ -972,7 +1155,7 @@ describe("ResourceCollection Download tile", () => {
       "genome",
       expect.objectContaining({
         format: "xlsx",
-        fileNameBase: "genome-selected",
+        fileNameBase: "genomes-selected",
         total: 2,
       }),
       expect.anything(),
@@ -1448,6 +1631,38 @@ describe("ResourceCollection column layout", () => {
     );
   });
 
+  it("selecting every page replaces the row selection, and deselecting every page keeps what is left", () => {
+    const setSelection = vi.fn();
+    const setIsAllPagesSelected = vi.fn();
+    useResourceCollection.mockReturnValue(
+      collectionResult({ setSelection, setIsAllPagesSelected, total: 401 }),
+    );
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onAllPagesSelectionChange as (
+      selected: boolean,
+    ) => void;
+
+    act(() => {
+      change(true);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(true);
+    expect(setSelection).toHaveBeenCalledExactlyOnceWith({});
+
+    setSelection.mockClear();
+    act(() => {
+      change(false);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(false);
+    expect(setSelection).not.toHaveBeenCalled();
+  });
+
   it("hands DataTable the saved column order, the selection column first", () => {
     const [first, second, ...rest] = genomeCollectionProfile.columns.map(
       (column) => column.id,
@@ -1724,7 +1939,8 @@ describe("ResourceCollection loading and failure states", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(failure.message);
     expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("data-table")).toBeInTheDocument();
+    expect(dataTableProps.isLoading).toBe(true);
     expect(liveRegion(container)).toHaveTextContent("Retrying…");
 
     useResourceCollection.mockReturnValue(
@@ -1759,7 +1975,12 @@ describe("ResourceCollection loading and failure states", () => {
     expect(
       toolbar.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    const table = screen.getByTestId("data-table");
+    expect(table).toBeInTheDocument();
+    expect(
+      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(dataTableProps.errorMessage).toBe("Results could not be loaded.");
     expect(filterBarProps.filters).toEqual(state.filters);
   });
 
@@ -1773,14 +1994,32 @@ describe("ResourceCollection loading and failure states", () => {
     );
     rerender(view());
     expect(screen.getByRole("alert")).toHaveTextContent("Rows failed.");
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("data-table")).toBeInTheDocument();
     expect(screen.getByTestId("filter-bar")).toBe(toolbar);
 
     useResourceCollection.mockReturnValue(collectionResult());
     rerender(view());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("data-table")).toBeInTheDocument();
+    expect(dataTableProps.errorMessage).toBeUndefined();
     expect(screen.getByTestId("filter-bar")).toBe(toolbar);
+  });
+
+  it("keeps rows TanStack still holds when a refetch fails, with the alert above them", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({ error: new Error("Refresh failed.") }),
+    );
+
+    render(view());
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Refresh failed.");
+    const table = screen.getByTestId("data-table");
+    expect(
+      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(dataTableProps.data).toEqual([row]);
+    expect(dataTableProps.totalItems).toBe(1);
   });
 
   it("drops a kept error once the query changes under its retry", async () => {

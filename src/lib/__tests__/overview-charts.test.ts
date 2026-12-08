@@ -1,5 +1,6 @@
 import { buildTaxonomyConfig } from "@/app/(views)/taxonomy/[taxonId]/_config";
 import { taxonomicDistributionSentinel } from "@/components/organisms/types";
+import { uiPreferenceSchemas } from "@/lib/ui-preferences/schemas";
 import {
   amrChartId,
   overviewHiddenChartsLimit,
@@ -48,16 +49,22 @@ describe("withChartHidden", () => {
 describe("chart ids", () => {
   // The preference schema accepts ids of 1 to 40 characters (`hiddenChartIds`), and one that
   // does not fit makes its whole list fail to parse once hidden.
-  const maxIdLength = 40;
   const overviewFieldIds = buildTaxonomyConfig(234, null).metadataFields;
 
   it("fit the schema's id cap", () => {
     const ids = [amrChartId, taxonomicDistributionSentinel, ...overviewFieldIds];
 
     expect(ids.length).toBeGreaterThan(2);
+    // The real schema falls back to [] for a list it rejects, so a kept id
+    // proves it fits the cap the cookie parser enforces.
     for (const id of ids) {
-      expect(id.length).toBeGreaterThanOrEqual(1);
-      expect(id.length).toBeLessThanOrEqual(maxIdLength);
+      const parsed = uiPreferenceSchemas.overviewHiddenCharts.parse({
+        genome: [id],
+        bacteria: [],
+        viruses: [],
+        otherTaxa: [],
+      });
+      expect(parsed.genome, id).toEqual([id]);
     }
   });
 

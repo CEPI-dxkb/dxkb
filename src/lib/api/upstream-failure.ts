@@ -53,6 +53,8 @@ export const upstreamTimeoutMs = {
   dataApiGenomeAmr: 60_000,
   /** Override for `genome_feature`: Solr's uncached cross-collection join took 109–125 s for Influenza A; kept under undici's 300 s headers timeout. */
   dataApiGenomeFeature: 150_000,
+  /** Override for `protein_structure`: a taxon's Protein Structures tab joins `genome(...)` uncached, which took over the shared 20 s for Viruses (taxon 10239). 60 s is the ticket's figure (DXKBCORE-418), not a measured one. */
+  dataApiProteinStructure: 60_000,
   /** The search's optional per-taxon genome counts: past this the results answer without them. */
   dataApiSearchGenomeCounts: 5_000,
   /** The taxon page's per-tab "has data" counts: past this the rail keeps every tab enabled. */

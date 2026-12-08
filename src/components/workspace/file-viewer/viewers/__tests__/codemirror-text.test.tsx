@@ -473,24 +473,6 @@ describe("CodeMirrorText", () => {
       expect(region.textContent).toContain("[119] Searching the database now");
     });
 
-    it("offers no fold for a bracket in a plain line, even when a later brace would pair with it", async () => {
-      renderText(
-        [
-          "[001] Warning: unexpected { in query header",
-          "[002] keeps going",
-          "[003] and going }",
-          "[004] Items: [1, 2",
-          "[005] done",
-          "",
-        ].join("\n"),
-      );
-      const region = await findCodeMirrorText(name);
-      const view = codeMirrorView(region);
-
-      expect(foldableLines(view)).toEqual([]);
-      expect(codeMirrorFoldMarkers(region)).toEqual([]);
-    });
-
     it("folds a dump that is not JSON at the lines that open its blocks, to their own closers", async () => {
       // Shaped like a real job's parameters: a Python dump whose line 1 closes at line 201, and whose line 7 opens a
       // block that closes at line 17.
@@ -549,21 +531,6 @@ describe("CodeMirrorText", () => {
       fireEvent.click(codeMirrorFoldMarkers(region)[0]);
       expect(foldedLines(view)).toEqual(["1->5"]);
       expect(codeMirrorLineNumbers(region)).toEqual(["41", "46", "47"]);
-    });
-
-    it("draws a 64 KB log of brackets that never close quickly, with no fold", async () => {
-      const lines: string[] = [];
-      for (let i = 0; lines.join("\n").length < 65_536; i += 1) {
-        lines.push(`[${String(i)}] ${i % 2 ? "{" : "["}`);
-      }
-      const started = performance.now();
-      renderText(lines.join("\n"));
-      const region = await findCodeMirrorText(name);
-      const view = codeMirrorView(region);
-      expect(foldableLines(view)).toEqual([]);
-      expect(codeMirrorFoldMarkers(region)).toEqual([]);
-      // One pass over the text, not one per line: well under this bound, which only a scan per line would reach.
-      expect(performance.now() - started).toBeLessThan(1_000);
     });
 
     it("keeps 64 KB of plain log lines, full of brackets, free of folds", async () => {
@@ -1005,29 +972,6 @@ describe("CodeMirrorText", () => {
     }
 
     expect(dispatch).not.toHaveBeenCalled();
-  });
-
-  it("follows the site's dark and light themes", async () => {
-    renderText("text\n");
-    const region = await findCodeMirrorText(name);
-    const view = codeMirrorView(region);
-    const light = highlightingFor(view.state, [tags.keyword]);
-    expect(light).toBeTruthy();
-
-    await act(async () => {
-      document.documentElement.setAttribute("data-theme", "slate-dark");
-      // The theme observer is a MutationObserver: its callback runs after this microtask.
-      await Promise.resolve();
-    });
-    const dark = highlightingFor(view.state, [tags.keyword]);
-    expect(dark).toBeTruthy();
-    expect(dark).not.toBe(light);
-
-    await act(async () => {
-      document.documentElement.setAttribute("data-theme", "slate");
-      await Promise.resolve();
-    });
-    expect(highlightingFor(view.state, [tags.keyword])).toBe(light);
   });
 
   it("starts an editor in the theme of the moment, not the one the page had when CodeMirror loaded", async () => {

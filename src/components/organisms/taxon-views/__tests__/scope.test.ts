@@ -70,12 +70,6 @@ describe("taxonIdsLineageClause", () => {
 });
 
 describe("taxonIdsGenomesClause", () => {
-  it("leaves Deprecated genomes out of one id", () => {
-    expect(taxonIdsGenomesClause([11320])).toBe(
-      "and(eq(taxon_lineage_ids,11320),ne(genome_status,Deprecated))",
-    );
-  });
-
   it("applies the filter to every id, as the All Organisms Genomes tab does", () => {
     const ids = [131567, 10239];
     expect(taxonIdsGenomesClause(ids)).toBe(

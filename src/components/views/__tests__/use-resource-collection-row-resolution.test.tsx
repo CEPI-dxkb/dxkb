@@ -194,18 +194,24 @@ describe("useResourceCollectionRowResolution", () => {
     expect(exportAll).not.toHaveBeenCalled();
   });
 
-  it("reads every matching row while the rows belong to a previous query", async () => {
+  it("reads every matching row without waiting for the current total while the rows belong to a previous query", async () => {
     const { data, exportAll } = repository();
     exportAll.mockResolvedValue({ rows: [{ taxon_id: 561 }] });
+    const currentTotal = vi.fn(() => new Promise<number>(() => undefined));
     const { result } = renderHook(() =>
       useResourceCollectionRowResolution(
-        options(data, { isAllPagesSelected: true, isPlaceholderData: true }),
+        options(data, {
+          isAllPagesSelected: true,
+          isPlaceholderData: true,
+          currentTotal,
+        }),
       ),
     );
 
     await expect(
       result.current.resolveAllMatchingRows(["taxon_id"]),
     ).resolves.toEqual({ rows: [{ taxon_id: 561 }], total: 1 });
+    expect(currentTotal).not.toHaveBeenCalled();
   });
 
   it("still resolves an explicit selection while the rows refresh", async () => {
@@ -306,6 +312,31 @@ describe("useResourceCollectionRowResolution", () => {
     });
     expect(collection).not.toHaveBeenCalled();
     expect(currentTotal).not.toHaveBeenCalled();
+  });
+
+  it("acts on exactly the loaded keyword's selected rows, not every match, when a keyword result is loaded", async () => {
+    const { data, selected, exportAll } = repository();
+    selected.mockResolvedValue({ rows: [{ genome_id: "7" }] });
+    const { result } = renderHook(() =>
+      useResourceCollectionRowResolution(
+        options(data, {
+          isAllPagesSelected: true,
+          hasLoadedKeyword: true,
+          displayedRows: [],
+          displayedSelectedIds: ["7"],
+          selectedActionCount: 1,
+        }),
+      ),
+    );
+
+    await expect(
+      result.current.resolveActionRows(["genome_id"], 10, "Copy"),
+    ).resolves.toEqual([{ genome_id: "7" }]);
+    expect(exportAll).not.toHaveBeenCalled();
+    expect(selected).toHaveBeenCalledWith(
+      "genome",
+      expect.objectContaining({ ids: ["7"] }),
+    );
   });
 });
 

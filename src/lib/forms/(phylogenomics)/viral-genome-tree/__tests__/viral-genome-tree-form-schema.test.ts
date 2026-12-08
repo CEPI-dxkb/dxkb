@@ -18,11 +18,17 @@ describe("viralGenomeTreeFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload (no genomes, empty paths)", () => {
-    const result = viralGenomeTreeFormSchema.safeParse(
-      defaultViralGenomeTreeFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires at least one sequence", () => {
+    const result = viralGenomeTreeFormSchema.safeParse({
+      ...validPayload,
+      sequences: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["sequences"],
+        message: "At least one sequence must be selected",
+      }),
+    ]);
   });
 
   it.each(["output_path", "output_file"] as const)(

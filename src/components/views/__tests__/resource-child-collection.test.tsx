@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
 import type { DataRepository, DataResource } from "@/lib/data-api";
@@ -12,7 +12,11 @@ import {
 } from "@/lib/views/child-resources";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { FeatureMember } from "@/app/(views)/feature/[featureId]/feature-member";
+import { EpitopeMember } from "@/app/(views)/epitope/[epitopeId]/epitope-member";
+import { ExperimentMember } from "@/app/(views)/experiment/[experimentId]/experiment-member";
 import { GenomeMember } from "@/app/(views)/genome/[genomeId]/genome-member";
+import { GenomeCollection } from "@/app/(views)/genome/genome-collection";
+import { parseGenomeCollectionState } from "@/lib/genome-view";
 import { ResourceChildCollection } from "../resource-child-collection";
 import {
   ResourceCollection,
@@ -83,9 +87,23 @@ vi.mock("@/lib/data-api", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@/components/views/entity-view-shell", () => ({
-  EntityViewShell: ({ children }: { children: ReactNode }) => children,
-}));
+// The real shell provides `downloadSubject` the same way (entity-view-shell.test.tsx).
+vi.mock("@/components/views/entity-view-shell", async () => {
+  const { DownloadNameScopeProvider } = await import("../download-name-scope");
+  return {
+    EntityViewShell: ({
+      children,
+      downloadSubject,
+    }: {
+      children: ReactNode;
+      downloadSubject?: string;
+    }) => (
+      <DownloadNameScopeProvider subject={downloadSubject}>
+        {children}
+      </DownloadNameScopeProvider>
+    ),
+  };
+});
 
 vi.mock("@/hooks/views/use-resource-collection", () => ({
   useResourceCollection,
@@ -437,24 +455,6 @@ describe("ResourceChildCollection URL state", () => {
         page: 3,
       });
     });
-
-    it("shows the restored page when Back changes only the keyword", () => {
-      window.history.replaceState(null, "", "/genome/1.1?q=bar&assays.page=3");
-      render(<UrlKeywordOwner />);
-      expect(lastResourceCollectionProps().state).toMatchObject({
-        keyword: "bar",
-        page: 3,
-      });
-
-      // Both entries are on page 3, so the page does not move with the keyword.
-      act(() => {
-        window.history.replaceState(null, "", "/genome/1.1?q=foo&assays.page=3");
-      });
-      expect(lastResourceCollectionProps().state).toMatchObject({
-        keyword: "foo",
-        page: 3,
-      });
-    });
   });
 });
 
@@ -753,71 +753,6 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastResourceCollectionProps().onShowInGraph).toBeUndefined();
   });
 
-  it("does not open partial Bioset results for an all-pages selection", async () => {
-    const user = userEvent.setup();
-    const close = vi.fn();
-    const replace = vi.fn();
-    vi.stubGlobal(
-      "open",
-      vi.fn(() => ({ close, opener: window, location: { replace } })),
-    );
-    exportAll.mockResolvedValueOnce({
-      rows: [{ exp_id: "00042" }, { bioset_id: "bioset-2" }],
-    });
-    useResourceCollection.mockReturnValue(realCollectionResult({
-      activeId: null,
-      detail: null,
-      detailError: null,
-      facets: {},
-      isAllPagesSelected: true,
-      isDetailLoading: false,
-      isInitialLoading: false,
-      isRefreshing: false,
-      error: null,
-      refetch: vi.fn(),
-      rows: [{ bioset_id: "bioset-1", exp_id: "00042" }],
-      selection: {},
-      selectedIds: [],
-      sorting: [{ id: "bioset_id", desc: false }],
-      total: 2,
-      setIsAllPagesSelected: vi.fn(),
-      setSelection: vi.fn(),
-      setPageIndex: vi.fn(),
-      setSorting: vi.fn(),
-    }));
-    useRealResourceCollection.current = true;
-
-    render(
-      <ResourceChildCollection
-        resource="bioset"
-        urlKey="biosets"
-        label="Biosets"
-        idField="bioset_id"
-        rql="eq(exp_id,experiment-1)"
-        defaultSort="bioset_id:asc"
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Bioset Results" }));
-
-    await waitFor(() => {
-      expect(close).toHaveBeenCalledOnce();
-    });
-    expect(exportAll).toHaveBeenCalledWith(
-      "bioset",
-      expect.objectContaining({
-        rql: "eq(exp_id,experiment-1)",
-        fields: ["exp_id"],
-      }),
-    );
-    expect(replace).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(
-        "Some selected Biosets are not associated with experiments.",
-      ),
-    ).toBeInTheDocument();
-  });
-
   it("resets state when FeatureMember switches child tabs", () => {
     const feature = {
       feature_id: "feature-1",
@@ -986,7 +921,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastDownload().resource).toBe("protein_structure");
     expect(lastDownload().request).toMatchObject({
       scope: { kind: "selected", ids: ["1ABC"] },
-      fileNameBase: "protein structures",
+      fileNameBase: "protein-structures_influenza",
       total: 1,
     });
     expect(exportAll).not.toHaveBeenCalled();
@@ -1020,7 +955,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastDownload().request).toMatchObject({
       format: "tsv",
       scope: { kind: "selected", ids: ["1ABC"] },
-      fileNameBase: "protein structures-selected",
+      fileNameBase: "protein-structures-selected",
     });
     expect(selected).not.toHaveBeenCalled();
   });
@@ -1105,7 +1040,7 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
     ],
   };
 
-  it("names the download after the tab label, where the parent uses the resource id", async () => {
+  it("names the download after the label, for a child table and a top-level one alike", async () => {
     useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
     useRealResourceCollection.current = true;
 
@@ -1134,7 +1069,7 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
     );
     await downloadFromTile("CSV");
     expect(lastDownload().request).toMatchObject({
-      fileNameBase: "protein_structure",
+      fileNameBase: "structures",
     });
   });
 
@@ -1161,6 +1096,242 @@ describe("ResourceChildCollection download naming and keyword mode (plan item 14
   });
 });
 
+describe("ResourceChildCollection download names on member pages", () => {
+  const genome = {
+    genome_id: "511145.12",
+    genome_name: "Escherichia coli str. K-12 substr. MG1655",
+  } as GenomeViewRecord;
+  const feature = {
+    feature_id: "PATRIC.511145.12.NC_000913.CDS.190.255.fwd",
+    patric_id: "fig|511145.12.peg.1",
+    genome_id: "511145.12",
+  } as FeatureViewRecord;
+
+  beforeEach(() => {
+    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
+    useRealResourceCollection.current = true;
+  });
+
+  it("names a genome's Features download after the genome, without the tab's untouched default", async () => {
+    window.history.replaceState(null, "", "/genome/511145.12?tab=features");
+    render(
+      <GenomeMember
+        genome={genome}
+        lineage={Promise.resolve([])}
+        activeTab="features"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "features_genome-511145.12",
+    });
+  });
+
+  it("puts a genome tab's own pick after the genome", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/genome/511145.12?tab=features&features.feature_type=CDS",
+    );
+    render(
+      <GenomeMember
+        genome={genome}
+        lineage={Promise.resolve([])}
+        activeTab="features"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "features_genome-511145.12_patric_cds",
+    });
+  });
+
+  it("names a genome's selected rows after the genome alone", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/genome/511145.12?tab=sequences&sequences.sequence_type=chromosome",
+    );
+    useResourceCollection.mockReturnValue(
+      realCollectionResult({
+        rows: [{ sequence_id: "NC_000913" }],
+        selection: { NC_000913: true },
+        selectedIds: ["NC_000913"],
+        total: 1,
+      }),
+    );
+    render(
+      <GenomeMember
+        genome={genome}
+        lineage={Promise.resolve([])}
+        activeTab="sequences"
+      />,
+    );
+
+    await downloadFromTile("CSV", "Selected");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "sequences_genome-511145.12-selected",
+    });
+  });
+
+  it("names a feature's Interactions download once after the feature", async () => {
+    // The feature scopes the table through its rql, not an `interactor` filter,
+    // so its identifier appears once.
+    window.history.replaceState(
+      null,
+      "",
+      `/feature/${feature.feature_id}?tab=interactions`,
+    );
+    render(
+      <FeatureMember
+        feature={feature}
+        compare={{ peg: "fig|511145.12.peg.1" }}
+        lineage={Promise.resolve([])}
+        activeTab="interactions"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "interactions_fig-511145.12-peg-1",
+    });
+  });
+
+  it("names an epitope's Assays download after the epitope", async () => {
+    window.history.replaceState(null, "", "/epitope/15780?tab=assays");
+    render(
+      <EpitopeMember
+        epitope={{ epitope_id: "15780" }}
+        activeTab="assays"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "assays_epitope-15780",
+    });
+  });
+
+  it("names an experiment's Biosets download after the experiment", async () => {
+    window.history.replaceState(null, "", "/experiment/00042?tab=biosets");
+    render(
+      <ExperimentMember
+        experiment={{ exp_id: "00042" }}
+        activeTab="biosets"
+      />,
+    );
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "biosets_experiment-00042",
+    });
+  });
+});
+
+describe("ResourceChildCollection download names on the Genome list's related tabs", () => {
+  function renderGenomeList(url: string) {
+    window.history.replaceState(null, "", url);
+    // `URL` is stubbed for the blob links, so read the address jsdom parsed.
+    const params = Object.fromEntries(
+      new URLSearchParams(window.location.search),
+    );
+    render(
+      <GenomeCollection initialState={parseGenomeCollectionState(params)} />,
+    );
+  }
+
+  beforeEach(() => {
+    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
+    useRealResourceCollection.current = true;
+  });
+
+  it.each([
+    ["the list's filter", "/genome?isolation_country=China&tab=sequences", "sequences_china"],
+    ["the list's keyword", "/genome?keyword=coli&tab=sequences", "sequences_coli"],
+    [
+      "the list's filter beside the tab's own pick, in field-name order",
+      "/genome?isolation_country=China&tab=sequences&sequences.sequence_type=chromosome",
+      "sequences_china_chromosome",
+    ],
+    [
+      "the tab's own pick over the list's on the same field",
+      "/genome?public=true&tab=sequences&sequences.public=false",
+      "sequences_private",
+    ],
+    [
+      "the tab's own keyword over the list's",
+      "/genome?keyword=coli&tab=sequences&sequences.keyword=plasmid",
+      "sequences_plasmid",
+    ],
+    ["the list's custom query", "/genome?rql=in(genome_id,(1.1,1.2))&tab=sequences", "sequences_query"],
+    ["an unfiltered list's tab, unchanged", "/genome?tab=sequences", "sequences"],
+  ])("names a related tab's download after %s", async (_case, url, fileNameBase) => {
+    renderGenomeList(url);
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().resource).toBe("genome_sequence");
+    expect(lastDownload().request).toMatchObject({ fileNameBase });
+  });
+
+  it("names a taxon-scoped tab after the list's keyword too", async () => {
+    renderGenomeList("/genome?keyword=coli&tab=epitopes");
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "epitopes_coli",
+    });
+  });
+
+  it("names selected rows after the tab alone, without the list's filters", async () => {
+    useResourceCollection.mockReturnValue(
+      realCollectionResult({
+        rows: [{ sequence_id: "NC_000913" }],
+        selection: { NC_000913: true },
+        selectedIds: ["NC_000913"],
+        total: 1,
+      }),
+    );
+    renderGenomeList("/genome?isolation_country=China&tab=sequences");
+
+    await downloadFromTile("CSV", "Selected");
+    expect(lastDownload().request).toMatchObject({
+      scope: { kind: "selected", ids: ["NC_000913"] },
+      fileNameBase: "sequences-selected",
+    });
+  });
+
+  it("names an all-pages selection after the list's filters, as the query it is", async () => {
+    useResourceCollection.mockReturnValue(
+      realCollectionResult({
+        rows: [{ sequence_id: "NC_000913" }],
+        selection: { NC_000913: true },
+        selectedIds: ["NC_000913"],
+        isAllPagesSelected: true,
+        total: 2,
+      }),
+    );
+    renderGenomeList("/genome?isolation_country=China&tab=sequences");
+
+    await downloadFromTile("CSV", "Selected");
+    expect(lastDownload().request).toMatchObject({
+      scope: { kind: "query" },
+      fileNameBase: "sequences_china-selected",
+    });
+  });
+
+  it("leaves the genome table to name itself, with the list's filter once", async () => {
+    renderGenomeList("/genome?isolation_country=China");
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().resource).toBe("genome");
+    expect(lastDownload().request).toMatchObject({
+      fileNameBase: "genomes_china",
+    });
+  });
+});
+
 describe("ResourceChildCollection default filters", () => {
   const featuresChildProps = {
     urlKey: "features",
@@ -1182,6 +1353,28 @@ describe("ResourceChildCollection default filters", () => {
       "and(keyword(Dnak),eq(annotation,PATRIC))",
     );
     expect(props.facetState?.filters).toEqual({});
+  });
+
+  it.each([
+    ["the untouched default", "/genome/1.1?tab=features", "features"],
+    [
+      "a removed default",
+      "/genome/1.1?tab=features&features.annotation=*",
+      "features",
+    ],
+    [
+      "a pick beside the default",
+      "/genome/1.1?tab=features&features.feature_type=CDS",
+      "features_patric_cds",
+    ],
+  ])("names the download of %s", async (_case, url, fileNameBase) => {
+    window.history.replaceState(null, "", url);
+    useResourceCollection.mockReturnValue(realCollectionResult({ total: 1 }));
+    useRealResourceCollection.current = true;
+    render(<ResourceChildCollection {...featuresChildProps} />);
+
+    await downloadFromTile("CSV");
+    expect(lastDownload().request).toMatchObject({ fileNameBase });
   });
 
   it("records a removed default under its own prefix", () => {

@@ -3,6 +3,7 @@ import {
   authSessionOverrides,
   buildWorkspaceOverrides,
   e2eHomePath,
+  headerJobPillOverrides,
   journeyOverrides,
   workspaceRpcOverride,
 } from "../fixtures/overrides";
@@ -110,6 +111,7 @@ test.describe("workspace upload via recorded HAR replay", () => {
     await applyBackendMocks(page, {
       overrides: [
         ...authSessionOverrides,
+        ...headerJobPillOverrides,
         ...harOverridesFor("workspace-upload.har"),
       ],
     });

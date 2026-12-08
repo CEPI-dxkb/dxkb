@@ -72,6 +72,15 @@ export function previewFastaText(
   const lineCut = text.lastIndexOf("\n", maxChars) + 1;
   const headerEnd = text.indexOf("\n") + 1;
   const preview = text.slice(0, lineCut > headerEnd ? lineCut : maxChars);
+  if (preview.length === text.length) {
+    // The last newline is the character past `maxChars`: nothing was left out.
+    return {
+      preview,
+      truncated: false,
+      shownRecords: recordsOf(preview).length,
+      lastRecordCut: false,
+    };
+  }
   return {
     preview,
     truncated: true,

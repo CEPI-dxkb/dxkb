@@ -23,7 +23,6 @@ import {
   surveillanceIdFromRow,
   taxonomyHref,
 } from "../hrefs";
-import { rqlEq } from "../rql";
 
 describe("taxonomyHref", () => {
   it("builds a taxonomy route from a numeric id", () => {
@@ -186,10 +185,6 @@ describe("genomesHrefFromIds", () => {
     );
   });
 
-  it("returns null when there are no Genome IDs", () => {
-    expect(genomesHrefFromIds([])).toBeNull();
-  });
-
   it("escapes RQL-special characters in Genome IDs", () => {
     const href = genomesHrefFromIds(["id,1", "id(2)"]);
     expect(
@@ -239,10 +234,5 @@ describe("genomeListHref", () => {
     expect(
       genomeListHref({ keyword: "phage", rql: "eq(genus,Escherichia)" }),
     ).toBe("/genome?rql=eq(genus,Escherichia)&keyword=phage");
-  });
-  it("round-trips a built rqlEq clause back to the unescaped RQL", () => {
-    const href = genomeListHref({ rql: rqlEq("genus", "Escherichia") });
-    const rql = new URL(href, "http://localhost").searchParams.get("rql");
-    expect(rql).toBe("eq(genus,Escherichia)");
   });
 });

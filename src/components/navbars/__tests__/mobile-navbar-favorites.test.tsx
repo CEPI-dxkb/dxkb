@@ -30,6 +30,7 @@ vi.mock("@/components/jobs/job-status-pill", () => ({
 }));
 
 import MobileNavbar from "../mobile-navbar";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const timedOut =
   "The BV-BRC workspace service did not respond (connection timed out after 10 s).";
@@ -118,7 +119,7 @@ describe("MobileNavbar favorites", () => {
     render(<MobileNavbar />, { wrapper: createQueryClientWrapper() });
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settleBackgroundWork();
     });
     expect(calls).toBe(0);
 

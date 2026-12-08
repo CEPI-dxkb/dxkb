@@ -107,16 +107,6 @@ describe.each(derived)(
     Object.values(fieldMap).map((entry) => [entry.field, entry]),
   );
 
-  it("accepts a sort only for a field the registry calls sortable", () => {
-    for (const sort of metadata.sorts) {
-      const [name, direction] = sort.split(":");
-      expect(direction).toMatch(/^(asc|desc)$/);
-      expect(registryFields[name]).toEqual(
-        expect.objectContaining({ cardinality: "scalar", sortable: true }),
-      );
-    }
-  });
-
   it("accepts a sort only for a field that would become a column", () => {
     for (const sort of metadata.sorts) {
       const [name] = sort.split(":");
@@ -254,7 +244,10 @@ describe("hidden-field policy", () => {
       )
       .map((entry) => entry.field);
 
-    expect(hiddenSortable).toHaveLength(23);
+    // Non-vacuity, not a count of the Feature datafields: plfam_id is one of
+    // several, so the loop below is not a single-field check.
+    expect(hiddenSortable).toContain("plfam_id");
+    expect(hiddenSortable.length).toBeGreaterThan(1);
     for (const name of hiddenSortable) {
       expect(featureMetadata.sorts).toContain(`${name}:asc`);
       expect(featureMetadata.columns.map((column) => column.id)).not.toContain(

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import {
+  connectionRefused,
   connectTimeout,
   maintenancePage,
   maintenanceSummary,
@@ -382,28 +383,14 @@ describe("named BV-BRC identity operations", () => {
     );
   });
 
-  it("distinguishes request timeouts from network failures", async () => {
-    vi.useFakeTimers();
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
-      (_input, init) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener("abort", () => {
-            reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
-          });
-        }),
+  // The spent-budget half (a timeout) is "gives up after 15 s…" below.
+  it("reports a refused connection as a network failure, not a timeout", async () => {
+    server.use(
+      http.post("https://auth.test/auth/", () => {
+        throw connectionRefused();
+      }),
     );
 
-    const pending = authenticate({ username: "u", password: "p" });
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect((await pending).error).toMatchObject({
-      code: "service_unavailable",
-      status: 504,
-      message:
-        "The BV-BRC authentication service did not respond (timed out after 15 s).",
-    });
-
-    vi.useRealTimers();
-    fetchSpy.mockRejectedValueOnce(new Error("connection refused"));
     expect(
       (await authenticate({ username: "u", password: "p" })).error,
     ).toEqual({
@@ -412,7 +399,6 @@ describe("named BV-BRC identity operations", () => {
       message:
         "Could not reach the BV-BRC authentication service: connection refused.",
     });
-    fetchSpy.mockRestore();
   });
 
   describe("outage wording", () => {

@@ -40,12 +40,20 @@ interface GenomeProps {
   serverKeywordMode?: string;
 }
 
-const { childProps, genomeProps, searchParams, shellProps } = vi.hoisted(() => ({
-  childProps: { current: null as ChildProps | null },
-  genomeProps: { current: null as GenomeProps | null },
-  searchParams: { current: new URLSearchParams("rql=in(genome_id,(1.1,1.2))") },
-  shellProps: { current: null as ShellProps | null },
-}));
+const { childProps, downloadScopes, genomeProps, searchParams, shellProps } =
+  vi.hoisted(() => {
+    // The download-name scope each collection mock rendered under.
+    const scopes: { genome?: unknown; child?: unknown } = {};
+    return {
+      childProps: { current: null as ChildProps | null },
+      downloadScopes: scopes,
+      genomeProps: { current: null as GenomeProps | null },
+      searchParams: {
+        current: new URLSearchParams("rql=in(genome_id,(1.1,1.2))"),
+      },
+      shellProps: { current: null as ShellProps | null },
+    };
+  });
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/genome",
@@ -69,12 +77,18 @@ vi.mock("@/components/views/entity-view-shell", () => ({
     );
   },
 }));
-vi.mock("@/components/views/genome-resource-collection", () => ({
-  GenomeResourceCollection: (props: GenomeProps) => {
-    genomeProps.current = props;
-    return <div>Genome rows</div>;
-  },
-}));
+vi.mock("@/components/views/genome-resource-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    GenomeResourceCollection: (props: GenomeProps) => {
+      downloadScopes.genome = useDownloadNameScope();
+      genomeProps.current = props;
+      return <div>Genome rows</div>;
+    },
+  };
+});
 vi.mock("@/components/views/feature-resource-collection", () => ({
   FeatureResourceCollection: ({ baseRql }: { baseRql: string }) => (
     <div data-testid="feature-rql">{baseRql}</div>
@@ -86,16 +100,25 @@ vi.mock("@/components/views/protein-feature-resource-collection", () => ({
 vi.mock("@/components/views/protein-structure-resource-collection", () => ({
   ProteinStructureResourceCollection: () => <div>Structure rows</div>,
 }));
-vi.mock("@/components/views/resource-child-collection", () => ({
-  ResourceChildCollection: (props: ChildProps) => {
-    childProps.current = props;
-    return (
-      <div data-testid="child-collection" data-keyword-mode={props.keywordMode}>
-        {props.rql}
-      </div>
-    );
-  },
-}));
+vi.mock("@/components/views/resource-child-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    ResourceChildCollection: (props: ChildProps) => {
+      downloadScopes.child = useDownloadNameScope();
+      childProps.current = props;
+      return (
+        <div
+          data-testid="child-collection"
+          data-keyword-mode={props.keywordMode}
+        >
+          {props.rql}
+        </div>
+      );
+    },
+  };
+});
 
 const initialState: CollectionState = {
   rql: "in(genome_id,(1.1,1.2))",
@@ -119,6 +142,8 @@ const recentScope =
 describe("GenomeCollection", () => {
   beforeEach(() => {
     childProps.current = null;
+    downloadScopes.genome = undefined;
+    downloadScopes.child = undefined;
     genomeProps.current = null;
     shellProps.current = null;
     searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,1.2))");
@@ -154,6 +179,73 @@ describe("GenomeCollection", () => {
       ["surveillance", false],
       ["serology", false],
     ]);
+  });
+
+  it("names the related tabs' downloads after the list's query, and not the genome table's", () => {
+    const listState: CollectionState = {
+      filters: { isolation_country: ["China"] },
+      refine: "coli",
+      rql: "in(genome_id,(1.1,1.2))",
+      page: 1,
+      sort: "unsorted",
+    };
+    searchParams.current = new URLSearchParams(
+      "isolation_country=China&refine=coli&rql=in(genome_id,(1.1,1.2))&tab=sequences",
+    );
+    const { unmount } = render(<GenomeCollection initialState={listState} />);
+
+    expect(downloadScopes.child).toEqual({
+      outer: {
+        filters: { isolation_country: ["China"] },
+        keyword: "coli",
+        customQuery: true,
+      },
+    });
+    unmount();
+
+    searchParams.current = new URLSearchParams(
+      "isolation_country=China&refine=coli&rql=in(genome_id,(1.1,1.2))",
+    );
+    render(<GenomeCollection initialState={listState} />);
+
+    expect(downloadScopes.genome).toEqual({});
+  });
+
+  it("names the related tabs' downloads after the list's keyword and its refinement together", () => {
+    searchParams.current = new URLSearchParams(
+      "keyword=coli&refine=kinase&tab=sequences",
+    );
+    render(
+      <GenomeCollection
+        initialState={{
+          keyword: "coli",
+          refine: "kinase",
+          filters: {},
+          page: 1,
+          sort: "unsorted",
+        }}
+      />,
+    );
+
+    expect(downloadScopes.child).toEqual({
+      outer: { filters: {}, keyword: "coli kinase", customQuery: false },
+    });
+  });
+
+  it("opens an id-list link with no tab on the Genomes tab", () => {
+    // The GENOMES selection action and a genome group's View link both
+    // build /genome?rql=in(genome_id,(...)) with no tab param.
+    searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,2.2))");
+
+    render(
+      <GenomeCollection
+        initialState={{ ...initialState, rql: "in(genome_id,(1.1,2.2))" }}
+      />,
+    );
+
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("genomes");
+    expect(genomeProps.current).not.toBeNull();
+    expect(childProps.current).toBeNull();
   });
 
   it("falls back to the Genomes tab for a disabled or unknown tab", () => {

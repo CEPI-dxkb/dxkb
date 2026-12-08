@@ -18,11 +18,17 @@ describe("geneProteinTreeFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload (no sequences, empty paths)", () => {
-    const result = geneProteinTreeFormSchema.safeParse(
-      defaultGeneProteinTreeFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires at least one sequence", () => {
+    const result = geneProteinTreeFormSchema.safeParse({
+      ...validPayload,
+      sequences: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["sequences"],
+        message: "At least one sequence must be selected",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

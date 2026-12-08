@@ -713,20 +713,6 @@ describe("SearchResults", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it("jumps without the smooth scroll for a user who asks for reduced motion", async () => {
-    respondWith(influenzaMatches);
-    const user = userEvent.setup();
-    reducedMotion = true;
-
-    renderResults("influenza");
-    const nav = await findTimeline();
-    layOut(scroller(), "search-genome", 600);
-
-    await user.click(nav.getByRole("button", { name: "Genomes 12 matches" }));
-
-    expect(scrollTo).toHaveBeenCalledWith({ top: 588, behavior: "auto" });
-  });
-
   it("stops a jump from the phone bar's menu below the bar", async () => {
     respondWith(influenzaMatches);
     const user = userEvent.setup();

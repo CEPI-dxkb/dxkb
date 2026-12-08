@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { formatDate } from "@/lib/services/workspace/helpers";
 import { DetailKeyValueTable, type DetailField } from "../detail-key-value";
 
 describe("DetailKeyValueTable", () => {
@@ -19,6 +20,11 @@ describe("DetailKeyValueTable", () => {
           { label: "Inserted", value: "2024-01-15T00:00:00Z", format: "date" },
         ]}
       />,
+    );
+    const expected = formatDate("2024-01-15T00:00:00Z");
+    expect(expected).not.toBe("");
+    expect(screen.getByText("Inserted").nextElementSibling).toHaveTextContent(
+      new RegExp(`^${expected}$`),
     );
     expect(screen.queryByText("2024-01-15T00:00:00Z")).not.toBeInTheDocument();
   });
@@ -44,6 +50,11 @@ describe("DetailKeyValueTable", () => {
       <DetailKeyValueTable
         fields={[{ label: "Modified", value: "2024-06-01T12:00:00Z" }]}
       />,
+    );
+    const expected = formatDate("2024-06-01T12:00:00Z");
+    expect(expected).not.toBe("");
+    expect(screen.getByText("Modified").nextElementSibling).toHaveTextContent(
+      new RegExp(`^${expected}$`),
     );
     expect(screen.queryByText("2024-06-01T12:00:00Z")).not.toBeInTheDocument();
   });

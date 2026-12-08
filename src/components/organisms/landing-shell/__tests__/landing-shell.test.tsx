@@ -7,9 +7,13 @@ vi.mock("next/navigation", async () =>
   }),
 );
 
+import { allOrganismsLandingConfig } from "@/app/organisms/all/_config";
 import { bacteriaLandingConfig } from "@/app/organisms/bacteria/_config";
+import { buildTaxonomyConfig } from "@/app/(views)/taxonomy/[taxonId]/_config";
 import { buildTaxonViews } from "@/components/organisms/taxon-views";
+import { useDownloadNameScope } from "@/components/views/download-name-scope";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
+import { collectionDownloadFileNameBase } from "@/lib/views/download-name";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 import { OrganismLandingShell } from "../landing-shell";
@@ -60,25 +64,16 @@ describe("OrganismLandingShell — gate-aware tab resolution", () => {
     render(
       <OrganismLandingShell
         config={{ displayName: "T", taxonId: 1, accent: "all", metadataFields: [], defaultView: "overview" }}
-        views={[view("overview"), view("phylogeny", false)]}
+        // An enabled view sits ahead of the default, so the first-enabled
+        // fallback would pick "genomes"; only the default-view rule opens "overview".
+        views={[view("genomes"), view("overview"), view("phylogeny", false)]}
         activeViewKey="phylogeny"
         tabParam="phylogeny"
       />,
     );
     expect(screen.queryByTestId("view-phylogeny")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("view-genomes")).not.toBeInTheDocument();
     expect(screen.getByTestId("view-overview")).toBeInTheDocument();
-  });
-
-  it("falls back to first ENABLED view when config.defaultView itself is disabled", () => {
-    render(
-      <OrganismLandingShell
-        config={{ displayName: "T", taxonId: 1, accent: "all", metadataFields: [], defaultView: "phylogeny" }}
-        views={[view("phylogeny", false), view("genomes", true)]}
-        tabParam={null}
-      />,
-    );
-    expect(screen.queryByTestId("view-phylogeny")).not.toBeInTheDocument();
-    expect(screen.getByTestId("view-genomes")).toBeInTheDocument();
   });
 
   it("opens an enabled tab named by ?tab", () => {
@@ -387,6 +382,66 @@ describe("OrganismLandingShell — page guide", () => {
     expect(screen.getByRole("link", { name: guideLinkName })).toHaveAttribute(
       "href",
       guideUrls.genomes,
+    );
+  });
+});
+
+describe("OrganismLandingShell — download names", () => {
+  function DownloadNameProbe() {
+    const { subject } = useDownloadNameScope();
+    return (
+      <output>{collectionDownloadFileNameBase({ label: "Genomes", subject })}</output>
+    );
+  }
+
+  const probeViews: OrganismLandingView[] = [
+    { key: "genomes", label: "Genomes", icon: null, Component: DownloadNameProbe },
+  ];
+
+  function downloadNameOn(landingConfig: OrganismLandingConfig) {
+    render(
+      <OrganismLandingShell
+        config={{ ...landingConfig, defaultView: "genomes" }}
+        views={probeViews}
+        tabParam={null}
+      />,
+    );
+    return screen.getByRole("status").textContent;
+  }
+
+  it("names a table on the Bacteria landing after Bacteria", () => {
+    expect(downloadNameOn(bacteriaLandingConfig)).toBe("genomes_bacteria");
+  });
+
+  it("names a table on All Organisms after the page, not its first root taxon", () => {
+    expect(downloadNameOn(allOrganismsLandingConfig)).toBe(
+      "genomes_all-organisms",
+    );
+  });
+
+  it("names a table on a taxon page after the taxon", () => {
+    const taxon: OrganismTaxonomy = {
+      taxonId: 562,
+      taxonName: "Escherichia coli",
+      taxonRank: "species",
+      lineageNames: ["Bacteria", "Escherichia coli"],
+      lineageIds: [2, 562],
+      genomes: 0,
+    };
+    expect(downloadNameOn(buildTaxonomyConfig(562, taxon))).toBe(
+      "genomes_escherichia-coli",
+    );
+  });
+
+  it("names a table on a taxon page that could not be read after its id", () => {
+    expect(downloadNameOn(buildTaxonomyConfig(562, null))).toBe(
+      "genomes_taxon-562",
+    );
+  });
+
+  it("falls back to the taxon id when the taxon has no name", () => {
+    expect(downloadNameOn({ ...config, displayName: " ", taxonId: 562 })).toBe(
+      "genomes_taxon-562",
     );
   });
 });

@@ -173,7 +173,7 @@ test.describe("Feature table", () => {
     await viewer.downloadButton().click();
     const download = await saved;
     expect(download.suggestedFilename()).toBe(
-      "genome_feature-selected.protein.fasta",
+      "features-selected.protein.fasta",
     );
     expect(await readFile(await download.path(), "utf8")).toBe(proteinFasta);
 

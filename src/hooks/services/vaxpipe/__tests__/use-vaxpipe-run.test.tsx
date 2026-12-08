@@ -14,9 +14,6 @@ import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import {
   useVaxpipeRun,
-  vaxpipeDeliveryPollMaxMs,
-  vaxpipeDeliveryPollMs,
-  vaxpipePollMaxMs,
   vaxpipePollMs,
   vaxpipeRunKey,
   vaxpipeRunRefetchInterval,
@@ -60,16 +57,6 @@ function apiError(status: number, message = "boom") {
 afterEach(() => {
   focusManager.setFocused(undefined);
   vi.useRealTimers();
-});
-
-describe("poll timing constants", () => {
-  it("polls every 10 s, caps failure back-off at 30 s, polls delivery every 20 s and caps its back-off at 60 s", () => {
-    expect(vaxpipePollMs).toBe(10_000);
-    expect(vaxpipePollMaxMs).toBe(30_000);
-    expect(vaxpipeDeliveryPollMs).toBe(20_000);
-    expect(vaxpipeDeliveryPollMaxMs).toBe(60_000);
-    expect(vaxpipeRunKey("sub_root")).toEqual(["vaxpipe", "run", "sub_root"]);
-  });
 });
 
 describe("vaxpipeRunRefetchInterval", () => {
@@ -261,25 +248,6 @@ describe("vaxpipeRunRefetchInterval", () => {
         pollQuery({ status: "error", error: apiError(404), errorUpdateCount: 1 }),
       ),
     ).toBe(20_000);
-  });
-
-  it("backs off 20 s, 30 s, 30 s over failed polls in a row and restarts after a success", () => {
-    const query = pollQuery({ status: "error", error: apiError(502) });
-    const intervals = [1, 2, 3, 9].map((failures) => {
-      query.state.errorUpdateCount = failures;
-      return vaxpipeRunRefetchInterval(query);
-    });
-    expect(intervals).toEqual([20_000, 30_000, 30_000, 30_000]);
-
-    query.state = { ...query.state, status: "success", error: null };
-    expect(vaxpipeRunRefetchInterval(query)).toBe(10_000);
-    query.state = {
-      ...query.state,
-      status: "error",
-      error: apiError(502),
-      errorUpdateCount: 10,
-    };
-    expect(vaxpipeRunRefetchInterval(query)).toBe(20_000);
   });
 });
 

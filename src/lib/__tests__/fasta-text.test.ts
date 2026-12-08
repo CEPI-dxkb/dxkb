@@ -80,6 +80,17 @@ describe("previewFastaText", () => {
     expect(result.lastRecordCut).toBe(true);
   });
 
+  it("shows a text one character past the limit whole when that character is its final newline", () => {
+    const text = `>a\n${"A".repeat(17)}\n`;
+    expect(text.length).toBe(21);
+    expect(previewFastaText(text, 20)).toEqual({
+      preview: text,
+      truncated: false,
+      shownRecords: 1,
+      lastRecordCut: false,
+    });
+  });
+
   it("cuts at the limit when the text has no newline at all", () => {
     const text = `>${"x".repeat(50)}`;
     expect(previewFastaText(text, 20)).toEqual({

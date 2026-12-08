@@ -1,7 +1,8 @@
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
-import { ServerDataRepository } from "../repository";
+import { DataApiError, ServerDataRepository } from "../repository";
 import { DataApiValidationError } from "../resources";
 import { maxRqlInValues } from "../rql";
 import {
@@ -172,13 +173,28 @@ describe("readTaxonChildren", () => {
   });
 
   it("propagates an abort instead of resolving", async () => {
-    server.use(http.get(taxonomyUrl, () => HttpResponse.json([])));
+    // The Data API answers only once the request is aborted, so a dropped
+    // signal leaves the read pending.
+    server.use(
+      http.get(
+        taxonomyUrl,
+        ({ request }) =>
+          new Promise<Response>((_resolve, reject) => {
+            request.signal.addEventListener("abort", () => {
+              reject(new DOMException("aborted", "AbortError"));
+            });
+          }),
+      ),
+    );
     const controller = new AbortController();
+
+    const pending = readTaxonChildren(repository(), 235, controller.signal);
+    await settleBackgroundWork();
     controller.abort();
 
-    await expect(
-      readTaxonChildren(repository(), 235, controller.signal),
-    ).rejects.toThrow();
+    const error: unknown = await pending.catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ name: "AbortError" });
+    expect(error).not.toBeInstanceOf(DataApiError);
   });
 });
 

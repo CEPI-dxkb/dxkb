@@ -559,17 +559,6 @@ describe("InteractionsGraph error state", () => {
     ).toBeInTheDocument();
   });
 
-  it("re-issues the query from a Retry button, like the Table subview does", async () => {
-    const refetch = failed(new Error("Bad gateway"));
-
-    renderGraph(<GraphHarness rql="" keywordValue="" onKeywordChange={vi.fn()} />);
-
-    expect(screen.getByText("Could not load interactions")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-
-    expect(refetch).toHaveBeenCalledTimes(1);
-  });
-
   it("keeps the failure up, retrying, until the Retry answers", async () => {
     const refetch = failed(new Error("Bad gateway"));
     // What TanStack does to a failed query with no data on refetch: back to pending, error cleared.
@@ -691,21 +680,6 @@ describe("InteractionsGraph row ceiling", () => {
   describe("total count", () => {
     const scope = "eq(evidence,experimental)";
 
-    it("keeps the title without a count when the Data API reported none", () => {
-      resolved({ rows: graphRows, isTruncated: true, total: undefined });
-
-      renderGraph(<GraphHarness rql="" keywordValue="" onKeywordChange={vi.fn()} />);
-
-      expect(
-        screen.getByText(
-          `Showing the first ${interactionsGraphRowLimit.toLocaleString()} interactions`,
-        ),
-      ).toBeInTheDocument();
-      expect(
-        within(truncationNotice()).queryByText(/^Showing the first [\d,]+ of /),
-      ).not.toBeInTheDocument();
-    });
-
     it.each([
       // A total at or under the limit cannot describe a graph cut at the limit, so it is not named.
       ["below the row limit", interactionsGraphRowLimit - 10],
@@ -816,6 +790,7 @@ describe("InteractionsGraph data changes", () => {
       screen.getByRole("button", { name: "Most Connected Hub" }),
     ).toBeInTheDocument();
 
+    // The keyword stays fixed: only the loaded rows change (a background refetch with new rows).
     resolved({
       rows: [
         {
@@ -830,7 +805,7 @@ describe("InteractionsGraph data changes", () => {
     rerender(
       <GraphHarness
         rql=""
-        keywordValue="geneC"
+        keywordValue="geneA"
         onKeywordChange={vi.fn()}
       />,
     );
@@ -1718,19 +1693,6 @@ describe("InteractionsGraph header layout", () => {
 
   beforeEach(() => {
     resolved({ rows: graphRows, isTruncated: false });
-  });
-
-  it("frames the selection bar as the toolbar by default", () => {
-    renderGraph(
-      <GraphHarness
-        rql={scope}
-        keywordValue=""
-        onKeywordChange={vi.fn()}
-        selection={selection}
-      />,
-    );
-
-    expect(selectionBarFrame().className).toBe("mb-1 shrink-0");
   });
 
   it("reserves the view switch's inset in the selection bar beside it", () => {

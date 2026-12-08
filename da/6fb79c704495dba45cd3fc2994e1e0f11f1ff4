@@ -1,0 +1,56 @@
+src/components/msa/msa-toolbar.tsx
+  s_172ed373e7d5ff::t_8dcd90bd6c2e0a 183-185
+  s_172ed373e7d5ff::t_7543380e079f60 52-53,63-67,182,191-195
+src/app/viewer/msa/layout.tsx
+  s_172ed373e7d5ff::t_2650f35e77e619 1-19
+src/lib/msa/__tests__/export-limit.test.ts
+  s_172ed373e7d5ff::t_38ddeb853f15cb 1-28
+src/app/viewer/msa/[[...path]]/page.tsx
+  s_172ed373e7d5ff::t_0886ad2b4533a5 1-33
+src/components/msa/__tests__/msa-toolbar.test.tsx
+  s_172ed373e7d5ff::t_34045c7c2750e5 153,180-181
+  s_172ed373e7d5ff::t_6fd81ffd02e3dd 134-152,154-179,182-183
+src/lib/auth/sign-in-prompt.ts
+  s_172ed373e7d5ff::t_2650f35e77e619 120-121
+src/app/viewer/msa/[[...path]]/__tests__/page.test.tsx
+  s_172ed373e7d5ff::t_d78491095ca832 1-89
+src/lib/auth/__tests__/sign-in-prompt.test.ts
+  s_172ed373e7d5ff::t_960ff01ab7abf1 37
+src/lib/msa/export-limit.ts
+  s_172ed373e7d5ff::t_6e9b70c067b9a4 1-19
+src/app/viewer/msa/[[...path]]/msa-viewer.tsx
+  s_172ed373e7d5ff::t_8dcd90bd6c2e0a 51-55,200-202,237-242,256-260,333-334
+  s_172ed373e7d5ff::t_5b9be5a3a9002b 288-292,375
+  s_172ed373e7d5ff::t_b1be2ebf3b242c 7-10,183
+  s_172ed373e7d5ff::t_e46579f62377ef 29,74-86,319-325
+  s_172ed373e7d5ff::t_b4607ebff97b71 1-6,11-28,30-40,47-50,56-73,87-182,185-199,203-236,243-255,261-273,275-276,279-287,293-318,326-332,335-374,376
+  s_172ed373e7d5ff::t_4f1a4890325a70 41-46,184,274,277-278
+src/app/viewer/msa/[[...path]]/__tests__/msa-viewer.test.tsx
+  s_172ed373e7d5ff::t_6329892891f006 96
+  s_172ed373e7d5ff::t_33bf16a8eb32e7 612-642
+  s_172ed373e7d5ff::t_f049e5182c51aa 1,9,11,86-90,95,123-131,137-142,206-212,216-221,319-333,411
+  s_172ed373e7d5ff::t_112a9dd8f850e1 378-379
+  s_172ed373e7d5ff::t_34045c7c2750e5 419-502
+  s_172ed373e7d5ff::t_f970330aebb551 2,4,10,13-28,30-78,81,84-85,91-94,97-122,143,145-181,190-205,213-215,222-318,334-377,380-410,412-418,503-611,643-683
+  s_172ed373e7d5ff::t_eb9e9bc6157147 5-8,29
+  s_172ed373e7d5ff::t_02c9366ade3e15 12,132-136,144
+  s_172ed373e7d5ff::t_b6a8e87ab44e2a 3,79-80,82-83,182-189
+src/lib/auth/__tests__/protected-layouts.test.ts
+  s_172ed373e7d5ff::t_960ff01ab7abf1 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da6fb79c704495dba45cd3fc2994e1e0f11f1ff4",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

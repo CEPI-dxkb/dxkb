@@ -1,0 +1,100 @@
+src/app/api/taxonomy-tree/[operation]/__tests__/route.test.ts
+  s_05d5eee962b116::t_e4bfb1ac8b664d 39,43
+  s_05d5eee962b116::t_ebf3b91bb5fbc5 246
+src/lib/views/__tests__/compound-sample-page.test.ts
+  s_05d5eee962b116::t_8133babf1edd1d 59,64
+src/lib/data-api/__tests__/server-policy.test.ts
+  s_05d5eee962b116::t_80b0357c2d50be 23,85,144,183,205,218-224,227-229,231-232,234-249,274,282,320
+src/app/api/taxonomy-tree/[operation]/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 93
+src/lib/feature-view/__tests__/compare-region-peg-server.test.ts
+  s_05d5eee962b116::t_3b998de7a2660c 37-38
+  s_05d5eee962b116::t_86a51b9ac3422e 43-44
+src/lib/taxonomy-view/__tests__/lineage-server.test.ts
+  s_05d5eee962b116::t_5adda48aa9b661 16,20
+src/app/api/genome-browser/[operation]/__tests__/route.test.ts
+  s_05d5eee962b116::t_a889783f9a464b 37,42
+src/app/api/data/[resource]/download/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 123
+src/lib/env.ts
+  s_05d5eee962b116::t_9494b4b6fb8b87 9-21
+src/lib/__tests__/view-server-lookups.test.ts
+  s_05d5eee962b116::t_cd6d47c589368d 27,32
+  s_05d5eee962b116::t_567283fdfc38d3 170,174
+src/lib/data-api/__tests__/server-repository.test.ts
+  s_05d5eee962b116::t_b6571b72440e97 16,37,44,64,82,104
+src/__tests__/data-api-env-runtime-read.test.ts
+  s_05d5eee962b116::t_56a79f42747249 1-44
+src/lib/data-api/server-repository.ts
+  s_05d5eee962b116::t_331d19ea3e35ac 12-14,29
+src/app/api/circular-viewer/[operation]/__tests__/route.test.ts
+  s_05d5eee962b116::t_4de73583d4db6f 28,32
+src/lib/protein-structure-view/__tests__/server.test.ts
+  s_05d5eee962b116::t_1952b033f8714a 13
+  s_05d5eee962b116::t_f413441efcccd1 66
+  s_05d5eee962b116::t_0fb3fa44cf6546 79-81
+  s_05d5eee962b116::t_33912ccc7b67d5 86
+src/lib/taxon-view/__tests__/tab-availability.test.ts
+  s_05d5eee962b116::t_a0d798933b865d 80
+  s_05d5eee962b116::t_ef6fdb3f9f76e8 139
+  s_05d5eee962b116::t_ba639001a60aa1 158
+src/components/interactions/__tests__/interactions-graph.test.tsx
+  s_05d5eee962b116::t_565e85b04a4618 550
+  s_05d5eee962b116::t_a26152be38b9c5 555
+src/app/api/circular-viewer/[operation]/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 42
+src/app/api/genome-browser/[operation]/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 43
+src/lib/taxon-view/tab-availability.ts
+  s_05d5eee962b116::t_ced4ff418214fe 124-127
+src/app/api/data/[resource]/__tests__/route.test.ts
+  s_05d5eee962b116::t_c75bb81c104d53 272,274
+  s_05d5eee962b116::t_57f0e05dd4050b 105,110
+  s_05d5eee962b116::t_b63018b2b973c1 257
+src/app/api/data/[resource]/fasta/__tests__/route.test.ts
+  s_05d5eee962b116::t_72e3884acab76d 257
+  s_05d5eee962b116::t_ead530d64bf3a3 270
+  s_05d5eee962b116::t_a6af2ee6a55af4 81,86
+src/app/api/data/[resource]/download/__tests__/route.test.ts
+  s_05d5eee962b116::t_c84af745d8c34a 423
+  s_05d5eee962b116::t_a0b0594383674f 89,94
+  s_05d5eee962b116::t_51743b43601c2a 410
+src/app/api/data/[resource]/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 127
+src/app/api/data/search/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 108
+src/lib/interactions/__tests__/use-interactions.test.ts
+  s_05d5eee962b116::t_2802621ee2685b 95,97-98,101
+src/lib/data-api/server-policy.ts
+  s_05d5eee962b116::t_b1911c4e006af7 4,28-29,77
+  s_05d5eee962b116::t_54045e5619f287 75-76
+src/lib/__tests__/env.test.ts
+  s_05d5eee962b116::t_a597674dabc6de 1,70-97
+  s_05d5eee962b116::t_7d88123228f252 98
+src/app/api/data/search/__tests__/route.test.ts
+  s_05d5eee962b116::t_4be4354ad82bcc 434
+  s_05d5eee962b116::t_cd6292137ba024 447
+  s_05d5eee962b116::t_e6cd1b6e857cec 68,73
+src/app/(views)/__tests__/record-outage.test.tsx
+  s_05d5eee962b116::t_b02bba1d9c9570 37,41
+src/components/errors/__tests__/record-load-failure.test.ts
+  s_05d5eee962b116::t_20356d4d4ab218 37-41
+src/app/api/data/[resource]/fasta/route.ts
+  s_05d5eee962b116::t_9353c6697189cd 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a41a31ea4c97eb938420a3cd7c218f0b4db3bf1",
+  "prompts": {},
+  "sessions": {
+    "s_05d5eee962b116": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e59e5cf7-3290-48d2-b6ae-11dd91c7cce5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

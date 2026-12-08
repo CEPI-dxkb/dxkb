@@ -1,0 +1,102 @@
+src/components/errors/__tests__/record-load-failure.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 37-41
+src/app/api/data/[resource]/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 105,110,257,272,274
+src/lib/taxon-view/tab-availability.ts
+  s_c052c9adece20f::t_2efb764e00b06e 124-127
+docs/architecture.md
+  s_c052c9adece20f::t_317e23c7449d31 67
+  s_c052c9adece20f::t_2efb764e00b06e 68,93-94,344,354
+src/app/api/data/[resource]/fasta/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 81,86,257,270
+src/lib/env.ts
+  s_c052c9adece20f::t_2efb764e00b06e 9-21
+src/lib/auth/server/actions.ts
+  s_c052c9adece20f::t_2efb764e00b06e 329-358,369
+src/lib/interactions/__tests__/use-interactions.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 95,97-98,101
+src/app/api/genome-browser/[operation]/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 37,42
+src/lib/__tests__/env.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 1,70-97
+  s_c052c9adece20f::t_a232d11997d4b9 98
+src/lib/auth/server/__tests__/current-user-cache.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 9,277-355
+  s_c052c9adece20f::t_7dc994f3c5787f 356
+src/app/(views)/__tests__/record-outage.test.tsx
+  s_c052c9adece20f::t_2efb764e00b06e 37,41
+src/lib/views/__tests__/compound-sample-page.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 59,64
+src/app/api/data/search/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 108
+src/app/api/genome-browser/[operation]/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 43
+src/lib/data-api/server-repository.ts
+  s_c052c9adece20f::t_2efb764e00b06e 12-14,29
+src/app/api/circular-viewer/[operation]/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 28,32
+src/components/interactions/__tests__/interactions-graph.test.tsx
+  s_c052c9adece20f::t_2efb764e00b06e 550,555
+src/lib/feature-view/__tests__/compare-region-peg-server.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 37-38,43-44
+src/app/api/data/[resource]/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 127
+docs/auth-api.md
+  s_c052c9adece20f::t_2efb764e00b06e 32,76,82,92,124
+src/app/api/circular-viewer/[operation]/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 42
+src/app/api/auth/profile/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 6,68,101-103,105
+src/app/api/data/[resource]/fasta/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 58
+src/app/api/data/[resource]/download/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 123
+src/app/api/auth/profile/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 394-614
+docs/taxon-view-tab-visibility.md
+  s_c052c9adece20f::t_2efb764e00b06e 234
+src/components/footers/__tests__/footer.test.tsx
+  s_c052c9adece20f::t_2efb764e00b06e 1-27
+.example.env
+  s_c052c9adece20f::t_2efb764e00b06e 34-35
+src/lib/data-api/server-policy.ts
+  s_c052c9adece20f::t_2efb764e00b06e 4,28-29,75-77
+src/lib/protein-structure-view/__tests__/server.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 13,66,79-81,86
+src/app/api/data/[resource]/download/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 89,94,410,423
+src/lib/data-api/__tests__/server-repository.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 16,37,44,64,82,104
+src/app/api/taxonomy-tree/[operation]/route.ts
+  s_c052c9adece20f::t_2efb764e00b06e 93
+src/lib/taxonomy-view/__tests__/lineage-server.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 16,20
+src/app/api/taxonomy-tree/[operation]/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 39,43,246
+src/lib/taxon-view/__tests__/tab-availability.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 80,139,158
+src/lib/__tests__/view-server-lookups.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 27,32,170,174
+src/lib/data-api/__tests__/server-policy.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 23,85,144,183,205,218-224,227-229,231-232,234-249,274,282,320
+src/app/api/data/search/__tests__/route.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 68,73,434,447
+src/__tests__/data-api-env-runtime-read.test.ts
+  s_c052c9adece20f::t_2efb764e00b06e 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "20f4c6f2dbbe6b87b69f672c0212513e0cb90f9e",
+  "prompts": {},
+  "sessions": {
+    "s_c052c9adece20f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6756b558-d01a-42cd-848f-efe1839e39d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

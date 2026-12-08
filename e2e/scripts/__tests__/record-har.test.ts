@@ -22,14 +22,48 @@ interface MinimalEntry {
   };
 }
 
-function buildHar(entries: MinimalEntry[]): string {
-  return JSON.stringify({ log: { version: "1.2", entries } });
+// `indent` mirrors `sanitizeHar`, which rewrites the HAR with
+// `JSON.stringify(…, 2)`; the guard sees that pretty-printed form.
+function buildHar(entries: MinimalEntry[], indent?: number): string {
+  return JSON.stringify({ log: { version: "1.2", entries } }, null, indent);
 }
 
-function writeHar(dir: string, name: string, entries: MinimalEntry[]): string {
+function writeHar(
+  dir: string,
+  name: string,
+  entries: MinimalEntry[],
+  indent?: number,
+): string {
   const harPath = path.join(dir, name);
-  fs.writeFileSync(harPath, buildHar(entries));
+  fs.writeFileSync(harPath, buildHar(entries, indent));
   return harPath;
+}
+
+function entryWith(parts: {
+  requestHeaders?: { name: string; value: string }[];
+  responseHeaders?: { name: string; value: string }[];
+  requestBody?: string;
+  responseBody?: string;
+}): MinimalEntry {
+  return {
+    request: {
+      method: "POST",
+      url: "https://p3.theseed.test/services/example",
+      headers: parts.requestHeaders,
+      postData:
+        parts.requestBody === undefined
+          ? undefined
+          : { text: parts.requestBody },
+    },
+    response: {
+      status: 200,
+      headers: parts.responseHeaders,
+      content:
+        parts.responseBody === undefined
+          ? undefined
+          : { text: parts.responseBody },
+    },
+  };
 }
 
 describe("sanitizeHar", () => {
@@ -154,6 +188,36 @@ describe("sanitizeHar", () => {
     expect(responseHeaderNames).toContain("content-type");
     expect(entry.response.cookies).toEqual([]);
   });
+
+  it("refuses a Bearer token that survives in a request body", () => {
+    const harPath = writeHar(tmpDir, "body-token.har", [
+      entryWith({
+        requestBody: JSON.stringify({ Authorization: "Bearer abc123def456" }),
+      }),
+    ]);
+
+    expect(() => {
+      sanitizeHar(harPath, "liveuser", "livepass", "http://localhost:3010");
+    }).toThrow(/Authorization: Bearer token appears in HAR/);
+    expect(fs.existsSync(harPath)).toBe(false);
+  });
+
+  it("strips a Bearer Authorization header before the guard runs", () => {
+    const harPath = writeHar(tmpDir, "header-token.har", [
+      entryWith({
+        requestHeaders: [
+          { name: "Authorization", value: "Bearer abc123def456" },
+          { name: "X-Trace-Id", value: "trace-123" },
+        ],
+      }),
+    ]);
+
+    sanitizeHar(harPath, "liveuser", "livepass", "http://localhost:3010");
+
+    const out = fs.readFileSync(harPath, "utf8");
+    expect(out).not.toContain("abc123def456");
+    expect(out).toContain("trace-123");
+  });
 });
 
 describe("assertNoSensitiveData", () => {
@@ -195,10 +259,183 @@ describe("assertNoSensitiveData", () => {
     }).toThrow(/sig=<hex>/);
   });
 
-  // The Bearer-token check is not pinned: its pattern matches only a bare
-  // `"Authorization": "Bearer …"` object key, never a HAR header
-  // (`{ name, value }`) or an escaped JSON body, so a test would need a shape
-  // a real recording never has. It is a known defect, tracked as DXKBCORE-447.
+  describe("Bearer tokens", () => {
+    const bearerViolation = /Authorization: Bearer token appears in HAR/;
+
+    // Compact is how Playwright writes a HAR; indent 2 is how `sanitizeHar`
+    // rewrites it. The guard sees either, so each case runs under both.
+    const harFormats: [string, number | undefined][] = [
+      ["compact", undefined],
+      ["indent 2", 2],
+    ];
+
+    const refusedHars: [string, MinimalEntry][] = [
+      [
+        "a request header pair",
+        entryWith({
+          requestHeaders: [
+            { name: "Authorization", value: "Bearer abc123def456" },
+          ],
+        }),
+      ],
+      [
+        "a response header pair",
+        entryWith({
+          responseHeaders: [
+            { name: "Authorization", value: "Bearer abc123def456" },
+          ],
+        }),
+      ],
+      [
+        "a header pair with the value key first",
+        entryWith({
+          requestHeaders: [
+            // Key order is not part of the HAR contract; value before name.
+            { value: "Bearer abc123def456", name: "Authorization" },
+          ],
+        }),
+      ],
+      [
+        "a lowercase header pair",
+        entryWith({
+          requestHeaders: [
+            { name: "authorization", value: "bearer abc123def456" },
+          ],
+        }),
+      ],
+      [
+        "a Proxy-Authorization header pair",
+        entryWith({
+          requestHeaders: [
+            { name: "Proxy-Authorization", value: "Bearer abc123def456" },
+          ],
+        }),
+      ],
+      [
+        "a JSON request body",
+        entryWith({
+          requestBody: JSON.stringify({ Authorization: "Bearer abc123def456" }),
+        }),
+      ],
+      [
+        "a nested, pretty-printed JSON request body",
+        entryWith({
+          requestBody: JSON.stringify(
+            { headers: { Authorization: "Bearer abc123def456" } },
+            null,
+            2,
+          ),
+        }),
+      ],
+      [
+        "a JSON response body",
+        entryWith({
+          responseBody: JSON.stringify({ Authorization: "Bearer abc123def456" }),
+        }),
+      ],
+      [
+        "a lowercase JSON body key",
+        entryWith({
+          responseBody: JSON.stringify({ authorization: "bearer abc123def456" }),
+        }),
+      ],
+      [
+        "a JSON string inside a JSON body (double-escaped)",
+        entryWith({
+          requestBody: JSON.stringify({
+            payload: JSON.stringify({ Authorization: "Bearer abc123def456" }),
+          }),
+        }),
+      ],
+    ];
+
+    describe.each(harFormats)("%s", (_format, indent) => {
+      it.each(refusedHars)(
+        "refuses and deletes a HAR with %s",
+        (_label, entry) => {
+          const harPath = writeHar(tmpDir, "bearer.har", [entry], indent);
+          expect(() => {
+            assertNoSensitiveData(harPath, "", "");
+          }).toThrow(bearerViolation);
+          expect(fs.existsSync(harPath)).toBe(false);
+        },
+      );
+    });
+
+    const acceptedHars: [string, MinimalEntry][] = [
+      [
+        "a Basic Authorization header",
+        entryWith({
+          requestHeaders: [
+            { name: "Authorization", value: "Basic dXNlcjpwYXNz" },
+          ],
+        }),
+      ],
+      [
+        "a WWW-Authenticate challenge",
+        entryWith({
+          responseHeaders: [
+            { name: "WWW-Authenticate", value: 'Bearer realm="api"' },
+          ],
+        }),
+      ],
+      [
+        "Authorization listed in Access-Control-Allow-Headers",
+        entryWith({
+          responseHeaders: [
+            {
+              name: "Access-Control-Allow-Headers",
+              value: "Authorization, Content-Type",
+            },
+          ],
+        }),
+      ],
+      [
+        "an authorizationUrl field and the word Bearer in prose",
+        entryWith({
+          responseBody: JSON.stringify({
+            authorizationUrl: "https://example.test/oauth",
+            note: "Bearer of good news",
+          }),
+        }),
+      ],
+      [
+        "an Authorization header whose value is only the word Bearer",
+        entryWith({
+          requestHeaders: [{ name: "Authorization", value: "Bearer" }],
+        }),
+      ],
+      [
+        "a value-first Authorization header whose value is only the word Bearer",
+        entryWith({
+          requestHeaders: [{ value: "Bearer", name: "Authorization" }],
+        }),
+      ],
+      [
+        "an Authorization value that is only the word Bearer",
+        entryWith({
+          responseBody: JSON.stringify({ Authorization: "Bearer" }),
+        }),
+      ],
+      [
+        "an Authorization value with a Bearer scheme and no token",
+        entryWith({
+          responseBody: JSON.stringify({ Authorization: "Bearer " }),
+        }),
+      ],
+    ];
+
+    describe.each(harFormats)("%s", (_format, indent) => {
+      it.each(acceptedHars)("accepts a HAR with %s", (_label, entry) => {
+        const harPath = writeHar(tmpDir, "clean.har", [entry], indent);
+        expect(() => {
+          assertNoSensitiveData(harPath, "", "");
+        }).not.toThrow();
+        expect(fs.existsSync(harPath)).toBe(true);
+      });
+    });
+  });
+
   it("refuses and deletes a HAR that still names the live user", () => {
     const harPath = writeHar(tmpDir, "user.har", [
       {

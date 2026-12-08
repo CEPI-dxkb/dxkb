@@ -1,0 +1,40 @@
+src/app/api/services/feature/from-group/route.ts
+  s_3eb7cc20cd9acb::t_1c7ed4a1b4db04 48-49
+src/app/api/services/__tests__/upstream-failures.test.ts
+  s_3eb7cc20cd9acb::t_a8baf7d9287c01 50
+  s_3eb7cc20cd9acb::t_e21c40ebc99c19 248-252
+  s_3eb7cc20cd9acb::t_c256210c56bbbf 193-224
+  s_3eb7cc20cd9acb::t_fa92bf2852d8d9 225-227
+  s_172ed373e7d5ff::t_ce78e80b101877 31-32,34-37,183-184
+src/app/api/services/genome/validate-viral/route.ts
+  s_3eb7cc20cd9acb::t_8ef5c3992480a4 54-55
+src/app/api/structure/__tests__/route.test.ts
+  s_3eb7cc20cd9acb::t_76dcc564054257 204-208
+  s_172ed373e7d5ff::t_28780563ff44ff 198-200,222
+docs/architecture.md
+  s_172ed373e7d5ff::t_c5dc1b2dd14252 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8434d32eed356c1c38a19f8c98e0249f85cbd9cc",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_3eb7cc20cd9acb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4db26d57-998b-41cb-852e-3047b63daf37",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

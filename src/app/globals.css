@@ -629,12 +629,10 @@
   @apply text-sm md:text-base;
 }
 
+/* A plain underline on hover or keyboard focus (no motion), which marks
+   every line of a wrapped title alike. */
 .news-link {
-  @apply text-link font-semibold transition-all duration-300;
-}
-
-.news-link:hover {
-  @apply scale-110 font-bold underline;
+  @apply text-link font-semibold underline-offset-2 hover:underline focus-visible:underline dark:hover:text-foreground;
 }
 
 .sheet-content-section-mobile {

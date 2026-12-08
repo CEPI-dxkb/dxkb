@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MockInstance } from "vitest";
 import { http, HttpResponse } from "msw";
-import { fetchCepiNews, getSharedCepiNews, parseCepiNews } from "@/lib/cepi-news";
+import {
+  fetchCepiNews,
+  formatCepiNewsDate,
+  getSharedCepiNews,
+  parseCepiNews,
+} from "@/lib/cepi-news";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
@@ -26,6 +31,15 @@ describe("parseCepiNews", () => {
     const items = parseCepiNews(fixture, 10);
     const older = items.filter((i) => i.url.endsWith("/older-news-story"));
     expect(older).toHaveLength(1);
+  });
+
+  it("reads a story nested in a block with its own id and title from the story itself", () => {
+    const items = parseCepiNews(fixture, 10);
+    const nested = items.find((i) => i.url.endsWith("/story-inside-listing-block"));
+    expect(nested).toEqual(
+      expect.objectContaining({ title: "A story inside a listing block", date: "2026-02-02" }),
+    );
+    expect(items.some((i) => i.title === "Discover the latest CEPI news")).toBe(false);
   });
 
   it("respects the limit", () => {
@@ -160,5 +174,35 @@ describe("fetchCepiNews logging", () => {
 
     expect(console.error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchCepiNews source", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads the page CEPI_NEWS_URL names, keeping article links on cepi.net", async () => {
+    vi.stubEnv("CEPI_NEWS_URL", "http://127.0.0.1:3020/api/e2e-mock/cepi-news");
+    server.use(
+      http.get("http://127.0.0.1:3020/api/e2e-mock/cepi-news", () =>
+        HttpResponse.html(fixture),
+      ),
+    );
+
+    const [newest] = await fetchCepiNews(1);
+
+    expect(newest.url).toBe("https://cepi.net/newest-story-undruggable-targets");
+  });
+});
+
+describe("formatCepiNewsDate", () => {
+  it("writes a CEPI date out in full, on the day it names in any time zone", () => {
+    expect(formatCepiNewsDate("2026-07-13")).toBe("July 13, 2026");
+    expect(formatCepiNewsDate("2026-01-01T00:00:00")).toBe("January 1, 2026");
+  });
+
+  it("returns a value that is not a date unchanged", () => {
+    expect(formatCepiNewsDate("soon")).toBe("soon");
   });
 });

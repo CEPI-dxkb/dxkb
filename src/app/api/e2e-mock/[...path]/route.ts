@@ -25,6 +25,7 @@ import {
   taxonomyRecord,
   virusesSummaryRecord,
 } from "@/lib/e2e-fixtures/records";
+import { e2eCepiNewsHtml } from "@/lib/e2e-fixtures/cepi-news";
 import { jobTaskRecords } from "@/lib/e2e-fixtures/jobs";
 import {
   e2eDownloadFixture,
@@ -1045,6 +1046,11 @@ export async function GET(
   }
   if (path === "phylo-tree-dictionary") {
     return NextResponse.json({ "234": "regression.xml" });
+  }
+  if (path === "cepi-news") {
+    return new NextResponse(e2eCepiNewsHtml(), {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
   }
   const identityResponse = handleIdentityGet(path);
   if (identityResponse) return identityResponse;

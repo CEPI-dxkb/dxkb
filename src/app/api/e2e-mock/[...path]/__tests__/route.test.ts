@@ -6,6 +6,8 @@ import {
   mockNextRequest,
 } from "@/test-helpers/api-route-helpers";
 import { server } from "@/test-helpers/msw-server";
+import { parseCepiNews } from "@/lib/cepi-news";
+import { e2eCepiNewsItems } from "@/lib/e2e-fixtures/cepi-news";
 import { genomeDownloadTsv } from "@/lib/e2e-fixtures/downloads";
 import {
   brucellaPpiTotal,
@@ -122,6 +124,19 @@ describe("api/e2e-mock catch-all — enabled", () => {
       ctx(["gowe", "workers"]),
     );
     expect(response.status).toBe(400);
+  });
+
+  it("serves the CEPI news page as HTML that parseCepiNews reads", async () => {
+    const response = await GET(
+      mockNextRequest({ url: "http://localhost:3020/api/e2e-mock/cepi-news" }),
+      ctx(["cepi-news"]),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toContain("text/html");
+    const items = parseCepiNews(await response.text(), 100);
+    expect(items.map((item) => item.title)).toEqual(
+      e2eCepiNewsItems.map((item) => item.title),
+    );
   });
 
   describe("GoWe run fixtures", () => {

@@ -73,11 +73,11 @@ const nextConfig: NextConfig = {
   },
 
   // The hosts `/_next/image` may fetch, one per image the app renders:
-  // CEPI news (`cepiImageBase`, src/lib/cepi-news.ts), the carousel's stock
-  // photos (src/components/ui/news-carousel.tsx) and the /news fallback items
-  // (src/app/(footer)/news/page.tsx). An unlisted host is answered with a 400
-  // in production, and `NewsCardImage` then shows the CEPI logo; add a host
-  // here when one of those lists gains it. Never `hostname: "*"`: it turns
+  // CEPI news (`cepiImageBase`, src/lib/cepi-news.ts; /news and the home
+  // carousel) and the /news fallback items (src/app/(footer)/news/page.tsx).
+  // An unlisted host is answered with a 400 in production, and
+  // `NewsCardImage` then shows the CEPI logo; add a host here when one of
+  // those lists gains it. Never `hostname: "*"`: it turns
   // the optimiser into a public image proxy and cache.
   images: {
     qualities: [25, 50, 75, 80, 90, 100],
@@ -87,8 +87,6 @@ const nextConfig: NextConfig = {
         hostname: "static.cepi.net",
         pathname: "/images/**",
       },
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "plus.unsplash.com" },
       { protocol: "https", hostname: "www.cdc.gov" },
       { protocol: "https", hostname: "www.sciencealert.com" },
     ],

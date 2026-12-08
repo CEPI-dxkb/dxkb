@@ -2,6 +2,9 @@
 
 import { createSharedCache } from "@/lib/shared-cache";
 
+/** How many of the latest items `/news` and the home carousel both show. */
+export const cepiNewsLimit = 6;
+
 export interface CepiNewsItem {
   title: string;
   description: string;
@@ -11,12 +14,17 @@ export interface CepiNewsItem {
 }
 
 const cepiOrigin = "https://cepi.net";
-const cepiNewsUrl = `${cepiOrigin}/news`;
+
+/** The page scraped; `CEPI_NEWS_URL` points e2e at the loopback mock. */
+function cepiNewsUrl(): string {
+  return process.env.CEPI_NEWS_URL ?? `${cepiOrigin}/news`;
+}
 // Only 800x600 is reliably generated for news card JPGs; other sizes 404 for many images.
 const cepiImageBase = "https://static.cepi.net/images/800x600";
 const fetchTimeoutMs = 5000;
 const revalidateSeconds = 86400;
 
+const itemStart = '{"id":[0,"';
 const itemPattern = /\{"id":\[0,"\d+"\][\s\S]*?"contentType":\[0,"(news|article)"\]/g;
 
 function decodeEntities(html: string): string {
@@ -48,6 +56,19 @@ function toImageUrl(src: string | undefined): string {
   return `${cepiImageBase}${encodeURI(src)}`;
 }
 
+const newsDateFormat = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2026-07-13" as "July 13, 2026"; a value that is not a date comes back as is. */
+export function formatCepiNewsDate(date: string): string {
+  const parsed = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? date : newsDateFormat.format(parsed);
+}
+
 /** Only `contentType === "news"` items, deduped by URL, newest first; [] if nothing parses. */
 export function parseCepiNews(html: string, limit = 4): CepiNewsItem[] {
   const decoded = decodeEntities(html);
@@ -55,8 +76,11 @@ export function parseCepiNews(html: string, limit = 4): CepiNewsItem[] {
   const items: CepiNewsItem[] = [];
 
   for (const match of decoded.matchAll(itemPattern)) {
-    const obj = match[0];
     if (match[1] !== "news") continue;
+    // The lazy match can start at an enclosing block that has its own id and
+    // title (cepi.net's "Discover the latest CEPI news" listing), so read the
+    // fields from the innermost object: the last id before `contentType`.
+    const obj = match[0].slice(match[0].lastIndexOf(itemStart));
 
     const title = stringField(obj, "title")?.trim();
     const url = stringField(obj, "url");
@@ -78,23 +102,25 @@ export function parseCepiNews(html: string, limit = 4): CepiNewsItem[] {
 
 /**
  * Server-only; never throws. The cepi.net fetch stays in Next's data cache for
- * a day (`revalidate`); the news page reads through `getSharedCepiNews`.
+ * a day (`revalidate`); `/news` and the home carousel read through
+ * `getSharedCepiNews`.
  */
 export async function fetchCepiNews(limit = 4): Promise<CepiNewsItem[]> {
+  const newsUrl = cepiNewsUrl();
   try {
-    const response = await fetch(cepiNewsUrl, {
+    const response = await fetch(newsUrl, {
       next: { revalidate: revalidateSeconds },
       signal: AbortSignal.timeout(fetchTimeoutMs),
     });
     if (!response.ok) {
-      console.error("CEPI news fetch failed:", response.status, cepiNewsUrl);
+      console.error("CEPI news fetch failed:", response.status, newsUrl);
       return [];
     }
     const html = await response.text();
     const items = parseCepiNews(html, limit);
     if (items.length === 0) {
       console.warn(
-        `CEPI news page yielded no news items (${cepiNewsUrl}); its layout may have changed`,
+        `CEPI news page yielded no news items (${newsUrl}); its layout may have changed`,
       );
     }
     return items;

@@ -1,0 +1,50 @@
+src/app/api/phylogeny/nextstrain-datasets/__tests__/route.integration.test.ts
+  s_6161c8dbce55aa::t_b658bf51020d50 1-77
+src/app/api/phylogeny/nextstrain-datasets/__tests__/route.test.ts
+  s_6161c8dbce55aa::t_b1e0ed1ab01ebb 14,16-25,122,143,145,148-149,151-171,173,178-181,184-186,188
+  s_6161c8dbce55aa::t_9e93b9b02d99fc 15,34-50,120-121,129-140,150,172,176
+  s_6161c8dbce55aa::t_951e85adcbcc2d 174-175,177,182-183,187
+  s_6161c8dbce55aa::t_1d532b340a1bd7 141-142,144
+src/lib/api/upstream-failure.ts
+  s_6161c8dbce55aa::t_0ebb8f667d4091 47,88-89
+src/lib/phylogeny/dataset-store.ts
+  s_6161c8dbce55aa::t_100e8c74011c18 86
+  s_6161c8dbce55aa::t_0ebb8f667d4091 7-13,74-85,87,92-103,112
+  s_6161c8dbce55aa::t_dcfcc986fe0ab8 90
+  s_6161c8dbce55aa::t_35168920307204 6
+src/app/api/phylogeny/nextstrain-datasets/route.ts
+  s_6161c8dbce55aa::t_b82e3d7d7c7027 28
+  s_6161c8dbce55aa::t_0ebb8f667d4091 4,25-27,29-30,58-60
+  s_6161c8dbce55aa::t_9e93b9b02d99fc 3,57
+  s_6161c8dbce55aa::t_2163dfa8c0f53c 31
+  s_6161c8dbce55aa::t_7959c4902beaa7 61
+  s_3dae5ebe73ac0e::t_cc8c293462f0a6 63
+src/lib/phylogeny/__tests__/dataset-store.test.ts
+  s_6161c8dbce55aa::t_100e8c74011c18 226-230,234,246-270,272-282,295-298
+  s_6161c8dbce55aa::t_fc296af444c5e0 245,271,283-285,290-294,299
+  s_6161c8dbce55aa::t_d1d03e1e3d4488 300-301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "19a89ade1b15d75653b16704ed676c156d20de44",
+  "prompts": {},
+  "sessions": {
+    "s_3dae5ebe73ac0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a715ffc92b2704b5c",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_6161c8dbce55aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbe1920c-78aa-4997-98b1-c06b7d913734",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

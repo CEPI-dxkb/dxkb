@@ -43,7 +43,13 @@ export interface CollectionDownloadProps {
    */
   isPlaceholderData: boolean;
   visibleColumnIds: readonly string[];
+  /** The name base of a query-backed download: All results, or an all-pages selection. */
   fileNameBase: string;
+  /**
+   * The name base of an explicit row selection, which is a list of ids and
+   * not a filter result. Falls back to `fileNameBase`.
+   */
+  selectedFileNameBase?: string;
   queryLabel?: string;
   pending: DownloadFormatId | null;
   onDownload: (
@@ -75,6 +81,7 @@ export function CollectionDownloadAction({
   isPlaceholderData,
   visibleColumnIds,
   fileNameBase,
+  selectedFileNameBase,
   queryLabel,
   pending,
   onDownload,
@@ -129,7 +136,10 @@ export function CollectionDownloadAction({
           downloadFormats[format].kind === "table" && sendVisibleColumns
             ? [...visibleColumnIds]
             : undefined,
-        fileNameBase: downloadFileNameBase(fileNameBase, scope),
+        fileNameBase: downloadFileNameBase(
+          isQueryBacked ? fileNameBase : (selectedFileNameBase ?? fileNameBase),
+          scope,
+        ),
         total: rows,
       },
       {

@@ -7,6 +7,7 @@ import { genomeCollectionProfile } from "@/lib/genome-view/profile";
 import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
 import type { CollectionState } from "@/lib/views/collection-state";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
+import { DownloadNameScopeProvider } from "../download-name-scope";
 import { ResourceCollection } from "../resource-collection";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
@@ -590,7 +591,7 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       "genome",
       expect.objectContaining({
         scope: { kind: "selected", ids: ["83332.13"] },
-        fileNameBase: "genome",
+        fileNameBase: "genomes_complete_dna-gy",
         total: 1,
       }),
       expect.anything(),
@@ -810,7 +811,7 @@ describe("ResourceCollection Download tile", () => {
         },
         sort: { field: "genome_length", direction: "desc" },
         fields: undefined,
-        fileNameBase: "genome",
+        fileNameBase: "genomes_complete_coli",
         total: 401,
       },
       expect.anything(),
@@ -857,10 +858,245 @@ describe("ResourceCollection Download tile", () => {
           keywordMode: "exact",
         },
         sort: undefined,
-        fileNameBase: "genomes tab",
+        fileNameBase: "genomes-tab_coli_query",
       }),
       expect.anything(),
     );
+  });
+
+  describe("file name", () => {
+    const namedState = (
+      overrides: Partial<CollectionState> = {},
+    ): CollectionState => ({
+      filters: {},
+      page: 1,
+      sort: "genome_id:asc",
+      ...overrides,
+    });
+
+    function renderNamed(
+      collectionState: CollectionState,
+      props: { keywordMode?: "server" | "loaded" | "refine" } = {},
+      subject?: string,
+    ) {
+      const collection = (
+        <ResourceCollection
+          profile={genomeCollectionProfile}
+          repository={repository()}
+          state={collectionState}
+          onStateChange={vi.fn()}
+          {...props}
+        />
+      );
+      render(
+        subject === undefined ? (
+          collection
+        ) : (
+          <DownloadNameScopeProvider subject={subject}>
+            {collection}
+          </DownloadNameScopeProvider>
+        ),
+      );
+    }
+
+    const lastBase = () =>
+      (collectionDownload.mock.lastCall as [string, DownloadRequest])[1]
+        .fileNameBase;
+
+    async function downloadAll(user: ReturnType<typeof userEvent.setup>) {
+      await downloadFromTile(user);
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+    }
+
+    beforeEach(() => {
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        total: 401,
+      });
+    });
+
+    it("names an unfiltered table by its label alone", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      renderNamed(namedState());
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes");
+    });
+
+    it("adds an applied filter to the name of all results, and drops it for selected rows", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ filters: { isolation_country: ["China"] } }));
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes-selected");
+
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_china");
+    });
+
+    it("keeps the filters in the name of an all-pages selection", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        isAllPagesSelected: true,
+        total: 401,
+      });
+      renderNamed(namedState({ filters: { isolation_country: ["China"] } }));
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_china-selected");
+    });
+
+    it("adds a server keyword to the name of all results", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli");
+    });
+
+    it("names a table with a custom rql as a query", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ rql: "eq(genome_name,x)" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_query");
+    });
+
+    it("adds a refinement keyword to the name when the table refines", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ refine: "gyrase" }), { keywordMode: "refine" });
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_gyrase");
+    });
+
+    it("names both the keyword and the refinement when a refining table has both", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli", refine: "gyrase" }), {
+        keywordMode: "refine",
+      });
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli-gyrase");
+    });
+
+    it("ignores a refinement in a table that does not refine", async () => {
+      const user = userEvent.setup();
+      renderNamed(namedState({ keyword: "coli", refine: "gyrase" }));
+
+      await downloadAll(user);
+      expect(lastBase()).toBe("genomes_coli");
+    });
+
+    it("puts a typed loaded keyword in the name of all results, not of selected rows", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        rows: [
+          row,
+          {
+            genome_id: "83332.13",
+            genome_name: "DNA gyrase fixture",
+            genome_length: 5678,
+          },
+        ],
+        selection: { "83332.13": true },
+        selectedIds: ["83332.13"],
+        total: 2,
+      });
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] } }),
+        { keywordMode: "loaded" },
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: "Filter loaded rows" }),
+      );
+      await downloadFromTile(user);
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_china_dna-gy");
+
+      await user.click(screen.getByRole("radio", { name: /^Selected/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes-selected");
+    });
+
+    it("puts the page's subject after the label", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      renderNamed(namedState(), {}, "Escherichia coli");
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_escherichia-coli");
+    });
+
+    it("keeps the subject before the filters for all results, and alone for selected rows", async () => {
+      const user = userEvent.setup();
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] } }),
+        {},
+        "Escherichia coli",
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_escherichia-coli-selected");
+
+      await user.click(screen.getByRole("radio", { name: /^All/ }));
+      await user.click(screen.getByRole("button", { name: "CSV" }));
+      expect(lastBase()).toBe("genomes_escherichia-coli_china");
+    });
+
+    it("keeps the subject and the filters in the name of an all-pages selection", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        isAllPagesSelected: true,
+        total: 401,
+      });
+      renderNamed(
+        namedState({ filters: { isolation_country: ["China"] }, keyword: "coli" }),
+        {},
+        "Bacteria",
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes_bacteria_china_coli-selected");
+    });
+
+    it("names the label override, not the label, when a profile has one", async () => {
+      const user = userEvent.setup();
+      useResourceCollection.mockReturnValue({
+        ...collectionResult(),
+        ...unselected,
+        total: 401,
+      });
+      render(
+        <ResourceCollection
+          profile={{ ...plainProfile, exportFileName: "genomes tab" }}
+          repository={repository()}
+          state={namedState({ filters: { isolation_country: ["China"] } })}
+          onStateChange={vi.fn()}
+        />,
+      );
+
+      await downloadFromTile(user, "CSV");
+      expect(lastBase()).toBe("genomes-tab_china");
+    });
   });
 
   it("downloads an unsorted collection in the profile's unsorted order", async () => {
@@ -919,7 +1155,7 @@ describe("ResourceCollection Download tile", () => {
       "genome",
       expect.objectContaining({
         format: "xlsx",
-        fileNameBase: "genome-selected",
+        fileNameBase: "genomes-selected",
         total: 2,
       }),
       expect.anything(),

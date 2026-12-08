@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
 import { createQueryClientWrapper } from "@/test-helpers/react";
+import { useDownloadNameScope } from "@/components/views/download-name-scope";
 
 const mocks = vi.hoisted(() => ({
   getFeature: vi.fn(),
@@ -52,6 +53,7 @@ function ResourceChildCollection({
       data-resource={resource}
       data-id-field={idField}
       data-rql={rql}
+      data-download-subject={useDownloadNameScope().subject}
     >
       {label}
     </div>
@@ -393,6 +395,11 @@ describe("Feature member route", () => {
       "data-rql",
       `and(or(eq(feature_id_a,${feature.feature_id}),eq(feature_id_b,${feature.feature_id})),eq(evidence,experimental))`,
     );
+    // The name the header's FASTA buttons use, not the long feature_id.
+    expect(screen.getByTestId("resource-collection")).toHaveAttribute(
+      "data-download-subject",
+      "fig|1282460.2049.peg.1",
+    );
   });
 
   it("renders exact-feature domains and motifs", async () => {
@@ -413,6 +420,10 @@ describe("Feature member route", () => {
     expect(screen.getByTestId("resource-collection")).toHaveAttribute(
       "data-rql",
       `eq(feature_id,${feature.feature_id})`,
+    );
+    expect(screen.getByTestId("resource-collection")).toHaveAttribute(
+      "data-download-subject",
+      "fig|1282460.2049.peg.1",
     );
   });
 

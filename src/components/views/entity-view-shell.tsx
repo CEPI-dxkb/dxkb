@@ -19,6 +19,7 @@ import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
 import { toQueryString } from "@/lib/url";
 import { deleteChildCollectionParams } from "@/lib/views/child-collection-state";
 import { TabContentSearchParams } from "@/components/views/tab-content-search-params";
+import { DownloadNameScopeProvider } from "@/components/views/download-name-scope";
 
 export interface EntityViewTab<Key extends string = string> {
   key: Key;
@@ -58,6 +59,8 @@ export interface EntityViewShellProps<Key extends string = string> {
   serverTab?: boolean;
   /** Page-level guide for a tab that names none. Omit for a page with no guide: the icon is hidden. */
   guideUrl?: string;
+  /** What the tabs' table downloads are named after (`genome-511145.12`); omit on a page with no record to scope them to. */
+  downloadSubject?: string;
   children: ReactNode;
 }
 
@@ -90,6 +93,7 @@ export function EntityViewShell<Key extends string>({
   layout = "scroll",
   serverTab = false,
   guideUrl: pageGuideUrl,
+  downloadSubject,
   children,
 }: EntityViewShellProps<Key>) {
   const router = useRouter();
@@ -128,12 +132,17 @@ export function EntityViewShell<Key extends string>({
       render(tabs)
     );
 
+  const scopedChildren = (
+    <DownloadNameScopeProvider subject={downloadSubject}>
+      {children}
+    </DownloadNameScopeProvider>
+  );
   const content = serverTab ? (
     <TabContentSearchParams tab={activeTab === defaultTab ? null : activeTab}>
-      {children}
+      {scopedChildren}
     </TabContentSearchParams>
   ) : (
-    children
+    scopedChildren
   );
 
   return (

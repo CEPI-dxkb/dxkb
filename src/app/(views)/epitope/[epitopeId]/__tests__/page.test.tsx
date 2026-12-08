@@ -26,14 +26,24 @@ interface ResourceChildCollectionProps {
   rql: string;
 }
 
-vi.mock("@/components/views/resource-child-collection", () => ({
-  ResourceChildCollection: ({
-    resource,
-    rql,
-  }: ResourceChildCollectionProps) => (
-    <div data-testid="resource-child" data-resource={resource} data-rql={rql} />
-  ),
-}));
+vi.mock("@/components/views/resource-child-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    ResourceChildCollection: ({
+      resource,
+      rql,
+    }: ResourceChildCollectionProps) => (
+      <div
+        data-testid="resource-child"
+        data-resource={resource}
+        data-rql={rql}
+        data-download-subject={useDownloadNameScope().subject}
+      />
+    ),
+  };
+});
 
 import EpitopePage, { generateMetadata } from "../page";
 
@@ -133,6 +143,10 @@ describe("Epitope member route", () => {
     expect(screen.getByTestId("resource-child")).toHaveAttribute(
       "data-rql",
       "eq(epitope_id,15780)",
+    );
+    expect(screen.getByTestId("resource-child")).toHaveAttribute(
+      "data-download-subject",
+      "epitope-15780",
     );
   });
 

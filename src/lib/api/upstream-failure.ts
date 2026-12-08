@@ -84,6 +84,10 @@ export const upstreamTimeoutMs = {
   copilot: 30_000,
   /** A submit validates the run and queues it; the workflow list is read first. */
   gowe: 30_000,
+  /** Every identity adapter call except `getCurrentUser`'s profile lookup (sign-in, sign-up, profile edits, impersonation, password reset and change, email verification). */
+  identity: 15_000,
+  /** `getCurrentUser`'s profile lookup runs in the root layout before any byte is sent, so a hung profile service must not hold navigation for the 15 s an interactive sign-in is allowed. */
+  identityCurrentUser: 5_000,
 } as const;
 
 const timeoutCodes = new Set([

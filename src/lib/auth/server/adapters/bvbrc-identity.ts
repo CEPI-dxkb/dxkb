@@ -9,14 +9,14 @@ import type {
 } from "@/lib/auth/types";
 import {
   describeUpstreamResponse,
+  fetchUpstream,
   hostOf,
   upstreamCauseCode,
-  upstreamTimeoutFailure,
+  UpstreamError,
+  upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
 import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { fail, networkFailure, ok } from "../result";
-
-const requestTimeoutMs = 15_000;
 
 function joinUrl(base: string, path = ""): string {
   return path
@@ -42,30 +42,69 @@ function logUpstreamFailure(
   );
 }
 
+/** The `name` of the error a failure came from, looking through `fetchUpstream`'s `UpstreamError`. */
+function causeName(cause: unknown): string | undefined {
+  const inner = cause instanceof UpstreamError ? cause.cause : cause;
+  if (typeof inner !== "object" || inner === null || !("name" in inner)) {
+    return undefined;
+  }
+  return typeof inner.name === "string" ? inner.name : undefined;
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** A spent budget (headers or body) logs as a timeout; everything else by its socket code or error name. */
+function failureOutcome(cause: unknown, timeoutMs: number): string {
+  const name = causeName(cause);
+  if (name === "TimeoutError") {
+    return `timed out (budget ${String(timeoutMs)} ms)`;
+  }
+  return upstreamCauseCode(cause) ?? name ?? "network error";
+}
+
+/**
+ * `new Headers` rejects a value HTTP cannot carry, and its message quotes the
+ * value, which for `Authorization` is a session token. The reason stays; the
+ * quoted value does not, so it reaches no log, response or banner.
+ */
+function requestHeaders(init: RequestInit): Headers {
+  try {
+    const headers = new Headers(init.headers);
+    headers.set("User-Agent", bvbrcServerUserAgent);
+    return headers;
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : "invalid header";
+    throw new TypeError(reason.replace(/"[\s\S]*"/, '"…"'));
+  }
+}
+
 /**
  * `service` is the lower-case phrase failure messages name, so a timeout reads
- * "… did not respond (timed out after 15 s)" rather than a fallback sentence
- * with a suffix glued on.
+ * "The BV-BRC authentication service did not respond." rather than a fallback
+ * sentence with a suffix glued on. `fetchUpstream` owns the budget and its e2e
+ * cap, so a spent budget names no number: under the e2e cap it would be a lie.
  */
 async function request(
   input: string,
   init: RequestInit,
   service: string,
-  timeoutMs = requestTimeoutMs,
+  timeoutMs: number = upstreamTimeoutMs.identity,
 ): Promise<Result<Response>> {
   const startedAt = Date.now();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
   try {
-    const headers = new Headers(init.headers);
-    headers.set("User-Agent", bvbrcServerUserAgent);
-    const response = await fetch(input, {
-      ...init,
-      headers,
-      signal: controller.signal,
-    });
+    // Inside the try: a session token comes from a cookie, and a newline or
+    // non-Latin-1 character in it makes the headers throw. That must read as a
+    // failed lookup, not escape to a caller with no catch (the root layout).
+    const response = await fetchUpstream(
+      input,
+      { ...init, headers: requestHeaders(init) },
+      { service, timeoutMs },
+    );
+    // The budget also bounds the body: a stalled body rejects here with the
+    // budget's TimeoutError, outside fetchUpstream's mapping, so the catch maps
+    // it. Keep the buffering: callers read the body without a catch.
     const body = response.body ? await response.arrayBuffer() : null;
     // A 4xx is the caller's (wrong password, taken username), not an outage;
     // logging it adds noise.
@@ -86,28 +125,24 @@ async function request(
       }),
     );
   } catch (cause) {
-    if (cause instanceof Error && cause.name === "AbortError") {
-      logUpstreamFailure(
-        service,
-        input,
-        init,
-        `timed out (budget ${String(timeoutMs)} ms)`,
-        startedAt,
-      );
-      const failure = upstreamTimeoutFailure(service, { timeoutMs });
-      return fail("service_unavailable", failure.message, failure.status);
-    }
     logUpstreamFailure(
       service,
       input,
       init,
-      upstreamCauseCode(cause) ??
-        (cause instanceof Error ? cause.name : "network error"),
+      failureOutcome(cause, timeoutMs),
       startedAt,
     );
+    // A spent budget, in the header phase (an UpstreamError wrapping the
+    // TimeoutError) or the body phase (the raw TimeoutError), reads the same
+    // and names no budget. Any other failure keeps its own wording.
+    if (causeName(cause) === "TimeoutError") {
+      return fail(
+        "service_unavailable",
+        `${capitalize(service)} did not respond.`,
+        504,
+      );
+    }
     return { data: null, error: networkFailure(cause, service) };
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

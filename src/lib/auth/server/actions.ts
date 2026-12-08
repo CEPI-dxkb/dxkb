@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { upstreamTimeoutMs } from "@/lib/api/upstream-failure";
 import type {
   AuthError,
   AuthErrorCode,
@@ -282,11 +283,6 @@ export async function changePassword(
   return result;
 }
 
-// The lookup runs in the root layout before any byte is sent, so a hung profile
-// service must not hold navigation for the 15 s an interactive sign-in is
-// allowed.
-const currentUserLookupTimeoutMs = 5_000;
-
 const transientProfileFailures: readonly AuthErrorCode[] = [
   "service_unavailable",
   "network",
@@ -371,7 +367,7 @@ async function readCurrentUser(): Promise<AuthUser | null> {
   const current = await readSession();
   if (!current) return null;
   const profile = await lookupProfile(current, {
-    timeoutMs: currentUserLookupTimeoutMs,
+    timeoutMs: upstreamTimeoutMs.identityCurrentUser,
   });
   if (profile.error) {
     if (!isTransientProfileFailure(profile.error)) return null;

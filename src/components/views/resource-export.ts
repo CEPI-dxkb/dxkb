@@ -1,4 +1,5 @@
 import type { DataTableColumn } from "@/components/shared/data-table";
+import { guardFormula } from "@/lib/formula-guard";
 
 /**
  * Download output keeps the legacy "; " separator; strain copy asks for ";".
@@ -25,7 +26,7 @@ function exportValue(
   else serialized = "";
   const cleaned = serialized.replace(/\r\n|\n|\r/g, " ");
   if (format === "txt") return cleaned.replaceAll("\t", " ");
-  const safe = /^[=+\-@]/.test(cleaned) ? `'${cleaned}` : cleaned;
+  const safe = guardFormula(cleaned);
   return `"${safe.replaceAll('"', '""')}"`;
 }
 

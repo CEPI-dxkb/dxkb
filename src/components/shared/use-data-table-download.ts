@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { guardFormula } from "@/lib/formula-guard";
 import type { DataTableInstance, DataTableProps } from "./data-table";
 
 export type DownloadFormat = "csv" | "txt";
@@ -123,7 +124,7 @@ function csvExportValue(value: unknown, format: DownloadFormat): string {
   // TXT emits bare values, so an embedded tab would inject a column break;
   // quoting and formula-guarding are CSV-only.
   if (format === "txt") return cleaned.replaceAll("\t", " ");
-  const safe = /^[=+\-@]/.test(cleaned) ? `'${cleaned}` : cleaned;
+  const safe = guardFormula(cleaned);
   return `"${safe.replaceAll('"', '""')}"`;
 }
 

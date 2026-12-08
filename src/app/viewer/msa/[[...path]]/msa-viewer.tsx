@@ -77,8 +77,11 @@ export function MsaViewer({ path, tree }: MsaViewerProps) {
 
   if (!location) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground">
-        No file path provided.
+      // The page's one h1 names the viewer, as the top bar's file name does
+      // once a path is given.
+      <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
+        <h1 className="text-sm font-medium text-foreground">MSA Viewer</h1>
+        <p>No file path provided.</p>
       </div>
     );
   }

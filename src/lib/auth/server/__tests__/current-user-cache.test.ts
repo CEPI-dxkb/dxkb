@@ -6,6 +6,7 @@ import {
 } from "@/test-helpers/api-route-helpers";
 import {
   exitImpersonation,
+  getCurrentProfile,
   getCurrentUser,
   signIn,
   signOut,
@@ -271,5 +272,85 @@ describe("getCurrentUser across requests", () => {
     expect(restored).toMatchObject({ id: aliceProfile.id });
     expect(restored).not.toHaveProperty("isImpersonating");
     expect(profileRequests).toHaveLength(3);
+  });
+});
+
+describe("getCurrentProfile", () => {
+  const session = { userId: aliceProfile.id, token: aliceToken };
+
+  it("reads upstream once, then serves the cached profile", async () => {
+    serveProfiles();
+
+    await expect(getCurrentProfile(session)).resolves.toMatchObject({
+      data: { id: aliceProfile.id },
+      error: null,
+    });
+    await getCurrentProfile(session);
+
+    expect(profileRequests).toHaveLength(1);
+  });
+
+  it("shares its cache entry with getCurrentUser in both directions", async () => {
+    serveProfiles();
+    signInAsAlice();
+
+    await getCurrentUser();
+    await getCurrentProfile(session);
+    expect(profileRequests).toHaveLength(1);
+
+    forgetProfile(aliceToken);
+    await getCurrentProfile(session);
+    await getCurrentUser();
+    expect(profileRequests).toHaveLength(2);
+  });
+
+  it("does not store a failure", async () => {
+    serveProfiles(500);
+
+    const failed = await getCurrentProfile(session);
+    expect(failed.data).toBeNull();
+    expect(failed.error).not.toBeNull();
+
+    await expect(getCurrentProfile(session)).resolves.toMatchObject({
+      error: null,
+    });
+    expect(profileRequests).toHaveLength(2);
+  });
+
+  it("does not serve an entry stored for another user id under the same token", async () => {
+    serveProfiles();
+
+    await getCurrentProfile(session);
+    await getCurrentProfile({ userId: "alice", token: aliceToken });
+
+    expect(profileRequests).toEqual([aliceProfile.id, "alice"]);
+  });
+
+  it("does not store an answer whose token was forgotten while it was in flight", async () => {
+    const requestArrived = Promise.withResolvers<undefined>();
+    const releaseAnswer = Promise.withResolvers<undefined>();
+    server.use(
+      http.get(`${userUrl}/:userId`, async ({ params }) => {
+        profileRequests.push(String(params.userId));
+        if (profileRequests.length === 1) {
+          requestArrived.resolve(undefined);
+          await releaseAnswer.promise;
+        }
+        return HttpResponse.json(aliceProfile);
+      }),
+    );
+
+    const pending = getCurrentProfile(session);
+    await requestArrived.promise;
+    forgetProfile(aliceToken);
+    releaseAnswer.resolve(undefined);
+    await expect(pending).resolves.toMatchObject({
+      data: { id: aliceProfile.id },
+    });
+
+    await getCurrentProfile(session);
+    expect(profileRequests).toHaveLength(2);
+    await getCurrentProfile(session);
+    expect(profileRequests).toHaveLength(2);
   });
 });

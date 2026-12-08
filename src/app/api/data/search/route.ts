@@ -105,7 +105,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       readScope: "query",
       notConfigured: {
         message: dataApiNotConfiguredMessage,
-        log: "Search route: Data API gateway is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+        log: "Search route: Data API gateway is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
     const matches = await repository.multiQuery(

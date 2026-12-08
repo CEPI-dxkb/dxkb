@@ -34,14 +34,14 @@ const refseqThrA = featureViewRecordSchema.parse({
 let originalUrl: string | undefined;
 
 beforeEach(() => {
-  originalUrl = process.env.DATA_API_URL;
-  process.env.DATA_API_URL = dataApiOrigin;
+  originalUrl = process.env.NEXT_PUBLIC_DATA_API;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
-  if (originalUrl === undefined) Reflect.deleteProperty(process.env, "DATA_API_URL");
-  else process.env.DATA_API_URL = originalUrl;
+  if (originalUrl === undefined) Reflect.deleteProperty(process.env, "NEXT_PUBLIC_DATA_API");
+  else process.env.NEXT_PUBLIC_DATA_API = originalUrl;
   vi.restoreAllMocks();
 });
 

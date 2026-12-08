@@ -124,7 +124,7 @@ async function execute(
       readScope: readScopeForOperation(validated.operation),
       notConfigured: {
         message: dataApiNotConfiguredMessage,
-        log: "Data API gateway is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+        log: "Data API gateway is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
     const result = await repository.execute(

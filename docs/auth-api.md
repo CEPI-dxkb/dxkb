@@ -29,7 +29,7 @@ Session mutation responses redact the token as `session.token: ""` and expose th
 
 Current identity is not an HTTP endpoint. Server Components call `getCurrentUser()` from `src/lib/auth/server/actions.ts`; protected route handlers use `withAuth()` or `readAuthSession()` from `src/lib/auth/server/route.ts`. Sign-out submits to the redirecting `signOutAndRedirect` Server Action, which clears cookies before redirecting.
 
-`getCurrentUser()` returns `null` (signed out) only when there is no session or the profile service gives a definitive answer: 401/403 (`unauthorized`), or any other 4xx except 408 and 429, such as 404 for no such user. When the service cannot answer (`service_unavailable` — any 5xx, a 5 s timeout, or a 200 that is not a profile — `network`, a 408 Request Timeout, or `rate_limited` (429)), it returns an `AuthUser` built from the session cookies alone with `sessionUnverified: true` and a plain-text `sessionUnverifiedReason`. That user has `id` and `username` set to the session user id, an empty `email` and empty `roles`, and keeps `isImpersonating`/`originalUsername` when an SU backup is present. Protected pages render for it, the navbar keeps the account menu (and so Sign Out) and shows a dismissible outage banner with Retry, and sign-in/sign-up send it on to their `?redirect=` destination. A successful `getCurrentUser()` answer is reused for up to 30 s per token, so a token revoked upstream can keep a signed-in header that long (see [docs/architecture.md](architecture.md), `server/profile-cache.ts`). `getCurrentUser()` never clears cookies; only an `unauthorized` failure on an `/api/auth/*` route does (`respondWithUpstreamFailure`).
+`getCurrentUser()` returns `null` (signed out) only when there is no session or the profile service gives a definitive answer: 401/403 (`unauthorized`), or any other 4xx except 408 and 429, such as 404 for no such user. When the service cannot answer (`service_unavailable` — any 5xx, a 5 s timeout, or a 200 that is not a profile — `network`, a 408 Request Timeout, or `rate_limited` (429)), it returns an `AuthUser` built from the session cookies alone with `sessionUnverified: true` and a plain-text `sessionUnverifiedReason`. That user has `id` and `username` set to the session user id, an empty `email` and empty `roles`, and keeps `isImpersonating`/`originalUsername` when an SU backup is present. Protected pages render for it, the navbar keeps the account menu (and so Sign Out) and shows a dismissible outage banner with Retry, and sign-in/sign-up send it on to their `?redirect=` destination. A successful `getCurrentUser()` answer is reused for up to 30 s per token, so a token revoked upstream can keep a signed-in header that long (see [docs/architecture.md](architecture.md), `server/profile-cache.ts`). `GET /api/auth/profile` shares that cached answer, so it can return a revoked token's profile for the same 30 s. `getCurrentUser()` never clears cookies; only an `unauthorized` failure on an `/api/auth/*` route does (`respondWithUpstreamFailure`).
 
 Two routes are documented exceptions (see [Exceptions](#exceptions) below).
 
@@ -73,13 +73,13 @@ All status mapping flows through `statusFor()` in `src/lib/auth/server/errors.ts
 | POST   | `/api/auth/send-verification-email` | Ack         | —                                | `{success: true}`                    | Yes (cookie)  |
 | GET    | `/api/auth/verify-email-token`      | Ack         | `?token=&username=`              | `{success: true}`                    | No            |
 | POST   | `/api/auth/change-password`         | Ack         | `{currentPassword, newPassword}` | `{success: true}`                    | Yes (cookie)  |
-| GET    | `/api/auth/profile`                 | Passthrough | —                                | upstream profile JSON                | Yes (cookie)  |
+| GET    | `/api/auth/profile`                 | Passthrough | —                                | profile JSON (cached ≤30 s)          | Yes (cookie)  |
 | POST   | `/api/auth/profile`                 | Ack         | JSON Patch array                 | `{success: true}`                    | Yes (cookie)  |
 | POST   | `/api/auth/su-login`                | Session     | `{targetUser, password}`         | `{user, session}`                    | Yes (cookie)  |
 | POST   | `/api/auth/su-exit`                 | Session     | —                                | `{user, session}`                    | Yes (cookie)  |
 | POST   | `/api/auth/ensure-workspace`        | Exception   | —                                | `{success: true, created, failures}` | Yes (cookie)  |
 
-**`POST /api/auth/profile` notes:** A `/settings` patch never replaces the stored settings object: the route reads the profile first (returning that read's error unchanged if it fails) and, when the stored settings are an object, sends one `add /settings/<key>` per changed key, so the profile service applies the change to the copy it holds at write time and keys other clients store, or change after the read, are kept. The service cannot patch inside settings that are missing or not an object, so then the whole object is written (`add` when missing, `replace` otherwise); a settings object another client creates between the read and that first write is overwritten.
+**`POST /api/auth/profile` notes:** A `/settings` patch never replaces the stored settings object: the route reads the profile first (an uncached upstream read, so the patch is built from the stored copy; if that read fails, its error is returned unchanged) and, when the stored settings are an object, sends one `add /settings/<key>` per changed key, so the profile service applies the change to the copy it holds at write time and keys other clients store, or change after the read, are kept. The service cannot patch inside settings that are missing or not an object, so then the whole object is written (`add` when missing, `replace` otherwise); a settings object another client creates between the read and that first write is overwritten.
 
 ---
 
@@ -89,7 +89,7 @@ All status mapping flows through `statusFor()` in `src/lib/auth/server/errors.ts
    Orchestration belongs in the named server action, while route files stay thin and searchable.
 
 2. **The four helpers in `src/lib/auth/server/respond.ts` are the only path to a response.**
-   `respondWithSessionMutation` adapts session-changing action results, `respondWithSession` returns a user or empty session, and `respondWithAck` returns no payload. `respondWithUpstreamFailure` returns the error envelope for a failed upstream call a route makes with the session token itself instead of through a named action (the `/api/auth/profile` proxy); an `unauthorized` failure clears the session and sets `code: "session_expired"`. Adding another helper requires updating this document.
+   `respondWithSessionMutation` adapts session-changing action results, `respondWithSession` returns a user or empty session, and `respondWithAck` returns no payload. `respondWithUpstreamFailure` returns the error envelope for a failed upstream call a route makes with the session token itself instead of through a named action (the `POST /api/auth/profile` proxy), or from a failed `getCurrentProfile()` lookup (`GET /api/auth/profile`); an `unauthorized` failure clears the session and sets `code: "session_expired"`. Adding another helper requires updating this document.
 
 3. **Validation lives in the named server action, not the route.**
    Actions return a typed `Result` for invalid input. Routes use the shared JSON parser and do not re-check, re-message, or re-map action errors.
@@ -121,7 +121,7 @@ All status mapping flows through `statusFor()` in `src/lib/auth/server/errors.ts
 
 Two routes don't fit the ack/session pattern cleanly, but both share the `{error, code}` error envelope:
 
-- **`GET /api/auth/profile`** — Returns upstream profile JSON unchanged on success (not `{success: true}`). Useful because callers need the profile fields directly.
+- **`GET /api/auth/profile`** — Returns the profile JSON unchanged on success (not `{success: true}`), served from the 30 s profile cache when warm (`getCurrentProfile()`) and read upstream on a miss. Useful because callers need the profile fields directly.
 - **`POST /api/auth/ensure-workspace`** — Returns `{success: true, created, failures}` because the caller needs the failure list for logging. Uses `withAuth()` and lets the wrapper handle errors via `errorResponse`.
 
 New exceptions require adding a row to this section.

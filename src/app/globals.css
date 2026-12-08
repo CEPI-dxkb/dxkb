@@ -637,14 +637,6 @@
   @apply scale-110 font-bold underline;
 }
 
-.icon-link {
-  @apply h-8 w-8 text-white;
-}
-
-.icon-link:hover {
-  @apply bg-secondary/40 text-secondary;
-}
-
 .sheet-content-section-mobile {
   @apply flex flex-col gap-1;
 }

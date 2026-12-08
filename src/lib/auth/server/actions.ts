@@ -327,6 +327,36 @@ function buildUnverifiedUser(
 }
 
 /**
+ * The one cache-read / generation / store sequence. The generation is drawn
+ * BEFORE the lookup, so a forget while it is in flight (a save, a sign-out)
+ * makes the store below a no-op. Failures are never stored. The generation
+ * record lives in a 30 s TTL cache, so a lookup budget must stay under 30 s.
+ */
+async function lookupProfile(
+  session: Pick<SessionIdentity, "userId" | "token">,
+  options?: { timeoutMs?: number },
+): Promise<Result<UserProfile>> {
+  const cached = readCachedProfile(session.userId, session.token);
+  if (cached) return ok(cached);
+  const generation = profileGeneration(session.token);
+  const profile = await getProfile(session.userId, session.token, options);
+  if (profile.error) return profile;
+  rememberProfile(session.userId, session.token, profile.data, generation);
+  return profile;
+}
+
+/**
+ * `GET /api/auth/profile`: the cached profile, else one upstream read under the
+ * adapter's interactive budget (not the 5 s root-layout budget, which exists so
+ * navigation never waits). Callers must not mutate the result.
+ */
+export function getCurrentProfile(
+  session: Pick<SessionIdentity, "userId" | "token">,
+): Promise<Result<UserProfile>> {
+  return lookupProfile(session);
+}
+
+/**
  * Only a definitive answer (401/403, or no such user) signs the user out; when
  * the service cannot answer, the user stays signed in from the cookies with
  * `sessionUnverified` set.
@@ -336,12 +366,7 @@ function buildUnverifiedUser(
 async function readCurrentUser(): Promise<AuthUser | null> {
   const current = await readSession();
   if (!current) return null;
-  const cached = readCachedProfile(current.userId, current.token);
-  if (cached) {
-    return buildUser(cached, current, await readImpersonationBackup());
-  }
-  const generation = profileGeneration(current.token);
-  const profile = await getProfile(current.userId, current.token, {
+  const profile = await lookupProfile(current, {
     timeoutMs: upstreamTimeoutMs.identityCurrentUser,
   });
   if (profile.error) {
@@ -352,7 +377,6 @@ async function readCurrentUser(): Promise<AuthUser | null> {
       await readImpersonationBackup(),
     );
   }
-  rememberProfile(current.userId, current.token, profile.data, generation);
   return buildUser(profile.data, current, await readImpersonationBackup());
 }
 

@@ -56,12 +56,12 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 }
 
 beforeEach(() => {
-  process.env.DATA_API_URL = dataApiUrl;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiUrl;
   setTestSession({ token: "test-token" });
 });
 
 afterEach(() => {
-  delete process.env.DATA_API_URL;
+  delete process.env.NEXT_PUBLIC_DATA_API;
 });
 
 describe.each(views)(

@@ -77,7 +77,7 @@ describe("parseTabAvailability", () => {
 
 describe("getSharedTabAvailability", () => {
   beforeEach(() => {
-    process.env.DATA_API_URL = dataApiOrigin;
+    process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
   });
 
   afterEach(() => {
@@ -136,7 +136,7 @@ describe("getSharedTabAvailability", () => {
 
   // The repository maps a 400 to a 502 (an outage), so the failures that stay
   // outside `isUpstreamOutageError` are a kept 401/403/404/429 and a missing
-  // DATA_API_URL.
+  // NEXT_PUBLIC_DATA_API.
   it("returns null and logs a 404 from the Data API, which is not an outage", async () => {
     server.use(
       http.post(`${dataApiOrigin}/query/`, () =>
@@ -155,7 +155,7 @@ describe("getSharedTabAvailability", () => {
   });
 
   it("returns null and logs a Data API that is not configured", async () => {
-    delete process.env.DATA_API_URL;
+    delete process.env.NEXT_PUBLIC_DATA_API;
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(getSharedTabAvailability(900004)).resolves.toBeNull();

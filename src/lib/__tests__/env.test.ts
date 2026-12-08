@@ -1,4 +1,4 @@
-import { getAppBaseUrl, getRequiredEnv } from "../env";
+import { getAppBaseUrl, getOptionalEnv, getRequiredEnv } from "../env";
 
 describe("getRequiredEnv", () => {
   afterEach(() => {
@@ -66,4 +66,33 @@ describe("getAppBaseUrl", () => {
       );
     },
   );
+});
+
+describe("getOptionalEnv", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("returns the trimmed value", () => {
+    vi.stubEnv("TEST_VAR", "  hello  ");
+
+    expect(getOptionalEnv("TEST_VAR")).toBe("hello");
+  });
+
+  it.each([undefined, "", "   ", "\t"])(
+    "returns undefined when the variable is %j",
+    (value) => {
+      vi.stubEnv("TEST_VAR", value);
+
+      expect(getOptionalEnv("TEST_VAR")).toBeUndefined();
+    },
+  );
+
+  it("reads the live value on every call", () => {
+    vi.stubEnv("TEST_VAR", "first");
+    expect(getOptionalEnv("TEST_VAR")).toBe("first");
+
+    vi.stubEnv("TEST_VAR", "second");
+    expect(getOptionalEnv("TEST_VAR")).toBe("second");
+  });
 });

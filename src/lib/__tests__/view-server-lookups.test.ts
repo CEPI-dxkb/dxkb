@@ -24,13 +24,12 @@ function upstream(resource: string, rows: unknown[]): { urls: string[] } {
   return { urls };
 }
 
-const envVarNames = ["DATA_API_URL", "NEXT_PUBLIC_DATA_API"] as const;
+const envVarNames = ["NEXT_PUBLIC_DATA_API"] as const;
 const originalEnv: Partial<Record<(typeof envVarNames)[number], string>> = {};
 
 beforeEach(() => {
   for (const name of envVarNames) originalEnv[name] = process.env[name];
-  process.env.DATA_API_URL = dataApiOrigin;
-  delete process.env.NEXT_PUBLIC_DATA_API;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
 });
 
 afterEach(() => {
@@ -168,11 +167,11 @@ describe.each(lookupCases)(
 
     // Each wrapper lets the factory's configuration error propagate; only `protein-structure-view/server.ts` catches it, and it has its own spec.
     it("propagates the factory's not_configured error when no base URL is set", async () => {
-      delete process.env.DATA_API_URL;
+      delete process.env.NEXT_PUBLIC_DATA_API;
 
       await expect(lookup(id)).rejects.toMatchObject({
         name: "DataApiError",
-        message: "DATA_API_URL is not configured.",
+        message: "NEXT_PUBLIC_DATA_API is not configured.",
         status: 500,
         code: "not_configured",
       });

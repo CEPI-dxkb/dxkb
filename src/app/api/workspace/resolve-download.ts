@@ -103,6 +103,30 @@ function shockErrorText(body: string): string {
   }
 }
 
+/**
+ * `streamBody` lets go of `fetchUpstream`'s budget at the headers, so a failed
+ * answer's body is read under its own: aborting the request's signal both ends
+ * the wait and closes the connection. A body that does not arrive in time reads
+ * as empty, so the status still reaches the user.
+ */
+async function readShockErrorBody(
+  response: Response,
+  abort: AbortController,
+): Promise<string> {
+  const budget = AbortSignal.timeout(upstreamTimeoutMs.fileStorage);
+  const stop = () => {
+    abort.abort(budget.reason);
+  };
+  budget.addEventListener("abort", stop, { once: true });
+  try {
+    return await response.text();
+  } catch {
+    return "";
+  } finally {
+    budget.removeEventListener("abort", stop);
+  }
+}
+
 export async function resolveWorkspaceDownload(
   segments: string[],
 ): Promise<ResolvedDownload | NextResponse> {
@@ -191,9 +215,11 @@ export async function resolveWorkspaceDownload(
   }
 
   // Only the wait for Shock to start answering is bounded; the file streams unbounded.
+  // `shockAbort` cuts off a failed answer's body (`readShockErrorBody`); it is never aborted on success.
+  const shockAbort = new AbortController();
   const shockResponse = await fetchUpstream(
     downloadUrl,
-    {},
+    { signal: shockAbort.signal },
     {
       service: upstreamServices.fileStorage,
       timeoutMs: upstreamTimeoutMs.fileStorage,
@@ -202,7 +228,7 @@ export async function resolveWorkspaceDownload(
   );
 
   if (!shockResponse.ok) {
-    const responseText = await shockResponse.text().catch(() => "");
+    const responseText = await readShockErrorBody(shockResponse, shockAbort);
     console.error(
       `Shock download error from ${hostOf(shockResponse.url) ?? "the file store"}:`,
       shockResponse.status,

@@ -4,12 +4,15 @@ import { setTestSession, clearTestCookies } from "@/test-helpers/api-route-helpe
 import {
   maintenancePage,
   maintenanceSummary,
+  shortenTimeouts,
+  stalledBodyUntilAborted,
 } from "@/test-helpers/upstream-failures";
 import {
   buildWorkspacePath,
   resolveWorkspaceDownload,
   workspaceFileHeaders,
   workspaceFileSandbox,
+  type ResolvedDownload,
 } from "../resolve-download";
 
 const workspaceApiUrl = "http://mock-workspace-api";
@@ -344,5 +347,58 @@ describe("resolveWorkspaceDownload", () => {
         expect(answered.body).toEqual({ error, code: "upstream" });
       },
     );
+
+    it("keeps the status when the error body never finishes", async () => {
+      // 150 ms leaves room for the headers; the body read then has its own budget.
+      shortenTimeouts(150);
+      // Headers arrive, then the body stalls until the request is aborted.
+      let shockRequest: Request | undefined;
+      server.use(
+        http.post(workspaceApiUrl, () =>
+          HttpResponse.json({ jsonrpc: "2.0", id: 1, result: [[shockUrl]] }),
+        ),
+        http.get(shockUrl, ({ request }) => {
+          shockRequest = request;
+          const stalled = stalledBodyUntilAborted({ request });
+          return new HttpResponse(stalled.body, {
+            status: 403,
+            statusText: "Forbidden",
+            headers: { "Content-Type": "application/json" },
+          });
+        }),
+      );
+
+      const { status, body } = await answer();
+
+      expect(status).toBe(403);
+      expect(body).toEqual({
+        error:
+          "The BV-BRC file storage service rejected the request (HTTP 403 Forbidden).",
+        code: "forbidden",
+      });
+      // The request is torn down, not merely given up on: a `Promise.race` would leave it open.
+      expect(shockRequest?.signal.aborted).toBe(true);
+    });
+  });
+
+  it("never aborts the request of a download it streams", async () => {
+    let shockRequest: Request | undefined;
+    server.use(
+      http.post(workspaceApiUrl, () =>
+        HttpResponse.json({ jsonrpc: "2.0", id: 1, result: [[shockUrl]] }),
+      ),
+      http.get(shockUrl, ({ request }) => {
+        shockRequest = request;
+        return HttpResponse.text("file content");
+      }),
+    );
+
+    const result = await resolveWorkspaceDownload(["alice@bvbrc", "file.pdb"]);
+
+    expect(result).toHaveProperty("shockResponse");
+    await expect(
+      (result as ResolvedDownload).shockResponse.text(),
+    ).resolves.toBe("file content");
+    expect(shockRequest?.signal.aborted).toBe(false);
   });
 });

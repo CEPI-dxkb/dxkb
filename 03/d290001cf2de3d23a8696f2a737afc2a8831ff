@@ -1,0 +1,35 @@
+src/components/phylogeny/__tests__/use-phylogeny-data.test.tsx
+  s_6161c8dbce55aa::t_63a47d1ccb48eb 80-85
+src/lib/services/organisms/__tests__/phylogeny.test.ts
+  s_6161c8dbce55aa::t_90fb32485f1260 323-327
+  s_6161c8dbce55aa::t_a8da8c5a670908 342-346
+  s_6161c8dbce55aa::t_63a47d1ccb48eb 4,8,16-25,268-322
+  s_6161c8dbce55aa::t_cd34bdf02beb35 328-341,347
+  s_c052c9adece20f::t_a65b2335c909a8 348
+src/lib/services/organisms/phylogeny.ts
+  s_6161c8dbce55aa::t_a544573abc1ac2 15,101-117,162,203-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03d290001cf2de3d23a8696f2a737afc2a8831ff",
+  "prompts": {},
+  "sessions": {
+    "s_6161c8dbce55aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbe1920c-78aa-4997-98b1-c06b7d913734",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_c052c9adece20f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6756b558-d01a-42cd-848f-efe1839e39d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

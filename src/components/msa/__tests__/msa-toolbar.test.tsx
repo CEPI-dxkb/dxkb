@@ -131,6 +131,56 @@ describe("MsaToolbar", () => {
     expect(controls.exportSvg).toHaveBeenCalledWith(scope);
   });
 
+  it("disables Entire alignment and says why when the alignment is too large, leaving Current view available", async () => {
+    const user = userEvent.setup();
+    const controls = fakeControls();
+    const reason =
+      "Too large to export as one SVG (600,000 cells). Export the current view instead.";
+    render(
+      <MsaToolbar
+        controls={controls}
+        nucleotide={false}
+        entireExportDisabledReason={reason}
+      />,
+    );
+
+    const menu = await openExport(user);
+    const entire = within(menu).getByRole("menuitem", {
+      name: /^Entire alignment/,
+    });
+    expect(entire).toHaveAttribute("aria-disabled", "true");
+    expect(entire).toHaveTextContent(reason);
+    expect(entire).toHaveClass("flex-col");
+
+    await user.click(entire);
+    expect(controls.exportSvg).not.toHaveBeenCalled();
+
+    await user.click(
+      within(menu).getByRole("menuitem", { name: "Current view" }),
+    );
+    expect(controls.exportSvg).toHaveBeenCalledWith("viewport");
+  });
+
+  it("keeps Entire alignment enabled, with no extra text, when no reason is given", async () => {
+    const user = userEvent.setup();
+    render(
+      <MsaToolbar
+        controls={fakeControls()}
+        nucleotide={false}
+        entireExportDisabledReason={null}
+      />,
+    );
+
+    const menu = await openExport(user);
+    const entire = within(menu).getByRole("menuitem", {
+      name: "Entire alignment",
+    });
+    expect(entire).not.toHaveAttribute("aria-disabled", "true");
+    expect(entire).toHaveTextContent(/^Entire alignment$/);
+    // The stacked layout is only for an item that carries a description.
+    expect(entire).not.toHaveClass("flex-col");
+  });
+
   it("shows the export's own error when it fails", async () => {
     const user = userEvent.setup();
     const controls = fakeControls();

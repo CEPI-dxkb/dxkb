@@ -49,6 +49,8 @@ interface MsaToolbarProps {
   /** The viewer's controls; `null` until it is ready, which disables every control. */
   controls: MsaControls | null;
   nucleotide: boolean;
+  /** Why "Entire alignment" is unavailable (an alignment too big for one SVG); `null` or absent leaves it enabled. */
+  entireExportDisabledReason?: string | null;
 }
 
 /**
@@ -58,7 +60,11 @@ interface MsaToolbarProps {
  * passes it as this toolbar's `key`. That also covers a change of
  * `nucleotide`, which arrives with a new alignment and so a new viewer.
  */
-export function MsaToolbar({ controls, nucleotide }: MsaToolbarProps) {
+export function MsaToolbar({
+  controls,
+  nucleotide,
+  entireExportDisabledReason,
+}: MsaToolbarProps) {
   const schemes = schemesFor(nucleotide);
   const [scheme, setScheme] = useState(() => defaultSchemeFor(nucleotide));
   const [tracksShown, setTracksShown] = useState(initialTracksShown);
@@ -173,11 +179,20 @@ export function MsaToolbar({ controls, nucleotide }: MsaToolbarProps) {
             Current view
           </DropdownMenuItem>
           <DropdownMenuItem
+            disabled={!!entireExportDisabledReason}
+            className={
+              entireExportDisabledReason ? "flex-col items-start" : undefined
+            }
             onClick={() => {
               if (controls) exportSvg(controls, "entire");
             }}
           >
             Entire alignment
+            {entireExportDisabledReason ? (
+              <span className="max-w-56 text-xs text-muted-foreground">
+                {entireExportDisabledReason}
+              </span>
+            ) : null}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

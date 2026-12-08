@@ -1,15 +1,27 @@
 import { http, HttpResponse } from "msw";
 
 import { isUpstreamOutage } from "@/lib/api/query-retry";
+import { UpstreamError } from "@/lib/api/upstream-failure";
 import { server } from "@/test-helpers/msw-server";
 import {
   fetchBacterialTreeXml,
+  fetchNextstrainInventory,
   fetchTreeXml,
   fetchViralFamilyBlock,
   resolvePhylogenyUrl,
 } from "../phylogeny";
 
 const origin = "https://www.bv-brc.org";
+
+const maintenancePage = () =>
+  new HttpResponse(
+    "<html><head><title>Site Maintenance</title></head><body><h1>Site Maintenance</h1></body></html>",
+    {
+      status: 503,
+      statusText: "Service Unavailable",
+      headers: { "Content-Type": "text/html" },
+    },
+  );
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -89,16 +101,6 @@ describe("phylogeny services", () => {
       status: 502,
     });
   });
-
-  const maintenancePage = () =>
-    new HttpResponse(
-      "<html><head><title>Site Maintenance</title></head><body><h1>Site Maintenance</h1></body></html>",
-      {
-        status: 503,
-        statusText: "Service Unavailable",
-        headers: { "Content-Type": "text/html" },
-      },
-    );
 
   it("names an outage of the tree file by its status, so it is not retried", async () => {
     server.use(
@@ -261,5 +263,86 @@ describe("phylogeny services", () => {
     expect(resolvePhylogenyUrl("https://example.com/tree.xml")).toBeNull();
     expect(resolvePhylogenyUrl("http://www.bv-brc.org/tree.xml")).toBeNull();
     expect(resolvePhylogenyUrl("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("fetchNextstrainInventory failures", () => {
+  const inventoryUrl = "/api/phylogeny/nextstrain-datasets";
+
+  it("keeps the route's own error message and its status", async () => {
+    server.use(
+      http.get(inventoryUrl, () =>
+        HttpResponse.json(
+          {
+            error:
+              "The BV-BRC Nextstrain dataset service is unavailable (HTTP 503 Service Unavailable).",
+            code: "upstream",
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+
+    const error: unknown = await fetchNextstrainInventory([
+      "Orthoebolavirus/100",
+    ]).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      message:
+        "The BV-BRC Nextstrain dataset service is unavailable (HTTP 503 Service Unavailable).",
+      status: 503,
+    });
+    expect(isUpstreamOutage(error)).toBe(true);
+  });
+
+  it("names an outage that answers a page, with no markup", async () => {
+    server.use(http.get(inventoryUrl, maintenancePage));
+
+    const error: unknown = await fetchNextstrainInventory([
+      "Orthoebolavirus/100",
+    ]).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      status: 503,
+      message:
+        "The Nextstrain dataset inventory is unavailable (HTTP 503 Service Unavailable: Site Maintenance).",
+    });
+    expect(isUpstreamOutage(error)).toBe(true);
+  });
+
+  it("falls back to the status when the answer has no message", async () => {
+    server.use(
+      http.get(inventoryUrl, () => new HttpResponse(null, { status: 500 })),
+    );
+
+    const error: unknown = await fetchNextstrainInventory([
+      "Orthoebolavirus/100",
+    ]).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(UpstreamError);
+    expect(error).toMatchObject({
+      status: 502,
+      message:
+        "The Nextstrain dataset inventory is unavailable (HTTP 500 Internal Server Error).",
+    });
+  });
+
+  it("falls back to the status when the answer's message is blank", async () => {
+    server.use(
+      http.get(inventoryUrl, () =>
+        HttpResponse.json({ error: "  " }, { status: 500 }),
+      ),
+    );
+
+    const error: unknown = await fetchNextstrainInventory([
+      "Orthoebolavirus/100",
+    ]).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(UpstreamError);
+    expect(error).toMatchObject({
+      status: 502,
+      message:
+        'The Nextstrain dataset inventory is unavailable (HTTP 500 Internal Server Error: {"error":" "}).',
+    });
   });
 });

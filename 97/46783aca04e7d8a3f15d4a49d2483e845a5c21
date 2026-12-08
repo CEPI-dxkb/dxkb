@@ -1,0 +1,36 @@
+e2e/tests/viewer-msa.spec.ts
+  s_172ed373e7d5ff::t_3b98eff2e6e2f8 199-201
+  s_172ed373e7d5ff::t_37b051b0b899de 202-203
+  s_172ed373e7d5ff::t_6de8950a05b982 195-198,204-208,213-215,217-218
+  s_172ed373e7d5ff::t_83174e96cc9536 209-212,216,219-221
+  s_172ed373e7d5ff::t_15dc0c2954ead5 222-223
+src/components/msa/__tests__/msa-panel.test.tsx
+  s_172ed373e7d5ff::t_94b5961150adcc 142-148
+src/components/msa/msa-panel.tsx
+  s_172ed373e7d5ff::t_8414fe550f1b75 152-154
+  s_172ed373e7d5ff::t_391750adbb6077 157
+e2e/pages/msa-viewer-page.ts
+  s_172ed373e7d5ff::t_da086bc19af948 151,161
+  s_172ed373e7d5ff::t_83174e96cc9536 24,43-44
+  s_172ed373e7d5ff::t_ad387857128851 45
+  s_172ed373e7d5ff::t_0c73519c492691 82-150,152-160,162-163
+  s_172ed373e7d5ff::t_bab533ddee11f1 164
+docs/architecture.md
+  s_172ed373e7d5ff::t_48dedc103ac9dc 283,285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9746783aca04e7d8a3f15d4a49d2483e845a5c21",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

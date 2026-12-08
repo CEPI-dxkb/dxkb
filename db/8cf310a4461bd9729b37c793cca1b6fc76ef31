@@ -1,0 +1,19 @@
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_3eb7cc20cd9acb::t_c5aa2e0a34a4ed 187-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db8cf310a4461bd9729b37c793cca1b6fc76ef31",
+  "prompts": {},
+  "sessions": {
+    "s_3eb7cc20cd9acb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4db26d57-998b-41cb-852e-3047b63daf37",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

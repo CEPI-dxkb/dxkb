@@ -117,7 +117,8 @@ function destinationPhrase(destination: string): string | null {
     case "copilot":
       return copilotName;
     case "viewer":
-      return second === "structure" ? "the structure viewer" : null;
+      if (second === "structure") return "the structure viewer";
+      return second === "msa" ? "the MSA viewer" : null;
     case "genome":
       return new URLSearchParams(search).get("public") === "false"
         ? "your genomes"

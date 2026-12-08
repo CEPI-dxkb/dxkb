@@ -12,6 +12,7 @@ import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/i
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { useWorkspaceActionDispatch } from "@/hooks/services/workspace/use-workspace-action-dispatch";
+import { msaViewerHref } from "@/lib/msa/viewer-url";
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
   const queryClient = new QueryClient({
@@ -366,6 +367,57 @@ describe("useWorkspaceActionDispatch", () => {
 
     act(() => {
       result.current.handleAction("viewer3d", [item]);
+    });
+
+    expect(openSpy).not.toHaveBeenCalled();
+    openSpy.mockRestore();
+  });
+
+  it("opens the MSA viewer in a new tab for the msaViewer action", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const options = createDefaultOptions();
+    const alignment = makeItem({
+      name: "aln.afa",
+      path: "/user@bvbrc/home/My Jobs/.msa1/msa1.afa",
+      type: "aligned_protein_fasta",
+    });
+
+    const { result } = renderHook(
+      () => useWorkspaceActionDispatch(options as never),
+      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+    );
+
+    act(() => {
+      result.current.handleAction("msaViewer", [alignment]);
+    });
+
+    expect(openSpy).toHaveBeenCalledWith(
+      msaViewerHref(alignment.path),
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(openSpy.mock.calls[0]?.[0]).toBe(
+      "/viewer/msa/user@bvbrc/home/My%20Jobs/.msa1/msa1.afa",
+    );
+    openSpy.mockRestore();
+  });
+
+  it("does not open the MSA viewer when the selection has no path", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    const options = createDefaultOptions();
+    const item = makeItem({
+      name: "aln.afa",
+      path: "",
+      type: "aligned_protein_fasta",
+    });
+
+    const { result } = renderHook(
+      () => useWorkspaceActionDispatch(options as never),
+      { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+    );
+
+    act(() => {
+      result.current.handleAction("msaViewer", [item]);
     });
 
     expect(openSpy).not.toHaveBeenCalled();

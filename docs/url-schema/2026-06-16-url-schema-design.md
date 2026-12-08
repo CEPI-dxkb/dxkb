@@ -688,6 +688,20 @@ So the redirect is two stages:
 - Legacy name → segment via the registry reverse-map (`legacySingular`/`legacyList`).
 - Named query params (`pathogen_test_type`, `test_type`, `accession`, `path`, `filter`)
   carried/mapped per the legacy doc.
+- `/view/MSATree/&alignType=protein&path=%2Fu%40bvbrc%2Fhome%2Fx.afa&treePath=%2Fu%40bvbrc%2Fhome%2Fx_fasttree.nwk`
+  → `/viewer/msa/u@bvbrc/home/x.afa?tree=/u@bvbrc/home/x_fasttree.nwk`, and `MSAView` (the
+  same viewer without a tree) likewise. This is not a registry view (the MSA viewer is a
+  workspace-file page under `/viewer/`), so `mapLegacyMsaPath` (`src/lib/msa/legacy-url.ts`)
+  runs before `mapLegacyViewPath`. The legacy URL has no `?`: its parameters sit in the
+  pathname, so they are split on `&` first and decoded after (a `%26` in a workspace path
+  survives), with `?path=`/`?treePath=` read as a fallback. `path` becomes the catch-all
+  segments, `treePath` becomes `?tree=` (absent when the link has none; the viewer then looks
+  for the `<name>_fasttree.nwk` beside the alignment), and `alignType` is dropped, because the
+  alphabet comes from the residues. A repeated parameter keeps its first value. A link with
+  no `path` is left alone; so is one whose `path` is empty or holds a `..` segment, which the
+  URL parser would collapse out of `/viewer/msa/`, or a lone `.` segment, which it would only
+  drop (both are rejected, so the redirect never depends on normalization). The check runs
+  after decoding, so a percent-encoded dot segment (`%2e%2e`) is rejected too.
 - Emits a `308`; the browser **auto-preserves the `#hash`** across the redirect.
 
 **Stage 2 — client (hash → `?tab=`):**

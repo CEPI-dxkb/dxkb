@@ -85,19 +85,21 @@ function jsonRpcErrorMessage(body: string): string | null {
 /**
  * Shock answers `{"data":null,"error":["…"],"status":403}`. The summarizer in
  * `describeUpstreamResponse` would print that JSON as it is, so pass on only
- * the first message. Any other body (a maintenance page, plain text) is left
- * to it unchanged.
+ * the first message. An envelope whose `error` list holds no message (empty,
+ * or only non-strings and blanks) yields "", so the user sees just the status
+ * and never the raw JSON. Any other body (a maintenance page, plain text, JSON
+ * that is not this envelope) is left to it unchanged.
  */
 function shockErrorText(body: string): string {
   try {
     const parsed = JSON.parse(body) as { error?: unknown };
-    const message = Array.isArray(parsed.error)
-      ? parsed.error.find(
-          (entry): entry is string =>
-            typeof entry === "string" && entry.trim() !== "",
-        )
-      : undefined;
-    return message ?? body;
+    if (!Array.isArray(parsed.error)) return body;
+    return (
+      parsed.error.find(
+        (entry): entry is string =>
+          typeof entry === "string" && entry.trim() !== "",
+      ) ?? ""
+    );
   } catch {
     return body;
   }

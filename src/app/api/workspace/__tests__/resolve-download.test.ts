@@ -348,6 +348,32 @@ describe("resolveWorkspaceDownload", () => {
       },
     );
 
+    it.each([
+      '{"data":null,"error":[],"status":500}',
+      '{"data":null,"error":[42,"  "],"status":500}',
+    ])(
+      "shows only the status when Shock's error list has no message: %s",
+      async (shockBody) => {
+        workspaceResolves(
+          () =>
+            new HttpResponse(shockBody, {
+              status: 500,
+              statusText: "Internal Server Error",
+              headers: { "Content-Type": "application/json" },
+            }),
+        );
+
+        const answered = await answer();
+
+        expect(answered.status).toBe(502);
+        expect(answered.body).toEqual({
+          error:
+            "The BV-BRC file storage service is unavailable (HTTP 500 Internal Server Error).",
+          code: "upstream",
+        });
+      },
+    );
+
     it("keeps the status when the error body never finishes", async () => {
       // 150 ms leaves room for the headers; the body read then has its own budget.
       shortenTimeouts(150);

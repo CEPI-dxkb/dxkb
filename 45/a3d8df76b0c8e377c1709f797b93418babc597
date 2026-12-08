@@ -1,0 +1,43 @@
+e2e/scripts/record-har.ts
+  s_3e0d2a537d1e55::t_4813288d471bfb 139
+  s_3e0d2a537d1e55::t_175af2fb91600e 34
+  s_3e0d2a537d1e55::t_a2c2c6751e5634 29-30
+  s_3e0d2a537d1e55::t_4bfdc7c5f0858b 24-28,31,33,35-37
+  s_3e0d2a537d1e55::t_9c68847c7220f6 32
+e2e/scripts/__tests__/record-har.test.ts
+  s_3e0d2a537d1e55::t_b70fb6dec8979a 409-414
+  s_3e0d2a537d1e55::t_fd47ee8cbe1be4 191-220
+  s_3e0d2a537d1e55::t_7d6ff13ad33759 428-430,435
+  s_3e0d2a537d1e55::t_43bb52891eb101 265-271
+  s_3e0d2a537d1e55::t_2a20d799829916 262-264,272-351,363-402,415-427,431-434,436-438
+  s_3e0d2a537d1e55::t_739b660e81d581 403-408
+  s_3e0d2a537d1e55::t_ed10bd644ebada 352-362
+  s_3e0d2a537d1e55::t_988d0de936f88e 25-28,31-36,38,42-66
+  s_cdfb4340f9da9a::t_2e5972749437cd 67-68
+e2e/README.md
+  s_3e0d2a537d1e55::t_61ecda2f62f9cb 168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "45a3d8df76b0c8e377c1709f797b93418babc597",
+  "prompts": {},
+  "sessions": {
+    "s_3e0d2a537d1e55": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f388bc9-2ff0-42c3-af3c-7b6181174ff6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_cdfb4340f9da9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a95d7bf4-b15b-45c8-9d36-30e0e47965ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

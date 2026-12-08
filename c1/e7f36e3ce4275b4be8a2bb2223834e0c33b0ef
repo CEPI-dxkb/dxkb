@@ -1,0 +1,41 @@
+src/components/phylogeny/viral-phylogeny-panel.tsx
+  s_6161c8dbce55aa::t_f7d1fe5197f0f5 80-83,85-86
+  s_6161c8dbce55aa::t_f4fb2d9153df08 13
+  s_6161c8dbce55aa::t_aeca07fdb978bb 84
+docs/phylogeny-integration.md
+  s_6161c8dbce55aa::t_d70cb76344f8ef 9
+docs/architecture.md
+  s_6161c8dbce55aa::t_ee42c50cd3c36a 90
+src/app/api/phylogeny/nextstrain-datasets/route.ts
+  s_6161c8dbce55aa::t_ad6ff899301822 13
+src/components/phylogeny/__tests__/viral-phylogeny-panel.test.tsx
+  s_6161c8dbce55aa::t_1c26ac7359d906 370-387,389-390
+  s_6161c8dbce55aa::t_95ac25356db746 391-409
+  s_6161c8dbce55aa::t_88065ccc1a939c 388
+src/lib/phylogeny/dataset-store.ts
+  s_3dae5ebe73ac0e::t_ab1d9d019835b1 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c1e7f36e3ce4275b4be8a2bb2223834e0c33b0ef",
+  "prompts": {},
+  "sessions": {
+    "s_3dae5ebe73ac0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a715ffc92b2704b5c",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_6161c8dbce55aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbe1920c-78aa-4997-98b1-c06b7d913734",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

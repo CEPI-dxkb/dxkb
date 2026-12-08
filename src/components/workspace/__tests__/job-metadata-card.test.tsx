@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { JobMetadataCard } from "../job-metadata-card";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
+import { msaResultPaths } from "@/lib/msa/result-paths";
+import { msaViewerHref } from "@/lib/msa/viewer-url";
 
 const routerPush = vi.hoisted(() => vi.fn());
 
@@ -248,5 +250,89 @@ describe("JobMetadataCard report link", () => {
       "/viewer/report/user/home/.TestJob/TestJob_assembly_report.html?back=/workspace/user/home/TestJob",
     );
     expect(report).not.toHaveAttribute("target");
+  });
+});
+
+describe("JobMetadataCard MSA alignment link", () => {
+  const msaMeta = (
+    jobSysMeta: NonNullable<ResolvedPathObject["jobSysMeta"]> = {},
+    taskData?: ResolvedPathObject["taskData"],
+  ) =>
+    makeMeta({
+      jobSysMeta: {
+        id: "meta-id-1",
+        app: { id: "MSA", label: "Multiple Sequence Alignment" },
+        start_time: 1700000000,
+        end_time: 1700003600,
+        parameters: {
+          output_path: "/user@bvbrc/home/My Jobs",
+          output_file: "Ftsl",
+        },
+        ...jobSysMeta,
+      },
+      taskData,
+    });
+
+  it("opens the finished job's alignment and tree in the MSA viewer, in a new tab", () => {
+    render(<JobMetadataCard resolvedJobMeta={msaMeta()} />);
+
+    const paths = msaResultPaths("/user@bvbrc/home/My Jobs", "Ftsl");
+    const link = screen.getByRole("link", { name: /View alignment/ });
+    expect(link).toHaveTextContent("View alignment");
+    expect(screen.getByText("(opens in a new tab)")).toHaveClass("sr-only");
+    expect(link).toContainElement(screen.getByText("(opens in a new tab)"));
+    expect(link).toHaveAttribute(
+      "href",
+      msaViewerHref(paths.alignment, paths.tree),
+    );
+    expect(link.getAttribute("href")).toMatch(
+      /^\/viewer\/msa\/user@bvbrc\/home\/My%20Jobs\/\.Ftsl\/Ftsl\.afa\?tree=/,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("takes the end time from the task data when the job metadata has none", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={msaMeta({ end_time: undefined }, { end_time: 1700003600 })}
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: /View alignment/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("is absent for an app that is not MSA", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={msaMeta({
+          app: { id: "GeneTree", label: "Gene tree" },
+        })}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it("is absent while the job has not finished", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={msaMeta({ end_time: undefined })}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it("is absent for a job that recorded a failure", () => {
+    render(<JobMetadataCard resolvedJobMeta={msaMeta({ success: 0 })} />);
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it.each([
+    ["output_path", { output_file: "Ftsl" }],
+    ["output_file", { output_path: "/user@bvbrc/home/My Jobs" }],
+  ])("is absent when the job did not record its %s", (_name, parameters) => {
+    render(<JobMetadataCard resolvedJobMeta={msaMeta({ parameters })} />);
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
   });
 });

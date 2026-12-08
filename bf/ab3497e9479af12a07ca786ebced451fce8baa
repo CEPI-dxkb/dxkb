@@ -1,0 +1,21 @@
+src/components/msa/__tests__/msa-lazy-imports.test.ts
+  s_172ed373e7d5ff::t_da04509d4ff743 55-68,71-72
+  s_172ed373e7d5ff::t_06fc91ce064255 77-85,87-95
+  s_172ed373e7d5ff::t_5ca4b881d1d888 73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bfab3497e9479af12a07ca786ebced451fce8baa",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

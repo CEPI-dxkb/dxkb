@@ -353,7 +353,7 @@ describe("MetadataDistributions", () => {
       fields[0] === "collection_year"
         ? Promise.reject(
             new Error(
-              "Collection Year: The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout).",
+              "Collection Year: The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
             ),
           )
         : Promise.resolve({ genus: [{ name: "Escherichia", count: 20 }] }),
@@ -367,7 +367,7 @@ describe("MetadataDistributions", () => {
     expect(screen.getByRole("img", { name: "Genus distribution" })).toBeInTheDocument();
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "Could not load: Collection Year: The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout).",
+      "Could not load: Collection Year: The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
     );
     fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
     await waitFor(() => {

@@ -103,6 +103,70 @@ describe("ServerDataRepository upstream failures", () => {
     expect(timeoutSpy).not.toHaveBeenCalledWith(20_000);
   });
 
+  it("gives sequence reads their longer budget", async () => {
+    // The Sequences tab joins every genome of a taxon through genome(...);
+    // Escherichia's 116k genomes took 26 s, Influenza A's 1.6M outlasts Cloudflare.
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    shortenTimeouts();
+    server.use(http.get("https://data.test/genome_sequence/", neverRespond));
+
+    await expect(
+      new ServerDataRepository({ baseUrl: "https://data.test" }).collection(
+        "genome_sequence",
+        {
+          operation: "collection",
+          rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2955291)))",
+        },
+      ),
+    ).rejects.toMatchObject({
+      status: 504,
+      code: "upstream_timeout",
+      message:
+        "The BV-BRC data service did not respond (timed out after 90 s).",
+    });
+    expect(timeoutSpy).toHaveBeenCalledWith(90_000);
+    expect(timeoutSpy).not.toHaveBeenCalledWith(20_000);
+  });
+
+  it("keeps the newer Data API's own message when it refuses a scope as too broad", async () => {
+    // Past 150,000 genomes the newer Data API answers a cross-collection join
+    // with a 400 and an actionable message; the tab's error Alert must show it
+    // as written, not a generic failure. The status mapping is not pinned here.
+    const joinTooBroad = {
+      status: 400,
+      message:
+        "This query matches 1,319,386 genomes, which is too many to process (limit 150,000). Please narrow the filter — for example, choose a more specific taxon.",
+      error: "join_too_broad",
+      genomeCount: 1319386,
+      limit: 150000,
+      taxonId: "2",
+    };
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json(joinTooBroad, {
+          status: 400,
+          statusText: "Bad Request",
+        }),
+      ),
+    );
+
+    const error = await new ServerDataRepository({
+      baseUrl: "https://data.test",
+    })
+      .collection("genome_sequence", {
+        operation: "collection",
+        rql: "and(eq(genome_id,*),genome(eq(taxon_lineage_ids,2)))",
+      })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(DataApiError);
+    expect((error as Error).message).toBe(joinTooBroad.message);
+    // The route hands the browser the same text, which the client shows as is.
+    await expect(dataApiErrorResponse(error).json()).resolves.toMatchObject({
+      error: joinTooBroad.message,
+    });
+  });
+
   it("gives protein structure reads their longer budget", async () => {
     // A taxon Protein Structures tab joins genome(...) uncached; Viruses outlasts the shared 20 s.
     const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
@@ -201,8 +265,30 @@ describe("ServerDataRepository upstream failures", () => {
     const error = await readCollection().catch((caught: unknown) => caught);
     expect(error).toMatchObject({ status: 504, code: "upstream_timeout" });
     expect((error as Error).message).toBe(
-      "The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout: 504 Gateway Time-out).",
+      "The BV-BRC data service did not respond (HTTP 504 Gateway Timeout: 504 Gateway Time-out).",
     );
+  });
+
+  it("reads a Cloudflare 524 as a 504 that did not respond, without reading its text", async () => {
+    // Cloudflare answers 524 when the origin outlasts its ~125 s limit
+    // (Influenza A's Sequences tab); the body is the plain text "error code: 524".
+    server.use(
+      http.get(
+        genomeUrl,
+        () =>
+          new HttpResponse("error code: 524", {
+            status: 524,
+            headers: { "Content-Type": "text/plain" },
+          }),
+      ),
+    );
+
+    const error = await readCollection().catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ status: 504, code: "upstream_timeout" });
+    expect((error as Error).message).toMatch(
+      /^The BV-BRC data service did not respond \(HTTP 524/,
+    );
+    expect(dataApiErrorResponse(error).status).toBe(504);
   });
 
   it.each(["504 Gateway Time-out", "504 Gateway Timeout"])(

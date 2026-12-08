@@ -21,8 +21,6 @@ describe("next.config images.remotePatterns", () => {
 
   it.each([
     "https://static.cepi.net/images/800x600/2026-07/photo.jpg",
-    "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69",
-    "https://plus.unsplash.com/premium_photo-1674850274929-5c4468358a9e",
     "https://www.cdc.gov/measles/media/images/Measles-World-Map-Travel.jpg",
     "https://www.sciencealert.com/images/2025/03/MMolossus.jpg",
   ])("accepts %s", (href) => {
@@ -34,6 +32,7 @@ describe("next.config images.remotePatterns", () => {
     "https://a.b.example/x.png",
     "http://static.cepi.net/images/800x600/photo.jpg",
     "https://static.cepi.net/other/photo.jpg",
+    "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69",
   ])("rejects %s", (href) => {
     expect(accepts(href)).toBe(false);
   });

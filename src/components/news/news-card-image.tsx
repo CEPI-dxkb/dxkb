@@ -3,10 +3,23 @@
 import Image from "next/image";
 import { useState } from "react";
 
-// CEPI images sometimes 404, so fall back to the logo.
+// CEPI images sometimes 404, and an item can have none, so fall back to the logo.
 const fallbackSrc = "/images/websites/cepi.png";
 
-export const NewsCardImage = ({ src, alt }: { src: string; alt: string }) => {
+interface NewsCardImageProps {
+  src: string;
+  alt: string;
+  /** The rendered width, for `next/image`'s `sizes`. */
+  sizes?: string;
+  priority?: boolean;
+}
+
+export const NewsCardImage = ({
+  src,
+  alt,
+  sizes = "(min-width: 768px) 33vw, 100vw",
+  priority = false,
+}: NewsCardImageProps) => {
   const [hasError, setHasError] = useState(false);
   // Reset the error flag during render when `src` changes.
   const [prevSrc, setPrevSrc] = useState(src);
@@ -22,7 +35,8 @@ export const NewsCardImage = ({ src, alt }: { src: string; alt: string }) => {
       src={imageSrc}
       alt={alt}
       fill
-      sizes="(min-width: 768px) 33vw, 100vw"
+      sizes={sizes}
+      priority={priority}
       className="object-cover"
       onError={() => {
         setHasError(true);

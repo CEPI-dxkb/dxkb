@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
 import Footer from "@/components/footers/footer";
-import NewsCarousel from "@/components/ui/news-carousel";
 import WelcomeSearch from "@/components/search/welcome-search";
+import HomeNews, { HomeNewsSkeleton } from "@/components/news/home-news";
 import Navbar from "@/components/navbars/navbar";
 import QuickViralLinks from "@/components/quick-links/quick-viral";
 import QuickViralSkeleton from "@/components/quick-links/quick-viral-skeleton";
@@ -19,7 +19,9 @@ export default function Home() {
 
       <main className="grow bg-background">
         <WelcomeSearch />
-        <NewsCarousel />
+        <Suspense fallback={<HomeNewsSkeleton />}>
+          <HomeNews />
+        </Suspense>
         <Suspense fallback={<QuickViralSkeleton />}>
           <QuickViralLinks />
         </Suspense>

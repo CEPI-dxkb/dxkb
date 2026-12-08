@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import FooterHeader from "@/components/headers/footer-header";
 import Link from "next/link";
 import { getSharedCepiNews, type CepiNewsItem } from "@/lib/cepi-news";
-import { NewsCardImage } from "./news-card-image";
+import { NewsCardImage } from "@/components/news/news-card-image";
 
 export const metadata: Metadata = {
   title: "News",

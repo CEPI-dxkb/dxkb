@@ -4,6 +4,14 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import {
+  fetchUpstream,
+  UpstreamError,
+  upstreamResponseError,
+  upstreamServices,
+  upstreamTimeoutMs,
+} from "@/lib/api/upstream-failure";
+
+import {
   directoryPrefix,
   isWithinDirectory,
   localDatasetIds,
@@ -63,26 +71,36 @@ function remoteUrl(datasetId: string, sidecar?: Sidecar): URL {
   return url;
 }
 
-async function probeRemoteDataset(datasetId: string): Promise<boolean> {
-  const response = await fetch(remoteUrl(datasetId), {
-    method: "HEAD",
-    headers: remoteRequestHeaders,
-    redirect: "manual",
-    signal: AbortSignal.timeout(remoteFetchTimeoutMs),
-  });
-  if (response.status === 404) return false;
-  if (!response.ok)
-    throw new Error(`remote dataset probe: ${String(response.status)}`);
-  availableRemoteDatasetIds.add(datasetId);
-  return true;
+/** A probe answered by a redirect or a 4xx other than 404 is a store we could not ask, not a bad request of ours: it reaches the route as a 502, never a 3xx. */
+async function probeFailure(response: Response): Promise<UpstreamError> {
+  const failure = await upstreamResponseError(
+    response,
+    upstreamServices.nextstrain,
+  );
+  return failure.status >= 500
+    ? failure
+    : new UpstreamError({
+        status: 502,
+        code: "upstream_error",
+        message: failure.message,
+        host: failure.host,
+      });
 }
 
+/** `true` when the store has the dataset, `false` only on its 404. Any other answer, or none, rejects with an `UpstreamError`: an outage is not a missing dataset. */
 export async function remoteDatasetExists(datasetId: string): Promise<boolean> {
-  try {
-    return await probeRemoteDataset(datasetId);
-  } catch {
-    return false;
-  }
+  const response = await fetchUpstream(
+    remoteUrl(datasetId),
+    { method: "HEAD", headers: remoteRequestHeaders, redirect: "manual" },
+    {
+      service: upstreamServices.nextstrain,
+      timeoutMs: upstreamTimeoutMs.nextstrain,
+    },
+  );
+  if (response.status === 404) return false;
+  if (!response.ok) throw await probeFailure(response);
+  availableRemoteDatasetIds.add(datasetId);
+  return true;
 }
 
 export async function fetchRemoteDataset(
@@ -91,7 +109,7 @@ export async function fetchRemoteDataset(
 ): Promise<string | null> {
   if (
     !availableRemoteDatasetIds.has(datasetId) &&
-    !(await probeRemoteDataset(datasetId))
+    !(await remoteDatasetExists(datasetId))
   ) {
     return null;
   }

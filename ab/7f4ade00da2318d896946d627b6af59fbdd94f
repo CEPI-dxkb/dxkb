@@ -1,0 +1,43 @@
+src/lib/auth/server/adapters/bvbrc-identity.ts
+  s_c052c9adece20f::t_d010cfd588bb96 67,92
+  s_c052c9adece20f::t_aae6931c69afb5 63-66,68-78,93-94,97
+src/test-helpers/upstream-failures.ts
+  s_c052c9adece20f::t_87cf7ea54dbcc6 61-68,73-75,86-92,95-96
+  s_172ed373e7d5ff::t_7c0a8413c97f1d 60
+.env.e2e.test
+  s_c052c9adece20f::t_57d0adc079cbdd 26
+  s_c052c9adece20f::t_89ba5df5c51757 21-25
+src/lib/auth/server/adapters/__tests__/bvbrc-identity.test.ts
+  s_c052c9adece20f::t_ee6c50cb1271f0 428-429
+  s_c052c9adece20f::t_ded77305ab0428 408-427,430-433
+docs/architecture.md
+  s_c052c9adece20f::t_828f20b77c6c6f 90
+e2e/README.md
+  s_c052c9adece20f::t_0ff373b7679a0d 133
+src/lib/api/upstream-failure.ts
+  s_c052c9adece20f::t_e795535c73481a 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab7f4ade00da2318d896946d627b6af59fbdd94f",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_c052c9adece20f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6756b558-d01a-42cd-848f-efe1839e39d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

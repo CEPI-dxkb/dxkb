@@ -1,0 +1,19 @@
+docs/architecture.md
+  s_cdfb4340f9da9a::t_1e4e217b8b77c0 258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0290f6ce999079beefab25416b077c55e91990bb",
+  "prompts": {},
+  "sessions": {
+    "s_cdfb4340f9da9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a95d7bf4-b15b-45c8-9d36-30e0e47965ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

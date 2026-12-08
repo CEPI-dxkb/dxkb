@@ -1,0 +1,26 @@
+docs/architecture.md
+  s_05d5eee962b116::t_ae46ccf27fa9d9 93
+  s_05d5eee962b116::t_841536d30ec83d 354
+  s_05d5eee962b116::t_6c811ff0aa19d2 344
+  s_05d5eee962b116::t_9cd8fafbc28168 94
+.example.env
+  s_05d5eee962b116::t_7802e2c9a928b5 34-35
+docs/taxon-view-tab-visibility.md
+  s_05d5eee962b116::t_5e5e5c387e4cb3 234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7edf37d5edbc0f146255a53fa1560b637e022c62",
+  "prompts": {},
+  "sessions": {
+    "s_05d5eee962b116": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e59e5cf7-3290-48d2-b6ae-11dd91c7cce5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

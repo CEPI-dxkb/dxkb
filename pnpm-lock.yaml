@@ -252,6 +252,12 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
+      '@mui/icons-material':
+        specifier: 9.5.0
+        version: 9.5.0(@mui/material@9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
+      '@mui/material':
+        specifier: 9.5.0
+        version: 9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@react-sigma/core':
         specifier: ^6.0.0
         version: 6.0.0(graphology@0.26.0(graphology-types@0.24.8))(react@19.3.1)(sigma@4.0.6(graphology-types@0.24.8))
@@ -354,6 +360,12 @@ importers:
       lucide-react:
         specifier: ^1.69.0
         version: 1.69.0(@types/react@19.3.0)(react@19.3.1)
+      mobx:
+        specifier: 7.1.4
+        version: 7.1.4
+      mobx-react:
+        specifier: 10.0.3
+        version: 10.0.3(mobx@7.1.4)(react@19.3.1)
       molstar:
         specifier: ^5.13.1
         version: 5.13.1(patch_hash=a80c534bab8094a7ca7103c40d6638c0f7127db69d2ac212a1ce6a951f3bc3da)(@types/react@19.3.0)(fp-ts@2.16.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@5.5.0)
@@ -387,6 +399,9 @@ importers:
       react-markdown:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0)
+      react-msaview:
+        specifier: 13.5.0
+        version: 13.5.0(e6062409af4e8da8b9bb8d5168c3f1e9)
       react-number-format:
         specifier: ^5.4.5
         version: 5.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1644,6 +1659,9 @@ packages:
   '@gmod/newick@1.0.3':
     resolution: {integrity: sha512-r8xab2D78LqYSuOmAEetzw5JNvsCSVHhhoCdKOxsOGbBMSCKvWZE5jkAq88iuHjvGcdkn0fRWfkvTr7szJVnng==}
 
+  '@gmod/newick@1.1.0':
+    resolution: {integrity: sha512-sqJ9AwgLqCKvmwufTNf9GhmGcxrDv8Mp7boCj390J40gSQkdAF9yyFteL/bcGWUxTJfGQXH928ezMyW/KHOuFQ==}
+
   '@gmod/range-cache-filehandle@2.0.0':
     resolution: {integrity: sha512-7sa2T4yeI4JNAQfzwrZedmpFtd3hLlH1/3xsSOxRNJWULtdKC++u0I1WRv+GLNqgHMdSTF/qZjIfawXK1QBt4w==}
 
@@ -2098,6 +2116,9 @@ packages:
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
+
+  '@jbrowse/svgcanvas@13.5.0':
+    resolution: {integrity: sha512-21eWOhO7nNo6v3092Uh0snUvk2jAjnMDYbCz8PcDoLlyumboCuzISYx7lK76kkerAof3HKc2K0Jb3PaHrwTmWg==}
 
   '@jbrowse/tree-sidebar@5.0.0-beta.20':
     resolution: {integrity: sha512-DtpFHL+HpFMbqjj/IMIPcGvr7UDtmi/ZTGvj25MzaAWm7gEvzK6z/1H3iJu+Fjtv/uABWj0ibEdmpAoFvtR8Gg==}
@@ -5351,6 +5372,9 @@ packages:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
 
+  clustal-js@2.0.19:
+    resolution: {integrity: sha512-wP8Q64JsfAxP2VQUZ+6VRVJ6lPG4tInJpsY7rBdrPfHWaKyvTzmcDxD1AIbc5C7voLMVTKN/koL1MbwL7Bx0+w==}
+
   cmdk@1.1.1:
     resolution: {integrity: sha512-Vsv7kFaXm+ptHDMZ7izaRsP70GgrW9NBNGswt9OZaVBLlE0SNpDq8eu/VGXyF9r7M0azK3Wy7OlYXsuyYLFzHg==}
     peerDependencies:
@@ -5374,6 +5398,9 @@ packages:
 
   color-name@1.1.4:
     resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
+
+  colord@2.14.1:
+    resolution: {integrity: sha512-oAnRdUZtIoONz9y5JZEM/Ogg4m/eYIvpCvzFZIFOPfraLqVYTmevf61yeIhcLq/9EXztGOwF4O36pCu143BqGw==}
 
   combined-stream@1.0.8:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
@@ -6003,6 +6030,9 @@ packages:
   embla-carousel@8.6.0:
     resolution: {integrity: sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA==}
 
+  emf-js@2.0.0:
+    resolution: {integrity: sha512-Ep9r0/maTQLhZADOrPK34KYRd2uFvnWuFXkeHWpk6ttQC2Sl3xTk0EsZTHMrdR655HO/S6zUfyGNt7MM0PJ1Gw==}
+
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
@@ -6372,6 +6402,9 @@ packages:
   flat-cache@4.0.1:
     resolution: {integrity: sha512-f7ccFPK3SXFHpx15UIGyRJ/FJQctuKZ0zVuN3frBo4HnK3cay9VEW0R6yPYFHC0AgqhukPzKjq22t5DmAyqGyw==}
     engines: {node: '>=16'}
+
+  flatbush@4.9.0:
+    resolution: {integrity: sha512-rEnIhaT0LPOgg7RdrHWy6wE4D4bZuUwJ92lz0r3/eAgRzRBEyFftFUg+9CtTmnRVQ7Q3Ub93vUdNj8/9n9b5fA==}
 
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
@@ -7655,6 +7688,12 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
+  msa-coordinates@13.5.0:
+    resolution: {integrity: sha512-+Q1diQzflTByyIdhpzh5J6W3eNviru4Q20Oo8wpKxVREGUZnR0cVzNvLz+tFay69RjHiVQ4GCSP3t3gvYrv2hA==}
+
+  msa-parsers@13.5.0:
+    resolution: {integrity: sha512-39uHyR06gNsJf0h9PRzvySFeGthlw8CTiuZ/RP6wumFJSNppH52PhufwYZ7X5hyr+kmIDl9pyyeZXqHlzId70w==}
+
   msw@2.15.0:
     resolution: {integrity: sha512-2wQAmKkQKxRuXvYJxVhPGG0wZNBQyD06oJvxqw90XqLvptdqxdlHrFUfEteKkpaNORX3Xzc+HtEl/q0nfmN2wQ==}
     engines: {node: '>=18'}
@@ -8303,6 +8342,19 @@ packages:
     peerDependencies:
       '@types/react': '>=18'
       react: '>=18'
+
+  react-msaview@13.5.0:
+    resolution: {integrity: sha512-QPTC0LdCAhVKs2pIulf/aqDCz5EgtUd0KKf02Fct3y7Xj7EiW5rhir6x3i7j6XyG52atc4hhs7gTuiGqzKgcVQ==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@jbrowse/core': '>=5.0.0-0'
+      '@jbrowse/mobx-state-tree': '>=6.0.0'
+      '@mui/icons-material': '>=9.0.0'
+      '@mui/material': '>=9.0.0'
+      mobx: '>=7.0.0'
+      mobx-react: '>=10.0.0'
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
 
   react-number-format@5.4.5:
     resolution: {integrity: sha512-y8O2yHHj3w0aE9XO8d2BCcUOOdQTRSVq+WIuMlLVucAm5XNjJAy+BoOJiuQMldVYVOKTMyvVNfnbl2Oqp+YxGw==}
@@ -10962,6 +11014,8 @@ snapshots:
 
   '@gmod/newick@1.0.3': {}
 
+  '@gmod/newick@1.1.0': {}
+
   '@gmod/range-cache-filehandle@2.0.0':
     dependencies:
       generic-filehandle2: 2.5.1
@@ -11747,6 +11801,8 @@ snapshots:
       - '@mui/material-pigment-css'
       - '@types/react'
       - supports-color
+
+  '@jbrowse/svgcanvas@13.5.0': {}
 
   '@jbrowse/tree-sidebar@5.0.0-beta.20(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@5.5.0)':
     dependencies:
@@ -15161,6 +15217,8 @@ snapshots:
 
   clsx@2.1.1: {}
 
+  clustal-js@2.0.19: {}
+
   cmdk@1.1.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@radix-ui/react-compose-refs': 1.1.5(@types/react@19.3.0)(react@19.3.1)
@@ -15186,6 +15244,8 @@ snapshots:
   color-name@1.1.3: {}
 
   color-name@1.1.4: {}
+
+  colord@2.14.1: {}
 
   combined-stream@1.0.8:
     dependencies:
@@ -15863,6 +15923,8 @@ snapshots:
 
   embla-carousel@8.6.0: {}
 
+  emf-js@2.0.0: {}
+
   emoji-regex@8.0.0: {}
 
   emoji-regex@9.2.2: {}
@@ -16466,6 +16528,8 @@ snapshots:
     dependencies:
       flatted: 3.4.4
       keyv: 4.5.4
+
+  flatbush@4.9.0: {}
 
   flatted@3.4.4: {}
 
@@ -17932,6 +17996,14 @@ snapshots:
 
   ms@2.1.3: {}
 
+  msa-coordinates@13.5.0: {}
+
+  msa-parsers@13.5.0:
+    dependencies:
+      '@gmod/newick': 1.1.0
+      clustal-js: 2.0.19
+      emf-js: 2.0.0
+
   msw@2.15.0(@types/node@26.6.6)(typescript@6.0.3):
     dependencies:
       '@inquirer/confirm': 6.3.5(@types/node@26.6.6)
@@ -18543,6 +18615,23 @@ snapshots:
       vfile: 6.0.3
     transitivePeerDependencies:
       - supports-color
+
+  react-msaview@13.5.0(e6062409af4e8da8b9bb8d5168c3f1e9):
+    dependencies:
+      '@gmod/newick': 1.1.0
+      '@jbrowse/core': 5.0.0-beta.20(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@5.5.0)
+      '@jbrowse/mobx-state-tree': 6.10.0(mobx@7.1.4)
+      '@jbrowse/svgcanvas': 13.5.0
+      '@mui/icons-material': 9.5.0(@mui/material@9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
+      '@mui/material': 9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react@19.3.1)(supports-color@5.5.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      colord: 2.14.1
+      flatbush: 4.9.0
+      mobx: 7.1.4
+      mobx-react: 10.0.3(mobx@7.1.4)(react@19.3.1)
+      msa-coordinates: 13.5.0
+      msa-parsers: 13.5.0
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   react-number-format@5.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

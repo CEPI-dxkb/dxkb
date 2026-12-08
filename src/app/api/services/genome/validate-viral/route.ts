@@ -51,7 +51,8 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
     if (response.status >= 500) {
       throw await upstreamResponseError(response, upstreamServices.dataApi);
     }
-    const errorText = await response.text();
+    // A stalled error body is still under the budget: keep this route's own 4xx answer.
+    const errorText = await response.text().catch(() => "");
     console.error("Genome validation error:", response.status, errorText);
     return NextResponse.json(
       {

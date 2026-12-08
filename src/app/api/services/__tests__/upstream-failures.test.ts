@@ -28,9 +28,13 @@ const stalledRequests = new Set<Request>();
 /**
  * Sends headers at once and never a body byte, then fails the body with the
  * request's abort reason, the way undici ends a body whose signal fires (MSW
- * never aborts a mocked body itself).
+ * never aborts a mocked body itself). The status is the answer's own: a
+ * stalled body can follow a 4xx just as well as a 200.
  */
-function stalledBodyUntilAborted({ request }: { request: Request }) {
+function stalledBodyUntilAborted(
+  { request }: { request: Request },
+  init: ResponseInit = {},
+) {
   stalledRequests.add(request);
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -43,6 +47,7 @@ function stalledBodyUntilAborted({ request }: { request: Request }) {
     },
   });
   return new HttpResponse(body, {
+    ...init,
     headers: { "Content-Type": "application/json" },
   });
 }
@@ -175,12 +180,48 @@ describe.each([
     shortenTimeouts();
     server.use(http.get(upstreamUrl, stalledBodyUntilAborted));
 
-    // The body read rejects with the raw TimeoutError, which carries no budget to name.
+    // The body read rejects with the raw TimeoutError, and upstreamFailureResponse
+    // passes no timeoutMs to describeUpstreamFailure, so the message cannot name the budget ("after 20 s").
     const response = await call();
     expect(response.status).toBe(504);
     await expect(response.json()).resolves.toEqual({
       error: "The BV-BRC data service did not respond (timed out).",
       code: "upstream",
+    });
+  });
+
+  it("keeps the route's own 4xx answer when the 4xx body stalls past the budget", async () => {
+    shortenTimeouts();
+    server.use(
+      http.get(upstreamUrl, (info) =>
+        stalledBodyUntilAborted(info, {
+          status: 400,
+          statusText: "Bad Request",
+        }),
+      ),
+    );
+
+    const response = await call();
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: rejection });
+  });
+
+  it("answers a 200 whose body is not JSON as a generic 500", async () => {
+    server.use(
+      http.get(
+        upstreamUrl,
+        () =>
+          new HttpResponse("<html>not json</html>", {
+            headers: { "Content-Type": "text/html" },
+          }),
+      ),
+    );
+
+    const response = await call();
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({
+      error: "Internal server error",
+      code: "unknown",
     });
   });
 
@@ -204,11 +245,11 @@ describe.each([
 
     const response = await call();
     expect(response.status).toBe(502);
-    const payload = (await response.json()) as { error: string; code: string };
-    expect(payload.code).toBe("upstream");
-    expect(payload.error).toMatch(
-      /^The BV-BRC data service is unavailable \(HTTP 500/,
-    );
+    await expect(response.json()).resolves.toEqual({
+      error:
+        "The BV-BRC data service is unavailable (HTTP 500 Internal Server Error: err).",
+      code: "upstream",
+    });
   });
 
   it("keeps the route's own message and status for a 4xx", async () => {

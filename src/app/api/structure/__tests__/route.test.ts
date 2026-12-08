@@ -195,10 +195,17 @@ describe("GET /api/structure/[...path]", () => {
   });
 
   it("streams a body that outlasts the budget, which bounds only the headers", async () => {
-    shortenTimeouts();
+    // A budget of 100 ms leaves the headers room on a loaded machine; the late
+    // chunk, at 250 ms, still lands after it.
+    shortenTimeouts(100);
     const encoder = new TextEncoder();
     // MSW never aborts a mocked body, so the stream fails itself the way undici
     // would if the request signal has fired by the time the last chunk is due.
+    // Without `streamBody` this could only pass falsely if the undici `Request`
+    // were garbage-collected inside the window, because MSW's clone signal
+    // follows the budget only through undici's WeakRef; the mechanism is also
+    // proven deterministically by the `fetcher`-captured signal test in
+    // `src/lib/api/__tests__/upstream-failure.test.ts`.
     upstreamAnswers(
       ({ request }) =>
         new HttpResponse(
@@ -212,7 +219,7 @@ describe("GET /api/structure/[...path]", () => {
                 }
                 controller.enqueue(encoder.encode("ATOM 2\n"));
                 controller.close();
-              }, 50);
+              }, 250);
             },
           }),
           { headers: { "Content-Type": "chemical/x-pdb" } },

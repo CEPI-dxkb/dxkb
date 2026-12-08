@@ -1,0 +1,21 @@
+package.json
+  s_172ed373e7d5ff::t_6ac0cf62720ef3 62-63,98-99,111
+pnpm-lock.yaml
+  s_172ed373e7d5ff::t_8513d571644f00 255-260,363-368,402-404,1662-1664,2120-2122,5375-5377,5402-5404,6033-6035,6406-6408,7691-7696,8346-8358,11017-11018,11805-11806,15220-15221,15248-15249,15926-15927,16532-16533,17999-18006,18619-18635
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f4b69d967c29ab35cccb4293debeec0fac3bfb5c",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

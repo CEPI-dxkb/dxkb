@@ -5,6 +5,7 @@ import {
   fetchOrganismSummary,
 } from "@/lib/services/organisms/summary";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const baseUrl = "https://bvbrc.test/api-for-website";
 
@@ -26,6 +27,22 @@ function answerStructures(counts: Record<number, number>) {
         response: { numFound: counts[taxonId] ?? 0, docs: [] },
       });
     }),
+  );
+}
+
+// `summary_by_taxon` answers only once its request is aborted, so the call can
+// settle only through the caller's signal: a dropped signal leaves it pending.
+function holdSummaryUntilAborted() {
+  server.use(
+    http.get(
+      `${baseUrl}/data/summary_by_taxon/:taxonId`,
+      ({ request }) =>
+        new Promise<Response>((_resolve, reject) => {
+          request.signal.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+    ),
   );
 }
 
@@ -167,10 +184,14 @@ describe("fetchOrganismSummary", () => {
 
   it("does not swallow abort errors", async () => {
     answerStructures({ 2: 1 });
+    holdSummaryUntilAborted();
     const controller = new AbortController();
+
+    const pending = fetchOrganismSummary(2, { signal: controller.signal });
+    await settleBackgroundWork();
     controller.abort();
 
-    await expect(fetchOrganismSummary(2, { signal: controller.signal })).rejects.toThrow();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   });
 });
 
@@ -327,14 +348,16 @@ describe("fetchCombinedOrganismSummary", () => {
 
   it("does not swallow abort errors", async () => {
     answerStructures(rootStructureCounts);
+    holdSummaryUntilAborted();
     const controller = new AbortController();
+
+    const pending = fetchCombinedOrganismSummary([131567, 10239], {
+      signal: controller.signal,
+    });
+    await settleBackgroundWork();
     controller.abort();
 
-    await expect(
-      fetchCombinedOrganismSummary([131567, 10239], {
-        signal: controller.signal,
-      }),
-    ).rejects.toThrow();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("throws on an empty id list", async () => {

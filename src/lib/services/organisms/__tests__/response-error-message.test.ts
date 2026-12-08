@@ -5,7 +5,6 @@ import { fetchAmrPhenotypeDistribution } from "@/lib/services/organisms/amr-dist
 import { fetchOrganismGenera } from "@/lib/services/organisms/genera";
 import { fetchOrganismMetadataFacets } from "@/lib/services/organisms/metadata-facets";
 import { fetchReferenceGenomes } from "@/lib/services/organisms/reference-genomes";
-import { fetchSerotypeDistribution } from "@/lib/services/organisms/serotype-distribution";
 import { fetchOrganismSummary } from "@/lib/services/organisms/summary";
 import { fetchTaxonomicDistribution } from "@/lib/services/organisms/taxonomic-distribution";
 import { fetchOrganismTaxonomy } from "@/lib/services/organisms/taxonomy";
@@ -98,7 +97,7 @@ describe("organismResponseError", () => {
     expect(error).toMatchObject({
       status: 504,
       code: "upstream_timeout",
-      message: "The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout).",
+      message: "The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
       source: "summary_by_taxon",
     });
   });
@@ -163,8 +162,6 @@ describe("organism loaders on a maintenance page", () => {
       fetchTaxonomicDistribution(562)],
     ["fetchAmrPhenotypeDistribution", "Antimicrobial Resistance Profile: ", "genome_amr phenotype pivot", () =>
       fetchAmrPhenotypeDistribution(562)],
-    ["fetchSerotypeDistribution", "Serotype Distribution: ", "genome collection_year,serovar pivot", () =>
-      fetchSerotypeDistribution(562)],
   ] as const)(
     "%s says the data service is unavailable, never its endpoint or page source",
     async (_name, prefix, source, load) => {

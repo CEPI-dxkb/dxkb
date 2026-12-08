@@ -1,7 +1,9 @@
+import axe from "axe-core";
 import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
   authSessionOverrides,
   workspaceOverrides,
+  workspaceSweepOverrides,
   jobsOverrides,
   buildBlastJobOverrides,
   mockRealBlastJob,
@@ -218,7 +220,7 @@ function buildOverrides(route: RouteEntry): JsonOverride[] {
   }
   return [
     ...authSessionOverrides,
-    ...(route.needsWorkspace ? workspaceOverrides : []),
+    ...(route.needsWorkspace ? workspaceSweepOverrides : []),
     ...(route.needsJobs ? jobsOverrides : []),
     ...(route.needsBlastJob
       ? buildBlastJobOverrides({ job: mockRealBlastJob })
@@ -268,6 +270,14 @@ test.describe("a11y route sweep", () => {
           console.warn(
             `[a11y/reflow-skip] ${target.name}: horizontal scroll suppressed (${ticket})`,
           );
+        } else {
+          // The skip no longer hides anything: report it so it gets removed.
+          const description = `${target.name} fits at 320px; its reflowSkip entry is stale`;
+          console.warn(`[a11y/reflow-skip] ${description}`);
+          testInfo.annotations.push({
+            type: "stale-reflow-skip",
+            description,
+          });
         }
       } else {
         expect(
@@ -293,7 +303,7 @@ test.describe("a11y component surfaces", () => {
     await page
       .getByRole("heading", { level: 2, name: /Metadata Distributions/ })
       .waitFor({ timeout: 10_000 });
-    await page.waitForLoadState("networkidle");
+    await awaitSettled(page);
 
     const violations = await scanPage(page, {
       include: '[data-testid="metadata-distributions"]',
@@ -302,9 +312,14 @@ test.describe("a11y component surfaces", () => {
     const lockedRules = new Set([
       "label-content-name-mismatch",
       "aria-toggle-field-name",
-      "non-text-contrast",
       "heading-order",
     ]);
+    // A locked id that axe does not know can never match, so it would lock nothing.
+    const axeRuleIds = new Set(axe.getRules().map((rule) => rule.ruleId));
+    expect(
+      [...lockedRules].filter((id) => !axeRuleIds.has(id)),
+      "locked rules must be real axe-core rule ids",
+    ).toEqual([]);
     const regressions = violations.filter((v) => lockedRules.has(v.id));
     expect(
       regressions,
@@ -365,42 +380,6 @@ test.describe("a11y component surfaces", () => {
       "taxonomy-geo-map-world-select-open",
       "dxkb-light",
     );
-  });
-
-  test("command palette (open) has no blocking a11y violations", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspaceOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
-
-    const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    await page.keyboard.press(`${modifierKey}+K`);
-    const commandPaletteDialog = page.getByRole("dialog", {
-      name: /command palette/i,
-    });
-    // WebKit on Linux CI swallows Ctrl+K as an Emacs shortcut; retry with Meta+K.
-    try {
-      await commandPaletteDialog.waitFor({ state: "visible", timeout: 3_000 });
-    } catch {
-      await page.keyboard.press("Meta+K");
-      await commandPaletteDialog.waitFor({ state: "visible", timeout: 10_000 });
-    }
-    // On WebKit the theme CSS variables can lag behind dialog visibility, causing false
-    // color-contrast hits; input auto-focus confirms full mount.
-    await expect(page.locator('[data-slot="command-input"]')).toBeFocused({
-      timeout: 5_000,
-    });
-
-    const violations = await scanPage(page);
-    assertNoBlockingViolations(violations, "command-palette", "dxkb-light");
   });
 
   // Lives here, not in routes[], because the viewer needs charon and map-tile mocks

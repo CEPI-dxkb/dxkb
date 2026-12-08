@@ -24,11 +24,20 @@ describe("sarsCov2WastewaterAnalysisFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = sarsCov2WastewaterAnalysisFormSchema.safeParse(
-      defaultSarsCov2WastewaterAnalysisFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("rejects a reads form with no libraries of any kind", () => {
+    const result = sarsCov2WastewaterAnalysisFormSchema.safeParse({
+      ...validPayload,
+      paired_end_libs: [],
+      single_end_libs: [],
+      srr_libs: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["paired_end_libs"],
+        message:
+          "At least one library (paired, single, or SRA) must be provided",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

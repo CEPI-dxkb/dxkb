@@ -124,17 +124,33 @@ export function featureHeaderParts(feature: FeatureViewRecord): {
   return { name, details };
 }
 
-function hasLength(value: FeatureViewRecord["na_length"]): boolean {
+function hasLength(value: unknown): boolean {
   return Number(value) > 0;
 }
 
-/** FASTA flavours the feature can produce; protein only when the record has an amino-acid sequence. */
+function hasHash(value: unknown): boolean {
+  return typeof value === "string" && value !== "";
+}
+
+/**
+ * FASTA flavours a `genome_feature` row can produce, read from its
+ * `na_length`/`aa_length` and sequence hashes: protein only when it has an
+ * amino-acid sequence. Asking for one it lacks returns a header-only record,
+ * or, when no id in the request has one, hangs until the upstream gives up.
+ */
+export function fastaTypesOfRow(
+  row: Readonly<Record<string, unknown>>,
+): FastaTypeFor<"genome_feature">[] {
+  const types: FastaTypeFor<"genome_feature">[] = [];
+  if (hasLength(row.na_length) || hasHash(row.na_sequence_md5)) types.push("dna");
+  if (hasLength(row.aa_length) || hasHash(row.aa_sequence_md5))
+    types.push("protein");
+  return types;
+}
+
+/** FASTA flavours the feature can produce (`fastaTypesOfRow`). */
 export function featureFastaTypes(
   feature: FeatureViewRecord,
 ): FastaTypeFor<"genome_feature">[] {
-  const types: FastaTypeFor<"genome_feature">[] = [];
-  if (hasLength(feature.na_length) || feature.na_sequence_md5) types.push("dna");
-  if (hasLength(feature.aa_length) || feature.aa_sequence_md5)
-    types.push("protein");
-  return types;
+  return fastaTypesOfRow(feature);
 }

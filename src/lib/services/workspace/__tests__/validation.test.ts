@@ -2,13 +2,18 @@ import { http, HttpResponse } from "msw";
 
 import { checkWorkspaceObjectExists } from "@/lib/services/workspace/validation";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 describe("checkWorkspaceObjectExists", () => {
-  it("returns true when response.ok", async () => {
+  it("returns true when Workspace.get finds the object", async () => {
     server.use(
-      http.post("/api/services/workspace", () => {
-        return new HttpResponse(null, { status: 200 });
-      }),
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({
+          id: 1,
+          jsonrpc: "2.0",
+          result: [[[["file.txt", "txt", "/user/home/", "2026-01-01", "id-1"]]]],
+        }),
+      ),
     );
 
     const result = await checkWorkspaceObjectExists("/user/home/file.txt");
@@ -121,18 +126,28 @@ describe("checkWorkspaceObjectExists", () => {
   });
 
   it("passes AbortSignal to fetch", async () => {
+    // The Workspace answers only once the request is aborted, so a dropped
+    // signal leaves the check pending forever.
     server.use(
-      http.post("/api/services/workspace", () => {
-        return new HttpResponse(null, { status: 200 });
-      }),
+      http.post(
+        "/api/services/workspace",
+        ({ request }) =>
+          new Promise<Response>((_resolve, reject) => {
+            request.signal.addEventListener("abort", () => {
+              reject(new DOMException("aborted", "AbortError"));
+            });
+          }),
+      ),
     );
     const controller = new AbortController();
 
-    const result = await checkWorkspaceObjectExists("/user/home/file.txt", {
+    const pending = checkWorkspaceObjectExists("/user/home/file.txt", {
       signal: controller.signal,
     });
+    await settleBackgroundWork();
+    controller.abort();
 
-    expect(result).toBe(true);
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("sends Workspace.get request with the full path", async () => {

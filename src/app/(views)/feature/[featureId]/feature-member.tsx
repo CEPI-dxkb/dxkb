@@ -175,6 +175,7 @@ export function FeatureMember({
       metadataActions={
         fastaTypes.length > 0 ? (
           <FastaDownloadButtons
+            mode="view"
             resource="genome_feature"
             ids={[feature.feature_id]}
             types={fastaTypes}
@@ -203,6 +204,8 @@ export function FeatureMember({
       activeTab={activeTab}
       defaultTab="overview"
       guideUrl={guideUrls.features}
+      // The name the header's FASTA buttons save under.
+      downloadSubject={name}
       serverTab
       layout={activeTab === "overview" ? "scroll" : "fill"}
     >

@@ -1,11 +1,5 @@
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { playTuck } from "../tuck";
-
-function stubReducedMotion(reduce: boolean) {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({ matches: reduce, media: query })),
-  );
-}
 
 function animatedElement() {
   const element = document.createElement("div");
@@ -20,7 +14,7 @@ afterEach(() => {
 
 describe("playTuck", () => {
   it("shrinks toward the tab and fades out, holding the tucked state", () => {
-    stubReducedMotion(false);
+    stubMatchMedia(false);
     const { element, animate } = animatedElement();
     playTuck(element, { x: 400, y: 120.25 }, "minimize");
 
@@ -43,7 +37,7 @@ describe("playTuck", () => {
   });
 
   it("grows back out of the tab without holding a fill", () => {
-    stubReducedMotion(false);
+    stubMatchMedia(false);
     const { element, animate } = animatedElement();
     playTuck(element, { x: 0, y: 0 }, "restore");
 
@@ -56,7 +50,7 @@ describe("playTuck", () => {
   });
 
   it("does not move for people who ask for reduced motion", () => {
-    stubReducedMotion(true);
+    stubMatchMedia(true);
     const { element, animate } = animatedElement();
     expect(playTuck(element, { x: 0, y: 0 }, "minimize")).toBeNull();
     expect(animate).not.toHaveBeenCalled();

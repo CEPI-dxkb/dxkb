@@ -9,6 +9,7 @@ import {
   outageSessionToken,
 } from "@/lib/e2e-fixtures/outages";
 import { summarizeUpstreamBody } from "@/lib/api/upstream-failure";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { DELETE, GET, POST, PUT } from "../route";
 
 const loopback = "http://localhost:3020/api/e2e-mock";
@@ -290,7 +291,8 @@ describe("api/e2e-mock outages — records", () => {
 describe("api/e2e-mock outages — hang", () => {
   it("never answers a GoWe call of a session that asks for a hang, until the caller gives up", async () => {
     const controller = new AbortController();
-    const request = new NextRequest(`${loopback}/gowe/submissions/sub_e2e_running`, {
+    const request = mockNextRequest({
+      url: `${loopback}/gowe/submissions/sub_e2e_running`,
       signal: controller.signal,
       headers: {
         Authorization: outageSessionToken(userId, { gowe: "hang" }),
@@ -304,7 +306,7 @@ describe("api/e2e-mock outages — hang", () => {
       },
     );
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
     expect(settled).toBe(false);
 
     controller.abort();
@@ -313,17 +315,17 @@ describe("api/e2e-mock outages — hang", () => {
 
   it("answers only once the caller gives up", async () => {
     const controller = new AbortController();
-    const request = new NextRequest(
-      `${loopback}/data/genome/?eq(genome_id,${outageRecords.hang.genomeId})`,
-      { signal: controller.signal },
-    );
+    const request = mockNextRequest({
+      url: `${loopback}/data/genome/?eq(genome_id,${outageRecords.hang.genomeId})`,
+      signal: controller.signal,
+    });
     let settled = false;
     const pending = GET(request, ctx("data/genome")).then((response) => {
       settled = true;
       return response;
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleBackgroundWork();
     expect(settled).toBe(false);
 
     controller.abort();

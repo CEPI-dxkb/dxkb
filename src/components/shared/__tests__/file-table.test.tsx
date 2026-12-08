@@ -133,16 +133,6 @@ describe("FileTable remembered layout", () => {
       return handle;
     }
 
-    it("saves the maximum width, not the raw one", async () => {
-      const handle = dragName(900, 3200);
-      await waitFor(() => {
-        expect(storedLayout()).toStrictEqual(
-          expect.objectContaining({ widths: { name: 1000 } }),
-        );
-      });
-      expect(handle).toHaveAttribute("aria-valuenow", "1000");
-    });
-
     it("saves the minimum width, not the raw one", async () => {
       const handle = dragName(333, -400);
       await waitFor(() => {

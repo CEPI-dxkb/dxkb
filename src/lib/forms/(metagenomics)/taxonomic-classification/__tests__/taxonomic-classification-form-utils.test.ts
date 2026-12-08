@@ -159,8 +159,29 @@ describe("transformTaxonomicClassificationParams", () => {
     });
 
     it("does not include top-level sample ids when empty", () => {
-      const result = transformTaxonomicClassificationParams(baseData);
+      const result = transformTaxonomicClassificationParams({
+        ...baseData,
+        paired_end_libs: [
+          {
+            _id: "p1",
+            _type: "paired",
+            read1: "/r1.fq",
+            read2: "/r2.fq",
+            sample_id: "lib-p1",
+          },
+        ],
+        single_end_libs: [
+          { _id: "s1", _type: "single", read: "/s.fq", sample_id: "lib-s1" },
+        ],
+        srr_libs: [{ srr_accession: "SRR1", sample_id: "lib-r1" }],
+        paired_sample_id: "  ",
+        single_sample_id: "  ",
+        srr_sample_id: "  ",
+      } as never);
 
+      expect(result).toHaveProperty("paired_end_libs");
+      expect(result).toHaveProperty("single_end_libs");
+      expect(result).toHaveProperty("srr_libs");
       expect(result).not.toHaveProperty("paired_sample_id");
       expect(result).not.toHaveProperty("single_sample_id");
       expect(result).not.toHaveProperty("srr_sample_id");

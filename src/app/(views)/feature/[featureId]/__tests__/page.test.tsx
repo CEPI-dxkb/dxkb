@@ -1,7 +1,11 @@
 import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http } from "msw";
 import { guideUrls } from "@/lib/guides/guide-urls";
 import { DataApiError } from "@/lib/data-api/repository";
+import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
+import { useDownloadNameScope } from "@/components/views/download-name-scope";
 
 const mocks = vi.hoisted(() => ({
   getFeature: vi.fn(),
@@ -52,6 +56,7 @@ function ResourceChildCollection({
       data-resource={resource}
       data-id-field={idField}
       data-rql={rql}
+      data-download-subject={useDownloadNameScope().subject}
     >
       {label}
     </div>
@@ -323,6 +328,42 @@ describe("Feature member route", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens the sequence in a dialog when a sequence button is clicked", async () => {
+    const user = userEvent.setup();
+    const requested: unknown[] = [];
+    server.use(
+      http.post("*/api/data/genome_feature/fasta", async ({ request }) => {
+        requested.push(await request.json());
+        return new Response(">fig|1282460.2049.peg.1\nMNEA\n", {
+          headers: { "Content-Type": "text/x-fasta" },
+        });
+      }),
+    );
+    mocks.getFeature.mockResolvedValue({
+      feature: { ...feature, na_length: 100, aa_length: 33 },
+      usedAlternateId: false,
+    });
+    render(
+      await FeaturePage({
+        params: Promise.resolve({ featureId: feature.feature_id }),
+        searchParams: Promise.resolve({}),
+      }),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Protein FASTA" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Protein FASTA" });
+    expect(
+      await within(dialog).findByRole("region", {
+        name: "Protein FASTA sequence",
+      }),
+    ).toHaveTextContent("MNEA");
+    expect(requested).toEqual([
+      { type: "protein", ids: [feature.feature_id] },
+    ]);
+  });
+
   it("offers no download for a record with no sequence", async () => {
     render(
       await FeaturePage({
@@ -393,6 +434,11 @@ describe("Feature member route", () => {
       "data-rql",
       `and(or(eq(feature_id_a,${feature.feature_id}),eq(feature_id_b,${feature.feature_id})),eq(evidence,experimental))`,
     );
+    // The name the header's FASTA buttons use, not the long feature_id.
+    expect(screen.getByTestId("resource-collection")).toHaveAttribute(
+      "data-download-subject",
+      "fig|1282460.2049.peg.1",
+    );
   });
 
   it("renders exact-feature domains and motifs", async () => {
@@ -413,6 +459,10 @@ describe("Feature member route", () => {
     expect(screen.getByTestId("resource-collection")).toHaveAttribute(
       "data-rql",
       `eq(feature_id,${feature.feature_id})`,
+    );
+    expect(screen.getByTestId("resource-collection")).toHaveAttribute(
+      "data-download-subject",
+      "fig|1282460.2049.peg.1",
     );
   });
 

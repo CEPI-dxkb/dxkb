@@ -249,8 +249,8 @@ describe("JobLiveView", () => {
       // An active job's last fact is Elapsed, counted from the start.
       expect(headerFact("Elapsed")).toHaveTextContent(/^1m 5s since start$/);
       expect(
-        await findCodeMirrorText("Standard output log"),
-      ).toHaveTextContent("Searching query 4 of 10");
+        codeMirrorText(await findCodeMirrorText("Standard output log")),
+      ).toBe("Searching query 4 of 10\n");
       expect(requests.count).toBe(1);
 
       await advance(1_000);
@@ -420,17 +420,6 @@ describe("JobLiveView", () => {
       expect(jobStatusRegions()).toEqual([atLoad]);
       expect(atLoad).toHaveClass("sr-only");
       expect(frame()).not.toContainElement(atLoad);
-    });
-
-    it("says nothing for a job that opens completed", async () => {
-      serveTasks([task("completed")]);
-      serveLogs();
-
-      renderView();
-      await screen.findByRole("region", { name: "Fake results" });
-      await settleBackgroundWork();
-
-      expect(jobStatusRegion()).toBeEmptyDOMElement();
     });
   });
 

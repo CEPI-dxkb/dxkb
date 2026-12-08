@@ -19,11 +19,22 @@ describe("completeGenomeAnnotationSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = completeGenomeAnnotationSchema.safeParse(
-      defaultGenomeAnnotationFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires a taxonomy name and id when both are null", () => {
+    const result = completeGenomeAnnotationSchema.safeParse({
+      ...validPayload,
+      scientific_name: null,
+      taxonomy_id: null,
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["scientific_name"],
+        message: "Taxonomy Name is required",
+      }),
+      expect.objectContaining({
+        path: ["taxonomy_id"],
+        message: "Taxonomy ID is required",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty contigs", () => {

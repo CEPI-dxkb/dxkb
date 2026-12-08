@@ -22,16 +22,13 @@ test.describe("bacteria organism landing page — mobile pill nav", () => {
     const landing = new OrganismLandingPage(page);
     await landing.goto("bacteria");
 
-    const pill = page.getByRole("button", { name: /Views:/ });
-    await expect(pill).toBeVisible();
+    await expect(landing.mobileViewsPill).toBeVisible();
 
-    const scrollRegion = page.getByTestId("landing-scroll-region");
-    await scrollRegion.evaluate((element) => { element.scrollTo({ top: 300, behavior: "instant" }); });
-    const pillWrapper = page.locator("div.fixed.bottom-4");
-    await expect(pillWrapper).toHaveCSS("opacity", "0", { timeout: 2000 });
+    await landing.scrollTo(300);
+    await expect.poll(() => landing.mobileViewsPillOpacity(), { timeout: 2000 }).toBe(0);
 
-    await scrollRegion.evaluate((element) => { element.scrollTo({ top: 0, behavior: "instant" }); });
-    await expect(pillWrapper).toHaveCSS("opacity", "1", { timeout: 2000 });
+    await landing.scrollTo(0);
+    await expect.poll(() => landing.mobileViewsPillOpacity(), { timeout: 2000 }).toBe(1);
   });
 
   test("pill still hides on scroll-down after the view sheet is opened and closed (regression: focus-within override)", async ({ page }) => {
@@ -40,7 +37,7 @@ test.describe("bacteria organism landing page — mobile pill nav", () => {
     const landing = new OrganismLandingPage(page);
     await landing.goto("bacteria");
 
-    const pill = page.getByRole("button", { name: /Views:/ });
+    const pill = landing.mobileViewsPill;
     await expect(pill).toBeVisible();
 
     await pill.click();
@@ -48,11 +45,8 @@ test.describe("bacteria organism landing page — mobile pill nav", () => {
     await page.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
 
-    await page.getByTestId("landing-scroll-region").evaluate((element) => {
-      element.scrollTo({ top: 300, behavior: "instant" });
-    });
-    const pillWrapper = page.locator("div.fixed.bottom-4");
-    await expect(pillWrapper).toHaveCSS("opacity", "0", { timeout: 2000 });
+    await landing.scrollTo(300);
+    await expect.poll(() => landing.mobileViewsPillOpacity(), { timeout: 2000 }).toBe(0);
   });
 });
 
@@ -102,10 +96,9 @@ test.describe("bacteria organism landing page", () => {
     await expect(page).toHaveURL(/\/organisms\/bacteria\?tab=genomes/);
     await expect(page.getByRole("table")).toBeVisible();
     await expect(page.getByText("Genome table filtering and pagination")).toHaveCount(0);
-    await expect(page.locator("main")).toHaveCSS("padding-bottom", "0px");
-    const fillShell = page.locator("main > div.flex-row");
+    await expect(page.getByRole("main")).toHaveCSS("padding-bottom", "0px");
     await expect.poll(async () =>
-      fillShell.evaluate((element) => Math.round(element.getBoundingClientRect().bottom)),
+      landing.shell.evaluate((element) => Math.round(element.getBoundingClientRect().bottom)),
     ).toBe(await page.evaluate(() => window.innerHeight));
 
     await page.goto("/organisms/bacteria?tab=phylogeny");
@@ -116,7 +109,10 @@ test.describe("bacteria organism landing page", () => {
     const landing = new OrganismLandingPage(page);
 
     await landing.goto("bacteria");
-    await page.waitForLoadState("networkidle");
+    await landing.waitForOverview(
+      ["Phylogeny", "Strains", "SFVT", "Surveillance", "Serology"],
+      ["Genus", "Host Name", "Isolation Country"],
+    );
     await expect(page).toHaveScreenshot("bacteria-organism-landing.png", {
       fullPage: true,
       timeout: 15_000,

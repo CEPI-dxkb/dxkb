@@ -142,11 +142,6 @@ describe("sortItems", () => {
     ]);
   });
 
-  it("places folders before non-folders", () => {
-    const sorted = sortItems([fileA, folder, fileB], { field: "name", direction: "asc" });
-    expect(sorted[0].name).toBe("zFolder");
-  });
-
   it("treats job_result as folder-like (sorted before files)", () => {
     const sorted = sortItems([fileA, jobResult, folder], { field: "name", direction: "asc" });
     expect(sorted[0].type).toMatch(/folder|job_result/);

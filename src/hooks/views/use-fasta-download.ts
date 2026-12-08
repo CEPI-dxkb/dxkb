@@ -4,8 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { DataRepository } from "@/lib/data-api/client";
 import {
+  fastaEmptyMessage,
   fastaFileName,
-  fastaTypeLabels,
   type FastaResource,
   type FastaTypeFor,
 } from "@/lib/data-api/fasta";
@@ -36,9 +36,7 @@ export function useFastaDownload() {
     }: FastaDownloadRequest) => {
       const blob = await repository.fasta(resource, { type, ids: [...ids] });
       if (blob.size === 0) {
-        throw new Error(
-          `No ${fastaTypeLabels[type].toLowerCase()} sequence is available for the requested records.`,
-        );
+        throw new Error(fastaEmptyMessage(type));
       }
       downloadBlob(blob, fastaFileName(fileNameBase, type));
     },

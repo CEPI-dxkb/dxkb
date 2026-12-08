@@ -16,11 +16,19 @@ describe("msaSnpAnalysisFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = msaSnpAnalysisFormSchema.safeParse(
-      defaultMsaSnpAnalysisFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires a feature group for the feature group input type", () => {
+    const result = msaSnpAnalysisFormSchema.safeParse({
+      ...validPayload,
+      input_status: "unaligned",
+      input_type: "input_feature_group",
+      feature_groups: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["feature_groups"],
+        message: "Feature group is required",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

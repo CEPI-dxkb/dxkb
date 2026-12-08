@@ -61,11 +61,24 @@ describe("fetchExperimentalStructureCount", () => {
 
   it("does not swallow abort errors", async () => {
     const controller = new AbortController();
-    controller.abort();
+    server.use(
+      http.get(`${baseUrl}/protein_structure/`, ({ request }) => {
+        // Cancel while the request is in flight, and answer only once the
+        // cancellation reaches it: a dropped signal leaves the call hanging.
+        controller.abort();
+        return new Promise<Response>((resolve) => {
+          const answer = () => {
+            resolve(HttpResponse.json({ response: { numFound: 1, docs: [] } }));
+          };
+          if (request.signal.aborted) answer();
+          request.signal.addEventListener("abort", answer);
+        });
+      }),
+    );
 
     await expect(
       fetchExperimentalStructureCount(2, { signal: controller.signal }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 });
 

@@ -11,6 +11,7 @@ import {
   type Gate,
   type PickerTestRepository,
 } from "./fixtures/picker-harness";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({ user: pickerUser }),
@@ -49,7 +50,7 @@ async function finishCreation(repository: PickerTestRepository, gate: Gate) {
       expect.objectContaining({ method: "createFolder" }),
     );
   });
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await act(settleBackgroundWork);
 }
 
 beforeEach(() => {

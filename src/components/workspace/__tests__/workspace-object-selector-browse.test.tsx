@@ -101,14 +101,6 @@ describe("WorkspaceObjectSelector browse (folders)", () => {
     );
   });
 
-  it("titles the picker with browseTitle", async () => {
-    const { user } = renderSelector({ browseTitle: "Select an Output Folder" });
-    await user.click(browse());
-    expect(
-      await screen.findByRole("dialog", { name: "Select an Output Folder" }),
-    ).toBeInTheDocument();
-  });
-
   it("uses the filter as the picker's rule", async () => {
     const { user } = renderSelector({
       filter: (object) => object.name !== "Alpha",

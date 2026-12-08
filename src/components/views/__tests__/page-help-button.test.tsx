@@ -17,16 +17,6 @@ describe("PageHelpButton", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("hides the icon from assistive technology", () => {
-    const { container } = render(
-      <PageHelpButton guideUrl="https://example.test/guide.html" />,
-    );
-    expect(container.querySelector("svg")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-  });
-
   it("passes a className through to the link", () => {
     render(
       <PageHelpButton

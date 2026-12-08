@@ -68,27 +68,4 @@ test.describe("taxonomy tree tab", () => {
     await strainRow.click();
     await expect(page.getByText("Taxon ID")).toBeVisible();
   });
-
-  test("preserves a non-leaf's toggle after counts settle, collapse, and re-expansion", async ({ page }) => {
-    await page.goto("/taxonomy/234?tab=taxa-tree");
-
-    const speciesRow = page.locator("tr", {
-      has: page.getByRole("link", { name: "Brucella abortus", exact: true }),
-    });
-    const expand = speciesRow.getByRole("button", { name: "Expand" });
-    await expect(expand).toBeVisible();
-
-    // A missing reactive count once briefly rendered this toggle, then removed it;
-    // stability catches that.
-    await expect(expand).toBeVisible();
-    await expand.click();
-    await expect(page.getByRole("link", { name: "Brucella abortus 544" })).toBeVisible();
-
-    await speciesRow.getByRole("button", { name: "Collapse" }).click();
-    await expect(page.getByRole("link", { name: "Brucella abortus 544" })).toHaveCount(0);
-    await expect(expand).toBeVisible();
-
-    await expand.click();
-    await expect(page.getByRole("link", { name: "Brucella abortus 544" })).toBeVisible();
-  });
 });

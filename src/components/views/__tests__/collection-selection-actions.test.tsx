@@ -3,6 +3,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CancelledError } from "@tanstack/react-query";
 import {
+  selectionGenomesMaxRows,
+  selectionGroupMaxRows,
+  selectionListMaxIds,
   selectionServicesMaxIds,
   selectionServicesMaxRows,
 } from "@/lib/views/collection-selection";
@@ -93,7 +96,32 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { toast } from "sonner";
 import { CollectionSelectionActions } from "../collection-selection-actions";
-import { strainSelectionActionIds } from "../collection-selection-action-ids";
+import {
+  featureCollectionSelectionActionIds,
+  sequenceSelectionActionIds,
+  strainSelectionActionIds,
+} from "../collection-selection-action-ids";
+
+function renderFeatureActions(
+  overrides: Partial<ComponentProps<typeof CollectionSelectionActions>>,
+) {
+  render(
+    <CollectionSelectionActions
+      searchType="genome_feature"
+      label="Features"
+      actionIds={featureCollectionSelectionActionIds}
+      idField="feature_id"
+      idKind="feature"
+      genomeIdField="genome_id"
+      selectedCount={3}
+      columns={[{ id: "feature_id", label: "Feature ID" }]}
+      columnVisibility={{ feature_id: true }}
+      resolveActionRows={vi.fn(() => Promise.resolve([]))}
+      onError={vi.fn()}
+      {...overrides}
+    />,
+  );
+}
 
 function renderStrainActions(
   overrides: Partial<ComponentProps<typeof CollectionSelectionActions>>,
@@ -352,5 +380,150 @@ describe("CollectionSelectionActions", () => {
 
     await expect(copyDialog.onCopy?.("all", true)).resolves.toBeUndefined();
     expect(writeText).not.toHaveBeenCalled();
+  });
+});
+
+describe("CollectionSelectionActions GENOMES id source", () => {
+  beforeEach(() => {
+    push.mockReset();
+  });
+
+  it("opens the Feature rows' de-duplicated genomes from genomeIdField", async () => {
+    const user = userEvent.setup();
+    const resolveActionRows = vi.fn(() =>
+      Promise.resolve([
+        { genome_id: "11320.1" },
+        { genome_id: "11320.2" },
+        { genome_id: "11320.1" },
+      ]),
+    );
+    renderFeatureActions({ resolveActionRows });
+
+    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith(
+        "/genome?rql=in(genome_id,(11320.1,11320.2))",
+      );
+    });
+    expect(resolveActionRows).toHaveBeenCalledWith(
+      ["genome_id"],
+      selectionGenomesMaxRows,
+      "Genomes",
+    );
+    expect(resolveActionRows).not.toHaveBeenCalledWith(
+      ["feature_id"],
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it("reports Feature rows with no genome instead of opening the list", async () => {
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    renderFeatureActions({
+      resolveActionRows: vi.fn(() =>
+        Promise.resolve([
+          { feature_id: "fig|11320.1.peg.1" },
+          { feature_id: "fig|11320.1.peg.2" },
+        ]),
+      ),
+      onError,
+    });
+
+    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(
+        "No genomes are associated with this selection.",
+      );
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("rejects Feature rows whose distinct genomes pass the list ceiling", async () => {
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    const distinctGenomes = selectionListMaxIds + 1;
+    renderFeatureActions({
+      resolveActionRows: vi.fn(() =>
+        Promise.resolve(
+          Array.from({ length: distinctGenomes }, (_, index) => ({
+            feature_id: `fig|11320.${String(index)}.peg.1`,
+            genome_id: `11320.${String(index)}`,
+          })),
+        ),
+      ),
+      onError,
+    });
+
+    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(
+        `This selection resolves to ${distinctGenomes.toLocaleString()} genome IDs; Genomes supports at most ${selectionListMaxIds.toLocaleString()}. Narrow the selection or create a Genome Group.`,
+      );
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Feature rail's GROUP on feature IDs", async () => {
+    const user = userEvent.setup();
+    const resolveActionRows = vi.fn(() =>
+      Promise.resolve([
+        { feature_id: "fig|11320.1.peg.1", genome_id: "11320.1" },
+        { feature_id: "fig|11320.2.peg.1", genome_id: "11320.2" },
+      ]),
+    );
+    renderFeatureActions({ resolveActionRows });
+
+    await user.click(screen.getByRole("button", { name: /^group$/i }));
+
+    expect(await screen.findByTestId("selection-group")).toHaveTextContent(
+      "fig|11320.1.peg.1,fig|11320.2.peg.1",
+    );
+    expect(resolveActionRows).toHaveBeenCalledWith(
+      ["feature_id"],
+      selectionGroupMaxRows,
+      "Group",
+    );
+    expect(resolveActionRows).not.toHaveBeenCalledWith(
+      ["genome_id"],
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it("reads a Sequence rail's genomes from its idField", async () => {
+    const user = userEvent.setup();
+    const resolveActionRows = vi.fn(() =>
+      Promise.resolve([{ genome_id: "11320.1" }, { genome_id: "11320.2" }]),
+    );
+    render(
+      <CollectionSelectionActions
+        searchType="genome_sequence"
+        label="Sequences"
+        actionIds={sequenceSelectionActionIds}
+        idField="genome_id"
+        selectedCount={2}
+        columns={[{ id: "sequence_id", label: "Sequence ID" }]}
+        columnVisibility={{ sequence_id: true }}
+        resolveActionRows={resolveActionRows}
+        onError={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith(
+        "/genome?rql=in(genome_id,(11320.1,11320.2))",
+      );
+    });
+    expect(resolveActionRows).toHaveBeenCalledWith(
+      ["genome_id"],
+      selectionGenomesMaxRows,
+      "Genomes",
+    );
   });
 });

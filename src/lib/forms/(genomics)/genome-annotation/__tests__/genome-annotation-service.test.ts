@@ -4,6 +4,7 @@ import { genomeAnnotationService } from "@/lib/forms/(genomics)/genome-annotatio
 import type { GenomeAnnotationFormData } from "@/lib/forms/(genomics)/genome-annotation/genome-annotation-form-schema";
 import type { ServiceFormApi } from "@/lib/services/service-definition";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 function fakeForm() {
   const values: Record<string, unknown> = {};
@@ -55,7 +56,7 @@ describe("genomeAnnotationService rerun", () => {
     await vi.waitFor(() => {
       expect(lookups).toBe(1);
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settleBackgroundWork();
     expect(values.scientific_name).toBe("Mycobacterium tuberculosis H37Rv");
   });
 
@@ -86,7 +87,7 @@ describe("genomeAnnotationService rerun", () => {
     await vi.waitFor(() => {
       expect(lookups).toBe(1);
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settleBackgroundWork();
     expect(values).toMatchObject({
       scientific_name: "Mycobacterium tuberculosis H37Rv",
       my_label: "run1",

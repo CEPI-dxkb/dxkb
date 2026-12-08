@@ -125,6 +125,7 @@ test.describe("Genome Browser", () => {
     page,
   }) => {
     const browser = new GenomeBrowserPanelPage(page);
+    await page.clock.install();
     await page.goto(
       "/genome/1282460.2049?tab=genome-browser&browser.tracks=refseqs",
     );
@@ -136,8 +137,8 @@ test.describe("Genome Browser", () => {
     );
     await expect(translation).toHaveAttribute("aria-checked", "false");
     // JBrowse saves edited track settings 400 ms later and the error is the only sign,
-    // so wait past the save before afterEach checks.
-    await page.waitForTimeout(1000);
+    // so run the page's clock past the save before afterEach checks.
+    await page.clock.runFor(1_000);
   });
 
   test("the navbar's menus draw over the browser's sticky header", async ({

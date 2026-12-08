@@ -109,7 +109,8 @@ describe("resolveCompareRegionAvailability", () => {
   });
 
   it("does not take a counterpart without a fig| BRC ID", async () => {
-    answer([{ feature_id: "PATRIC.x" }]);
+    // The row has a patric_id, but not a fig| one: only the BRC ID check refuses it.
+    answer([{ feature_id: "PATRIC.x", patric_id: "NC_000913.thrA" }]);
     await expect(resolveCompareRegionAvailability(refseqThrA)).resolves.toEqual({
       peg: null,
       reason: compareRegionNoBrcIdReason,

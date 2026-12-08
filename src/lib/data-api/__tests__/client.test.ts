@@ -196,4 +196,105 @@ describe("DataRepository", () => {
       new DataRepositoryError("Too many requests", 429, "rate_limited"),
     );
   });
+
+  it.each([
+    [
+      502,
+      "Bad Gateway",
+      "The BV-BRC data service is unavailable (HTTP 502 Bad Gateway).",
+    ],
+    [
+      503,
+      "Service Unavailable",
+      "The BV-BRC data service is unavailable (HTTP 503 Service Unavailable).",
+    ],
+    [
+      504,
+      "Gateway Timeout",
+      "The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
+    ],
+    [
+      524,
+      "Web Server Is Returning an Unknown Error",
+      "The BV-BRC data service did not respond (HTTP 524 Web Server Is Returning an Unknown Error).",
+    ],
+  ])(
+    "names a %i gateway failure whose body is not our JSON error",
+    async (status, statusText, message) => {
+      captureGateway(
+        "get",
+        "/api/data/genome_sequence",
+        () =>
+          new HttpResponse("<html><title>gateway</title></html>", {
+            status,
+            statusText,
+            headers: { "content-type": "text/html" },
+          }),
+      );
+
+      await expect(
+        new DataRepository().collection("genome_sequence", {}),
+      ).rejects.toMatchObject({ message, status, code: "request_failed" });
+    },
+  );
+
+  it.each([504, 524])(
+    "names a %i gateway failure whose status text is blank",
+    async (status) => {
+      captureGateway(
+        "get",
+        "/api/data/genome_sequence",
+        () =>
+          new HttpResponse("<html></html>", {
+            status,
+            statusText: " ",
+            headers: { "content-type": "text/html" },
+          }),
+      );
+
+      await expect(
+        new DataRepository().collection("genome_sequence", {}),
+      ).rejects.toMatchObject({
+        message: `The BV-BRC data service did not respond (HTTP ${String(status)}).`,
+        status,
+        code: "request_failed",
+      });
+    },
+  );
+
+  it("keeps the generic fallback for other statuses with no JSON error", async () => {
+    captureGateway(
+      "get",
+      "/api/data/genome_sequence",
+      () => new HttpResponse("nope", { status: 418 }),
+    );
+
+    await expect(
+      new DataRepository().collection("genome_sequence", {}),
+    ).rejects.toMatchObject({
+      message: "Data request failed with status 418.",
+      status: 418,
+    });
+  });
+
+  it("keeps the route's own message when the body has one", async () => {
+    captureGateway("get", "/api/data/genome_sequence", () =>
+      HttpResponse.json(
+        {
+          error:
+            "The BV-BRC data service did not respond (timed out after 90 s).",
+          code: "upstream_timeout",
+        },
+        { status: 504 },
+      ),
+    );
+
+    await expect(
+      new DataRepository().collection("genome_sequence", {}),
+    ).rejects.toMatchObject({
+      message:
+        "The BV-BRC data service did not respond (timed out after 90 s).",
+      code: "upstream_timeout",
+    });
+  });
 });

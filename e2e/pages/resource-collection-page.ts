@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { CollectionToolbar } from "./collection-toolbar";
+import { FastaViewerDialogPage } from "./fasta-viewer-dialog";
 
 export class ResourceCollectionPage {
   readonly toolbar: CollectionToolbar;
@@ -134,6 +135,16 @@ export class ResourceCollectionPage {
     await this.page.keyboard.press("Escape");
     await expect(opened).toBeHidden();
     await expect(this.actionTile(tile)).toBeFocused();
+  }
+
+  /** The rail's FASTA tile: enabled on a Feature table, "Coming soon" elsewhere. */
+  fastaTile() {
+    return this.actionTile("FASTA");
+  }
+
+  /** The viewer the FASTA tile opens, found by (part of) its title. */
+  fastaViewer(name: string | RegExp) {
+    return new FastaViewerDialogPage(this.page, name);
   }
 
   downloadTile() {

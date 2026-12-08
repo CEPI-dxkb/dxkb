@@ -122,24 +122,6 @@ test.describe("jobs lifecycle", () => {
     await expect(jobPopover.getByText("production-shaped-output")).toBeVisible();
   });
 
-  test("selecting a running job surfaces the details panel with its id", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...workspacePopulatedOverrides,
-        ...jobsListOverrides,
-        ...journeyOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    await jobs.selectJob("job-running");
-
-    // Use the panel's <h3>; the same id also appears in the table cell.
-    await expect(page.getByRole("heading", { level: 3, name: "job-running" })).toBeVisible();
-  });
-
   test("KILL transitions the running job to a terminal status in the list", async ({ page }) => {
     // Stateful kill flow: after the kill POST, /enumerate-tasks-filtered and the
     // per-job GET flip job-running to "cancelled" (statusConfig has no "killed").
@@ -206,6 +188,7 @@ test.describe("jobs lifecycle", () => {
     // The list polls every 10s while a job is active; flip job-running to "completed"
     // on the second enumerate call.
     let enumerateCalls = 0;
+    await page.clock.install();
     await applyBackendMocks(page, {
       overrides: [
         ...workspacePopulatedOverrides,
@@ -232,15 +215,19 @@ test.describe("jobs lifecycle", () => {
 
     const jobs = new JobsListPage(page);
     await jobs.goto();
-    await jobs.waitForRows();
+    await jobs.waitForJob("job-running");
     await jobs.selectJob("job-running");
 
-    const statusBadge = page
-      .locator("h3", { hasText: "job-running" })
-      .locator("xpath=following-sibling::span");
-    await expect(statusBadge).toContainText(/running/i);
-    // Refetch interval is 10s with active jobs; leave headroom for slow CI.
-    await expect(statusBadge).toContainText(/completed/i, { timeout: 20_000 });
+    // The details panel's <h3>; the same id also appears in the table cell.
+    await expect(
+      page.getByRole("heading", { level: 3, name: "job-running" }),
+    ).toBeVisible();
+    await expect(jobs.statusCell("job-running", "Running")).toBeVisible();
+    // The list refetches every 30 s until the jobs summary reports an active job, then every 10 s,
+    // and nothing waited for above comes from the summary. Jump the longer interval so a refresh
+    // fires whichever one is in place when the clock moves.
+    await page.clock.fastForward(30_000);
+    await expect(jobs.statusCell("job-running", "Completed")).toBeVisible();
     expect(enumerateCalls).toBeGreaterThanOrEqual(2);
   });
 });

@@ -126,8 +126,9 @@ describe("validateMyLabel", () => {
     ["a forward slash", "bad/label"],
     ["a backslash", "bad\\label"],
   ])("returns invalid when label contains %s", (_name, label) => {
-    const result = validateMyLabel(label);
-    expect(result.isValid).toBe(false);
-    expect(result.message).toBeTruthy();
+    expect(validateMyLabel(label)).toEqual({
+      isValid: false,
+      message: "Slashes are not allowed in My Label",
+    });
   });
 });

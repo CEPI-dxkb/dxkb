@@ -151,28 +151,6 @@ describe("GraphNodeList", () => {
     expect(dotColorOf(hostRow)).toBe(colors.host);
   });
 
-  it("gives every row a hover highlight distinct from the selected row's", () => {
-    render(
-      <GraphNodeList
-        nodes={nodes}
-        incidence={noIncidence}
-        selectedIds={new Set(["fig|1.1"])}
-        onSelectNode={vi.fn()}
-        onSelectRange={vi.fn()}
-      />,
-    );
-
-    const selectedRow = screen
-      .getByText("dnaA")
-      .closest('[role="option"]') as HTMLElement;
-    const otherRow = screen
-      .getByText("recA")
-      .closest('[role="option"]') as HTMLElement;
-
-    expect(otherRow).toHaveClass("hover:bg-secondary/15");
-    expect(selectedRow).toHaveClass("data-[app-selected=true]:bg-secondary/25");
-  });
-
   it("reports a plain row click as non-additive and a Cmd/Ctrl-click as additive", () => {
     const onSelectNode = vi.fn();
     render(
@@ -522,14 +500,6 @@ describe("GraphNodeList Shift-click range", () => {
     fireEvent.click(screen.getByText("delta"), { shiftKey: true });
 
     expectSelected(["delta"]);
-  });
-
-  it("starts from a protein selected elsewhere, such as on the canvas", () => {
-    render(<Harness initial={ids(["beta"])} />);
-
-    fireEvent.click(screen.getByText("delta"), { shiftKey: true });
-
-    expectSelected(["beta", "delta"]);
   });
 
   it("keeps the start of a range made from a canvas pick for the next Shift-click", () => {

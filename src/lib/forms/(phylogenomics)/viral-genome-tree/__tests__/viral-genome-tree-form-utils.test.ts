@@ -18,11 +18,10 @@ describe("getDisplayName", () => {
   });
 
   it("truncates long names with ellipsis in the middle", () => {
-    const longName = "a".repeat(50);
-    const result = getDisplayName(longName);
+    const longName =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-    expect(result).toContain("...");
-    expect(result.length).toBeLessThan(longName.length);
+    expect(getDisplayName(longName)).toBe("ABCDEFGHIJKLMNOP...uvwxyz0123456789");
   });
 });
 

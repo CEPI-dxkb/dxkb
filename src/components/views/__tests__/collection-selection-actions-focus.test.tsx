@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test-helpers/msw-server";
+import { createQueryClientWrapper } from "@/test-helpers/react";
 import { CollectionSelectionActions } from "../collection-selection-actions";
 import { strainSelectionActionIds } from "../collection-selection-action-ids";
+import { useResourceCollectionActions } from "../resource-collection-actions";
 
 // The real action bar and the real Base UI dialogs, so focus moves the way it does
 // in the app. Only what reaches past them (navigation, auth, the workspace and its
@@ -185,6 +189,88 @@ describe("CollectionSelectionActions dialog focus", () => {
     });
     await waitFor(() => {
       expect(copy).toHaveFocus();
+    });
+  });
+});
+
+/** A feature table's rail and dialogs, as `ResourceCollection` renders them. */
+function FeatureRail({
+  resolveActionRows,
+}: {
+  resolveActionRows: (
+    fields: readonly string[],
+  ) => Promise<Record<string, unknown>[]>;
+}) {
+  const { actionBar, actionDialogs } = useResourceCollectionActions({
+    profile: {
+      resource: "genome_feature",
+      label: "Features",
+      columns: [{ id: "feature_id", label: "Feature ID" }],
+    },
+    selection: {
+      count: 1,
+      ids: ["PATRIC.1"],
+      displayedIds: ["PATRIC.1"],
+      isAllPagesSelected: false,
+      total: 1,
+      isPlaceholderData: false,
+      currentTotal: () => Promise.resolve(1),
+      rowById: () => undefined,
+    },
+    detail: null,
+    activeId: null,
+    columnVisibility: { feature_id: true },
+    resolveActionRows,
+    resolveAllMatchingRows: vi.fn(),
+    onError: vi.fn(),
+  });
+  return (
+    <>
+      {actionBar}
+      {actionDialogs}
+    </>
+  );
+}
+
+describe("useResourceCollectionActions FASTA dialog focus", () => {
+  it("hands focus back to FASTA when Escape closes the FASTA dialog", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(
+        "*/api/data/genome_feature/fasta",
+        () =>
+          new HttpResponse(">PATRIC.1\nACGT\n", {
+            headers: { "Content-Type": "text/x-fasta" },
+          }),
+      ),
+    );
+    const rows = heldRows();
+    render(<FeatureRail resolveActionRows={rows.resolveActionRows} />, {
+      wrapper: createQueryClientWrapper(),
+    });
+    const fasta = screen.getByRole("button", { name: /^fasta$/i });
+
+    await user.click(fasta);
+    // Disabled while the rows resolve, so focus has dropped to the body.
+    expect(fasta).toBeDisabled();
+    await waitFor(() => {
+      expect(document.body).toHaveFocus();
+    });
+
+    await act(async () => {
+      rows.release([{ feature_id: "PATRIC.1", na_length: 4 }]);
+      await Promise.resolve();
+    });
+    expect(
+      await screen.findByRole("region", { name: "DNA FASTA sequence" }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(fasta).toHaveFocus();
     });
   });
 });

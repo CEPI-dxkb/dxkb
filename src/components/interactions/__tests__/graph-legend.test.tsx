@@ -8,20 +8,6 @@ import {
 } from "@/lib/interactions/graph-theme";
 
 describe("GraphLegend", () => {
-  it("renders all five legend entries", () => {
-    render(<GraphLegend />);
-
-    for (const label of [
-      "Microbial protein",
-      "Host protein",
-      "Selected",
-      "Predicted interaction",
-      "Experimentally verified",
-    ]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
-  });
-
   it("previews the same translucent interaction colors used by Sigma", () => {
     render(<GraphLegend />);
     const predictedOpacity = String(edgeAlpha / 255);

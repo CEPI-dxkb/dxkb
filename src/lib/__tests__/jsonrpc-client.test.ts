@@ -1,18 +1,12 @@
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
+import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
 import {
   JsonRpcClient,
   JsonRpcError,
   createBvBrcClient,
 } from "@/lib/jsonrpc-client";
-
-vi.mock("@/lib/env", () => ({
-  getRequiredEnv: vi.fn((key: string) => {
-    if (key === "APP_SERVICE_URL") return "https://api.example.com/rpc";
-    throw new Error(`Missing required environment variable: ${key}`);
-  }),
-}));
 
 describe("JsonRpcClient", () => {
   beforeEach(() => {
@@ -20,23 +14,33 @@ describe("JsonRpcClient", () => {
   });
 
   describe("constructor", () => {
-    it("sets baseUrl and Content-Type header", () => {
-      const client = new JsonRpcClient("https://api.example.com/rpc");
-      expect(client["baseUrl"]).toBe("https://api.example.com/rpc");
-      expect(client["headers"]).toEqual({
-        "Content-Type": "application/json",
+    it("posts JSON to its base URL, with no Authorization header without a token", async () => {
+      // The handler answers only this URL; a request anywhere else fails MSW's strict mode.
+      const { handler, calls } = jsonRpcHandler("https://api.example.com/rpc", {
+        TestMethod: "ok",
       });
+      server.use(handler);
+
+      await new JsonRpcClient("https://api.example.com/rpc").call("TestMethod");
+
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.headers.get("Content-Type")).toBe("application/json");
+      expect(calls[0]?.headers.has("Authorization")).toBe(false);
     });
 
-    it("includes Authorization header when authToken is provided", () => {
-      const client = new JsonRpcClient(
-        "https://api.example.com/rpc",
-        "my-token",
-      );
-      expect(client["headers"]).toEqual({
-        "Content-Type": "application/json",
-        Authorization: "my-token",
+    it("sends the token as the Authorization header when authToken is provided", async () => {
+      const { handler, calls } = jsonRpcHandler("https://api.example.com/rpc", {
+        TestMethod: "ok",
       });
+      server.use(handler);
+
+      await new JsonRpcClient("https://api.example.com/rpc", "my-token").call(
+        "TestMethod",
+      );
+
+      expect(calls.map((call) => call.headers.get("Authorization"))).toEqual([
+        "my-token",
+      ]);
     });
   });
 
@@ -206,24 +210,23 @@ describe("JsonRpcClient", () => {
   });
 });
 
-describe("JsonRpcError", () => {
-  it("has correct name, code, and data properties", () => {
-    const error = new JsonRpcError("Something went wrong", -32600, {
-      detail: "extra",
-    });
-
-    expect(error).toBeInstanceOf(Error);
-    expect(error).toBeInstanceOf(JsonRpcError);
-    expect(error.name).toBe("JsonRpcError");
-    expect(error.message).toBe("Something went wrong");
-    expect(error.code).toBe(-32600);
-    expect(error.data).toEqual({ detail: "extra" });
-  });
-});
-
 describe("createBvBrcClient", () => {
-  it("passes authToken to the client", () => {
-    const client = createBvBrcClient("test-token");
-    expect(client.getAuthToken()).toBe("test-token");
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("calls APP_SERVICE_URL with the given token as the Authorization header", async () => {
+    vi.stubEnv("APP_SERVICE_URL", "https://app.example.test/services/app_service");
+    const { handler, calls } = jsonRpcHandler(
+      "https://app.example.test/services/app_service",
+      { "AppService.query_tasks": [{}] },
+    );
+    server.use(handler);
+
+    await createBvBrcClient("test-token").call("AppService.query_tasks", [[]]);
+
+    expect(calls.map((call) => call.headers.get("Authorization"))).toEqual([
+      "test-token",
+    ]);
   });
 });

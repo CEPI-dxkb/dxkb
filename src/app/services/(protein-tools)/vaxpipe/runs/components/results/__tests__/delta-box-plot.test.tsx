@@ -145,21 +145,6 @@ describe("DeltaBoxPlot", () => {
     expect(within(chartOf()).getByText("0.00")).toBeInTheDocument();
   });
 
-  it("keeps zero inside the plot when every value is negative", () => {
-    const { container } = renderPlot({
-      rows: [plotRow(1, spread(-9, -4)), plotRow(2, spread(-12, -6))],
-    });
-
-    const [zeroLine] = part(container, "zero-line");
-    const zeroY = numberAttr(zeroLine, "y1");
-    const highestWhisker = Math.min(
-      ...part(container, "whisker-cap").map((cap) => numberAttr(cap, "y1")),
-    );
-    expect(zeroY).toBeGreaterThan(0);
-    expect(zeroY).toBeLessThan(highestWhisker);
-    expect(within(chartOf()).getByText("0.00")).toBeInTheDocument();
-  });
-
   it("draws the dashed zero line in the muted foreground color across the plot, which the border color is too faint to be", () => {
     const { container } = renderPlot();
 
@@ -201,6 +186,23 @@ describe("DeltaBoxPlot", () => {
     expect(part(mark, "median")).toHaveLength(1);
     expect(part(mark, "whisker")).toHaveLength(2);
     expect(part(mark, "tick")).toHaveLength(0);
+  });
+
+  it("ends the whiskers at the minimum and maximum, however far past 1.5 times the IQR they lie", () => {
+    // IQR = 2: Tukey's whiskers would stop at 5 and -3, the true extremes are at 30 and -20.
+    renderPlot({
+      rows: [plotRow(1, { lo: -20, q1: 0, med: 1, q3: 2, hi: 30 })],
+    });
+
+    const mark = marks()[0];
+    const [box] = part(mark, "box");
+    const boxTop = numberAttr(box, "y");
+    const boxBottom = boxTop + numberAttr(box, "height");
+    const caps = part(mark, "whisker-cap").map((cap) => numberAttr(cap, "y1"));
+    const pixelsPerUnit = (boxBottom - boxTop) / 2;
+
+    expect((boxTop - Math.min(...caps)) / pixelsPerUnit).toBeCloseTo(28, 5);
+    expect((Math.max(...caps) - boxBottom) / pixelsPerUnit).toBeCloseTo(20, 5);
   });
 
   it("titles the axes", () => {
@@ -412,20 +414,6 @@ describe("DeltaBoxPlot", () => {
       mark.blur();
     });
     expect(chartTooltip()).toBeNull();
-  });
-
-  it("keeps its tooltip out of the accessibility tree, because the mark's own name says the same", async () => {
-    renderPlot();
-    const mark = marks()[12];
-
-    focusWithKeyboard(mark);
-
-    const tooltip = await findChartTooltip();
-    expect(tooltip).toHaveAttribute("aria-hidden", "true");
-    // Not a live region: it would announce the mark's name a second time.
-    expect(tooltip).not.toHaveAttribute("role");
-    expect(screen.queryByRole("status", { hidden: true })).toBeNull();
-    expect(mark).toHaveAccessibleName(/Rank 13/);
   });
 
   it("shows no tooltip and draws no ring for the focus a click gives, only for a Tab's", async () => {

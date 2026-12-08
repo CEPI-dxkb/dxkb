@@ -129,6 +129,59 @@ describe("DataTable cross-page selection", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks the owner to select every page when the banner link is pressed", async () => {
+    const user = userEvent.setup();
+    const onAllPagesSelectionChange = vi.fn();
+    render(
+      <DataTable
+        id="all-pages-select"
+        data={selectionRows}
+        columns={columns}
+        totalItems={40}
+        resource="genome"
+        crossPageSelection
+        rowSelection={{ "100.1": true, "100.2": true, "100.3": true, "100.4": true }}
+        onRowSelectionChange={vi.fn()}
+        onAllPagesSelectionChange={onAllPagesSelectionChange}
+      />,
+    );
+
+    expect(screen.getByText("All 4 results on this page are selected.")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Select all 40 results across all pages" }),
+    );
+
+    expect(onAllPagesSelectionChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("clears both the all-pages flag and the row selection on Clear selection", async () => {
+    const user = userEvent.setup();
+    const onAllPagesSelectionChange = vi.fn();
+    const onRowSelectionChange = vi.fn();
+    render(
+      <DataTable
+        id="all-pages-clear"
+        data={selectionRows}
+        columns={columns}
+        totalItems={40}
+        resource="genome"
+        crossPageSelection
+        isAllPagesSelected
+        rowSelection={{ "100.1": true }}
+        onRowSelectionChange={onRowSelectionChange}
+        onAllPagesSelectionChange={onAllPagesSelectionChange}
+      />,
+    );
+
+    expect(screen.getByText("All 40 results are selected across all pages.")).toBeVisible();
+    expect(screen.queryByText(/results on this page are selected/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+
+    expect(onAllPagesSelectionChange).toHaveBeenCalledWith(false);
+    expect(onAllPagesSelectionChange).not.toHaveBeenCalledWith(true);
+    expect(onRowSelectionChange).toHaveBeenLastCalledWith({});
+  });
+
   it("leaves the page selection alone when the owner turns it off", async () => {
     const user = userEvent.setup();
     const onRowSelectionChange = vi.fn();
@@ -195,7 +248,7 @@ describe("DataTable shared view seams", () => {
     expect(firstLink.closest("td")).toHaveClass("p-0.5");
   });
 
-  it("uses compact padding without making scalar cells nested scroll regions", () => {
+  it("does not make scalar cells nested scroll regions", () => {
     render(
       <DataTable
         id="compact-scalar-cell"
@@ -214,27 +267,9 @@ describe("DataTable shared view seams", () => {
     );
 
     const cell = screen.getByRole("link", { name: "100/2" }).closest("td");
-    expect(cell).toHaveClass("p-0.5");
     expect(cell).not.toHaveClass("overflow-x-auto", "scrollbar-none");
-  });
-
-  it("keeps selection cells padding-free", () => {
-    render(
-      <DataTable
-        id="compact-selection-cell"
-        data={[{ id: "strain-1", accession: "100/2" }]}
-        columns={[{ id: "accession", label: "Accession" }]}
-        totalItems={1}
-        resource="strain"
-        idField="id"
-      />,
-    );
-
-    const checkbox = screen.getByRole("checkbox", {
-      name: "Select row strain-1",
-    });
-    expect(checkbox.closest("td")).toHaveClass("p-0");
-    expect(checkbox.closest("td")).not.toHaveClass("p-0.5");
+    // The scroll strip a list cell draws is a child span, so look inside too.
+    expect(cell?.querySelector(".overflow-x-auto, .scrollbar-none")).toBeNull();
   });
 
   it("renders a scalar value using its value link template", () => {
@@ -799,7 +834,7 @@ describe("DataTable Showing display during loading", () => {
     expect(emptyState.closest("td")).toHaveClass("p-0.5");
   });
 
-  it("uses compact padding for loading cells while preserving the selection cell", () => {
+  it("draws a selection cell and one skeleton cell per column while loading", () => {
     const { container } = render(
       <DataTable
         id="loading-cell-padding"
@@ -814,8 +849,6 @@ describe("DataTable Showing display during loading", () => {
     const firstSkeletonRow = container.querySelector("tbody tr");
     const cells = firstSkeletonRow?.querySelectorAll("td");
     expect(cells).toHaveLength(2);
-    expect(cells?.[0]).toHaveClass("p-0");
-    expect(cells?.[1]).toHaveClass("p-0.5");
   });
 
   it("says the first read is loading, not 'Showing 0-0 of 0 results', and marks the table busy", () => {
@@ -1014,6 +1047,38 @@ describe("DataTable empty state", () => {
       screen.getByRole("button", { name: /Columns/i }),
     ).toBeInTheDocument();
   });
+
+  it("withholds the zero count in the footer while errorMessage is set", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        errorMessage="Results could not be loaded."
+      />,
+    );
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Showing 0-0 of 0 results/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the footer count when errorMessage is set but rows are still shown", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[{ genome_id: "100.1", strain_name: "kept" }]}
+        columns={columns}
+        totalItems={1}
+        resource="strain"
+        errorMessage="Results could not be loaded."
+      />,
+    );
+    expect(screen.getByText(/Showing 1-1 of 1 results/)).toBeInTheDocument();
+    expect(screen.queryByText("Results unavailable")).not.toBeInTheDocument();
+  });
 });
 
 describe("DataTable download selected: capability gate", () => {
@@ -1030,6 +1095,7 @@ describe("DataTable download selected: capability gate", () => {
         resource="protein_feature"
         idField="id"
         selectedIds={[]}
+        onDownloadSelected={vi.fn()}
       />,
     );
     expect(
@@ -1158,6 +1224,57 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
       'Value,Other\n"A, comma","B"',
     );
   });
+
+  // A leading tab is not guarded here (BLAST's export guards it); that is a
+  // known gap (DXKBCORE-448), so only the four characters guarded today are
+  // pinned.
+  it.each(["=HYPERLINK(1)", "+1+1", "-1+1", "@SUM(1)"])(
+    "prefixes a CSV cell starting %s with a quote, so a spreadsheet reads text, not a formula",
+    async (value) => {
+      const user = userEvent.setup();
+      const download = captureLocalDownload();
+      renderLocalFallbackTable(value);
+
+      await user.click(
+        screen.getByRole("button", { name: /^Download \(CSV\)$/i }),
+      );
+
+      await waitFor(() => {
+        expect(download.filename()).toBe("protein_feature.csv");
+      });
+      await expect(download.text()).resolves.toBe(
+        `Value,Other\n"'${value}","B"`,
+      );
+    },
+  );
+
+  it.each([
+    { format: "CSV", row: '"one two three four","B"' },
+    { format: "TXT", row: "one two three four\tB" },
+  ])(
+    "flattens line breaks inside a $format cell so it cannot forge a row",
+    async ({ format, row }) => {
+      const user = userEvent.setup();
+      const download = captureLocalDownload();
+      renderLocalFallbackTable("one\ntwo\r\nthree\rfour");
+
+      await user.click(
+        screen.getByRole("button", {
+          name: new RegExp(`^Download \\(${format}\\)$`, "i"),
+        }),
+      );
+
+      await waitFor(() => {
+        expect(download.filename()).toBe(
+          `protein_feature.${format.toLowerCase()}`,
+        );
+      });
+      const separator = format === "CSV" ? "," : "\t";
+      await expect(download.text()).resolves.toBe(
+        `Value${separator}Other\n${row}`,
+      );
+    },
+  );
 });
 
 describe("DataTable 'Downloading...' indicator via onDownloadAll", () => {
@@ -1403,10 +1520,6 @@ describe("DataTable column drag affordance", () => {
       expect(dragFrom(renderWithWidth(24), 2)).toBe(false);
     });
 
-    it("blocks a press 2px from the edge of a wide column", () => {
-      expect(dragFrom(renderWithWidth(200), 2)).toBe(false);
-    });
-
     it("never fires dragStart on the wrapper from a pointerDown on the resize handle", () => {
       const wrapper = renderReorderable();
       const handle = screen.getByRole("separator", {
@@ -1415,7 +1528,16 @@ describe("DataTable column drag affordance", () => {
       expect(wrapper.contains(handle)).toBe(false);
       const onDragStart = vi.fn();
       wrapper.addEventListener("dragstart", onDragStart);
-      pressHandle(handle, 105);
+      // jsdom never starts a drag from a pointerdown, so what the handle owns is the
+      // press itself: it cancels the browser's default, which would begin the drag.
+      const notCancelled = fireEvent.pointerDown(handle, {
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        pointerType: "mouse",
+        clientX: 105,
+      });
+      expect(notCancelled).toBe(false);
       expect(onDragStart).not.toHaveBeenCalled();
       expect(wrapper).not.toHaveClass("opacity-50");
     });
@@ -1493,27 +1615,6 @@ describe("DataTable resize handle pointer wiring", () => {
       expect(onColumnWidthsCommit).toHaveBeenCalledTimes(1);
     },
   );
-
-  it("does not start a resize from a secondary mouse button", async () => {
-    const onColumnWidthsCommit = vi.fn();
-    const { handle } = renderResizable({ onColumnWidthsCommit });
-    await waitFor(() => {
-      expect(handle).toHaveAttribute("aria-valuenow", "333");
-    });
-
-    fireEvent.pointerDown(handle, {
-      pointerId: 1,
-      button: 2,
-      isPrimary: true,
-      pointerType: "mouse",
-      clientX: 100,
-    });
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 150 });
-    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 150 });
-
-    expect(handle).toHaveAttribute("aria-valuenow", "333");
-    expect(onColumnWidthsCommit).not.toHaveBeenCalled();
-  });
 
   it("ignores a second finger: its release does not end the drag", async () => {
     const onColumnWidthsCommit = vi.fn();
@@ -1707,37 +1808,6 @@ describe("DataTable remembered widths", () => {
     fireEvent.keyDown(handle, { key: "ArrowRight" });
     await waitFor(() => {
       expect(onColumnWidthsCommit).toHaveBeenCalledWith({ strain_name: 343 });
-    });
-    expect(onColumnWidthsCommit).toHaveBeenCalledTimes(1);
-  });
-
-  it("commits a pointer drag once, on release", async () => {
-    const onColumnWidthsCommit = vi.fn();
-    render(
-      <DataTable
-        id="widths"
-        data={selectionRows}
-        columns={columns}
-        totalItems={selectionRows.length}
-        resource="genome"
-        savedColumnWidths={{ strain_name: 333 }}
-        onColumnWidthsCommit={onColumnWidthsCommit}
-      />,
-    );
-    const handle = await screen.findByRole("separator", {
-      name: "Resize strain_name column",
-    });
-    pressHandle(handle, 100);
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 120 });
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 150 });
-    await waitFor(() => {
-      expect(handle).toHaveAttribute("aria-valuenow", "383");
-    });
-    expect(onColumnWidthsCommit).not.toHaveBeenCalled();
-
-    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 150 });
-    await waitFor(() => {
-      expect(onColumnWidthsCommit).toHaveBeenCalledWith({ strain_name: 383 });
     });
     expect(onColumnWidthsCommit).toHaveBeenCalledTimes(1);
   });

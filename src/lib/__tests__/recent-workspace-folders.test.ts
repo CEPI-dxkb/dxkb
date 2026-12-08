@@ -139,4 +139,24 @@ describe("addRecentFolder", () => {
     );
     expect(getRecentFolders("/user@bvbrc")).toHaveLength(5);
   });
+
+  // On a shared browser one user's folder names must not show in another's
+  // list, even when one user name begins with the other.
+  it("keeps users apart when one name is a prefix of another", () => {
+    addRecentFolder("/alice2/home/theirs", "/alice2");
+    for (let i = 0; i < 5; i++) {
+      addRecentFolder(`/alice/home/folder${String(i)}`, "/alice");
+    }
+
+    expect(getRecentFolders("/alice").map((folder) => folder.path)).toEqual([
+      "/alice/home/folder4",
+      "/alice/home/folder3",
+      "/alice/home/folder2",
+      "/alice/home/folder1",
+      "/alice/home/folder0",
+    ]);
+    expect(getRecentFolders("/alice2").map((folder) => folder.path)).toEqual([
+      "/alice2/home/theirs",
+    ]);
+  });
 });

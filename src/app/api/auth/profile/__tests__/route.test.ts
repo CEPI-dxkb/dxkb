@@ -3,6 +3,7 @@ vi.mock("server-only", () => ({}));
 
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
+import { connectionRefused } from "@/test-helpers/upstream-failures";
 import {
   clearTestCookies,
   mockNextRequest,
@@ -100,13 +101,17 @@ describe("GET /api/auth/profile", () => {
   it("returns 502 when the upstream request fails", async () => {
     setAuthCookies("tok", "user1");
 
-    server.use(http.get(`${userUrl}/user1`, () => HttpResponse.error()));
+    server.use(
+      http.get(`${userUrl}/user1`, () => {
+        throw connectionRefused();
+      }),
+    );
 
     const response = await GET(mockNextRequest(), {});
     const data = (await response.json()) as { error?: string };
 
     expect(response.status).toBe(502);
-    expect(data.error).toBeDefined();
+    expect(data.error).toBe("Could not reach the BV-BRC profile service: connection refused.");
   });
 });
 
@@ -261,7 +266,11 @@ describe("POST /api/auth/profile", () => {
   it("returns 502 when the upstream request fails", async () => {
     setAuthCookies("the-token", "user1");
 
-    server.use(http.post(`${userUrl}/user1`, () => HttpResponse.error()));
+    server.use(
+      http.post(`${userUrl}/user1`, () => {
+        throw connectionRefused();
+      }),
+    );
 
     const request = mockNextRequest({
       method: "POST",
@@ -272,7 +281,7 @@ describe("POST /api/auth/profile", () => {
     const data = (await response.json()) as { error?: string };
 
     expect(response.status).toBe(502);
-    expect(data.error).toBeDefined();
+    expect(data.error).toBe("Could not reach the BV-BRC profile service: connection refused.");
   });
 
   it("sets only the changed settings key, leaving the service's other keys alone", async () => {

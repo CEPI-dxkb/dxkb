@@ -108,6 +108,7 @@ export interface GenomeFeatureFixtureRecord {
   end: number;
   strand: string;
   product: string;
+  na_length: number;
   aa_length: number;
 }
 
@@ -124,6 +125,9 @@ export const genomeFeatureRecord: GenomeFeatureFixtureRecord = {
   end: 100,
   strand: "+",
   product: "replicase polyprotein",
+  // The feature spans 1..100, so it has a DNA sequence as well as a protein
+  // (`aa_length`): the Feature page and the table rail offer both FASTA types.
+  na_length: 100,
   aa_length: 33,
 };
 

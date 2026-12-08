@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { glob, readFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -146,9 +147,18 @@ test.describe("a11y scan target derivation", () => {
     expect(composePrepare(undefined, undefined)).toBeUndefined();
   });
 
-  test("variant targets keep the parent prepare hook instead of replacing it", () => {
-    const parentHook: PrepareHook = () => Promise.resolve();
-    const variantHook: PrepareHook = () => Promise.resolve();
+  test("variant targets keep the parent prepare hook instead of replacing it", async () => {
+    const calls: string[] = [];
+    const parentHook: PrepareHook = () => {
+      calls.push("parent");
+      return Promise.resolve();
+    };
+    const variantHook: PrepareHook = () => {
+      calls.push("variant");
+      return Promise.resolve();
+    };
+    // The hooks ignore their page, so a stand-in is enough.
+    const page = {} as Page;
 
     const fixture: RouteEntry[] = [
       {
@@ -177,13 +187,14 @@ test.describe("a11y scan target derivation", () => {
     ]);
     expect(targets.map((t) => t.path)).toEqual(["/?a", "/?b"]);
 
-    // A composed hook is neither function's identity (`variant.prepare ??
-    // route.prepare` dropped the parent's).
-    expect(targets[0]?.prepare).not.toBe(variantHook);
-    expect(targets[0]?.prepare).not.toBe(parentHook);
-    expect(targets[0]?.prepare).toBeDefined();
+    // Called through the call site's own composition: the parent runs first, then the variant.
+    await targets[0]?.prepare?.(page);
+    expect(calls).toEqual(["parent", "variant"]);
 
-    expect(targets[1]?.prepare).toBe(parentHook);
+    // A variant without a hook runs the parent's alone.
+    calls.length = 0;
+    await targets[1]?.prepare?.(page);
+    expect(calls).toEqual(["parent"]);
   });
 
   test("a signed-out variant scans as a guest without changing its entry", () => {

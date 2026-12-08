@@ -58,3 +58,7 @@ export interface FastaRequest {
 export function fastaFileName(base: string, type: FastaSequenceType): string {
   return `${safeFileNameBase(base) || "sequences"}.${type}.fasta`;
 }
+
+export function fastaEmptyMessage(type: FastaSequenceType): string {
+  return `No ${fastaTypeLabels[type].toLowerCase()} sequence is available for the requested records.`;
+}

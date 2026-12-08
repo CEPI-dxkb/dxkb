@@ -103,7 +103,7 @@ Rules:
 - **Critical violations may NEVER be baselined.**
 - Every entry requires a `ticket` reference.
 - The `"*"` wildcard route applies to all routes lacking a specific entry.
-- Run `pnpm a11y:baseline:update` (Phase 2) to run the route sweep and regenerate counts from its summary.
+- Run `pnpm a11y:baseline:update` (Phase 2) to run the route sweep and regenerate counts from its summary. A suppressed violation counts toward the entry that suppressed it, so a route's own entry never raises `"*"`. The update lists the entries that suppressed nothing in the run ("not scanned in this run" when their route and theme were never scanned) and leaves them for you to remove.
 
 ## Adding a new route
 

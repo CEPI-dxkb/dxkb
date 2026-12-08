@@ -1,9 +1,13 @@
+import { maxFastaIds } from "@/lib/data-api/fasta";
 import { maxRqlInValues } from "@/lib/data-api/rql";
 import {
   idsFromRows,
+  selectionFastaMaxIds,
+  isOpenableListHref,
   selectionGroupMaxIds,
   selectionGroupMaxRows,
   selectionListMaxIds,
+  selectionListMaxUrlLength,
   selectionServicesMaxIds,
 } from "../collection-selection";
 
@@ -52,9 +56,28 @@ describe("idsFromRows", () => {
 });
 
 describe("selection ID ceilings", () => {
-  it("takes the list and services ceilings from the Data API in(...) limit", () => {
-    expect(selectionListMaxIds).toBe(maxRqlInValues);
-    expect(selectionServicesMaxIds).toBe(maxRqlInValues);
+  it("keeps the services ceiling within the list ceiling, and both within the Data API in(...) limit", () => {
+    expect(selectionServicesMaxIds).toBeGreaterThan(0);
+    expect(selectionServicesMaxIds).toBeLessThanOrEqual(selectionListMaxIds);
+    expect(selectionListMaxIds).toBeLessThanOrEqual(maxRqlInValues);
     expect(selectionGroupMaxIds).toBe(selectionGroupMaxRows);
+  });
+
+  it("caps the FASTA viewer at one FASTA request's worth of ids", () => {
+    expect(selectionFastaMaxIds).toBe(maxFastaIds);
+  });
+});
+
+describe("isOpenableListHref", () => {
+  it("rejects a missing link", () => {
+    expect(isOpenableListHref(null)).toBe(false);
+    expect(isOpenableListHref("")).toBe(false);
+  });
+
+  it("opens a link up to the URL-length bound and no further", () => {
+    expect(isOpenableListHref("x".repeat(selectionListMaxUrlLength))).toBe(true);
+    expect(isOpenableListHref("x".repeat(selectionListMaxUrlLength + 1))).toBe(
+      false,
+    );
   });
 });

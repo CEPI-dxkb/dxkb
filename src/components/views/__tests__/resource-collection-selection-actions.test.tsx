@@ -1,5 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { cloneElement } from "react";
 import {
   parseRql,
   type DataRepository,
@@ -12,10 +14,18 @@ import { strainCollectionProfile } from "@/lib/strain-view/profile";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import { interactionsGraphRowLimit } from "@/lib/interactions/use-interactions";
-import { selectionGraphMaxRows } from "@/lib/views/collection-selection";
+import { proteinDownloadSpec } from "@/lib/views/child-resources";
 import {
+  selectionFastaMaxIds,
+  selectionGraphMaxRows,
+} from "@/lib/views/collection-selection";
+import { server } from "@/test-helpers/msw-server";
+import { createQueryClientWrapper } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
+import {
+  amrSelectionActionIds,
   copyAndServicesSelectionActionIds,
-  featureSelectionActionIds,
+  featureCollectionSelectionActionIds,
   genomeSelectionActionIds,
   interactionSelectionActionIds,
   sequenceSelectionActionIds,
@@ -24,6 +34,7 @@ import {
 } from "../collection-selection-action-ids";
 import { noServicesReason } from "@/components/search/search-action-policy";
 import { ResourceCollection } from "../resource-collection";
+import { fastaSelectionTitle } from "../resource-collection-actions";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
 const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
@@ -187,7 +198,7 @@ async function downloadFromTile(
 function expectSelectionDownload(
   resource: DataResource,
   ids: string[],
-  fileNameBase: string = resource,
+  fileNameBase: string,
 ) {
   expect(collectionDownload).toHaveBeenCalledWith(
     resource,
@@ -240,11 +251,15 @@ describe("ResourceCollection sequence actions", () => {
 
     expect(actionBarProps).toMatchObject({
       searchType: "genome_sequence",
-      enabledActions: ["copyRows", "services", "group", "features"],
+      enabledActions: ["copyRows", "services", "genomes", "group", "features"],
       disabledActions: undefined,
     });
     await downloadFromTile(user);
-    expectSelectionDownload("genome_sequence", [sequenceRow.sequence_id]);
+    expectSelectionDownload(
+      "genome_sequence",
+      [sequenceRow.sequence_id],
+      "sequences",
+    );
     expect(selected).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Genome action" }));
@@ -375,7 +390,7 @@ describe("ResourceCollection selection actions", () => {
     );
 
     expect(actionBarProps).toMatchObject({
-      enabledActions: ["copyRows", "services", "group"],
+      enabledActions: ["copyRows", "services", "genomes", "group"],
       disabledActions: undefined,
     });
 
@@ -589,7 +604,7 @@ describe("ResourceCollection selection actions", () => {
     );
 
     await downloadFromTile(user);
-    expectSelectionDownload("epitope", [epitopeRow.epitope_id]);
+    expectSelectionDownload("epitope", [epitopeRow.epitope_id], "epitopes");
   });
 
   it("resolves Feature IDs for the SERVICES chooser and the Feature Group", async () => {
@@ -620,7 +635,7 @@ describe("ResourceCollection selection actions", () => {
 
     expect(actionBarProps).toMatchObject({
       searchType: "genome_feature",
-      enabledActions: ["copyRows", "services", "group"],
+      enabledActions: ["copyRows", "services", "genomes", "group", "fasta"],
       disabledActions: undefined,
     });
     // FEATURES on genome_feature is opt-in: the Features collection's rail
@@ -643,6 +658,44 @@ describe("ResourceCollection selection actions", () => {
       "data-kind",
       "feature",
     );
+  });
+
+  it("opens the selected Features' genomes from their Genome IDs", async () => {
+    const user = userEvent.setup();
+    const featureRows = [
+      { feature_id: "feature-1", genome_id: "83332.12" },
+      { feature_id: "feature-2", genome_id: "83332.13" },
+    ];
+    const selected = vi.fn(() => Promise.resolve({ rows: featureRows }));
+    push.mockReset();
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      activeId: "feature-1",
+      detail: featureRows[0],
+      rows: featureRows,
+      selection: { "feature-1": true, "feature-2": true },
+      selectedIds: ["feature-1", "feature-2"],
+    });
+
+    render(
+      <ResourceCollection
+        profile={featureCollectionProfile}
+        repository={{ selected } as unknown as DataRepository}
+        state={{ filters: {}, page: 1, sort: "unsorted" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Genomes action" }));
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith(
+        "/genome?rql=in(genome_id,(83332.12,83332.13))",
+      );
+    });
+    expect(selected).toHaveBeenCalledWith("genome_feature", {
+      ids: ["feature-1", "feature-2"],
+      fields: ["genome_id", "feature_id"],
+    });
   });
 
   it("enables COPY ROWS and disables SERVICES for Protein Structures", async () => {
@@ -769,15 +822,19 @@ describe("ResourceCollection selection actions", () => {
 const actionMatrixFixtures: {
   resource: DataResource;
   label: string;
+  nameBase: string;
   idField: string;
   rows: Record<string, unknown>[];
   enabledActions: string[];
   disabledActions?: Record<string, string | undefined>;
   noServices?: string;
+  /** The rows' GENOMES tile: from two selected rows on, or never. */
+  genomesTile?: "fromTwoRows" | "never";
 }[] = [
   {
     resource: "taxonomy",
     label: "Taxa",
+    nameBase: "taxa",
     idField: "taxon_id",
     rows: [
       { taxon_id: "234", taxon_name: "Brucella" },
@@ -788,6 +845,7 @@ const actionMatrixFixtures: {
   {
     resource: "strain",
     label: "Strains",
+    nameBase: "strains",
     idField: "id",
     rows: [
       { id: "strain-1", genome_ids: ["83332.12"] },
@@ -798,41 +856,50 @@ const actionMatrixFixtures: {
   {
     resource: "genome",
     label: "Genomes",
+    nameBase: "genomes",
     idField: "genome_id",
     rows: [{ genome_id: "83332.12" }, { genome_id: "83332.13" }],
     enabledActions: [...genomeSelectionActionIds],
+    genomesTile: "fromTwoRows",
   },
   {
     resource: "genome_feature",
     label: "Features",
+    nameBase: "features",
     idField: "feature_id",
     rows: [{ feature_id: "PATRIC.1" }, { feature_id: "PATRIC.2" }],
-    enabledActions: [...featureSelectionActionIds],
+    enabledActions: [...featureCollectionSelectionActionIds, "fasta"],
+    genomesTile: "fromTwoRows",
   },
   {
     resource: "genome_sequence",
     label: "Sequences",
+    nameBase: "sequences",
     idField: "sequence_id",
     rows: [
       { sequence_id: "83332.12.con.0001", genome_id: "83332.12" },
       { sequence_id: "83332.12.con.0002", genome_id: "83332.12" },
     ],
     enabledActions: [...sequenceSelectionActionIds, "features"],
+    genomesTile: "fromTwoRows",
   },
   {
     resource: "genome_amr",
     label: "AMR Phenotypes",
+    nameBase: "amr-phenotypes",
     idField: "id",
     rows: [
       { id: "amr-1", genome_id: "83332.12" },
       { id: "amr-2", genome_id: "83332.12" },
     ],
-    enabledActions: [...genomeSelectionActionIds],
+    enabledActions: [...amrSelectionActionIds],
     noServices: "AMR Phenotype",
+    genomesTile: "never",
   },
   {
     resource: "protein_feature",
     label: "Domains and Motifs",
+    nameBase: "domains-and-motifs",
     idField: "id",
     rows: [
       { id: "pf-1", genome_id: "83332.12" },
@@ -844,6 +911,7 @@ const actionMatrixFixtures: {
   {
     resource: "protein_structure",
     label: "Protein Structures",
+    nameBase: "protein-structures",
     idField: "pdb_id",
     rows: [
       { pdb_id: "1ABC", genome_id: "83332.12", feature_id: "PATRIC.1" },
@@ -860,6 +928,7 @@ const actionMatrixFixtures: {
   {
     resource: "sequence_feature",
     label: "Sequence Features",
+    nameBase: "sequence-features",
     idField: "id",
     rows: [{ id: "sfvt-1" }, { id: "sfvt-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -868,6 +937,7 @@ const actionMatrixFixtures: {
   {
     resource: "epitope",
     label: "Epitopes",
+    nameBase: "epitopes",
     idField: "epitope_id",
     rows: [{ epitope_id: "EPI-1" }, { epitope_id: "EPI-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -876,6 +946,7 @@ const actionMatrixFixtures: {
   {
     resource: "serology",
     label: "Serology",
+    nameBase: "serology",
     idField: "id",
     rows: [{ id: "sero-1" }, { id: "sero-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -884,6 +955,7 @@ const actionMatrixFixtures: {
   {
     resource: "surveillance",
     label: "Surveillance",
+    nameBase: "surveillance",
     idField: "id",
     rows: [{ id: "surv-1" }, { id: "surv-2" }],
     enabledActions: [...copyAndServicesSelectionActionIds],
@@ -892,6 +964,7 @@ const actionMatrixFixtures: {
   {
     resource: "ppi",
     label: "Interactions",
+    nameBase: "interactions",
     idField: "id",
     rows: [
       { id: "ppi-1", feature_id_a: "A1", feature_id_b: "B1" },
@@ -903,6 +976,7 @@ const actionMatrixFixtures: {
   {
     resource: "experiment",
     label: "Experiments",
+    nameBase: "experiments",
     idField: "exp_id",
     rows: [{ exp_id: "00042" }, { exp_id: "00051" }],
     enabledActions: [...servicesOnlySelectionActionIds],
@@ -911,6 +985,7 @@ const actionMatrixFixtures: {
   {
     resource: "bioset",
     label: "Biosets",
+    nameBase: "biosets",
     idField: "bioset_id",
     rows: [
       { bioset_id: "bioset-1", exp_id: "00042" },
@@ -928,11 +1003,13 @@ describe.each(actionMatrixFixtures)(
   ({
     resource,
     label,
+    nameBase,
     idField,
     rows,
     enabledActions,
     disabledActions,
     noServices,
+    genomesTile,
   }) => {
     const ids = rows.map((row) => String(row[idField]));
     const selectionStates = [
@@ -1011,6 +1088,16 @@ describe.each(actionMatrixFixtures)(
               }
             : disabledActions,
         );
+        if (genomesTile) {
+          const genomesButton = screen.queryByRole("button", {
+            name: "Genomes action",
+          });
+          if (genomesTile === "fromTwoRows" && count >= 2) {
+            expect(genomesButton).toBeEnabled();
+          } else {
+            expect(genomesButton).not.toBeInTheDocument();
+          }
+        }
 
         await downloadFromTile(user);
         const [downloadResource, request] = collectionDownload.mock
@@ -1023,7 +1110,7 @@ describe.each(actionMatrixFixtures)(
               ? { kind: "query" }
               : { kind: "selected", ids: selectedIds },
           sort: { field: idField, direction: "asc" },
-          fileNameBase: count === 0 ? resource : `${resource}-selected`,
+          fileNameBase: count === 0 ? nameBase : `${nameBase}-selected`,
           total: isAllPagesSelected || count === 0 ? actionMatrixTotal : count,
         });
         expect(selected).not.toHaveBeenCalled();
@@ -1147,6 +1234,519 @@ describe("useResourceCollectionActions SHOW IN GRAPH limits", () => {
     });
 
     expect(actionBarProps.disabledActions).not.toHaveProperty("showInGraph");
+  });
+});
+
+describe("useResourceCollectionActions FASTA on feature tables", () => {
+  const codingFeature = {
+    feature_id: "PATRIC.cds",
+    patric_id: "fig|83332.12.peg.1",
+    na_length: 267,
+    aa_length: 88,
+  };
+  const rnaFeature = {
+    feature_id: "PATRIC.rna",
+    patric_id: "fig|83332.12.rna.1",
+    na_length: 1490,
+  };
+  const fastaRowFields = [
+    "feature_id",
+    "na_length",
+    "aa_length",
+    "na_sequence_md5",
+    "aa_sequence_md5",
+  ];
+  const proteinsProfile = {
+    ...featureCollectionProfile,
+    label: "Proteins",
+    download: proteinDownloadSpec,
+  };
+
+  // The file's URL stub keeps only URL's static members, and the FASTA request
+  // needs `new URL`; nothing here downloads a blob.
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Answers every FASTA request with one record per id and records what was asked. */
+  function serveFeatureFasta() {
+    const requests: { type: string; ids: string[] }[] = [];
+    server.use(
+      http.post("*/api/data/genome_feature/fasta", async ({ request }) => {
+        const body = (await request.json()) as { type: string; ids: string[] };
+        requests.push(body);
+        const residues = body.type === "dna" ? "ACGT" : "MKV";
+        return new HttpResponse(
+          body.ids.map((id) => `>${id}\n${residues}\n`).join(""),
+          { headers: { "Content-Type": "text/x-fasta" } },
+        );
+      }),
+    );
+    return requests;
+  }
+
+  function featureCollectionState({
+    rows,
+    selectedIds,
+    isAllPagesSelected = false,
+    total = rows.length,
+  }: {
+    rows: Record<string, unknown>[];
+    selectedIds: string[];
+    isAllPagesSelected?: boolean;
+    total?: number;
+  }) {
+    return {
+      ...collectionResult(),
+      activeId: String(rows[0].feature_id),
+      detail: rows[0],
+      rows,
+      selection: Object.fromEntries(
+        selectedIds.map((id) => [id, true as const]),
+      ),
+      selectedIds,
+      isAllPagesSelected,
+      total,
+      sorting: [],
+    };
+  }
+
+  function renderFeatureTable({
+    profile = featureCollectionProfile,
+    rows,
+    selectedIds = rows.map((featureRow) => String(featureRow.feature_id)),
+    isAllPagesSelected,
+    total,
+    selected = vi.fn(() => Promise.resolve({ rows })),
+    exportAll = vi.fn(() => Promise.resolve({ rows })),
+  }: {
+    profile?: typeof featureCollectionProfile;
+    rows: Record<string, unknown>[];
+    selectedIds?: string[];
+    isAllPagesSelected?: boolean;
+    total?: number;
+    selected?: () => Promise<unknown>;
+    exportAll?: () => Promise<unknown>;
+  }) {
+    const data = { selected, exportAll } as unknown as DataRepository;
+    useResourceCollection.mockReturnValue(
+      featureCollectionState({ rows, selectedIds, isAllPagesSelected, total }),
+    );
+    const element = (
+      <ResourceCollection
+        profile={profile}
+        repository={data}
+        state={{ filters: {}, page: 1, sort: "unsorted" }}
+        onStateChange={vi.fn()}
+      />
+    );
+    const view = render(element, { wrapper: createQueryClientWrapper() });
+    return { ...view, selected, exportAll, element };
+  }
+
+  const fastaButton = () => screen.getByRole("button", { name: "fasta" });
+
+  it.each([
+    { name: "Features", profile: featureCollectionProfile },
+    { name: "Proteins", profile: proteinsProfile },
+  ])(
+    "enables FASTA on the $name table for a selection and leaves it out without one",
+    ({ profile }) => {
+      const { unmount } = renderFeatureTable({
+        profile,
+        rows: [codingFeature],
+        selectedIds: [],
+      });
+      expect(
+        screen.queryByRole("button", { name: "fasta" }),
+      ).not.toBeInTheDocument();
+      unmount();
+
+      renderFeatureTable({ profile, rows: [codingFeature] });
+      expect(fastaButton()).toBeEnabled();
+      expect(actionBarProps.disabledActions).toBeUndefined();
+    },
+  );
+
+  it("reads the selected rows' sequence fields, then opens a dialog and asks for their DNA", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    const { selected } = renderFeatureTable({
+      rows: [codingFeature, rnaFeature],
+    });
+
+    await user.click(fastaButton());
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "DNA FASTA sequence" }),
+    ).toHaveTextContent("PATRIC.cds");
+    expect(selected).toHaveBeenCalledWith("genome_feature", {
+      ids: [codingFeature.feature_id, rnaFeature.feature_id],
+      fields: fastaRowFields,
+    });
+    expect(requests).toEqual([
+      {
+        type: "dna",
+        ids: [codingFeature.feature_id, rnaFeature.feature_id],
+      },
+    ]);
+  });
+
+  it("asks for protein only for the selected features that have one", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    renderFeatureTable({ rows: [codingFeature, rnaFeature] });
+
+    await user.click(fastaButton());
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    await user.click(screen.getByRole("tab", { name: "Protein" }));
+
+    expect(
+      await screen.findByRole("region", { name: "Protein FASTA sequence" }),
+    ).toHaveTextContent("PATRIC.cds");
+    expect(requests.at(-1)).toEqual({
+      type: "protein",
+      ids: [codingFeature.feature_id],
+    });
+    // The RNA feature is left out of the request, and the dialog says so.
+    expect(
+      screen.getByText(
+        "1 of the selected features has no protein sequence and is not shown.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("reads the rows once for two quick clicks", async () => {
+    serveFeatureFasta();
+    let release: (value: { rows: Record<string, unknown>[] }) => void = () =>
+      undefined;
+    const selected = vi.fn(
+      () =>
+        new Promise<{ rows: Record<string, unknown>[] }>((resolve) => {
+          release = resolve;
+        }),
+    );
+    renderFeatureTable({ rows: [codingFeature], selected });
+
+    // Two clicks before the first re-render can disable the button.
+    act(() => {
+      fastaButton().click();
+      fastaButton().click();
+    });
+    await act(async () => {
+      release({ rows: [codingFeature] });
+      await Promise.resolve();
+    });
+
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    expect(selected).toHaveBeenCalledOnce();
+  });
+
+  function pendingRows() {
+    let release: (value: { rows: Record<string, unknown>[] }) => void = () =>
+      undefined;
+    const selected = vi.fn(
+      () =>
+        new Promise<{ rows: Record<string, unknown>[] }>((resolve) => {
+          release = resolve;
+        }),
+    );
+    return {
+      selected,
+      release: (rows: Record<string, unknown>[]) => {
+        release({ rows });
+      },
+    };
+  }
+
+  const servicesButton = () => screen.getByRole("button", { name: "services" });
+
+  it("holds SERVICES while the FASTA read is pending, so only one dialog can open", async () => {
+    const user = userEvent.setup();
+    serveFeatureFasta();
+    const { selected, release } = pendingRows();
+    renderFeatureTable({ rows: [codingFeature], selected });
+    expect(servicesButton()).toBeEnabled();
+
+    await user.click(fastaButton());
+
+    expect(servicesButton()).toBeDisabled();
+    await act(async () => {
+      release([codingFeature]);
+      await Promise.resolve();
+    });
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    // Hidden from the accessibility tree behind the open dialog, but enabled again.
+    expect(
+      screen.getByRole("button", { name: "services", hidden: true }),
+    ).toBeEnabled();
+  });
+
+  it("holds FASTA while the SERVICES read is pending, so only one dialog can open", async () => {
+    const user = userEvent.setup();
+    serveFeatureFasta();
+    const { selected, release } = pendingRows();
+    renderFeatureTable({ rows: [codingFeature], selected });
+    expect(fastaButton()).toBeEnabled();
+
+    await user.click(servicesButton());
+
+    expect(fastaButton()).toBeDisabled();
+    await act(async () => {
+      release([codingFeature]);
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(fastaButton()).toBeEnabled();
+    });
+  });
+
+  it("disables Protein, and never asks for it, when no selected feature has a protein sequence", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    renderFeatureTable({ rows: [rnaFeature] });
+
+    await user.click(fastaButton());
+
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    expect(screen.getByRole("tab", { name: "DNA" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "Protein" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(
+      screen.getByText("None of the selected features has a protein sequence."),
+    ).toBeVisible();
+    await settleBackgroundWork();
+    expect(requests).toEqual([{ type: "dna", ids: [rnaFeature.feature_id] }]);
+  });
+
+  it("offers only Protein, with no switch, on a Proteins table", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    renderFeatureTable({ profile: proteinsProfile, rows: [codingFeature] });
+
+    await user.click(fastaButton());
+
+    expect(
+      await screen.findByRole("region", { name: "Protein FASTA sequence" }),
+    ).toHaveTextContent("PATRIC.cds");
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(requests).toEqual([
+      { type: "protein", ids: [codingFeature.feature_id] },
+    ]);
+  });
+
+  it("reads every matching row's sequence fields for an all-pages selection", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    const { selected, exportAll } = renderFeatureTable({
+      rows: [codingFeature, rnaFeature],
+      selectedIds: [],
+      isAllPagesSelected: true,
+      total: 2,
+    });
+
+    await user.click(fastaButton());
+
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+    expect(exportAll).toHaveBeenCalledWith(
+      "genome_feature",
+      expect.objectContaining({ fields: fastaRowFields }),
+    );
+    expect(selected).not.toHaveBeenCalled();
+    expect(requests).toEqual([
+      {
+        type: "dna",
+        ids: [codingFeature.feature_id, rnaFeature.feature_id],
+      },
+    ]);
+  });
+
+  it.each([
+    {
+      name: "specific rows",
+      selectedIds: Array.from(
+        { length: selectionFastaMaxIds + 1 },
+        (_, index) => `PATRIC.${String(index)}`,
+      ),
+      isAllPagesSelected: false,
+      total: selectionFastaMaxIds + 1,
+    },
+    {
+      name: "every matching row",
+      selectedIds: [],
+      isAllPagesSelected: true,
+      total: selectionFastaMaxIds + 1,
+    },
+  ])(
+    "disables FASTA with a reason above 500 $name",
+    ({ selectedIds, isAllPagesSelected, total }) => {
+      renderFeatureTable({
+        rows: [codingFeature],
+        selectedIds,
+        isAllPagesSelected,
+        total,
+      });
+
+      expect(actionBarProps.disabledActions).toStrictEqual({
+        fasta: "View up to 500 features at once; use Download for more.",
+      });
+      expect(fastaButton()).toBeDisabled();
+    },
+  );
+
+  it("keeps a selection exactly at the bound enabled", () => {
+    renderFeatureTable({
+      rows: [codingFeature],
+      selectedIds: Array.from(
+        { length: selectionFastaMaxIds },
+        (_, index) => `PATRIC.${String(index)}`,
+      ),
+    });
+
+    expect(actionBarProps.disabledActions).toBeUndefined();
+    expect(fastaButton()).toBeEnabled();
+  });
+
+  it("reports a selection without any sequence and opens no dialog", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    renderFeatureTable({
+      rows: [{ feature_id: "PATRIC.empty", na_length: 0, aa_length: "" }],
+    });
+
+    await user.click(fastaButton());
+
+    expect(
+      await screen.findByText(
+        "None of the selected features has a DNA or protein sequence.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await settleBackgroundWork();
+    expect(requests).toEqual([]);
+  });
+
+  it("reports a failed row read with its own message", async () => {
+    const user = userEvent.setup();
+    renderFeatureTable({
+      rows: [codingFeature],
+      selected: vi.fn(() =>
+        Promise.reject(new Error("Data service is unavailable (503)")),
+      ),
+    });
+
+    await user.click(fastaButton());
+
+    expect(await screen.findByText("Could not complete action")).toBeVisible();
+    expect(screen.getByText("Data service is unavailable (503)")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // No longer loading, so it can be tried again.
+    expect(fastaButton()).toBeEnabled();
+  });
+
+  it("titles the dialog by the selection's size and the table's label", () => {
+    expect(fastaSelectionTitle(1, "Features")).toBe(
+      "FASTA of 1 selected Feature",
+    );
+    expect(fastaSelectionTitle(2, "Features")).toBe(
+      "FASTA of 2 selected Features",
+    );
+    expect(fastaSelectionTitle(1, "Proteins")).toBe(
+      "FASTA of 1 selected Protein",
+    );
+    expect(fastaSelectionTitle(1_234, "Proteins")).toBe(
+      "FASTA of 1,234 selected Proteins",
+    );
+  });
+
+  it("keeps the open dialog's request when the selection changes under it", async () => {
+    const user = userEvent.setup();
+    const requests = serveFeatureFasta();
+    const { rerender, element } = renderFeatureTable({
+      rows: [codingFeature, rnaFeature],
+      selectedIds: [codingFeature.feature_id],
+      selected: vi.fn(() => Promise.resolve({ rows: [codingFeature] })),
+    });
+    await user.click(fastaButton());
+    await screen.findByRole("region", { name: "DNA FASTA sequence" });
+
+    useResourceCollection.mockReturnValue(
+      featureCollectionState({
+        rows: [codingFeature, rnaFeature],
+        selectedIds: [rnaFeature.feature_id],
+      }),
+    );
+    const readsBefore = useResourceCollection.mock.calls.length;
+    // A new element: React skips the subtree for the element it already rendered, so the hook would not be read again.
+    rerender(cloneElement(element));
+    expect(useResourceCollection.mock.calls.length).toBeGreaterThan(
+      readsBefore,
+    );
+
+    await settleBackgroundWork();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "DNA FASTA sequence" }),
+    ).toHaveTextContent("PATRIC.cds");
+    expect(requests).toEqual([
+      { type: "dna", ids: [codingFeature.feature_id] },
+    ]);
+  });
+
+  it.each([
+    {
+      resource: "genome_sequence" as const,
+      label: "Sequences",
+      idField: "sequence_id",
+      id: "83332.12.con.0001",
+      rows: [{ sequence_id: "83332.12.con.0001", genome_id: "83332.12" }],
+    },
+    {
+      resource: "ppi" as const,
+      label: "Interactions",
+      idField: "id",
+      id: "ppi-1",
+      rows: [{ id: "ppi-1", feature_id_a: "A1", feature_id_b: "B1" }],
+    },
+  ])("keeps FASTA coming soon on $label", ({ resource, label, idField, id, rows }) => {
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      activeId: id,
+      detail: rows[0],
+      rows,
+      selection: { [id]: true },
+      selectedIds: [id],
+      total: 1,
+    });
+
+    render(
+      <ResourceCollection
+        profile={{
+          resource,
+          label,
+          idField,
+          columns: Object.keys(rows[0]).map((key) => ({ id: key, label: key })),
+        }}
+        repository={repository()}
+        state={{ filters: {}, page: 1, sort: `${idField}:asc` }}
+        onStateChange={vi.fn()}
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    expect(actionBarProps.enabledActions).not.toContain("fasta");
+    // No reason of its own, so the bar shows the action's "Coming soon" tooltip.
+    expect(
+      (actionBarProps.disabledActions as Record<string, string> | undefined)
+        ?.fasta,
+    ).toBeUndefined();
+    expect(fastaButton()).toBeDisabled();
   });
 });
 

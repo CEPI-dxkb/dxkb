@@ -8,6 +8,7 @@ import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout"
 import { ResourceFilterBar } from "./resource-filter-bar";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 import { ResourceWorkspace } from "./resource-workspace";
+import { useDownloadNameScope } from "./download-name-scope";
 import { useResourceCollectionActions } from "./resource-collection-actions";
 import { useResourceCollectionRowResolution } from "./use-resource-collection-row-resolution";
 import {
@@ -37,6 +38,7 @@ import {
   type CollectionDownloadSpec,
   type DownloadScope,
 } from "@/lib/data-api/downloads";
+import { collectionDownloadFileNameBase } from "@/lib/views/download-name";
 
 export interface ResourceCollectionFacet {
   field: string;
@@ -106,6 +108,10 @@ function matchesLoadedKeyword(row: DataTableRow, keyword: string) {
 const genericCollectionErrorMessage =
   "The requested records could not be loaded. Please try again.";
 
+// The table's own line under a failed read; the upstream message is shown once,
+// in the Alert above it.
+const tableErrorMessage = "Results could not be loaded.";
+
 const genericFacetErrorMessage =
   "The filter values could not be loaded. Please try again.";
 
@@ -159,6 +165,8 @@ export function ResourceCollection<Row extends DataTableRow>({
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
   const toolbarLayout = useCollectionToolbarLayout();
+  const { subject: downloadSubject, outer: outerDownloadScope } =
+    useDownloadNameScope();
   const [internalLoadedKeyword, setInternalLoadedKeyword] = useState("");
   const loadedKeyword = loadedKeywordValue ?? internalLoadedKeyword;
   const normalizedLoadedKeyword = loadedKeyword.trim().toLowerCase();
@@ -364,18 +372,39 @@ export function ResourceCollection<Row extends DataTableRow>({
       ? profile.download(state)
       : profile.download,
   );
-  const shownKeyword = state.keyword
-    ? state.keyword
-    : keywordMode === "refine"
-      ? state.refine
+  // A refining table applies its keyword and its refinement together, so both
+  // are shown and named.
+  const shownKeyword =
+    [state.keyword, keywordMode === "refine" ? state.refine : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  // One keyword for the tile's query label and the file name, so they cannot
+  // drift; only the name falls back to an outer list's keyword (below).
+  const nameKeyword = hasLoadedKeyword ? loadedKeyword.trim() : shownKeyword;
+  const downloadQueryLabel = nameKeyword
+    ? `keyword: ${nameKeyword}`
+    : state.rql
+      ? "custom query"
       : undefined;
-  const downloadQueryLabel = hasLoadedKeyword
-    ? `keyword: ${loadedKeyword.trim()}`
-    : shownKeyword
-      ? `keyword: ${shownKeyword}`
-      : state.rql
-        ? "custom query"
-        : undefined;
+  const nameLabel = profile.exportFileName ?? profile.label;
+  // An outer list's query (the Genome list's, on its related tabs) scopes these
+  // rows too: its filters are merged with this table's own (the table's value
+  // wins on a shared field) and the name lists them all in field-name order;
+  // its keyword and query flag apply only when this table has none of its own.
+  const downloadNameBase = collectionDownloadFileNameBase({
+    label: nameLabel,
+    subject: downloadSubject,
+    filters: {
+      ...outerDownloadScope?.filters,
+      ...(facetState ?? state).filters,
+    },
+    keyword: nameKeyword || outerDownloadScope?.keyword,
+    customQuery: Boolean(state.rql) || Boolean(outerDownloadScope?.customQuery),
+  });
+  const selectedDownloadNameBase = collectionDownloadFileNameBase({
+    label: nameLabel,
+    subject: downloadSubject,
+  });
 
   const { actionBar, actionDialogs } = useResourceCollectionActions({
     profile,
@@ -401,7 +430,8 @@ export function ResourceCollection<Row extends DataTableRow>({
       visibleColumnIds: profile.columns
         .filter((column) => columnVisibility[column.id])
         .map((column) => column.id),
-      fileNameBase: profile.exportFileName ?? profile.resource,
+      fileNameBase: downloadNameBase,
+      selectedFileNameBase: selectedDownloadNameBase,
       queryLabel: downloadQueryLabel,
     },
     onError: setActionError,
@@ -574,25 +604,28 @@ export function ResourceCollection<Row extends DataTableRow>({
         sidePanel={detailContent}
       >
         {toolbarLayout.actionErrorBelowToolbar && actionAlert}
-        {collectionError ? (
-          <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-            <AlertTitle>
-              Could not load {profile.label.toLowerCase()}
-            </AlertTitle>
-            <AlertDescription>
-              <p>
-                {formatUserFacingErrorMessage(
-                  collectionError,
-                  genericCollectionErrorMessage,
-                )}
-              </p>
-              <QueryRetryButton
-                retrying={rowsRetrying}
-                onRetry={rowsRetry.retry}
-              />
-            </AlertDescription>
-          </Alert>
-        ) : (
+        {/* The table stays under a failed read: rows TanStack still holds
+           remain, and with none its header and pager frame stay in place. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-flow">
+          {collectionError ? (
+            <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
+              <AlertTitle>
+                Could not load {profile.label.toLowerCase()}
+              </AlertTitle>
+              <AlertDescription>
+                <p>
+                  {formatUserFacingErrorMessage(
+                    collectionError,
+                    genericCollectionErrorMessage,
+                  )}
+                </p>
+                <QueryRetryButton
+                  retrying={rowsRetrying}
+                  onRetry={rowsRetry.retry}
+                />
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <DataTable
             id={`${profile.resource}-collection`}
             resource={profile.resource}
@@ -645,8 +678,9 @@ export function ResourceCollection<Row extends DataTableRow>({
             scrollRegionLabel={`${profile.label} results table`}
             isLoading={collection.isInitialLoading || collection.isPageLoading}
             isRefreshing={collection.isPlaceholderData}
+            errorMessage={collectionError ? tableErrorMessage : undefined}
           />
-        )}
+        </div>
       </ResourceWorkspace>
       {actionDialogs}
     </section>

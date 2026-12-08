@@ -2,10 +2,6 @@ import { renderHook, act } from "@testing-library/react";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { useWorkspaceNavigation } from "@/hooks/services/workspace/use-workspace-navigation";
 
-vi.mock("@/lib/services/workspace/utils", () => ({
-  isFolderType: vi.fn((type: string) => type === "folder"),
-}));
-
 const makeItem = (
   overrides: Partial<WorkspaceItem>,
 ): WorkspaceItem =>
@@ -17,6 +13,10 @@ const makeItem = (
   }) as WorkspaceItem;
 
 describe("useWorkspaceNavigation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   const mockRouter = { push: vi.fn() };
   const mockClearSelection = vi.fn();
 
@@ -100,22 +100,28 @@ describe("useWorkspaceNavigation", () => {
     expect(mockRouter.push).toHaveBeenCalled();
   });
 
-  it("handleItemDoubleClick navigates for job_result type", () => {
-    const jobResult = makeItem({
-      name: "assembly-result",
-      path: "/testuser/assembly-result",
-      type: "job_result",
-    });
+  it.each([
+    "directory",
+    "job_result",
+    "modelfolder",
+    "genome_group",
+    "feature_group",
+    "experiment_group",
+  ])("handleItemDoubleClick opens a %s like a folder", (type) => {
+    const item = makeItem({ name: "thing", path: "/testuser/thing", type });
 
     const { result } = renderHook(() =>
-      useWorkspaceNavigation(defaultProps),
+      useWorkspaceNavigation({ ...defaultProps, path: "documents" }),
     );
 
     act(() => {
-      result.current.handleItemDoubleClick(jobResult);
+      result.current.handleItemDoubleClick(item);
     });
 
-    expect(mockRouter.push).toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      "/workspace/testuser/home/documents/thing",
+    );
   });
 
   it("navigateToItem in home mode uses basePath instead of path when provided", () => {

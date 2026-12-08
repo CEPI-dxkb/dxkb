@@ -79,12 +79,15 @@ describe("CircularViewerFigure", () => {
     rerender(<CircularViewerFigure genomeId="1.1" layout={layout} tracks={tracks} data={data} svgRef={createRef()} />);
     const mask = ring()?.querySelector("mask");
     const passes = [...(mask?.querySelectorAll("circle.animate-circular-track-sweep") ?? [])];
-    expect(passes.map((pass) => pass.getAttribute("opacity"))).toEqual(["0.25", String(1 / 3), "0.5", "1"]);
-    expect(passes.map((pass) => (pass as SVGCircleElement).style.getPropertyValue("--sweep-delay"))).toEqual([
-      "0ms", "50ms", "100ms", "150ms",
-    ]);
+    // Several staggered passes, the last one a full-strength sweep; the exact opacities and delays are design constants.
+    expect(passes.length).toBeGreaterThan(1);
     const sweep = passes.at(-1);
     expect(sweep).toHaveAttribute("pathLength", "1");
+    expect(sweep).toHaveAttribute("opacity", "1");
+    const delays = passes.map((pass) => parseFloat((pass as SVGElement).style.getPropertyValue("--sweep-delay")));
+    delays.slice(1).forEach((delay, index) => {
+      expect(delay).toBeGreaterThan(delays[index]);
+    });
     const masked = ring()?.querySelector(`g[mask="url(#${mask?.id ?? ""})"]`);
     expect(masked?.querySelector("path")).toHaveAttribute("fill", "#307D32");
     expect(Number(sweep?.getAttribute("r")) * 2).toBeGreaterThan(Number(ring()?.getAttribute("data-outer-radius")));

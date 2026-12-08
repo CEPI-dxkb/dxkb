@@ -22,17 +22,27 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/experiment-view/server", () => ({
   getExperiment: mocks.getExperiment,
 }));
-vi.mock("@/components/views/resource-child-collection", () => ({
-  ResourceChildCollection: ({
-    resource,
-    rql,
-  }: {
-    resource: string;
-    rql: string;
-  }) => (
-    <div data-testid="resource-child" data-resource={resource} data-rql={rql} />
-  ),
-}));
+vi.mock("@/components/views/resource-child-collection", async () => {
+  const { useDownloadNameScope } = await import(
+    "@/components/views/download-name-scope"
+  );
+  return {
+    ResourceChildCollection: ({
+      resource,
+      rql,
+    }: {
+      resource: string;
+      rql: string;
+    }) => (
+      <div
+        data-testid="resource-child"
+        data-resource={resource}
+        data-rql={rql}
+        data-download-subject={useDownloadNameScope().subject}
+      />
+    ),
+  };
+});
 
 import ExperimentPage, { generateMetadata } from "../page";
 
@@ -164,6 +174,10 @@ describe("Experiment member route", () => {
     expect(screen.getByTestId("resource-child")).toHaveAttribute(
       "data-rql",
       "eq(exp_id,00042)",
+    );
+    expect(screen.getByTestId("resource-child")).toHaveAttribute(
+      "data-download-subject",
+      "experiment-00042",
     );
   });
 

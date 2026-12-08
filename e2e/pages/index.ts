@@ -31,6 +31,8 @@ export { SiteChrome, type SiteFills } from "./site-chrome";
 export { SerologyPage } from "./serology-page";
 export { StrainPage } from "./strain-page";
 export { SurveillancePage } from "./surveillance-page";
+export { FastaViewerDialogPage } from "./fasta-viewer-dialog";
+export { FeatureMemberPage } from "./feature-member-page";
 export { ResourceCollectionPage } from "./resource-collection-page";
 export { CollectionToolbar } from "./collection-toolbar";
 export { DomainsAndMotifsPage } from "./domains-and-motifs-page";

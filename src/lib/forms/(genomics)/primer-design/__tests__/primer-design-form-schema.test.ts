@@ -16,11 +16,18 @@ describe("primerDesignFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = primerDesignFormSchema.safeParse(
-      defaultPrimerDesignFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires pasted sequence text for the sequence_text input type", () => {
+    const result = primerDesignFormSchema.safeParse({
+      ...validPayload,
+      input_type: "sequence_text",
+      sequence_input: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["sequence_input"],
+        message: "Sequence input is required when pasting a sequence",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

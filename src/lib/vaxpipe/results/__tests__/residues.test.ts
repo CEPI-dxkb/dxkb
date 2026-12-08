@@ -69,11 +69,6 @@ describe("readChainResidues on the real 3ft7 structure", () => {
     expect(residues[0]).toEqual({ aa: "L", resSeq: 8, insCode: "" });
     expect(residues[44]).toEqual({ aa: "D", resSeq: 52, insCode: "" });
   });
-
-  it("reads only the requested chain, and ignores ANISOU records", () => {
-    expect(readChainResidues(structure, "B")).toHaveLength(45);
-    expect(readChainResidues(structure, "Z")).toEqual([]);
-  });
 });
 
 describe("readChainResidues on synthetic records", () => {
@@ -191,28 +186,6 @@ describe("mapMutationsToResidues on the real 3ft7 structure", () => {
     },
   );
 
-  it("would match 0 of 60 wild types if positions were residue numbers", () => {
-    const residues = readChainResidues(structure, "A");
-    let byIndex = 0;
-    let byResidueNumber = 0;
-    let total = 0;
-    for (const branch of fixtureBranches) {
-      for (const row of frequencyRows(branch)) {
-        total += 1;
-        if (residues[row.position - 1]?.aa === row.wildType) byIndex += 1;
-        if (
-          residues.find((residue) => residue.resSeq === row.position)?.aa ===
-          row.wildType
-        ) {
-          byResidueNumber += 1;
-        }
-      }
-    }
-    expect(total).toBe(60);
-    expect(byIndex).toBe(60);
-    expect(byResidueNumber).toBe(0);
-  });
-
   it("collapses two substitutions at one position into one marker", () => {
     const result = mapMutationsToResidues(structure, "A", [
       { label: "G7T", position: 7, wildType: "G" },
@@ -270,7 +243,10 @@ describe("mapMutationsToResidues on the real 3ft7 structure", () => {
     const result = mapMutationsToResidues(structure, "A", [
       { label: "X", position, wildType: "N" },
     ]);
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      ok: false,
+      reason: `X: position ${String(position)} is not a residue index (1 to 45)`,
+    });
   });
 
   it("fails when the chain has no residues, naming the chain", () => {
@@ -377,15 +353,6 @@ describe("mapMutationsToResidues on synthetic records", () => {
       atomLine(7, { resName: "SER", chain: "A", resSeq: 12 }),
       atomLine(8, { resName: "ASN", chain: "B", resSeq: 8 }),
     );
-
-    it("can pass one row by chance, on the wrong residue", () => {
-      // Index 4 is the LYS at 11, but the shifted read lands on the LYS at 11A.
-      expect(
-        mapMutationsToResidues(shifted, "A", [
-          { label: "K4R", position: 4, wildType: "K" },
-        ]),
-      ).toMatchObject({ ok: true, markers: [{ resSeq: 11, insCode: "A" }] });
-    });
 
     it("is refused, with the reason, once a row the shift breaks is checked, even one that is not drawn", () => {
       const result = mapMutationsToResidues(

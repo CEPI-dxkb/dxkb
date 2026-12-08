@@ -27,7 +27,13 @@ beforeEach(() => {
 
 describe("useFastaDownload", () => {
   it("saves the sequences under a safe, typed file name", async () => {
-    server.use(http.post(fastaRoute, () => new Response(">a\nMNEA\n")));
+    const posted: unknown[] = [];
+    server.use(
+      http.post(fastaRoute, async ({ request }) => {
+        posted.push(await request.json());
+        return new Response(">a\nMNEA\n");
+      }),
+    );
     const { result } = renderDownload();
 
     act(() => {
@@ -43,6 +49,7 @@ describe("useFastaDownload", () => {
       expect(downloadBlob).toHaveBeenCalledTimes(1);
     });
     const [blob, fileName] = vi.mocked(downloadBlob).mock.calls[0];
+    expect(posted).toEqual([{ type: "protein", ids: ["PATRIC.1"] }]);
     expect(fileName).toBe("fig_644340.17.peg.16.protein.fasta");
     await expect(blob.text()).resolves.toBe(">a\nMNEA\n");
     expect(toast.error).not.toHaveBeenCalled();

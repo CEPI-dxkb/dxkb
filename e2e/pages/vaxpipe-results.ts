@@ -37,8 +37,6 @@ export class VaxpipeResults {
   readonly molstarCanvas: Locator;
   /** The run finished and GoWe is still copying its files. */
   readonly uploadingNotice: Locator;
-  /** The upload failed, or the run reports a delivery failure. */
-  readonly deliveryFailedAlert: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -65,7 +63,6 @@ export class VaxpipeResults {
     this.uploadingNotice = page.getByRole("status").filter({
       hasText: "Run finished — uploading results to your workspace…",
     });
-    this.deliveryFailedAlert = this.alert("Results could not be delivered");
   }
 
   private bodyRows(table: Locator): Locator {
@@ -79,11 +76,6 @@ export class VaxpipeResults {
       .locator("xpath=ancestor::*[@data-slot='card'][1]");
   }
 
-  /** An alert found by its title or text; Next's route announcer is an alert too. */
-  alert(text: string | RegExp): Locator {
-    return this.page.getByRole("alert").filter({ hasText: text });
-  }
-
   /** The element that scrolls a table sideways when the table is wider than its card. */
   tableScroller(table: Locator): Locator {
     return table.locator("xpath=ancestor::*[@data-slot='table-container'][1]");
@@ -92,13 +84,6 @@ export class VaxpipeResults {
   /** The consensus card's one-line summary ("55 distinct substitutions proposed across …"). */
   consensusSummary(text: string): Locator {
     return this.page.getByText(text, { exact: true });
-  }
-
-  /** The consensus row of a substitution, by its label. */
-  consensusRow(label: string): Locator {
-    return this.consensusRows.filter({
-      has: this.page.getByText(label, { exact: true }),
-    });
   }
 
   tab(branch: string): Locator {

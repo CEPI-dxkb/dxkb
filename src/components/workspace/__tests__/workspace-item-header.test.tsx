@@ -12,10 +12,6 @@ vi.mock("@/lib/utils", async (importOriginal) => {
   };
 });
 
-vi.mock("@/components/workspace/file-viewer/file-viewer-registry", () => ({
-  getProxyUrl: vi.fn((path: string) => `/api/workspace/view/${path.replace(/^\//, "")}`),
-}));
-
 vi.mock("@/lib/services/workspace/helpers", () => ({
   formatFileSize: vi.fn((bytes: number) => (bytes ? `${String(bytes)} B` : "")),
 }));

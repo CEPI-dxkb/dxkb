@@ -40,6 +40,12 @@ export interface JsonOverride {
    * server-side path answers; `body`, `status` and `contentType` are ignored.
    */
   passthrough?: boolean;
+  /**
+   * Set by `harOverridesFor`. A call with any such override is a strict HAR
+   * replay and gets none of `defaultOverrides`, so traffic the recording
+   * lacks fails the strict guard instead of being answered silently.
+   */
+  fromHar?: boolean;
 }
 
 export interface BackendMockOptions {
@@ -48,7 +54,8 @@ export interface BackendMockOptions {
 }
 
 // Earlier overrides win (first match wins), so a test can replace an entry by
-// listing its own first.
+// listing its own first. Never added under a HAR replay (`fromHar`): a replay
+// declares the traffic its recording lacks itself (`headerJobPillOverrides`).
 const defaultOverrides: JsonOverride[] = [
   {
     url: "/api/services/app-service/jobs/summary",
@@ -139,7 +146,10 @@ export async function applyBackendMocks(
   options: BackendMockOptions = {},
 ): Promise<void> {
   const { overrides = [], strict = true } = options;
-  const effectiveOverrides = [...overrides, ...defaultOverrides];
+  const isHarReplay = overrides.some((o) => o.fromHar === true);
+  const effectiveOverrides = isHarReplay
+    ? overrides
+    : [...overrides, ...defaultOverrides];
   const appHost = resolveAppHost();
 
   // Registered first so it runs last (routes are LIFO).

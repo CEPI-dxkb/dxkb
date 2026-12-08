@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { NextRequest } from "next/server";
 import { config, proxy } from "../proxy";
 import { viewSegments } from "@/lib/views/view-registry";
@@ -153,9 +155,25 @@ describe("proxy", () => {
     });
   });
 
-  // The matcher must be a static literal hand-mirrored in proxy.ts; this fails when a registry entry lacks its matcher line.
-  it("matches /copilot paths", () => {
-    expect(config.matcher).toContain("/copilot/:path*");
+  // The matcher must be a static literal hand-mirrored in proxy.ts; this fails when a protected prefix lacks its matcher line.
+  describe("protected prefix matcher guard", () => {
+    // `protectedPagePrefixes` is private to routes.ts, so read its literal from the source.
+    const routesSource = readFileSync(
+      join(resolve(__dirname, "..", ".."), "src/lib/auth/routes.ts"),
+      "utf8",
+    );
+    const list = /protectedPagePrefixes = \[([^\]]*)\]/.exec(routesSource)?.[1] ?? "";
+    const prefixes = [...list.matchAll(/"(\/[^"]+)"/g)].map((match) => match[1]);
+
+    it("reads the protected prefixes from routes.ts", () => {
+      expect(prefixes).toEqual(
+        expect.arrayContaining(["/copilot", "/jobs", "/settings", "/viewer", "/workspace"]),
+      );
+    });
+
+    it.each(prefixes)("has a matcher line for %s", (prefix) => {
+      expect(config.matcher).toContain(`${prefix}/:path*`);
+    });
   });
 
   describe("view-segment matcher drift guard", () => {

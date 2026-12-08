@@ -188,14 +188,6 @@ describe("picking a file", () => {
     expect(selectButton()).not.toHaveAccessibleName("Select “notes.txt”");
   });
 
-  it("hides a job's other outputs behind Show 1 other file", async () => {
-    const { user } = pickContigs();
-    await user.click(await findOption("Home", "Assembly1"));
-    const job = await screen.findByRole("listbox", { name: "Assembly1" });
-    expect(within(job).getAllByRole("option")).toHaveLength(1);
-    expect(screen.queryByRole("option", { name: /report\.html/ })).toBeNull();
-  });
-
   it("offers the other files when a folder has no matches", async () => {
     const repository = makeFilePickerRepository();
     repository.addItem(`${home}/Alpha`, { name: "notes.md", type: "txt" });

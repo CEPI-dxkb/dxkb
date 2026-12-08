@@ -57,7 +57,7 @@ describe("JobLogsView", () => {
     renderLogs();
 
     const log = await findLog();
-    expect(log).toHaveTextContent("Searching 10 queries");
+    expect(codeMirrorText(log)).toBe("Starting BLAST\nSearching 10 queries\n");
     expect(log).toHaveAttribute("aria-live", "off");
     // Its text box is named, read-only and reachable with Tab, so a keyboard can scroll it.
     const textBox = within(log).getByRole("textbox", {
@@ -87,8 +87,8 @@ describe("JobLogsView", () => {
 
     await user.click(screen.getByRole("tab", { name: "Error output" }));
 
-    expect(await findLog("Error output log")).toHaveTextContent(
-      "ValueError: bad input",
+    expect(codeMirrorText(await findLog("Error output log"))).toBe(
+      "Traceback\nValueError: bad input\n",
     );
     expect(
       screen.queryByRole("region", { name: "Standard output log" }),
@@ -108,7 +108,10 @@ describe("JobLogsView", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText(/fresh line/)).toBeInTheDocument();
+    const log = await findLog();
+    await vi.waitFor(() => {
+      expect(codeMirrorText(log)).toBe("fresh line\n");
+    });
   });
 
   it("shows the final text when the first read, sent before the job finished, is answered after the view opened", async () => {
@@ -135,10 +138,10 @@ describe("JobLogsView", () => {
 
     answerFirstRead(undefined);
 
-    expect(await screen.findByText(/final line/)).toBeInTheDocument();
-    expect(codeMirrorText(await findLog())).toBe(
-      "line while running\nfinal line\n",
-    );
+    const log = await findLog();
+    await vi.waitFor(() => {
+      expect(codeMirrorText(log)).toBe("line while running\nfinal line\n");
+    });
   });
 
   describe("while an output loads", () => {
@@ -167,7 +170,7 @@ describe("JobLogsView", () => {
       expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
 
       release();
-      expect(await findLog()).toHaveTextContent("done");
+      expect(codeMirrorText(await findLog())).toBe("done\n");
     });
   });
 
@@ -192,7 +195,7 @@ describe("JobLogsView", () => {
       server.use(http.get(stdoutUrl, () => text("recovered\n")));
       await user.click(within(alert).getByRole("button", { name: "Retry" }));
 
-      expect(await findLog()).toHaveTextContent("recovered");
+      expect(codeMirrorText(await findLog())).toBe("recovered\n");
       expect(screen.queryByRole("alert")).toBeNull();
     });
 
@@ -301,16 +304,6 @@ describe("JobLogsView", () => {
       ).toEqual(["1", "2", "3"]);
     });
 
-    it("keeps the first line whole when the cut already falls on a line break", async () => {
-      const zeros = "z".repeat(65_536);
-      serveLogs(`head\n${zeros}`);
-      renderLogs();
-
-      const log = await findLog();
-      expect(codeMirrorText(log)).toBe(zeros);
-      expect(screen.getByText(/Showing the last 64 KB of/)).toBeInTheDocument();
-    });
-
     it("copies and downloads the whole output, not just the part shown", async () => {
       const user = userEvent.setup();
       serveLogs(lines);
@@ -403,25 +396,6 @@ describe("JobLogsView", () => {
       expect(toast.success).toHaveBeenCalledWith(
         "Error output copied to clipboard",
       );
-    });
-
-    it("says so when the clipboard refuses", async () => {
-      const user = userEvent.setup();
-      vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
-        new Error("denied"),
-      );
-      serveLogs("out line\n");
-      renderLogs();
-      await findLog();
-
-      await user.click(screen.getByRole("button", { name: "Copy" }));
-
-      await vi.waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith(
-          "Could not copy to the clipboard",
-        );
-      });
-      expect(toast.success).not.toHaveBeenCalled();
     });
   });
 

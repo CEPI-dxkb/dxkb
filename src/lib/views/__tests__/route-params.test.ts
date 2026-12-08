@@ -49,7 +49,7 @@ describe("readRouteParamSegments", () => {
   });
 
   it("leaves metadata segments untouched", () => {
-    const segments = ["alice@bvbrc", "100%done.pdb"];
+    const segments = ["alice@bvbrc", "sample%2F1", "50%25"];
     expect(readRouteParamSegments(segments, "metadata")).toEqual(segments);
   });
 });

@@ -236,6 +236,7 @@ describe("canonical E2E fixture records keep the keys they carry", () => {
       "end",
       "strand",
       "product",
+      "na_length",
       "aa_length",
     ],
     genomeSequenceRecord: ["sequence_id", "genome_id", "accession", "length"],

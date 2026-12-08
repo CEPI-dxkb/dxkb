@@ -206,6 +206,24 @@ export const jobsListOverrides: JsonOverride[] = buildJobsOverrides({
 
 export const jobsEmptyOverrides: JsonOverride[] = buildJobsOverrides({ jobs: [] });
 
+/**
+ * The header job pill's polls on every signed-in page (task counts and the Vaxpipe runs list), answered empty. A HAR
+ * replay lists these before `harOverridesFor(...)`: the recordings predate the pill, and `applyBackendMocks` adds no
+ * default answers under a replay.
+ */
+export const headerJobPillOverrides: JsonOverride[] = [
+  {
+    url: /\/api\/services\/app-service\/jobs\/task-summary$/,
+    method: "POST",
+    body: { summary: {} },
+  },
+  {
+    url: /\/api\/vaxpipe\/submissions(?:\?|$)/,
+    method: "GET",
+    body: { runs: [], hasMore: false },
+  },
+];
+
 // ---------------------------------------------------------------------------
 // BLAST (`Homology`) job page: `/jobs/job-blast`
 // ---------------------------------------------------------------------------
@@ -528,9 +546,6 @@ function buildBlastResultOverrides(): JsonOverride[] {
     },
   ];
 }
-
-export const blastResultOverrides: JsonOverride[] =
-  buildBlastResultOverrides();
 
 /**
  * The BLAST job's standard output unless a spec passes its own: plain lines around the JSON block of parameters that

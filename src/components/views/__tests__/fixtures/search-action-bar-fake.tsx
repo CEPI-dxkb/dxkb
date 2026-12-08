@@ -10,9 +10,9 @@ import {
  */
 
 /**
- * Keyed by `configKey ?? id`: three ids appear more than once in
- * `searchActionConfig` under disjoint search types (`copyRows` and `group`
- * twice, `features` three times).
+ * Keyed by `configKey ?? id`: four ids appear more than once in
+ * `searchActionConfig` under disjoint search types (`copyRows`, `group` and
+ * `genomes` twice, `features` three times).
  */
 const fakeLabelByConfigKey: Record<string, string> = {
   epitope: "Epitope action",
@@ -23,6 +23,7 @@ const fakeLabelByConfigKey: Record<string, string> = {
   "features:genome_sequence": "Features action",
   genome: "Genome action",
   genomes: "Genomes action",
+  "genomes:rows": "Genomes action",
   ppiFeatures: "Interaction features action",
   showInGraph: "Show in Graph action",
   structure: "Structure action",

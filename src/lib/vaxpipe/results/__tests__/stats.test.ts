@@ -12,6 +12,12 @@ describe("fiveNumber", () => {
     });
   });
 
+  it("keeps the true minimum and maximum, never trimming outliers to Tukey's fences", () => {
+    // IQR = 3, so 1.5 x IQR fences would sit at -3 and 9.
+    const box = fiveNumber([-30, 1, 2, 3, 4, 5, 90]);
+    expect([box.lo, box.q1, box.q3, box.hi]).toEqual([-30, 1.5, 4.5, 90]);
+  });
+
   it("sorts its input and leaves the caller's array alone", () => {
     const values = [4, 1, 3, 2];
     expect(fiveNumber(values).med).toBe(2.5);

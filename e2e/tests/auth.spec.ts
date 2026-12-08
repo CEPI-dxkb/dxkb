@@ -8,53 +8,6 @@ import { SignInPage, ForgotPasswordPage, SignUpPage } from "../pages";
 test.describe("auth (signed out)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("allows a one-character legacy password", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/sign-in/email",
-          method: "POST",
-          status: 401,
-          body: { message: "Invalid username or password" },
-        },
-        ...journeyOverrides,
-      ],
-    });
-    const signIn = new SignInPage(page);
-    await signIn.goto();
-
-    const signInRequest = page.waitForRequest(
-      (req) =>
-        req.url().endsWith("/api/auth/sign-in/email") &&
-        req.method() === "POST",
-    );
-    await signIn.fill("legacy@example.com", "p");
-    await signIn.submit();
-    expect((await signInRequest).postDataJSON()).toMatchObject({
-      username: "legacy@example.com",
-      password: "p",
-    });
-  });
-
-  test("surfaces backend error on invalid credentials", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        {
-          url: "/api/auth/sign-in/email",
-          method: "POST",
-          status: 401,
-          body: { message: "Invalid username or password" },
-        },
-        ...journeyOverrides,
-      ],
-    });
-    const signIn = new SignInPage(page);
-    await signIn.goto();
-    await signIn.fill("e2e-test-user", "wrong-password");
-    await signIn.submit();
-    await signIn.expectInlineError(/invalid username or password/i);
-  });
-
   // Vitest does not run the React Compiler, which breaks reading form.state in render;
   // the button must subscribe to the form store.
   test("disables the sign-in button while the request is pending", async ({

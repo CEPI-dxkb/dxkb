@@ -1,3 +1,4 @@
+import { maxFastaIds } from "@/lib/data-api/fasta";
 import { maxRqlInValues } from "@/lib/data-api/rql";
 
 // Row ceilings bound the fetch an action performs, not the selection: one row
@@ -18,6 +19,11 @@ export const selectionGraphMaxRows = 10_000;
 /** List URLs carry every ID inline; browsers truncate beyond this. */
 export const selectionListMaxUrlLength = 8_000;
 
+/** A list link only opens when it stays under the URL-length bound. */
+export function isOpenableListHref(href: string | null): href is string {
+  return !!href && href.length <= selectionListMaxUrlLength;
+}
+
 /**
  * The destination renders the selection as `in(<idField>,(...))`, which the
  * Data API rejects above `maxRqlInValues`; `selectionListMaxUrlLength` is the
@@ -37,6 +43,13 @@ export const selectionServicesMaxIds = maxRqlInValues;
  * the headroom the row ceiling already implied.
  */
 export const selectionGroupMaxIds = selectionGroupMaxRows;
+
+/**
+ * The rail FASTA viewer's request ceiling: one FASTA request's worth of ids
+ * (`maxFastaIds`), which keeps the request well under the route's body cap and
+ * the text small enough to read in a dialog. Larger selections use Download.
+ */
+export const selectionFastaMaxIds = maxFastaIds;
 
 /**
  * A field may hold a scalar or an array; several fields are de-duplicated

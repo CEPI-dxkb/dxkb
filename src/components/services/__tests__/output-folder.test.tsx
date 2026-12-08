@@ -1,11 +1,21 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 
 import OutputFolder from "@/components/services/output-folder";
 import { checkWorkspaceObjectExists } from "@/lib/services/workspace/validation";
+import { server } from "@/test-helpers/msw-server";
+import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 
-vi.mock("@/lib/services/workspace/validation", () => ({
-  checkWorkspaceObjectExists: vi.fn(),
-}));
+// A spy over the real check: most cases script its answer, the failure cases
+// below let it run against MSW.
+vi.mock("@/lib/services/workspace/validation", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/services/workspace/validation")>();
+  return {
+    ...actual,
+    checkWorkspaceObjectExists: vi.fn(actual.checkWorkspaceObjectExists),
+  };
+});
 
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({ user: { username: "alice" } }),
@@ -274,9 +284,18 @@ describe("OutputFolder name validation", () => {
   });
 
   it("keeps lookup failures invalid and allows a later retry", async () => {
-    checkWorkspaceObjectExistsMock
-      .mockRejectedValueOnce(new Error("network unavailable"))
-      .mockResolvedValueOnce(false);
+    let answers = 0;
+    server.use(
+      http.post("/api/services/workspace", () => {
+        answers += 1;
+        return answers === 1
+          ? HttpResponse.json(
+              { error: "The workspace could not be reached" },
+              { status: 502 },
+            )
+          : workspaceObjectNotFound();
+      }),
+    );
     const onValidationChange = vi.fn();
     const { rerender } = render(
       <OutputFolder
@@ -291,7 +310,7 @@ describe("OutputFolder name validation", () => {
     await finishDebounce();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Unable to validate this name: network unavailable.",
+      "Unable to validate this name: The workspace could not be reached.",
     );
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
     expect(onValidationChange).toHaveBeenLastCalledWith(false);
@@ -317,12 +336,15 @@ describe("OutputFolder name validation", () => {
     expect(onValidationChange).toHaveBeenLastCalledWith(true);
   });
   it("says why the name could not be checked when the workspace is down", async () => {
-    checkWorkspaceObjectExistsMock.mockRejectedValueOnce(
-      Object.assign(
-        new Error(
-          "The BV-BRC workspace service did not respond (timed out after 30 s).",
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json(
+          {
+            error:
+              "The BV-BRC workspace service did not respond (timed out after 30 s).",
+          },
+          { status: 504 },
         ),
-        { status: 504 },
       ),
     );
     render(
@@ -342,16 +364,24 @@ describe("OutputFolder name validation", () => {
   });
 
   it("re-runs a failed check on Retry, so Submit unblocks once the workspace answers", async () => {
-    checkWorkspaceObjectExistsMock
-      .mockRejectedValueOnce(
-        Object.assign(
-          new Error(
-            "The BV-BRC workspace service is unavailable (HTTP 503 Service Unavailable).",
-          ),
-          { status: 503 },
-        ),
-      )
-      .mockResolvedValueOnce(false);
+    const checked: string[] = [];
+    server.use(
+      http.post("/api/services/workspace", async ({ request }) => {
+        const body = (await request.json()) as {
+          params: [{ objects: string[] }];
+        };
+        checked.push(...body.params[0].objects);
+        return checked.length === 1
+          ? HttpResponse.json(
+              {
+                error:
+                  "The BV-BRC workspace service is unavailable (HTTP 503 Service Unavailable).",
+              },
+              { status: 503 },
+            )
+          : workspaceObjectNotFound();
+      }),
+    );
     const onValidationChange = vi.fn();
     render(
       <OutputFolder
@@ -365,7 +395,7 @@ describe("OutputFolder name validation", () => {
 
     await finishDebounce();
     expect(onValidationChange).toHaveBeenLastCalledWith(false);
-    expect(checkWorkspaceObjectExistsMock).toHaveBeenCalledTimes(1);
+    expect(checked).toEqual(["/user/home/result"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Retry name check" }));
 
@@ -377,11 +407,7 @@ describe("OutputFolder name validation", () => {
 
     await finishDebounce();
 
-    expect(checkWorkspaceObjectExistsMock).toHaveBeenCalledTimes(2);
-    expect(checkWorkspaceObjectExistsMock).toHaveBeenLastCalledWith(
-      "/user/home/result",
-      expect.any(Object),
-    );
+    expect(checked).toEqual(["/user/home/result", "/user/home/result"]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Retry name check" }),

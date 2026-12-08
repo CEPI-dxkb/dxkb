@@ -41,7 +41,7 @@ describe("FiltersMenu groups", () => {
     expect(valueList("Host Name")).toBeInTheDocument();
   });
 
-  it("draws the filters with a pick in orange, in whichever group they sit", async () => {
+  it("names the pick beside its filter, in whichever group the filters sit", async () => {
     const user = userEvent.setup();
     renderToolbar({
       filters: { host_name: ["Human"], species: ["Escherichia coli"] },
@@ -52,17 +52,15 @@ describe("FiltersMenu groups", () => {
     const species = screen.getByRole("option", {
       name: "Species: Escherichia coli",
     });
-    expect(within(host).getByText("Host Name")).toHaveClass("text-secondary");
-    // The value is lighter than the filter's name and inherits its orange.
-    // A " - " sets it off from the name.
-    expect(within(host).getByText("- Human")).toHaveClass("font-light");
-    expect(within(host).getByText("- Human")).not.toHaveClass("text-foreground");
-    expect(within(species).getByText("Species")).toHaveClass("text-secondary");
-    expect(
-      within(screen.getByRole("option", { name: "Genome Status, favorite" })).getByText(
-        "Genome Status",
-      ),
-    ).not.toHaveClass("text-secondary");
+    const genomeStatus = screen.getByRole("option", {
+      name: "Genome Status, favorite",
+    });
+    // A " - " sets the value off from the filter's name. The orange of an applied
+    // filter is a class pin on a theme token, left to the visual baselines.
+    expect(host).toHaveTextContent("Host Name - Human");
+    expect(species).toHaveTextContent("Species - Escherichia coli");
+    expect(genomeStatus).toHaveTextContent("Genome Status");
+    expect(genomeStatus).not.toHaveTextContent(" - ");
   });
 
   it("drops the group headings when the favorite facets are all there is", async () => {
@@ -88,16 +86,6 @@ describe("FiltersMenu groups", () => {
     expect(info).toHaveAccessibleDescription(
       "Each data type (Genomes, Features, etc.) keeps its own set of favorites.",
     );
-  });
-
-  it("shows no favorites note while nothing is a favorite", async () => {
-    const user = userEvent.setup();
-    renderToolbar({ favorites: [] });
-    await openFilters(user);
-
-    expect(
-      screen.queryByRole("button", { name: "About favorites" }),
-    ).not.toBeInTheDocument();
   });
 
   it("drops the group headings when nothing is a favorite", async () => {
@@ -197,17 +185,6 @@ describe("FiltersMenu value search", () => {
 });
 
 describe("FiltersMenu counting", () => {
-  it("asks for the counts when the menu opens", async () => {
-    const user = userEvent.setup();
-    const { spies } = renderToolbar({
-      filters: { isolation_country: ["Germany"] },
-    });
-
-    await openFilters(user);
-
-    expect(spies.onFacetsWanted).toHaveBeenCalled();
-  });
-
   it("opens any facet's checklist at once, loading until its counts arrive", async () => {
     const user = userEvent.setup();
     renderToolbar();

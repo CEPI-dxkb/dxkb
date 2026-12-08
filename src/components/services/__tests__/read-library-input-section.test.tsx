@@ -70,6 +70,24 @@ describe("ReadLibraryInputSection", () => {
     expect(callbacks.onAddSingleLibrary).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    { name: "only the first paired read", read1: "/read-1.fastq", read2: null },
+    { name: "only the second paired read", read1: null, read2: "/read-2.fastq" },
+  ])("keeps Add paired read library disabled with $name", ({ read1, read2 }) => {
+    render(
+      <ReadLibraryInputSection
+        pairedRead1={read1}
+        pairedRead2={read2}
+        singleRead={null}
+        {...callbacks}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Add paired read library" }),
+    ).toBeDisabled();
+  });
+
   it("forwards selected workspace paths to the owning controller", () => {
     render(
       <ReadLibraryInputSection

@@ -38,6 +38,7 @@ interface DataTableFooterProps {
   isLoading: boolean;
   isAllPagesSelected: boolean;
   totalSelectedCount?: number;
+  errorMessage?: string;
 }
 
 export function DataTableFooter({
@@ -48,6 +49,7 @@ export function DataTableFooter({
   isLoading,
   isAllPagesSelected,
   totalSelectedCount,
+  errorMessage,
 }: DataTableFooterProps) {
   // Extracted out of useDataTableContent ("use no memo"): the compiler would
   // otherwise key this on `table` identity alone, which is only unstable by
@@ -69,17 +71,19 @@ export function DataTableFooter({
   // Loading with nothing counted yet is a first read, not an empty result, so
   // "Showing 0-0 of 0 results" is withheld.
   const isCounting = isLoading && totalItems === 0;
+  // A failed read with nothing to show is not an empty result: "Showing 0-0 of
+  // 0 results" would read as a zero state.
+  const isUnavailable = Boolean(errorMessage) && dataLength === 0;
+  let summary = `Showing ${formatInteger(start)}-${formatInteger(end)} of ${formatInteger(totalItems)} results`;
+  if (isCounting) summary = "Loading results…";
+  else if (isUnavailable) summary = "Results unavailable";
 
   return (
     <div className="z-10 w-full border-t border-border bg-muted py-1 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-y-1 px-2">
         <div className="shrink-0 text-xs">
           <div className="flex flex-col">
-            <span>
-              {isCounting
-                ? "Loading results…"
-                : `Showing ${formatInteger(start)}-${formatInteger(end)} of ${formatInteger(totalItems)} results`}
-            </span>
+            <span>{summary}</span>
             {selectedCount > 0 && (
               <span className="font-semibold text-info">
                 {isAllPagesSelected

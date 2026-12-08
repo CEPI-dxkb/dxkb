@@ -129,13 +129,20 @@ describe("MetadataDistributions", () => {
     await renderServer(
       MetadataDistributions({
         taxonId: 42,
-        fields: ["host_common_name", taxonomicDistributionSentinel],
+        // Sentinel first: a no-sentinel run appends the chart last, so only
+        // honoring the sentinel puts it ahead of the host chart.
+        fields: [taxonomicDistributionSentinel, "host_common_name"],
       }),
     );
 
-    expect(screen.getByText("Taxonomic Distribution")).toBeInTheDocument();
     expect(fetchOrganismMetadataFacets).toHaveBeenCalledWith(42, ["host_common_name"]);
     expect(screen.getAllByText("Taxonomic Distribution")).toHaveLength(1);
+    const taxonomic = screen.getByText("Taxonomic Distribution");
+    const host = screen.getByRole("img", { name: /host/i });
+    expect(
+      taxonomic.compareDocumentPosition(host) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("does not fetch or render the AMR chart by default", async () => {
@@ -346,7 +353,7 @@ describe("MetadataDistributions", () => {
       fields[0] === "collection_year"
         ? Promise.reject(
             new Error(
-              "Collection Year: The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout).",
+              "Collection Year: The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
             ),
           )
         : Promise.resolve({ genus: [{ name: "Escherichia", count: 20 }] }),
@@ -360,7 +367,7 @@ describe("MetadataDistributions", () => {
     expect(screen.getByRole("img", { name: "Genus distribution" })).toBeInTheDocument();
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "Could not load: Collection Year: The BV-BRC data service is unavailable (HTTP 504 Gateway Timeout).",
+      "Could not load: Collection Year: The BV-BRC data service did not respond (HTTP 504 Gateway Timeout).",
     );
     fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
     await waitFor(() => {

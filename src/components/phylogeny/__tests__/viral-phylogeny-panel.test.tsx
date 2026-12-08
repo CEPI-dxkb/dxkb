@@ -367,6 +367,46 @@ describe("ViralPhylogenyPanel", () => {
     },
   );
 
+  it("condenses a long inventory failure message in the picker", () => {
+    useNextstrainInventory.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      error: new Error("x".repeat(400)),
+    });
+
+    render(
+      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
+    );
+
+    const prefix = "Auspice dataset availability could not be checked: ";
+    const text = screen.getByText(
+      (content) => content.startsWith(prefix),
+      { selector: "[role=status]" },
+    ).textContent;
+    expect(text).toMatch(/…$/);
+    expect(text.length).toBeLessThanOrEqual(prefix.length + 301);
+  });
+
+  it("falls back to a neutral reason when the inventory failure has no message", () => {
+    useNextstrainInventory.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      error: new Error(""),
+    });
+
+    render(
+      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
+    );
+
+    expect(
+      screen.getByText(
+        "Auspice dataset availability could not be checked: The dataset inventory request failed.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows confirmed absence only after an empty successful inventory", () => {
     useNextstrainInventory.mockReturnValue({
       data: new Set(),

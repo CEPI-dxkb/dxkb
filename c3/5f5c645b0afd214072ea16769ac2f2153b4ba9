@@ -1,0 +1,39 @@
+src/components/shared/use-data-table-download.ts
+  s_f403b95df762c4::t_7c07749b59e088 2
+  s_f403b95df762c4::t_06e6662cae70e6 127
+src/lib/blast/parse-blast-output.ts
+  s_f403b95df762c4::t_4a9a7c6228bbb7 1
+src/lib/formula-guard.ts
+  s_f403b95df762c4::t_6dad56765b1f02 5-9
+  s_f403b95df762c4::t_ed35e5513b447e 1-4,10-16
+src/lib/__tests__/formula-guard.test.ts
+  s_f403b95df762c4::t_946eb11b352d9c 1-26
+AGENTS.md
+  s_f403b95df762c4::t_de7a35059a7d45 120
+src/components/views/__tests__/resource-export.test.ts
+  s_f403b95df762c4::t_9775a9a3c3fce8 76,78
+src/components/views/resource-export.ts
+  s_f403b95df762c4::t_736e8be70cd789 2
+  s_f403b95df762c4::t_2b4e7083d6cbc1 29
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_f403b95df762c4::t_afc558f2b95b5c 1228-1229
+docs/architecture.md
+  s_f403b95df762c4::t_59dcf2c77d1111 239
+  s_f403b95df762c4::t_c3ac70497b86eb 249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c35f5c645b0afd214072ea16769ac2f2153b4ba9",
+  "prompts": {},
+  "sessions": {
+    "s_f403b95df762c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ad7694b-612b-43a0-8231-86d607cda447",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

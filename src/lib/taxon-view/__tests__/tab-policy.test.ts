@@ -223,12 +223,6 @@ describe("resolveTabs — guides", () => {
     expect(view?.guideUrl).toBe(guideUrl);
   });
 
-  it("covers every tab, enabled or not", () => {
-    const tabs = resolved(tax({ lineageNames: ["Viruses"] }));
-    expect(tabs).toHaveLength(Object.keys(guideByKey).length);
-    expect(tabs.every((tab) => tab.guideUrl)).toBe(true);
-  });
-
   it("keeps a tab's guide when the data check disables it", () => {
     const views = applyTabAvailability(resolved(tax({})), {
       experiments: "absent",

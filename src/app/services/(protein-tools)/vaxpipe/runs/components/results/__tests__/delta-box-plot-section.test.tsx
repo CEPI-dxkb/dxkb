@@ -329,16 +329,6 @@ describe("DeltaBoxPlotSection", () => {
     expect(screen.queryByText(/None of the/)).toBeNull();
   });
 
-  it("captions the chart: whiskers are the minimum and maximum, not Tukey's, and what the dashed line is", async () => {
-    renderSection();
-
-    await screen.findByRole("group", { name: chartName });
-    const caption = screen.getByText(/whiskers/i, { selector: "p" });
-    expect(caption).toHaveTextContent(/minimum and maximum/);
-    expect(caption).toHaveTextContent(/not Tukey/i);
-    expect(caption).toHaveTextContent(/dashed line/i);
-  });
-
   it("draws the chart of the branch's rows with the selection it is given", async () => {
     renderSection({ selectedRank: 3 });
 

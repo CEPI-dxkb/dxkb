@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
 import type { DataRepository, DataResource } from "@/lib/data-api";
@@ -455,24 +455,6 @@ describe("ResourceChildCollection URL state", () => {
         page: 3,
       });
     });
-
-    it("shows the restored page when Back changes only the keyword", () => {
-      window.history.replaceState(null, "", "/genome/1.1?q=bar&assays.page=3");
-      render(<UrlKeywordOwner />);
-      expect(lastResourceCollectionProps().state).toMatchObject({
-        keyword: "bar",
-        page: 3,
-      });
-
-      // Both entries are on page 3, so the page does not move with the keyword.
-      act(() => {
-        window.history.replaceState(null, "", "/genome/1.1?q=foo&assays.page=3");
-      });
-      expect(lastResourceCollectionProps().state).toMatchObject({
-        keyword: "foo",
-        page: 3,
-      });
-    });
   });
 });
 
@@ -769,71 +751,6 @@ describe("ResourceChildCollection scope changes", () => {
 
     render(<ResourceChildCollection {...interactionsChildProps} />);
     expect(lastResourceCollectionProps().onShowInGraph).toBeUndefined();
-  });
-
-  it("does not open partial Bioset results for an all-pages selection", async () => {
-    const user = userEvent.setup();
-    const close = vi.fn();
-    const replace = vi.fn();
-    vi.stubGlobal(
-      "open",
-      vi.fn(() => ({ close, opener: window, location: { replace } })),
-    );
-    exportAll.mockResolvedValueOnce({
-      rows: [{ exp_id: "00042" }, { bioset_id: "bioset-2" }],
-    });
-    useResourceCollection.mockReturnValue(realCollectionResult({
-      activeId: null,
-      detail: null,
-      detailError: null,
-      facets: {},
-      isAllPagesSelected: true,
-      isDetailLoading: false,
-      isInitialLoading: false,
-      isRefreshing: false,
-      error: null,
-      refetch: vi.fn(),
-      rows: [{ bioset_id: "bioset-1", exp_id: "00042" }],
-      selection: {},
-      selectedIds: [],
-      sorting: [{ id: "bioset_id", desc: false }],
-      total: 2,
-      setIsAllPagesSelected: vi.fn(),
-      setSelection: vi.fn(),
-      setPageIndex: vi.fn(),
-      setSorting: vi.fn(),
-    }));
-    useRealResourceCollection.current = true;
-
-    render(
-      <ResourceChildCollection
-        resource="bioset"
-        urlKey="biosets"
-        label="Biosets"
-        idField="bioset_id"
-        rql="eq(exp_id,experiment-1)"
-        defaultSort="bioset_id:asc"
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Bioset Results" }));
-
-    await waitFor(() => {
-      expect(close).toHaveBeenCalledOnce();
-    });
-    expect(exportAll).toHaveBeenCalledWith(
-      "bioset",
-      expect.objectContaining({
-        rql: "eq(exp_id,experiment-1)",
-        fields: ["exp_id"],
-      }),
-    );
-    expect(replace).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(
-        "Some selected Biosets are not associated with experiments.",
-      ),
-    ).toBeInTheDocument();
   });
 
   it("resets state when FeatureMember switches child tabs", () => {

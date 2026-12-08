@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { serviceItems } from "@/components/navbars/navbar-links";
@@ -17,6 +17,29 @@ function serviceRouteSlugs(): string[] {
     .flatMap((group) =>
       readdirSync(resolve(root, group.name), { withFileTypes: true })
         .filter((entry) => entry.isDirectory() && entry.name !== "__tests__")
+        .map((entry) => entry.name),
+    );
+}
+
+/** Slugs whose route folder holds a non-test source file that draws `ServiceHeroBand`. */
+function slugsDrawingHeroBand(): string[] {
+  const root = resolve("src/app/services");
+  const drawsHero = (dir: string): boolean =>
+    readdirSync(dir, { withFileTypes: true }).some((entry) => {
+      if (entry.name === "__tests__") return false;
+      const path = resolve(dir, entry.name);
+      if (entry.isDirectory()) return drawsHero(path);
+      return (
+        /\.tsx?$/.test(entry.name) &&
+        readFileSync(path, "utf8").includes("<ServiceHeroBand")
+      );
+    });
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("("))
+    .flatMap((group) =>
+      readdirSync(resolve(root, group.name), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name !== "__tests__")
+        .filter((entry) => drawsHero(resolve(root, group.name, entry.name)))
         .map((entry) => entry.name),
     );
 }
@@ -42,13 +65,14 @@ describe("serviceCatalog", () => {
 });
 
 describe("serviceCatalog layout", () => {
-  it("marks only Vaxpipe, whose page draws a hero band, with the hero layout", () => {
+  it("marks exactly the services whose page draws a hero band with the hero layout", () => {
     const entries: [string, ServiceCatalogEntry][] =
       Object.entries(serviceCatalog);
     const heroSlugs = entries
       .filter(([, entry]) => entry.layout === "hero")
       .map(([slug]) => slug);
-    expect(heroSlugs).toEqual(["vaxpipe"]);
+    expect(slugsDrawingHeroBand()).toEqual(["vaxpipe"]);
+    expect(heroSlugs.toSorted()).toEqual(slugsDrawingHeroBand().toSorted());
   });
 });
 

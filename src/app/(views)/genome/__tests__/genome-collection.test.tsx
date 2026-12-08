@@ -232,6 +232,22 @@ describe("GenomeCollection", () => {
     });
   });
 
+  it("opens an id-list link with no tab on the Genomes tab", () => {
+    // The GENOMES selection action and a genome group's View link both
+    // build /genome?rql=in(genome_id,(...)) with no tab param.
+    searchParams.current = new URLSearchParams("rql=in(genome_id,(1.1,2.2))");
+
+    render(
+      <GenomeCollection
+        initialState={{ ...initialState, rql: "in(genome_id,(1.1,2.2))" }}
+      />,
+    );
+
+    expect(screen.getByTestId("active-tab")).toHaveTextContent("genomes");
+    expect(genomeProps.current).not.toBeNull();
+    expect(childProps.current).toBeNull();
+  });
+
   it("falls back to the Genomes tab for a disabled or unknown tab", () => {
     searchParams.current = new URLSearchParams(
       "rql=in(genome_id,(1.1,1.2))&tab=epitopes",

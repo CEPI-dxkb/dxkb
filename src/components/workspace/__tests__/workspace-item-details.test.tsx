@@ -3,26 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WorkspaceItemDetails } from "../workspace-item-details";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
-vi.mock("@/lib/services/workspace/helpers", () => ({
-  formatDate: vi.fn((d: string) => d || ""),
-  formatOwner: vi.fn((id: string) => id || "—"),
-}));
-
 vi.mock("@/lib/services/workspace/types", () => ({
   editTypeOptions: ["contigs", "reads", "csv", "txt", "json"],
-}));
-
-vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, value, disabled }: { children: React.ReactNode; value: string; disabled?: boolean }) => (
-    <div data-testid="select" data-value={value} data-disabled={disabled ? "true" : "false"}>{children}</div>
-  ),
-  SelectContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SelectGroup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) => (
-    <option value={value}>{children}</option>
-  ),
-  SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SelectValue: ({ placeholder }: { placeholder: string }) => <span>{placeholder}</span>,
 }));
 
 vi.mock("@/components/ui/tooltip", () => ({
@@ -75,8 +57,12 @@ function renderWithQueryClient(ui: React.ReactElement) {
 
 describe("WorkspaceItemDetails", () => {
   it.each([
-    ["renders the item owner", {}, "user@bvbrc"],
-    ["renders the creation date", { createdAt: "2024-06-15" }, "2024-06-15"],
+    ["renders the item owner without its realm", {}, "user"],
+    [
+      "renders the creation date",
+      { createdAt: "2024-06-15T14:30:00" },
+      "6/15/24, 2:30 PM",
+    ],
     ["renders the item path", {}, "/user/home/data.fasta"],
   ] satisfies [string, Partial<WorkspaceItem>, string][])(
     "%s",
@@ -111,14 +97,14 @@ describe("WorkspaceItemDetails", () => {
       renderWithQueryClient(
         <WorkspaceItemDetails item={makeItem({ type: "job_result" })} />,
       );
-      expect(screen.getByTestId("select")).toHaveAttribute("data-disabled", "true");
+      expect(screen.getByRole("combobox", { name: "File type" })).toBeDisabled();
     });
 
     it("does not disable the type select for non-job_result items", () => {
       renderWithQueryClient(
         <WorkspaceItemDetails item={makeItem({ type: "contigs" })} />,
       );
-      expect(screen.getByTestId("select")).toHaveAttribute("data-disabled", "false");
+      expect(screen.getByRole("combobox", { name: "File type" })).toBeEnabled();
     });
 
     it("shows a tooltip for job_result items", () => {

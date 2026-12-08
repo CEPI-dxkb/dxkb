@@ -24,11 +24,31 @@ describe("proteomeComparisonFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = proteomeComparisonFormSchema.safeParse(
-      defaultProteomeComparisonFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires a reference genome for the genome source type", () => {
+    const result = proteomeComparisonFormSchema.safeParse({
+      ...validPayload,
+      ref_source_type: "genome",
+      ref_genome_id: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["ref_genome_id"],
+        message: "Please select a reference genome",
+      }),
+    ]);
+  });
+
+  it("requires at least one comparison genome", () => {
+    const result = proteomeComparisonFormSchema.safeParse({
+      ...validPayload,
+      comparison_items: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["comparison_items"],
+        message: "At least 1 comparison genome must be added",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

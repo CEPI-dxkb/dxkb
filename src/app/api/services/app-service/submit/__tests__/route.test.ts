@@ -4,15 +4,6 @@ vi.mock("@/lib/app-service", () => ({
   createAppService: vi.fn(),
 }));
 
-vi.mock("@/lib/jsonrpc-client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/jsonrpc-client")>();
-  return {
-    ...actual,
-    JsonRpcError: actual.JsonRpcError,
-    jsonRpcErrorCodes: actual.jsonRpcErrorCodes,
-  };
-});
-
 import { POST } from "../route";
 import { createAppService } from "@/lib/app-service";
 

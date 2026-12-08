@@ -6,8 +6,6 @@ import {
   isHtmlFile,
   getMimeType,
   getProxyUrl,
-  getPreviewUrl,
-  previewMaxBytes,
 } from "../file-viewer-registry";
 
 describe("resolveViewer", () => {
@@ -105,9 +103,9 @@ describe("getStructureViewerUrl", () => {
   });
 
   it("handles paths with special characters", () => {
-    const url = getStructureViewerUrl("/user@bvbrc/home/my folder/test.pdb");
-    expect(url).toContain("/viewer/structure/");
-    expect(url).toContain("my%20folder");
+    expect(getStructureViewerUrl("/user@bvbrc/home/my folder/test.pdb")).toBe(
+      "/viewer/structure/user@bvbrc/home/my%20folder/test.pdb",
+    );
   });
 });
 
@@ -127,22 +125,6 @@ describe("getProxyUrl", () => {
   it("builds encoded view URL (keeps @ unencoded)", () => {
     expect(getProxyUrl("/user@bvbrc/home/file.fasta")).toBe(
       "/api/workspace/view/user@bvbrc/home/file.fasta",
-    );
-  });
-});
-
-describe("getPreviewUrl", () => {
-  it("builds preview URL with default maxBytes", () => {
-    const url = getPreviewUrl("/user@bvbrc/home/file.fasta");
-    expect(url).toBe(
-      `/api/workspace/preview/user@bvbrc/home/file.fasta?maxBytes=${String(previewMaxBytes)}`,
-    );
-  });
-
-  it("builds preview URL with custom maxBytes", () => {
-    const url = getPreviewUrl("/user@bvbrc/home/file.fasta", 2048);
-    expect(url).toBe(
-      "/api/workspace/preview/user@bvbrc/home/file.fasta?maxBytes=2048",
     );
   });
 });

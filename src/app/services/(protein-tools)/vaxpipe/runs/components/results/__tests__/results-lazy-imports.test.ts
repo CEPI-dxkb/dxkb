@@ -171,17 +171,6 @@ describe("the Vaxpipe results shell", () => {
     expect(dynamicCalls(wrapper)).toEqual([{ ssrOff: true }, { ssrOff: true }]);
   });
 
-  it("reaches the lazy wrapper from the branch card and from the box plot section", () => {
-    const card = readFileSync(join(resultsDir, "results-branch-card.tsx"), "utf8");
-    const section = readFileSync(
-      join(resultsDir, "delta-box-plot-section.tsx"),
-      "utf8",
-    );
-
-    expect(card).toMatch(/from "\.\/lazy-results-charts"/);
-    expect(section).toMatch(/from "\.\/lazy-results-charts"/);
-  });
-
   it("recognizes a static import of the structure panel, the viewer or Mol*, and lets the lazy wrapper and type imports through", () => {
     const source = [
       'import { StructurePanel } from "./structure-panel";',

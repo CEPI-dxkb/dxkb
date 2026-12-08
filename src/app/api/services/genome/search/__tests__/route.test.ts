@@ -7,13 +7,15 @@ import {
   mockNextRequest,
   setTestSession,
 } from "@/test-helpers/api-route-helpers";
-vi.mock("@/lib/env", () => ({
-  getRequiredEnv: vi.fn(() => "http://mock-api"),
-}));
 
 describe("GET /api/services/genome/search", () => {
   beforeEach(() => {
+    process.env.NEXT_PUBLIC_DATA_API = "http://mock-api";
     setTestSession();
+  });
+
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_DATA_API;
   });
 
   it("returns 401 when no auth token", async () => {
@@ -195,7 +197,10 @@ describe("GET /api/services/genome/search", () => {
   it("returns upstream error status on non-ok response", async () => {
     server.use(
       http.get("http://mock-api/genome/", () => {
-        return new HttpResponse("error", { status: 503 });
+        return new HttpResponse("error", {
+          status: 503,
+          statusText: "Service Unavailable",
+        });
       }),
     );
 
@@ -206,8 +211,8 @@ describe("GET /api/services/genome/search", () => {
     const res = await GET(req, {});
 
     expect(res.status).toBe(503);
-    expect(await json(res)).toEqual(
-      expect.objectContaining({ error: expect.stringContaining("failed") as unknown }),
-    );
+    expect(await json(res)).toEqual({
+      error: "BV-BRC genome search failed: 503 Service Unavailable",
+    });
   });
 });

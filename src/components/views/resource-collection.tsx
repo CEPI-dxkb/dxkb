@@ -108,6 +108,10 @@ function matchesLoadedKeyword(row: DataTableRow, keyword: string) {
 const genericCollectionErrorMessage =
   "The requested records could not be loaded. Please try again.";
 
+// The table's own line under a failed read; the upstream message is shown once,
+// in the Alert above it.
+const tableErrorMessage = "Results could not be loaded.";
+
 const genericFacetErrorMessage =
   "The filter values could not be loaded. Please try again.";
 
@@ -600,25 +604,28 @@ export function ResourceCollection<Row extends DataTableRow>({
         sidePanel={detailContent}
       >
         {toolbarLayout.actionErrorBelowToolbar && actionAlert}
-        {collectionError ? (
-          <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-            <AlertTitle>
-              Could not load {profile.label.toLowerCase()}
-            </AlertTitle>
-            <AlertDescription>
-              <p>
-                {formatUserFacingErrorMessage(
-                  collectionError,
-                  genericCollectionErrorMessage,
-                )}
-              </p>
-              <QueryRetryButton
-                retrying={rowsRetrying}
-                onRetry={rowsRetry.retry}
-              />
-            </AlertDescription>
-          </Alert>
-        ) : (
+        {/* The table stays under a failed read: rows TanStack still holds
+           remain, and with none its header and pager frame stay in place. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-flow">
+          {collectionError ? (
+            <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
+              <AlertTitle>
+                Could not load {profile.label.toLowerCase()}
+              </AlertTitle>
+              <AlertDescription>
+                <p>
+                  {formatUserFacingErrorMessage(
+                    collectionError,
+                    genericCollectionErrorMessage,
+                  )}
+                </p>
+                <QueryRetryButton
+                  retrying={rowsRetrying}
+                  onRetry={rowsRetry.retry}
+                />
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <DataTable
             id={`${profile.resource}-collection`}
             resource={profile.resource}
@@ -671,8 +678,9 @@ export function ResourceCollection<Row extends DataTableRow>({
             scrollRegionLabel={`${profile.label} results table`}
             isLoading={collection.isInitialLoading || collection.isPageLoading}
             isRefreshing={collection.isPlaceholderData}
+            errorMessage={collectionError ? tableErrorMessage : undefined}
           />
-        )}
+        </div>
       </ResourceWorkspace>
       {actionDialogs}
     </section>

@@ -3,6 +3,9 @@ vi.mock("server-only", () => ({}));
 import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test-helpers/msw-server";
 
 import { isWithinDirectory } from "../dataset-inventory";
 import {
@@ -14,6 +17,30 @@ import {
 } from "../dataset-store";
 
 const validDataset = '{"version":"v2","meta":{},"tree":{}}';
+const remoteDatasetUrl = "https://www.bv-brc.org/charon/getDataset";
+
+/**
+ * Answers the remote store's HEAD probe with `probe` and its GET with the
+ * dataset, and returns each request it received as "<method> <prefix>".
+ */
+function remoteStore(probe: () => Response): string[] {
+  const requests: string[] = [];
+  const record = (request: Request) => {
+    const prefix = new URL(request.url).searchParams.get("prefix") ?? "";
+    requests.push(`${request.method} ${prefix}`);
+  };
+  server.use(
+    http.head(remoteDatasetUrl, ({ request }) => {
+      record(request);
+      return probe();
+    }),
+    http.get(remoteDatasetUrl, ({ request }) => {
+      record(request);
+      return new HttpResponse(validDataset);
+    }),
+  );
+  return requests;
+}
 
 let root: string;
 let datasetDir: string;
@@ -196,29 +223,31 @@ describe("Nextstrain dataset store", () => {
   });
 
   it.each([
-    ["a rejected probe", new Error("remote unavailable")],
-    ["a 5xx probe", new Response(null, { status: 503 })],
-  ])("preserves %s for remote dataset fetching", async (_state, result) => {
-    vi.spyOn(globalThis, "fetch").mockImplementationOnce(() =>
-      result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
-    );
+    ["a rejected probe", () => HttpResponse.error(), "Failed to fetch"],
+    [
+      "a 5xx probe",
+      () => new HttpResponse(null, { status: 503 }),
+      "remote dataset probe: 503",
+    ],
+  ])("preserves %s for remote dataset fetching", async (_state, probe, message) => {
+    const requests = remoteStore(probe);
 
-    await expect(fetchRemoteDataset("Orthoebolavirus/100")).rejects.toThrow();
+    await expect(fetchRemoteDataset("Orthoebolavirus/100")).rejects.toThrow(
+      message,
+    );
+    expect(requests).toEqual(["HEAD nextstrain-viewer/Orthoebolavirus/100"]);
   });
 
   it("lets availability checks fail closed when a remote probe fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
-      new Error("remote unavailable"),
-    );
+    remoteStore(() => HttpResponse.error());
 
     await expect(remoteDatasetExists("Orthoebolavirus/100")).resolves.toBe(false);
   });
 
   it("returns null when a remote probe confirms the dataset is missing", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(null, { status: 404 }),
-    );
+    const requests = remoteStore(() => new HttpResponse(null, { status: 404 }));
 
     await expect(fetchRemoteDataset("Orthoebolavirus/100")).resolves.toBeNull();
+    expect(requests).toEqual(["HEAD nextstrain-viewer/Orthoebolavirus/100"]);
   });
 });

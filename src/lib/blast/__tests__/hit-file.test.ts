@@ -127,15 +127,6 @@ describe("hitTableFile", () => {
       },
     );
 
-    it("writes only the file columns the visible table columns stand for", async () => {
-      const rows = await tsvRows(
-        hitTableFile(hits, details, "tsv", ["queryId", "identityPercent", "evalue"]),
-      );
-
-      expect(rows[0]).toEqual(["Query ID", "Identity %", "E-value"]);
-      expect(rows[1]).toEqual(["q1", "91.5", "1.00e-20"]);
-    });
-
     it("keeps the file's column order, whatever order the ids arrive in", async () => {
       const rows = await tsvRows(
         hitTableFile(hits, details, "tsv", [

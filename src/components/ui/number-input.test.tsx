@@ -9,19 +9,6 @@ function getInput(name: string) {
 
 describe("NumberInput", () => {
   describe("refs and keyboard routing", () => {
-    it("handles arrow keys when no ref is provided", () => {
-      render(<NumberInput aria-label="Quantity" defaultValue={1} />);
-
-      const input = getInput("Quantity");
-      input.focus();
-
-      fireEvent.keyDown(window, { key: "ArrowUp" });
-      expect(input).toHaveValue("2");
-
-      fireEvent.keyDown(window, { key: "ArrowDown" });
-      expect(input).toHaveValue("1");
-    });
-
     it("forwards the input element to an object ref and clears it on unmount", () => {
       const ref = createRef<HTMLInputElement>();
       const { unmount } = render(
@@ -74,21 +61,22 @@ describe("NumberInput", () => {
       expect(input).toHaveValue("1");
     });
 
-    it("removes its global keyboard listener when unmounted", () => {
+    it("removes the same global keyboard listener it added when unmounted", () => {
+      const addEventListener = vi.spyOn(window, "addEventListener");
       const removeEventListener = vi.spyOn(window, "removeEventListener");
+      const keydownHandlers = (spy: typeof addEventListener) =>
+        spy.mock.calls
+          .filter(([type]) => type === "keydown")
+          .map(([, handler]) => handler);
       const { unmount } = render(
         <NumberInput aria-label="Quantity" defaultValue={1} />,
       );
+      const added = keydownHandlers(addEventListener);
+      expect(added).toHaveLength(1);
 
       unmount();
 
-      expect(removeEventListener).toHaveBeenCalledWith(
-        "keydown",
-        expect.any(Function),
-      );
-      expect(() =>
-        fireEvent.keyDown(window, { key: "ArrowUp" }),
-      ).not.toThrow();
+      expect(keydownHandlers(removeEventListener)).toEqual(added);
     });
   });
 

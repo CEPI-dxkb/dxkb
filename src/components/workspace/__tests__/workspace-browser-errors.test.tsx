@@ -7,16 +7,22 @@ import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { recentWorkspaceFoldersStorageKey } from "@/lib/recent-workspace-folders";
 import { server } from "@/test-helpers/msw-server";
+import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
+
+const signedIn = vi.hoisted(() => ({
+  user: {
+    id: "alice",
+    username: "alice",
+    realm: "bvbrc",
+    email: "alice@example.test",
+  },
+}));
 
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({
-    user: {
-      id: "alice",
-      username: "alice",
-      realm: "bvbrc",
-      email: "alice@example.test",
-    },
+    user: signedIn.user,
     status: "authed",
     isAuthenticated: true,
   }),
@@ -51,15 +57,6 @@ type Answer = (body: RpcBody) => Response | Promise<Response>;
 const outage: Answer = () =>
   HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 });
 
-const objectNotFound: Answer = () =>
-  HttpResponse.json(
-    {
-      error: "BV-BRC API error: 500 Internal Server Error",
-      apiResponse: { code: -32603, message: "_ERROR_Object not found!_" },
-    },
-    { status: 500 },
-  );
-
 function rpcResult(result: unknown): Response {
   return HttpResponse.json({ id: 1, jsonrpc: "2.0", result });
 }
@@ -83,13 +80,18 @@ interface ProxyAnswers {
 }
 
 function workspaceProxy(answers: ProxyAnswers) {
-  const record = { methods: [] as string[], ensureCalls: 0 };
+  const record = {
+    methods: [] as string[],
+    ensureCalls: 0,
+    favoritesReads: [] as string[],
+  };
   server.use(
     http.post("/api/services/workspace", async ({ request }) => {
       const body = (await request.json()) as RpcBody;
       record.methods.push(body.method);
       const objects = body.params[0].objects ?? [];
       if (body.method === "Workspace.get" && objects[0]?.endsWith("favorites.json")) {
+        record.favoritesReads.push(objects[0]);
         return rpcResult([]);
       }
       if (body.method === "Workspace.ls") return answers.ls(body);
@@ -123,11 +125,11 @@ function makeWrapper() {
   };
 }
 
-function renderBrowser(path: string) {
+function renderBrowser(path: string, username = "alice@bvbrc") {
   return render(
     <WorkspaceBrowser
       mode="home"
-      username="alice@bvbrc"
+      username={username}
       path={path}
       workspaceGuideUrl="https://example.test/workspace-guide"
     />,
@@ -139,8 +141,6 @@ function storedRecentPaths(): string[] {
   const raw = localStorage.getItem(recentWorkspaceFoldersStorageKey);
   return raw ? (JSON.parse(raw) as { path: string }[]).map((folder) => folder.path) : [];
 }
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 beforeEach(() => {
   localStorage.clear();
@@ -185,7 +185,7 @@ describe("WorkspaceBrowser during a workspace outage", () => {
       expect(lsCalls()).toBe(2);
     });
 
-    await settle();
+    await settleBackgroundWork();
     expect(proxy.ensureCalls).toBe(0);
     expect(storedRecentPaths()).toEqual([]);
     expect(proxy.methods).not.toContain("Workspace.list_permissions");
@@ -194,7 +194,7 @@ describe("WorkspaceBrowser during a workspace outage", () => {
 
 describe("WorkspaceBrowser when the folder is really missing", () => {
   it("shows 'Folder not found' when the Workspace says the object does not exist", async () => {
-    workspaceProxy({ ls: listing("/alice@bvbrc/home/gone", []), get: objectNotFound });
+    workspaceProxy({ ls: listing("/alice@bvbrc/home/gone", []), get: workspaceObjectNotFound });
 
     renderBrowser("gone");
 
@@ -204,6 +204,58 @@ describe("WorkspaceBrowser when the folder is really missing", () => {
     expect(screen.getByText("Object not found!")).toBeInTheDocument();
     expect(screen.queryByText("This folder is empty")).not.toBeInTheDocument();
     expect(storedRecentPaths()).toEqual([]);
+  });
+});
+
+describe("WorkspaceBrowser for a legacy @patricbrc.org user", () => {
+  afterEach(() => {
+    signedIn.user = {
+      id: "alice",
+      username: "alice",
+      realm: "bvbrc",
+      email: "alice@example.test",
+    };
+  });
+
+  it("treats the user's own @patricbrc.org home as their own, setting up an empty one", async () => {
+    signedIn.user = {
+      id: "legacy",
+      username: "legacy",
+      realm: "patricbrc.org",
+      email: "legacy@example.test",
+    };
+    const proxy = workspaceProxy({ ls: listing("/legacy@patricbrc.org/home", []) });
+
+    renderBrowser("", "legacy@patricbrc.org");
+
+    await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
+    await waitFor(() => {
+      expect(proxy.ensureCalls).toBe(1);
+    });
+    await waitFor(() => {
+      expect(proxy.favoritesReads).toEqual([
+        "/legacy@patricbrc.org/home/.preferences/favorites.json",
+      ]);
+    });
+  });
+
+  it("does not treat another user's home as the signed-in user's own", async () => {
+    signedIn.user = {
+      // A user no earlier test signs in as: the ensure hook remembers the
+      // users it already set up at module level, which would skip the request
+      // whether or not the ownership check held.
+      id: "legacy2",
+      username: "legacy2",
+      realm: "patricbrc.org",
+      email: "legacy2@example.test",
+    };
+    const proxy = workspaceProxy({ ls: listing("/bob@patricbrc.org/home", []) });
+
+    renderBrowser("", "bob@patricbrc.org");
+
+    await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
+    await settleBackgroundWork();
+    expect(proxy.ensureCalls).toBe(0);
   });
 });
 
@@ -231,7 +283,7 @@ describe("WorkspaceBrowser recently visited folders", () => {
     renderBrowser("reads/sample.fasta");
 
     await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
-    await settle();
+    await settleBackgroundWork();
     expect(storedRecentPaths()).toEqual([]);
   });
 });

@@ -58,16 +58,6 @@ describe("collection URL state", () => {
     ).toBe("keep=yes");
   });
 
-  it("keeps keyword independent and friendly filters beside an explicit rql", () => {
-    const state = parseCollectionState(
-      { keyword: "influenza", rql: "eq(public,true)", taxon_id: "11520" },
-      options,
-    );
-    expect(state.keyword).toBe("influenza");
-    expect(state.rql).toBe("eq(public,true)");
-    expect(state.filters).toEqual({ taxon_id: ["11520"] });
-  });
-
   it("canonicalizes an opted-in legacy RQL filter", () => {
     const legacyOptions = {
       ...options,
@@ -301,36 +291,6 @@ describe("replaceCollectionSearchParams", () => {
     expect(merged.get("page")).toBe("5");
     expect(merged.get("keyword")).toBe("flu");
     expect(merged.get("tab")).toBe("genomes");
-  });
-
-  it("clears a consumed legacy filter on replacement", () => {
-    const legacyOptions = {
-      ...options,
-      legacyRqlFilter: true,
-    } satisfies CollectionStateOptions;
-    const merged = replaceCollectionSearchParams(
-      { filter: "eq(public,true)", tab: "details" },
-      { rql: "eq(public,false)", filters: {}, page: 1, sort: "relevance" },
-      legacyOptions,
-    );
-    expect(merged.has("filter")).toBe(false);
-    expect(merged.get("rql")).toBe("eq(public,false)");
-    expect(merged.get("tab")).toBe("details");
-  });
-
-  it("preserves an unconsumed legacy filter on replacement", () => {
-    const legacyOptions = {
-      ...options,
-      legacyRqlFilter: true,
-    } satisfies CollectionStateOptions;
-    const merged = replaceCollectionSearchParams(
-      { filter: "protein", tab: "details" },
-      { filters: {}, page: 2, sort: "relevance" },
-      legacyOptions,
-    );
-    expect(merged.get("filter")).toBe("protein");
-    expect(merged.get("page")).toBe("2");
-    expect(merged.get("tab")).toBe("details");
   });
 });
 

@@ -53,9 +53,24 @@ describe("validateSequenceFasta", () => {
     });
   });
 
-  it("calls validateFasta with the text and 'aa' type", () => {
-    validateSequenceFasta(">seq1\nACGT");
-    expect(validateFasta).toHaveBeenCalledWith(">seq1\nACGT", "aa");
+  it("validates the text as protein with the real validateFasta", async () => {
+    const { validateFasta: realValidateFasta } = await vi.importActual<
+      typeof import("@/lib/fasta-validation")
+    >("@/lib/fasta-validation");
+    vi.mocked(validateFasta).mockImplementation(realValidateFasta);
+
+    const result = validateSequenceFasta(
+      ">seq1\nMKTLLVEQRSDFHPW\n>seq2\nMKTLLVEQRSDFHPY",
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        valid: true,
+        numseq: 2,
+        status: "valid_protein",
+        meetsMinSequenceRequirement: true,
+      }),
+    );
   });
 
   it("returns meetsMinSequenceRequirement true when numseq >= minSequences (2)", () => {
@@ -265,7 +280,7 @@ describe("transformMsaSnpAnalysisParams", () => {
     const data: MsaSnpAnalysisFormData = {
       ...baseData,
       aligner: "Muscle",
-      strategy: undefined,
+      strategy: "auto",
     };
     const result = transformMsaSnpAnalysisParams(data);
     expect(result).not.toHaveProperty("strategy");

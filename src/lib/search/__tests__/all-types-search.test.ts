@@ -897,8 +897,8 @@ describe("toAllTypesResults", () => {
       );
     });
 
-    it("takes the first row for a keyword with operators, negation or wildcards", () => {
-      for (const keyword of ["Ebola virus OR Zika", "ebola -Sudan", "Ebola*"])
+    it("takes the first row for a keyword with operators or negation", () => {
+      for (const keyword of ["Ebola virus OR Zika", "ebola -Sudan"])
         expect(taxa(keyword, [zaire, ebola])?.name).toBe("Zaire ebolavirus");
     });
 

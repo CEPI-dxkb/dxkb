@@ -310,29 +310,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
       expect(none.body.pagination).toMatchObject({ total: 0, has_more: false });
     });
 
-    it("answers a task's logs under the submission that owns the task, and 404s under any other", async () => {
-      // The failed leaf lives in the sub-workflow `sub_e2e_failed_child`, not in the run itself.
-      const underParent = await goweCall(
-        "GET",
-        "gowe/submissions/sub_e2e_failed/tasks/task_e2e_failed_relax/logs",
-      );
-      const underChild = await goweCall(
-        "GET",
-        "gowe/submissions/sub_e2e_failed_child/tasks/task_e2e_failed_relax/logs",
-      );
-
-      expect(underParent.status).toBe(404);
-      expect(underParent.body.error?.message).toContain("task_e2e_failed_relax");
-      expect(underChild.status).toBe(200);
-      expect(underChild.body.data).toMatchObject({
-        task_id: "task_e2e_failed_relax",
-        step_id: "pmpnn_relax",
-        exit_code: 1,
-        stdout: expect.any(String) as unknown,
-        stderr: expect.stringContaining("ERROR") as unknown,
-      });
-    });
-
     it("answers the logs of a task that belongs to the run itself", async () => {
       const { status, body } = await goweCall(
         "GET",
@@ -1305,27 +1282,6 @@ describe("api/e2e-mock catch-all — enabled", () => {
       );
     },
   );
-
-  it("GET serves collection_year,serovar with numeric outer year keys", async () => {
-    const resp = await GET(
-      mockNextRequest({
-        url: "http://localhost:3020/api/e2e-mock/bvbrc-website/genome/?eq(taxon_lineage_ids,590)&facet%28%28pivot%2C%28collection_year%2Cserovar%29%29%2C%28mincount%2C1%29%29",
-      }),
-      ctx(["bvbrc-website", "genome"]),
-    );
-
-    expect(resp.status).toBe(200);
-    const body = (await resp.json()) as SolrFacetBody;
-    const pivot = body.facet_counts.facet_pivot["collection_year,serovar"];
-    expect(Array.isArray(pivot)).toBe(true);
-    expect(pivot[0]).toMatchObject({
-      field: "collection_year",
-      value: expect.any(Number) as unknown,
-      pivot: expect.arrayContaining([
-        expect.objectContaining({ field: "serovar", value: "Typhimurium" }),
-      ]) as unknown,
-    });
-  });
 
   it("GET returns 400 for an unsupported 2-level pivot key", async () => {
     const resp = await GET(

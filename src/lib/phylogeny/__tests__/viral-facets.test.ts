@@ -135,8 +135,26 @@ describe("viralFacetCounts", () => {
 
 describe("choiceKey", () => {
   it("joins viewer and path so it is unique per choice", () => {
-    const choice = flattenViralTrees(block)[0];
-    expect(choiceKey(choice)).toBe(`${choice.viewer}:${choice.ref.path}`);
+    const choice = (viewer: ViralTreeChoice["viewer"], path: string): ViralTreeChoice => ({
+      groupKey: "g",
+      groupTitle: "G",
+      viewer,
+      segment: "HA",
+      ref: { name: "tree", path },
+    });
+    const keys = [
+      choiceKey(choice("archaeopteryx", "/ha.xml")),
+      // The same path under the other viewer, and another path under the same one.
+      choiceKey(choice("nextstrain", "/ha.xml")),
+      choiceKey(choice("archaeopteryx", "/na.xml")),
+    ];
+
+    expect(keys).toEqual([
+      "archaeopteryx:/ha.xml",
+      "nextstrain:/ha.xml",
+      "archaeopteryx:/na.xml",
+    ]);
+    expect(new Set(keys).size).toBe(3);
   });
 });
 

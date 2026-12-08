@@ -135,16 +135,23 @@ describe("POST /api/data/[resource]/download", () => {
   });
 
   it("passes a streamed body through without reading it first", async () => {
-    let pulled = 0;
+    // The upstream holds its last chunk back until the response is in hand: a
+    // route that reads the body before answering never returns.
+    let releaseUpstream: () => void = () => undefined;
+    const upstreamMayFinish = new Promise<void>((resolve) => {
+      releaseUpstream = resolve;
+    });
+    const encoder = new TextEncoder();
     captureUpstream(
       "genome",
       () =>
         new Response(
           new ReadableStream<Uint8Array>({
-            pull(controller) {
-              pulled += 1;
-              controller.enqueue(new TextEncoder().encode(`row ${String(pulled)}\n`));
-              if (pulled === 3) controller.close();
+            async start(controller) {
+              controller.enqueue(encoder.encode("row 1\n"));
+              await upstreamMayFinish;
+              controller.enqueue(encoder.encode("row 2\n"));
+              controller.close();
             },
           }),
         ),
@@ -153,7 +160,8 @@ describe("POST /api/data/[resource]/download", () => {
     const response = await post({ body: selection });
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe("row 1\nrow 2\nrow 3\n");
+    releaseUpstream();
+    expect(await response.text()).toBe("row 1\nrow 2\n");
   });
 
   it("names the file in both header forms, keeping a non-ASCII name exact", async () => {

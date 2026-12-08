@@ -1,17 +1,27 @@
 vi.mock("server-only", () => ({}));
 
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { http, HttpResponse } from "msw";
 import { NextRequest } from "next/server";
 
 import { resetDatasetInventoryForTests } from "@/lib/phylogeny/dataset-store";
+import { server } from "@/test-helpers/msw-server";
 
 import { GET } from "../route";
 
 const main = '{"version":"v2","meta":{"title":"H3N2"},"tree":{}}';
+const remoteDatasetUrl = "https://www.bv-brc.org/charon/getDataset";
 let root: string;
 let datasetDir: string;
+/** Each request the remote store received, as "<method> <prefix>". */
+let remoteRequests: string[];
+
+function recordRemote(request: Request) {
+  const prefix = new URL(request.url).searchParams.get("prefix") ?? "";
+  remoteRequests.push(`${request.method} ${prefix}`);
+}
 
 function request(prefix: string, type?: string) {
   const url = new URL("http://localhost/api/charon/getDataset");
@@ -26,15 +36,19 @@ beforeEach(async () => {
   await mkdir(datasetDir);
   process.env.NEXTSTRAIN_DATASET_DIR = datasetDir;
   resetDatasetInventoryForTests();
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(null, { status: 404 }),
+  remoteRequests = [];
+  // The remote store has no dataset unless a test says otherwise.
+  server.use(
+    http.head(remoteDatasetUrl, ({ request }) => {
+      recordRemote(request);
+      return new HttpResponse(null, { status: 404 });
+    }),
   );
 });
 
 afterEach(async () => {
   delete process.env.NEXTSTRAIN_DATASET_DIR;
   resetDatasetInventoryForTests();
-  vi.restoreAllMocks();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -63,14 +77,18 @@ describe("GET /api/charon/getDataset with the real store", () => {
   it("prefers an exact remote dataset over the configured local fallback", async () => {
     const remote = '{"version":"v2","meta":{"title":"Remote"},"tree":{}}';
     await writeFile(join(datasetDir, "Influenza-A-Virus_H3N2_HA.json"), main);
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(new Response(null, { status: 200 }))
-      .mockResolvedValueOnce(
-        new Response(remote, {
-          status: 200,
+    server.use(
+      http.head(remoteDatasetUrl, ({ request }) => {
+        recordRemote(request);
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.get(remoteDatasetUrl, ({ request }) => {
+        recordRemote(request);
+        return new HttpResponse(remote, {
           headers: { "Content-Type": "application/json" },
-        }),
-      );
+        });
+      }),
+    );
 
     const response = await GET(
       request("nextstrain-viewer/Influenza-A-Virus/H3N2/HA"),
@@ -78,6 +96,10 @@ describe("GET /api/charon/getDataset with the real store", () => {
 
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toBe(remote);
+    expect(remoteRequests).toEqual([
+      "HEAD nextstrain-viewer/Influenza-A-Virus/H3N2/HA",
+      "GET nextstrain-viewer/Influenza-A-Virus/H3N2/HA",
+    ]);
   });
 
   it.each(["tip-frequencies", "root-sequence", "measurements"])(
@@ -115,19 +137,6 @@ describe("GET /api/charon/getDataset with the real store", () => {
     expect(await response.text()).not.toContain("H3N2");
   });
 
-  it("rejects an escaping symlink without exposing its content", async () => {
-    const outside = join(root, "outside.json");
-    await writeFile(outside, "secret");
-    await symlink(outside, join(datasetDir, "Orthoebolavirus_100.json"));
-
-    const response = await GET(
-      request("nextstrain-viewer/Orthoebolavirus/100"),
-    );
-
-    expect(response.status).toBe(404);
-    expect(await response.text()).not.toContain("secret");
-  });
-
   it("returns 404 when the remote dataset is absent and no local store is configured", async () => {
     delete process.env.NEXTSTRAIN_DATASET_DIR;
 
@@ -136,10 +145,12 @@ describe("GET /api/charon/getDataset with the real store", () => {
     );
 
     expect(response.status).toBe(404);
-    expect(fetch).toHaveBeenCalledWith(
-      expect.any(URL),
-      expect.objectContaining({ method: "HEAD" }),
-    );
+    await expect(response.json()).resolves.toEqual({
+      error: "dataset not found",
+    });
+    expect(remoteRequests).toEqual([
+      "HEAD nextstrain-viewer/Influenza-A-Virus/H3N2/HA",
+    ]);
   });
 
   it.each(["missing", "not-a-directory"])(

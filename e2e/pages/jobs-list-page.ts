@@ -44,6 +44,11 @@ export class JobsListPage {
     });
   }
 
+  /** The row's status cell, named by the status label it shows ("Running"). */
+  statusCell(jobId: string, label: string): Locator {
+    return this.rowById(jobId).getByRole("cell", { name: label, exact: true });
+  }
+
   async waitForRows(): Promise<void> {
     // Skeleton and empty rows are server-rendered, so this can pass before
     // hydration; use waitForJob first.

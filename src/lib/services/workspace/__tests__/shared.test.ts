@@ -1,50 +1,47 @@
 import {
   getWorkspaceMetadata,
 } from "@/lib/services/workspace/shared";
+import { server } from "@/test-helpers/msw-server";
+import { jsonRpcHandler, type JsonRpcAnswer } from "@/test-helpers/jsonrpc";
 
-const { mockMakeRequest } = vi.hoisted(() => ({
-  mockMakeRequest: vi.fn(),
-}));
-
-vi.mock("@/lib/services/workspace/client", () => ({
-  workspaceApi: { makeRequest: mockMakeRequest },
-}));
+/** Answers the workspace proxy's `Workspace.get` with `result` and returns the calls it received. */
+function answerWorkspaceGet(result: JsonRpcAnswer) {
+  const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+    "Workspace.get": result,
+  });
+  server.use(handler);
+  return calls;
+}
 
 describe("shared workspace functions", () => {
   describe("getWorkspaceMetadata", () => {
     it("returns empty array for empty array of paths", async () => {
+      const calls = answerWorkspaceGet([["some-metadata"]]);
+
       const result = await getWorkspaceMetadata([]);
 
       expect(result).toEqual([]);
-      expect(mockMakeRequest).not.toHaveBeenCalled();
+      expect(calls).toEqual([]);
     });
 
     it("sends metadata_only: true with decoded paths", async () => {
       const metadata = [["some-metadata"]];
-      mockMakeRequest.mockResolvedValue(metadata);
+      const calls = answerWorkspaceGet(metadata);
 
-      const result = await getWorkspaceMetadata(["/owner%40bvbrc/file.txt"]);
-
-      expect(mockMakeRequest).toHaveBeenCalledWith("Workspace.get", [
-        { objects: ["/owner@bvbrc/file.txt"], metadata_only: true },
-      ], undefined);
-      expect(result).toEqual(metadata);
-    });
-
-    it("decodes multiple paths and includes metadata_only", async () => {
-      mockMakeRequest.mockResolvedValue([]);
-
-      await getWorkspaceMetadata([
-        "/user%40bvbrc/file1",
+      const result = await getWorkspaceMetadata([
+        "/owner%40bvbrc/file.txt",
         "/user%40bvbrc/file2",
       ]);
 
-      expect(mockMakeRequest).toHaveBeenCalledWith("Workspace.get", [
-        {
-          objects: ["/user@bvbrc/file1", "/user@bvbrc/file2"],
-          metadata_only: true,
-        },
-      ], undefined);
+      expect(calls.map((call) => call.params)).toEqual([
+        [
+          {
+            objects: ["/owner@bvbrc/file.txt", "/user@bvbrc/file2"],
+            metadata_only: true,
+          },
+        ],
+      ]);
+      expect(result).toEqual(metadata);
     });
   });
 });

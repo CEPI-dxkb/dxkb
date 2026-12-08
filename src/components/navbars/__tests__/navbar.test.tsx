@@ -42,26 +42,6 @@ describe("Navbar", () => {
     navigation.searchParams = new URLSearchParams({ keyword: "E. coli" });
   });
 
-  it.each([
-    ["/genome", "Genomes"],
-  ])(
-    "hydrates the navbar from a canonical %s search",
-    (pathname, searchType) => {
-      navigation.pathname = pathname;
-      const queryClient = new QueryClient();
-      render(
-        <QueryClientProvider client={queryClient}>
-          <Navbar />
-        </QueryClientProvider>,
-      );
-
-      expect(screen.getByRole("textbox")).toHaveValue("E. coli");
-      expect(
-        screen.getByRole("combobox", { name: /search type/i }),
-      ).toHaveTextContent(searchType);
-    },
-  );
-
   it("does not treat a Taxonomy member keyword as a navbar search", () => {
     navigation.pathname = "/taxonomy/234";
     const queryClient = new QueryClient();

@@ -50,35 +50,32 @@ function row(name: string): HTMLElement {
 }
 
 describe("ViralTreePicker", () => {
-  it.each(["{Enter}", " "])(
-    "opens an available canonical dataset via keyboard (%j)",
-    async (key) => {
-      const user = userEvent.setup();
-      const onOpen = vi.fn();
-      render(
-        <ViralTreePicker
-          block={block}
-          nextstrainInventory={{
-            status: "ready",
-            ids: new Set(["Influenza-A-Virus/H3N2/HA"]),
-          }}
-          onOpen={onOpen}
-        />,
-      );
+  it("opens an available canonical dataset with the viewer and ref of its row", () => {
+    const onOpen = vi.fn();
+    render(
+      <ViralTreePicker
+        block={block}
+        nextstrainInventory={{
+          status: "ready",
+          ids: new Set(["Influenza-A-Virus/H3N2/HA"]),
+        }}
+        onOpen={onOpen}
+      />,
+    );
 
-      // A native <button> only fires click on Enter/Space through the browser's
-      // real default action, which userEvent simulates but fireEvent does not.
-      within(row("XML HA (HA)"))
-        .getByRole("button", { name: "Open Auspice HA (HA) in Auspice" })
-        .focus();
-      await user.keyboard(key);
-      expect(onOpen).toHaveBeenCalledOnce();
-      expect(onOpen.mock.calls[0]?.[0]).toMatchObject({
-        viewer: "nextstrain",
-        ref: { path: "/Influenza-A-Virus/H3N2/HA/" },
-      });
-    },
-  );
+    // Enter/Space on a native <button> is browser behaviour; e2e
+    // (auspice.spec.ts) covers the keyboard, so this pins the payload.
+    fireEvent.click(
+      within(row("XML HA (HA)")).getByRole("button", {
+        name: "Open Auspice HA (HA) in Auspice",
+      }),
+    );
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(onOpen.mock.calls[0]?.[0]).toMatchObject({
+      viewer: "nextstrain",
+      ref: { path: "/Influenza-A-Virus/H3N2/HA/" },
+    });
+  });
 
   it("keeps unavailable viewer slots inert and non-interactive", () => {
     const onOpen = vi.fn();
@@ -290,25 +287,6 @@ describe("ViralTreePicker", () => {
     expect(na).toHaveAttribute("aria-checked", "true");
   });
 
-  it("ignores clicks on a segment the chosen strain has no trees for", async () => {
-    const user = userEvent.setup();
-    render(
-      <ViralTreePicker
-        block={mixedBlock}
-        nextstrainInventory={{ status: "ready", ids: new Set() }}
-        onOpen={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByRole("radio", { name: /H5N1/ }));
-    const ha = screen.getByRole("checkbox", { name: /^HA/ });
-    expect(ha).toHaveAttribute("aria-disabled", "true");
-
-    await user.click(ha);
-    expect(ha).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("XML PB2 (PB2)")).toBeInTheDocument();
-  });
-
   it("hides the viewer filter entirely when only one viewer exists", () => {
     render(
       <ViralTreePicker
@@ -338,8 +316,8 @@ describe("ViralTreePicker", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
-  it("swaps the sidebar for a filter bar below lg and lets the table fill the rest", () => {
-    const { container } = render(
+  it("offers a filter sidebar and a filter bar beside the results, with the table inside the results column", () => {
+    render(
       <ViralTreePicker
         block={block}
         nextstrainInventory={{ status: "ready", ids: new Set() }}
@@ -347,36 +325,29 @@ describe("ViralTreePicker", () => {
       />,
     );
 
-    // jsdom has no layout, so assert the class contract;
-    // e2e/tests/organisms/auspice.spec.ts measures the real scroll behaviour.
-    expect(container.querySelector("aside")).toHaveClass(
-      "hidden",
-      "lg:block",
-      "lg:overflow-y-auto",
-    );
-    expect(screen.getByRole("toolbar", { name: "Filters" })).toHaveClass(
-      "lg:hidden",
-    );
+    // jsdom has no layout, so which one shows at each width is measured by
+    // e2e/tests/organisms/auspice.spec.ts; here only the structure is pinned.
+    const sidebar = screen.getByRole("complementary");
+    const bar = screen.getByRole("toolbar", { name: "Filters" });
+    const table = screen.getByRole("table");
     expect(
-      container.querySelector("[data-slot=tree-results-scroll]"),
-    ).toHaveClass("flex-1", "overflow-auto");
-    expect(container.querySelector("main")).not.toBeInTheDocument();
-  });
-
-  it("lets the table column shrink beside the sidebar so its scroller takes a wide table", () => {
-    const { container } = render(
-      <ViralTreePicker
-        block={block}
-        nextstrainInventory={{ status: "ready", ids: new Set() }}
-        onOpen={vi.fn()}
-      />,
+      within(sidebar).getByRole("heading", { level: 3, name: "Filters" }),
+    ).toBeInTheDocument();
+    expect(sidebar).not.toContainElement(bar);
+    expect(sidebar).not.toContainElement(table);
+    expect(bar).toContainElement(
+      within(bar).getByRole("button", { name: "Strain All" }),
     );
-
-    // The column must shrink beside the sidebar so its scroller, not the
-    // frame's overflow-hidden, takes a wide table.
-    expect(
-      container.querySelector("[data-slot=tree-results-column]"),
-    ).toHaveClass("min-w-0");
+    // The column holds the bar, then the table, so the table fills the rest.
+    const column = bar.parentElement;
+    expect(column).toContainElement(table);
+    expect(sidebar.compareDocumentPosition(bar)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(bar.compareDocumentPosition(table)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
   });
 
   it("names each filter popover and caps it to the screen height", async () => {

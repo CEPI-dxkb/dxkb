@@ -227,7 +227,7 @@ describe("JobLogTail", () => {
 
     // The file viewer's CodeMirror text, in a named region.
     const log = await findCodeMirrorText("Standard output log");
-    expect(log).toHaveTextContent("Searching 10 queries");
+    expect(codeMirrorText(log)).toBe("Starting BLAST\nSearching 10 queries\n");
     // A screen reader must not read a growing log aloud.
     expect(log).toHaveAttribute("aria-live", "off");
     expect(
@@ -255,9 +255,9 @@ describe("JobLogTail", () => {
     renderTail(true);
     await userEvent.click(screen.getByRole("button", { name: "Error output" }));
 
-    expect(
-      await screen.findByRole("region", { name: "Error output log" }),
-    ).toHaveTextContent("ValueError: bad input");
+    expect(codeMirrorText(await findCodeMirrorText("Error output log"))).toBe(
+      "Traceback\nValueError: bad input\n",
+    );
   });
 
   it("keeps both outputs collapsed for a finished job until one is opened", async () => {
@@ -275,8 +275,8 @@ describe("JobLogTail", () => {
       screen.getByRole("button", { name: "Standard output" }),
     );
     expect(
-      await screen.findByRole("region", { name: "Standard output log" }),
-    ).toHaveTextContent("done");
+      codeMirrorText(await findCodeMirrorText("Standard output log")),
+    ).toBe("done");
   });
 
   it("says when there is no output yet instead of showing an empty log", async () => {
@@ -356,36 +356,6 @@ describe("JobLogTail", () => {
     expect(codeMirrorFoldMarkers(log)).toEqual([]);
   });
 
-  it("keeps the first line of the cut when the cut already starts at a line", async () => {
-    const lines: string[] = [];
-    let length = 0;
-    for (let i = 0; length < 65_536; i += 1) {
-      const line = `hit line ${String(i)}`;
-      lines.push(line);
-      length += line.length + 1;
-    }
-    // The last 64 KB of the rows begin mid-row; put them right after the head's line break, so the cut starts right
-    // there and is kept whole, that partial row included (it is not dropped as a half line).
-    const tail = lines.join("\n").slice(-65_536);
-    const partialRow = tail.slice(0, tail.indexOf("\n"));
-    serveStdout(() => `PARAMS DUMP ${"x".repeat(100)}\n${tail}`);
-
-    renderTail(true);
-
-    const log = await findCodeMirrorText("Standard output log");
-    expect(codeMirrorText(log)).toBe(tail);
-    expect(codeMirrorText(log).startsWith(`${partialRow}\n`)).toBe(true);
-  });
-
-  it("keeps the whole cut of a log with no line breaks", async () => {
-    serveStdout(() => "x".repeat(70_000));
-
-    renderTail(true);
-
-    const log = await findCodeMirrorText("Standard output log");
-    expect(codeMirrorText(log)).toBe("x".repeat(65_536));
-  });
-
   it("does not claim truncation for a short log", async () => {
     serveStdout(() => "short log");
 
@@ -413,8 +383,8 @@ describe("JobLogTail", () => {
     await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
 
     expect(
-      await screen.findByRole("region", { name: "Standard output log" }),
-    ).toHaveTextContent("Recovered log line");
+      codeMirrorText(await findCodeMirrorText("Standard output log")),
+    ).toBe("Recovered log line");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -422,14 +392,15 @@ describe("JobLogTail", () => {
     serveStdout(() => "line while running");
 
     const { setActive } = renderTail(true);
-    expect(
-      await screen.findByRole("region", { name: "Standard output log" }),
-    ).toHaveTextContent("line while running");
+    const log = await findCodeMirrorText("Standard output log");
+    expect(codeMirrorText(log)).toBe("line while running");
 
     const finalRequests = serveStdout(() => "line while running\nfinal line");
     setActive(false);
 
-    expect(await screen.findByText(/final line/)).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(codeMirrorText(log)).toBe("line while running\nfinal line");
+    });
     await settleBackgroundWork();
     expect(finalRequests.count).toBe(1);
   });
@@ -457,12 +428,12 @@ describe("JobLogTail", () => {
     setActive(false);
     answerFirstRead(undefined);
 
-    expect(await screen.findByText(/final line/)).toBeInTheDocument();
+    const log = await findCodeMirrorText("Standard output log");
+    await vi.waitFor(() => {
+      expect(codeMirrorText(log)).toBe("line while running\nfinal line");
+    });
     await settleBackgroundWork();
     expect(requests.count).toBe(2);
-    expect(
-      codeMirrorText(await findCodeMirrorText("Standard output log")),
-    ).toBe("line while running\nfinal line");
   });
 
   it("refreshes an output cached before the page opened on an already finished job", async () => {
@@ -482,7 +453,10 @@ describe("JobLogTail", () => {
       screen.getByRole("button", { name: "Standard output" }),
     );
 
-    expect(await screen.findByText(/fresh line/)).toBeInTheDocument();
+    const log = await findCodeMirrorText("Standard output log");
+    await vi.waitFor(() => {
+      expect(codeMirrorText(log)).toBe("fresh line");
+    });
     expect(requests.count).toBe(1);
   });
 

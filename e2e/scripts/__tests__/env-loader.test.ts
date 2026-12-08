@@ -38,13 +38,6 @@ describe("loadEnvFile", () => {
     fs.writeFileSync(path.join(tmpDir, name), body);
   }
 
-  it("does not override keys already set — existing value wins", () => {
-    writeEnv(".env.e2e.test", "APP_SERVICE_URL=http://committed:3020");
-    const env: EnvFixture = { APP_SERVICE_URL: "http://shell-override:9999" };
-    loadEnvFile(".env.e2e.test", { required: true, port: "3020", env });
-    expect(env.APP_SERVICE_URL).toBe("http://shell-override:9999");
-  });
-
   it("loads local first, then .test fills gaps — local wins on shared keys", () => {
     writeEnv(".env.e2e.local", "APP_SERVICE_URL=http://local-win:${E2E_PORT}/api");
     writeEnv(

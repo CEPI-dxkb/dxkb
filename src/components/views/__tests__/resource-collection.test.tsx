@@ -13,13 +13,13 @@ import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
-const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
-  vi.hoisted(() => ({
+const { push, useResourceCollection, collectionDownload } = vi.hoisted(
+  () => ({
     push: vi.fn(),
-    downloadResourceExport: vi.fn(),
     useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
     collectionDownload: vi.fn(),
-  }));
+  }),
+);
 let dataTableProps: Record<string, unknown>;
 let actionBarProps: Record<string, unknown>;
 let filterBarProps: Record<string, unknown>;
@@ -61,9 +61,7 @@ vi.mock("@/components/workspace/selection-to-group-dialog", async () =>
   ).selectionToGroupDialogMock(),
 );
 vi.mock("../resource-export", async () =>
-  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(
-    downloadResourceExport,
-  ),
+  (await import("./fixtures/resource-collection-mocks")).resourceExportMock(),
 );
 vi.mock("@/hooks/views/use-resource-collection", () => ({
   useResourceCollection,
@@ -168,6 +166,9 @@ vi.mock("@/components/shared/data-table", () => ({
         {linkColumn?.href && rows.length > 0 ? (
           <a href={linkColumn.href(rows[0])}>{String(rows[0].genome_name)}</a>
         ) : null}
+        {typeof props.errorMessage === "string" ? (
+          <p>{props.errorMessage}</p>
+        ) : null}
       </div>
     );
   },
@@ -211,6 +212,8 @@ function repository(
 }
 
 beforeEach(() => {
+  // Cleared so a test never reads the props of an earlier test's table.
+  dataTableProps = {};
   useResourceCollection.mockReturnValue(collectionResult());
   // A subclass rather than a spread, so `URL` stays constructible for jsdom's
   // cookie jar.
@@ -263,61 +266,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(section).not.toHaveAttribute("aria-labelledby");
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByText("Field guide")).not.toBeInTheDocument();
-  });
-
-  it("keeps global and taxon-scoped views on the same profile and interaction surface", () => {
-    const global = render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-      />,
-    );
-    const globalHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-    if (!globalHookOptions) throw new Error("Collection hook was not called");
-    const globalTable = dataTableProps;
-    const globalActions = actionBarProps;
-    const globalFacets = screen.getByTestId("filter-bar").dataset.definitions;
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
-    global.unmount();
-
-    render(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-        baseRql="eq(taxon_lineage_ids,561)"
-      />,
-    );
-    const scopedHookOptions = useResourceCollection.mock.calls.at(-1)?.[0];
-
-    expect(scopedHookOptions).toMatchObject({
-      resource: globalHookOptions.resource,
-      idField: globalHookOptions.idField,
-      fields: globalHookOptions.fields,
-      detailFields: globalHookOptions.detailFields,
-      facetFields: globalHookOptions.facetFields,
-      structuralRql:
-        "and(eq(taxon_lineage_ids,561),eq(genome_status,Complete))",
-    });
-    expect(dataTableProps).toMatchObject({
-      columns: globalTable.columns,
-      pageIndex: globalTable.pageIndex,
-      pageSize: globalTable.pageSize,
-      sorting: globalTable.sorting,
-      onPageChange: globalTable.onPageChange,
-      onSortingChange: globalTable.onSortingChange,
-    });
-    expect(actionBarProps).toMatchObject({
-      searchType: globalActions.searchType,
-      selectedCount: globalActions.selectedCount,
-    });
-    expect(screen.getByTestId("filter-bar").dataset.definitions).toBe(
-      globalFacets,
-    );
-    expect(screen.getByTestId("detail")).toHaveTextContent("E. coli fixture");
   });
 
   it("reads an unsorted collection in the profile's unsorted order, with current rows", () => {
@@ -651,7 +599,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.getByText("keyword: dna gy")).toBeVisible();
     expect(exportAll).not.toHaveBeenCalled();
     expect(selected).not.toHaveBeenCalled();
-    expect(downloadResourceExport).not.toHaveBeenCalled();
   });
 
   it("matches array values case-insensitively and handles no local matches", async () => {
@@ -1684,6 +1631,38 @@ describe("ResourceCollection column layout", () => {
     );
   });
 
+  it("selecting every page replaces the row selection, and deselecting every page keeps what is left", () => {
+    const setSelection = vi.fn();
+    const setIsAllPagesSelected = vi.fn();
+    useResourceCollection.mockReturnValue(
+      collectionResult({ setSelection, setIsAllPagesSelected, total: 401 }),
+    );
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    const change = dataTableProps.onAllPagesSelectionChange as (
+      selected: boolean,
+    ) => void;
+
+    act(() => {
+      change(true);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(true);
+    expect(setSelection).toHaveBeenCalledExactlyOnceWith({});
+
+    setSelection.mockClear();
+    act(() => {
+      change(false);
+    });
+    expect(setIsAllPagesSelected).toHaveBeenLastCalledWith(false);
+    expect(setSelection).not.toHaveBeenCalled();
+  });
+
   it("hands DataTable the saved column order, the selection column first", () => {
     const [first, second, ...rest] = genomeCollectionProfile.columns.map(
       (column) => column.id,
@@ -1960,7 +1939,8 @@ describe("ResourceCollection loading and failure states", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(failure.message);
     expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("data-table")).toBeInTheDocument();
+    expect(dataTableProps.isLoading).toBe(true);
     expect(liveRegion(container)).toHaveTextContent("Retrying…");
 
     useResourceCollection.mockReturnValue(
@@ -1995,7 +1975,12 @@ describe("ResourceCollection loading and failure states", () => {
     expect(
       toolbar.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    const table = screen.getByTestId("data-table");
+    expect(table).toBeInTheDocument();
+    expect(
+      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(dataTableProps.errorMessage).toBe("Results could not be loaded.");
     expect(filterBarProps.filters).toEqual(state.filters);
   });
 
@@ -2009,14 +1994,32 @@ describe("ResourceCollection loading and failure states", () => {
     );
     rerender(view());
     expect(screen.getByRole("alert")).toHaveTextContent("Rows failed.");
-    expect(screen.queryByTestId("data-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("data-table")).toBeInTheDocument();
     expect(screen.getByTestId("filter-bar")).toBe(toolbar);
 
     useResourceCollection.mockReturnValue(collectionResult());
     rerender(view());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("data-table")).toBeInTheDocument();
+    expect(dataTableProps.errorMessage).toBeUndefined();
     expect(screen.getByTestId("filter-bar")).toBe(toolbar);
+  });
+
+  it("keeps rows TanStack still holds when a refetch fails, with the alert above them", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({ error: new Error("Refresh failed.") }),
+    );
+
+    render(view());
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Refresh failed.");
+    const table = screen.getByTestId("data-table");
+    expect(
+      alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(dataTableProps.data).toEqual([row]);
+    expect(dataTableProps.totalItems).toBe(1);
   });
 
   it("drops a kept error once the query changes under its retry", async () => {

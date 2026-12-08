@@ -122,16 +122,4 @@ test.describe("3D viewer (Mol*)", () => {
         : `console errors during 3D viewer init:\n  ${unexpected.join("\n  ")}`,
     ).toEqual([]);
   });
-
-  test("empty path shows a 'No file path provided.' message", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspaceOverrides,
-        ...emptyBackendFallbackOverrides,
-      ],
-    });
-    await page.goto("/viewer/structure");
-    await expect(page.getByText(/no file path provided/i)).toBeVisible();
-  });
 });

@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, renderHook, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import type { ProfilePatch } from "@/lib/auth/types";
 
-import * as authClient from "@/lib/auth/client";
+import { registerAccountCacheClear } from "@/lib/account-caches";
 import { AuthBoundary, useAuth, useAuthActions } from "@/lib/auth/provider";
-import * as accountCaches from "@/lib/account-caches";
+import { server } from "@/test-helpers/msw-server";
 
 const { refreshMock } = vi.hoisted(() => ({
   refreshMock: vi.fn(),
@@ -15,17 +16,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
 }));
 
-vi.mock("@/lib/auth/client", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/lib/auth/client")>();
-  return {
-    ...original,
-    signIn: vi.fn(),
-    signUp: vi.fn(),
-    startImpersonation: vi.fn(),
-    exitImpersonation: vi.fn(),
-    updateProfile: vi.fn(),
-  };
-});
+// A module-level account cache, like the Genome Browser's, which outlives
+// `queryClient.clear()`.
+const accountCacheClear = vi.fn();
+registerAccountCacheClear(accountCacheClear);
 
 const user = { id: "alice", username: "alice", email: "alice@example.test" };
 const signupInput = {
@@ -83,69 +77,72 @@ describe("AuthBoundary", () => {
   it.each([
     {
       name: "sign-in",
-      setup: () => vi.mocked(authClient.signIn).mockResolvedValue(user),
+      route: "/api/auth/sign-in/email",
+      answer: user,
       invoke: (actions: ReturnType<typeof useAuthActions>) =>
         actions.signIn({ username: "alice", password: "password" }),
       refreshes: false,
     },
     {
       name: "sign-up",
-      setup: () => vi.mocked(authClient.signUp).mockResolvedValue(user),
+      route: "/api/auth/sign-up/email",
+      answer: user,
       invoke: (actions: ReturnType<typeof useAuthActions>) =>
         actions.signUp(signupInput),
       refreshes: false,
     },
     {
       name: "start impersonation",
-      setup: () =>
-        vi
-          .mocked(authClient.startImpersonation)
-          .mockResolvedValue({ ...user, username: "bob" }),
+      route: "/api/auth/su-login",
+      answer: { ...user, username: "bob" },
       invoke: (actions: ReturnType<typeof useAuthActions>) =>
         actions.startImpersonation("bob", "password"),
       refreshes: true,
     },
     {
       name: "exit impersonation",
-      setup: () =>
-        vi.mocked(authClient.exitImpersonation).mockResolvedValue(user),
+      route: "/api/auth/su-exit",
+      answer: user,
       invoke: (actions: ReturnType<typeof useAuthActions>) =>
         actions.exitImpersonation(),
       refreshes: true,
     },
   ])(
     "clears account cache after $name",
-    async ({ setup, invoke, refreshes }) => {
-      setup();
+    async ({ route, answer, invoke, refreshes }) => {
+      server.use(
+        http.post(`*${route}`, () => HttpResponse.json({ user: answer })),
+      );
       const queryClient = new QueryClient();
       queryClient.setQueryData(["private"], { secret: true });
-      const clearSpy = vi.spyOn(queryClient, "clear");
-      const accountCachesSpy = vi.spyOn(accountCaches, "clearAccountCaches");
       const { result } = renderHook(() => useAuthActions(), {
         wrapper: ({ children }) => (
           <Wrapper queryClient={queryClient}>{children}</Wrapper>
         ),
       });
 
-      await invoke(result.current);
+      await expect(invoke(result.current)).resolves.toEqual(answer);
 
-      expect(clearSpy).toHaveBeenCalledOnce();
-      // Module-level caches (the Genome Browser's) outlive queryClient.clear().
-      expect(accountCachesSpy).toHaveBeenCalledOnce();
       expect(queryClient.getQueryData(["private"])).toBeUndefined();
+      expect(accountCacheClear).toHaveBeenCalledOnce();
       expect(refreshMock).toHaveBeenCalledTimes(refreshes ? 1 : 0);
     },
   );
 
   it("invalidates the profile and refreshes after updating it", async () => {
-    vi.mocked(authClient.updateProfile).mockResolvedValue();
+    const sentPatches: unknown[] = [];
+    server.use(
+      http.post("*/api/auth/profile", async ({ request }) => {
+        sentPatches.push(await request.json());
+        return HttpResponse.json({ success: true });
+      }),
+    );
     const patches: ProfilePatch[] = [
       { op: "replace", path: "/first_name", value: "Alicia" },
     ];
     const queryClient = new QueryClient();
-    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-    const clearSpy = vi.spyOn(queryClient, "clear");
-    const accountCachesSpy = vi.spyOn(accountCaches, "clearAccountCaches");
+    queryClient.setQueryData(["user-profile"], { first_name: "Alice" });
+    queryClient.setQueryData(["private"], { secret: true });
     const { result } = renderHook(() => useAuthActions(), {
       wrapper: ({ children }) => (
         <Wrapper queryClient={queryClient}>{children}</Wrapper>
@@ -153,10 +150,15 @@ describe("AuthBoundary", () => {
     });
 
     await result.current.updateProfile(patches);
-    expect(authClient.updateProfile).toHaveBeenCalledWith(patches);
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["user-profile"] });
-    expect(clearSpy).not.toHaveBeenCalled();
-    expect(accountCachesSpy).not.toHaveBeenCalled();
+
+    expect(sentPatches).toEqual([patches]);
+    expect(queryClient.getQueryState(["user-profile"])?.isInvalidated).toBe(
+      true,
+    );
+    // A profile edit is not an account change: other account data stays.
+    expect(queryClient.getQueryState(["private"])?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryData(["private"])).toEqual({ secret: true });
+    expect(accountCacheClear).not.toHaveBeenCalled();
     expect(refreshMock).toHaveBeenCalledOnce();
   });
 

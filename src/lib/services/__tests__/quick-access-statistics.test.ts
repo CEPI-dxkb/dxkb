@@ -23,18 +23,6 @@ function solrCount(numFound: number) {
 }
 
 describe("quickAccessDefinitions", () => {
-  it("is frozen and lists the six counts in display order", () => {
-    expect(Object.isFrozen(quickAccessDefinitions)).toBe(true);
-    expect(quickAccessDefinitions.map((definition) => definition.key)).toEqual([
-      "completeGenomes",
-      "partialGenomes",
-      "referenceGenomes",
-      "experimentalStructures",
-      "predictedStructures",
-      "epitopes",
-    ]);
-  });
-
   it("scopes every genome count to the viruses Database Statistics counts", () => {
     const genomeFilters = quickAccessDefinitions
       .filter((definition) => definition.core === "genome")

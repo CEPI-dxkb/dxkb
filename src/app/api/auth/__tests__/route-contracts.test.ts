@@ -80,13 +80,14 @@ describe("auth route contracts", () => {
         status: 400,
       },
     });
-    const request = new Request("http://localhost/api/auth/sign-in/email", {
+    const request = mockNextRequest({
       method: "POST",
+      url: "http://localhost/api/auth/sign-in/email",
       headers: { "Content-Type": "application/json" },
-      body: "{",
+      rawBody: "{",
     });
 
-    const response = await signIn(request as never, {});
+    const response = await signIn(request, {});
 
     expect(actions.signIn).toHaveBeenCalledWith({});
     expect(response.status).toBe(400);

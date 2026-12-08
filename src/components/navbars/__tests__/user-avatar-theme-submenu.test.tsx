@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ThemeProvider } from "@/components/theme-provider";
@@ -46,9 +46,18 @@ async function tap(user: User, target: Element) {
   await user.pointer({ keys: "[TouchA]", target });
 }
 
+/**
+ * Presses ArrowDown until `target` has focus. Base UI moves focus after a
+ * render, so each step waits for focus to land on a new element before the
+ * next key (a blind burst of presses races the focus move).
+ */
 async function arrowDownTo(user: User, target: Element) {
   for (let step = 0; step < 10 && document.activeElement !== target; step++) {
+    const before = document.activeElement;
     await user.keyboard("{ArrowDown}");
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(before);
+    });
   }
   expect(target).toHaveFocus();
 }
@@ -139,7 +148,17 @@ describe("UserAvatarDropdown theme submenu", () => {
       within(menu).getByRole("menuitem", { name: "Theme" }),
     );
     await user.keyboard("{ArrowRight}");
-    await screen.findByRole("group", { name: "Theme" });
+    const themeGroup = await screen.findByRole("group", { name: "Theme" });
+    // ArrowRight opens the submenu and moves focus into it after a render;
+    // wait for that before navigating, or ArrowDown acts on the parent menu.
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute("role")).toBe(
+        "menuitemradio",
+      );
+    });
+    expect(themeGroup.closest("[role='menu']")).toContainElement(
+      document.activeElement as HTMLElement,
+    );
 
     await arrowDownTo(
       user,

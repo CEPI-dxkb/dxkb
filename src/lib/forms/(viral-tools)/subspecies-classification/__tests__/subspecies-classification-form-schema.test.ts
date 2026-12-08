@@ -16,11 +16,18 @@ describe("subspeciesClassificationFormSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("safeParse fails on the empty default payload", () => {
-    const result = subspeciesClassificationFormSchema.safeParse(
-      defaultSubspeciesClassificationFormValues,
-    );
-    expect(result.success).toBe(false);
+  it("requires a sequence for the fasta_data input source", () => {
+    const result = subspeciesClassificationFormSchema.safeParse({
+      ...validPayload,
+      input_source: "fasta_data",
+      input_fasta_data: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["input_fasta_data"],
+        message: "Sequence is required when entering sequence",
+      }),
+    ]);
   });
 
   it("safeParse rejects empty output_path", () => {

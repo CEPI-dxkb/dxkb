@@ -1,4 +1,3 @@
-import type { Locator, Page, Request } from "@playwright/test";
 import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
   emptyBackendFallbackOverrides,
@@ -8,53 +7,7 @@ import {
 } from "../../fixtures/overrides";
 import { OrganismLandingPage, TaxonPage } from "../../pages";
 import { failOnRuntimeErrors } from "../../support/runtime-errors";
-
-/**
- * Next prefetches in-viewport links with `?_rsc=` requests; a hard navigation cancels
- * in-flight ones and WebKit reports each as an unhandled TypeError. Wait for the links
- * the page is about to abandon; `networkidle` does not close the gap.
- */
-function trackPrefetches(page: Page) {
-  const inFlight = new Set<Request>();
-  const settledPaths = new Set<string>();
-  const isPrefetch = (request: Request) => request.url().includes("?_rsc=");
-  const settle = (request: Request) => {
-    if (!isPrefetch(request)) return;
-    inFlight.delete(request);
-    settledPaths.add(new URL(request.url()).pathname);
-  };
-  page.on("request", (request) => {
-    if (isPrefetch(request)) inFlight.add(request);
-  });
-  page.on("requestfinished", settle);
-  page.on("requestfailed", settle);
-  page.on("framenavigated", (frame) => {
-    if (frame !== page.mainFrame()) return;
-    inFlight.clear();
-    settledPaths.clear();
-  });
-
-  /** Wait until no prefetch is in flight and every in-viewport link in `links` has had one. */
-  return async function awaitPrefetchesSettled(links: Locator) {
-    await expect
-      .poll(
-        async () => {
-          if (inFlight.size > 0) return false;
-          const paths = await links.evaluateAll((anchors) =>
-            anchors
-              .filter((anchor) => {
-                const { top, bottom } = anchor.getBoundingClientRect();
-                return bottom > 0 && top < window.innerHeight;
-              })
-              .map((anchor) => new URL((anchor as HTMLAnchorElement).href).pathname),
-          );
-          return paths.length > 0 && paths.every((path) => settledPaths.has(path));
-        },
-        { message: `prefetches for ${String(links)} did not settle`, timeout: 15_000 },
-      )
-      .toBe(true);
-  };
-}
+import { trackRscRequests } from "../../support/rsc-requests";
 
 test.describe("view rail remembers it was collapsed (public)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -74,7 +27,7 @@ test.describe("view rail remembers it was collapsed (public)", () => {
     page,
   }) => {
     const assertNoRuntimeErrors = failOnRuntimeErrors(page);
-    const awaitPrefetchesSettled = trackPrefetches(page);
+    const { awaitPrefetchesSettled } = trackRscRequests(page);
     const landing = new OrganismLandingPage(page);
     const taxon = new TaxonPage(page);
     await landing.goto("bacteria");

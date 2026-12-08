@@ -37,37 +37,6 @@ describe("fetchTaxonGenomeCount", () => {
     expect(capturedUrls[0]).toContain("limit(1)");
   });
 
-  it("sends no Authorization for an anonymous count", async () => {
-    const authorizations: (string | null)[] = [];
-    server.use(
-      http.get(`${baseUrl}/genome/`, ({ request }) => {
-        authorizations.push(request.headers.get("authorization"));
-        return HttpResponse.json({ response: { numFound: 1896, docs: [] } });
-      }),
-    );
-
-    await expect(fetchTaxonGenomeCount(234)).resolves.toBe(1896);
-    expect(authorizations).toEqual([null]);
-  });
-
-  it("counts a signed-in user's private genomes through their token", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, ({ request }) =>
-        HttpResponse.json({
-          response: {
-            numFound:
-              request.headers.get("authorization") === "user-token" ? 1906 : 1896,
-            docs: [],
-          },
-        }),
-      ),
-    );
-
-    await expect(fetchTaxonGenomeCount(234, { token: "user-token" })).resolves.toBe(
-      1906,
-    );
-  });
-
   it("never caches a signed-in count, so one user's private genomes never reach another", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     server.use(

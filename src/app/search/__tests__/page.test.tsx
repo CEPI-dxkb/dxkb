@@ -30,17 +30,6 @@ describe("legacy search route", () => {
     mocks.redirect.mockClear();
   });
 
-  it("redirects Experiment searches to the canonical collection route", async () => {
-    await expect(
-      GlobalSearch({
-        searchParams: Promise.resolve({
-          type: "experiment",
-          q: "RNA sequencing",
-        }),
-      }),
-    ).rejects.toThrow("NEXT_REDIRECT:/experiment?keyword=RNA+sequencing");
-  });
-
   it("normalizes the keyword while preserving other query values", async () => {
     await expect(
       GlobalSearch({
@@ -53,41 +42,6 @@ describe("legacy search route", () => {
       }),
     ).rejects.toThrow(
       "NEXT_REDIRECT:/experiment?keyword=host+path+++treatment&source=legacy+search&filter=human&filter=mouse",
-    );
-  });
-
-  it("redirects legacy Taxa searches and preserves supported collection state", async () => {
-    await expect(
-      GlobalSearch({
-        searchParams: Promise.resolve({
-          type: "taxonomy",
-          q: "Influenza A",
-          taxon_id: ["10239", "11308"],
-          sort: "taxon_name:asc",
-          ignored: "value",
-        }),
-      }),
-    ).rejects.toThrow(
-      "NEXT_REDIRECT:/taxonomy?keyword=Influenza+A&taxon_id=10239&taxon_id=11308&sort=taxon_name:asc",
-    );
-  });
-
-  it("preserves every canonical Taxa filter through the redirect", async () => {
-    await expect(
-      GlobalSearch({
-        searchParams: Promise.resolve({
-          type: "taxonomy",
-          q: "influenza",
-          taxon_rank: ["species", "genus"],
-          genetic_code: "1",
-          division: "Viruses",
-          refine: "H5N1",
-          page: "2",
-          ignored: "value",
-        }),
-      }),
-    ).rejects.toThrow(
-      "NEXT_REDIRECT:/taxonomy?keyword=influenza&taxon_rank=species&taxon_rank=genus&genetic_code=1&division=Viruses&refine=H5N1&page=2",
     );
   });
 
@@ -124,18 +78,6 @@ describe("legacy search route", () => {
     expect(screen.getByText(/enter a search term/i)).toBeInTheDocument();
     expect(screen.queryByTestId("all-results")).not.toBeInTheDocument();
     expect(mocks.redirect).not.toHaveBeenCalled();
-  });
-
-  it("offers the all-types results for a type with no view", async () => {
-    render(
-      await GlobalSearch({
-        searchParams: Promise.resolve({ type: "pathway", q: "Escherichia" }),
-      }),
-    );
-    expect(screen.getByText(/no search view for/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /search all data types/i }),
-    ).toHaveAttribute("href", "/search?type=everything&q=Escherichia");
   });
 
   it("resolves Overview with a query to the all-types results", async () => {

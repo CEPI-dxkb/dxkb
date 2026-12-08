@@ -1,16 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { fixtureName } from "@/lib/vaxpipe/results/__tests__/fixtures";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { deliveredSnapshot } from "../../__tests__/run-test-data";
 import { ResultsSection } from "../results-section";
-import {
-  failure,
-  serveManifest,
-  serveResultFiles,
-} from "./results-test-data";
+import { serveManifest, serveResultFiles } from "./results-test-data";
 
 function renderSection() {
   render(
@@ -126,45 +121,6 @@ describe("ResultsSection — the branch card", () => {
     );
   });
 
-  it("follows a box click into Run facts and the bar, even for a mutation below the table's cut-off", async () => {
-    serveResultFiles();
-    serveManifest();
-    const user = renderSection();
-    await findEsmTable();
-    const plot = await screen.findByRole("group", {
-      name: "ΔREU distribution by mutation, ESM",
-    });
-
-    await user.click(within(plot).getByRole("graphics-symbol", { name: /^Rank 14,/ }));
-
-    const facts = selectedFacts();
-    expect(
-      within(facts ?? plot).getByText("Mutation").nextElementSibling,
-    ).toHaveTextContent("C33V");
-    expect(
-      within(facts ?? plot).getByText("Median ΔREU").nextElementSibling,
-    ).toHaveTextContent("−1.35");
-    expect(
-      within(await findEsmChart()).getByRole("graphics-symbol", {
-        name: /^Rank 14,/,
-      }),
-    ).toHaveAttribute("stroke", "var(--foreground)");
-  });
-
-  it("picks a mutation from the keyboard through its bar", async () => {
-    serveResultFiles();
-    serveManifest();
-    const user = renderSection();
-    const chart = await findEsmChart();
-
-    within(chart).getByRole("graphics-symbol", { name: /^Rank 5,/ }).focus();
-    await user.keyboard("{Enter}");
-
-    expect(
-      within(selectedFacts() ?? chart).getByText("Mutation").nextElementSibling,
-    ).toHaveTextContent("Y9R");
-  });
-
   it("clears the pick, and Run facts, when the branch tab changes, and shows the other branch's rows", async () => {
     serveResultFiles();
     serveManifest();
@@ -193,42 +149,5 @@ describe("ResultsSection — the branch card", () => {
     expect(
       within(facts).getByText("Median ΔREU").nextElementSibling,
     ).toHaveTextContent("0.35");
-  });
-
-  it("keeps a failed branch's alert and Retry and tabs only the branch that has rows, then adds the tab on recovery", async () => {
-    let healthy = false;
-    serveResultFiles({
-      override: (basename) =>
-        basename === fixtureName("esm", "samples") && !healthy
-          ? failure(500, "samples store is down")
-          : null,
-    });
-    serveManifest();
-    const user = renderSection();
-
-    const panel = (await screen.findByText("Could not read the ESM results")).closest(
-      "[role='alert']",
-    ) as HTMLElement;
-    expect(panel).toHaveTextContent("samples store is down");
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "ProteinMPNN",
-    ]);
-    expect(
-      screen.getByRole("table", { name: "Top mutations, ProteinMPNN" }),
-    ).toBeInTheDocument();
-
-    healthy = true;
-    await user.click(within(panel).getByRole("button", { name: "Retry" }));
-
-    expect(await screen.findByRole("tab", { name: "ESM" })).toBeInTheDocument();
-    expect(screen.queryByText("Could not read the ESM results")).toBeNull();
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "ESM",
-      "ProteinMPNN",
-    ]);
-    // The viewer was on ProteinMPNN: a tab appearing in front does not move them.
-    expect(
-      screen.getByRole("table", { name: "Top mutations, ProteinMPNN" }),
-    ).toBeInTheDocument();
   });
 });

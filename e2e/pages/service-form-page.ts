@@ -1,5 +1,7 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
+import { expectHydrated } from "./hydration";
+
 /**
  * Page object for service forms; for interactions not covered here, use
  * `page` directly (WorkspaceObjectSelector has too many service-specific
@@ -17,6 +19,19 @@ export class ServiceFormPage {
   async goto(path: string): Promise<void> {
     await this.page.goto(path);
     await expect(this.heading).toBeVisible();
+  }
+
+  /**
+   * Waits for the form's Reset button to get its click handler: the form
+   * hydrates with it, and a click or key press made earlier is lost (a submit
+   * then reloads the page).
+   */
+  async waitForHydration(): Promise<void> {
+    await expectHydrated(
+      this.page.getByRole("button", { name: "Reset", exact: true }),
+      "onClick",
+      "the service form did not hydrate",
+    );
   }
 
   /** The form's submit button; only a mounted service form has one (the signed-out preview has just "Sign In"). */

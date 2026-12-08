@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { createPendingNavigation } from "@/test-helpers/pending-navigation";
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
-import { workspaceParentDestination } from "@/lib/services/workspace/path-utils";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
 const pushSpy = vi.fn();
@@ -38,13 +37,13 @@ const folder: WorkspaceItem = {
   size: 0,
 };
 
-function renderTable() {
+function renderTable(path = "/alice@bvbrc/home") {
   return render(
     <>
       <WorkspaceDataTable
         items={[folder]}
         isLoading={false}
-        path="/alice@bvbrc/home"
+        path={path}
         username="alice"
         sort={{ field: "name", direction: "asc" }}
         onSortChange={vi.fn()}
@@ -61,16 +60,10 @@ beforeEach(() => {
 });
 
 it("pushes the parent folder destination from the parent row", () => {
-  renderTable();
+  renderTable("Experiments/run 1");
   fireEvent.click(screen.getByText("Parent folder"));
   expect(pushSpy).toHaveBeenCalledTimes(1);
-  expect(pushSpy).toHaveBeenCalledWith(
-    workspaceParentDestination({
-      mode: "home",
-      path: "/alice@bvbrc/home",
-      username: "alice",
-    }),
-  );
+  expect(pushSpy).toHaveBeenCalledWith("/workspace/alice/home/Experiments");
 });
 
 it("marks the table busy while a folder navigation is pending", () => {

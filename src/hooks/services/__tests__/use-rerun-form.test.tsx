@@ -6,6 +6,7 @@ import { useRerunForm } from "@/hooks/services/use-rerun-form";
 import { AuthBoundary } from "@/lib/auth/provider";
 import type { AuthUser } from "@/lib/auth/types";
 import { server } from "@/test-helpers/msw-server";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 import type { Library } from "@/types/services";
 
 function makeForm() {
@@ -206,6 +207,9 @@ describe("useRerunForm", () => {
     expect(rerunDataArg).toMatchObject({ output_path: "/ws/out" });
     expect(formArg).toBe(form);
     expect(libsArg).toHaveLength(1);
+    expect(form.setFieldValue.mock.invocationCallOrder[0]).toBeLessThan(
+      onApply.mock.invocationCallOrder[0],
+    );
   });
 
   it("does not re-apply on re-render (one-shot guard)", async () => {
@@ -246,7 +250,7 @@ describe("useRerunForm", () => {
         "/ws/user/default",
       );
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settleBackgroundWork();
     expect(profileRequests).toBe(0);
   });
 
@@ -255,7 +259,7 @@ describe("useRerunForm", () => {
     renderHook(() => useRerunForm({ form }), {
       wrapper: makeWrapper(userWithFolder()),
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settleBackgroundWork();
     expect(form.setFieldValue).not.toHaveBeenCalled();
   });
 
@@ -282,7 +286,7 @@ describe("useRerunForm", () => {
     renderHook(() => useRerunForm({ form, defaultOutputPath: null }), {
       wrapper: makeWrapper(userWithFolder("/ws/default")),
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await settleBackgroundWork();
     expect(form.setFieldValue).not.toHaveBeenCalled();
   });
 });

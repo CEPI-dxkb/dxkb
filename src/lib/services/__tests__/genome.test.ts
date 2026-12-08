@@ -3,7 +3,6 @@ import { http, HttpResponse } from "msw";
 import {
   fetchGenomeSuggestions,
   fetchGenomesByIds,
-  fetchAllGenomeIds,
   getGenomeIdsFromGroup,
   maxViralValidationIdsPerRequest,
   validateViralGenomes,
@@ -11,6 +10,15 @@ import {
   formatInvalidGenomeGroupMessage,
 } from "@/lib/services/genome";
 import { server } from "@/test-helpers/msw-server";
+
+/**
+ * Aborts as a browser page does, with the page's own `DOMException`: under
+ * jsdom, Node's fetch would otherwise reject with a `DOMException` from
+ * another realm, which no browser produces.
+ */
+function abortFromPage(controller: AbortController): void {
+  controller.abort(new DOMException("The operation was aborted.", "AbortError"));
+}
 
 describe("genome service", () => {
   describe("fetchGenomeSuggestions", () => {
@@ -48,11 +56,24 @@ describe("genome service", () => {
     });
 
     it("returns empty array on AbortError", async () => {
-      vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
-        new DOMException("The operation was aborted.", "AbortError"),
+      const controller = new AbortController();
+      server.use(
+        http.get("/api/services/genome/search", ({ request }) => {
+          abortFromPage(controller);
+          // Answer only once the abort reaches the request: a dropped signal leaves the call hanging.
+          return new Promise<Response>((resolve) => {
+            const answer = () => {
+              resolve(HttpResponse.json({ results: [{ genome_id: "g1" }] }));
+            };
+            if (request.signal.aborted) answer();
+            request.signal.addEventListener("abort", answer);
+          });
+        }),
       );
 
-      const result = await fetchGenomeSuggestions("aborted");
+      const result = await fetchGenomeSuggestions("aborted", {
+        signal: controller.signal,
+      });
 
       expect(result).toEqual([]);
     });
@@ -113,34 +134,6 @@ describe("genome service", () => {
       );
 
       await expect(fetchGenomesByIds(["g1"])).rejects.toThrow("Not found");
-    });
-  });
-
-  describe("fetchAllGenomeIds", () => {
-    it("returns results on success", async () => {
-      const mockResults = [
-        { genome_id: "g1", genome_name: "Genome 1" },
-        { genome_id: "g2", genome_name: "Genome 2" },
-      ];
-      server.use(
-        http.post("/api/services/genome/get-all-ids", () => {
-          return HttpResponse.json({ results: mockResults });
-        }),
-      );
-
-      const result = await fetchAllGenomeIds();
-
-      expect(result).toEqual(mockResults);
-    });
-
-    it("throws on HTTP error", async () => {
-      server.use(
-        http.post("/api/services/genome/get-all-ids", () =>
-          HttpResponse.json({ error: "Service unavailable" }, { status: 503 }),
-        ),
-      );
-
-      await expect(fetchAllGenomeIds()).rejects.toThrow("Service unavailable");
     });
   });
 
@@ -315,13 +308,61 @@ describe("genome service", () => {
     });
 
     it("returns empty array on AbortError", async () => {
-      vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
-        new DOMException("The operation was aborted.", "AbortError"),
+      const controller = new AbortController();
+      server.use(
+        http.post("/api/services/workspace", () => {
+          return new HttpResponse(
+            new ReadableStream({
+              start(stream) {
+                stream.enqueue(new TextEncoder().encode('{"result":[[["meta",'));
+                // Abort once the response has been delivered and its body is being read. MSW does not tie the
+                // request signal to a mocked body, so fail the stream with the abort as the browser does.
+                setTimeout(() => {
+                  abortFromPage(controller);
+                  stream.error(controller.signal.reason);
+                }, 0);
+              },
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }),
       );
 
-      const result = await getGenomeIdsFromGroup("/user/aborted");
+      const result = await getGenomeIdsFromGroup("/user/aborted", {
+        signal: controller.signal,
+      });
 
       expect(result).toEqual([]);
+    });
+
+    it("sends the caller's signal, so an abort ends a request still waiting for its response", async () => {
+      const controller = new AbortController();
+      let requestSignal: AbortSignal | undefined;
+      let started!: () => void;
+      const requestStarted = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      server.use(
+        http.post("/api/services/workspace", async ({ request }) => {
+          requestSignal = request.signal;
+          started();
+          // Answers only if the request is aborted, which only happens when
+          // the service passed the caller's signal to fetch.
+          await new Promise<void>((resolve) => {
+            request.signal.addEventListener("abort", () => { resolve(); });
+          });
+          return HttpResponse.json({ result: [] });
+        }),
+      );
+
+      const pending = getGenomeIdsFromGroup("/user/slow", {
+        signal: controller.signal,
+      });
+      await requestStarted;
+      abortFromPage(controller);
+
+      await expect(pending).resolves.toEqual([]);
+      expect(requestSignal?.aborted).toBe(true);
     });
 
     it("handles container-as-object with metadata/data format", async () => {

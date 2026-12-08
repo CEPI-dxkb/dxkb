@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { server } from "@/test-helpers/msw-server";
-import { findCodeMirrorText } from "@/test-helpers/codemirror-text";
+import {
+  codeMirrorText,
+  findCodeMirrorText,
+} from "@/test-helpers/codemirror-text";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import type { JobListItem } from "@/types/workspace";
 
@@ -227,8 +230,8 @@ describe("JobWorkspaceShell", () => {
       expect(section("Logs")).not.toHaveAttribute("hidden");
       expect(section("Hits")).toHaveAttribute("hidden");
       expect(
-        await findCodeMirrorText("Standard output log"),
-      ).toHaveTextContent("Searching 10 queries");
+        codeMirrorText(await findCodeMirrorText("Standard output log")),
+      ).toContain("Searching 10 queries");
     });
 
     it("opens Job details for ?tab=details", () => {
@@ -290,8 +293,8 @@ describe("JobWorkspaceShell", () => {
       await user.click(railButton("Logs"));
 
       expect(
-        await findCodeMirrorText("Standard output log"),
-      ).toHaveTextContent("Searching 10 queries");
+        codeMirrorText(await findCodeMirrorText("Standard output log")),
+      ).toContain("Searching 10 queries");
       expect(requests.stdout).toBeGreaterThan(0);
     });
 
@@ -305,11 +308,10 @@ describe("JobWorkspaceShell", () => {
 
       expect(section("Logs")).toHaveAttribute("hidden");
       expect(
-        screen.getByRole("region", {
-          name: "Standard output log",
-          hidden: true,
-        }),
-      ).toHaveTextContent("Searching 10 queries");
+        codeMirrorText(
+          await findCodeMirrorText("Standard output log", { hidden: true }),
+        ),
+      ).toContain("Searching 10 queries");
     });
 
     it("keeps the results' own state across a visit to the other views", async () => {

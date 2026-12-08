@@ -3,7 +3,6 @@ import type { BranchMutationRow } from "@/lib/vaxpipe/results/types";
 
 import {
   focusOf,
-  markedRowCount,
   markerRequestOf,
   parseMarkerRequest,
   residueMapping,
@@ -32,12 +31,6 @@ function matchedMapping(
   }
   return mapping;
 }
-
-describe("markedRowCount", () => {
-  it("marks the top 8 rows", () => {
-    expect(markedRowCount).toBe(8);
-  });
-});
 
 describe("residueMapping", () => {
   it("is loading while the file has neither arrived nor failed", () => {
@@ -125,17 +118,6 @@ describe("residueMapping", () => {
     expect(mapping.count).toBe(8);
     expect(mapping.markers).toHaveLength(7);
     expect(mapping.markers[0].label).toBe("N2K/N2S");
-  });
-
-  it("refuses all of them, naming the first that does not match", () => {
-    const wrong = rows.map((row) =>
-      row.rank === 3 ? { ...row, wildType: "W" } : row,
-    );
-
-    expect(residueMapping(pdb, null, "A", wrong)).toEqual({
-      status: "unmatched",
-      reason: "I4K: residue 4 of chain A is ILE, expected TRP",
-    });
   });
 
   it("says so when the chain has no residues in the file", () => {

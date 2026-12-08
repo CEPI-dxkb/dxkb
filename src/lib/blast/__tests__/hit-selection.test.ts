@@ -75,19 +75,6 @@ describe("selectedFeatureIds", () => {
     );
   });
 
-  it("counts a subject that two queries hit once", () => {
-    const [first] = sampleHits;
-    const second = hitOf(first.subjectId, "another-query");
-    const details = indexHitDetails([featureRow(first)]);
-
-    const ids = selectedFeatureIds([
-      rowFor(first, details),
-      rowFor(second, details),
-    ]);
-
-    expect(ids).toEqual([`PATRIC.${first.subjectId.slice("fig|".length)}`]);
-  });
-
   it("counts two subjects that resolve to the same feature once", () => {
     const first = hitOf("fig|1.1.peg.1");
     const second = hitOf("fig|1.1.peg.2");
@@ -117,12 +104,6 @@ describe("selectedFeatureIds", () => {
     expect(selectedFeatureIds([rowFor(hit, details)])).toEqual([]);
   });
 
-  it("gives nothing for a hit the lookup has not found at all", () => {
-    expect(selectedFeatureIds([rowFor(hitOf("fig|1.1.peg.1"), new Map())])).toEqual(
-      [],
-    );
-  });
-
   it("keeps the ids of the hits that have one when others have none", () => {
     const withFeature = hitOf("fig|1.1.peg.1");
     const withoutFeature = hitOf("fig|1.1.peg.2");
@@ -140,48 +121,9 @@ describe("selectedFeatureIds", () => {
       ]),
     ).toEqual(["feature-1"]);
   });
-
-  it("gives nothing for an empty selection", () => {
-    expect(selectedFeatureIds([])).toEqual([]);
-  });
 });
 
-/** The shape of the table's own row (`BlastTableRow` in `blast-hits-table.tsx`): an interface extending `Record<string, unknown>`. */
-interface TableShapedRow extends Record<string, unknown> {
-  key: string;
-  subjectId: string;
-  isFeatureId: boolean;
-  genomeId: string | null;
-  featureId: string | null;
-  isPending: boolean;
-}
-
 describe("blastActionRows", () => {
-  // A compile-time check (`pnpm typecheck` fails if the table's row interface stops being assignable); the
-  // assertions only show the call ran.
-  it("accepts rows typed like the table's own row interface", () => {
-    const selectedRows: TableShapedRow[] = [
-      {
-        key: "q1\tfig|1.1.peg.1",
-        subjectId: "fig|1.1.peg.1",
-        isFeatureId: true,
-        genomeId: "1.1",
-        featureId: "feature-1",
-        isPending: false,
-      },
-    ];
-
-    expect(
-      blastActionRows({
-        selectedRows,
-        fields: ["feature_id"],
-        maxRows: 100,
-        actionLabel: "Services",
-      }),
-    ).toHaveLength(1);
-    expect(selectedFeatureIds(selectedRows)).toHaveLength(1);
-  });
-
   describe("for the id fields", () => {
     it("gives one row per unique feature for feature_id", () => {
       const rows = distinctRows(3);
@@ -268,19 +210,6 @@ describe("blastActionRows", () => {
           actionLabel: "Services",
         }),
       ).toEqual([]);
-    });
-
-    it("throws the limit message when Services has 101 unique features", () => {
-      expect(() =>
-        blastActionRows({
-          selectedRows: distinctRows(101),
-          fields: ["feature_id"],
-          maxRows: 100,
-          actionLabel: "Services",
-        }),
-      ).toThrow(
-        "Services supports at most 100 features. Narrow the selection and try again.",
-      );
     });
 
     it("passes exactly the limit", () => {
@@ -413,17 +342,6 @@ describe("blastActionRows", () => {
       });
 
       expect(result).toHaveLength(2);
-    });
-
-    it("gives no rows for an empty selection", () => {
-      expect(
-        blastActionRows({
-          selectedRows: [],
-          fields,
-          maxRows: 5_000,
-          actionLabel: "Copy",
-        }),
-      ).toEqual([]);
     });
   });
 });

@@ -1,6 +1,7 @@
 import {
   buildBrowserRpcSuccess,
 } from "@/lib/e2e-fixtures/envelopes";
+import { workshopWorkspacePath } from "@/lib/services/workspace/workshop";
 import type { JsonOverride } from "../../mocks/backends";
 
 export const e2eUsername = "e2e-test-user@patricbrc.org";
@@ -416,12 +417,12 @@ export function buildWorkspaceOverrides(
   ];
 }
 
+/**
+ * The file view and preview routes only. Workspace RPCs (`Workspace.ls` and
+ * the rest) are not answered here: a spec that lists a folder uses
+ * `buildWorkspaceOverrides`.
+ */
 export const workspaceOverrides: JsonOverride[] = [
-  {
-    url: /\/services\/Workspace/,
-    method: "POST",
-    body: buildBrowserRpcSuccess([mockWorkspaceItems]),
-  },
   {
     url: /\/api\/workspace\/view/,
     method: "GET",
@@ -439,3 +440,103 @@ export const workspacePopulatedOverrides = buildWorkspaceOverrides();
 export const workspaceEmptyOverrides = buildWorkspaceOverrides({
   pathItems: { [e2eHomePath]: [] },
 });
+
+const collaboratorUsername = "e2e-collaborator@patricbrc.org";
+
+// The public folder `/workspace/workshop` redirects to.
+const workshopPath = workshopWorkspacePath;
+const workshopOwner = workshopPath.split("/")[1];
+
+const workshopItems: TupleItem[] = [
+  {
+    name: "Tutorial Data",
+    type: "folder",
+    parentPath: workshopPath,
+    ownerId: workshopOwner,
+    userPermission: "n",
+    globalPermission: "r",
+  },
+  {
+    name: "sample_R1.fastq",
+    type: "reads",
+    parentPath: workshopPath,
+    ownerId: workshopOwner,
+    size: 1048576,
+    userPermission: "n",
+    globalPermission: "r",
+  },
+  {
+    name: "assembly.fasta",
+    type: "contigs",
+    parentPath: workshopPath,
+    ownerId: workshopOwner,
+    size: 4096,
+    userPermission: "n",
+    globalPermission: "r",
+  },
+];
+
+/**
+ * The a11y sweep's `needsWorkspace` routes, each listing a populated folder:
+ * the home folder, the shared root (it lists `/` and `/<user>`, keeping the
+ * user's own top-level folders and the ones others shared with them) and the
+ * public workshop folder, which is read through `/api/workspace/public`,
+ * like the public root and the public user folder.
+ */
+export const workspaceSweepOverrides: JsonOverride[] = [
+  {
+    url: /\/api\/workspace\/public(?:$|\?)/,
+    method: "POST",
+    matchBody: (parsed) =>
+      (parsed as { method?: string } | null)?.method === "Workspace.ls",
+    body: buildBrowserRpcSuccess(
+      mockWorkspaceLsResult({
+        pathItems: {
+          [workshopPath]: workshopItems,
+          // `fetchPublicRoot` and `fetchPublicUser` keep the items whose
+          // global permission is not "n".
+          "/": [
+            {
+              name: "Public Examples",
+              type: "folder",
+              parentPath: `/${collaboratorUsername}`,
+              ownerId: collaboratorUsername,
+              userPermission: "n",
+              globalPermission: "r",
+            },
+          ],
+          [`/${e2eUsername}`]: [
+            {
+              name: "Public Data",
+              type: "folder",
+              parentPath: `/${e2eUsername}`,
+              userPermission: "o",
+              globalPermission: "r",
+            },
+          ],
+        },
+      }),
+    ),
+  },
+  ...buildWorkspaceOverrides({
+    pathItems: {
+      [e2eHomePath]: defaultHomeItems,
+      [`/${e2eUsername}`]: [
+        { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
+      ],
+      "/": [
+        // The user's own workspace, which the shared root drops from this
+        // listing (it comes from `/<user>`), and one a collaborator shared.
+        { name: "home", type: "folder", parentPath: `/${e2eUsername}` },
+        {
+          name: "Shared Project",
+          type: "folder",
+          parentPath: `/${collaboratorUsername}`,
+          ownerId: collaboratorUsername,
+          userPermission: "r",
+          globalPermission: "n",
+        },
+      ],
+    },
+  }),
+];

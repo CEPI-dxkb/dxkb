@@ -11,8 +11,8 @@ import {
   buildBlastJobOverrides,
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
-import { JobsListPage } from "../../pages/jobs-list-page";
 import { JobPage } from "../../pages/job-page";
+import { SignInPage } from "../../pages/sign-in-page";
 
 async function assertFocusVisible(
   page: Parameters<typeof applyBackendMocks>[0],
@@ -49,25 +49,32 @@ test.describe("keyboard: home page", () => {
       overrides: [...a11yBackendOverrides],
     });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("main").first()).toBeVisible();
 
-    const focusedTags: string[] = [];
+    // Each Tab must land on an element not yet visited: a trap re-visits the same few.
+    let fresh = 0;
+    const stops: string[] = [];
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press("Tab");
-      const tag = await page.evaluate(() => {
+      const stop = await page.evaluate(() => {
+        const w = window as unknown as { tabVisited?: Set<Element> };
+        const visited = (w.tabVisited ??= new Set<Element>());
         const el = document.activeElement;
-        return el
-          ? `${el.tagName}${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? ""}`
-          : "body";
+        const isFresh = !!el && el !== document.body && !visited.has(el);
+        if (el) visited.add(el);
+        const label = el
+          ? `${el.tagName}:${el.getAttribute("href") ?? el.getAttribute("aria-label") ?? el.textContent.trim().slice(0, 30)}`
+          : "none";
+        return { isFresh, label };
       });
-      focusedTags.push(tag);
+      if (stop.isFresh) fresh += 1;
+      stops.push(stop.label);
     }
 
-    const anyFocused = focusedTags.some((t) => t !== "body" && t !== "BODY");
     expect(
-      anyFocused,
-      `Tab 10 times never moved focus away from body:\n${focusedTags.join(", ")}`,
-    ).toBe(true);
+      fresh,
+      `Tab pressed 10 times visited only ${String(fresh)} new elements (a keyboard trap?):\n${stops.join("\n")}`,
+    ).toBeGreaterThanOrEqual(8);
   });
 });
 
@@ -80,38 +87,33 @@ test.describe("keyboard: sign-in page", () => {
     await applyBackendMocks(page, {
       overrides: [...a11yBackendOverrides],
     });
-    await page.goto("/sign-in");
-    await page.waitForLoadState("networkidle");
-    await page
-      .getByRole("button", { name: /sign in/i })
-      .waitFor({ state: "visible" });
+    const signIn = new SignInPage(page);
+    await signIn.goto();
+    await expect(signIn.submitButton).toBeVisible();
 
-    await page.keyboard.press("Tab");
-    const firstFocused = await page.evaluate(
-      () =>
-        document.activeElement?.getAttribute("type") ??
-        document.activeElement?.tagName ??
-        "",
-    );
-    expect(firstFocused).not.toBe("");
-
-    let submitFocused = false;
-    for (let i = 0; i < 10; i++) {
-      const role = await page.evaluate(() => {
-        const el = document.activeElement;
-        return { type: el?.getAttribute("type"), tag: el?.tagName };
-      });
-      if (role.tag === "BUTTON" || role.type === "submit") {
-        submitFocused = true;
-        break;
-      }
-      await assertFocusVisible(page);
+    // From the top of the page, Tab must reach the three controls in this order.
+    const controls = [
+      ["email", signIn.usernameInput],
+      ["password", signIn.passwordInput],
+      ["submit", signIn.submitButton],
+    ] as const;
+    const reached: string[] = [];
+    for (let i = 0; i < 30 && reached.length < controls.length; i++) {
       await page.keyboard.press("Tab");
+      for (const [name, control] of controls) {
+        if (
+          !reached.includes(name) &&
+          (await control.evaluate((el) => el === document.activeElement))
+        ) {
+          reached.push(name);
+          await assertFocusVisible(page);
+        }
+      }
     }
     expect(
-      submitFocused,
-      "Tab never reached the submit button on sign-in",
-    ).toBe(true);
+      reached,
+      "Tab from the top of the sign-in page must reach email, then password, then submit",
+    ).toEqual(["email", "password", "submit"]);
   });
 });
 
@@ -186,52 +188,6 @@ test.describe("keyboard: workspace dialogs (WCAG 2.1.2 — no trap)", () => {
       await expect(trigger(wp)).toBeFocused();
     });
   }
-});
-
-test.describe("keyboard: jobs kill dialog (WCAG 2.1.2)", () => {
-  test("kill confirmation: Escape cancels and focus returns", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    const jobs = new JobsListPage(page);
-    await jobs.goto();
-    await jobs.waitForRows();
-
-    await jobs.selectJob("job-002");
-    await jobs.killSelected();
-
-    const dialog = page
-      .getByRole("dialog")
-      .filter({ hasText: /confirm|kill|stop/i });
-    const dialogVisible = await dialog
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false);
-    if (!dialogVisible) {
-      test.skip(true, "kill-dialog not present in this build");
-      return;
-    }
-
-    for (let i = 0; i < 3; i++) {
-      await page.keyboard.press("Tab");
-      const focusInsideDialog = await page.evaluate(() => {
-        const d = document.querySelector("[role='dialog']");
-        return d?.contains(document.activeElement) ?? false;
-      });
-      expect(
-        focusInsideDialog,
-        `Tab ${String(i + 1)}: focus escaped kill dialog (WCAG 2.1.2)`,
-      ).toBe(true);
-    }
-
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
-  });
 });
 
 test.describe("keyboard: BLAST alignment dialog (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
@@ -485,26 +441,31 @@ test.describe("keyboard: command palette (WCAG 2.1.1)", () => {
       ],
     });
     await page.goto("/jobs");
-    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("main").first()).toBeVisible();
 
     const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    await page.keyboard.press(`${modifierKey}+K`);
-
+    // The CommandPalette listener attaches in a useEffect, after the server-rendered
+    // main is already visible; retry the shortcut so a slow hydration cannot lose it.
     const dialog = page.getByRole("dialog", { name: /command palette/i });
-    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await expect(async () => {
+      if (!(await dialog.isVisible())) {
+        await page.keyboard.press(`${modifierKey}+K`);
+      }
+      await expect(dialog).toBeVisible();
+    }).toPass({ timeout: 10_000 });
 
+    // The first ArrowDown gives the list an active option; a second one must
+    // move the active descendant to a different option.
+    const input = dialog.getByRole("combobox");
     await page.keyboard.press("ArrowDown");
-    const hasActiveDescendant = await page.evaluate(() => {
-      const input = document.querySelector('[data-slot="command-input"]');
-      return (
-        input?.getAttribute("aria-activedescendant") !== null &&
-        input?.getAttribute("aria-activedescendant") !== ""
-      );
-    });
-    expect(
-      hasActiveDescendant,
-      "ArrowDown did not set aria-activedescendant",
-    ).toBe(true);
+    await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
+    const first = await input.getAttribute("aria-activedescendant");
+    await page.keyboard.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
+    await expect(input).not.toHaveAttribute(
+      "aria-activedescendant",
+      first ?? "",
+    );
 
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();

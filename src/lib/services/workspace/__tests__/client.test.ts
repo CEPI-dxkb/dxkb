@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
 import { WorkspaceApiClient } from "@/lib/services/workspace/client";
+import { isWorkspaceObjectMissing } from "@/lib/services/workspace/workspace-errors";
 import type { WorkspaceMethod } from "@/lib/services/workspace/types";
 
 describe("WorkspaceApiClient", () => {
@@ -182,6 +183,21 @@ describe("WorkspaceApiClient", () => {
       await expect(
         client.makeRequest("Workspace.get", []),
       ).rejects.toThrow("Internal server error");
+    });
+
+    it("keeps the HTTP status of a Workspace.get 404, so the path reads as a missing folder, not an outage", async () => {
+      server.use(
+        http.post("/api/services/workspace", () =>
+          HttpResponse.json({ error: "No such path." }, { status: 404 }),
+        ),
+      );
+
+      const error = await client
+        .makeRequest("Workspace.get", [{ objects: ["/user@bvbrc/home/gone"] }], { silent: true })
+        .catch((cause: unknown) => cause);
+
+      expect(error).toEqual(expect.objectContaining({ message: "No such path.", status: 404 }));
+      expect(isWorkspaceObjectMissing(error)).toBe(true);
     });
 
     it("throws on HTTP error with fallback message when json parse fails", async () => {

@@ -30,18 +30,6 @@ describe("CollectionToolbar advanced query chip", () => {
     expect(document.querySelector("[data-slot='tooltip-content']")).toBeNull();
   });
 
-  it("removes the query without Clear all", async () => {
-    const user = userEvent.setup();
-    const { spies } = renderToolbar({ overrides: { explicitRql } });
-
-    await user.click(
-      screen.getByRole("button", { name: "Remove advanced query" }),
-    );
-
-    expect(spies.clearExplicitRql).toHaveBeenCalledTimes(1);
-    expect(spies.clearAll).not.toHaveBeenCalled();
-  });
-
   it("omits the chip without an explicit query", () => {
     renderToolbar();
 

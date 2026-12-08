@@ -1,0 +1,22 @@
+e2e/scripts/__tests__/record-har.test.ts
+  s_3e0d2a537d1e55::t_a6ee6aee0ae3a4 272-276
+  s_3e0d2a537d1e55::t_8beed4c79281fe 355-368
+e2e/scripts/record-har.ts
+  s_3e0d2a537d1e55::t_3f5bcdaccfd1e6 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11ca1107b65ecdf31e3c30f2e88cd9af76a54bda",
+  "prompts": {},
+  "sessions": {
+    "s_3e0d2a537d1e55": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f388bc9-2ff0-42c3-af3c-7b6181174ff6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -153,6 +153,93 @@ describe("proxy", () => {
       expect(response.status).not.toBe(308);
       expect(response.headers.get("x-middleware-next")).toBe("1");
     });
+
+    describe("MSATree and MSAView", () => {
+      const treeFile = "AMR%20Workshops%2FMSA%20%26%20SNP%2F.Ftsl%20AmpRes%20BetaLacNeg%2FFtsl%20AmpRes%20BetaLacNeg";
+      const ticketUrl = `/view/MSATree/&alignType=protein&path=%2Fchrescobar%40bvbrc%2Fhome%2F${treeFile}.afa&treePath=%2Fchrescobar%40bvbrc%2Fhome%2F${treeFile}_fasttree.nwk`;
+
+      it("redirects the ticket's URL (percent-encoded slashes) to the viewer with ?tree=", () => {
+        const response = proxy(buildRequest(ticketUrl));
+        expect(response.status).toBe(308);
+        const loc = getRedirectLocation(response);
+        expect(loc.origin).toBe("http://localhost:3019");
+        expect(loc.pathname).toBe(
+          "/viewer/msa/chrescobar@bvbrc/home/AMR%20Workshops/MSA%20&%20SNP/.Ftsl%20AmpRes%20BetaLacNeg/Ftsl%20AmpRes%20BetaLacNeg.afa",
+        );
+        expect(loc.searchParams.get("tree")).toBe(
+          "/chrescobar@bvbrc/home/AMR Workshops/MSA & SNP/.Ftsl AmpRes BetaLacNeg/Ftsl AmpRes BetaLacNeg_fasttree.nwk",
+        );
+        expect(loc.searchParams.get("alignType")).toBeNull();
+      });
+
+      it("redirects the same URL with raw slashes", () => {
+        const response = proxy(
+          buildRequest(
+            "/view/MSATree/&alignType=protein&path=/u@bvbrc/home/x.afa&treePath=/u@bvbrc/home/x_fasttree.nwk",
+          ),
+        );
+        expect(response.status).toBe(308);
+        const loc = getRedirectLocation(response);
+        expect(loc.pathname).toBe("/viewer/msa/u@bvbrc/home/x.afa");
+        expect(loc.search).toBe("?tree=/u@bvbrc/home/x_fasttree.nwk");
+      });
+
+      it("keeps a %26 inside the path through the redirect", () => {
+        const response = proxy(
+          buildRequest("/view/MSAView/&path=%2Fu%2Fa%26b.afa"),
+        );
+        expect(response.status).toBe(308);
+        expect(getRedirectLocation(response).pathname).toBe(
+          "/viewer/msa/u/a&b.afa",
+        );
+      });
+
+      it("redirects MSAView without a tree and with no ?tree=", () => {
+        const response = proxy(
+          buildRequest("/view/MSAView/&alignType=dna&path=%2Fu%2Fhome%2Fx.afa"),
+        );
+        expect(response.status).toBe(308);
+        const loc = getRedirectLocation(response);
+        expect(loc.pathname).toBe("/viewer/msa/u/home/x.afa");
+        expect(loc.search).toBe("");
+      });
+
+      it("reads path and treePath from the query when the pathname has none", () => {
+        const response = proxy(
+          buildRequest(
+            "/view/MSATree?path=%2Fu%2Fhome%2Fx.afa&treePath=%2Fu%2Fhome%2Fx_fasttree.nwk",
+          ),
+        );
+        expect(response.status).toBe(308);
+        const loc = getRedirectLocation(response);
+        expect(loc.pathname).toBe("/viewer/msa/u/home/x.afa");
+        expect(loc.searchParams.get("tree")).toBe("/u/home/x_fasttree.nwk");
+      });
+
+      it("passes through a link with no path (no redirect)", () => {
+        const response = proxy(buildRequest("/view/MSATree/&alignType=dna"));
+        expect(response.status).not.toBe(308);
+        expect(response.headers.get("x-middleware-next")).toBe("1");
+      });
+
+      it("passes through a path with a dot segment (no redirect)", () => {
+        const response = proxy(
+          buildRequest("/view/MSATree/&path=%2Fu%2F..%2F..%2Fapi%2Fx.afa"),
+        );
+        expect(response.status).not.toBe(308);
+        expect(response.headers.get("x-middleware-next")).toBe("1");
+      });
+
+      it("never redirects off-site or out of /viewer/msa/", () => {
+        const response = proxy(
+          buildRequest("/view/MSATree/&path=%2F%2Fevil.com%2Fx.afa"),
+        );
+        expect(response.status).toBe(308);
+        const loc = getRedirectLocation(response);
+        expect(loc.origin).toBe("http://localhost:3019");
+        expect(loc.pathname).toBe("/viewer/msa/evil.com/x.afa");
+      });
+    });
   });
 
   // The matcher must be a static literal hand-mirrored in proxy.ts; this fails when a protected prefix lacks its matcher line.

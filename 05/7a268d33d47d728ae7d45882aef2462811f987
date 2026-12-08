@@ -1,0 +1,47 @@
+src/lib/auth/server/adapters/__tests__/bvbrc-identity.test.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 9-10,37-38,408-433,490-491,494-526,530
+src/components/auth/__tests__/sign-in-form.test.tsx
+  s_6161c8dbce55aa::t_23db2a1dc13422 154
+src/test-helpers/upstream-failures.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 59-104
+src/components/settings/__tests__/settings-error-toasts.test.tsx
+  s_6161c8dbce55aa::t_23db2a1dc13422 96
+.env.e2e.test
+  s_6161c8dbce55aa::t_23db2a1dc13422 20-26
+src/lib/auth/__tests__/provider-action-toasts.test.tsx
+  s_6161c8dbce55aa::t_23db2a1dc13422 75
+docs/architecture.md
+  s_6161c8dbce55aa::t_23db2a1dc13422 67,90
+src/lib/api/upstream-failure.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 90-93
+src/lib/auth/server/adapters/bvbrc-identity.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 12,15-16,45-82,85-87,93,97-107,132,135-144
+src/app/(auth)/sign-up/__tests__/sign-up-view.test.tsx
+  s_6161c8dbce55aa::t_23db2a1dc13422 27
+e2e/README.md
+  s_6161c8dbce55aa::t_23db2a1dc13422 133
+src/lib/auth/server/actions.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 2,370
+src/lib/auth/server/__tests__/current-user.test.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 1,7-10,58,197-199,201,206
+src/lib/auth/server/adapters/__tests__/bvbrc-identity-logging.test.ts
+  s_6161c8dbce55aa::t_23db2a1dc13422 8-9,40,58,61,64-81
+.claude/rules/testing.md
+  s_6161c8dbce55aa::t_23db2a1dc13422 83,169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "057a268d33d47d728ae7d45882aef2462811f987",
+  "prompts": {},
+  "sessions": {
+    "s_6161c8dbce55aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dbe1920c-78aa-4997-98b1-c06b7d913734",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

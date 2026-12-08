@@ -51,6 +51,10 @@ function causeName(cause: unknown): string | undefined {
   return typeof inner.name === "string" ? inner.name : undefined;
 }
 
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A spent budget (headers or body) logs as a timeout; everything else by its socket code or error name. */
 function failureOutcome(cause: unknown, timeoutMs: number): string {
   const name = causeName(cause);
@@ -78,8 +82,9 @@ function requestHeaders(init: RequestInit): Headers {
 
 /**
  * `service` is the lower-case phrase failure messages name, so a timeout reads
- * "… did not respond (timed out after 15 s)" rather than a fallback sentence
- * with a suffix glued on. `fetchUpstream` owns the budget and its e2e cap.
+ * "The BV-BRC authentication service did not respond." rather than a fallback
+ * sentence with a suffix glued on. `fetchUpstream` owns the budget and its e2e
+ * cap, so a spent budget names no number: under the e2e cap it would be a lie.
  */
 async function request(
   input: string,
@@ -127,9 +132,17 @@ async function request(
       failureOutcome(cause, timeoutMs),
       startedAt,
     );
-    // An UpstreamError passes through; a raw body-read TimeoutError is worded
-    // from the same budget, so both read "timed out after 15 s".
-    return { data: null, error: networkFailure(cause, service, { timeoutMs }) };
+    // A spent budget, in the header phase (an UpstreamError wrapping the
+    // TimeoutError) or the body phase (the raw TimeoutError), reads the same
+    // and names no budget. Any other failure keeps its own wording.
+    if (causeName(cause) === "TimeoutError") {
+      return fail(
+        "service_unavailable",
+        `${capitalize(service)} did not respond.`,
+        504,
+      );
+    }
+    return { data: null, error: networkFailure(cause, service) };
   }
 }
 

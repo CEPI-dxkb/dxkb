@@ -495,7 +495,7 @@ describe("named BV-BRC identity operations", () => {
         code: "service_unavailable",
         status: 504,
         message:
-          "The BV-BRC password reset service did not respond (timed out after 15 s).",
+          "The BV-BRC password reset service did not respond.",
       });
       expect(timeout).toHaveBeenCalledWith(15_000);
     });
@@ -509,7 +509,7 @@ describe("named BV-BRC identity operations", () => {
         code: "service_unavailable",
         status: 504,
         message:
-          "The BV-BRC password reset service did not respond (timed out after 15 s).",
+          "The BV-BRC password reset service did not respond.",
       });
       expect(timeout).toHaveBeenCalledWith(15_000);
     });
@@ -527,7 +527,7 @@ describe("named BV-BRC identity operations", () => {
         code: "service_unavailable",
         status: 504,
         message:
-          "The BV-BRC registration service did not respond (timed out after 15 s).",
+          "The BV-BRC registration service did not respond.",
       });
     });
   });

@@ -1,7 +1,4 @@
-import {
-  describeUpstreamFailure,
-  type DescribeFailureOptions,
-} from "@/lib/api/upstream-failure";
+import { describeUpstreamFailure } from "@/lib/api/upstream-failure";
 import type { AuthError, AuthErrorCode, Result } from "@/lib/auth/types";
 
 export function ok<T>(data: T): Result<T> {
@@ -18,17 +15,10 @@ export function fail<T>(
 
 /**
  * `service` names who did not answer; the host is not in the message because
- * the identity adapter's own log line names it. `options.timeoutMs` words a raw
- * `TimeoutError` (a body that stalled past the budget, thrown outside
- * `fetchUpstream`) as "timed out after N s"; an `UpstreamError` already carries
- * its own message and ignores it.
+ * the identity adapter's own log line names it.
  */
-export function networkFailure(
-  cause: unknown,
-  service: string,
-  options: DescribeFailureOptions = {},
-): AuthError {
-  const failure = describeUpstreamFailure(cause, service, options);
+export function networkFailure(cause: unknown, service: string): AuthError {
+  const failure = describeUpstreamFailure(cause, service);
   return {
     message:
       failure?.message ??

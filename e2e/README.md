@@ -165,7 +165,7 @@ Steps:
 1. `cp .env.e2e.example .env.e2e` and fill in valid BV-BRC creds (gitignored — never commit).
 2. `pnpm build && pnpm start` — recording uses the production build to avoid development-only HMR traffic and keep HAR output deterministic.
 3. `pnpm e2e:record workspace-browse` (or your journey name).
-4. The recorder filters non-backend traffic (skips `_next/static`, fonts, images), scrubs the live username/password/email out of all bodies, and rewrites the recorded host to `http://e2e-har-replay.local`. `harOverridesFor()` matches recorded paths rather than origins, so HARs remain portable across `E2E_PORT` values.
+4. The recorder filters non-backend traffic (skips `_next/static`, fonts, images), scrubs the live username/password/email out of all bodies, refuses to save a HAR that still holds a BV-BRC `sig=` token or an Authorization Bearer token, and rewrites the recorded host to `http://e2e-har-replay.local`. `harOverridesFor()` matches recorded paths rather than origins, so HARs remain portable across `E2E_PORT` values.
 5. Commit the resulting `.har`. Re-record when the API contract drifts; the bi-weekly cron does this automatically (see below).
 
 ### Wiring a HAR into a spec

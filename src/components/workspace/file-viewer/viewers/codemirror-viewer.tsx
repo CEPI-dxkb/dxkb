@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from "react";
 
 import type { CachedEntry } from "./codemirror-loader";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { triggerDownload } from "@/lib/utils";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { throwResponseError } from "@/lib/api/client";
+import { formatUserFacingErrorMessage, triggerDownload } from "@/lib/utils";
 import { formatFileSize } from "@/lib/services/workspace/helpers";
 import { getProxyUrl } from "../file-viewer-registry";
 import { LoadingProgress } from "./loading-progress";
@@ -26,10 +29,8 @@ function dropCachedView(filePath: string): void {
   });
 }
 
-function assertResponseOk(response: Response): void {
-  if (!response.ok) {
-    throw new Error(`Failed to load file (HTTP ${String(response.status)})`);
-  }
+async function assertResponseOk(response: Response): Promise<void> {
+  if (!response.ok) await throwResponseError(response);
 }
 
 function parseContentLength(header: string | null): number | null {
@@ -92,6 +93,7 @@ export function CodeMirrorViewer({
     "loading" | "streaming" | "done" | "error"
   >("loading");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [truncated, setTruncated] = useState(false);
 
   useEffect(() => {
@@ -148,7 +150,7 @@ export function CodeMirrorViewer({
         });
         if (isDestroyed()) return;
 
-        assertResponseOk(response);
+        await assertResponseOk(response);
 
         const total = parseContentLength(
           response.headers.get("Content-Length"),
@@ -227,7 +229,7 @@ export function CodeMirrorViewer({
         if (!isDestroyed()) {
           entry.status = "error";
           setErrorMsg(
-            err instanceof Error ? err.message : "An unknown error occurred",
+            formatUserFacingErrorMessage(err, "An unknown error occurred"),
           );
           setStatus("error");
           codeMirror.viewCache.delete(filePath);
@@ -237,9 +239,12 @@ export function CodeMirrorViewer({
 
     void init().catch((err: unknown) => {
       if (isDestroyed()) return;
-      if (entry) entry.status = "error";
+      if (entry) {
+        entry.status = "error";
+        dropCachedView(filePath);
+      }
       setErrorMsg(
-        err instanceof Error ? err.message : "An unknown error occurred",
+        formatUserFacingErrorMessage(err, "An unknown error occurred"),
       );
       setStatus("error");
     });
@@ -255,20 +260,24 @@ export function CodeMirrorViewer({
         dropCachedView(filePath);
       }
     };
-  }, [fileName, filePath, foldable, startFolded]);
+  }, [attempt, fileName, filePath, foldable, startFolded]);
+
+  function retry() {
+    setErrorMsg(null);
+    setStatus("loading");
+    setAttempt((current) => current + 1);
+  }
 
   if (status === "error") {
     return (
-      <div className="flex size-full flex-col items-center justify-center gap-3">
-        <p className="text-destructive">{errorMsg}</p>
-        <Button
-          variant="outline"
-          onClick={() => {
-            window.location.reload();
-          }}
-        >
-          Retry
-        </Button>
+      <div className="size-full p-3">
+        <Alert variant="destructive">
+          <AlertTitle>Could not load this file</AlertTitle>
+          <AlertDescription>
+            <p>{errorMsg}</p>
+            <QueryRetryButton retrying={false} onRetry={retry} />
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }

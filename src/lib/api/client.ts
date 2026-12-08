@@ -27,7 +27,11 @@ async function handleResponse<T>(response: Response): Promise<T> {
  * Exported for a caller that must read a response's stream itself (`loadBlastResult`) and so cannot use `apiGet`.
  */
 export async function throwResponseError(response: Response): Promise<never> {
-  const body = (await response.json().catch(() => ({}))) as {
+  const parsed: unknown = await response.json().catch(() => null);
+  // `null`, a number or a string is valid JSON with no fields to read.
+  const body = (
+    typeof parsed === "object" && parsed !== null ? parsed : {}
+  ) as {
     error?: unknown;
     message?: unknown;
     details?: unknown;
@@ -46,7 +50,7 @@ export async function throwResponseError(response: Response): Promise<never> {
       ? body.error
       : typeof body.message === "string"
         ? body.message
-        : `HTTP ${String(response.status)} ${response.statusText}`;
+        : `HTTP ${String(response.status)} ${response.statusText}`.trim();
 
   throw new ApiCallError({
     message,

@@ -1,0 +1,26 @@
+docs/auth-api.md
+  s_3acf7b6afc0826::t_4b3b3ef94182be 124
+  s_3acf7b6afc0826::t_ed13322028e10a 82
+  s_3acf7b6afc0826::t_86899cfc2f746f 92
+  s_3acf7b6afc0826::t_302c3396db6613 76
+  s_3acf7b6afc0826::t_890545a7e04a7c 32
+docs/architecture.md
+  s_3acf7b6afc0826::t_6167de258effb7 67
+  s_3acf7b6afc0826::t_2bbdb39e0173de 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fee32a053d236ab5652f415665d89a6abcd05877",
+  "prompts": {},
+  "sessions": {
+    "s_3acf7b6afc0826": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2da0c9ab-ae1e-4039-9680-77c9e3ff2417",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

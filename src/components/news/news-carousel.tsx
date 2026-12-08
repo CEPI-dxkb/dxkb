@@ -24,14 +24,14 @@ const NewsCarousel = ({ items }: NewsCarouselProps) => {
       aria-labelledby="news-carousel-heading"
       className="mx-auto my-16 max-w-7xl items-center"
     >
-      <div className="mb-6 flex flex-col items-center gap-1">
-        <h3 id="news-carousel-heading" className="text-2xl font-bold">
+      <h3
+        id="news-carousel-heading"
+        className="mb-6 text-center text-2xl font-bold"
+      >
+        <Link href="/news" className="news-link">
           News
-        </h3>
-        <Link href="/news" className="news-link text-sm">
-          View all news
         </Link>
-      </div>
+      </h3>
 
       <Carousel opts={{ align: "start", loop: false }} className="mx-16">
         <CarouselContent>
@@ -49,14 +49,16 @@ const NewsCarousel = ({ items }: NewsCarouselProps) => {
                       />
                     </div>
                     <div className="flex min-h-0 flex-col gap-2 p-4">
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="news-link"
-                      >
-                        <h4 className="line-clamp-3 font-bold">{item.title}</h4>
-                      </a>
+                      <h4 className="line-clamp-3 font-bold">
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="news-link"
+                        >
+                          {item.title}
+                        </a>
+                      </h4>
                       {item.date ? (
                         <time
                           dateTime={item.date}

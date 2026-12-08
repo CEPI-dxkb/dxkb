@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 
 import type { CepiNewsItem } from "@/lib/cepi-news";
-import { getSharedCepiNews, parseCepiNews } from "@/lib/cepi-news";
+import { cepiNewsLimit, getSharedCepiNews, parseCepiNews } from "@/lib/cepi-news";
 import { stubMatchMedia } from "@/test-helpers/match-media";
 
-import HomeNews, { homeNewsLimit } from "../home-news";
+import HomeNews from "../home-news";
 
 vi.mock("@/lib/cepi-news", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/cepi-news")>()),
@@ -46,14 +46,14 @@ afterEach(() => {
 });
 
 describe("HomeNews", () => {
-  it(`reads the latest ${String(homeNewsLimit)} items from the shared CEPI news cache`, async () => {
-    serveNews(parseCepiNews(fixture, homeNewsLimit));
+  it(`reads the latest ${String(cepiNewsLimit)} items from the shared CEPI news cache`, async () => {
+    serveNews(parseCepiNews(fixture, cepiNewsLimit));
     await renderHomeNews();
     expect(getSharedCepiNews).toHaveBeenCalledWith(6);
   });
 
   it("links each card's title to its CEPI article in a new tab, with its date", async () => {
-    const items = parseCepiNews(fixture, homeNewsLimit);
+    const items = parseCepiNews(fixture, cepiNewsLimit);
     serveNews(items);
     await renderHomeNews();
 
@@ -71,13 +71,15 @@ describe("HomeNews", () => {
     expect(screen.queryByText(/lorem ipsum/i)).not.toBeInTheDocument();
   });
 
-  it("links to the full /news page", async () => {
-    serveNews(parseCepiNews(fixture, homeNewsLimit));
+  it("links its News heading to the full /news page", async () => {
+    serveNews(parseCepiNews(fixture, cepiNewsLimit));
     await renderHomeNews();
-    expect(screen.getByRole("link", { name: "View all news" })).toHaveAttribute(
+    const heading = screen.getByRole("heading", { name: "News" });
+    expect(within(heading).getByRole("link", { name: "News" })).toHaveAttribute(
       "href",
       "/news",
     );
+    expect(screen.queryByRole("link", { name: "View all news" })).not.toBeInTheDocument();
   });
 
   it("renders nothing when there is no news", async () => {

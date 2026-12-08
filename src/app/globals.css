@@ -629,12 +629,10 @@
   @apply text-sm md:text-base;
 }
 
+/* No hover motion or underline: a wrapped title is clamped to three lines,
+   and an underline drawn per line looked inconsistent (DXKBCORE-371 review). */
 .news-link {
-  @apply text-link font-semibold transition-all duration-300;
-}
-
-.news-link:hover {
-  @apply scale-110 font-bold underline;
+  @apply text-link font-semibold dark:hover:text-foreground;
 }
 
 .sheet-content-section-mobile {

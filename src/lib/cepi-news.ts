@@ -2,6 +2,9 @@
 
 import { createSharedCache } from "@/lib/shared-cache";
 
+/** How many of the latest items `/news` and the home carousel both show. */
+export const cepiNewsLimit = 6;
+
 export interface CepiNewsItem {
   title: string;
   description: string;

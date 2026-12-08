@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import FooterHeader from "@/components/headers/footer-header";
 import Link from "next/link";
-import { getSharedCepiNews, type CepiNewsItem } from "@/lib/cepi-news";
+import {
+  cepiNewsLimit,
+  getSharedCepiNews,
+  type CepiNewsItem,
+} from "@/lib/cepi-news";
 import { NewsCardImage } from "@/components/news/news-card-image";
 
 export const metadata: Metadata = {
@@ -40,7 +44,7 @@ const NewsCard = ({ title, description, image, url }: CepiNewsItem) => (
 );
 
 const News = async () => {
-  const items = await getSharedCepiNews(3);
+  const items = await getSharedCepiNews(cepiNewsLimit);
   const news = items.length > 0 ? items : fallbackNews;
 
   return (

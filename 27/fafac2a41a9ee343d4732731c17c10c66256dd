@@ -1,0 +1,20 @@
+e2e/pages/taxon-page.ts
+  s_e5285a46bd7b66::t_7c2029891d2233 46
+  s_e5285a46bd7b66::t_57d94551005521 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "27fafac2a41a9ee343d4732731c17c10c66256dd",
+  "prompts": {},
+  "sessions": {
+    "s_e5285a46bd7b66": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94416322-24bd-4931-b6d4-546d8a8cf1a9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

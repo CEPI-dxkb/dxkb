@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { WorkspaceMiniBrowser } from "@/components/workspace/workspace-mini-browser";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
-import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
+import {
+  InMemoryWorkspaceRepository,
+  type InMemoryFixtures,
+} from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 // jsdom does not implement scrollIntoView.
@@ -42,7 +45,7 @@ const alphaPath = `${homePath}/alpha`;
 const betaPath = `${homePath}/beta`;
 const gammaPath = `${homePath}/gamma`;
 
-function makeRepository() {
+function makeRepository(errors?: InMemoryFixtures["errors"]) {
   return new InMemoryWorkspaceRepository({
     directories: {
       "/alice@bvbrc": [{ name: "home", type: "folder" }],
@@ -54,6 +57,7 @@ function makeRepository() {
       ],
       [alphaPath]: [{ name: "alpha-child", type: "folder" }],
     },
+    errors,
   });
 }
 
@@ -336,5 +340,90 @@ describe("WorkspaceMiniBrowser focus scrolling", () => {
     expect(scrollIntoViewMock.mock.instances[0]).toBe(
       document.querySelector(`[data-row-key="${CSS.escape(alphaPath)}"]`),
     );
+  });
+});
+
+describe("when the folder listing fails", () => {
+  const timedOut =
+    "The BV-BRC workspace service did not respond (timed out after 30 s).";
+
+  it("shows the real message in an alert with Retry, not the generic text", async () => {
+    await renderMiniBrowser({
+      repository: makeRepository({ listDirectory: new Error(timedOut) }),
+    });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load this folder");
+    expect(alert).toHaveTextContent(timedOut);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("Failed to load folder contents."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("condenses a very long message", async () => {
+    await renderMiniBrowser({
+      repository: makeRepository({ listDirectory: new Error("x".repeat(500)) }),
+    });
+
+    const text = (await screen.findByRole("alert")).textContent;
+    expect(text).toContain("x".repeat(300) + "…");
+    expect(text).not.toContain("x".repeat(301));
+  });
+
+  it("keeps the parent row so the user can navigate up", async () => {
+    await renderMiniBrowser({
+      repository: makeRepository({ listDirectory: new Error(timedOut) }),
+    });
+
+    await screen.findByRole("alert");
+    expect(screen.getByText("Parent folder")).toBeInTheDocument();
+  });
+
+  it("Retry lists the same folder again and shows its rows", async () => {
+    const repository = makeRepository({ listDirectory: new Error(timedOut) });
+    await renderMiniBrowser({ repository });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("alpha")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(listDirectoryPaths(repository)).toEqual([homePath, homePath]);
+  });
+
+  it("keeps the alert, showing Retrying…, while the retry is in flight", async () => {
+    const repository = makeRepository({ listDirectory: new Error(timedOut) });
+    await renderMiniBrowser({ repository });
+    const retryButton = await screen.findByRole("button", { name: "Retry" });
+
+    // The retry's answer is held back so the in-flight state can be observed.
+    const listDirectory = repository.listDirectory.bind(repository);
+    const gate = Promise.withResolvers<undefined>();
+    vi.spyOn(repository, "listDirectory").mockImplementation(async (input) => {
+      await gate.promise;
+      return listDirectory(input);
+    });
+    fireEvent.click(retryButton);
+
+    expect(
+      await screen.findByRole("button", { name: "Retrying…" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(timedOut);
+
+    gate.resolve(undefined);
+    expect(await screen.findByText("alpha")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("Enter on Retry retries instead of navigating up from the parent row", async () => {
+    const { onSelectPath, region } = await renderMiniBrowser({
+      repository: makeRepository({ listDirectory: new Error(timedOut) }),
+    });
+    const retryButton = await screen.findByRole("button", { name: "Retry" });
+    fireEvent.keyDown(region, { key: "ArrowUp" }); // focuses the parent row
+
+    fireEvent.keyDown(retryButton, { key: "Enter" });
+
+    expect(onSelectPath).not.toHaveBeenCalled();
   });
 });

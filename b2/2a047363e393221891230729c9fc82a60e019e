@@ -1,0 +1,57 @@
+src/app/viewer/msa/[[...path]]/msa-viewer.tsx
+  s_172ed373e7d5ff::t_a781f8ff4eaeaf 80-81
+  s_172ed373e7d5ff::t_6918b64cdb9e5e 82-84
+docs/architecture.md
+  s_172ed373e7d5ff::t_c311dda194c97d 42,279-280,284,286
+  s_172ed373e7d5ff::t_2b30aac4beb554 283
+  s_172ed373e7d5ff::t_4d4e6af6dd618a 285
+  s_172ed373e7d5ff::t_a3464a6a684b76 281-282,378
+e2e/tests/viewer-msa.spec.ts
+  s_172ed373e7d5ff::t_e37b6a8c0cdd1d 78
+  s_172ed373e7d5ff::t_ffe32e919444bf 44-45,154
+  s_172ed373e7d5ff::t_a577e64e05ba69 13
+  s_172ed373e7d5ff::t_9f8de4c6e2475a 69
+  s_172ed373e7d5ff::t_6de8950a05b982 156-157
+  s_172ed373e7d5ff::t_8f0118988ee3aa 57-60,140-141
+  s_172ed373e7d5ff::t_d9a87f7c38b635 1-12,14-43,46-56,61-68,70-77,79-139,142-153,155,158-195
+e2e/fixtures/overrides/msa.ts
+  s_172ed373e7d5ff::t_5ad6680ad51c8b 1-4,7-12,14-23,25-27,29-74
+  s_172ed373e7d5ff::t_c7c5d718fc127b 5-6
+  s_172ed373e7d5ff::t_8eefe02651a220 13,24,28
+AGENTS.md
+  s_172ed373e7d5ff::t_a3464a6a684b76 122
+e2e/tests/a11y/routes-sweep.spec.ts
+  s_172ed373e7d5ff::t_a577e64e05ba69 15,231
+e2e/README.md
+  s_172ed373e7d5ff::t_cd12bcb9c36446 56,332
+  s_172ed373e7d5ff::t_810db4dd96a5a1 333
+e2e/fixtures/overrides/index.ts
+  s_172ed373e7d5ff::t_a577e64e05ba69 65-71
+e2e/a11y/routes.ts
+  s_172ed373e7d5ff::t_a577e64e05ba69 68-72,801-818
+  s_172ed373e7d5ff::t_f3cbf008f04112 797-800
+  s_172ed373e7d5ff::t_605c43e5699118 819
+e2e/pages/msa-viewer-page.ts
+  s_172ed373e7d5ff::t_ab1909c7fc855c 24-25,42-44
+  s_172ed373e7d5ff::t_0c73519c492691 76-77
+  s_172ed373e7d5ff::t_ad387857128851 1-23,26-40,45-75,78-112
+  s_172ed373e7d5ff::t_83174e96cc9536 41
+e2e/pages/index.ts
+  s_172ed373e7d5ff::t_ab1909c7fc855c 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b22a047363e393221891230729c9fc82a60e019e",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

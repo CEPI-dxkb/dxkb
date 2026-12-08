@@ -55,3 +55,82 @@ describe("CsvViewer", () => {
     expect(renderedNames()).toEqual(["sample_12", "sample_2", "sample_1"]);
   });
 });
+
+describe("CsvViewer when the view route fails", () => {
+  const timedOut =
+    "The BV-BRC file storage service did not respond (timed out after 30 s).";
+
+  it("shows the route's own message for a 504, with Retry", async () => {
+    server.use(
+      http.get("/api/workspace/view/*", () =>
+        HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 }),
+      ),
+    );
+
+    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(timedOut);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("falls back to the status line, with no markup, for a non-JSON body", async () => {
+    server.use(
+      http.get(
+        "/api/workspace/view/*",
+        () =>
+          new HttpResponse("<html>Maintenance</html>", {
+            status: 503,
+            statusText: "Service Unavailable",
+            headers: { "Content-Type": "text/html" },
+          }),
+      ),
+    );
+
+    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("HTTP 503 Service Unavailable");
+    expect(alert).not.toHaveTextContent("<html>");
+  });
+
+  it("condenses a very long parse error, with Retry", async () => {
+    // A stray quote makes csv-parse name the offending column, so a long header
+    // makes its message long. Relies on csv-parse echoing the column name in its
+    // error message, which is why the header is 500 chars.
+    server.use(
+      http.get("/api/workspace/view/*", () =>
+        HttpResponse.text(`${"h".repeat(500)},value\nab"c,1\n`),
+      ),
+    );
+
+    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("…");
+    expect(alert.textContent).not.toContain("h".repeat(301));
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("Retry refetches and renders the rows", async () => {
+    let requests = 0;
+    server.use(
+      http.get("/api/workspace/view/*", () => {
+        requests += 1;
+        return requests === 1
+          ? HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 })
+          : HttpResponse.text("name,value\nsample_1,1\n");
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["sample_1"]);
+    });
+    expect(requests).toBe(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

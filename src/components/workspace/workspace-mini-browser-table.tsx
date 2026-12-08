@@ -11,6 +11,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   formatDate,
@@ -19,12 +21,13 @@ import {
 } from "@/lib/services/workspace/helpers";
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { WorkspaceItemIcon } from "./workspace-item-icon";
+import type { WorkspaceTableLoadError } from "./workspace-file-table";
 
 interface WorkspaceMiniBrowserTableProps {
   containerRef: RefObject<HTMLDivElement | null>;
   items: WorkspaceItem[];
   isLoading: boolean;
-  error: Error | null;
+  loadError: WorkspaceTableLoadError | null;
   selectedPath: string | null;
   focusedRow: string | null;
   showParentRow: boolean;
@@ -36,11 +39,36 @@ interface WorkspaceMiniBrowserTableProps {
   onFolderDoubleClick: (item: WorkspaceItem) => void;
 }
 
+function MiniBrowserErrorRow({
+  loadError,
+}: {
+  loadError: WorkspaceTableLoadError;
+}) {
+  return (
+    <TableRow>
+      <TableCell className="px-4 py-6" colSpan={4}>
+        <div className="whitespace-normal">
+          <Alert variant="destructive">
+            <AlertTitle>{loadError.title}</AlertTitle>
+            <AlertDescription>
+              <p>{loadError.message}</p>
+              <QueryRetryButton
+                retrying={loadError.retrying}
+                onRetry={loadError.onRetry}
+              />
+            </AlertDescription>
+          </Alert>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 export function WorkspaceMiniBrowserTable({
   containerRef,
   items,
   isLoading,
-  error,
+  loadError,
   selectedPath,
   focusedRow,
   showParentRow,
@@ -88,7 +116,9 @@ export function WorkspaceMiniBrowserTable({
               </TableCell>
             </TableRow>
           )}
-          {isLoading ? (
+          {loadError ? (
+            <MiniBrowserErrorRow loadError={loadError} />
+          ) : isLoading ? (
             Array.from({ length: 5 }).map((_, index) => (
               <TableRow key={index}>
                 <TableCell className="pl-3">
@@ -108,14 +138,6 @@ export function WorkspaceMiniBrowserTable({
                 </TableCell>
               </TableRow>
             ))
-          ) : error ? (
-            <TableRow>
-              <TableCell className="pl-3" colSpan={4}>
-                <span className="text-destructive">
-                  Failed to load folder contents.
-                </span>
-              </TableCell>
-            </TableRow>
           ) : (
             items.map((item) => {
               const isSelected =

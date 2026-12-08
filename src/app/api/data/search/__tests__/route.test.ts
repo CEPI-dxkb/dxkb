@@ -65,13 +65,12 @@ function captureUpstream(respond: () => Response | Promise<Response>) {
   return seen;
 }
 
-const envVarNames = ["DATA_API_URL", "NEXT_PUBLIC_DATA_API"] as const;
+const envVarNames = ["NEXT_PUBLIC_DATA_API"] as const;
 const originalEnv: Partial<Record<(typeof envVarNames)[number], string>> = {};
 
 beforeEach(() => {
   for (const name of envVarNames) originalEnv[name] = process.env[name];
-  process.env.DATA_API_URL = dataApiOrigin;
-  delete process.env.NEXT_PUBLIC_DATA_API;
+  process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
 });
 
 afterEach(() => {
@@ -432,7 +431,7 @@ describe("POST /api/data/search", () => {
   });
 
   it("says the deployment is not configured, without naming the env var", async () => {
-    delete process.env.DATA_API_URL;
+    delete process.env.NEXT_PUBLIC_DATA_API;
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -445,7 +444,7 @@ describe("POST /api/data/search", () => {
       code: "not_configured",
     });
     expect(consoleError).toHaveBeenCalledWith(
-      expect.stringContaining("DATA_API_URL"),
+      expect.stringContaining("NEXT_PUBLIC_DATA_API"),
     );
   });
 });

@@ -547,12 +547,12 @@ describe("InteractionsGraph loading state", () => {
 
 describe("InteractionsGraph error state", () => {
   it("renders the query's real error message instead of unmounting the subview", () => {
-    failed(new Error("DATA_API_URL is not configured."));
+    failed(new Error("NEXT_PUBLIC_DATA_API is not configured."));
 
     renderGraph(<GraphHarness rql="" keywordValue="" onKeywordChange={vi.fn()} />);
 
     expect(
-      screen.getByText("DATA_API_URL is not configured."),
+      screen.getByText("NEXT_PUBLIC_DATA_API is not configured."),
     ).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText("Search interaction results..."),

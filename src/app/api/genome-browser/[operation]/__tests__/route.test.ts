@@ -34,12 +34,12 @@ function expectPrivateNoStore(response: Response) {
 }
 
 beforeEach(() => {
-  process.env.DATA_API_URL = "https://data.test";
+  process.env.NEXT_PUBLIC_DATA_API = "https://data.test";
   genomeBrowserSequenceCache.clear();
 });
 
 afterEach(() => {
-  delete process.env.DATA_API_URL;
+  delete process.env.NEXT_PUBLIC_DATA_API;
   delete process.env.E2E_MOCK_ENABLED;
 });
 

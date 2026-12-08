@@ -92,14 +92,13 @@ function render(rql = scopeRql, keyword = "") {
 
 describe("useInteractions", () => {
   const savedEnv: Record<string, string | undefined> = {};
-  const envNames = ["DATA_API_URL", "NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"];
+  const envNames = ["NEXT_PUBLIC_DATA_API", "E2E_MOCK_ENABLED"];
 
-  // Leaving NEXT_PUBLIC_DATA_API unset proves the dataset travels through the same-origin gateway;
-  // DATA_API_URL is the gateway's own upstream.
+  // NEXT_PUBLIC_DATA_API is the gateway's own upstream, read on the server only. The hook never reads it
+  // (no browser code does), so the dataset still travels through the same-origin gateway.
   beforeEach(() => {
     for (const name of envNames) savedEnv[name] = process.env[name];
-    process.env.DATA_API_URL = dataApiOrigin;
-    delete process.env.NEXT_PUBLIC_DATA_API;
+    process.env.NEXT_PUBLIC_DATA_API = dataApiOrigin;
     delete process.env.E2E_MOCK_ENABLED;
   });
 

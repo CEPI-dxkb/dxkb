@@ -90,7 +90,7 @@ export async function GET(
       readScope: "query",
       notConfigured: {
         message: dataApiNotConfiguredMessage,
-        log: "Taxa Tree route is not configured: set DATA_API_URL (or NEXT_PUBLIC_DATA_API).",
+        log: "Taxa Tree route is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
     const result =

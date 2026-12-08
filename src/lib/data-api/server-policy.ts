@@ -1,6 +1,7 @@
 import "server-only";
 
 import { readSession } from "@/lib/auth/server/session";
+import { getOptionalEnv } from "@/lib/env";
 import { DataApiError, ServerDataRepository } from "./repository";
 import type { DataApiRequest } from "./types";
 
@@ -24,8 +25,8 @@ export function readScopeForOperation(
 }
 
 /**
- * `message` is client-facing, so same-origin routes must not name a server env
- * var in it; `log` is operator-facing and optional.
+ * `message` is client-facing, so same-origin routes must not name an env var
+ * in it; `log` is operator-facing and optional.
  */
 export interface DataApiNotConfiguredPolicy {
   message: string;
@@ -71,10 +72,9 @@ export async function resolveServerDataRepository({
   bypassDataCache,
   fetch: fetchOverride,
 }: ResolveServerDataRepositoryOptions): Promise<ResolvedServerDataRepository> {
-  const baseUrl = [
-    process.env.DATA_API_URL,
-    process.env.NEXT_PUBLIC_DATA_API,
-  ].find((value): value is string => Boolean(value?.trim()))?.trim();
+  // A keyed read, not a member read: Next freezes a literal NEXT_PUBLIC_*
+  // member read at next build.
+  const baseUrl = getOptionalEnv("NEXT_PUBLIC_DATA_API");
   if (!baseUrl) {
     if (notConfigured.log) console.error(notConfigured.log);
     throw new DataApiError(notConfigured.message, 500, "not_configured");

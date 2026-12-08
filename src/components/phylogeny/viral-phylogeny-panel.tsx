@@ -10,6 +10,7 @@ import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error
 import { viewerUrl } from "@/lib/phylogeny/nextstrain-dataset";
 import { choiceKey, type ViralTreeChoice } from "@/lib/phylogeny/viral-facets";
 import { resolvePhylogenyUrl } from "@/lib/services/organisms/phylogeny";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 import { ArchaeopteryxPhylogeny } from "./archaeopteryx-phylogeny";
 import {
@@ -76,7 +77,13 @@ export function ViralPhylogenyPanel({
           inventory.isPending
             ? { status: "pending" }
             : inventory.isError
-              ? { status: "error", message: inventory.error.message }
+              ? {
+                  status: "error",
+                  message: formatUserFacingErrorMessage(
+                    inventory.error,
+                    "The dataset inventory request failed.",
+                  ),
+                }
               : { status: "ready", ids: inventory.data }
         }
         focusChoiceKey={lastChoiceKey}

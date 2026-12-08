@@ -1,0 +1,45 @@
+src/lib/msa/__tests__/reconcile-rows.test.ts
+  s_172ed373e7d5ff::t_deea45fcc45946 28-35
+  s_172ed373e7d5ff::t_18eda3d9a371eb 1-27,36-48
+src/lib/msa/viewer-url.ts
+  s_172ed373e7d5ff::t_c7c8593830ef3f 1-54
+  s_172ed373e7d5ff::t_883dda0a578453 55-58
+src/lib/msa/leaf-id.ts
+  s_172ed373e7d5ff::t_7a737ef26d083d 1-20
+src/lib/msa/__tests__/result-paths.test.ts
+  s_172ed373e7d5ff::t_7a737ef26d083d 1-11
+src/lib/msa/parse-alignment.ts
+  s_172ed373e7d5ff::t_338de322cf30f9 1-22,25-35,37-43,49-50,54-73,77-87,91-134
+  s_172ed373e7d5ff::t_0ed02245a80904 23-24,36,44-48,51-53,74-76,88-90
+src/lib/msa/__tests__/parse-alignment.test.ts
+  s_172ed373e7d5ff::t_054490e86d637d 59-132
+  s_172ed373e7d5ff::t_4940bcb1547d87 1-58,133-144
+src/lib/msa/__tests__/viewer-url.test.ts
+  s_172ed373e7d5ff::t_deea45fcc45946 21-22,59-68,71-74
+  s_172ed373e7d5ff::t_6b1b5c2efbc995 69-70
+  s_172ed373e7d5ff::t_c7c8593830ef3f 1-20,23-58,75-84
+src/lib/msa/result-paths.ts
+  s_172ed373e7d5ff::t_7a737ef26d083d 1-22
+src/lib/msa/reconcile-rows.ts
+  s_172ed373e7d5ff::t_0ed02245a80904 2,10-14,21,23-24
+  s_172ed373e7d5ff::t_18eda3d9a371eb 1,3-9,15-20,22,25-27
+src/lib/msa/__tests__/leaf-id.test.ts
+  s_172ed373e7d5ff::t_deea45fcc45946 14-31,34-37
+  s_172ed373e7d5ff::t_7a737ef26d083d 1-13,32-33,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76f034d10542de3798856c65adc414a665cbd906",
+  "prompts": {},
+  "sessions": {
+    "s_172ed373e7d5ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5a3e430-d26a-44c0-ab7a-6659d44168a1",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

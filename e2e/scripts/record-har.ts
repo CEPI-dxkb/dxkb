@@ -21,6 +21,20 @@ const sensitiveHeaderNames = new Set([
   "x-api-key",
 ]);
 
+// A Bearer token as a HAR stores it on disk. A header or form param is a
+// `{ name, value }` pair, in either key order, with the keys on separate lines
+// once `sanitizeHar` pretty-prints the file. A JSON body is an escaped string
+// (`\"Authorization\":\"Bearer …\"`), at any depth of escaping. The token must
+// start with an RFC 6750 token character, so a bare `Bearer`, `Bearer ` or a
+// `<token>` placeholder does not count. `bearerJsonKeyPattern` anchors on the
+// key first: a leading `\\*` quantifier is quadratic on large inputs.
+const bearerHeaderPairPattern =
+  /"name"\s*:\s*"(?:proxy-)?authorization"\s*,\s*"value"\s*:\s*"bearer\s+[\w.~+/-]|"value"\s*:\s*"bearer\s+[\w.~+/-](?:[^"\\]|\\.)*"\s*,\s*"name"\s*:\s*"(?:proxy-)?authorization"/i;
+const bearerJsonKeyPattern =
+  /"authorization\\*"(?:\s|\\+[nrt])*:(?:\s|\\+[nrt])*\\*"bearer\s+[\w.~+/-]/i;
+// No `g` flag on either: `test()` on a global regex keeps `lastIndex` state.
+const bearerTokenPatterns = [bearerHeaderPairPattern, bearerJsonKeyPattern];
+
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -122,7 +136,7 @@ export function assertNoSensitiveData(
   if (/sig=[0-9a-f]{32,}/i.test(text)) {
     violations.push("BV-BRC-shaped session token (sig=<hex>) appears in HAR");
   }
-  if (/Authorization":\s*"Bearer\s+\S/i.test(text)) {
+  if (bearerTokenPatterns.some((pattern) => pattern.test(text))) {
     violations.push("Authorization: Bearer token appears in HAR");
   }
 

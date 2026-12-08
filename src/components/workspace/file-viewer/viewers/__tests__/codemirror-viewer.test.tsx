@@ -6,6 +6,7 @@ import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { CodeMirrorViewer } from "../codemirror-viewer";
 import { getLanguageExtension } from "../codemirror-languages";
+import { startThemeObserver, viewCache } from "../codemirror-loader";
 
 const mockTriggerDownload = vi.fn();
 
@@ -17,6 +18,11 @@ vi.mock("@/lib/utils", async (importOriginal) => {
       mockTriggerDownload(...args);
     },
   };
+});
+
+vi.mock("../codemirror-loader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../codemirror-loader")>();
+  return { ...actual, startThemeObserver: vi.fn(actual.startThemeObserver) };
 });
 
 vi.mock("../codemirror-languages", () => ({
@@ -32,6 +38,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  // Unmount keeps a finished view in the module-level cache; a later test on the same path would reuse it and send no request.
+  viewCache.clear();
 });
 
 describe("CodeMirrorViewer", () => {
@@ -47,21 +55,146 @@ describe("CodeMirrorViewer", () => {
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("shows error state on fetch failure", async () => {
-    server.use(
-      http.get("/api/workspace/view/*", () => {
-        return HttpResponse.json(null, { status: 500 });
-      }),
-    );
+  describe("when the view route fails", () => {
+    const timedOut =
+      "The BV-BRC file storage service did not respond (timed out after 30 s).";
 
-    render(<CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />);
+    function viewRouteAnswers(...answers: (() => Response)[]) {
+      let requests = 0;
+      server.use(
+        http.get("/api/workspace/view/*", () => {
+          const answer = answers[Math.min(requests, answers.length - 1)];
+          requests += 1;
+          return answer();
+        }),
+      );
+      return { requestCount: () => requests };
+    }
 
-    await waitFor(() => {
+    const gatewayTimeout = () =>
+      HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 });
+
+    it("shows the route's own message for a 504, with Retry", async () => {
+      viewRouteAnswers(gatewayTimeout);
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(timedOut);
       expect(
-        screen.getByText("Failed to load file (HTTP 500)"),
+        screen.getByRole("button", { name: "Retry" }),
       ).toBeInTheDocument();
     });
-    expect(screen.getByText("Retry")).toBeInTheDocument();
+
+    it("shows the route's message for a 503", async () => {
+      const unavailable =
+        "The BV-BRC file storage service is unavailable (HTTP 503 Service Unavailable).";
+      viewRouteAnswers(() =>
+        HttpResponse.json(
+          { error: unavailable, code: "upstream" },
+          { status: 503 },
+        ),
+      );
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(unavailable);
+    });
+
+    it("falls back to the status line, with no markup, for a non-JSON body", async () => {
+      viewRouteAnswers(
+        () =>
+          new HttpResponse("<html><body>Bad Gateway</body></html>", {
+            status: 502,
+            statusText: "Bad Gateway",
+            headers: { "Content-Type": "text/html" },
+          }),
+      );
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("HTTP 502 Bad Gateway");
+      expect(alert).not.toHaveTextContent("<html>");
+    });
+
+    it("falls back to the status line when the body is JSON null", async () => {
+      viewRouteAnswers(() => HttpResponse.json(null, { status: 500 }));
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
+    });
+
+    it("condenses a very long message", async () => {
+      viewRouteAnswers(() =>
+        HttpResponse.json(
+          { error: "x".repeat(500), code: "upstream" },
+          { status: 500 },
+        ),
+      );
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      const text = (await screen.findByRole("alert")).textContent;
+      expect(text).toContain("x".repeat(300) + "…");
+      expect(text).not.toContain("x".repeat(301));
+    });
+
+    it("drops the cached view when the setup throws after caching it", async () => {
+      viewRouteAnswers(() => HttpResponse.text("hello"));
+      // Relies on codeMirror.startThemeObserver() running after viewCache.set and outside the inner try, so the error reaches the outer .catch; if that call moves, this test would pass vacuously.
+      vi.mocked(startThemeObserver).mockImplementationOnce(() => {
+        throw new Error("theme observer failed");
+      });
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "theme observer failed",
+      );
+      await waitFor(() => {
+        expect(viewCache.has("/user/test.txt")).toBe(false);
+      });
+    });
+
+    it("Retry refetches the file in place, without reloading the page", async () => {
+      const route = viewRouteAnswers(gatewayTimeout, () =>
+        HttpResponse.text("hello"),
+      );
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      await user.click(await screen.findByRole("button", { name: "Retry" }));
+
+      await waitFor(() => {
+        expect(route.requestCount()).toBe(2);
+      });
+      await waitFor(() => {
+        flushRaf();
+        expect(document.querySelector(".cm-content")).toHaveTextContent(
+          "hello",
+        );
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+      await settleBackgroundWork();
+      expect(route.requestCount()).toBe(2);
+    });
   });
 
   it("shows truncation banner for files exceeding threshold", async () => {

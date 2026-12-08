@@ -1,6 +1,8 @@
+import { maxFastaIds } from "@/lib/data-api/fasta";
 import { maxRqlInValues } from "@/lib/data-api/rql";
 import {
   idsFromRows,
+  selectionFastaMaxIds,
   isOpenableListHref,
   selectionGroupMaxIds,
   selectionGroupMaxRows,
@@ -59,6 +61,10 @@ describe("selection ID ceilings", () => {
     expect(selectionServicesMaxIds).toBeLessThanOrEqual(selectionListMaxIds);
     expect(selectionListMaxIds).toBeLessThanOrEqual(maxRqlInValues);
     expect(selectionGroupMaxIds).toBe(selectionGroupMaxRows);
+  });
+
+  it("caps the FASTA viewer at one FASTA request's worth of ids", () => {
+    expect(selectionFastaMaxIds).toBe(maxFastaIds);
   });
 });
 

@@ -101,7 +101,10 @@ export {
   downloadGatewayOverrides,
   downloadGenomeRow,
   downloadRoutePattern,
+  e2eDnaResidues,
   e2eProteinResidues,
+  fastaGatewayOverrides,
+  fastaRoutePattern,
   genomeDownloadTotalOverride,
   genomeDownloadTsv,
 } from "./downloads";

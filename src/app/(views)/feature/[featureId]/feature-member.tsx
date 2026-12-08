@@ -175,6 +175,7 @@ export function FeatureMember({
       metadataActions={
         fastaTypes.length > 0 ? (
           <FastaDownloadButtons
+            mode="view"
             resource="genome_feature"
             ids={[feature.feature_id]}
             types={fastaTypes}

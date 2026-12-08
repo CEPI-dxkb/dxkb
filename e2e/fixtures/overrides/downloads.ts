@@ -5,11 +5,14 @@ import {
 import { genomeFeatureRecord, genomeRecord } from "@/lib/e2e-fixtures/records";
 
 export {
+  e2eDnaResidues,
   e2eProteinResidues,
   genomeDownloadTsv,
 } from "@/lib/e2e-fixtures/downloads";
 
 export const downloadRoutePattern = /\/api\/data\/[^/?#]+\/download(?:\?|$)/;
+
+export const fastaRoutePattern = /\/api\/data\/[^/?#]+\/fasta(?:\?|$)/;
 
 /**
  * Lets a download POST through to the real gateway route so the server builds
@@ -19,6 +22,16 @@ export const downloadRoutePattern = /\/api\/data\/[^/?#]+\/download(?:\?|$)/;
  */
 export const downloadGatewayOverrides: JsonOverride[] = [
   { url: downloadRoutePattern, method: "POST", passthrough: true },
+];
+
+/**
+ * The same for the FASTA viewer's `POST /api/data/<resource>/fasta`, which
+ * the strict mock would otherwise abort. The server asks the loopback for the
+ * sequence with the download's `Accept` types, so the bodies are the ones in
+ * `src/lib/e2e-fixtures/downloads.ts`.
+ */
+export const fastaGatewayOverrides: JsonOverride[] = [
+  { url: fastaRoutePattern, method: "POST", passthrough: true },
 ];
 
 export const downloadGenomeRow = {

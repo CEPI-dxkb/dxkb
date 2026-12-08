@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   SearchActionBar,
+  type SearchActionBarProps,
   type SearchActionId,
 } from "@/components/search/search-action-bar";
 import { noServicesReason } from "@/components/search/search-action-policy";
@@ -104,7 +105,16 @@ interface CollectionSelectionActionsProps {
   selectedCount: number;
   hasNoAssociatedGenomes?: boolean;
   disabledActions?: Partial<Record<SearchActionId, string>>;
+  /**
+   * Actions the owner resolves itself (FASTA, Biosets, `onOtherAction`) that are loading now. They count
+   * as a resolution in flight: every other action waits, so two reads cannot open two dialogs.
+   */
   externalLoadingActionIds?: readonly SearchActionId[];
+  /**
+   * Buttons of the actions dispatched through `onOtherAction` whose dialogs
+   * the caller owns (FASTA), so those dialogs can hand focus back on close.
+   */
+  actionRefs?: SearchActionBarProps["actionRefs"];
   hasSelectableServices?: boolean;
   columns: readonly DataTableColumn[];
   columnVisibility: Record<string, boolean>;
@@ -151,6 +161,7 @@ export function CollectionSelectionActions({
   hasNoAssociatedGenomes = false,
   disabledActions,
   externalLoadingActionIds = [],
+  actionRefs,
   hasSelectableServices = true,
   columns,
   columnVisibility,
@@ -335,11 +346,12 @@ export function CollectionSelectionActions({
   const redirect = `${pathname}${query ? `?${query}` : ""}`;
   const signInHref = `/sign-in?redirect=${encodeQueryComponent(redirect)}`;
   const noGenomesReason = `No genomes are associated with this ${singularLabel.toLowerCase()}`;
-  const resolvingActionId = loadingActionIds.at(0);
+  const resolvingActionId =
+    loadingActionIds.at(0) ?? externalLoadingActionIds.at(0);
   const mergedDisabledActions: Partial<Record<SearchActionId, string>> = {
     ...(resolvingActionId
       ? Object.fromEntries(
-          actionIds
+          [...actionIds, ...(extraEnabledActionIds ?? [])]
             .filter((id) => id !== resolvingActionId)
             .map((id) => [id, "Another selection action is still resolving."]),
         )
@@ -393,6 +405,7 @@ export function CollectionSelectionActions({
         }
         disabledActions={resolvedDisabledActions}
         actionRefs={{
+          ...actionRefs,
           copyRows: copyButtonRef,
           services: servicesButtonRef,
           group: groupButtonRef,

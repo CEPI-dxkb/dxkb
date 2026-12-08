@@ -93,6 +93,24 @@ describe("CsvViewer when the view route fails", () => {
     expect(alert).not.toHaveTextContent("<html>");
   });
 
+  it("condenses a very long parse error, with Retry", async () => {
+    // A stray quote makes csv-parse name the offending column, so a long header
+    // makes its message long. Relies on csv-parse echoing the column name in its
+    // error message, which is why the header is 500 chars.
+    server.use(
+      http.get("/api/workspace/view/*", () =>
+        HttpResponse.text(`${"h".repeat(500)},value\nab"c,1\n`),
+      ),
+    );
+
+    render(<CsvViewer filePath="/workspace/samples.csv" fileName="samples.csv" />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("…");
+    expect(alert.textContent).not.toContain("h".repeat(301));
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
   it("Retry refetches and renders the rows", async () => {
     let requests = 0;
     server.use(

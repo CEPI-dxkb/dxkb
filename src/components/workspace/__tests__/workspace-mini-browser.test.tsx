@@ -380,6 +380,18 @@ describe("when the folder listing fails", () => {
     expect(screen.getByText("Parent folder")).toBeInTheDocument();
   });
 
+  it("navigating to another folder clears the error and shows that folder's rows", async () => {
+    await renderMiniBrowser({
+      repository: makeRepository({ listDirectory: new Error(timedOut) }),
+    });
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByText("Parent folder"));
+
+    expect(await screen.findByText("home")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("Retry lists the same folder again and shows its rows", async () => {
     const repository = makeRepository({ listDirectory: new Error(timedOut) });
     await renderMiniBrowser({ repository });
@@ -415,7 +427,7 @@ describe("when the folder listing fails", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("Enter on Retry retries instead of navigating up from the parent row", async () => {
+  it("Enter on Retry does not navigate up from the parent row", async () => {
     const { onSelectPath, region } = await renderMiniBrowser({
       repository: makeRepository({ listDirectory: new Error(timedOut) }),
     });

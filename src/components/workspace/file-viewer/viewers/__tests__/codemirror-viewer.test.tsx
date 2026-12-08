@@ -6,6 +6,7 @@ import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { CodeMirrorViewer } from "../codemirror-viewer";
 import { getLanguageExtension } from "../codemirror-languages";
+import { startThemeObserver, viewCache } from "../codemirror-loader";
 
 const mockTriggerDownload = vi.fn();
 
@@ -17,6 +18,11 @@ vi.mock("@/lib/utils", async (importOriginal) => {
       mockTriggerDownload(...args);
     },
   };
+});
+
+vi.mock("../codemirror-loader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../codemirror-loader")>();
+  return { ...actual, startThemeObserver: vi.fn(actual.startThemeObserver) };
 });
 
 vi.mock("../codemirror-languages", () => ({
@@ -32,6 +38,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  // Unmount keeps a finished view in the module-level cache; a later test on the same path would reuse it and send no request.
+  viewCache.clear();
 });
 
 describe("CodeMirrorViewer", () => {
@@ -142,6 +150,25 @@ describe("CodeMirrorViewer", () => {
       expect(text).not.toContain("x".repeat(301));
     });
 
+    it("drops the cached view when the setup throws after caching it", async () => {
+      viewRouteAnswers(() => HttpResponse.text("hello"));
+      // Relies on codeMirror.startThemeObserver() running after viewCache.set and outside the inner try, so the error reaches the outer .catch; if that call moves, this test would pass vacuously.
+      vi.mocked(startThemeObserver).mockImplementationOnce(() => {
+        throw new Error("theme observer failed");
+      });
+
+      render(
+        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "theme observer failed",
+      );
+      await waitFor(() => {
+        expect(viewCache.has("/user/test.txt")).toBe(false);
+      });
+    });
+
     it("Retry refetches the file in place, without reloading the page", async () => {
       const route = viewRouteAnswers(gatewayTimeout, () =>
         HttpResponse.text("hello"),
@@ -158,8 +185,15 @@ describe("CodeMirrorViewer", () => {
         expect(route.requestCount()).toBe(2);
       });
       await waitFor(() => {
-        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        flushRaf();
+        expect(document.querySelector(".cm-content")).toHaveTextContent(
+          "hello",
+        );
       });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+      await settleBackgroundWork();
+      expect(route.requestCount()).toBe(2);
     });
   });
 

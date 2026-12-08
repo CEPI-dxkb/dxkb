@@ -239,7 +239,10 @@ export function CodeMirrorViewer({
 
     void init().catch((err: unknown) => {
       if (isDestroyed()) return;
-      if (entry) entry.status = "error";
+      if (entry) {
+        entry.status = "error";
+        dropCachedView(filePath);
+      }
       setErrorMsg(
         formatUserFacingErrorMessage(err, "An unknown error occurred"),
       );

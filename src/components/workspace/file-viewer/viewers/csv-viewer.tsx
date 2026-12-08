@@ -121,9 +121,7 @@ function InteractiveCsvViewer({
           );
           setData({ records, columnNames, columns });
         } catch (err) {
-          setError(
-            err instanceof Error ? err.message : "Failed to parse CSV/TSV",
-          );
+          setError(formatUserFacingErrorMessage(err, "Failed to parse CSV/TSV"));
         }
       })
       .catch((err: unknown) => {

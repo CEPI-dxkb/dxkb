@@ -2,6 +2,10 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { setTestSession, clearTestCookies } from "@/test-helpers/api-route-helpers";
 import {
+  maintenancePage,
+  maintenanceSummary,
+} from "@/test-helpers/upstream-failures";
+import {
   buildWorkspacePath,
   resolveWorkspaceDownload,
   workspaceFileHeaders,
@@ -220,5 +224,125 @@ describe("resolveWorkspaceDownload", () => {
       status: 504,
       message: "The BV-BRC workspace service did not respond (timed out after 30 s).",
     });
+  });
+
+  describe("when file storage fails", () => {
+    function workspaceResolves(shock: () => Response) {
+      server.use(
+        http.post(workspaceApiUrl, () =>
+          HttpResponse.json({ jsonrpc: "2.0", id: 1, result: [[shockUrl]] }),
+        ),
+        http.get(shockUrl, shock),
+      );
+    }
+
+    async function answer() {
+      const result = await resolveWorkspaceDownload(["alice@bvbrc", "file.pdb"]);
+      expect(result).toBeInstanceOf(Response);
+      const response = result as Response;
+      return {
+        status: response.status,
+        body: (await response.json()) as { error: string; code: string },
+      };
+    }
+
+    it("keeps a 403 and Shock's own reason, naming file storage", async () => {
+      workspaceResolves(() =>
+        HttpResponse.json(
+          {
+            data: null,
+            error: ["User Does Not Have Permission to perform this action"],
+            status: 403,
+          },
+          { status: 403, statusText: "Forbidden" },
+        ),
+      );
+
+      const { status, body } = await answer();
+
+      expect(status).toBe(403);
+      expect(body).toEqual({
+        error:
+          "The BV-BRC file storage service rejected the request (HTTP 403 Forbidden: User Does Not Have Permission to perform this action).",
+        code: "forbidden",
+      });
+      expect(body.error).not.toContain("mock-shock");
+    });
+
+    it("keeps a 404 when the node is gone", async () => {
+      workspaceResolves(() =>
+        HttpResponse.json(
+          { data: null, error: ["Node not found"], status: 404 },
+          { status: 404, statusText: "Not Found" },
+        ),
+      );
+
+      const { status, body } = await answer();
+
+      expect(status).toBe(404);
+      expect(body).toEqual({
+        error:
+          "The BV-BRC file storage service rejected the request (HTTP 404 Not Found: Node not found).",
+        code: "not_found",
+      });
+    });
+
+    it("leaves a body that is not Shock's JSON as it arrives", async () => {
+      workspaceResolves(
+        () =>
+          new HttpResponse("no access to this node", {
+            status: 403,
+            statusText: "Forbidden",
+            headers: { "Content-Type": "text/plain" },
+          }),
+      );
+
+      const { status, body } = await answer();
+
+      expect(status).toBe(403);
+      expect(body.error).toBe(
+        "The BV-BRC file storage service rejected the request (HTTP 403 Forbidden: no access to this node).",
+      );
+    });
+
+    it("answers a maintenance page with 503 and its title, never the HTML", async () => {
+      workspaceResolves(() => maintenancePage());
+
+      const { status, body } = await answer();
+
+      expect(status).toBe(503);
+      expect(body.code).toBe("upstream");
+      expect(body.error).toBe(
+        `The BV-BRC file storage service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
+      );
+      expect(body.error).not.toMatch(/<[a-z!]/i);
+    });
+
+    it.each([
+      [
+        500,
+        "Internal Server Error",
+        502,
+        "The BV-BRC file storage service is unavailable (HTTP 500 Internal Server Error).",
+      ],
+      [
+        504,
+        "Gateway Timeout",
+        504,
+        "The BV-BRC file storage service did not respond (HTTP 504 Gateway Timeout).",
+      ],
+    ])(
+      "answers an upstream %i (%s) as %i",
+      async (shockStatus, statusText, status, error) => {
+        workspaceResolves(
+          () => new HttpResponse(null, { status: shockStatus, statusText }),
+        );
+
+        const answered = await answer();
+
+        expect(answered.status).toBe(status);
+        expect(answered.body).toEqual({ error, code: "upstream" });
+      },
+    );
   });
 });

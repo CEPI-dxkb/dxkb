@@ -82,6 +82,27 @@ function jsonRpcErrorMessage(body: string): string | null {
   }
 }
 
+/**
+ * Shock answers `{"data":null,"error":["…"],"status":403}`. The summarizer in
+ * `describeUpstreamResponse` would print that JSON as it is, so pass on only
+ * the first message. Any other body (a maintenance page, plain text) is left
+ * to it unchanged.
+ */
+function shockErrorText(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown };
+    const message = Array.isArray(parsed.error)
+      ? parsed.error.find(
+          (entry): entry is string =>
+            typeof entry === "string" && entry.trim() !== "",
+        )
+      : undefined;
+    return message ?? body;
+  } catch {
+    return body;
+  }
+}
+
 export async function resolveWorkspaceDownload(
   segments: string[],
 ): Promise<ResolvedDownload | NextResponse> {
@@ -181,14 +202,21 @@ export async function resolveWorkspaceDownload(
   );
 
   if (!shockResponse.ok) {
+    const responseText = await shockResponse.text().catch(() => "");
     console.error(
-      "Shock download error:",
+      `Shock download error from ${hostOf(shockResponse.url) ?? "the file store"}:`,
       shockResponse.status,
       shockResponse.statusText,
+      responseText,
+    );
+    const failure = describeUpstreamResponse(
+      shockResponse,
+      shockErrorText(responseText),
+      upstreamServices.fileStorage,
     );
     return NextResponse.json(
-      { error: "Failed to fetch file content from storage" },
-      { status: 502 },
+      { error: failure.message, code: statusToErrorCode(failure.status) },
+      { status: failure.status },
     );
   }
 

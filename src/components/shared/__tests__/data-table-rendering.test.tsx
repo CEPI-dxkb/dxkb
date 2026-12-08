@@ -1225,11 +1225,8 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
     );
   });
 
-  // A leading tab is not guarded here (BLAST's export guards it); that is a
-  // known gap (DXKBCORE-448), so only the four characters guarded today are
-  // pinned.
-  it.each(["=HYPERLINK(1)", "+1+1", "-1+1", "@SUM(1)"])(
-    "prefixes a CSV cell starting %s with a quote, so a spreadsheet reads text, not a formula",
+  it.each(["=HYPERLINK(1)", "+1+1", "-1+1", "@SUM(1)", "\t=1+1"])(
+    "prefixes a CSV cell starting %j with a quote, so a spreadsheet reads text, not a formula",
     async (value) => {
       const user = userEvent.setup();
       const download = captureLocalDownload();

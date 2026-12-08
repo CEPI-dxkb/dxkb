@@ -1,3 +1,4 @@
+import { guardFormula } from "@/lib/formula-guard";
 import type { BlastHitDetail } from "./hit-details";
 import type {
   BlastHit,
@@ -437,19 +438,6 @@ export function formatAlignment(
       ].join("\n"),
     )
     .join("\n\n");
-}
-
-/**
- * A text cell with a leading `=`, `+`, `-`, `@`, tab or carriage return guarded
- * with `'`, so a spreadsheet that opens the file does not run it as a formula
- * (OWASP's list, as the collection downloads guard theirs in
- * `resource-export.ts`). A hit's product, genome name, gene and locus tag come
- * from other users' annotations and its ids from whatever a custom database's
- * FASTA was named, so the Text file needs it as much as the CSV. Only text is
- * guarded: a number is a number, never a formula.
- */
-function guardFormula(text: string): string {
-  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }
 
 /** A Text (TSV) cell: a tab or line break would split the row, so each becomes a space; a formula is guarded. */

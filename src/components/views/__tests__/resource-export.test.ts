@@ -73,8 +73,9 @@ describe("serializeResourceRows", () => {
     ["+1+1", "'+1+1"],
     ["-1+1", "'-1+1"],
     ["@SUM(A1)", "'@SUM(A1)"],
+    ["\t=1+1", "'\t=1+1"],
   ])(
-    "guards a formula-injection value %s with a leading apostrophe",
+    "guards a formula-injection value %j with a leading apostrophe",
     (value, guarded) => {
       expect(
         serializeResourceRows([{ strain: value }], columns, ["strain"], "csv"),

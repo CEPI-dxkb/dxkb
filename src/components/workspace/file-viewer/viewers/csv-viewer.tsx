@@ -14,7 +14,11 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { throwResponseError } from "@/lib/api/client";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { getProxyUrl, previewMaxBytes } from "../file-viewer-registry";
 import { CodeMirrorViewer } from "./codemirror-viewer";
 
@@ -65,6 +69,11 @@ const emptyCsvData: CsvData = {
   columns: [],
 };
 
+async function readCsvText(response: Response): Promise<string> {
+  if (!response.ok) await throwResponseError(response);
+  return response.text();
+}
+
 function InteractiveCsvViewer({
   filePath,
   fileName,
@@ -76,6 +85,7 @@ function InteractiveCsvViewer({
   const [data, setData] = useState<CsvData>(emptyCsvData);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -87,11 +97,7 @@ function InteractiveCsvViewer({
     setData(emptyCsvData);
 
     fetch(getProxyUrl(filePath), { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok)
-          throw new Error(`Failed to fetch file: ${String(res.status)}`);
-        return res.text();
-      })
+      .then(readCsvText)
       .then((text) => {
         if (cancelled) return;
 
@@ -126,7 +132,7 @@ function InteractiveCsvViewer({
           (err instanceof DOMException && err.name === "AbortError")
         )
           return;
-        setError(err instanceof Error ? err.message : "Unknown error");
+        setError(formatUserFacingErrorMessage(err, "Unknown error"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -136,7 +142,7 @@ function InteractiveCsvViewer({
       cancelled = true;
       controller.abort();
     };
-  }, [fileName, filePath]);
+  }, [attempt, fileName, filePath]);
 
   const { records, columnNames, columns } = data;
 
@@ -165,8 +171,19 @@ function InteractiveCsvViewer({
 
   if (error) {
     return (
-      <div className="flex size-full items-center justify-center text-destructive">
-        {error}
+      <div className="size-full p-3">
+        <Alert variant="destructive">
+          <AlertTitle>Could not load this file</AlertTitle>
+          <AlertDescription>
+            <p>{error}</p>
+            <QueryRetryButton
+              retrying={false}
+              onRetry={() => {
+                setAttempt((current) => current + 1);
+              }}
+            />
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }

@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  fetchUpstream,
+  upstreamResponseError,
+  upstreamServices,
+  upstreamTimeoutMs,
+} from "@/lib/api/upstream-failure";
+import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { withAuth } from "@/lib/auth/server/route";
 import { getRequiredEnv } from "@/lib/env";
 
@@ -21,15 +28,23 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
   const queryString = `?in(feature_id,FeatureGroup(${encodedPath}))&limit(1000,0)`;
   const url = `${getRequiredEnv("BVBRC_WEBSITE_API_URL")}/genome_feature/${queryString}`;
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: token,
+  const response = await fetchUpstream(
+    url,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: token,
+      },
     },
-  });
+    { service: upstreamServices.dataApi, timeoutMs: upstreamTimeoutMs.dataApi },
+  );
 
   if (!response.ok) {
+    // An outage keeps its 502/503/504 wording; a 4xx keeps this route's own message.
+    if (response.status >= 500) {
+      throw await upstreamResponseError(response, upstreamServices.dataApi);
+    }
     const errorText = await response.text();
     console.error("Feature group lookup error:", response.status, errorText);
     return NextResponse.json(
@@ -40,7 +55,13 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
     );
   }
 
-  const data = (await response.json()) as unknown[] | { items?: unknown[] };
+  // The budget also covers the body, so a stall surfaces here, not in fetchUpstream.
+  let data: unknown[] | { items?: unknown[] };
+  try {
+    data = (await response.json()) as unknown[] | { items?: unknown[] };
+  } catch (error) {
+    return upstreamFailureResponse(error, upstreamServices.dataApi);
+  }
   const results = Array.isArray(data) ? data : data.items ?? [];
 
   return NextResponse.json({ results });

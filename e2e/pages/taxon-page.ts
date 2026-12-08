@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { encodeQueryComponent } from "@/lib/url";
+
 import { CollectionToolbar } from "./collection-toolbar";
 import { ErrorAlert } from "./error-alert";
 import { expectHydrated } from "./hydration";
@@ -41,7 +43,7 @@ export class TaxonPage {
       return;
     }
     await this.page.goto(
-      `/taxonomy/${taxonId}?tab=sequences&sequences.keyword=${keyword}`,
+      `/taxonomy/${taxonId}?tab=sequences&sequences.keyword=${encodeQueryComponent(keyword)}`,
     );
     await expect(this.page).toHaveURL(/tab=sequences/);
   }

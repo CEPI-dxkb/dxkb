@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
+import { useRcsbEntryIds } from "@/hooks/services/use-rcsb-entry-ids";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
+import { entryIdSet } from "@/lib/rcsb/entry-ids";
 import {
   defaultFrustrampnnFormValues,
   frustrampnnFormSchema,
@@ -18,6 +20,15 @@ export function useFrustrampnnPage() {
   });
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   const pdbSource = useSelector(form.store, (state) => state.values.pdb_source);
+  const pdbId = useSelector(form.store, (state) => state.values.pdb_id);
+  // The backend only fetches IDs RCSB lists. A list that did not load decides
+  // nothing, so the format check alone applies (the field says so).
+  const { ids: rcsbEntryIds } = useRcsbEntryIds();
+  const isPdbIdUnknown =
+    pdbSource === "pdb_id" &&
+    rcsbEntryIds !== undefined &&
+    pdbId.trim().length === 4 &&
+    !entryIdSet(rcsbEntryIds).has(pdbId.trim().toUpperCase());
 
   /** Switches the structure input and drops the error of the one being left, which is hidden and no longer submitted. */
   function handlePdbSourceChange(source: PdbSource) {
@@ -40,11 +51,12 @@ export function useFrustrampnnPage() {
   return {
     form,
     pdbSource,
+    isPdbIdUnknown,
     handlePdbSourceChange,
     handleReset,
     setIsOutputNameValid,
     isSubmitting: runtime.isSubmitting,
     jobParamsDialogProps: runtime.jobParamsDialogProps,
-    canSubmit: canSubmit && isOutputNameValid,
+    canSubmit: canSubmit && isOutputNameValid && !isPdbIdUnknown,
   };
 }

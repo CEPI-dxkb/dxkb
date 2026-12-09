@@ -21,6 +21,7 @@ import { ServiceOutputFields } from "@/components/services/service-output-fields
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
+import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
 import {
   ServiceCardContent,
   ServiceCardHeader,
@@ -50,6 +51,7 @@ export default function FrustrampnnPage() {
   const {
     form,
     pdbSource,
+    isPdbIdUnknown,
     handlePdbSourceChange,
     handleReset,
     setIsOutputNameValid,
@@ -123,26 +125,53 @@ export default function FrustrampnnPage() {
 
               {pdbSource === "pdb_id" && (
                 <form.Field name="pdb_id">
-                  {(field) => (
-                    <FieldItem className="mt-4">
-                      <ServiceLabel htmlFor="frustrampnn-pdb-id">
-                        PDB ID
-                      </ServiceLabel>
-                      <ServiceInput
-                        id="frustrampnn-pdb-id"
-                        placeholder="PDB ID, for example 1UBQ"
-                        value={field.state.value}
-                        onChange={(e) => {
-                          field.handleChange(e.target.value);
-                        }}
-                        onBlur={field.handleBlur}
-                        aria-invalid={
-                          Boolean(fieldErrorMessage(field)) || undefined
-                        }
-                      />
-                      <FieldErrors field={field} />
-                    </FieldItem>
-                  )}
+                  {(field) => {
+                    const error =
+                      fieldErrorMessage(field) ??
+                      (isPdbIdUnknown
+                        ? "Invalid PDB ID: it is not in the RCSB entry list."
+                        : null);
+                    return (
+                      <FieldItem className="mt-4">
+                        <ServiceLabel htmlFor="frustrampnn-pdb-id">
+                          PDB ID
+                        </ServiceLabel>
+                        <div className="w-full md:w-1/2">
+                          <RcsbEntryIdInput
+                            id="frustrampnn-pdb-id"
+                            label="PDB ID"
+                            placeholder="PDB ID, for example 1UBQ"
+                            value={field.state.value}
+                            onValueChange={field.handleChange}
+                            onBlur={() => {
+                              field.handleChange(
+                                field.state.value.trim().toUpperCase(),
+                              );
+                              field.handleBlur();
+                            }}
+                            invalid={error !== null}
+                            describedBy={`frustrampnn-pdb-id-hint${error ? " frustrampnn-pdb-id-error" : ""}`}
+                          />
+                        </div>
+                        <p
+                          id="frustrampnn-pdb-id-hint"
+                          className="text-xs text-muted-foreground"
+                        >
+                          A 4-character RCSB Protein Data Bank ID. Pick one
+                          from the list, or type to narrow it; Page Up and Page
+                          Down change pages.
+                        </p>
+                        {error && (
+                          <p
+                            id="frustrampnn-pdb-id-error"
+                            className="text-sm text-destructive"
+                          >
+                            {error}
+                          </p>
+                        )}
+                      </FieldItem>
+                    );
+                  }}
                 </form.Field>
               )}
 

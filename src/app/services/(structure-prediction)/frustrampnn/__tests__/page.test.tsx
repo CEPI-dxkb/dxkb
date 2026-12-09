@@ -32,8 +32,18 @@ const submissions: Record<string, unknown>[] = [];
 
 type User = ReturnType<typeof userEvent.setup>;
 
+/** The RCSB entry list the page loads for its PDB ID dropdown. */
+const rcsbEntryIds = ["1ABC", "1ABD", "1UBQ", "2ABC", "6VXX"];
+
+function rcsbList(ids: string[] | Response = rcsbEntryIds) {
+  return http.get(
+    "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
+    () => (ids instanceof Response ? ids : HttpResponse.json(ids)),
+  );
+}
+
 function pdbIdBox() {
-  return screen.queryByRole("textbox", { name: "PDB ID" });
+  return screen.queryByRole("combobox", { name: "PDB ID" });
 }
 
 function submitButton() {
@@ -41,8 +51,10 @@ function submitButton() {
 }
 
 async function fillRequired(user: User, pdbId: string) {
-  const box = await screen.findByRole("textbox", { name: "PDB ID" });
+  const box = await screen.findByRole("combobox", { name: "PDB ID" });
   await user.type(box, pdbId);
+  // Base UI hides the rest of the page from assistive tech while the list is open.
+  await user.keyboard("{Escape}");
   await user.type(screen.getByRole("textbox", { name: "Output Name" }), "run1");
 }
 
@@ -52,6 +64,7 @@ describe("FrustraMPNN page", () => {
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
     server.use(
+      rcsbList(),
       http.post("*/api/services/workspace", async ({ request }) => {
         const body = (await request.json()) as { method?: string };
         // The Output Name check: nothing by that name in the folder yet.
@@ -74,7 +87,7 @@ describe("FrustraMPNN page", () => {
     expect(
       screen.getByRole("radio", { name: "Precomputed Structures" }),
     ).toBeChecked();
-    expect(await screen.findByRole("textbox", { name: "PDB ID" })).toHaveValue(
+    expect(await screen.findByRole("combobox", { name: "PDB ID" })).toHaveValue(
       "",
     );
     expect(screen.getByRole("combobox", { name: "Weights" })).toHaveTextContent(
@@ -99,7 +112,7 @@ describe("FrustraMPNN page", () => {
     render(<FrustraMpnnPage />, { wrapper: Providers });
 
     await user.type(
-      await screen.findByRole("textbox", { name: "PDB ID" }),
+      await screen.findByRole("combobox", { name: "PDB ID" }),
       "ABCD",
     );
 
@@ -127,10 +140,11 @@ describe("FrustraMPNN page", () => {
     const user = userEvent.setup();
     render(<FrustraMpnnPage />, { wrapper: Providers });
     await user.type(
-      await screen.findByRole("textbox", { name: "PDB ID" }),
+      await screen.findByRole("combobox", { name: "PDB ID" }),
       "ABCD",
     );
     await screen.findByText(/^PDB ID must be 4 characters/);
+    await user.keyboard("{Escape}");
 
     await user.click(screen.getByRole("radio", { name: "Upload a PDB File" }));
 
@@ -150,7 +164,7 @@ describe("FrustraMPNN page", () => {
     const user = userEvent.setup();
     render(<FrustraMpnnPage />, { wrapper: Providers });
 
-    await fillRequired(user, " 1ubq ");
+    await fillRequired(user, "1ubq");
     await user.type(screen.getByRole("textbox", { name: "Chains" }), "A  C");
     await user.click(screen.getByRole("combobox", { name: "Weights" }));
     await user.click(await screen.findByRole("option", { name: "Megascale" }));
@@ -170,6 +184,77 @@ describe("FrustraMPNN page", () => {
       chains: "A C",
       output_path: outputFolder,
       output_file: "run1",
+    });
+  });
+
+  it("lists RCSB's IDs when the PDB ID box is opened, and a pick fills it in", async () => {
+    const user = userEvent.setup();
+    render(<FrustraMpnnPage />, { wrapper: Providers });
+    const box = await screen.findByRole("combobox", { name: "PDB ID" });
+
+    await user.click(box);
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent),
+    ).toEqual(rcsbEntryIds);
+
+    await user.type(box, "1ab");
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent),
+    ).toEqual(["1ABC", "1ABD"]);
+
+    await user.click(screen.getByRole("option", { name: "1ABD" }));
+    expect(box).toHaveValue("1ABD");
+    await user.type(
+      screen.getByRole("textbox", { name: "Output Name" }),
+      "run1",
+    );
+    await waitFor(() => {
+      expect(submitButton()).toBeEnabled();
+    });
+    await user.click(submitButton());
+    await waitFor(() => {
+      expect(submissions).toHaveLength(1);
+    });
+    expect(submissions[0]?.app_params).toMatchObject({ pdb_id: "1ABD" });
+  });
+
+  it("holds Submit back for a well-formed ID that RCSB does not list", async () => {
+    const user = userEvent.setup();
+    render(<FrustraMpnnPage />, { wrapper: Providers });
+    await fillRequired(user, "1ubq");
+    await waitFor(() => {
+      expect(submitButton()).toBeEnabled();
+    });
+
+    await user.clear(screen.getByRole("combobox", { name: "PDB ID" }));
+    await user.type(screen.getByRole("combobox", { name: "PDB ID" }), "9zzz");
+
+    expect(
+      await screen.findByText(
+        "Invalid PDB ID: it is not in the RCSB entry list.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "PDB ID" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await user.tab();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it("still takes a well-formed ID when RCSB's list cannot be loaded, and says so", async () => {
+    server.use(rcsbList(new Response("down", { status: 503 })));
+    const user = userEvent.setup();
+    render(<FrustraMpnnPage />, { wrapper: Providers });
+
+    expect(
+      await screen.findByText(/RCSB did not return its entry list \(HTTP 503\)/),
+    ).toBeVisible();
+    await fillRequired(user, "9zzz");
+    await user.tab();
+
+    await waitFor(() => {
+      expect(submitButton()).toBeEnabled();
     });
   });
 

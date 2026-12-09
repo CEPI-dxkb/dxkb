@@ -71,6 +71,10 @@ describe("AssemblyAdvancedOptions", () => {
       name: "Assembly Thresholds",
     });
     expect(within(thresholds).getAllByRole("textbox")).toHaveLength(2);
+    // A field draws its error state only while it shows an error.
+    for (const field of screen.getAllByRole("textbox")) {
+      expect(field).not.toHaveAttribute("aria-invalid");
+    }
     expect(
       within(thresholds).queryByRole("textbox", { name: "Maximum bases" }),
     ).not.toBeInTheDocument();

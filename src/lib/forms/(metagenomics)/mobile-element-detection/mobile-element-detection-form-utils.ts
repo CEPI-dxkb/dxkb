@@ -67,7 +67,12 @@ export const genomadSwitchFields = [
   ["force_auto", "Force auto composition"],
 ] as const;
 
-/** The Advanced Options fields that can hold an error (range checks, Canu's genome size). */
+/**
+ * The Advanced Options fields that can hold an error (range checks, Canu's genome size); the page
+ * keeps the section open while one of them shows an error. Keep it in step with the number fields
+ * `AssemblyAdvancedOptions` renders (`src/components/services/assembly/assembly-advanced-options.tsx`,
+ * with `showMaxBases`) plus `debug` in the page's `GenomadOptions`.
+ */
 export const mobileElementAdvancedFieldNames = [
   "genome_size",
   "target_depth",

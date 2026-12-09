@@ -2,6 +2,7 @@
 import { useId } from "react";
 import type { ReactFormExtendedApi } from "@tanstack/react-form";
 import { ChevronDown } from "lucide-react";
+import { fieldErrorMessage } from "@/components/ui/field-error-message";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import {
   Select,
@@ -298,6 +299,7 @@ export function AssemblyNumberField({
           <ServiceFieldLabel field={field}>{label}</ServiceFieldLabel>
           <ServiceNumberInput
             id={field.name}
+            aria-invalid={fieldErrorMessage(field) !== null || undefined}
             value={field.state.value}
             onValueChange={field.handleChange}
             min={min}
@@ -331,6 +333,7 @@ export function AssemblyGenomeSizeField({
           <div className="flex items-center gap-2">
             <ServiceNumberInput
               id={field.name}
+              aria-invalid={fieldErrorMessage(field) !== null || undefined}
               value={state.expectedGenomeSize}
               onValueChange={(value) => {
                 // Leave the form's bases alone: a rerun's size may not be a whole kilobase.

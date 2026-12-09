@@ -28,7 +28,7 @@ type Controller = MobileElementDetectionController;
 
 /** Reads mode only: the assembly strategy and Advanced Options, geNomad group last. */
 export function AssemblyParametersCard({ controller }: { controller: Controller }) {
-  const { form, assemblyState, dispatch } = controller;
+  const { form, state, dispatch } = controller;
   const paramsForm = asAssemblyParamsForm(form);
   return (
     <div className="md:col-span-12">
@@ -48,7 +48,7 @@ export function AssemblyParametersCard({ controller }: { controller: Controller 
             <AssemblyRecipeField form={paramsForm} recipes={mobileElementRecipes} />
             <AssemblyAdvancedOptions
               form={paramsForm}
-              state={assemblyState}
+              state={state}
               dispatch={dispatch}
               showMaxBases
               thresholdsInfo={mobileElementDetectionThresholdsInfo}

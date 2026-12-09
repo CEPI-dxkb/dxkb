@@ -21,7 +21,60 @@ import {
   genomadFilteringPresetOptions,
   genomadSwitchFields,
 } from "@/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-utils";
+import type { MobileElementDetectionFormData } from "@/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema";
 import { mobileElementDetectionGenomadInfo } from "@/lib/services/info/mobile-element-detection";
+
+type GenomadSelectOptions<TName extends "filtering_preset" | "composition"> =
+  readonly { value: MobileElementDetectionFormData[TName]; label: string }[];
+
+/** The props pair each field name with its own option list. */
+type GenomadSelectFieldProps = {
+  form: MobileElementDetectionForm;
+  label: string;
+} & (
+  | { name: "filtering_preset"; options: GenomadSelectOptions<"filtering_preset"> }
+  | { name: "composition"; options: GenomadSelectOptions<"composition"> }
+);
+
+/** One geNomad enum, as a Select whose value is only ever one of `options`. */
+function GenomadSelectField({
+  form,
+  name,
+  label,
+  options: fieldOptions,
+}: GenomadSelectFieldProps) {
+  const options: GenomadSelectOptions<"filtering_preset" | "composition"> =
+    fieldOptions;
+  return (
+    <form.Field name={name}>
+      {(field) => (
+        <FieldItem>
+          <ServiceFieldLabel field={field}>{label}</ServiceFieldLabel>
+          <Select
+            items={options}
+            value={field.state.value}
+            onValueChange={(value) => {
+              const option = options.find((item) => item.value === value);
+              if (option) field.handleChange(option.value);
+            }}
+          >
+            <ServiceSelectTrigger id={field.name} aria-label={label}>
+              <SelectValue />
+            </ServiceSelectTrigger>
+            <SelectContent>
+              {options.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldErrors field={field} />
+        </FieldItem>
+      )}
+    </form.Field>
+  );
+}
 
 /** The geNomad group of Advanced Options (Reads mode only, as legacy). */
 export function GenomadOptions({ form }: { form: MobileElementDetectionForm }) {
@@ -29,64 +82,18 @@ export function GenomadOptions({ form }: { form: MobileElementDetectionForm }) {
     <AssemblyAdvancedSection info={mobileElementDetectionGenomadInfo}>
       <div className="space-y-4">
         <div className="service-card-content-grid">
-          <form.Field name="filtering_preset">
-            {(field) => (
-              <FieldItem>
-                <ServiceFieldLabel field={field}>Filtering preset</ServiceFieldLabel>
-                <Select
-                  items={genomadFilteringPresetOptions}
-                  value={field.state.value}
-                  onValueChange={(value) => {
-                    const option = genomadFilteringPresetOptions.find(
-                      (item) => item.value === value,
-                    );
-                    if (option) field.handleChange(option.value);
-                  }}
-                >
-                  <ServiceSelectTrigger id={field.name} aria-label="Filtering preset">
-                    <SelectValue />
-                  </ServiceSelectTrigger>
-                  <SelectContent>
-                    {genomadFilteringPresetOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
-          <form.Field name="composition">
-            {(field) => (
-              <FieldItem>
-                <ServiceFieldLabel field={field}>Composition</ServiceFieldLabel>
-                <Select
-                  items={genomadCompositionOptions}
-                  value={field.state.value}
-                  onValueChange={(value) => {
-                    const option = genomadCompositionOptions.find(
-                      (item) => item.value === value,
-                    );
-                    if (option) field.handleChange(option.value);
-                  }}
-                >
-                  <ServiceSelectTrigger id={field.name} aria-label="Composition">
-                    <SelectValue />
-                  </ServiceSelectTrigger>
-                  <SelectContent>
-                    {genomadCompositionOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldErrors field={field} />
-              </FieldItem>
-            )}
-          </form.Field>
+          <GenomadSelectField
+            form={form}
+            name="filtering_preset"
+            label="Filtering preset"
+            options={genomadFilteringPresetOptions}
+          />
+          <GenomadSelectField
+            form={form}
+            name="composition"
+            label="Composition"
+            options={genomadCompositionOptions}
+          />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {genomadSwitchFields.map(([name, label]) => (

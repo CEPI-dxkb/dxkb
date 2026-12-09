@@ -42,7 +42,6 @@ const legacyPageTitles = [
   "FrustraMPNN",
   "Structure Sequence Prediction",
   "Stability Prediction",
-  "Mobile Element Detection",
   "Measles 2025",
   "Influenza H5N1 2024",
   "Mpox 2024",

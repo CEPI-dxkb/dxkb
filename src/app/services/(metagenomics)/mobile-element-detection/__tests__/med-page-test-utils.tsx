@@ -104,7 +104,7 @@ export function FakeSraRunAccession({
   );
 }
 
-/** Name checks: a name ending in "/taken" exists in the folder, any other is free. */
+/** Name checks: a name ending in "/taken" exists in the folder, any other is free; any other workspace call is a 400 naming its method. */
 export function serveWorkspaceNameChecks() {
   server.use(
     http.post("*/api/services/workspace", async ({ request }) => {
@@ -119,7 +119,10 @@ export function serveWorkspaceNameChecks() {
         }
         return workspaceObjectNotFound();
       }
-      return HttpResponse.json([]);
+      return HttpResponse.json(
+        { error: `Unexpected workspace call in this test: ${String(body.method)}` },
+        { status: 400 },
+      );
     }),
   );
 }

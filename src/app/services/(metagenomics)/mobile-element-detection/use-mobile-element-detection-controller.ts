@@ -35,7 +35,10 @@ export type MobileElementDetectionForm = ReturnType<
   typeof useMobileElementDetectionForm
 >;
 
-/** Whether the field shows an error, by the rule `fieldErrorMessage` applies. */
+/**
+ * Whether the field shows an error. Mirrors `fieldErrorMessage` (`src/components/ui/field-error-message.ts`),
+ * which decides what `FieldErrors` shows; keep the two rules in step.
+ */
 function showsError(
   meta: AnyFieldMeta | undefined,
   submissionAttempts: number,
@@ -93,8 +96,11 @@ export function useMobileElementDetectionController() {
 
   const inputType = useSelector(form.store, (value) => value.values.input_type);
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
-  // Advanced Options stays open while one of its fields shows an error (a rerun can restore an
-  // out-of-range value), so the error that disables Submit is never hidden in a closed section.
+  // An Advanced Options field showing an error (a rerun can restore an out-of-range value, and a
+  // switch to Reads reveals one) opens the section and latches it open in the reducer, so the
+  // error that disables Submit is never hidden in a closed section. Latched, not derived: a
+  // derived "open while in error" closed the section under the caret as soon as a half-typed
+  // value passed the range check. This is React's "adjust state during render" pattern.
   const advancedHasError = useSelector(
     form.store,
     (value) =>
@@ -103,14 +109,13 @@ export function useMobileElementDetectionController() {
         showsError(value.fieldMeta[name], value.submissionAttempts),
       ),
   );
-  const assemblyState = advancedHasError
-    ? { ...state, showAdvanced: true }
-    : state;
+  if (advancedHasError && !state.showAdvanced) {
+    dispatch({ type: "set-advanced", value: true });
+  }
 
   return {
     form,
     state,
-    assemblyState,
     dispatch,
     inputType,
     canSubmit,

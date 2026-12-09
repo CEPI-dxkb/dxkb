@@ -125,26 +125,42 @@ describe("Mobile Element Detection page: rerun", () => {
     expect(genomad.getByRole("textbox", { name: "Debug level" })).toHaveValue("2");
 
     const body = await submitAndCapture(user, capture);
-    expect(body.app_params).toMatchObject({
+    expect(body.app_params).toStrictEqual({
       input_type: "reads",
+      output_path: "/testuser@bvbrc/home/jobs",
+      output_file: "previous-run",
+      paired_end_libs: [
+        {
+          read1: "/testuser@bvbrc/home/a_R1.fq",
+          read2: "/testuser@bvbrc/home/a_R2.fq",
+          platform: "infer",
+          interleaved: false,
+          read_orientation_outward: false,
+        },
+      ],
+      single_end_libs: [{ read: "/testuser@bvbrc/home/long.fq", platform: "infer" }],
+      srr_ids: ["SRR555"],
       recipe: "meta-flye",
       genome_size: 4_641_652,
+      trim: false,
+      normalize: false,
+      filtlong: false,
+      target_depth: 200,
+      racon_iter: 2,
+      pilon_iter: 2,
+      min_contig_len: 300,
+      min_contig_cov: 5,
       max_bases: 5_000_000_000,
       "filtering-preset": "relaxed",
+      composition: "auto",
+      restart: true,
+      verbose: true,
+      cleanup: true,
       "lenient-taxonomy": true,
+      "full-ictv-lineage": true,
+      "force-auto": false,
       debug: 2,
-      srr_ids: ["SRR555"],
-      single_end_libs: [{ read: "/testuser@bvbrc/home/long.fq", platform: "infer" }],
     });
-    expect(body.app_params.paired_end_libs).toStrictEqual([
-      {
-        read1: "/testuser@bvbrc/home/a_R1.fq",
-        read2: "/testuser@bvbrc/home/a_R2.fq",
-        platform: "infer",
-        interleaved: false,
-        read_orientation_outward: false,
-      },
-    ]);
   });
 
   it("falls back to Contigs and Auto for an input type and recipe the form cannot hold", async () => {
@@ -174,9 +190,14 @@ describe("Mobile Element Detection page: rerun", () => {
     expect(
       await screen.findByText("Genome size must be between 100,000 and 10,000,000"),
     ).toBeVisible();
+    const genomeSize = screen.getByRole("textbox", {
+      name: "Estimated Genome Size",
+    });
+    expect(genomeSize).toHaveValue("50");
+    expect(genomeSize).toHaveAttribute("aria-invalid", "true");
     expect(
-      screen.getByRole("textbox", { name: "Estimated Genome Size" }),
-    ).toHaveValue("50");
+      screen.getByRole("textbox", { name: "Target Genome Coverage" }),
+    ).not.toHaveAttribute("aria-invalid");
     expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
   });
 
@@ -202,8 +223,46 @@ describe("Mobile Element Detection page: rerun", () => {
         "Maximum bases must be between 1,000,000 and 100,000,000,000",
       ),
     ).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "Maximum bases" })).toHaveValue(
-      "5",
-    );
+    const maxBases = screen.getByRole("textbox", { name: "Maximum bases" });
+    expect(maxBases).toHaveValue("5");
+    expect(maxBases).toHaveAttribute("aria-invalid", "true");
   });
+  it.each([
+    {
+      field: "Estimated Genome Size",
+      restored: { genome_size: 50_000 },
+      shown: "50",
+      typed: "5000",
+      wire: { genome_size: 5_000_000 },
+    },
+    {
+      field: "Maximum bases",
+      restored: { max_bases: 5 },
+      shown: "5",
+      typed: "20000000",
+      wire: { max_bases: 20_000_000 },
+    },
+  ])(
+    "keeps Advanced Options open while $field is retyped digit by digit, and submits the full value",
+    async ({ field, restored, shown, typed, wire }) => {
+      seedRerun({ ...readsJob, ...restored });
+      const capture = captureSubmit();
+      const user = userEvent.setup();
+      renderPage();
+      await waitForRerun();
+      const input = await screen.findByRole("textbox", { name: field });
+      expect(input).toHaveValue(shown);
+
+      await user.clear(input);
+      expect(screen.getByRole("textbox", { name: field })).toBeVisible();
+      for (const digit of typed) {
+        await user.type(screen.getByRole("textbox", { name: field }), digit);
+        // Role queries skip a closed panel's content, so this fails the moment it collapses.
+        expect(screen.getByRole("textbox", { name: field })).toBeVisible();
+      }
+
+      const body = await submitAndCapture(user, capture);
+      expect(body.app_params).toMatchObject(wire);
+    },
+  );
 });

@@ -1,0 +1,42 @@
+src/app/services/(protein-tools)/stability-prediction/page.tsx
+  s_44e493d28f63ec::t_b84fd02c0ddf64 233,304,347
+  s_44e493d28f63ec::t_4e4eebd2299fb9 135,137-152
+  s_44e493d28f63ec::t_01d6df45559d81 32
+  s_44e493d28f63ec::t_d386028b8c5408 1-24,26-31,33-52,54,56-63,65-128,134,136,153-156,160-232,234-303,305-346,348-386,388-464
+  s_44e493d28f63ec::t_f4c158f21c56ce 53,55,387
+  s_44e493d28f63ec::t_854510d24cd0a5 25,64,129-133,157-159
+src/app/services/(protein-tools)/stability-prediction/layout.tsx
+  s_44e493d28f63ec::t_6671ca85d6fb78 1-12
+src/app/services/(protein-tools)/stability-prediction/use-stability-prediction-page.ts
+  s_44e493d28f63ec::t_01d6df45559d81 4,6,29,31-38,65,73
+  s_44e493d28f63ec::t_7f8abb279c0c74 40-45,70-72,74-75
+  s_44e493d28f63ec::t_d03ddf0a645630 62
+  s_44e493d28f63ec::t_6671ca85d6fb78 1-3,5,7-28,30,39,46-61,63-64,66-69,76-77
+src/app/services/(protein-tools)/stability-prediction/__tests__/page.test.tsx
+  s_44e493d28f63ec::t_7d4720e0547f4e 324
+  s_44e493d28f63ec::t_c632af9c55c176 62
+  s_44e493d28f63ec::t_22967ad3676a2c 116-118
+  s_44e493d28f63ec::t_8511fcad732e47 44-57,68,99,110,119,129,156,263,279-323,325-341
+  s_44e493d28f63ec::t_ffd5038a4dd70e 183,185,199-211
+  s_44e493d28f63ec::t_55469f5b581ec0 1-43,58-61,63-67,69-98,100-109,111-115,120-128,130-131,133-155,157-182,184,186-198,212-262,266-278,342-344
+  s_44e493d28f63ec::t_d37436ba7ecc6d 132
+  s_44e493d28f63ec::t_77270a49827f9b 264-265
+src/app/services/page.tsx
+  s_44e493d28f63ec::t_c632af9c55c176 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1812ec6ead1995f30a96f88d6515fbf244ad90dc",
+  "prompts": {},
+  "sessions": {
+    "s_44e493d28f63ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8ce7424-29f8-4ed0-864b-b32fb92b7909",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+src/components/services/assembly/__tests__/assembly-advanced-options.test.tsx
+  s_5bb101d70c3c2e::t_e33a55a018b4de 1-114
+src/app/services/(genomics)/genome-assembly/assembly-sections.tsx
+  s_5bb101d70c3c2e::t_706047289bf36d 218,233-236,266-267
+  s_5bb101d70c3c2e::t_8b0def6a61124b 1,27-35,39-40,42
+src/components/services/assembly/use-assembly-libraries.ts
+  s_5bb101d70c3c2e::t_8518bdf7644359 1-82
+src/app/services/(genomics)/genome-assembly/page.tsx
+  s_5bb101d70c3c2e::t_8edcbb573cbe33 21-22,24-27,34-38,51,56-57,69
+src/components/services/assembly/assembly-ui-state.ts
+  s_5bb101d70c3c2e::t_98c22de24c1321 1-78
+src/components/services/assembly/assembly-advanced-options.tsx
+  s_5bb101d70c3c2e::t_a5f055596d596f 1-66,68-69,73-382
+  s_5bb101d70c3c2e::t_2fbb72fee3f4a4 67
+  s_5bb101d70c3c2e::t_281d99cdf2a10c 70-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8feed2af686b4742c609cda00e6f74604055555e",
+  "prompts": {},
+  "sessions": {
+    "s_5bb101d70c3c2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccfce3e0-337a-4d3f-b7ab-87dfda92f382",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

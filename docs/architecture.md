@@ -27,7 +27,7 @@ predate the helper and do the same single decode through `safeDecode`; that is
 correct, just older. `workspace/[username]/page.tsx` is no longer among them —
 it reads through `readRouteParam` now.)
 
-- `/` — Public home page (search, news, statistics, quick access counts)
+- `/` — Public home page (search, news, quick access counts, statistics, DXKB Publications: a curated list in `src/lib/publications.ts`, copied from the legacy dxkb.org "What's New")
 - `(auth)/` — `sign-in`, `sign-up`, `forgot-password`
 - `(footer)/` — static content pages (about, faq, news, privacy-policy, team, etc.)
 - `(views)/` — BV-BRC data view pages: `genome`, `taxonomy`, `strain`, `feature`, `epitope`, `experiment`, `serology`, `surveillance`, `protein-structure`, `domains-and-motifs`. The registry supplies route metadata; production views use explicit per-route composition (see **Views & organism landing**)

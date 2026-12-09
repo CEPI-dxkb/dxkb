@@ -1,0 +1,77 @@
+src/__tests__/layout-scale.test.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 201
+src/app/services/(protein-tools)/stability-prediction/__tests__/page.test.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-344
+src/app/services/page.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 37
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-service.test.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-159
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_c9f214ce242ba2::t_79bda73eb071c5 128-130,138-140,142
+  s_c9f214ce242ba2::t_044659e01f08ee 131
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-85
+e2e/tests/services/services-smoke.spec.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 47
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-utils.test.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-186
+src/lib/rerun-utility.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 34
+src/app/services/(protein-tools)/stability-prediction/page.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-464
+src/lib/__tests__/rerun-utility.test.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 388
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-schema.test.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-195
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-utils.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-91
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-service.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-78
+src/components/navbars/navbar-links.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 217-218
+src/app/services/(protein-tools)/stability-prediction/layout.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-12
+e2e/a11y/routes.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 685-687
+  s_c9f214ce242ba2::t_ea9ebab0b5496d 684
+  s_c9f214ce242ba2::t_00b86dcbb187a5 688-689
+src/app/services/(protein-tools)/stability-prediction/use-stability-prediction-page.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-77
+e2e/tests/services/output-folder-picker.spec.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1091
+src/components/quick-links/quick-viral-content.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1,6,14-15,25-33,109-112,114,129-132,134,204-207,209
+src/components/quick-links/__tests__/quick-viral.test.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 146-176
+src/lib/services/service-names.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 34
+src/components/navbars/__tests__/desktop-navbar-structure-services.test.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 49-57,59,99-100
+  s_c9f214ce242ba2::t_79bda73eb071c5 86-98
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 299
+src/lib/services/info/stability-prediction.ts
+  s_c9f214ce242ba2::t_b75fa2b34e0566 1-69
+src/components/ui/switch.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 11-14,27,34
+src/lib/services/catalog.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 128-132
+src/components/search/__tests__/command-palette.test.tsx
+  s_c9f214ce242ba2::t_b75fa2b34e0566 236-254,306
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e144324dd29bc0b42ad2aea924a96693d7bd134",
+  "prompts": {},
+  "sessions": {
+    "s_c9f214ce242ba2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89dea1bb-123c-485e-bffc-83595fc92117",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

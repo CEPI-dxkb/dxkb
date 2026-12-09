@@ -614,6 +614,11 @@ export const routes: RouteEntry[] = [
     pages: ["services/(protein-tools)/proteome-comparison/page.tsx"],
   },
   {
+    name: "frustrampnn",
+    path: "/services/frustrampnn",
+    pages: ["services/(structure-prediction)/frustrampnn/page.tsx"],
+  },
+  {
     name: "vaxpipe",
     path: "/services/vaxpipe",
     pages: ["services/(protein-tools)/vaxpipe/page.tsx"],

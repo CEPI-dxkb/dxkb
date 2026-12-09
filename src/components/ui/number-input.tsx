@@ -35,6 +35,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       min = -Infinity,
       max = Infinity,
       onValueChange,
+      onBlur,
       fixedDecimalScale = false,
       decimalScale = 0,
       suffix,
@@ -174,15 +175,25 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       }
     };
 
+    // A parent that ignores a cleared box (`if (value !== undefined) …`) still
+    // holds its last value and would submit it behind a blank field: show it again.
+    const restoreClearedValue = () => {
+      if (value === undefined && controlledValue !== undefined) {
+        setValue(controlledValue);
+      }
+    };
+
     const handleBlur = () => {
-      if (value !== undefined) {
-        if (value < min) {
-          setValue(min);
-          if (inputRef.current) inputRef.current.value = String(min);
-        } else if (value > max) {
-          setValue(max);
-          if (inputRef.current) inputRef.current.value = String(max);
-        }
+      if (value === undefined) {
+        restoreClearedValue();
+        return;
+      }
+      if (value < min) {
+        setValue(min);
+        if (inputRef.current) inputRef.current.value = String(min);
+      } else if (value > max) {
+        setValue(max);
+        if (inputRef.current) inputRef.current.value = String(max);
       }
     };
 
@@ -198,7 +209,16 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           fixedDecimalScale={fixedDecimalScale}
           allowNegative={min < 0}
           valueIsNumericString
-          onBlur={handleBlur}
+          // A caller's `onBlur` replaces the clamp, so its own range check can show a
+          // message for a value past the limit; the restore still runs.
+          onBlur={
+            onBlur
+              ? (event) => {
+                  restoreClearedValue();
+                  onBlur(event);
+                }
+              : handleBlur
+          }
           max={max}
           min={min}
           suffix={suffix}

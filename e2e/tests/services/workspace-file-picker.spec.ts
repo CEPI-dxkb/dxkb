@@ -158,6 +158,14 @@ const serviceOverrides: Partial<Record<string, JsonOverride[]>> = {
   "msa-snp-analysis": msaPickOverrides,
   vaxpipe: vaxpipePickOverrides,
   "sars-cov2-genome-analysis": [taxonomyOverride([])],
+  // The PDB ID box, shown before the case picks "Upload a PDB File", loads RCSB's entry list.
+  proteinmpnn: [
+    {
+      url: "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
+      method: "GET",
+      body: ["1ABC", "6VXX", "7BV2"],
+    },
+  ],
 };
 
 interface OpenServiceOptions {
@@ -287,6 +295,7 @@ const fileFieldCases: FileFieldCase[] = [
 
   { slug: "vaxpipe", placeholder: "Select or upload a PDB file...", folder: "Inputs", file: "3ft7.pdb" },
 
+  { slug: "proteinmpnn", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB File" }, folder: "Inputs", file: "3ft7.pdb" },
   { slug: "stability-prediction", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB file" }, folder: "Inputs", file: "3ft7.pdb" },
 
   ...readTrio("sars-cov2-genome-analysis"),

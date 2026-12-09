@@ -209,8 +209,8 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.StructureSequencePrediction,
-        href: `${legacyAppOrigin}/StructureSequencePrediction`,
-        target: "_blank",
+        href: "/services/proteinmpnn",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StabilityPrediction,

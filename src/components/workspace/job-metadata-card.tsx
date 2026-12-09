@@ -24,6 +24,7 @@ import {
   jobPageHref,
 } from "@/lib/jobs/formatting";
 import { hasJobResultView } from "@/lib/jobs/result-views";
+import { proteinMpnnAlignmentPath } from "@/lib/msa/protein-mpnn-alignment";
 import { msaResultPaths } from "@/lib/msa/result-paths";
 import { msaViewerHref } from "@/lib/msa/viewer-url";
 import { serviceDisplayName } from "@/lib/services/service-names";
@@ -40,15 +41,22 @@ interface JobMetadataCardProps {
 }
 
 /**
- * The MSA viewer's URL for an MSA job's alignment, read from the output folder the job was submitted with; null for
- * any other app or a job that recorded no output location. The tree is not passed: the viewer derives the same
- * `_fasttree.nwk` itself, and a derived tree that is missing (too few sequences for FastTree) is a muted note there,
- * where an explicit `?tree=` would make it a destructive alert.
+ * The MSA viewer's URL for a job's alignment; null for any other app, or when the alignment cannot be located.
+ * An MSA job's is read from the output folder it was submitted with. A ProteinMPNN job's file is named after the
+ * PDB, so it is read from the files the job recorded. The tree is not passed: the viewer derives the same
+ * `_fasttree.nwk` itself (only for an `.afa` alignment, so a ProteinMPNN `.fasta` has none), and a derived tree that
+ * is missing (too few sequences for FastTree) is a muted note there, where an explicit `?tree=` would make it a
+ * destructive alert.
  */
-function msaAlignmentHref(
+function alignmentViewerHref(
   appId: string | undefined,
   parameters: Record<string, unknown>,
+  outputFiles: unknown,
 ): string | null {
+  if (appId === "StructureSequencePrediction") {
+    const alignmentPath = proteinMpnnAlignmentPath(outputFiles);
+    return alignmentPath ? msaViewerHref(alignmentPath) : null;
+  }
   if (appId !== "MSA") return null;
   const { output_path: outputPath, output_file: outputFile } = parameters;
   if (typeof outputPath !== "string" || !outputPath) return null;
@@ -98,15 +106,15 @@ export function JobMetadataCard({
   // A job is treated as failed when `success` is 0; not verified against a real failed MSA job.
   const finishedWithoutFailure =
     endTime !== undefined && (meta?.success ?? taskData?.success) !== 0;
-  const msaHref = finishedWithoutFailure
-    ? msaAlignmentHref(appId, parameters)
+  const alignmentHref = finishedWithoutFailure
+    ? alignmentViewerHref(appId, parameters, meta?.output_files)
     : null;
 
   return (
     <div className={cn("flex shrink-0 flex-col gap-2 rounded-md border border-border p-4", className)}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-lg font-semibold">{title}</h2>
-        {(!!annotationGenomeId || isReportJob || resultsApp || msaHref) && (
+        {(!!annotationGenomeId || isReportJob || resultsApp || alignmentHref) && (
           <TooltipProvider>
             <div className="flex shrink-0 gap-1">
               {resultsApp && taskId && (
@@ -119,9 +127,9 @@ export function JobMetadataCard({
                   View {resultsApp} results
                 </Button>
               )}
-              {msaHref && (
+              {alignmentHref && (
                 <Link
-                  href={msaHref}
+                  href={alignmentHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={buttonVariants({

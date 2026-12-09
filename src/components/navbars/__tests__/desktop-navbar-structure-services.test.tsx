@@ -40,7 +40,6 @@ const legacyPageTitles = [
   "Protein Structure Prediction",
   "StabiliNNator",
   "FrustraMPNN",
-  "Structure Sequence Prediction",
   "Measles 2025",
   "Influenza H5N1 2024",
   "Mpox 2024",
@@ -97,6 +96,18 @@ describe("DesktopNavbar Services menu native structure items", () => {
     expect(link).toHaveAttribute("href", "/services/stability-prediction");
     expect(link).not.toHaveAttribute("target");
     expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
+
+  it("ProteinMPNN is an in-app link that opens in the same tab", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "ProteinMPNN (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/proteinmpnn");
+    expect(link).not.toHaveAttribute("target", "_blank");
     expect(link.querySelector("svg.lucide-external-link")).toBeNull();
   });
 });

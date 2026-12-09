@@ -384,6 +384,7 @@ describe("rerunJob", () => {
       ["FastqUtils", "/services/fastq-utilities"],
       ["ViralAssembly", "/services/viral-assembly"],
       ["Vaxpipe", "/services/vaxpipe"],
+      ["StructureSequencePrediction", "/services/proteinmpnn"],
       ["StabilityPrediction", "/services/stability-prediction"],
     ];
 

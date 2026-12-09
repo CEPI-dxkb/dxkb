@@ -27,6 +27,7 @@ const serviceGateLayouts = [
   "src/app/services/(metagenomics)/layout.tsx",
   "src/app/services/(phylogenomics)/layout.tsx",
   "src/app/services/(protein-tools)/layout.tsx",
+  "src/app/services/(structure-prediction)/layout.tsx",
   "src/app/services/(utilities)/layout.tsx",
   "src/app/services/(viral-tools)/layout.tsx",
 ] as const;

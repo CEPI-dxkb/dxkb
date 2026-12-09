@@ -26,12 +26,12 @@ export const serviceDisplayNames = {
   GenomeComparison: "Proteome Comparison",
   ProteomeComparison: "Proteome Comparison",
   Vaxpipe: "Vaxpipe",
-  // Structure prediction (PredictStructure is native; the rest still open legacy app pages)
+  // Structure prediction
   PredictStructure: "Protein Structure Prediction",
   StabiliNNator: "StabiliNNator",
   FrustraMPNN: "FrustraMPNN",
-  StructureSequencePrediction: "Structure Sequence Prediction",
-  StabilityPrediction: "Stability Prediction",
+  StructureSequencePrediction: "ProteinMPNN",
+  StabilityPrediction: "ThermoMPNN",
   // Utilities
   FastqUtils: "FastQ Utilities",
   // Metagenomics

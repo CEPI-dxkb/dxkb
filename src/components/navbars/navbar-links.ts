@@ -92,14 +92,6 @@ const dataTypeItems: DataTypeLink[] = [
 ];
 
 /**
- * Services DXKB has no native page for yet (four in Structure Prediction, plus
- * Mobile Element Detection) open the legacy app pages. Once this app is served
- * at www.dxkb.org these links 404: change the host here (the tests also pin the
- * full URLs) or replace them with native service pages.
- */
-const legacyAppOrigin = "https://www.dxkb.org/app";
-
-/**
  * `requiresAuth` marks a section whose services need an account (native pages
  * show a sign-in preview; the legacy app asks for sign-in to submit). Menus show
  * a lock beside those items while signed out.
@@ -199,23 +191,23 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.StabiliNNator,
-        href: `${legacyAppOrigin}/StabiliNNator`,
-        target: "_blank",
+        href: "/services/stabilinnator",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.FrustraMPNN,
-        href: `${legacyAppOrigin}/FrustraMPNN`,
-        target: "_blank",
+        href: "/services/frustrampnn",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StructureSequencePrediction,
-        href: `${legacyAppOrigin}/StructureSequencePrediction`,
-        target: "_blank",
+        href: "/services/proteinmpnn",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StabilityPrediction,
-        href: `${legacyAppOrigin}/StabilityPrediction`,
-        target: "_blank",
+        href: "/services/stability-prediction",
+        target: "_self",
       },
     ],
   },
@@ -251,8 +243,8 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.MobileElementDetection,
-        href: `${legacyAppOrigin}/MobileElementDetection`,
-        target: "_blank",
+        href: "/services/mobile-element-detection",
+        target: "_self",
       },
     ],
   },

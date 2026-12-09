@@ -21,6 +21,7 @@ const reportFileMatchers: Partial<Record<string, (filename: string) => boolean>>
   GenomeAssembly2: (f) => f.endsWith("_assembly_report.html"),
   MetagenomeBinning: (f) => f === "BinningReport.html",
   MetagenomicReadMapping: (f) => f === "MetagenomicReadMappingReport.html",
+  MobileElementDetection: (f) => f === "Analysis_Summary.html",
   PrimerDesign: (f) => f.includes("_table.html"),
   Docking: (f) => f === "small_molecule_docking_report.html",
   CoreGenomeMLST: (f) => f === "cgMLST_Report.html",

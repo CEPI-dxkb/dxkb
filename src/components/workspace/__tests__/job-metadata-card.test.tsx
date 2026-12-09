@@ -273,6 +273,31 @@ describe("JobMetadataCard report link", () => {
       "/viewer/report/user/home/.TestJob/report.html?back=/workspace/user/home/TestJob",
     );
   });
+
+  it("offers a FrustraMPNN job's plotly heatmap as its report without a registered app id", () => {
+    // FrustraMPNN has no entry in `reportAppIds` or `reportFileMatchers`: the report button and
+    // `findReportPath` both fall back to the first `.html` output, and the CSV and SVG are skipped.
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "FrustraMPNN", label: "FrustraMPNN" },
+            output_files: [
+              ["/user/home/.TestJob/frustrampnn.out.csv", "csv"],
+              ["/user/home/.TestJob/frustrampnn.out.frustr.heatmap.svg", "svg"],
+              ["/user/home/.TestJob/frustrampnn.out.plotly.heatmap.html", "html"],
+            ],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      "/viewer/report/user/home/.TestJob/frustrampnn.out.plotly.heatmap.html?back=/workspace/user/home/TestJob",
+    );
+  });
 });
 
 describe("JobMetadataCard MSA alignment link", () => {
@@ -356,5 +381,124 @@ describe("JobMetadataCard MSA alignment link", () => {
   ])("is absent when the job did not record its %s", (_name, parameters) => {
     render(<JobMetadataCard resolvedJobMeta={msaMeta({ parameters })} />);
     expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+});
+
+describe("JobMetadataCard ProteinMPNN alignment link", () => {
+  const alignmentPath = "/user@bvbrc/home/My Jobs/.Design/seqs/1ABC.fasta";
+  const proteinMpnnMeta = (
+    jobSysMeta: NonNullable<ResolvedPathObject["jobSysMeta"]> = {},
+    taskData?: ResolvedPathObject["taskData"],
+  ) =>
+    makeMeta({
+      jobSysMeta: {
+        id: "meta-id-1",
+        app: { id: "StructureSequencePrediction", label: "Sequence design" },
+        start_time: 1700000000,
+        end_time: 1700003600,
+        parameters: {
+          output_path: "/user@bvbrc/home/My Jobs",
+          output_file: "Design",
+        },
+        output_files: [
+          ["/user@bvbrc/home/My Jobs/.Design/seqs/1ABC.fa", "feature_protein_fasta"],
+          [alignmentPath, "aligned_protein_fasta"],
+        ],
+        ...jobSysMeta,
+      },
+      taskData,
+    });
+
+  it("opens the alignment the job recorded in the MSA viewer, in a new tab", () => {
+    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta()} />);
+
+    const link = screen.getByRole("link", { name: /View alignment/ });
+    expect(link).toHaveTextContent("View alignment");
+    expect(link).toContainElement(screen.getByText("(opens in a new tab)"));
+    expect(link).toHaveAttribute("href", msaViewerHref(alignmentPath));
+    expect(link).toHaveAttribute(
+      "href",
+      "/viewer/msa/user@bvbrc/home/My%20Jobs/.Design/seqs/1ABC.fasta",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("takes the end time from the task data when the job metadata has none", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={proteinMpnnMeta(
+          { end_time: undefined },
+          { end_time: 1700003600 },
+        )}
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: /View alignment/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("is absent while the job has not finished", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={proteinMpnnMeta({ end_time: undefined })}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it("is absent for a job that recorded a failure", () => {
+    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta({ success: 0 })} />);
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it.each([
+    ["no output files", { output_files: undefined }],
+    ["an empty output file list", { output_files: [] }],
+    [
+      "only a .fa file under seqs/",
+      {
+        output_files: [
+          ["/user@bvbrc/home/My Jobs/.Design/seqs/1ABC.fa", "feature_protein_fasta"],
+        ] as [string, string][],
+      },
+    ],
+    [
+      "a .fasta file outside seqs/",
+      {
+        output_files: [
+          ["/user@bvbrc/home/My Jobs/.Design/1ABC.fasta", "aligned_protein_fasta"],
+        ] as [string, string][],
+      },
+    ],
+  ])("is absent when the job recorded %s", (_name, jobSysMeta) => {
+    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta(jobSysMeta)} />);
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it("is absent for an unrelated app that recorded a seqs/ alignment", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={proteinMpnnMeta({
+          app: { id: "GeneTree", label: "Gene tree" },
+        })}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
+  });
+
+  it("keeps an MSA job on its own result path even when it recorded a seqs/ file", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={proteinMpnnMeta({
+          app: { id: "MSA", label: "Multiple Sequence Alignment" },
+        })}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /View alignment/ });
+    expect(link).toHaveAttribute(
+      "href",
+      msaViewerHref(msaResultPaths("/user@bvbrc/home/My Jobs", "Design").alignment),
+    );
   });
 });

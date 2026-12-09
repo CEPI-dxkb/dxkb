@@ -233,7 +233,25 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/services/blast");
     });
 
+    it("StabiliNNator is a native item that calls router.push", async () => {
+      renderPalette();
+      await openPalette();
+
+      const stabilinnator = screen.getByRole("option", {
+        name: /StabiliNNator/,
+      });
+      expect(stabilinnator).not.toHaveTextContent("(opens in a new tab)");
+      expect(
+        stabilinnator.querySelector("svg.lucide-external-link"),
+      ).toBeNull();
+      const user = userEvent.setup();
+      await user.click(stabilinnator);
+
+      expect(mockPush).toHaveBeenCalledWith("/services/stabilinnator");
+    });
+
     it("Protein Structure Prediction is a native page that calls router.push", async () => {
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
       renderPalette();
       await openPalette();
 
@@ -250,6 +268,28 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith(
         "/services/protein-structure-prediction",
       );
+      expect(openSpy).not.toHaveBeenCalled();
+
+      openSpy.mockRestore();
+    });
+
+    it("ThermoMPNN opens in the app through router.push, not a new tab", async () => {
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      renderPalette();
+      await openPalette();
+
+      const option = screen.getByRole("option", {
+        name: /^ThermoMPNN\b/,
+      });
+      expect(option).not.toHaveTextContent("(opens in a new tab)");
+      expect(option.querySelector("svg.lucide-external-link")).toBeNull();
+      const user = userEvent.setup();
+      await user.click(option);
+
+      expect(mockPush).toHaveBeenCalledWith("/services/stability-prediction");
+      expect(openSpy).not.toHaveBeenCalled();
+
+      openSpy.mockRestore();
     });
 
     it.each([
@@ -258,12 +298,6 @@ describe("CommandPalette", () => {
         label: "Measles 2025",
         url: "https://www.bv-brc.org/outbreaks/Measles/#view_tab=overview",
         accessibleName: "Measles 2025 (opens in a new tab)",
-      },
-      {
-        name: "legacy-page items open in a new tab instead of router.push",
-        label: "StabiliNNator",
-        url: "https://www.dxkb.org/app/StabiliNNator",
-        accessibleName: "StabiliNNator (sign-in required) (opens in a new tab)",
       },
     ])("$name", async ({ label, url, accessibleName }) => {
       const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
@@ -301,8 +335,8 @@ describe("CommandPalette", () => {
           /Protein Structure Prediction/,
           /StabiliNNator/,
           /FrustraMPNN/,
-          /Structure Sequence Prediction/,
-          /^Stability Prediction\b/,
+          /ProteinMPNN/,
+          /^ThermoMPNN\b/,
         ],
         hidden: [/BLAST/],
       },

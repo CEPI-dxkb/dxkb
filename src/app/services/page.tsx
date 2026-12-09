@@ -22,7 +22,8 @@ const serviceCategories: ServiceCategory[] = [
   },
   {
     label: "Metagenomics",
-    description: "Binning, read mapping, and taxonomic classification.",
+    description:
+      "Binning, read mapping, taxonomic classification, and mobile element detection.",
     href: "/services/metagenomic-binning",
   },
   {
@@ -33,14 +34,13 @@ const serviceCategories: ServiceCategory[] = [
   {
     label: "Protein Tools",
     description:
-      "Gene/protein trees, MSA, SNP, Meta-CATS, and Vaxpipe vaccine design.",
+      "Gene/protein trees, MSA, SNP, Meta-CATS, Vaxpipe vaccine design, and ThermoMPNN stability prediction.",
     href: "/services/gene-protein-tree",
   },
   {
     label: "Structure Prediction",
-    description:
-      "Protein structure prediction and design tools.",
-    href: "/services/protein-structure-prediction",
+    description: "Protein structure prediction and design tools.",
+    href: "/services/proteinmpnn",
   },
   {
     label: "Utilities",

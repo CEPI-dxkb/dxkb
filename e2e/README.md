@@ -45,7 +45,7 @@ e2e/
     auth.spec.ts                # Sign-in redirects, submit payload, sign-out journey
     public.spec.ts              # /, footer pages, workspace sign-in redirects
     workspace.spec.ts           # Signed-in workspace browsing
-    services/services-smoke.spec.ts  # Parametrized h1 smoke for all 22 services
+    services/services-smoke.spec.ts  # Parametrized h1 smoke for all 28 services
     services/output-folder-picker.spec.ts  # Folder picker: layout, drag-resize, dialog size, scroll glide, upload, chosen folder in the job
     services/workspace-file-picker.spec.ts  # File picker: Browse on every service file field, chosen file in the job, upload then pick
     jobs.spec.ts                # Jobs list + detail

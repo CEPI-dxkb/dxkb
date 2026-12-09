@@ -18,6 +18,7 @@ const serviceRouteMap: Record<string, string> = {
   MetagenomeBinning: "/services/metagenomic-binning",
   MetagenomicReadMapping: "/services/metagenomic-read-mapping",
   TaxonomicClassification: "/services/taxonomic-classification",
+  MobileElementDetection: "/services/mobile-element-detection",
   ViralGenomeTree: "/services/viral-genome-tree",
   MetaCATS: "/services/meta-cats",
   MSA: "/services/msa-snp-analysis",
@@ -30,6 +31,10 @@ const serviceRouteMap: Record<string, string> = {
   ViralAssembly: "/services/viral-assembly",
   Vaxpipe: "/services/vaxpipe",
   PredictStructure: "/services/protein-structure-prediction",
+  StabiliNNator: "/services/stabilinnator",
+  FrustraMPNN: "/services/frustrampnn",
+  StructureSequencePrediction: "/services/proteinmpnn",
+  StabilityPrediction: "/services/stability-prediction",
 };
 
 /** The backend stores booleans as "true"/"false" strings, so `Boolean()` alone is wrong. */

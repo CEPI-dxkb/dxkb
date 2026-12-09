@@ -143,6 +143,37 @@ describe("QuickViralLinks", () => {
   });
 });
 
+describe("QuickViralLinks card links", () => {
+  it.each([
+    ["Browse Genomes", "/organisms/viruses?tab=genomes"],
+    ["Browse Proteins", "/organisms/viruses?tab=protein-structures"],
+    ["Access Tools", "/services"],
+  ])("links %s to %s", async (name, href) => {
+    mockedGetQuickAccessStatistics.mockResolvedValueOnce({
+      counts: allNumeric(),
+      unavailableReason: null,
+    });
+
+    const { findByRole, queryByRole } = await renderServer(QuickViralLinks());
+
+    expect(await findByRole("link", { name })).toHaveAttribute("href", href);
+    expect(queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
+  it("keeps its links when the counts fail", async () => {
+    mockedGetQuickAccessStatistics.mockResolvedValueOnce({
+      counts: allNull(),
+      unavailableReason: "Data API did not respond",
+    });
+
+    const { findByRole } = await renderServer(QuickViralLinks());
+
+    expect(
+      await findByRole("link", { name: "Browse Genomes" }),
+    ).toHaveAttribute("href", "/organisms/viruses?tab=genomes");
+  });
+});
+
 describe("QuickViralSkeleton", () => {
   it("keeps the heading and card titles and swaps each badge for a placeholder", () => {
     const { container, getByText, queryByText } = render(<QuickViralSkeleton />);

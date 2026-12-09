@@ -778,7 +778,7 @@
   --service-success: color-mix(in oklab, var(--success) 60%, var(--foreground));
   /* The plain service header's title sits on the page tint itself, which is
      darker than the card or background the token was set against. */
-  --service-page-title: color-mix(in oklab, var(--page-title) 75%, var(--foreground));
+  --service-page-title: color-mix(in oklab, var(--page-title) 86%, var(--foreground));
 }
 
 [data-theme$="-light"] .service-surface {

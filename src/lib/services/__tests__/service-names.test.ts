@@ -111,14 +111,4 @@ describe("one name per service", () => {
       ).toBe(item.title);
     }
   });
-
-  it("labels each legacy-app menu item with its app's display name", () => {
-    const legacy = menuItems.filter((item) => /\/app\/[A-Za-z0-9]+$/.test(item.href));
-    expect(legacy.length).toBeGreaterThan(0);
-    for (const item of legacy) {
-      const appId = item.href.slice(item.href.lastIndexOf("/") + 1);
-      expect(Object.hasOwn(serviceDisplayNames, appId), appId).toBe(true);
-      expect(serviceDisplayName(appId)).toBe(item.title);
-    }
-  });
 });

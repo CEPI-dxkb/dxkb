@@ -591,6 +591,11 @@ export const routes: RouteEntry[] = [
     path: "/services/taxonomic-classification",
     pages: ["services/(metagenomics)/taxonomic-classification/page.tsx"],
   },
+  {
+    name: "mobile-element-detection",
+    path: "/services/mobile-element-detection",
+    pages: ["services/(metagenomics)/mobile-element-detection/page.tsx"],
+  },
 
   {
     name: "viral-genome-tree",
@@ -617,6 +622,11 @@ export const routes: RouteEntry[] = [
     name: "proteome-comparison",
     path: "/services/proteome-comparison",
     pages: ["services/(protein-tools)/proteome-comparison/page.tsx"],
+  },
+  {
+    name: "frustrampnn",
+    path: "/services/frustrampnn",
+    pages: ["services/(structure-prediction)/frustrampnn/page.tsx"],
   },
   {
     name: "vaxpipe",
@@ -676,6 +686,24 @@ export const routes: RouteEntry[] = [
     pages: [
       "services/(structure-prediction)/protein-structure-prediction/page.tsx",
     ],
+  },
+
+  {
+    name: "stabilinnator",
+    path: "/services/stabilinnator",
+    pages: ["services/(structure-prediction)/stabilinnator/page.tsx"],
+  },
+
+  {
+    name: "proteinmpnn",
+    path: "/services/proteinmpnn",
+    pages: ["services/(structure-prediction)/proteinmpnn/page.tsx"],
+  },
+
+  {
+    name: "stability-prediction",
+    path: "/services/stability-prediction",
+    pages: ["services/(protein-tools)/stability-prediction/page.tsx"],
   },
 
   {

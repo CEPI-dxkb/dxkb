@@ -189,6 +189,7 @@ describe("layout spacing scale", () => {
     ["(metagenomics)/metagenomic-binning", [cardGrid, footerWrapper]],
     ["(metagenomics)/metagenomic-read-mapping", [cardGrid, footerWrapper]],
     ["(metagenomics)/taxonomic-classification", [cardGrid, footerWrapper]],
+    ["(metagenomics)/mobile-element-detection", [cardGrid, footerWrapper]],
     ["(utilities)/fastq-utilities", [cardGrid, footerWrapper]],
     [
       "(structure-prediction)/protein-structure-prediction",
@@ -201,6 +202,7 @@ describe("layout spacing scale", () => {
     ["(viral-tools)/viral-assembly", [cardGrid, footerWrapper]],
     ["(protein-tools)/meta-cats", [flexStack]],
     ["(protein-tools)/msa-snp-analysis", [flexStack]],
+    ["(protein-tools)/stability-prediction", [cardGrid, footerWrapper]],
     [
       "(protein-tools)/proteome-comparison",
       [
@@ -210,6 +212,7 @@ describe("layout spacing scale", () => {
     ],
     ["(phylogenomics)/viral-genome-tree", [treeGrid]],
     ["(protein-tools)/gene-protein-tree", [treeGrid]],
+    ["(structure-prediction)/stabilinnator", [cardGrid, footerWrapper]],
     ["(genomics)/blast", ['className="service-form-section"']],
     ["(genomics)/genome-alignment", ['className="service-form-section"']],
     ["(genomics)/genome-annotation", ['className="service-form-section"']],

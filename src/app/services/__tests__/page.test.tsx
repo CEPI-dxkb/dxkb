@@ -7,7 +7,7 @@ describe("ServicesIndexPage", () => {
     ["Metagenomics", "/services/metagenomic-binning"],
     ["Phylogenomics", "/services/viral-genome-tree"],
     ["Protein Tools", "/services/gene-protein-tree"],
-    ["Structure Prediction", "/services/protein-structure-prediction"],
+    ["Structure Prediction", "/services/proteinmpnn"],
     ["Utilities", "/services/fastq-utilities"],
     ["Viral Tools", "/services/viral-assembly"],
   ])("sends the %s category to %s", (label, href) => {

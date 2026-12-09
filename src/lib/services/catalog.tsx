@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { serviceDisplayNames } from "./service-names";
+
 /**
  * The heading and summary of every native service page, keyed by its route
  * slug (`/services/<slug>`). The page spreads its entry into `ServiceHeader`
@@ -84,6 +86,11 @@ export const serviceCatalog = {
     description:
       "The Taxonomic Classification Service computes taxonomic classification for read data.",
   },
+  "mobile-element-detection": {
+    title: "Mobile Element Detection",
+    description:
+      "The Mobile Element Detection Service identifies viruses and plasmids in assembled contigs or sequencing reads, assembling reads first when needed, and annotates the elements it finds.",
+  },
   "viral-genome-tree": {
     title: "Viral Genome Tree",
     description:
@@ -110,6 +117,11 @@ export const serviceCatalog = {
       "Design stabilising mutations for a symmetric homo-oligomer antigen.",
     layout: "hero",
   },
+  proteinmpnn: {
+    title: "ProteinMPNN",
+    description:
+      "The ProteinMPNN Service predicts possible backbone sequences given a structure using ProteinMPNN.",
+  },
   "proteome-comparison": {
     title: "Proteome Comparison",
     description:
@@ -119,6 +131,11 @@ export const serviceCatalog = {
     title: "Protein Structure Prediction",
     description:
       "Predict biomolecular structures (proteins, complexes, protein-DNA/RNA, protein-ligand) using Boltz, OpenFold 3, Chai, ESMFold, or ESMFold2. Provides a unified interface with automatic parameter mapping, format conversion, output normalization, and confidence scoring.",
+  },
+  "stability-prediction": {
+    title: "ThermoMPNN",
+    description:
+      "The ThermoMPNN service uses ThermoMPNN-D to predict the change in folding free energy (ddG, kcal/mol) of single and double point mutations of a protein structure, from an RCSB PDB ID or a PDB file in your workspace.",
   },
   "fastq-utilities": {
     title: "FastQ Utilities",
@@ -191,10 +208,20 @@ export const serviceCatalog = {
       </>
     ),
   },
+  stabilinnator: {
+    title: "StabiliNNator",
+    description:
+      "Identify positions in a protein structure where a targeted mutation is likely to increase thermal stability. Two graph neural networks score every residue: proliNNator for favorable proline substitutions and disulfiNNate for likely disulfide bonds. Probabilities are returned in the B-factor column of an annotated PDB, alongside ranked summaries and an interactive report.",
+  },
   "viral-assembly": {
     title: "Viral Assembly - BETA",
     description:
       "The Viral Assembly Service utilizes IRMA (Iterative Refinement Meta-Assembler) to assemble viral genomes. Users must select the virus genome for processing. This service is currently in beta; any feedback or improvement is welcomed.",
+  },
+  frustrampnn: {
+    title: serviceDisplayNames.FrustraMPNN,
+    description:
+      "The FrustraMPNN Service predicts frustration given a PDB structure.",
   },
 } as const satisfies Record<string, ServiceCatalogEntry>;
 

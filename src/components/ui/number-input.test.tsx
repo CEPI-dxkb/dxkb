@@ -226,6 +226,76 @@ describe("NumberInput", () => {
       expect(getInput("Quantity")).toHaveValue("7");
     });
 
+    it("shows the parent's value again on blur when the parent ignored a cleared box", () => {
+      // The pages' `if (value !== undefined) field.handleChange(value)` guard.
+      render(
+        <NumberInput
+          aria-label="Quantity"
+          value={5}
+          onValueChange={() => undefined}
+        />,
+      );
+      const input = getInput("Quantity");
+
+      fireEvent.change(input, { target: { value: "" } });
+      expect(input).toHaveValue("");
+
+      fireEvent.blur(input);
+      expect(input).toHaveValue("5");
+    });
+
+    it("restores but leaves clamping to the caller when it passes its own onBlur", () => {
+      const onBlur = vi.fn();
+      const { rerender } = render(
+        <NumberInput aria-label="Quantity" min={0} max={9} onBlur={onBlur} />,
+      );
+      const input = getInput("Quantity");
+
+      // The caller's own range check shows a message for this, so it must stay.
+      fireEvent.change(input, { target: { value: "12" } });
+      fireEvent.blur(input);
+      expect(input).toHaveValue("12");
+      expect(onBlur).toHaveBeenCalledTimes(1);
+
+      rerender(
+        <NumberInput
+          aria-label="Quantity"
+          min={0}
+          max={9}
+          value={3}
+          onBlur={onBlur}
+          onValueChange={() => undefined}
+        />,
+      );
+      fireEvent.change(input, { target: { value: "" } });
+      fireEvent.blur(input);
+      expect(input).toHaveValue("3");
+      expect(onBlur).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps a cleared box blank on blur when the parent accepted the clear", () => {
+      const { rerender } = render(
+        <NumberInput aria-label="Quantity" value={5} />,
+      );
+      const input = getInput("Quantity");
+
+      fireEvent.change(input, { target: { value: "" } });
+      rerender(<NumberInput aria-label="Quantity" value={undefined} />);
+      fireEvent.blur(input);
+
+      expect(input).toHaveValue("");
+    });
+
+    it("keeps an uncontrolled cleared box blank on blur", () => {
+      render(<NumberInput aria-label="Quantity" defaultValue={5} />);
+      const input = getInput("Quantity");
+
+      fireEvent.change(input, { target: { value: "" } });
+      fireEvent.blur(input);
+
+      expect(input).toHaveValue("");
+    });
+
     it("renders separators, prefix, suffix, and fixed decimals", () => {
       render(
         <NumberInput

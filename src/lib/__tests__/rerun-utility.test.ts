@@ -379,11 +379,16 @@ describe("rerunJob", () => {
       ["GenomeAnnotation", "/services/genome-annotation"],
       ["Homology", "/services/blast"],
       ["MetagenomeBinning", "/services/metagenomic-binning"],
+      ["MobileElementDetection", "/services/mobile-element-detection"],
       ["MSA", "/services/msa-snp-analysis"],
       ["FastqUtils", "/services/fastq-utilities"],
       ["ViralAssembly", "/services/viral-assembly"],
       ["Vaxpipe", "/services/vaxpipe"],
       ["PredictStructure", "/services/protein-structure-prediction"],
+      ["StabiliNNator", "/services/stabilinnator"],
+      ["FrustraMPNN", "/services/frustrampnn"],
+      ["StructureSequencePrediction", "/services/proteinmpnn"],
+      ["StabilityPrediction", "/services/stability-prediction"],
     ];
 
     for (const [serviceId, expectedRoute] of testCases) {

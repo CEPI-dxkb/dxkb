@@ -1,0 +1,152 @@
+src/app/services/__tests__/page.test.tsx
+  s_c9f214ce242ba2::t_ea18c70674ac3e 10
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-service.ts
+  s_c9f214ce242ba2::t_deb5e54167d05c 5
+  s_c9f214ce242ba2::t_0dc2ef354d05b3 46-49,52-56
+  s_c9f214ce242ba2::t_b15b286b0de32b 43-44
+  s_c9f214ce242ba2::t_245ddeb308aced 58
+  s_c9f214ce242ba2::t_4e650967579595 1-4,6-18,27-42,45,50-51,57,59,62-65
+  s_c9f214ce242ba2::t_aef6a0d8c04ea0 19-26,60-61
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-service.test.tsx
+  s_c9f214ce242ba2::t_52cb4390a2955e 1-76,93-126,161-177,179-216,240
+  s_c9f214ce242ba2::t_5416696f9100e4 178
+  s_c9f214ce242ba2::t_bcfd59edf092a3 217-239
+  s_c9f214ce242ba2::t_0a0390d987b587 77-92
+  s_c9f214ce242ba2::t_772c0c6bc662b8 127-160
+src/components/navbars/navbar-links.ts
+  s_c9f214ce242ba2::t_b1407318069b8b 212-213
+src/components/services/__tests__/rcsb-entry-id-input.test.tsx
+  s_c9f214ce242ba2::t_cd9723d4b55d79 1-229
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_c9f214ce242ba2::t_95c279cdc5e543 227-229,231-232
+  s_c9f214ce242ba2::t_49ec449aed9904 208
+  s_c9f214ce242ba2::t_409286ea017d98 162
+  s_c9f214ce242ba2::t_82d6254daa5e97 214
+  s_c9f214ce242ba2::t_a0ebaad02f7ebf 217-218,223-226,233-235,237-239,243,251-258
+  s_c9f214ce242ba2::t_73e4d204170377 240-242,245,247,249
+  s_c9f214ce242ba2::t_1322054ba6c815 244,246,248
+  s_c9f214ce242ba2::t_4a682da2f14b85 259-260
+  s_c9f214ce242ba2::t_ebf77909425416 306-308
+  s_c9f214ce242ba2::t_223dae116f5007 1-7
+  s_c9f214ce242ba2::t_7ded2e7df55344 8-54,57-113,117-119,121-123,129,138-161,163-184,209-213,215-216,219-222,230,236,250,261-305,309-362
+  s_c9f214ce242ba2::t_11da36792193c6 120,130-137
+  s_c9f214ce242ba2::t_58f622704829a9 114-116,124-128,185-207
+  s_c9f214ce242ba2::t_cf820e6db2e3b1 55-56
+e2e/fixtures/overrides/catchall.ts
+  s_c9f214ce242ba2::t_aed949001d95a2 108-113
+src/components/navbars/__tests__/desktop-navbar-structure-services.test.tsx
+  s_c9f214ce242ba2::t_dc5857e07c9688 88-99
+src/lib/rcsb/entry-ids.ts
+  s_c9f214ce242ba2::t_cd9723d4b55d79 1-79
+src/lib/__tests__/rerun-utility.test.ts
+  s_c9f214ce242ba2::t_dc5857e07c9688 386
+docs/architecture.md
+  s_c9f214ce242ba2::t_cee5354d6609fe 281
+  s_c9f214ce242ba2::t_acab95d80ccdf8 36
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-source-swap.test.tsx
+  s_c9f214ce242ba2::t_a4387f50e7f9c7 55-57
+  s_c9f214ce242ba2::t_2c36fc94110ab2 1-29,33-37,43-54,58-77
+  s_c9f214ce242ba2::t_58f622704829a9 30-32,38-42
+src/app/services/page.tsx
+  s_c9f214ce242ba2::t_8fdf20e8f39ab0 40-43
+  s_9c4346d5c7c23a::t_09a3f7c20041da 39
+src/components/search/__tests__/command-palette.test.tsx
+  s_c9f214ce242ba2::t_dc5857e07c9688 286
+e2e/a11y/routes.ts
+  s_c9f214ce242ba2::t_943e2df935e692 674-678
+  s_c9f214ce242ba2::t_fe7c16389d60a3 673
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_c9f214ce242ba2::t_1d7787ef5bb737 443
+  s_c9f214ce242ba2::t_5cb95ddf4b7252 339-442,444-457
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-utils.test.ts
+  s_c9f214ce242ba2::t_0cc126915eb69b 1-62
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-schema.ts
+  s_c9f214ce242ba2::t_02d6092c7f8db0 5,7,13
+  s_c9f214ce242ba2::t_b047ed1c197c13 1-4,6,8-12,14-102
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_c9f214ce242ba2::t_19ab36a20b1279 288-289
+src/lib/rerun-utility.ts
+  s_c9f214ce242ba2::t_b1407318069b8b 32
+src/components/workspace/job-metadata-card.tsx
+  s_c9f214ce242ba2::t_ee1b3dab572e81 47-49
+  s_c9f214ce242ba2::t_fb9ebe3f5d58eb 27,44-46,51,54,56-59,109-110,117,130,132
+src/hooks/services/use-rcsb-entry-ids.ts
+  s_c9f214ce242ba2::t_cd9723d4b55d79 1-26
+src/lib/rcsb/__tests__/entry-ids.test.ts
+  s_c9f214ce242ba2::t_cd9723d4b55d79 1-108
+src/lib/services/info/proteinmpnn.ts
+  s_c9f214ce242ba2::t_3cd59e7e02d1c9 1-21,23-78
+  s_c9f214ce242ba2::t_4b951588730f9b 22
+e2e/tests/services/output-folder-picker.spec.ts
+  s_c9f214ce242ba2::t_5b1bb4bf16f0ca 1089
+src/lib/msa/__tests__/protein-mpnn-alignment.test.ts
+  s_c9f214ce242ba2::t_dc9e906444bdb1 1-103
+src/lib/msa/protein-mpnn-alignment.ts
+  s_c9f214ce242ba2::t_73d7693ba3b158 1-23
+src/components/services/rcsb-entry-id-input.tsx
+  s_c9f214ce242ba2::t_cd9723d4b55d79 1-173
+src/app/services/(structure-prediction)/proteinmpnn/use-proteinmpnn-page.ts
+  s_c9f214ce242ba2::t_3b7976810e521c 1-48
+src/lib/auth/__tests__/protected-layouts.test.ts
+  s_c9f214ce242ba2::t_f195d190e65fbe 30
+src/app/services/(structure-prediction)/layout.tsx
+  s_c9f214ce242ba2::t_06d14a8d6f2a0b 1-9
+src/app/services/(structure-prediction)/proteinmpnn/page.tsx
+  s_c9f214ce242ba2::t_5bb35a7faa83de 202,205,253,298-321,387,413,439,465
+  s_c9f214ce242ba2::t_b416e6e4f2d6cf 214-215,222
+  s_c9f214ce242ba2::t_480f97b244b3dd 331
+  s_c9f214ce242ba2::t_46979125f75121 332
+  s_c9f214ce242ba2::t_560e723f17b9c8 90
+  s_c9f214ce242ba2::t_a8eb56cc41fb66 32,142-156
+  s_c9f214ce242ba2::t_7eb931a555f090 103
+  s_c9f214ce242ba2::t_13b692d51d6012 1-2,4-10,17-31,33-89,91-102,104-118,125,131-141,157-201,203-204,206-213,216-221,223-252,273-275,277-288,290-297,323-330,333-386,388-412,414-438,440-464,466-539
+  s_c9f214ce242ba2::t_88fd37d28644ad 254-255
+  s_c9f214ce242ba2::t_f5bb4f77635789 289,322
+  s_c9f214ce242ba2::t_d136252e222ee7 119-124,126-130
+  s_c9f214ce242ba2::t_775aadde7364c9 3,11-16,256-272,276
+e2e/tests/services/services-smoke.spec.ts
+  s_c9f214ce242ba2::t_cc5b8bc54d3128 23
+  s_c9f214ce242ba2::t_943e2df935e692 45
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-model-ca-only.test.tsx
+  s_c9f214ce242ba2::t_58f622704829a9 28-30,40-44
+  s_c9f214ce242ba2::t_0de385aeb3c47f 1-27,31-39,45-90
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_c9f214ce242ba2::t_dc5857e07c9688 96,139-150
+  s_c9f214ce242ba2::t_5f85f60911e094 151-152
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-utils.ts
+  s_c9f214ce242ba2::t_b047ed1c197c13 1-44
+README.md
+  s_c9f214ce242ba2::t_e7245e54d6368f 86
+src/lib/services/catalog.tsx
+  s_c9f214ce242ba2::t_3c7b9528730721 113-117
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-schema.test.ts
+  s_c9f214ce242ba2::t_0cc126915eb69b 1-85
+src/lib/services/service-names.ts
+  s_c9f214ce242ba2::t_41994095089de3 29,33
+src/app/services/(structure-prediction)/proteinmpnn/layout.tsx
+  s_c9f214ce242ba2::t_a0af656cef4e99 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1f2ae44dcb8fae636e2ad4067010e5c3ad2830a",
+  "prompts": {},
+  "sessions": {
+    "s_9c4346d5c7c23a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebe32b5c-6e05-4a1e-a1df-a12d87e24aa9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_c9f214ce242ba2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89dea1bb-123c-485e-bffc-83595fc92117",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,259 @@
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-service.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-240
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-parameters-card.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-112
+src/app/services/(structure-prediction)/proteinmpnn/layout.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-12
+src/app/services/(structure-prediction)/frustrampnn/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-327
+src/components/workspace/__tests__/find-report-path.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-52
+src/components/workspace/job-metadata-card.tsx
+  s_f6e61b54293600::t_22e01460f23070 27,44-49,51,54,56-59,109-110,117,130,132
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils.ts
+  s_f6e61b54293600::t_22e01460f23070 1-10,24-34,38-39,43
+e2e/a11y/routes.ts
+  s_f6e61b54293600::t_22e01460f23070 594-598,626-630,692-707
+  s_f6e61b54293600::t_1db93f33bb40a4 691
+  s_f6e61b54293600::t_11e0ec7229cf87 708
+e2e/pages/service-form-page.ts
+  s_f6e61b54293600::t_22e01460f23070 46-50
+src/lib/services/info/proteinmpnn.ts
+  s_f6e61b54293600::t_22e01460f23070 1-78
+src/app/services/(metagenomics)/mobile-element-detection/use-mobile-element-detection-controller.ts
+  s_f6e61b54293600::t_22e01460f23070 1-135
+src/app/services/(genomics)/genome-assembly/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 21-22,24-27,34-38,51,56-57,69
+src/components/services/assembly/assembly-ui-state.ts
+  s_f6e61b54293600::t_22e01460f23070 1-78
+e2e/tests/services/output-folder-picker.spec.ts
+  s_f6e61b54293600::t_22e01460f23070 1083,1091-1094
+src/lib/services/catalog.tsx
+  s_f6e61b54293600::t_22e01460f23070 4-5,89-93,120-124,135-139,211-215,221-224
+  s_f6e61b54293600::t_f68f8e43a8960b 225
+src/lib/forms/__tests__/assembly-params.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-109
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-service.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-159
+src/components/navbars/__tests__/desktop-navbar-structure-services.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 46-54,56,84-102,119-154
+  s_f6e61b54293600::t_14d99d73e8c9aa 103,110-113,118
+src/app/services/(structure-prediction)/stabilinnator/__tests__/page-rerun.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-169
+src/lib/publications.ts
+  s_f6e61b54293600::t_22e01460f23070 1-45
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-service.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-87
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_f6e61b54293600::t_22e01460f23070 162-169,282-283,304-307
+  s_f6e61b54293600::t_3557d9a0743b00 308
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema.ts
+  s_f6e61b54293600::t_22e01460f23070 1-82
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-service.ts
+  s_f6e61b54293600::t_22e01460f23070 1-65
+src/components/ui/switch.tsx
+  s_f6e61b54293600::t_22e01460f23070 11-14,27,34
+src/components/navbars/__tests__/desktop-navbar-service-locks.test.tsx
+  s_f6e61b54293600::t_39daddc1991d2a 57,71-74,97
+  s_f6e61b54293600::t_22e01460f23070 67-68,70
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-utils.ts
+  s_f6e61b54293600::t_22e01460f23070 1-91
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-input-cards.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-158
+src/components/services/assembly/assembly-advanced-options.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-387
+docs/architecture.md
+  s_f6e61b54293600::t_22e01460f23070 30,281,402,416
+  s_f6e61b54293600::t_39daddc1991d2a 415
+src/app/services/(protein-tools)/stability-prediction/layout.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-12
+src/hooks/services/use-rcsb-entry-ids.ts
+  s_f6e61b54293600::t_22e01460f23070 1-26
+src/lib/msa/protein-mpnn-alignment.ts
+  s_f6e61b54293600::t_22e01460f23070 1-23
+src/app/services/(metagenomics)/mobile-element-detection/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-57
+e2e/tests/services/mobile-element-detection.spec.ts
+  s_f6e61b54293600::t_22e01460f23070 1-210
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-utils.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-62
+src/lib/rcsb/__tests__/entry-ids.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-108
+src/lib/services/service-names.ts
+  s_f6e61b54293600::t_22e01460f23070 29,33-34
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-input-type.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-180
+src/components/workspace/workspace-job-action-bar.tsx
+  s_f6e61b54293600::t_22e01460f23070 24
+src/app/services/(structure-prediction)/frustrampnn/layout.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-12
+e2e/fixtures/overrides/catchall.ts
+  s_f6e61b54293600::t_22e01460f23070 108-113
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema.ts
+  s_f6e61b54293600::t_22e01460f23070 1-85
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-utils.ts
+  s_f6e61b54293600::t_22e01460f23070 1-19
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema.ts
+  s_f6e61b54293600::t_22e01460f23070 1-196
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-schema.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-85
+src/lib/services/info/mobile-element-detection.ts
+  s_f6e61b54293600::t_22e01460f23070 1-219
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-utils.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-186
+src/app/services/(structure-prediction)/proteinmpnn/use-proteinmpnn-page.ts
+  s_f6e61b54293600::t_22e01460f23070 1-48
+src/app/services/(metagenomics)/mobile-element-detection/genomad-options.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-127
+src/app/services/(structure-prediction)/proteinmpnn/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-539
+src/__tests__/layout-scale.test.ts
+  s_f6e61b54293600::t_22e01460f23070 192,205,215
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-service.ts
+  s_f6e61b54293600::t_22e01460f23070 1-32
+src/lib/rerun-utility.ts
+  s_f6e61b54293600::t_22e01460f23070 21,34-37
+src/app/services/(protein-tools)/stability-prediction/__tests__/page.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-344
+src/components/quick-links/__tests__/quick-viral.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 146-176
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-utils.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-193
+src/app/services/(structure-prediction)/frustrampnn/use-frustrampnn-page.ts
+  s_f6e61b54293600::t_22e01460f23070 1-62
+src/app/services/(structure-prediction)/frustrampnn/__tests__/page.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-295
+src/components/search/__tests__/command-palette.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 236-252,276-292,338-339
+  s_f6e61b54293600::t_14d99d73e8c9aa 254,271-275
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-381
+src/lib/services/info/stabilinnator.ts
+  s_f6e61b54293600::t_22e01460f23070 1-19
+src/components/services/assembly/__tests__/assembly-advanced-options.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-118
+src/components/publications/home-publications.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-114
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_f6e61b54293600::t_0d4ec75511ce48 89,94-96,98
+  s_f6e61b54293600::t_22e01460f23070 109,111-115,122-124,128-130,154-170
+  s_f6e61b54293600::t_14d99d73e8c9aa 110
+  s_f6e61b54293600::t_6abda109618e23 171-172
+src/lib/__tests__/rerun-utility.test.ts
+  s_f6e61b54293600::t_22e01460f23070 382,388-391
+src/components/ui/number-input.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 229-298
+src/components/services/__tests__/rcsb-entry-id-input.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-229
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-submit.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-204
+src/components/quick-links/quick-viral-content.tsx
+  s_f6e61b54293600::t_22e01460f23070 1,6,14-15,25-33,109-112,114,129-132,134,204-207,209
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_f6e61b54293600::t_1db93f33bb40a4 276-284
+  s_f6e61b54293600::t_22e01460f23070 285-300,386-503
+  s_f6e61b54293600::t_e2bf43098e5595 504
+src/lib/msa/__tests__/protein-mpnn-alignment.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-103
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-schema.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-195
+src/components/navbars/navbar-links.ts
+  s_f6e61b54293600::t_22e01460f23070 194-195,199-200,204-205,209-210,246-247
+src/components/ui/number-input.tsx
+  s_f6e61b54293600::t_22e01460f23070 38,178-185,187-196,212-221
+e2e/tests/services/services-smoke.spec.ts
+  s_f6e61b54293600::t_22e01460f23070 39,47-50
+src/lib/forms/(structure-prediction)/stabilinnator/stabilinnator-service.ts
+  s_f6e61b54293600::t_22e01460f23070 1-23
+src/lib/forms/(structure-prediction)/stabilinnator/stabilinnator-form-schema.ts
+  s_f6e61b54293600::t_22e01460f23070 1-26
+src/lib/forms/(structure-prediction)/frustrampnn/__tests__/frustrampnn-service.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-161
+src/lib/forms/(structure-prediction)/frustrampnn/__tests__/frustrampnn-form-schema.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-192
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-service.ts
+  s_f6e61b54293600::t_22e01460f23070 1-78
+src/app/services/(metagenomics)/mobile-element-detection/layout.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-12
+src/app/services/(structure-prediction)/stabilinnator/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-253
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-utils.ts
+  s_f6e61b54293600::t_22e01460f23070 1-197
+src/lib/services/info/stability-prediction.ts
+  s_f6e61b54293600::t_22e01460f23070 1-69
+src/app/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 9,31
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-utils.ts
+  s_f6e61b54293600::t_22e01460f23070 1-44
+src/app/services/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 25-26,37,42-43
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/med-page-test-utils.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-182
+src/lib/rcsb/entry-ids.ts
+  s_f6e61b54293600::t_22e01460f23070 1-79
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-source-swap.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-77
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-schema.ts
+  s_f6e61b54293600::t_22e01460f23070 1-102
+src/lib/forms/(structure-prediction)/stabilinnator/__tests__/stabilinnator-form-schema.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-65
+src/app/services/(structure-prediction)/stabilinnator/use-stabilinnator-page.ts
+  s_f6e61b54293600::t_22e01460f23070 1-37
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-schema.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-301
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-rerun.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-300
+src/app/services/__tests__/page.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 10
+src/lib/forms/(structure-prediction)/frustrampnn/__tests__/frustrampnn-form-utils.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-62
+src/app/services/(protein-tools)/stability-prediction/use-stability-prediction-page.ts
+  s_f6e61b54293600::t_22e01460f23070 1-77
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-service.ts
+  s_f6e61b54293600::t_22e01460f23070 1-65
+src/lib/forms/(structure-prediction)/stabilinnator/__tests__/stabilinnator-form-utils.test.ts
+  s_f6e61b54293600::t_22e01460f23070 1-66
+src/app/services/(genomics)/genome-assembly/assembly-sections.tsx
+  s_f6e61b54293600::t_22e01460f23070 1,27-35,39-40,42,218,233-236,266-267
+src/components/services/rcsb-entry-id-input.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-173
+src/lib/services/info/frustrampnn.ts
+  s_f6e61b54293600::t_22e01460f23070 1-49
+src/components/publications/__tests__/home-publications.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-114
+src/components/services/assembly/use-assembly-libraries.ts
+  s_f6e61b54293600::t_22e01460f23070 1-82
+src/app/globals.css
+  s_f6e61b54293600::t_22e01460f23070 781
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema.ts
+  s_f6e61b54293600::t_22e01460f23070 3-7,18,24-28,30-33
+  s_f6e61b54293600::t_d4b97696d14000 2
+src/app/services/(structure-prediction)/stabilinnator/layout.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-12
+e2e/README.md
+  s_f6e61b54293600::t_22e01460f23070 48
+src/app/services/(protein-tools)/stability-prediction/page.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-464
+src/lib/forms/assembly-params.ts
+  s_f6e61b54293600::t_22e01460f23070 1-243
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-model-ca-only.test.tsx
+  s_f6e61b54293600::t_22e01460f23070 1-90
+src/lib/forms/(structure-prediction)/stabilinnator/stabilinnator-form-utils.ts
+  s_f6e61b54293600::t_22e01460f23070 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3243255c5182e5a5ab90dd9f9df5d6df5ec7bae0",
+  "prompts": {},
+  "sessions": {
+    "s_f6e61b54293600": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54129dce-e8ec-4d20-8377-3c92e53fac85",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

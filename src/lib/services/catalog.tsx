@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { serviceDisplayNames } from "./service-names";
+
 /**
  * The heading and summary of every native service page, keyed by its route
  * slug (`/services/<slug>`). The page spreads its entry into `ServiceHeader`
@@ -190,6 +192,11 @@ export const serviceCatalog = {
     title: "Viral Assembly - BETA",
     description:
       "The Viral Assembly Service utilizes IRMA (Iterative Refinement Meta-Assembler) to assemble viral genomes. Users must select the virus genome for processing. This service is currently in beta; any feedback or improvement is welcomed.",
+  },
+  frustrampnn: {
+    title: serviceDisplayNames.FrustraMPNN,
+    description:
+      "The FrustraMPNN Service predicts frustration given a PDB structure.",
   },
 } as const satisfies Record<string, ServiceCatalogEntry>;
 

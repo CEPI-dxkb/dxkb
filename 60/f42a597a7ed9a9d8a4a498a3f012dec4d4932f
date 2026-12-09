@@ -1,0 +1,33 @@
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-submit.test.tsx
+  s_5bb101d70c3c2e::t_ac9f42a9b69c74 168-203
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-rerun.test.tsx
+  s_5bb101d70c3c2e::t_ac9f42a9b69c74 268-280
+  s_5bb101d70c3c2e::t_bba186f5312ecd 281
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema.ts
+  s_5bb101d70c3c2e::t_4891c1bc023475 128-129,133-134,158-162
+  s_5bb101d70c3c2e::t_af06cf40067fb2 46-49
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-utils.test.ts
+  s_5bb101d70c3c2e::t_ac9f42a9b69c74 70-82
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-schema.test.ts
+  s_5bb101d70c3c2e::t_ac9f42a9b69c74 137-165
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-utils.ts
+  s_5bb101d70c3c2e::t_849034ed6830fd 126-128
+src/lib/services/info/mobile-element-detection.ts
+  s_5bb101d70c3c2e::t_b9ea855305d985 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "60f42a597a7ed9a9d8a4a498a3f012dec4d4932f",
+  "prompts": {},
+  "sessions": {
+    "s_5bb101d70c3c2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccfce3e0-337a-4d3f-b7ab-87dfda92f382",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

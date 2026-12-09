@@ -285,6 +285,8 @@ const fileFieldCases: FileFieldCase[] = [
 
   { slug: "vaxpipe", placeholder: "Select or upload a PDB file...", folder: "Inputs", file: "3ft7.pdb" },
 
+  { slug: "stability-prediction", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB file" }, folder: "Inputs", file: "3ft7.pdb" },
+
   ...readTrio("sars-cov2-genome-analysis"),
   { slug: "sars-cov2-genome-analysis", placeholder: "Select or Upload Contigs to your workspace for Annotation", reveal: { radio: "Assembled Contigs" }, folder: "Inputs", file: "draft.contigs.fasta" },
 

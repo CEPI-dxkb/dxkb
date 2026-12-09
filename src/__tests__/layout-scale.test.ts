@@ -197,6 +197,7 @@ describe("layout spacing scale", () => {
     ["(viral-tools)/viral-assembly", [cardGrid, footerWrapper]],
     ["(protein-tools)/meta-cats", [flexStack]],
     ["(protein-tools)/msa-snp-analysis", [flexStack]],
+    ["(protein-tools)/stability-prediction", [cardGrid, footerWrapper]],
     [
       "(protein-tools)/proteome-comparison",
       [

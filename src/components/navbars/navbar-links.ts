@@ -214,8 +214,8 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.StabilityPrediction,
-        href: `${legacyAppOrigin}/StabilityPrediction`,
-        target: "_blank",
+        href: "/services/stability-prediction",
+        target: "_self",
       },
     ],
   },

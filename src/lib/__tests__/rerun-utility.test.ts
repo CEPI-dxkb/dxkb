@@ -384,6 +384,7 @@ describe("rerunJob", () => {
       ["FastqUtils", "/services/fastq-utilities"],
       ["ViralAssembly", "/services/viral-assembly"],
       ["Vaxpipe", "/services/vaxpipe"],
+      ["StabilityPrediction", "/services/stability-prediction"],
     ];
 
     for (const [serviceId, expectedRoute] of testCases) {

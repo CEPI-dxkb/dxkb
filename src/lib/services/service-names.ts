@@ -31,7 +31,7 @@ export const serviceDisplayNames = {
   StabiliNNator: "StabiliNNator",
   FrustraMPNN: "FrustraMPNN",
   StructureSequencePrediction: "Structure Sequence Prediction",
-  StabilityPrediction: "Stability Prediction",
+  StabilityPrediction: "ThermoMPNN",
   // Utilities
   FastqUtils: "FastQ Utilities",
   // Metagenomics

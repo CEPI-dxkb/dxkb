@@ -41,24 +41,23 @@ const legacyPageTitles = [
   "StabiliNNator",
   "FrustraMPNN",
   "Structure Sequence Prediction",
-  "Stability Prediction",
   "Measles 2025",
   "Influenza H5N1 2024",
   "Mpox 2024",
   "SARS-CoV-2",
 ];
 
-describe("DesktopNavbar Services menu legacy-page items", () => {
-  async function openServices() {
-    const user = userEvent.setup();
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <DesktopNavbar />
-      </QueryClientProvider>,
-    );
-    await user.click(screen.getByRole("button", { name: "Services" }));
-  }
+async function openServices() {
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DesktopNavbar />
+    </QueryClientProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Services" }));
+}
 
+describe("DesktopNavbar Services menu legacy-page items", () => {
   it.each(legacyPageTitles)(
     "%s opens in a new tab with an external-link icon to the right of its label",
     async (title) => {
@@ -85,4 +84,19 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
       expect(iconIndex).toBeGreaterThan(labelIndex);
     },
   );
+});
+
+describe("DesktopNavbar Services menu native structure items", () => {
+  it("ThermoMPNN is an in-app link with no external-link icon", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "ThermoMPNN (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/stability-prediction");
+    expect(link).not.toHaveAttribute("target");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
 });

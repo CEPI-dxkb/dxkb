@@ -1,0 +1,39 @@
+src/lib/auth/__tests__/protected-layouts.test.ts
+  s_9c4346d5c7c23a::t_65303955f0406b 29
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-service.ts
+  s_9c4346d5c7c23a::t_d5f2d7db04e439 35-36
+docs/architecture.md
+  s_05946411ace390::t_96a08dd00545c1 405
+src/app/services/(structure-prediction)/frustrampnn/page.tsx
+  s_9c4346d5c7c23a::t_d1b7b892239b0a 157
+src/app/services/page.tsx
+  s_05946411ace390::t_900eb14148d7fe 42
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_05946411ace390::t_4c8b434236908b 253
+src/lib/services/info/frustrampnn.ts
+  s_05946411ace390::t_7a6010b4c1680a 20,32,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0e31a0c595acead5a13010ad4aa655a145af43e",
+  "prompts": {},
+  "sessions": {
+    "s_05946411ace390": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cada8caf-ff28-494f-8f2a-76341bacc7d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_9c4346d5c7c23a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebe32b5c-6e05-4a1e-a1df-a12d87e24aa9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

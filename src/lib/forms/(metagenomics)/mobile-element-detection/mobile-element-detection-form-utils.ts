@@ -123,7 +123,9 @@ export function transformMobileElementDetectionParams(
   for (const [formKey, wireKey] of genomadBooleanFields) {
     params[wireKey] = data[formKey];
   }
-  params.debug = data.debug;
+  // Omitted when emptied, as `transformAssemblyAdvanced` omits the other emptied numbers; the
+  // backend then applies its default, 0. A set value is sent, 0 included.
+  if (data.debug !== undefined) params.debug = data.debug;
   return params;
 }
 

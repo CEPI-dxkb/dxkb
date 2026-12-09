@@ -265,4 +265,18 @@ describe("Mobile Element Detection page: rerun", () => {
       expect(body.app_params).toMatchObject(wire);
     },
   );
+  it("shows on screen why a rerun whose pair repeats one file cannot be submitted", async () => {
+    seedRerun({
+      ...rerunOutput,
+      input_type: "reads",
+      paired_end_libs: [{ read1: "/u/a.fq", read2: "/u/a.fq" }],
+    });
+    renderPage();
+    await waitForRerun();
+
+    expect(
+      await screen.findByText(/READ FILE 1 and READ FILE 2 cannot be the same/),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+  });
 });

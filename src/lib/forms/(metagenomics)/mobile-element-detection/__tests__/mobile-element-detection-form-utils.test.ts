@@ -67,6 +67,19 @@ describe("transformMobileElementDetectionParams", () => {
     });
   });
 
+  it("omits an emptied debug level, as it omits the other emptied numbers", () => {
+    const params = transformMobileElementDetectionParams({
+      ...base,
+      input_type: "reads",
+      srr_ids: ["SRR5121082"],
+      debug: undefined,
+      racon_iter: undefined,
+    });
+    expect(params).not.toHaveProperty("debug");
+    expect(params).not.toHaveProperty("racon_iter");
+    expect(JSON.stringify(params)).not.toContain("null");
+  });
+
   it("omits filtering-preset for None and never sends an empty enum", () => {
     const params = transformMobileElementDetectionParams({
       ...base,

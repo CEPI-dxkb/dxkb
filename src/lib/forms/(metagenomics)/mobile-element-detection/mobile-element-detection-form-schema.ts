@@ -43,8 +43,10 @@ export const genomadShape = {
   full_ictv_lineage: z.boolean(),
   cleanup: z.boolean(),
   force_auto: z.boolean(),
-  // Range-checked with the other reads-only numbers (`readsOnlyRanges`, `debugRange`).
-  debug: z.number(),
+  // Optional like the other reads-only numbers: an emptied box is `undefined`, which must not fail
+  // the object (that would block a Contigs submit and skip every reads-mode check). The 0-3 range
+  // is checked in the reads branch of the refinement, as `readsOnlyRanges` are.
+  debug: z.number().optional(),
 };
 
 export const defaultGenomadValues = {
@@ -123,12 +125,13 @@ export const mobileElementDetectionFormSchema = z
       });
     }
 
-    for (const [index, lib] of (data.paired_end_libs ?? []).entries()) {
+    // On the list, not the item: the page renders the libraries' errors for `paired_end_libs`.
+    for (const lib of data.paired_end_libs ?? []) {
       if (lib.read1 && lib.read1 === lib.read2) {
         ctx.addIssue({
           code: "custom",
-          path: ["paired_end_libs", index],
-          message: "READ FILE 1 and READ FILE 2 cannot be the same",
+          path: ["paired_end_libs"],
+          message: `READ FILE 1 and READ FILE 2 cannot be the same (${lib.read1})`,
         });
       }
     }
@@ -152,7 +155,11 @@ export const mobileElementDetectionFormSchema = z
       }
     }
 
-    if (!Number.isInteger(data.debug) || data.debug < 0 || data.debug > 3) {
+    // Unset is no error, as for `readsOnlyRanges`; the transform then omits it.
+    if (
+      data.debug !== undefined &&
+      (!Number.isInteger(data.debug) || data.debug < 0 || data.debug > 3)
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["debug"],

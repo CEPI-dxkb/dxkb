@@ -134,6 +134,35 @@ describe("mobileElementDetectionFormSchema", () => {
       ],
     });
     expect(same.success).toBe(false);
+    // On the list itself, where the page renders the libraries' errors.
+    expect(same.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["paired_end_libs"],
+        message: "READ FILE 1 and READ FILE 2 cannot be the same (/r)",
+      }),
+    ]);
+  });
+
+  it("treats an emptied debug level as unset in both modes", () => {
+    expect(
+      mobileElementDetectionFormSchema.safeParse({ ...contigs, debug: undefined })
+        .success,
+    ).toBe(true);
+    expect(
+      mobileElementDetectionFormSchema.safeParse({ ...reads, debug: undefined })
+        .success,
+    ).toBe(true);
+  });
+
+  it("still reports the other reads-mode ranges when debug is empty", () => {
+    const result = mobileElementDetectionFormSchema.safeParse({
+      ...reads,
+      debug: undefined,
+      racon_iter: 9,
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ["racon_iter"] }),
+    ]);
   });
 
   it("reads mode needs a genome size for canu only", () => {

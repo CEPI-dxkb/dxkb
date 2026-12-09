@@ -7,7 +7,8 @@ import { genomeAssemblyThresholds } from "./genome-assembly";
  * (CEPI-dxkb/dxkb-docs, `mobile_element_detection_service.md`), which is what the legacy form's
  * (i) buttons show. Read Processing, Genome Parameters and Assembly Polishing are Genome
  * Assembly's own popups (`genomeAssemblyReadProcessing`, `genomeAssemblyGenomeParameters`,
- * `genomeAssemblyPolishing`); the page imports them from `./genome-assembly`.
+ * `genomeAssemblyPolishing`), which the shared `AssemblyAdvancedOptions`
+ * (`src/components/services/assembly/assembly-advanced-options.tsx`) imports from `./genome-assembly`.
  *
  * The Assembly Parameters popup uses the quick reference's own assembler descriptions, not Genome
  * Assembly's recipe text (`genomeAssemblyParameters`); `meta-flye` is covered by its "Flye /

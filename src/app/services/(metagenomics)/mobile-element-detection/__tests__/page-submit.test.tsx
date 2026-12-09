@@ -165,4 +165,40 @@ describe("Mobile Element Detection page: submit", () => {
       screen.getByRole("group", { name: "Assembly Thresholds" }),
     ).toContainElement(screen.getByRole("textbox", { name: "Maximum bases" }));
   });
+  it("submits the four contigs keys after Debug level was emptied in Reads mode", async () => {
+    const capture = captureSubmit();
+    const user = userEvent.setup();
+    renderPage();
+
+    await chooseInputType(user, "Reads");
+    await user.click(screen.getByRole("button", { name: /Advanced Options/ }));
+    await user.clear(screen.getByRole("textbox", { name: "Debug level" }));
+    await chooseInputType(user, "Contigs (FASTA)");
+    await user.click(screen.getByRole("button", { name: "Pick Select FASTA file" }));
+    await fillOutput(user);
+    const body = await submitAndCapture(user, capture);
+
+    expect(body.app_params).toStrictEqual({
+      input_type: "contigs",
+      input_file: contigsPath,
+      output_path: outputFolderPath,
+      output_file: "med-run",
+    });
+  });
+
+  it("submits a reads job with an emptied Debug level, leaving the backend default", async () => {
+    const capture = captureSubmit();
+    const user = userEvent.setup();
+    renderPage();
+
+    await chooseInputType(user, "Reads");
+    await user.click(screen.getByRole("button", { name: "Add SRR123" }));
+    await user.click(screen.getByRole("button", { name: /Advanced Options/ }));
+    await user.clear(screen.getByRole("textbox", { name: "Debug level" }));
+    await fillOutput(user);
+    const body = await submitAndCapture(user, capture);
+
+    const { debug: _debug, ...expected } = defaultReadsParams;
+    expect(body.app_params).toStrictEqual(expected);
+  });
 });

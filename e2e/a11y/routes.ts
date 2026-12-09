@@ -65,6 +65,11 @@ export interface RouteEntry {
    * Vaxpipe run pages make from the browser.
    */
   needsVaxpipe?: boolean;
+  /**
+   * Serves the MSA viewer's alignment and derived tree preview reads
+   * (`msaViewerOverrides`), so a variant can scan the drawn viewer.
+   */
+  needsMsa?: boolean;
   tripwire?: boolean;
   mobile?: boolean;
   variants?: RouteVariant[];
@@ -794,6 +799,29 @@ export const routes: RouteEntry[] = [
     name: "report-viewer",
     path: "/viewer/report",
     pages: ["viewer/report/[[...path]]/page.tsx"],
+  },
+  {
+    name: "msa-viewer",
+    path: "/viewer/msa",
+    pages: ["viewer/msa/[[...path]]/page.tsx"],
+    needsMsa: true,
+    // The empty state mounts no viewer, so the drawn alignment (react-msaview's
+    // canvas surface, its tracks and the toolbar) is a variant of its own.
+    variants: [
+      { nameSuffix: "empty", path: "/viewer/msa" },
+      {
+        nameSuffix: "alignment",
+        path: "/viewer/msa/e2e-test-user%40patricbrc.org/home/test.afa",
+        prepare: async (page) => {
+          await expect(
+            page.getByRole("application", { name: /^Alignment\./ }),
+          ).toBeVisible({ timeout: 30_000 });
+          await expect(
+            page.getByRole("button", { name: "Zoom in" }),
+          ).toBeEnabled();
+        },
+      },
+    ],
   },
 ];
 

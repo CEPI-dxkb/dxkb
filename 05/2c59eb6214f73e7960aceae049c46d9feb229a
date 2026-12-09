@@ -1,0 +1,42 @@
+e2e/tests/services/output-folder-picker.spec.ts
+  s_f6e61b54293600::t_710de9488262aa 1089
+src/__tests__/layout-scale.test.ts
+  s_f6e61b54293600::t_9069934ee00bf0 193-196
+e2e/tests/services/services-smoke.spec.ts
+  s_f6e61b54293600::t_710de9488262aa 23,45
+e2e/a11y/routes.ts
+  s_f6e61b54293600::t_710de9488262aa 669-675
+  s_f6e61b54293600::t_510b73f81d931f 668
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_f6e61b54293600::t_e1bc0522ed5990 68,281-284
+  s_f6e61b54293600::t_a8319b0bb49742 561-606
+  s_f6e61b54293600::t_5f40a335d3c308 285,607-608
+src/app/services/(structure-prediction)/protein-structure-prediction/page.tsx
+  s_f6e61b54293600::t_746b7b9acdcf54 181-183
+src/app/services/(structure-prediction)/protein-structure-prediction/use-protein-structure-prediction-page.ts
+  s_f6e61b54293600::t_fd0fa5d469fc43 77-80,82-83
+src/app/services/page.tsx
+  s_f6e61b54293600::t_367b861415f433 41-42
+src/lib/forms/(structure-prediction)/protein-structure-prediction/__tests__/protein-structure-prediction-form-schema.test.ts
+  s_f6e61b54293600::t_13a8602c18e767 161-167
+src/lib/forms/(structure-prediction)/protein-structure-prediction/__tests__/protein-structure-prediction-form-utils.test.ts
+  s_f6e61b54293600::t_e18597df535993 81
+src/lib/services/info/protein-structure-prediction.ts
+  s_f6e61b54293600::t_04d93beebd5b8e 11,16,67,87,160,170,178,185,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "052c59eb6214f73e7960aceae049c46d9feb229a",
+  "prompts": {},
+  "sessions": {
+    "s_f6e61b54293600": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54129dce-e8ec-4d20-8377-3c92e53fac85",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

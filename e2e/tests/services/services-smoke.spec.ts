@@ -44,6 +44,7 @@ const services: ServiceCase[] = [
   { slug: "proteome-comparison", title: /proteome comparison/i, category: "protein-tools" },
   { slug: "vaxpipe", title: /vaxpipe/i, category: "protein-tools" },
   { slug: "proteinmpnn", title: /proteinmpnn/i, category: "structure-prediction" },
+  { slug: "stability-prediction", title: /thermompnn/i, category: "protein-tools" },
   { slug: "fastq-utilities", title: /fastq utilities/i, category: "utilities" },
   { slug: "influenza-ha-subtype", title: /ha subtype/i, category: "viral-tools" },
   { slug: "sars-cov2-genome-analysis", title: /sars-cov-2 genome analysis/i, category: "viral-tools" },

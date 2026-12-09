@@ -34,7 +34,7 @@ const serviceCategories: ServiceCategory[] = [
   {
     label: "Protein Tools",
     description:
-      "Gene/protein trees, MSA, SNP, Meta-CATS, and Vaxpipe vaccine design.",
+      "Gene/protein trees, MSA, SNP, Meta-CATS, Vaxpipe vaccine design, and ThermoMPNN stability prediction.",
     href: "/services/gene-protein-tree",
   },
   {

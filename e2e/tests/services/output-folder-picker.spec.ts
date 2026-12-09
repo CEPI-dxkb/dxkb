@@ -1088,6 +1088,7 @@ const outputFolderServices = [
   "proteome-comparison",
   "vaxpipe",
   "proteinmpnn",
+  "stability-prediction",
   "fastq-utilities",
   "influenza-ha-subtype",
   "sars-cov2-genome-analysis",

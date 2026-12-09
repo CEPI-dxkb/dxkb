@@ -1,0 +1,32 @@
+src/lib/rcsb/__tests__/entry-ids.test.ts
+  s_44e493d28f63ec::t_cd6a00a224821d 1-108
+src/lib/rcsb/entry-ids.ts
+  s_44e493d28f63ec::t_ce9d446b0ea0ff 1-79
+src/components/services/__tests__/rcsb-entry-id-input.test.tsx
+  s_44e493d28f63ec::t_cd6a00a224821d 1-162,164-218,221-229
+  s_44e493d28f63ec::t_3cf00c5e33efa8 163
+  s_44e493d28f63ec::t_ffbbc0096617cf 219-220
+src/hooks/services/use-rcsb-entry-ids.ts
+  s_44e493d28f63ec::t_d8ec0549af6bfb 1-26
+e2e/fixtures/overrides/catchall.ts
+  s_44e493d28f63ec::t_2f38fed37d3691 108-113
+src/components/services/rcsb-entry-id-input.tsx
+  s_44e493d28f63ec::t_0bced992ee018a 1-20,23-37,39-79,81-173
+  s_44e493d28f63ec::t_77270a49827f9b 21-22,38,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f48be3d24ed1750dcbd94a297ff58ba0329d181f",
+  "prompts": {},
+  "sessions": {
+    "s_44e493d28f63ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8ce7424-29f8-4ed0-864b-b32fb92b7909",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

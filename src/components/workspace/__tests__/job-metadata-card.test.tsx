@@ -249,4 +249,26 @@ describe("JobMetadataCard report link", () => {
     );
     expect(report).not.toHaveAttribute("target");
   });
+
+  it("links a Protein Structure Prediction job to its report.html", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "PredictStructure", label: "Predict structure" },
+            output_files: [
+              ["/user/home/.TestJob/reports/summary.html", "html"],
+              ["/user/home/.TestJob/report.html", "html"],
+            ],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      "/viewer/report/user/home/.TestJob/report.html?back=/workspace/user/home/TestJob",
+    );
+  });
 });

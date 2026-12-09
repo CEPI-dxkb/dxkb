@@ -1,0 +1,62 @@
+e2e/tests/services/services-smoke.spec.ts
+  s_5bb101d70c3c2e::t_d8015e609a2eb1 38
+src/components/services/assembly/__tests__/assembly-advanced-options.test.tsx
+  s_5bb101d70c3c2e::t_b1bdb81202a366 74-77
+src/__tests__/layout-scale.test.ts
+  s_5bb101d70c3c2e::t_9161bfed9625a0 192
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-rerun.test.tsx
+  s_5bb101d70c3c2e::t_b1bdb81202a366 193-197,199-200,226-228
+  s_5bb101d70c3c2e::t_9ae63e7d9b969f 130-142,145-152,155-158,160-161
+  s_5bb101d70c3c2e::t_6b87f92a14cf3a 230-267
+  s_5bb101d70c3c2e::t_b14060dd5535c8 128
+docs/architecture.md
+  s_5bb101d70c3c2e::t_e79f9520d02db2 393
+e2e/a11y/routes.ts
+  s_5bb101d70c3c2e::t_d3e6d339c1d60c 589-593
+src/components/navbars/navbar-links.ts
+  s_5bb101d70c3c2e::t_5a872cdcffd4ce 254-255
+src/lib/__tests__/rerun-utility.test.ts
+  s_5bb101d70c3c2e::t_9161bfed9625a0 382
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_5bb101d70c3c2e::t_f372e99af01809 151-167
+  s_5bb101d70c3c2e::t_d77c78a512db81 168-169
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_5bb101d70c3c2e::t_d8015e609a2eb1 273-274
+src/app/services/page.tsx
+  s_5bb101d70c3c2e::t_9161bfed9625a0 25-26
+src/lib/rerun-utility.ts
+  s_5bb101d70c3c2e::t_9161bfed9625a0 21
+src/components/services/assembly/assembly-advanced-options.tsx
+  s_5bb101d70c3c2e::t_1e8ce7fc688530 5
+  s_5bb101d70c3c2e::t_2f31481b5946af 302,336
+src/app/services/(metagenomics)/mobile-element-detection/genomad-options.tsx
+  s_5bb101d70c3c2e::t_b622cc388955ae 24,29,39,41-43,48-78
+  s_5bb101d70c3c2e::t_481b7003a8184f 27-28,30-38,40,44-47
+  s_5bb101d70c3c2e::t_42aa49fc3d5142 85-96
+e2e/tests/services/output-folder-picker.spec.ts
+  s_5bb101d70c3c2e::t_d8015e609a2eb1 1083
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/med-page-test-utils.tsx
+  s_5bb101d70c3c2e::t_0f01b765e22443 107,122-125
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-parameters-card.tsx
+  s_5bb101d70c3c2e::t_aea3b543b04c98 31,51
+src/app/services/(metagenomics)/mobile-element-detection/use-mobile-element-detection-controller.ts
+  s_5bb101d70c3c2e::t_f86ebc134e5fa2 38-41,99-103,112-114
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-utils.ts
+  s_5bb101d70c3c2e::t_2023799b621e15 70-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9f5fa8dfd4a05ca90c03ab69f63606555a6bd36f",
+  "prompts": {},
+  "sessions": {
+    "s_5bb101d70c3c2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccfce3e0-337a-4d3f-b7ab-87dfda92f382",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

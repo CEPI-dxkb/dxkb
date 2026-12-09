@@ -189,6 +189,7 @@ describe("layout spacing scale", () => {
     ["(metagenomics)/metagenomic-binning", [cardGrid, footerWrapper]],
     ["(metagenomics)/metagenomic-read-mapping", [cardGrid, footerWrapper]],
     ["(metagenomics)/taxonomic-classification", [cardGrid, footerWrapper]],
+    ["(metagenomics)/mobile-element-detection", [cardGrid, footerWrapper]],
     ["(utilities)/fastq-utilities", [cardGrid, footerWrapper]],
     ["(viral-tools)/sars-cov2-genome-analysis", [cardGrid]],
     ["(viral-tools)/sars-cov2-wastewater-analysis", [cardGrid, footerWrapper]],

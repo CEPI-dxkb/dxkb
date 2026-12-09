@@ -1,0 +1,25 @@
+src/components/workspace/workspace-job-action-bar.tsx
+  s_5bb101d70c3c2e::t_e22a8df14dce4b 23
+e2e/tests/services/mobile-element-detection.spec.ts
+  s_5bb101d70c3c2e::t_f2962f5d67fc9e 1-210
+e2e/pages/service-form-page.ts
+  s_5bb101d70c3c2e::t_d2668375f658e0 46-50
+src/components/workspace/__tests__/find-report-path.test.ts
+  s_5bb101d70c3c2e::t_edf52bead69b34 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a4bb48ecfa6bb07aec275ac2d1905310a5b63dbd",
+  "prompts": {},
+  "sessions": {
+    "s_5bb101d70c3c2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccfce3e0-337a-4d3f-b7ab-87dfda92f382",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

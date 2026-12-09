@@ -157,7 +157,7 @@ function SearchBarForm({
         </div>
       </div>
       {showAdvanced && (
-        <AdvancedSearchDropdown variant="button" collapsible={collapseAdvanced} />
+        <AdvancedSearchDropdown collapsible={collapseAdvanced} />
       )}
     </form>
   );

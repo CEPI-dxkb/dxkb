@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SearchBar } from "@/components/search/search-bar";
 import ThemeContent from "@/components/ui/theme-content";
 import { useAuth, useResendVerificationEmail } from "@/lib/auth/provider";
 import { Badge } from "@/components/ui/badge";
-import { AdvancedSearchDropdown } from "@/components/search/advanced-search-dropdown";
 import { searchHref, searchTypes } from "@/constants/search-info";
 
 const everythingType = searchTypes.find((t) => t.id === "everything");
@@ -58,36 +56,27 @@ const WelcomeSearch = () => {
           </h3>
 
           <div className="mx-auto max-w-4xl">
-            <div className="welcome-search-card rounded-lg bg-card p-6 shadow-lg">
-              <Tabs defaultValue="basic" className="w-full">
-                <div className="mb-4 flex items-end gap-2">
-                  <TabsList>
-                    <TabsTrigger value="basic">Basic Search</TabsTrigger>
-                  </TabsList>
-                  <AdvancedSearchDropdown variant="tab" />
-                </div>
+            {/* A container so the attached "Advanced Search" button can drop its
+                label for an icon when the card is phone-narrow, as the header's does. */}
+            <div className="welcome-search-card @container rounded-lg bg-card p-6 shadow-lg">
+              <SearchBar size="lg" showAdvanced collapseAdvanced />
 
-                <TabsContent value="basic">
-                  <SearchBar size="lg" />
-
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <span className="mr-2 text-sm text-muted-foreground">
-                      Popular searches:
-                    </span>
-                    {everythingType &&
-                      popularSearches.map((term) => (
-                        <Badge
-                          key={term}
-                          variant="secondary"
-                          className="cursor-pointer"
-                          render={<Link href={searchHref(everythingType, term)} />}
-                        >
-                          {term}
-                        </Badge>
-                      ))}
-                  </div>
-                </TabsContent>
-              </Tabs>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="mr-2 text-sm text-muted-foreground">
+                  Popular searches:
+                </span>
+                {everythingType &&
+                  popularSearches.map((term) => (
+                    <Badge
+                      key={term}
+                      variant="secondary"
+                      className="cursor-pointer"
+                      render={<Link href={searchHref(everythingType, term)} />}
+                    >
+                      {term}
+                    </Badge>
+                  ))}
+              </div>
             </div>
           </div>
         </div>

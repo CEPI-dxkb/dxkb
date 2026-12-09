@@ -16,7 +16,6 @@ import {
 } from "@/constants/search-info";
 
 interface AdvancedSearchDropdownProps {
-  variant?: "tab" | "button";
   className?: string;
   /**
    * Shows an icon in place of the label while the nearest `@container` ancestor is
@@ -27,7 +26,6 @@ interface AdvancedSearchDropdownProps {
 }
 
 export function AdvancedSearchDropdown({
-  variant = "tab",
   className,
   collapsible = false,
 }: AdvancedSearchDropdownProps) {
@@ -36,7 +34,7 @@ export function AdvancedSearchDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        variant={variant}
+        variant="button"
         className={className}
         title={collapsible ? "Advanced Search" : undefined}
       >
@@ -50,7 +48,7 @@ export function AdvancedSearchDropdown({
         )}
         <ChevronDown className="size-3.5 opacity-60" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={variant === "tab" ? 0 : 4}>
+      <DropdownMenuContent align="start" sideOffset={4}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Advanced Search</DropdownMenuLabel>
           {advancedSearchTypes.map((type) => (

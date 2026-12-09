@@ -11,6 +11,7 @@ import {
   type QuickAccessKey,
 } from "@/lib/services/quick-access-statistics";
 import type { StatisticCounts } from "@/lib/services/statistics";
+import { cn } from "@/lib/utils";
 import { overviewTabHref } from "@/lib/views/hrefs";
 
 import ProteinIcon from "@public/icons/protein.svg";
@@ -107,7 +108,7 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
               </ul>
               <Link
                 href={quickAccessLinks.genomes}
-                className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}
+                className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
               >
                 Browse Genomes
               </Link>
@@ -127,7 +128,7 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
               </ul>
               <Link
                 href={quickAccessLinks.proteins}
-                className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}
+                className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
               >
                 Browse Proteins
               </Link>
@@ -202,7 +203,7 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
               </ul>
               <Link
                 href={quickAccessLinks.tools}
-                className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}
+                className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
               >
                 Access Tools
               </Link>

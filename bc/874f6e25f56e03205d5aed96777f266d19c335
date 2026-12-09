@@ -1,0 +1,52 @@
+src/lib/rerun-utility.ts
+  s_44e493d28f63ec::t_75b280a09b6088 32
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-schema.test.ts
+  s_44e493d28f63ec::t_c4065af240a578 5-8,139-170,173-185
+  s_44e493d28f63ec::t_23c34a9fc09d82 1-4,9-138,171-172,186-195
+src/lib/services/info/stability-prediction.ts
+  s_44e493d28f63ec::t_c5709138c70068 25
+  s_44e493d28f63ec::t_eb4a123fa9e49f 5-19,21-24,26-35,41-69
+  s_44e493d28f63ec::t_ade114e13a034b 20
+  s_44e493d28f63ec::t_698ea8cb644ce7 1-4,36-40
+src/lib/services/catalog.tsx
+  s_44e493d28f63ec::t_54013cd8458a60 118,120,122
+  s_44e493d28f63ec::t_e42dcdc7957944 119,121
+src/lib/__tests__/rerun-utility.test.ts
+  s_44e493d28f63ec::t_116f8529e9db71 386
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-utils.test.ts
+  s_44e493d28f63ec::t_43ce4ea28dcab6 1-186
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-service.ts
+  s_44e493d28f63ec::t_c5709138c70068 29-37,44,49-52
+  s_44e493d28f63ec::t_5c77b748c29401 6,46-48,53
+  s_44e493d28f63ec::t_51016f618407d2 1-5,7-28,38-43,45,54-78
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema.ts
+  s_44e493d28f63ec::t_5c77b748c29401 5-11,30-40
+  s_44e493d28f63ec::t_c413d6939ce325 1-4,12-29,41-85
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-service.test.ts
+  s_44e493d28f63ec::t_c4065af240a578 70-81,101-102
+  s_44e493d28f63ec::t_8b8f17a72e37d8 1-27,29-69,103-147,149-159
+  s_44e493d28f63ec::t_31d2443df1b441 28,82-100
+  s_44e493d28f63ec::t_24b619e8548fb1 148
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-utils.ts
+  s_44e493d28f63ec::t_24b619e8548fb1 62-66
+  s_44e493d28f63ec::t_40488d2b53f5e6 1-11,23-61,67-91
+  s_44e493d28f63ec::t_407f78510b7b0b 12-22
+src/lib/services/service-names.ts
+  s_44e493d28f63ec::t_d916f88b162321 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc874f6e25f56e03205d5aed96777f266d19c335",
+  "prompts": {},
+  "sessions": {
+    "s_44e493d28f63ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8ce7424-29f8-4ed0-864b-b32fb92b7909",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

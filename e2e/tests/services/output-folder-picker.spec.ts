@@ -1087,6 +1087,7 @@ const outputFolderServices = [
   "msa-snp-analysis",
   "proteome-comparison",
   "vaxpipe",
+  "frustrampnn",
   "proteinmpnn",
   "stability-prediction",
   "fastq-utilities",

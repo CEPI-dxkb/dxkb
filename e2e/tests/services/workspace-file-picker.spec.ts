@@ -295,6 +295,7 @@ const fileFieldCases: FileFieldCase[] = [
 
   { slug: "vaxpipe", placeholder: "Select or upload a PDB file...", folder: "Inputs", file: "3ft7.pdb" },
 
+  { slug: "frustrampnn", placeholder: "Select or upload a PDB file to your workspace.", reveal: { radio: "Upload a PDB File" }, folder: "Inputs", file: "3ft7.pdb" },
   { slug: "proteinmpnn", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB File" }, folder: "Inputs", file: "3ft7.pdb" },
   { slug: "stability-prediction", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB file" }, folder: "Inputs", file: "3ft7.pdb" },
 

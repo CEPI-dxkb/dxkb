@@ -251,6 +251,31 @@ describe("JobMetadataCard report link", () => {
     );
     expect(report).not.toHaveAttribute("target");
   });
+
+  it("offers a FrustraMPNN job's plotly heatmap as its report without a registered app id", () => {
+    // FrustraMPNN has no entry in `reportAppIds` or `reportFileMatchers`: the report button and
+    // `findReportPath` both fall back to the first `.html` output, and the CSV and SVG are skipped.
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "FrustraMPNN", label: "FrustraMPNN" },
+            output_files: [
+              ["/user/home/.TestJob/frustrampnn.out.csv", "csv"],
+              ["/user/home/.TestJob/frustrampnn.out.frustr.heatmap.svg", "svg"],
+              ["/user/home/.TestJob/frustrampnn.out.plotly.heatmap.html", "html"],
+            ],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      "/viewer/report/user/home/.TestJob/frustrampnn.out.plotly.heatmap.html?back=/workspace/user/home/TestJob",
+    );
+  });
 });
 
 describe("JobMetadataCard MSA alignment link", () => {

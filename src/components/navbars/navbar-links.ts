@@ -204,8 +204,8 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.FrustraMPNN,
-        href: `${legacyAppOrigin}/FrustraMPNN`,
-        target: "_blank",
+        href: "/services/frustrampnn",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StructureSequencePrediction,

@@ -93,12 +93,11 @@ describe("MobileSheetNavigation", () => {
       links: outbreakTitles.map((title) => ({ title, href: undefined })),
     },
     {
-      name: "lists the structure prediction services as external links",
+      name: "lists the legacy structure prediction services as external links",
       section: "Structure Prediction",
       links: [
         ["Protein Structure Prediction", "PredictStructure"],
         ["StabiliNNator", "StabiliNNator"],
-        ["FrustraMPNN", "FrustraMPNN"],
         ["Structure Sequence Prediction", "StructureSequencePrediction"],
         ["Stability Prediction", "StabilityPrediction"],
       ].map(([title, appId]) => ({
@@ -135,6 +134,23 @@ describe("MobileSheetNavigation", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expectIconAfterLabel(link, title);
     }
+  });
+
+  it("lists FrustraMPNN under Structure Prediction as a native link", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(screen.getByRole("button", { name: "Structure Prediction" }));
+
+    const link = screen.getByRole("link", { name: "FrustraMPNN" });
+    expect(link).toHaveAttribute("href", "/services/frustrampnn");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /FrustraMPNN \(opens in a new tab/ }),
+    ).toBeNull();
   });
 
   it("marks sign-in-required services with a lock while signed out", async () => {

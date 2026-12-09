@@ -39,7 +39,6 @@ const unlockedTitles = new Set([
 const legacyPageTitles = [
   "Protein Structure Prediction",
   "StabiliNNator",
-  "FrustraMPNN",
   "Structure Sequence Prediction",
   "Stability Prediction",
   "Mobile Element Detection",
@@ -86,4 +85,21 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
       expect(iconIndex).toBeGreaterThan(labelIndex);
     },
   );
+
+  it("opens FrustraMPNN, a native page, in the same tab with no external-link icon", async () => {
+    await openServices();
+
+    // A native page carries no "(opens in a new tab)" suffix, only the sign-in lock while signed out.
+    const link = await screen.findByRole("link", {
+      name: "FrustraMPNN (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/frustrampnn");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /FrustraMPNN \(opens in a new tab/ }),
+    ).toBeNull();
+  });
 });

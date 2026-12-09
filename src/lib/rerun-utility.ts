@@ -29,6 +29,7 @@ const serviceRouteMap: Record<string, string> = {
   SubspeciesClassification: "/services/subspecies-classification",
   ViralAssembly: "/services/viral-assembly",
   Vaxpipe: "/services/vaxpipe",
+  FrustraMPNN: "/services/frustrampnn",
 };
 
 /** The backend stores booleans as "true"/"false" strings, so `Boolean()` alone is wrong. */

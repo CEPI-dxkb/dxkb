@@ -4,6 +4,7 @@ import {
   protectedPageRequestHeader,
 } from "@/lib/auth/routes";
 import { hasSessionCookies } from "@/lib/auth/server/cookies";
+import { mapLegacyMsaPath } from "@/lib/msa/legacy-url";
 import { encodeQueryComponent, toQueryString } from "@/lib/url";
 import {
   legacySearchFromParams,
@@ -15,6 +16,13 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (pathname.startsWith("/view/")) {
+    const msa = mapLegacyMsaPath(pathname, request.nextUrl.searchParams);
+    if (msa) {
+      const url = new URL(msa.pathname, request.url);
+      url.search = msa.search;
+      return NextResponse.redirect(url, 308);
+    }
+
     const mapped = mapLegacyViewPath(
       pathname,
       legacySearchFromParams(request.nextUrl.searchParams),

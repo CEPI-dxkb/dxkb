@@ -56,6 +56,7 @@ vi.mock("lucide-react", () => {
     Type: icon,
     Share2: icon,
     Eye: icon,
+    Rows3: icon,
   };
 });
 
@@ -230,6 +231,90 @@ describe("WorkspaceActionBar", () => {
     it("keeps VIEW in a read-only (public) workspace", () => {
       render(<WorkspaceActionBar {...defaultProps} readOnly selection={[group]} />);
       expect(screen.getByRole("button", { name: /^view$/i })).toBeInTheDocument();
+    });
+  });
+
+  describe("MSA VIEWER action", () => {
+    const alignment = makeItem({
+      path: "/user/home/.msa1/msa1.afa",
+      name: "msa1.afa",
+      type: "aligned_protein_fasta",
+    });
+
+    it("offers MSA VIEWER for one aligned protein or DNA FASTA and passes it to onAction", async () => {
+      const onAction = vi.fn();
+      const dna = makeItem({
+        id: "id-2",
+        path: "/user/home/.msa2/msa2.afa",
+        name: "msa2.afa",
+        type: "aligned_dna_fasta",
+      });
+      const { unmount } = render(
+        <WorkspaceActionBar
+          {...defaultProps}
+          onAction={onAction}
+          selection={[alignment]}
+        />,
+      );
+      const button = screen.getByRole("button", { name: "MSA VIEWER" });
+      expect(button).toBeEnabled();
+      await userEvent.click(button);
+      expect(onAction).toHaveBeenCalledWith("msaViewer", [alignment]);
+      unmount();
+
+      render(
+        <WorkspaceActionBar
+          {...defaultProps}
+          onAction={onAction}
+          selection={[dna]}
+        />,
+      );
+      expect(screen.getByRole("button", { name: "MSA VIEWER" })).toBeEnabled();
+    });
+
+    it("hides MSA VIEWER for a file that is not an alignment", () => {
+      render(
+        <WorkspaceActionBar
+          {...defaultProps}
+          selection={[makeItem({ type: "txt" })]}
+        />,
+      );
+      expect(
+        screen.queryByRole("button", { name: "MSA VIEWER" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("hides MSA VIEWER when two alignments are selected", () => {
+      render(
+        <WorkspaceActionBar
+          {...defaultProps}
+          selection={[alignment, makeItem({ ...alignment, id: "id-2" })]}
+        />,
+      );
+      expect(
+        screen.queryByRole("button", { name: "MSA VIEWER" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("keeps MSA VIEWER in a read-only (public) workspace, which it only reads", () => {
+      render(
+        <WorkspaceActionBar {...defaultProps} readOnly selection={[alignment]} />,
+      );
+      expect(
+        screen.getByRole("button", { name: "MSA VIEWER" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps MSA VIEWER for an alignment the user cannot write to", () => {
+      render(
+        <WorkspaceActionBar
+          {...defaultProps}
+          selection={[
+            makeItem({ ...alignment, permissions: { user: "r", global: "n" } }),
+          ]}
+        />,
+      );
+      expect(screen.getByRole("button", { name: "MSA VIEWER" })).toBeEnabled();
     });
   });
 

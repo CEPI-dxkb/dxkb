@@ -1,0 +1,22 @@
+src/components/services/assembly/assembly-advanced-options.tsx
+  s_5bb101d70c3c2e::t_832b0154e886a9 356-358
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-rerun.test.tsx
+  s_5bb101d70c3c2e::t_4aa06e1a34157d 167-183
+  s_5bb101d70c3c2e::t_69b997494d615c 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb5ca7914e134c0bc1f890eaae8937d3c408c452",
+  "prompts": {},
+  "sessions": {
+    "s_5bb101d70c3c2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccfce3e0-337a-4d3f-b7ab-87dfda92f382",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

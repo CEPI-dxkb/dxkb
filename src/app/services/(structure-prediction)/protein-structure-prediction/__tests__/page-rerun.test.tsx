@@ -165,5 +165,11 @@ describe("Protein Structure Prediction rerun", () => {
     await screen.findByRole("textbox", { name: "Output Name" });
     expect(screen.getByLabelText("Protein")).toHaveValue(protein);
     expect(submitButton()).toBeDisabled();
+    expect(
+      screen.getByRole("combobox", { name: "Structure Prediction Engine" }),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByText("Choose a prediction engine (AlphaFold is not offered here)"),
+    ).toBeInTheDocument();
   });
 });

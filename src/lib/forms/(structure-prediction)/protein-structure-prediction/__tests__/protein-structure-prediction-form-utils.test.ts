@@ -365,10 +365,10 @@ describe("transformProteinStructurePredictionParams", () => {
     });
 
     it("sends neither list when the ligand text is blank", () => {
-      for (const ligand_type of ["ccd", "smiles"] as const) {
+      for (const ligandType of ["ccd", "smiles"] as const) {
         const result = transformProteinStructurePredictionParams({
           ...base,
-          ligand_type,
+          ligand_type: ligandType,
           ligand_input: " \n  \n",
         });
         expect(result).not.toHaveProperty("ligand");

@@ -50,6 +50,15 @@ describe("proteinStructurePredictionFormSchema", () => {
       const result = proteinStructurePredictionFormSchema.safeParse({ ...validPayload, tool: "alphafold" });
       expect(result.error?.issues).toEqual([expect.objectContaining({ path: ["tool"] })]);
     });
+
+    it("words the AlphaFold rejection as a choice to make, not zod's default text", () => {
+      expect(issuesFor({ tool: "alphafold" as never })).toEqual([
+        {
+          path: ["tool"],
+          message: "Choose a prediction engine (AlphaFold is not offered here)",
+        },
+      ]);
+    });
   });
 
   describe("biomolecular inputs", () => {

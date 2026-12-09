@@ -138,7 +138,10 @@ export default function ProteinStructurePredictionPage() {
                         if (parsed.success) field.handleChange(parsed.data);
                       }}
                     >
-                      <ServiceSelectTrigger id={field.name}>
+                      <ServiceSelectTrigger
+                        id={field.name}
+                        aria-invalid={fieldErrorMessage(field) !== null || undefined}
+                      >
                         <SelectValue placeholder="Select an engine" />
                       </ServiceSelectTrigger>
                       <SelectContent>
@@ -209,7 +212,7 @@ export default function ProteinStructurePredictionPage() {
                       info={
                         <FieldHelp label="DNA">
                           DNA sequence(s) in FASTA format. Supported by Boltz-2,
-                          OpenFold 3, and Chai-1.
+                          OpenFold 3, Chai-1, and ESMFold2.
                         </FieldHelp>
                       }
                     >
@@ -238,7 +241,7 @@ export default function ProteinStructurePredictionPage() {
                       info={
                         <FieldHelp label="RNA">
                           RNA sequence(s) in FASTA format. Supported by Boltz-2,
-                          OpenFold 3, and Chai-1.
+                          OpenFold 3, Chai-1, and ESMFold2.
                         </FieldHelp>
                       }
                     >
@@ -395,9 +398,9 @@ export default function ProteinStructurePredictionPage() {
                         field={field}
                         info={
                           <FieldHelp label="MSA File">
-                            Pre-computed Multiple Sequence Alignment (.a3m,
-                            .sto, .pqt). Used as-is by Boltz-2, OpenFold 3, and
-                            Chai-1.
+                            Pre-computed Multiple Sequence Alignment (.a3m or
+                            .sto). The service converts it to each
+                            engine&apos;s format; ESMFold2 takes .a3m only.
                           </FieldHelp>
                         }
                       >

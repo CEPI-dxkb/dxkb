@@ -74,7 +74,8 @@ export function useProteinStructurePredictionPage() {
 
   /** A new source clears the MSA file quietly, so the row reopens empty and without a "required" error. */
   function handleMsaSourceChange(source: MsaSource) {
-    // The recipe in docs/architecture.md:396-397 clears a swapped-out field with
+    // The "Services pattern" bullet in docs/architecture.md on swapping one field
+    // for another clears the hidden field with
     // `setFieldValue(name, value, { dontUpdateMeta: true, dontValidate: true })`,
     // and both flags matter: `dontUpdateMeta` alone still validates a mounted
     // field, which marks it touched, and `isTouched` survives the field's

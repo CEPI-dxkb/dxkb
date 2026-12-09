@@ -39,7 +39,7 @@ const serviceCategories: ServiceCategory[] = [
   {
     label: "Structure Prediction",
     description:
-      "Protein structure prediction, including complexes with DNA, RNA, and ligands.",
+      "Protein structure prediction and design tools.",
     href: "/services/protein-structure-prediction",
   },
   {

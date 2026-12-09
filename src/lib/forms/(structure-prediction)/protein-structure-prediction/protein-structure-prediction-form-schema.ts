@@ -6,14 +6,10 @@ import {
 } from "./protein-structure-prediction-form-utils";
 
 /** The engines the form offers; the backend enum also has `alphafold`, which the legacy form never showed. */
-export const predictionToolSchema = z.enum([
-  "auto",
-  "boltz",
-  "openfold",
-  "chai",
-  "esmfold",
-  "esmfold2",
-]);
+export const predictionToolSchema = z.enum(
+  ["auto", "boltz", "openfold", "chai", "esmfold", "esmfold2"],
+  { error: "Choose a prediction engine (AlphaFold is not offered here)" },
+);
 export type PredictionTool = z.infer<typeof predictionToolSchema>;
 
 export const ligandTypeSchema = z.enum(["ccd", "smiles"]);

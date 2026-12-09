@@ -34,7 +34,7 @@ export const proteinStructurePredictionTool: ServiceInfoPopup = {
         {
           subheader: "Boltz-2",
           subdescription:
-            "Proteins, DNA, RNA and ligands (CCD codes or SMILES). Needs an MSA. Also accepts a Boltz YAML manifest in place of the protein FASTA file.",
+            "Proteins, DNA, RNA and ligands (CCD codes or SMILES). Needs an MSA. Also accepts a Boltz YAML manifest in place of the protein FASTA file. Upload the YAML file with a protein FASTA workspace type so it can be selected here.",
         },
         {
           subheader: "OpenFold 3",
@@ -69,7 +69,7 @@ export const proteinStructurePredictionInputs: ServiceInfoPopup = {
     {
       header: "Protein",
       description:
-        "Protein sequences in FASTA format. Boltz-2 also accepts a Boltz YAML manifest here instead of a FASTA file.",
+        "Protein sequences in FASTA format. Boltz-2 also accepts a Boltz YAML manifest here instead of a FASTA file. Upload the YAML file with a protein FASTA workspace type so it can be selected here.",
     },
     {
       header: "DNA",

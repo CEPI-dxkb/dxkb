@@ -36,6 +36,7 @@ const services: ServiceCase[] = [
   { slug: "metagenomic-binning", title: /metagenomic binning/i, category: "metagenomics" },
   { slug: "metagenomic-read-mapping", title: /metagenomic read mapping/i, category: "metagenomics" },
   { slug: "taxonomic-classification", title: /taxonomic classification/i, category: "metagenomics" },
+  { slug: "mobile-element-detection", title: /mobile element detection/i, category: "metagenomics" },
   { slug: "viral-genome-tree", title: /viral genome tree/i, category: "phylogenomics" },
   { slug: "gene-protein-tree", title: /gene\s*\/\s*protein tree/i, category: "protein-tools" },
   { slug: "meta-cats", title: /meta-cats/i, category: "protein-tools" },

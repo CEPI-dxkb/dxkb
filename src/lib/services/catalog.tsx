@@ -86,6 +86,11 @@ export const serviceCatalog = {
     description:
       "The Taxonomic Classification Service computes taxonomic classification for read data.",
   },
+  "mobile-element-detection": {
+    title: "Mobile Element Detection",
+    description:
+      "The Mobile Element Detection Service identifies viruses and plasmids in assembled contigs or sequencing reads, assembling reads first when needed, and annotates the elements it finds.",
+  },
   "viral-genome-tree": {
     title: "Viral Genome Tree",
     description:

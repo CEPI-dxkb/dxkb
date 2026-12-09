@@ -105,16 +105,6 @@ describe("MobileSheetNavigation", () => {
         href: `https://www.dxkb.org/app/${appId}`,
       })),
     },
-    {
-      name: "lists Mobile Element Detection under Metagenomics",
-      section: "Metagenomics",
-      links: [
-        {
-          title: "Mobile Element Detection",
-          href: "https://www.dxkb.org/app/MobileElementDetection",
-        },
-      ],
-    },
   ])("$name", async ({ section, links }) => {
     const user = userEvent.setup();
     render(<MobileSheetNavigation {...props} />);
@@ -172,6 +162,25 @@ describe("MobileSheetNavigation", () => {
       name: "Measles 2025 (opens in a new tab)",
     });
     expect(measles.querySelector("svg.lucide-lock")).toBeNull();
+  });
+
+  it("opens Mobile Element Detection in the app, locked while signed out", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} isAuthenticated={false} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(screen.getByRole("button", { name: "Metagenomics" }));
+
+    const link = screen.getByRole("link", {
+      name: "Mobile Element Detection (sign-in required)",
+    });
+    expect(link).toHaveAttribute("href", "/services/mobile-element-detection");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(link.querySelector("svg.lucide-lock")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 
   it("shows no service locks once signed in", async () => {

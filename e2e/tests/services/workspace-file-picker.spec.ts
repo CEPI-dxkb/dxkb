@@ -270,6 +270,8 @@ const fileFieldCases: FileFieldCase[] = [
   { slug: "metagenomic-read-mapping", placeholder: "Select Gene Set FASTA File...", reveal: { radio: "FASTA File" }, folder: "Inputs", file: "genes.fna" },
   { slug: "metagenomic-read-mapping", placeholder: "Select Gene Set Feature Group...", reveal: { radio: "Feature Group" }, folder: "Inputs", file: "HA features" },
 
+  { slug: "mobile-element-detection", placeholder: "Select FASTA file", folder: "Inputs", file: "draft.contigs.fasta" },
+
   { slug: "msa-snp-analysis", placeholder: "Select feature group", folder: "Inputs", file: "HA features" },
   { slug: "msa-snp-analysis", placeholder: "Select viral genome group", reveal: { radio: "Viral Genome Group" }, folder: "Inputs", file: "Flu genomes" },
   { slug: "msa-snp-analysis", placeholder: "Select FASTA file", reveal: { radio: "DNA or Protein FASTA File" }, folder: "Inputs", file: "proteins.faa" },

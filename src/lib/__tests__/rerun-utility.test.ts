@@ -379,6 +379,7 @@ describe("rerunJob", () => {
       ["GenomeAnnotation", "/services/genome-annotation"],
       ["Homology", "/services/blast"],
       ["MetagenomeBinning", "/services/metagenomic-binning"],
+      ["MobileElementDetection", "/services/mobile-element-detection"],
       ["MSA", "/services/msa-snp-analysis"],
       ["FastqUtils", "/services/fastq-utilities"],
       ["ViralAssembly", "/services/viral-assembly"],

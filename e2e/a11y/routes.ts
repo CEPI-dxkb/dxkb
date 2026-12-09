@@ -591,6 +591,11 @@ export const routes: RouteEntry[] = [
     path: "/services/taxonomic-classification",
     pages: ["services/(metagenomics)/taxonomic-classification/page.tsx"],
   },
+  {
+    name: "mobile-element-detection",
+    path: "/services/mobile-element-detection",
+    pages: ["services/(metagenomics)/mobile-element-detection/page.tsx"],
+  },
 
   {
     name: "viral-genome-tree",

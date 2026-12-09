@@ -18,6 +18,7 @@ const serviceRouteMap: Record<string, string> = {
   MetagenomeBinning: "/services/metagenomic-binning",
   MetagenomicReadMapping: "/services/metagenomic-read-mapping",
   TaxonomicClassification: "/services/taxonomic-classification",
+  MobileElementDetection: "/services/mobile-element-detection",
   ViralGenomeTree: "/services/viral-genome-tree",
   MetaCATS: "/services/meta-cats",
   MSA: "/services/msa-snp-analysis",

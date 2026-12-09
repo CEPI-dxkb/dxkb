@@ -251,8 +251,8 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.MobileElementDetection,
-        href: `${legacyAppOrigin}/MobileElementDetection`,
-        target: "_blank",
+        href: "/services/mobile-element-detection",
+        target: "_self",
       },
     ],
   },

@@ -16,116 +16,26 @@ import {
   genomeAssemblyFormSchema,
   defaultGenomeAssemblyFormValues,
   type GenomeAssemblyFormData,
-  type LibraryItem,
 } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema";
 import { genomeAssemblyService } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-service";
+import { rerunGenomeAssemblyAdvancedOptions } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
+import { assemblyLibraryExtra } from "@/lib/forms/assembly-params";
 import {
-  rerunGenomeAssemblyAdvancedOptions,
-  type GenomeSizeDisplay,
-} from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
-import {
-  buildBaseLibraryItem,
-  getPairedLibraryName,
-  getSingleLibraryName,
-  useTanstackLibrarySelection,
-} from "@/lib/forms/tanstack-library-selection";
-import type { Library } from "@/types/services";
+  assemblyUiReducer,
+  initialAssemblyUiState,
+} from "@/components/services/assembly/assembly-ui-state";
+import { useAssemblyLibraries } from "@/components/services/assembly/use-assembly-libraries";
 import {
   AssemblyInputs,
   AssemblyParameters,
   SelectedLibraries,
 } from "./assembly-sections";
 
-export interface AssemblyUiState {
-  showAdvanced: boolean;
-  genomeSizeUnit: "M" | "K";
-  expectedGenomeSize: number | undefined;
-  pairedRead1: string | null;
-  pairedRead2: string | null;
-  singleRead: string | null;
-  isOutputNameValid: boolean;
-  sraResetKey: number;
-}
-export type AssemblyAction =
-  | { type: "reset" }
-  | { type: "set-advanced"; value: boolean }
-  | { type: "set-unit"; unit: "M" | "K" }
-  | { type: "set-genome-size"; value: number | undefined }
-  | { type: "restore-genome-size"; size: GenomeSizeDisplay }
-  | { type: "set-output-valid"; value: boolean }
-  | {
-      type: "set-read";
-      read: "pairedRead1" | "pairedRead2" | "singleRead";
-      value: string | null;
-    }
-  | { type: "clear-paired" };
-const initialUiState: AssemblyUiState = {
-  showAdvanced: false,
-  genomeSizeUnit: "M",
-  expectedGenomeSize: 5,
-  pairedRead1: null,
-  pairedRead2: null,
-  singleRead: null,
-  isOutputNameValid: true,
-  sraResetKey: 0,
-};
-function uiReducer(
-  state: AssemblyUiState,
-  action: AssemblyAction,
-): AssemblyUiState {
-  switch (action.type) {
-    case "reset":
-      return { ...initialUiState, sraResetKey: state.sraResetKey + 1 };
-    case "set-advanced":
-      return state.showAdvanced === action.value
-        ? state
-        : { ...state, showAdvanced: action.value };
-    case "set-unit":
-      return state.genomeSizeUnit === action.unit
-        ? state
-        : {
-            ...state,
-            genomeSizeUnit: action.unit,
-            expectedGenomeSize: action.unit === "M" ? 5 : 500,
-          };
-    case "set-genome-size":
-      return state.expectedGenomeSize === action.value
-        ? state
-        : { ...state, expectedGenomeSize: action.value };
-    // "set-unit" would reset the count to the unit's default.
-    case "restore-genome-size":
-      return {
-        ...state,
-        genomeSizeUnit: action.size.unit,
-        expectedGenomeSize: action.size.count,
-      };
-    case "set-output-valid":
-      return state.isOutputNameValid === action.value
-        ? state
-        : { ...state, isOutputNameValid: action.value };
-    case "set-read":
-      return state[action.read] === action.value
-        ? state
-        : { ...state, [action.read]: action.value };
-    case "clear-paired":
-      return { ...state, pairedRead1: null, pairedRead2: null };
-  }
-}
-function mapLibrary(library: Library): LibraryItem {
-  if (library.type === "paired")
-    return {
-      ...buildBaseLibraryItem(library),
-      platform: library.platform || "infer",
-      interleaved: library.interleaved || false,
-      read_orientation_outward: library.read_orientation_outward || false,
-    };
-  if (library.type === "single")
-    return {
-      ...buildBaseLibraryItem(library),
-      platform: library.platform || "infer",
-    };
-  return buildBaseLibraryItem(library);
-}
+export type {
+  AssemblyAction,
+  AssemblyUiState,
+} from "@/components/services/assembly/assembly-ui-state";
+
 function useAssemblyForm(
   submit: (value: GenomeAssemblyFormData) => Promise<void>,
 ) {
@@ -138,26 +48,13 @@ function useAssemblyForm(
 export type AssemblyForm = ReturnType<typeof useAssemblyForm>;
 
 export default function GenomeAssemblyPage() {
-  const [state, dispatch] = useReducer(uiReducer, initialUiState);
+  const [state, dispatch] = useReducer(assemblyUiReducer, initialAssemblyUiState);
   const submitRef = useRef<(value: GenomeAssemblyFormData) => Promise<void>>(
     () => Promise.resolve(),
   );
   const form = useAssemblyForm((value) => submitRef.current(value));
-  const {
-    selectedLibraries,
-    addPairedLibrary,
-    addSingleLibrary,
-    removeLibrary,
-    setLibraries,
-  } = useTanstackLibrarySelection<LibraryItem>({
-    form,
-    mapLibraryToItem: mapLibrary,
-    fields: {
-      paired: "paired_end_libs",
-      single: "single_end_libs",
-      srr: "srr_ids",
-    },
-  });
+  const { selectedLibraries, setLibraries, removeLibrary, addPaired, addSingle } =
+    useAssemblyLibraries({ form, state, dispatch });
   const reset = () => {
     form.reset(defaultGenomeAssemblyFormValues);
     setLibraries([]);
@@ -169,16 +66,7 @@ export default function GenomeAssemblyPage() {
     onSuccess: reset,
     rerun: {
       libraries: ["paired", "single", "sra"],
-      getLibraryExtra: (library, kind) =>
-        kind === "paired"
-          ? {
-              platform: library.platform || "infer",
-              interleaved: !!library.interleaved,
-              read_orientation_outward: !!library.read_orientation_outward,
-            }
-          : kind === "single"
-            ? { platform: library.platform || "infer" }
-            : {},
+      getLibraryExtra: assemblyLibraryExtra,
       syncLibraries: setLibraries,
       onApply: (data, targetForm) => {
         const { values, genomeSize } = rerunGenomeAssemblyAdvancedOptions(data);
@@ -207,45 +95,6 @@ export default function GenomeAssemblyPage() {
       await runtime.submitFormData(value);
     };
   }, [runtime]);
-  const addPaired = () => {
-    addPairedLibrary({
-      read1: state.pairedRead1,
-      read2: state.pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-          platform: "infer",
-          interleaved: false,
-          read_orientation_outward: false,
-        },
-      }),
-      onError: toast.error,
-      onAfterAdd: () => {
-        dispatch({ type: "clear-paired" });
-      },
-    });
-  };
-  const addSingle = () => {
-    addSingleLibrary({
-      read: state.singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-          platform: "infer",
-        },
-      }),
-      onError: toast.error,
-      onAfterAdd: () => {
-        dispatch({ type: "set-read", read: "singleRead", value: null });
-      },
-    });
-  };
 
   return (
     <section>

@@ -1,0 +1,28 @@
+src/lib/services/info/protein-structure-prediction.ts
+  s_f6e61b54293600::t_c4159b0b3df3ae 174-175
+  s_f6e61b54293600::t_8f3fa94c48f99b 1-10,12-15,17-36,38-66,68-71,73-86,88-159,161-169,171-173,176-177,179-184,186-194,196-215
+  s_f6e61b54293600::t_0449de51892a97 11,16,67,87,160,170,178,185,195
+  s_f6e61b54293600::t_1090c4b42eb2eb 37,72
+src/components/workspace/__tests__/workspace-job-action-bar.test.ts
+  s_f6e61b54293600::t_75e2943f64eba3 1-49
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_f6e61b54293600::t_2038daed49993a 252-273
+src/components/workspace/workspace-job-action-bar.tsx
+  s_f6e61b54293600::t_4c3af5f4fd329f 16,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dd0901ebf9f27aaca026be6dbd23dfbf6c6235cb",
+  "prompts": {},
+  "sessions": {
+    "s_f6e61b54293600": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54129dce-e8ec-4d20-8377-3c92e53fac85",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

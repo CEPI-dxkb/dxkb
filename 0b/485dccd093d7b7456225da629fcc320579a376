@@ -1,0 +1,40 @@
+e2e/fixtures/overrides/catchall.ts
+  s_9c4346d5c7c23a::t_05d55f014e99e5 108-113
+src/components/services/__tests__/rcsb-entry-id-input.test.tsx
+  s_9c4346d5c7c23a::t_b02290b9e93ccb 1-229
+src/hooks/services/use-rcsb-entry-ids.ts
+  s_9c4346d5c7c23a::t_b02290b9e93ccb 1-26
+src/lib/rcsb/entry-ids.ts
+  s_9c4346d5c7c23a::t_b02290b9e93ccb 1-79
+src/lib/rcsb/__tests__/entry-ids.test.ts
+  s_9c4346d5c7c23a::t_b02290b9e93ccb 1-108
+src/app/services/(structure-prediction)/frustrampnn/use-frustrampnn-page.ts
+  s_9c4346d5c7c23a::t_20c17eaaf5fd2a 4,6,23-31,54,60
+src/app/services/(structure-prediction)/frustrampnn/__tests__/page.test.tsx
+  s_9c4346d5c7c23a::t_b59852395abee1 56-57
+  s_9c4346d5c7c23a::t_f29e6e8501fd7f 147
+  s_9c4346d5c7c23a::t_ba0288b9a338d6 35-44,67
+  s_9c4346d5c7c23a::t_1590b4f746bef9 167,188-258
+  s_9c4346d5c7c23a::t_6903862e9c3eab 46,54,90,115,143
+src/components/services/rcsb-entry-id-input.tsx
+  s_9c4346d5c7c23a::t_b02290b9e93ccb 1-173
+src/app/services/(structure-prediction)/frustrampnn/page.tsx
+  s_9c4346d5c7c23a::t_20c17eaaf5fd2a 24,54
+  s_9c4346d5c7c23a::t_f338aa758d97f8 128-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b485dccd093d7b7456225da629fcc320579a376",
+  "prompts": {},
+  "sessions": {
+    "s_9c4346d5c7c23a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebe32b5c-6e05-4a1e-a1df-a12d87e24aa9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

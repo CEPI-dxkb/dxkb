@@ -114,6 +114,48 @@ describe("mobileElementDetectionRerunValues", () => {
     });
   });
 
+  it("restores a job's debug level of 0", () => {
+    expect(mobileElementDetectionRerunValues({ debug: 0 })).toEqual(
+      expect.objectContaining({ debug: 0 }),
+    );
+    expect(mobileElementDetectionRerunValues({ debug: "0" })).toEqual(
+      expect.objectContaining({ debug: 0 }),
+    );
+  });
+
+  it("falls back to the underscore keys the form uses", () => {
+    expect(
+      mobileElementDetectionRerunValues({
+        filtering_preset: "relaxed",
+        lenient_taxonomy: "true",
+        full_ictv_lineage: false,
+        force_auto: true,
+      }),
+    ).toEqual({
+      input_type: "contigs",
+      filtering_preset: "relaxed",
+      lenient_taxonomy: true,
+      full_ictv_lineage: false,
+      force_auto: true,
+    });
+  });
+
+  it("prefers the hyphenated wire key when both spellings are present", () => {
+    expect(
+      mobileElementDetectionRerunValues({
+        "lenient-taxonomy": true,
+        lenient_taxonomy: false,
+        "filtering-preset": "conservative",
+        filtering_preset: "relaxed",
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        lenient_taxonomy: true,
+        filtering_preset: "conservative",
+      }),
+    );
+  });
+
   it("falls back safely for bad or missing values", () => {
     expect(
       mobileElementDetectionRerunValues({

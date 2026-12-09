@@ -9,6 +9,10 @@ import { genomeAssemblyThresholds } from "./genome-assembly";
  * Assembly's own popups (`genomeAssemblyReadProcessing`, `genomeAssemblyGenomeParameters`,
  * `genomeAssemblyPolishing`); the page imports them from `./genome-assembly`.
  *
+ * The Assembly Parameters popup uses the quick reference's own assembler descriptions, not Genome
+ * Assembly's recipe text (`genomeAssemblyParameters`); `meta-flye` is covered by its "Flye /
+ * metaFlye" entry, as in the quick reference.
+ *
  * Where that text and the backend app spec's parameter descriptions disagree, the quick reference
  * wins. The conflicts:
  * - `lenient-taxonomy`: quick reference "weaker evidence"; spec "classification of virus genomes

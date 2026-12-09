@@ -47,7 +47,7 @@ describe("mobileElementDetectionFormSchema", () => {
     );
   });
 
-  it("contigs mode requires input_file and ignores assembly validation", () => {
+  it("contigs mode requires input_file and needs no libraries", () => {
     expect(mobileElementDetectionFormSchema.safeParse(contigs).success).toBe(
       true,
     );
@@ -67,6 +67,38 @@ describe("mobileElementDetectionFormSchema", () => {
       mobileElementDetectionFormSchema.safeParse({
         ...contigs,
         paired_end_libs: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("contigs mode ignores out-of-range values in the hidden reads-only fields", () => {
+    // A user can enter these in Reads mode (or rerun a reads job) and then switch to Contigs;
+    // none of them is sent, so none may block the submit.
+    for (const patch of [
+      { target_depth: 600 },
+      { racon_iter: 9 },
+      { pilon_iter: -1 },
+      { min_contig_len: 5 },
+      { min_contig_cov: -3 },
+      { debug: 7 },
+      { genome_size: 1 },
+      { max_bases: 5 },
+    ]) {
+      expect(
+        mobileElementDetectionFormSchema.safeParse({ ...contigs, ...patch })
+          .success,
+      ).toBe(true);
+    }
+    // all of them together, and canu without a genome size
+    expect(
+      mobileElementDetectionFormSchema.safeParse({
+        ...contigs,
+        recipe: "canu",
+        target_depth: 600,
+        racon_iter: 9,
+        debug: 7,
+        genome_size: undefined,
+        max_bases: 5,
       }).success,
     ).toBe(true);
   });
@@ -121,23 +153,32 @@ describe("mobileElementDetectionFormSchema", () => {
     ).toBe(true);
   });
 
-  it("enforces the legacy ranges", () => {
+  it("reads mode enforces the legacy ranges, each on its own field", () => {
     for (const patch of [
       { target_depth: 99 },
       { target_depth: 501 },
       { racon_iter: 5 },
       { pilon_iter: -1 },
       { min_contig_len: 99 },
+      { min_contig_len: 100_001 },
+      { min_contig_cov: -1 },
+      { min_contig_cov: 100_001 },
       { max_bases: 999_999 },
       { max_bases: 100_000_000_001 },
       { debug: 4 },
+      { debug: -1 },
+      { debug: 1.5 },
       { genome_size: 99_999 },
       { genome_size: 10_000_001 },
     ]) {
-      expect(
-        mobileElementDetectionFormSchema.safeParse({ ...reads, ...patch })
-          .success,
-      ).toBe(false);
+      const result = mobileElementDetectionFormSchema.safeParse({
+        ...reads,
+        ...patch,
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({ path: [Object.keys(patch)[0]] }),
+      ]);
     }
     expect(
       mobileElementDetectionFormSchema.safeParse({
@@ -146,6 +187,59 @@ describe("mobileElementDetectionFormSchema", () => {
         pilon_iter: 0,
         min_contig_cov: 0,
         debug: 0,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("reads mode accepts the bounds themselves", () => {
+    expect(
+      mobileElementDetectionFormSchema.safeParse({
+        ...reads,
+        target_depth: 100,
+        racon_iter: 4,
+        pilon_iter: 4,
+        min_contig_len: 100,
+        min_contig_cov: 100_000,
+        max_bases: 100_000_000_000,
+        debug: 3,
+        genome_size: 10_000_000,
+      }).success,
+    ).toBe(true);
+    expect(
+      mobileElementDetectionFormSchema.safeParse({
+        ...reads,
+        target_depth: 500,
+        min_contig_len: 100_000,
+        max_bases: 1_000_000,
+        genome_size: 100_000,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("requires a non-blank output name without changing the stored value", () => {
+    for (const output_file of ["", "   "]) {
+      const result = mobileElementDetectionFormSchema.safeParse({
+        ...contigs,
+        output_file,
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]).toEqual(
+        expect.objectContaining({
+          path: ["output_file"],
+          message: "Output name is required",
+        }),
+      );
+    }
+    const padded = mobileElementDetectionFormSchema.safeParse({
+      ...contigs,
+      output_file: " run1 ",
+    });
+    expect(padded.success).toBe(true);
+    expect(padded.data?.output_file).toBe(" run1 ");
+    expect(
+      mobileElementDetectionFormSchema.safeParse({
+        ...reads,
+        output_file: "run1",
       }).success,
     ).toBe(true);
   });

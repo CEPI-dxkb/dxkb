@@ -7,6 +7,8 @@ import {
 import { rerunBooleanValue } from "@/lib/rerun-utility";
 
 import {
+  genomadCompositionValues,
+  genomadFilteringPresetValues,
   mobileElementRecipeValues,
   type MobileElementDetectionFormData,
 } from "./mobile-element-detection-form-schema";
@@ -24,17 +26,58 @@ export const mobileElementRecipes = [
   { value: "megahit", label: "MegaHit" },
 ];
 
-export const genomadFilteringPresetOptions = [
-  { value: "none", label: "None" },
-  { value: "conservative", label: "Conservative" },
-  { value: "relaxed", label: "Relaxed" },
-];
+const genomadFilteringPresetLabels: Record<
+  (typeof genomadFilteringPresetValues)[number],
+  string
+> = {
+  none: "None",
+  conservative: "Conservative",
+  relaxed: "Relaxed",
+};
 
-export const genomadCompositionOptions = [
-  { value: "auto", label: "Auto" },
-  { value: "metagenome", label: "Metagenome" },
-  { value: "virome", label: "Virome" },
-];
+export const genomadFilteringPresetOptions = genomadFilteringPresetValues.map(
+  (value) => ({ value, label: genomadFilteringPresetLabels[value] }),
+);
+
+const genomadCompositionLabels: Record<
+  (typeof genomadCompositionValues)[number],
+  string
+> = {
+  auto: "Auto",
+  metagenome: "Metagenome",
+  virome: "Virome",
+};
+
+export const genomadCompositionOptions = genomadCompositionValues.map(
+  (value) => ({ value, label: genomadCompositionLabels[value] }),
+);
+
+export const mobileElementInputTypeOptions = [
+  { value: "contigs", label: "Contigs (FASTA)" },
+  { value: "reads", label: "Reads" },
+] as const;
+
+/** The geNomad switches of Advanced Options: form key and label (the wire keys are below). */
+export const genomadSwitchFields = [
+  ["restart", "Restart analysis"],
+  ["verbose", "Verbose output"],
+  ["lenient_taxonomy", "Lenient taxonomy"],
+  ["full_ictv_lineage", "Full ICTV lineage"],
+  ["cleanup", "Cleanup intermediate files"],
+  ["force_auto", "Force auto composition"],
+] as const;
+
+/** The Advanced Options fields that can hold an error (range checks, Canu's genome size). */
+export const mobileElementAdvancedFieldNames = [
+  "genome_size",
+  "target_depth",
+  "racon_iter",
+  "pilon_iter",
+  "min_contig_len",
+  "min_contig_cov",
+  "max_bases",
+  "debug",
+] as const;
 
 /** `[form field, wire key]`: the backend spec spells four of these with hyphens. */
 const genomadBooleanFields = [
@@ -112,18 +155,14 @@ export function mobileElementDetectionRerunValues(
     filtering_preset:
       enumValue(
         firstDefined(data, "filtering-preset", "filtering_preset"),
-        ["conservative", "relaxed"] as const,
+        genomadFilteringPresetValues,
       ) ?? "none",
   };
 
   const recipe = enumValue(data.recipe, mobileElementRecipeValues);
   if (recipe) values.recipe = recipe;
 
-  const composition = enumValue(data.composition, [
-    "auto",
-    "metagenome",
-    "virome",
-  ] as const);
+  const composition = enumValue(data.composition, genomadCompositionValues);
   if (composition) values.composition = composition;
 
   for (const [formKey, wireKey] of genomadBooleanFields) {

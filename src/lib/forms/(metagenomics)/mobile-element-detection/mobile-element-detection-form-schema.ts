@@ -6,6 +6,7 @@ import {
   hasReadLibrary,
   needsCanuGenomeSize,
 } from "@/lib/forms/assembly-params";
+import { formatInteger } from "@/lib/number-format";
 
 export const mobileElementRecipeValues = [
   "auto",
@@ -20,16 +21,30 @@ export const mobileElementRecipeValues = [
   "megahit",
 ] as const;
 
+/** "none" is the form's own value for "send no `filtering-preset`". */
+export const genomadFilteringPresetValues = [
+  "none",
+  "conservative",
+  "relaxed",
+] as const;
+
+export const genomadCompositionValues = [
+  "auto",
+  "metagenome",
+  "virome",
+] as const;
+
 export const genomadShape = {
-  filtering_preset: z.enum(["none", "conservative", "relaxed"]), // "none" = omit the wire key
-  composition: z.enum(["auto", "metagenome", "virome"]),
+  filtering_preset: z.enum(genomadFilteringPresetValues),
+  composition: z.enum(genomadCompositionValues),
   restart: z.boolean(),
   verbose: z.boolean(),
   lenient_taxonomy: z.boolean(),
   full_ictv_lineage: z.boolean(),
   cleanup: z.boolean(),
   force_auto: z.boolean(),
-  debug: z.number().int().min(0).max(3),
+  // Range-checked with the other reads-only numbers (`readsOnlyRanges`, `debugRange`).
+  debug: z.number(),
 };
 
 export const defaultGenomadValues = {
@@ -44,6 +59,27 @@ export const defaultGenomadValues = {
   debug: 0,
 } as const;
 
+/**
+ * The bounds the legacy form put on its reads-only numbers. They are checked in the reads branch
+ * of the refinement, not on the fields: a value typed in Reads mode stays in the form after a switch
+ * to Contigs, where nothing but `input_file` is sent and so nothing but `input_file` may block the
+ * submit.
+ */
+const readsOnlyRanges = [
+  { field: "racon_iter", label: "Racon iterations", min: 0, max: 4 },
+  { field: "pilon_iter", label: "Pilon iterations", min: 0, max: 4 },
+  { field: "min_contig_len", label: "Min. contig length", min: 100, max: 100_000 },
+  { field: "min_contig_cov", label: "Min. contig coverage", min: 0, max: 100_000 },
+  { field: "genome_size", label: "Genome size", min: 100_000, max: 10_000_000 },
+  { field: "target_depth", label: "Target genome coverage", min: 100, max: 500 },
+  {
+    field: "max_bases",
+    label: "Maximum bases",
+    min: 1_000_000,
+    max: 100_000_000_000,
+  },
+] as const;
+
 export const mobileElementDetectionFormSchema = z
   .object({
     input_type: z.enum(["contigs", "reads"]),
@@ -51,14 +87,21 @@ export const mobileElementDetectionFormSchema = z
     ...assemblyLibrariesShape,
     recipe: z.enum(mobileElementRecipeValues),
     ...assemblyAdvancedShape,
-    // Legacy dijit ranges; Genome Assembly's shape has no bounds for these.
-    // These keys come after the spread so they replace the shared ones.
-    genome_size: z.number().min(100_000).max(10_000_000).optional(),
-    target_depth: z.number().min(100).max(500).optional(),
-    max_bases: z.number().min(1_000_000).max(100_000_000_000).optional(),
+    // These keys come after the spread so they replace the shared bounded ones with plain
+    // numbers; `readsOnlyRanges` checks the bounds in reads mode only.
+    racon_iter: z.number().optional(),
+    pilon_iter: z.number().optional(),
+    min_contig_len: z.number().optional(),
+    min_contig_cov: z.number().optional(),
+    genome_size: z.number().optional(),
+    target_depth: z.number().optional(),
+    max_bases: z.number().optional(),
     ...genomadShape,
     output_path: z.string().min(1, "Output folder is required"),
-    output_file: z.string().min(1, "Output name is required"),
+    // Not `.trim()`: the form keeps what the user typed, and the transform trims it.
+    output_file: z
+      .string()
+      .refine((value) => value.trim().length > 0, "Output name is required"),
   })
   .superRefine((data, ctx) => {
     if (data.input_type === "contigs") {
@@ -69,7 +112,7 @@ export const mobileElementDetectionFormSchema = z
           message: "Contigs file is required",
         });
       }
-      return; // nothing assembly-related is validated in contigs mode
+      return; // Contigs mode sends only the input and output fields, so only those are checked.
     }
 
     if (!hasReadLibrary(data)) {
@@ -95,6 +138,25 @@ export const mobileElementDetectionFormSchema = z
         code: "custom",
         path: ["genome_size"],
         message: "Genome size is required when using Canu assembly strategy",
+      });
+    }
+
+    for (const { field, label, min, max } of readsOnlyRanges) {
+      const value = data[field];
+      if (value !== undefined && (value < min || value > max)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `${label} must be between ${formatInteger(min)} and ${formatInteger(max)}`,
+        });
+      }
+    }
+
+    if (!Number.isInteger(data.debug) || data.debug < 0 || data.debug > 3) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["debug"],
+        message: "Debug level must be a whole number from 0 to 3",
       });
     }
   });

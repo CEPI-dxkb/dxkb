@@ -37,6 +37,11 @@ const serviceCategories: ServiceCategory[] = [
     href: "/services/gene-protein-tree",
   },
   {
+    label: "Structure Prediction",
+    description: "Predict protein, complex, and ligand structures.",
+    href: "/services/protein-structure-prediction",
+  },
+  {
     label: "Utilities",
     description: "FASTQ utilities and supporting workflows.",
     href: "/services/fastq-utilities",

@@ -22,6 +22,8 @@ export type LigandType = z.infer<typeof ligandTypeSchema>;
 export const msaSourceSchema = z.enum(["none", "workspace", "server"]);
 export type MsaSource = z.infer<typeof msaSourceSchema>;
 
+const jobNameInvalidCharacters = /[():/\\]/;
+
 /**
  * The legacy form enables Submit only when a biomolecule is picked, the output
  * folder and job name are set, an MSA is given for the engines that need one,
@@ -39,7 +41,7 @@ export const proteinStructurePredictionFormSchema = z
     msa_source: msaSourceSchema,
     msa_file: z.string(),
     output_path: z.string().trim().min(1, "Output folder is required"),
-    output_file: z.string().trim().min(1, "Job name is required"),
+    output_file: z.string().trim().min(1, "Output name is required"),
   })
   .superRefine((data, ctx) => {
     if (!data.input_file.trim() && !data.dna_file.trim() && !data.rna_file.trim()) {
@@ -50,8 +52,10 @@ export const proteinStructurePredictionFormSchema = z
       });
     }
 
+    // As legacy's `_hasRequiredMsa`: only the engines that need an MSA ask for
+    // the workspace file; the others submit without one (no `msa_file` sent).
     if (data.msa_source === "workspace") {
-      if (!data.msa_file.trim()) {
+      if (isMsaRequired(data.tool) && !data.msa_file.trim()) {
         ctx.addIssue({
           code: "custom",
           message: "Select an MSA file from your workspace",
@@ -64,6 +68,17 @@ export const proteinStructurePredictionFormSchema = z
         message:
           "This prediction tool requires an MSA. Choose a workspace MSA or the MSA server.",
         path: ["msa_source"],
+      });
+    }
+
+    // Legacy's job-name box rejects ( ) / : and blanks a name with a slash or
+    // backslash; the shared output-name check only looks for a taken name.
+    const invalidNameCharacter = jobNameInvalidCharacters.exec(data.output_file);
+    if (invalidNameCharacter) {
+      ctx.addIssue({
+        code: "custom",
+        message: `This name contains invalid characters: '${invalidNameCharacter[0]}'`,
+        path: ["output_file"],
       });
     }
 

@@ -26,7 +26,7 @@ export const serviceDisplayNames = {
   GenomeComparison: "Proteome Comparison",
   ProteomeComparison: "Proteome Comparison",
   Vaxpipe: "Vaxpipe",
-  // Structure prediction (legacy app pages)
+  // Structure prediction (PredictStructure is native; the rest still open legacy app pages)
   PredictStructure: "Protein Structure Prediction",
   StabiliNNator: "StabiliNNator",
   FrustraMPNN: "FrustraMPNN",

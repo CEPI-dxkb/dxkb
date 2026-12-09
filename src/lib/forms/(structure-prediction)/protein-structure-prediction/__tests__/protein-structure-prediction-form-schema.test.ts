@@ -111,10 +111,10 @@ describe("proteinStructurePredictionFormSchema", () => {
         expect(issuesFor({ tool, msa_source: "workspace", msa_file: "/ws/aln.a3m" })).toEqual([]);
       });
 
-      it("still requires a file once the workspace source is chosen", () => {
-        expect(issuesFor({ tool, msa_source: "workspace", msa_file: "   " })).toEqual([
-          { path: ["msa_file"], message: "Select an MSA file from your workspace" },
-        ]);
+      // Legacy's gate (`_hasRequiredMsa`) only asks for an MSA for Boltz-2, OpenFold 3 and Chai-1.
+      it("accepts the workspace source without a file, as legacy does", () => {
+        expect(issuesFor({ tool, msa_source: "workspace", msa_file: "   " })).toEqual([]);
+        expect(issuesFor({ tool, msa_source: "workspace", msa_file: "" })).toEqual([]);
       });
     });
 
@@ -171,8 +171,25 @@ describe("proteinStructurePredictionFormSchema", () => {
     });
 
     it("requires a job name", () => {
-      expect(issuesFor({ output_file: "" })).toEqual([{ path: ["output_file"], message: "Job name is required" }]);
-      expect(issuesFor({ output_file: "  " })).toEqual([{ path: ["output_file"], message: "Job name is required" }]);
+      expect(issuesFor({ output_file: "" })).toEqual([{ path: ["output_file"], message: "Output name is required" }]);
+      expect(issuesFor({ output_file: "  " })).toEqual([{ path: ["output_file"], message: "Output name is required" }]);
+    });
+
+    // Legacy's job-name box rejects ( ) / : and blanks a name with a slash or backslash.
+    it.each(["(", ")", "/", ":", "\\"])("rejects a job name containing %s, naming the character", (character) => {
+      expect(issuesFor({ output_file: `fold${character}1` })).toEqual([
+        { path: ["output_file"], message: `This name contains invalid characters: '${character}'` },
+      ]);
+    });
+
+    it("names the first invalid character of a job name", () => {
+      expect(issuesFor({ output_file: "a:b(c)" })).toEqual([
+        { path: ["output_file"], message: "This name contains invalid characters: ':'" },
+      ]);
+    });
+
+    it("accepts a job name with dashes, dots and spaces", () => {
+      expect(issuesFor({ output_file: "my fold-1.v2" })).toEqual([]);
     });
   });
 

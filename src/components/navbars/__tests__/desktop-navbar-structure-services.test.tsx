@@ -37,7 +37,6 @@ const unlockedTitles = new Set([
 ]);
 
 const legacyPageTitles = [
-  "Protein Structure Prediction",
   "StabiliNNator",
   "FrustraMPNN",
   "Structure Sequence Prediction",
@@ -86,4 +85,17 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
       expect(iconIndex).toBeGreaterThan(labelIndex);
     },
   );
+
+  it("Protein Structure Prediction is a native page link, not a new-tab link", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "Protein Structure Prediction (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/protein-structure-prediction");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
 });

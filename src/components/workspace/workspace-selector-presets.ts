@@ -27,6 +27,14 @@ export const workspaceSelectorPresets = {
   featureDnaFastaOrContigs: ["feature_dna_fasta", "contigs"],
   featureProteinFasta: ["feature_protein_fasta"],
   featureProteinFastaOrContigs: ["feature_protein_fasta", "contigs"],
+  // Protein Structure Prediction's Protein, DNA/RNA and MSA File pickers (legacy's types).
+  proteinFastaAlignedOrContigs: [
+    "feature_protein_fasta",
+    "aligned_protein_fasta",
+    "contigs",
+  ],
+  dnaFastaAlignedOrContigs: ["feature_dna_fasta", "aligned_dna_fasta", "contigs"],
+  msaFile: ["unspecified", "txt"],
   contigsOrReads: ["contigs", "reads"],
   genomeGroup: ["genome_group"],
   featureGroup: ["feature_group"],

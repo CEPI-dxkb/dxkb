@@ -92,10 +92,10 @@ const dataTypeItems: DataTypeLink[] = [
 ];
 
 /**
- * DXKB has no native page for these services yet, so they open the legacy app
- * pages. Once this app is served at www.dxkb.org these links 404: change the
- * host here (the tests also pin the full URLs) or replace them with native
- * service pages.
+ * Services DXKB has no native page for yet (four in Structure Prediction, plus
+ * Mobile Element Detection) open the legacy app pages. Once this app is served
+ * at www.dxkb.org these links 404: change the host here (the tests also pin the
+ * full URLs) or replace them with native service pages.
  */
 const legacyAppOrigin = "https://www.dxkb.org/app";
 
@@ -194,8 +194,8 @@ const serviceItems = {
     items: [
       {
         title: serviceDisplayNames.PredictStructure,
-        href: `${legacyAppOrigin}/PredictStructure`,
-        target: "_blank",
+        href: "/services/protein-structure-prediction",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StabiliNNator,

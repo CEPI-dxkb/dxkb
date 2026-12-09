@@ -33,7 +33,7 @@ it reads through `readRouteParam` now.)
 - `(views)/` — BV-BRC data view pages: `genome`, `taxonomy`, `strain`, `feature`, `epitope`, `experiment`, `serology`, `surveillance`, `protein-structure`, `domains-and-motifs`. The registry supplies route metadata; production views use explicit per-route composition (see **Views & organism landing**)
 - `/organisms/(all|bacteria|viruses)/...` — organism landing pages (tabbed; driven by `_config.ts` + view registry)
 - `/workspace/...` — workspace file browser. Route shapes: `/workspace/[username]/home/[[...path]]`, `/workspace/[username]/[folder]/[[...path]]`, `/workspace/home/[[...path]]`, `/workspace/shared/[[...path]]`, `/workspace/public/[username]/[...path]`, `/workspace/workshop`. Every workspace route, public folders and the workshop included, requires sign-in
-- `/services/(genomics|metagenomics|phylogenomics|protein-tools|utilities|viral-tools)/...` — service submission forms (route groups as categories)
+- `/services/(genomics|metagenomics|phylogenomics|protein-tools|structure-prediction|utilities|viral-tools)/...` — service submission forms (route groups as categories)
 - `/search/` — Global search
 - `/jobs/` — Job monitoring; `/jobs/[id]` is one job's page (status, live logs, then the app's result view; see "Job page and result views")
 - `/settings/` — user settings

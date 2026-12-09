@@ -93,10 +93,9 @@ describe("MobileSheetNavigation", () => {
       links: outbreakTitles.map((title) => ({ title, href: undefined })),
     },
     {
-      name: "lists the structure prediction services as external links",
+      name: "lists the legacy structure prediction services as external links",
       section: "Structure Prediction",
       links: [
-        ["Protein Structure Prediction", "PredictStructure"],
         ["StabiliNNator", "StabiliNNator"],
         ["FrustraMPNN", "FrustraMPNN"],
         ["Structure Sequence Prediction", "StructureSequencePrediction"],
@@ -135,6 +134,22 @@ describe("MobileSheetNavigation", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expectIconAfterLabel(link, title);
     }
+  });
+
+  it("lists Protein Structure Prediction as a native link in Structure Prediction", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(screen.getByRole("button", { name: "Structure Prediction" }));
+
+    const link = screen.getByRole("link", {
+      name: "Protein Structure Prediction",
+    });
+    expect(link).toHaveAttribute("href", "/services/protein-structure-prediction");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
   });
 
   it("marks sign-in-required services with a lock while signed out", async () => {

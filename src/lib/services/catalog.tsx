@@ -110,6 +110,11 @@ export const serviceCatalog = {
       "Design stabilising mutations for a symmetric homo-oligomer antigen.",
     layout: "hero",
   },
+  proteinmpnn: {
+    title: "ProteinMPNN",
+    description:
+      "The ProteinMPNN Service predicts possible backbone sequences given a structure using ProteinMPNN.",
+  },
   "proteome-comparison": {
     title: "Proteome Comparison",
     description:

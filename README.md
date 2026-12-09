@@ -83,7 +83,7 @@ pnpm test:coverage  # Vitest with V8 coverage report
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `/`                                      | Public home page — search, news, statistics                                                                            |
 | `/workspace/[username]/home/[[...path]]` | File browser for user workspaces                                                                                       |
-| `/services/(category)/...`               | Bioinformatics service submission forms (genomics, metagenomics, phylogenomics, protein-tools, utilities, viral-tools) |
+| `/services/(category)/...`               | Bioinformatics service submission forms (genomics, metagenomics, phylogenomics, protein-tools, structure-prediction, utilities, viral-tools) |
 | `/search/`                               | Global search                                                                                                          |
 | `/jobs/`                                 | Job monitoring                                                                                                         |
 | `/api/auth/...`                          | Retained auth mutations and profile operations; current-user reads and sign-out are server APIs                        |

@@ -283,7 +283,7 @@ describe("CommandPalette", () => {
           /Protein Structure Prediction/,
           /StabiliNNator/,
           /FrustraMPNN/,
-          /Structure Sequence Prediction/,
+          /ProteinMPNN/,
           /^Stability Prediction\b/,
         ],
         hidden: [/BLAST/],

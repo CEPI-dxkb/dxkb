@@ -208,6 +208,25 @@ describe("ProteinMPNN submit", () => {
     expect(submissions[0]).toMatchObject({ app_params: { pdb_id: "1ABD" } });
   });
 
+  it("puts a cleared number box back to the value the form still holds", async () => {
+    const user = userEvent.setup();
+    render(<ProteinMpnnPage />, { wrapper: Providers });
+
+    const box = await screen.findByRole("textbox", {
+      name: "Number of Sequences per Target",
+    });
+    await user.clear(box);
+    await user.type(box, "5");
+    expect(box).toHaveValue("5");
+
+    await user.clear(box);
+    expect(box).toHaveValue("");
+    await user.tab();
+
+    // Without this, the box reads blank while Submit would send 5.
+    expect(box).toHaveValue("5");
+  });
+
   it("blocks Submit for an id that is not a PDB id", async () => {
     const user = userEvent.setup();
     render(<ProteinMpnnPage />, { wrapper: Providers });

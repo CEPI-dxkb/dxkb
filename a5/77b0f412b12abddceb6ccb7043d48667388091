@@ -1,0 +1,29 @@
+src/components/ui/number-input.tsx
+  s_c9f214ce242ba2::t_d6855c3612b005 38
+  s_c9f214ce242ba2::t_889444f772554d 178-185,188,212-221
+  s_c9f214ce242ba2::t_230dac53174687 187,189-196
+src/components/ui/number-input.test.tsx
+  s_c9f214ce242ba2::t_d6855c3612b005 248-253,255-256,258-275
+  s_c9f214ce242ba2::t_230dac53174687 229-246,276-298
+  s_c9f214ce242ba2::t_889444f772554d 247,254,257
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_c9f214ce242ba2::t_7a1f704c2c4742 161-168
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_c9f214ce242ba2::t_d690a7c108b617 211-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a577b0f412b12abddceb6ccb7043d48667388091",
+  "prompts": {},
+  "sessions": {
+    "s_c9f214ce242ba2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89dea1bb-123c-485e-bffc-83595fc92117",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": null
+    }
+  }
+}

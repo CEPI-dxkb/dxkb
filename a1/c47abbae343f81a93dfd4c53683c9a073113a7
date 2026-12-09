@@ -1,0 +1,19 @@
+src/components/navbars/__tests__/desktop-navbar-service-locks.test.tsx
+  s_05946411ace390::t_f25641bc2d55ed 72,97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a1c47abbae343f81a93dfd4c53683c9a073113a7",
+  "prompts": {},
+  "sessions": {
+    "s_05946411ace390": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cada8caf-ff28-494f-8f2a-76341bacc7d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

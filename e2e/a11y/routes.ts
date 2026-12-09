@@ -681,6 +681,12 @@ export const routes: RouteEntry[] = [
   },
 
   {
+    name: "stabilinnator",
+    path: "/services/stabilinnator",
+    pages: ["services/(structure-prediction)/stabilinnator/page.tsx"],
+  },
+
+  {
     name: "proteinmpnn",
     path: "/services/proteinmpnn",
     pages: ["services/(structure-prediction)/proteinmpnn/page.tsx"],

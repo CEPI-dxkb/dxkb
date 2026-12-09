@@ -203,6 +203,11 @@ export const serviceCatalog = {
       </>
     ),
   },
+  stabilinnator: {
+    title: "StabiliNNator",
+    description:
+      "Identify positions in a protein structure where a targeted mutation is likely to increase thermal stability. Two graph neural networks score every residue: proliNNator for favorable proline substitutions and disulfiNNate for likely disulfide bonds. Probabilities are returned in the B-factor column of an annotated PDB, alongside ranked summaries and an interactive report.",
+  },
   "viral-assembly": {
     title: "Viral Assembly - BETA",
     description:

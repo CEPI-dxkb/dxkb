@@ -64,8 +64,12 @@ describe("DesktopNavbar Services menu sign-in locks", () => {
       "aria-hidden",
       "true",
     );
+    const native = screen.getByRole("link", {
+      name: "StabiliNNator (sign-in required)",
+    });
+    expect(native.querySelector("svg.lucide-lock")).not.toBeNull();
     const legacy = screen.getByRole("link", {
-      name: "StabiliNNator (opens in a new tab, sign-in required)",
+      name: "Protein Structure Prediction (opens in a new tab, sign-in required)",
     });
     expect(legacy.querySelector("svg.lucide-lock")).not.toBeNull();
   });
@@ -90,7 +94,7 @@ describe("DesktopNavbar Services menu sign-in locks", () => {
       await screen.findByRole("link", { name: "BLAST" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "StabiliNNator (opens in a new tab)" }),
+      screen.getByRole("link", { name: "Protein Structure Prediction (opens in a new tab)" }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("sign-in-required-icon")).toBeNull();
   });

@@ -38,7 +38,6 @@ const unlockedTitles = new Set([
 
 const legacyPageTitles = [
   "Protein Structure Prediction",
-  "StabiliNNator",
   "Measles 2025",
   "Influenza H5N1 2024",
   "Mpox 2024",
@@ -123,6 +122,18 @@ describe("DesktopNavbar Services menu native structure items", () => {
     });
 
     expect(link).toHaveAttribute("href", "/services/proteinmpnn");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
+
+  it("StabiliNNator is an in-app link that opens in the same tab", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "StabiliNNator (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/stabilinnator");
     expect(link).not.toHaveAttribute("target", "_blank");
     expect(link.querySelector("svg.lucide-external-link")).toBeNull();
   });

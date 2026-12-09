@@ -97,7 +97,6 @@ describe("MobileSheetNavigation", () => {
       section: "Structure Prediction",
       links: [
         ["Protein Structure Prediction", "PredictStructure"],
-        ["StabiliNNator", "StabiliNNator"],
       ].map(([title, appId]) => ({
         title,
         href: `https://www.dxkb.org/app/${appId}`,
@@ -125,6 +124,7 @@ describe("MobileSheetNavigation", () => {
   });
 
   it.each([
+    ["StabiliNNator", "/services/stabilinnator"],
     ["FrustraMPNN", "/services/frustrampnn"],
     ["ProteinMPNN", "/services/proteinmpnn"],
     ["ThermoMPNN", "/services/stability-prediction"],

@@ -1,0 +1,28 @@
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_9c4346d5c7c23a::t_d3b3945443c7ae 288-289
+e2e/tests/services/output-folder-picker.spec.ts
+  s_9c4346d5c7c23a::t_d3b3945443c7ae 1089
+e2e/a11y/routes.ts
+  s_9c4346d5c7c23a::t_d3b3945443c7ae 617-620
+  s_9c4346d5c7c23a::t_200761bbe627eb 616
+e2e/tests/services/services-smoke.spec.ts
+  s_9c4346d5c7c23a::t_d3b3945443c7ae 23,45
+e2e/README.md
+  s_9c4346d5c7c23a::t_d3b3945443c7ae 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c3b54f5bf78bf542e6cd92acd9e55f399d824efd",
+  "prompts": {},
+  "sessions": {
+    "s_9c4346d5c7c23a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebe32b5c-6e05-4a1e-a1df-a12d87e24aa9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

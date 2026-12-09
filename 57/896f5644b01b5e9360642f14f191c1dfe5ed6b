@@ -1,0 +1,29 @@
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-service.ts
+  s_9c4346d5c7c23a::t_d698c953bdf15f 1-63
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema.ts
+  s_9c4346d5c7c23a::t_0af7d365c4ee4e 1-82
+src/lib/forms/(structure-prediction)/frustrampnn/__tests__/frustrampnn-form-schema.test.ts
+  s_9c4346d5c7c23a::t_2966556c4977d7 1-192
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-utils.ts
+  s_9c4346d5c7c23a::t_a2510babf5bb00 1-19
+src/lib/forms/(structure-prediction)/frustrampnn/__tests__/frustrampnn-service.test.ts
+  s_9c4346d5c7c23a::t_36d4be867800ac 1-161
+src/lib/forms/(structure-prediction)/frustrampnn/__tests__/frustrampnn-form-utils.test.ts
+  s_9c4346d5c7c23a::t_776a478d40b3a7 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "57896f5644b01b5e9360642f14f191c1dfe5ed6b",
+  "prompts": {},
+  "sessions": {
+    "s_9c4346d5c7c23a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebe32b5c-6e05-4a1e-a1df-a12d87e24aa9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

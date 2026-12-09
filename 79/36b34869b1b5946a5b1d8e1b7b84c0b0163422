@@ -1,0 +1,28 @@
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils.ts
+  s_5bb101d70c3c2e::t_eccc5a28aa3688 31-33
+  s_5bb101d70c3c2e::t_2c014b581f70ef 1-10,24-29,34,38-39,43
+  s_5bb101d70c3c2e::t_ad76cf097b05b2 30
+src/lib/forms/__tests__/assembly-params.test.ts
+  s_5bb101d70c3c2e::t_53602ccdd11f59 1-109
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema.ts
+  s_5bb101d70c3c2e::t_2c014b581f70ef 3-7,18,24-28,30-33
+  s_5bb101d70c3c2e::t_7e09dc8716d918 2
+src/lib/forms/assembly-params.ts
+  s_5bb101d70c3c2e::t_5a692b420a388f 1-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7936b34869b1b5946a5b1d8e1b7b84c0b0163422",
+  "prompts": {},
+  "sessions": {
+    "s_5bb101d70c3c2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ccfce3e0-337a-4d3f-b7ab-87dfda92f382",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -126,34 +126,36 @@ export default function ProteinStructurePredictionPage() {
             <ServiceCardContent>
               <form.Field name="tool">
                 {(field) => (
-                  <FieldItem className="max-w-sm">
+                  <FieldItem>
                     <ServiceFieldLabel field={field}>
                       Structure Prediction Engine
                     </ServiceFieldLabel>
-                    <Select
-                      items={toolOptions}
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        const parsed = predictionToolSchema.safeParse(value);
-                        if (parsed.success) field.handleChange(parsed.data);
-                      }}
-                    >
-                      <ServiceSelectTrigger
-                        id={field.name}
-                        aria-invalid={fieldErrorMessage(field) !== null || undefined}
+                    <div className="md:w-1/2">
+                      <Select
+                        items={toolOptions}
+                        value={field.state.value}
+                        onValueChange={(value) => {
+                          const parsed = predictionToolSchema.safeParse(value);
+                          if (parsed.success) field.handleChange(parsed.data);
+                        }}
                       >
-                        <SelectValue placeholder="Select an engine" />
-                      </ServiceSelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {toolOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                        <ServiceSelectTrigger
+                          id={field.name}
+                          aria-invalid={fieldErrorMessage(field) !== null || undefined}
+                        >
+                          <SelectValue placeholder="Select an engine" />
+                        </ServiceSelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {toolOptions.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <FieldErrors field={field} />
                   </FieldItem>
                 )}
@@ -276,29 +278,31 @@ export default function ProteinStructurePredictionPage() {
             <ServiceCardContent className="space-y-4">
               <form.Field name="ligand_type">
                 {(field) => (
-                  <FieldItem className="max-w-sm">
+                  <FieldItem>
                     <ServiceFieldLabel field={field}>Notation</ServiceFieldLabel>
-                    <Select
-                      items={ligandTypeOptions}
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        const parsed = ligandTypeSchema.safeParse(value);
-                        if (parsed.success) field.handleChange(parsed.data);
-                      }}
-                    >
-                      <ServiceSelectTrigger id={field.name}>
-                        <SelectValue placeholder="Select a notation" />
-                      </ServiceSelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {ligandTypeOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                    <div className="md:w-1/2">
+                      <Select
+                        items={ligandTypeOptions}
+                        value={field.state.value}
+                        onValueChange={(value) => {
+                          const parsed = ligandTypeSchema.safeParse(value);
+                          if (parsed.success) field.handleChange(parsed.data);
+                        }}
+                      >
+                        <ServiceSelectTrigger id={field.name}>
+                          <SelectValue placeholder="Select a notation" />
+                        </ServiceSelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {ligandTypeOptions.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </FieldItem>
                 )}
               </form.Field>
@@ -352,33 +356,35 @@ export default function ProteinStructurePredictionPage() {
             <ServiceCardContent className="space-y-4">
               <form.Field name="msa_source">
                 {(field) => (
-                  <FieldItem className="max-w-sm">
+                  <FieldItem>
                     <ServiceFieldLabel field={field}>MSA Source</ServiceFieldLabel>
-                    <Select
-                      items={msaSourceOptions}
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        const parsed = msaSourceSchema.safeParse(value);
-                        if (parsed.success) handleMsaSourceChange(parsed.data);
-                      }}
-                    >
-                      <ServiceSelectTrigger
-                        id={field.name}
-                        aria-describedby={`${field.name}-policy`}
-                        aria-invalid={fieldErrorMessage(field) !== null || undefined}
+                    <div className="md:w-1/2">
+                      <Select
+                        items={msaSourceOptions}
+                        value={field.state.value}
+                        onValueChange={(value) => {
+                          const parsed = msaSourceSchema.safeParse(value);
+                          if (parsed.success) handleMsaSourceChange(parsed.data);
+                        }}
                       >
-                        <SelectValue placeholder="Select a source" />
-                      </ServiceSelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {msaSourceOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
+                        <ServiceSelectTrigger
+                          id={field.name}
+                          aria-describedby={`${field.name}-policy`}
+                          aria-invalid={fieldErrorMessage(field) !== null || undefined}
+                        >
+                          <SelectValue placeholder="Select a source" />
+                        </ServiceSelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {msaSourceOptions.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <p
                       id={`${field.name}-policy`}
                       className="text-sm text-muted-foreground"

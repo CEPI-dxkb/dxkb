@@ -20,6 +20,11 @@ import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
 import { getStructureViewerUrl } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { getGenomeIdsFromGroup } from "@/lib/services/genome";
 import { genomeGroupHref } from "@/lib/genome-view/genome-group-href";
+import { msaViewerHref } from "@/lib/msa/viewer-url";
+
+function openInNewTab(url: string) {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
 
 export interface UseWorkspaceActionDispatchOptions {
   currentUser: string;
@@ -136,11 +141,14 @@ export function useWorkspaceActionDispatch({
     if (actionId === "viewer3d") {
       const single = selection.at(0);
       if (single?.path) {
-        window.open(
-          getStructureViewerUrl(single.path),
-          "_blank",
-          "noopener,noreferrer",
-        );
+        openInNewTab(getStructureViewerUrl(single.path));
+      }
+      return;
+    }
+    if (actionId === "msaViewer") {
+      const single = selection.at(0);
+      if (single?.path) {
+        openInNewTab(msaViewerHref(single.path));
       }
       return;
     }

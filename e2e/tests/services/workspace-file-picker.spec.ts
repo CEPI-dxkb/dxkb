@@ -158,6 +158,14 @@ const serviceOverrides: Partial<Record<string, JsonOverride[]>> = {
   "msa-snp-analysis": msaPickOverrides,
   vaxpipe: vaxpipePickOverrides,
   "sars-cov2-genome-analysis": [taxonomyOverride([])],
+  // The PDB ID box, shown before the case picks "Upload a PDB File", loads RCSB's entry list.
+  proteinmpnn: [
+    {
+      url: "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
+      method: "GET",
+      body: ["1ABC", "6VXX", "7BV2"],
+    },
+  ],
 };
 
 interface OpenServiceOptions {
@@ -270,6 +278,8 @@ const fileFieldCases: FileFieldCase[] = [
   { slug: "metagenomic-read-mapping", placeholder: "Select Gene Set FASTA File...", reveal: { radio: "FASTA File" }, folder: "Inputs", file: "genes.fna" },
   { slug: "metagenomic-read-mapping", placeholder: "Select Gene Set Feature Group...", reveal: { radio: "Feature Group" }, folder: "Inputs", file: "HA features" },
 
+  { slug: "mobile-element-detection", placeholder: "Select FASTA file", folder: "Inputs", file: "draft.contigs.fasta" },
+
   { slug: "msa-snp-analysis", placeholder: "Select feature group", folder: "Inputs", file: "HA features" },
   { slug: "msa-snp-analysis", placeholder: "Select viral genome group", reveal: { radio: "Viral Genome Group" }, folder: "Inputs", file: "Flu genomes" },
   { slug: "msa-snp-analysis", placeholder: "Select FASTA file", reveal: { radio: "DNA or Protein FASTA File" }, folder: "Inputs", file: "proteins.faa" },
@@ -286,6 +296,9 @@ const fileFieldCases: FileFieldCase[] = [
   { slug: "vaxpipe", placeholder: "Select or upload a PDB file...", folder: "Inputs", file: "3ft7.pdb" },
 
   { slug: "stabilinnator", placeholder: "Select or upload a PDB structure in your workspace.", folder: "Inputs", file: "3ft7.pdb" },
+  { slug: "frustrampnn", placeholder: "Select or upload a PDB file to your workspace.", reveal: { radio: "Upload a PDB File" }, folder: "Inputs", file: "3ft7.pdb" },
+  { slug: "proteinmpnn", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB File" }, folder: "Inputs", file: "3ft7.pdb" },
+  { slug: "stability-prediction", placeholder: "Select or upload a PDB file...", reveal: { radio: "Upload a PDB file" }, folder: "Inputs", file: "3ft7.pdb" },
 
   ...readTrio("sars-cov2-genome-analysis"),
   { slug: "sars-cov2-genome-analysis", placeholder: "Select or Upload Contigs to your workspace for Annotation", reveal: { radio: "Assembled Contigs" }, folder: "Inputs", file: "draft.contigs.fasta" },

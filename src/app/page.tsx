@@ -6,7 +6,7 @@ import HomeNews, { HomeNewsSkeleton } from "@/components/news/home-news";
 import Navbar from "@/components/navbars/navbar";
 import QuickViralLinks from "@/components/quick-links/quick-viral";
 import QuickViralSkeleton from "@/components/quick-links/quick-viral-skeleton";
-import ResearchUpdates from "@/components/research/research-updates";
+import HomePublications from "@/components/publications/home-publications";
 import DBStatistics from "@/components/statistics/db-statistics";
 import DBStatisticsSkeleton from "@/components/statistics/db-statistics-skeleton";
 
@@ -28,7 +28,7 @@ export default function Home() {
         <Suspense fallback={<DBStatisticsSkeleton />}>
           <DBStatistics />
         </Suspense>
-        <ResearchUpdates />
+        <HomePublications />
       </main>
 
       <Footer />

@@ -250,6 +250,25 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/services/stabilinnator");
     });
 
+    it("ThermoMPNN opens in the app through router.push, not a new tab", async () => {
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      renderPalette();
+      await openPalette();
+
+      const option = screen.getByRole("option", {
+        name: /^ThermoMPNN\b/,
+      });
+      expect(option).not.toHaveTextContent("(opens in a new tab)");
+      expect(option.querySelector("svg.lucide-external-link")).toBeNull();
+      const user = userEvent.setup();
+      await user.click(option);
+
+      expect(mockPush).toHaveBeenCalledWith("/services/stability-prediction");
+      expect(openSpy).not.toHaveBeenCalled();
+
+      openSpy.mockRestore();
+    });
+
     it.each([
       {
         name: "outbreak-tracker external item calls window.open instead of router.push",
@@ -300,8 +319,8 @@ describe("CommandPalette", () => {
           /Protein Structure Prediction/,
           /StabiliNNator/,
           /FrustraMPNN/,
-          /Structure Sequence Prediction/,
-          /^Stability Prediction\b/,
+          /ProteinMPNN/,
+          /^ThermoMPNN\b/,
         ],
         hidden: [/BLAST/],
       },

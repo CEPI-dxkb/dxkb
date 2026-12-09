@@ -1,8 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -10,6 +11,8 @@ import {
   type QuickAccessKey,
 } from "@/lib/services/quick-access-statistics";
 import type { StatisticCounts } from "@/lib/services/statistics";
+import { cn } from "@/lib/utils";
+import { overviewTabHref } from "@/lib/views/hrefs";
 
 import ProteinIcon from "@public/icons/protein.svg";
 import SequenceIcon from "@public/icons/sequence.svg";
@@ -18,6 +21,15 @@ import PartialSeqIcon from "@public/icons/pipeline.svg";
 import { Box, Target } from "lucide-react";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
+
+// Every count on this section is viruses only, so the card links open the
+// Viruses page's tab that lists what the card counts.
+const virusesPath = "/organisms/viruses";
+export const quickAccessLinks = {
+  genomes: overviewTabHref(virusesPath, "genomes"),
+  proteins: overviewTabHref(virusesPath, "protein-structures"),
+  tools: "/services",
+} as const;
 
 // One source for each label: the definition whose filter produces the count.
 const labels = Object.fromEntries(
@@ -94,9 +106,12 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
                 <CountRow icon={<PartialSeqIcon className="size-4" />} statKey="partialGenomes" counts={counts} />
                 <CountRow icon={<SequenceIcon className="size-4" />} statKey="referenceGenomes" counts={counts} />
               </ul>
-              <Button variant="outline" className="mt-4 w-full">
+              <Link
+                href={quickAccessLinks.genomes}
+                className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
+              >
                 Browse Genomes
-              </Button>
+              </Link>
             </CardContent>
           </Card>
 
@@ -111,9 +126,12 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
                 <CountRow icon={<ProteinIcon className="size-4" />} statKey="predictedStructures" counts={counts} />
                 <CountRow icon={<Target className="size-4" />} statKey="epitopes" counts={counts} />
               </ul>
-              <Button variant="outline" className="mt-4 w-full">
+              <Link
+                href={quickAccessLinks.proteins}
+                className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
+              >
                 Browse Proteins
-              </Button>
+              </Link>
             </CardContent>
           </Card>
 
@@ -183,9 +201,12 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
                   <span>Protein Structure Prediction</span>
                 </li>
               </ul>
-              <Button variant="outline" className="mt-4 w-full">
+              <Link
+                href={quickAccessLinks.tools}
+                className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
+              >
                 Access Tools
-              </Button>
+              </Link>
             </CardContent>
           </Card>
         </div>

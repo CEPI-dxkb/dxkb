@@ -38,27 +38,23 @@ const unlockedTitles = new Set([
 
 const legacyPageTitles = [
   "Protein Structure Prediction",
-  "FrustraMPNN",
-  "Structure Sequence Prediction",
-  "Stability Prediction",
-  "Mobile Element Detection",
   "Measles 2025",
   "Influenza H5N1 2024",
   "Mpox 2024",
   "SARS-CoV-2",
 ];
 
-describe("DesktopNavbar Services menu legacy-page items", () => {
-  async function openServices() {
-    const user = userEvent.setup();
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <DesktopNavbar />
-      </QueryClientProvider>,
-    );
-    await user.click(screen.getByRole("button", { name: "Services" }));
-  }
+async function openServices() {
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DesktopNavbar />
+    </QueryClientProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Services" }));
+}
 
+describe("DesktopNavbar Services menu legacy-page items", () => {
   it.each(legacyPageTitles)(
     "%s opens in a new tab with an external-link icon to the right of its label",
     async (title) => {
@@ -86,7 +82,51 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
     },
   );
 
-  it("StabiliNNator is a native link with no new-tab icon", async () => {
+  it("opens FrustraMPNN, a native page, in the same tab with no external-link icon", async () => {
+    await openServices();
+
+    // A native page carries no "(opens in a new tab)" suffix, only the sign-in lock while signed out.
+    const link = await screen.findByRole("link", {
+      name: "FrustraMPNN (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/frustrampnn");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /FrustraMPNN \(opens in a new tab/ }),
+    ).toBeNull();
+  });
+});
+
+describe("DesktopNavbar Services menu native structure items", () => {
+  it("ThermoMPNN is an in-app link with no external-link icon", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "ThermoMPNN (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/stability-prediction");
+    expect(link).not.toHaveAttribute("target");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
+
+  it("ProteinMPNN is an in-app link that opens in the same tab", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "ProteinMPNN (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute("href", "/services/proteinmpnn");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
+
+  it("StabiliNNator is an in-app link that opens in the same tab", async () => {
     await openServices();
 
     const link = await screen.findByRole("link", {

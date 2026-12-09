@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { serviceDisplayNames } from "./service-names";
+
 /**
  * The heading and summary of every native service page, keyed by its route
  * slug (`/services/<slug>`). The page spreads its entry into `ServiceHeader`
@@ -84,6 +86,11 @@ export const serviceCatalog = {
     description:
       "The Taxonomic Classification Service computes taxonomic classification for read data.",
   },
+  "mobile-element-detection": {
+    title: "Mobile Element Detection",
+    description:
+      "The Mobile Element Detection Service identifies viruses and plasmids in assembled contigs or sequencing reads, assembling reads first when needed, and annotates the elements it finds.",
+  },
   "viral-genome-tree": {
     title: "Viral Genome Tree",
     description:
@@ -110,10 +117,20 @@ export const serviceCatalog = {
       "Design stabilising mutations for a symmetric homo-oligomer antigen.",
     layout: "hero",
   },
+  proteinmpnn: {
+    title: "ProteinMPNN",
+    description:
+      "The ProteinMPNN Service predicts possible backbone sequences given a structure using ProteinMPNN.",
+  },
   "proteome-comparison": {
     title: "Proteome Comparison",
     description:
       "The Proteome Comparison Service performs protein sequence-based genome comparison using bidirectional BLASTP. This service allows users to select genomes and compare them to a reference genome.",
+  },
+  "stability-prediction": {
+    title: "ThermoMPNN",
+    description:
+      "The ThermoMPNN service uses ThermoMPNN-D to predict the change in folding free energy (ddG, kcal/mol) of single and double point mutations of a protein structure, from an RCSB PDB ID or a PDB file in your workspace.",
   },
   "fastq-utilities": {
     title: "FastQ Utilities",
@@ -195,6 +212,11 @@ export const serviceCatalog = {
     title: "Viral Assembly - BETA",
     description:
       "The Viral Assembly Service utilizes IRMA (Iterative Refinement Meta-Assembler) to assemble viral genomes. Users must select the virus genome for processing. This service is currently in beta; any feedback or improvement is welcomed.",
+  },
+  frustrampnn: {
+    title: serviceDisplayNames.FrustraMPNN,
+    description:
+      "The FrustraMPNN Service predicts frustration given a PDB structure.",
   },
 } as const satisfies Record<string, ServiceCatalogEntry>;
 

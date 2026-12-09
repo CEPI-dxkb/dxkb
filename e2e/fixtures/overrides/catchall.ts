@@ -105,6 +105,12 @@ export const emptyBackendFallbackOverrides: JsonOverride[] = [
   },
   { url: /\/api\/workspace\//, method: "GET", body: { items: [] } },
   { url: /\/api\/workspace\//, method: "POST", body: {} },
+  // The ThermoMPNN PDB ID dropdown reads RCSB's entry list straight from the browser.
+  {
+    url: "https://data.rcsb.org/rest/v1/holdings/current/entry_ids",
+    method: "GET",
+    body: ["1ABC", "6VXX", "7BV2"],
+  },
 ];
 
 /**

@@ -93,27 +93,14 @@ describe("MobileSheetNavigation", () => {
       links: outbreakTitles.map((title) => ({ title, href: undefined })),
     },
     {
-      name: "lists the structure prediction services as external links",
+      name: "lists the legacy structure prediction services as external links",
       section: "Structure Prediction",
       links: [
         ["Protein Structure Prediction", "PredictStructure"],
-        ["FrustraMPNN", "FrustraMPNN"],
-        ["Structure Sequence Prediction", "StructureSequencePrediction"],
-        ["Stability Prediction", "StabilityPrediction"],
       ].map(([title, appId]) => ({
         title,
         href: `https://www.dxkb.org/app/${appId}`,
       })),
-    },
-    {
-      name: "lists Mobile Element Detection under Metagenomics",
-      section: "Metagenomics",
-      links: [
-        {
-          title: "Mobile Element Detection",
-          href: "https://www.dxkb.org/app/MobileElementDetection",
-        },
-      ],
     },
   ])("$name", async ({ section, links }) => {
     const user = userEvent.setup();
@@ -136,19 +123,27 @@ describe("MobileSheetNavigation", () => {
     }
   });
 
-  it("lists StabiliNNator under Structure Prediction as a native link", async () => {
+  it.each([
+    ["StabiliNNator", "/services/stabilinnator"],
+    ["FrustraMPNN", "/services/frustrampnn"],
+    ["ProteinMPNN", "/services/proteinmpnn"],
+    ["ThermoMPNN", "/services/stability-prediction"],
+  ])("lists %s under Structure Prediction as an in-app link", async (title, href) => {
     const user = userEvent.setup();
     render(<MobileSheetNavigation {...props} />);
 
     await user.click(screen.getByRole("button", { name: /Services\d+/ }));
-    await user.click(
-      screen.getByRole("button", { name: "Structure Prediction" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Structure Prediction" }));
 
-    const link = screen.getByRole("link", { name: "StabiliNNator" });
-    expect(link).toHaveAttribute("href", "/services/stabilinnator");
+    const link = screen.getByRole("link", { name: title });
+    expect(link).toHaveAccessibleName(title);
+    expect(link).toHaveAttribute("href", href);
     expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
     expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: `${title} (opens in a new tab)` }),
+    ).toBeNull();
   });
 
   it("marks sign-in-required services with a lock while signed out", async () => {
@@ -170,6 +165,25 @@ describe("MobileSheetNavigation", () => {
       name: "Measles 2025 (opens in a new tab)",
     });
     expect(measles.querySelector("svg.lucide-lock")).toBeNull();
+  });
+
+  it("opens Mobile Element Detection in the app, locked while signed out", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} isAuthenticated={false} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(screen.getByRole("button", { name: "Metagenomics" }));
+
+    const link = screen.getByRole("link", {
+      name: "Mobile Element Detection (sign-in required)",
+    });
+    expect(link).toHaveAttribute("href", "/services/mobile-element-detection");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+    expect(link.querySelector("svg.lucide-lock")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 
   it("shows no service locks once signed in", async () => {

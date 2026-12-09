@@ -1,0 +1,27 @@
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_c9f214ce242ba2::t_d690a7c108b617 211-229
+src/components/ui/number-input.tsx
+  s_c9f214ce242ba2::t_d6855c3612b005 38,206-210
+  s_c9f214ce242ba2::t_230dac53174687 179-190
+src/components/ui/number-input.test.tsx
+  s_c9f214ce242ba2::t_d6855c3612b005 247-274
+  s_c9f214ce242ba2::t_230dac53174687 229-246,275-297
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_c9f214ce242ba2::t_7a1f704c2c4742 161-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a1b074a27c9d7288ae8cdcc1ed1f924fd6d0891c",
+  "prompts": {},
+  "sessions": {
+    "s_c9f214ce242ba2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "89dea1bb-123c-485e-bffc-83595fc92117",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

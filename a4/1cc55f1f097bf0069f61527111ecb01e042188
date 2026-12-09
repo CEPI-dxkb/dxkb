@@ -1,0 +1,45 @@
+src/__tests__/layout-scale.test.ts
+  s_44e493d28f63ec::t_497d5ffb4f44f5 200
+e2e/a11y/routes.ts
+  s_44e493d28f63ec::t_e4bbd944c46ce3 669-673
+  s_44e493d28f63ec::t_483166616214df 668
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_44e493d28f63ec::t_c632af9c55c176 139,146
+  s_44e493d28f63ec::t_37f4a6a472510e 140-145,147,149-150
+  s_44e493d28f63ec::t_40eacc02e5aed5 96
+  s_44e493d28f63ec::t_67bdc4075064d1 148
+  s_44e493d28f63ec::t_be59e01c9226c3 151-152
+e2e/tests/services/services-smoke.spec.ts
+  s_44e493d28f63ec::t_c632af9c55c176 44
+src/components/search/__tests__/command-palette.test.tsx
+  s_44e493d28f63ec::t_c632af9c55c176 236,242,306
+  s_44e493d28f63ec::t_81216c7ff0bcc2 237-241,243-254
+e2e/tests/services/output-folder-picker.spec.ts
+  s_44e493d28f63ec::t_c371073b654e87 1089
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_44e493d28f63ec::t_63f0c3237faa0e 288-289
+src/components/navbars/navbar-links.ts
+  s_44e493d28f63ec::t_458cade8cc5f0b 217-218
+src/components/navbars/__tests__/desktop-navbar-structure-services.test.tsx
+  s_44e493d28f63ec::t_cdb3b766eec0e9 51-59,61
+  s_44e493d28f63ec::t_fe606e6345c95f 90
+  s_44e493d28f63ec::t_c632af9c55c176 91,95
+  s_44e493d28f63ec::t_8ff2351f305004 89,92-94,96-102
+  s_44e493d28f63ec::t_216476734df98e 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a41cc55f1f097bf0069f61527111ecb01e042188",
+  "prompts": {},
+  "sessions": {
+    "s_44e493d28f63ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8ce7424-29f8-4ed0-864b-b32fb92b7909",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

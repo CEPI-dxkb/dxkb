@@ -353,7 +353,9 @@ export function AssemblyGenomeSizeField({
               items={genomeSizeUnitOptions}
               value={state.genomeSizeUnit}
               onValueChange={(unit) => {
-                if (unit) {
+                // Base UI also reports a pick of the selected unit; that must
+                // not reset the size (a rerun's may not be a whole kilobase).
+                if (unit && unit !== state.genomeSizeUnit) {
                   dispatch({ type: "set-unit", unit });
                   field.handleChange(unit === "M" ? 5000000 : 500000);
                 }

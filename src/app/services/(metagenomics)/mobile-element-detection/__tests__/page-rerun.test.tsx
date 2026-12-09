@@ -6,6 +6,7 @@ import {
   Providers,
   captureSubmit,
   chooseInputType,
+  chooseOption,
   seedRerun,
   serveWorkspaceNameChecks,
   submitAndCapture,
@@ -161,6 +162,23 @@ describe("Mobile Element Detection page: rerun", () => {
       "force-auto": false,
       debug: 2,
     });
+  });
+
+  it("keeps a restored genome size when the already-selected unit is picked again", async () => {
+    seedRerun(readsJob);
+    const capture = captureSubmit();
+    const user = userEvent.setup();
+    renderPage();
+    await waitForRerun();
+
+    await user.click(screen.getByRole("button", { name: /Advanced Options/ }));
+    await chooseOption(user, "Genome size unit", "K");
+
+    expect(
+      screen.getByRole("textbox", { name: "Estimated Genome Size" }),
+    ).toHaveValue("4642");
+    const body = await submitAndCapture(user, capture);
+    expect(body.app_params).toMatchObject({ genome_size: 4_641_652 });
   });
 
   it("falls back to Contigs and Auto for an input type and recipe the form cannot hold", async () => {

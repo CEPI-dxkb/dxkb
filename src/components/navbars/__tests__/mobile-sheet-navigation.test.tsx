@@ -86,37 +86,20 @@ describe("MobileSheetNavigation", () => {
     expect(docs).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it.each([
-    {
-      name: "marks the Services outbreak links as external",
-      section: "BV-BRC Outbreak Tracker",
-      links: outbreakTitles.map((title) => ({ title, href: undefined })),
-    },
-    {
-      name: "lists the legacy structure prediction services as external links",
-      section: "Structure Prediction",
-      links: [
-        ["Protein Structure Prediction", "PredictStructure"],
-      ].map(([title, appId]) => ({
-        title,
-        href: `https://www.dxkb.org/app/${appId}`,
-      })),
-    },
-  ])("$name", async ({ section, links }) => {
+  it("marks the Services outbreak links as external", async () => {
     const user = userEvent.setup();
     render(<MobileSheetNavigation {...props} />);
 
     await user.click(screen.getByRole("button", { name: /Services\d+/ }));
-    await user.click(screen.getByRole("button", { name: section }));
+    await user.click(
+      screen.getByRole("button", { name: "BV-BRC Outbreak Tracker" }),
+    );
 
-    for (const { title, href } of links) {
+    for (const title of outbreakTitles) {
       const link = screen.getByRole("link", {
         name: `${title} (opens in a new tab)`,
       });
       expect(link).toHaveAccessibleName(`${title} (opens in a new tab)`);
-      if (href !== undefined) {
-        expect(link).toHaveAttribute("href", href);
-      }
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expectIconAfterLabel(link, title);
@@ -124,6 +107,7 @@ describe("MobileSheetNavigation", () => {
   });
 
   it.each([
+    ["Protein Structure Prediction", "/services/protein-structure-prediction"],
     ["StabiliNNator", "/services/stabilinnator"],
     ["FrustraMPNN", "/services/frustrampnn"],
     ["ProteinMPNN", "/services/proteinmpnn"],

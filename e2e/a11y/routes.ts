@@ -681,6 +681,14 @@ export const routes: RouteEntry[] = [
   },
 
   {
+    name: "protein-structure-prediction",
+    path: "/services/protein-structure-prediction",
+    pages: [
+      "services/(structure-prediction)/protein-structure-prediction/page.tsx",
+    ],
+  },
+
+  {
     name: "stabilinnator",
     path: "/services/stabilinnator",
     pages: ["services/(structure-prediction)/stabilinnator/page.tsx"],

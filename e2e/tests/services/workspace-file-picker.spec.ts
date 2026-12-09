@@ -65,6 +65,7 @@ function fileTree(): Record<string, TupleItem[]> {
       file(`${home}/Inputs`, "3ft7.pdb", "pdb"),
       file(`${home}/Inputs`, "aligned.afa", "aligned_dna_fasta"),
       file(`${home}/Inputs`, "aligned-protein.afa", "aligned_protein_fasta"),
+      file(`${home}/Inputs`, "alignment.a3m", "unspecified"),
       file(`${home}/Inputs`, "groups.tsv", "tsv"),
       file(`${home}/Inputs`, "Flu genomes", "genome_group"),
       file(`${home}/Inputs`, "HA features", "feature_group"),
@@ -286,6 +287,11 @@ const fileFieldCases: FileFieldCase[] = [
   { slug: "msa-snp-analysis", placeholder: "Select aligned FASTA file", reveal: { radio: "Aligned Sequences" }, folder: "Inputs", file: "aligned-protein.afa" },
 
   { slug: "primer-design", placeholder: "Select FASTA file from workspace", reveal: { radio: "Workspace FASTA" }, folder: "Inputs", file: "genes.fna" },
+
+  { slug: "protein-structure-prediction", placeholder: "Protein FASTA file", folder: "Inputs", file: "proteins.faa" },
+  { slug: "protein-structure-prediction", placeholder: "DNA FASTA file", folder: "Inputs", file: "genes.fna" },
+  { slug: "protein-structure-prediction", placeholder: "RNA FASTA file", folder: "Inputs", file: "genes.fna" },
+  { slug: "protein-structure-prediction", placeholder: "MSA data file", reveal: { select: "MSA Source", option: "Precomputed MSA from Workspace" }, folder: "Inputs", file: "alignment.a3m" },
 
   { slug: "proteome-comparison", placeholder: "Select protein FASTA file (Optional)", index: 0, folder: "Inputs", file: "proteins.faa" },
   { slug: "proteome-comparison", placeholder: "Select protein FASTA file (Optional)", index: 1, folder: "Inputs", file: "proteins.faa" },
@@ -565,6 +571,54 @@ test.describe("file picker: the chosen file reaches the job", () => {
     expect(payload.app_params?.contigs).toBe(
       `${workshopPath}/Assembly/workshop-contigs.fasta`,
     );
+  });
+
+  test("Protein Structure Prediction: a protein file picked with Browse is submitted", async ({
+    page,
+  }) => {
+    await prefillRerun(page, "e2e-structure-rerun", {
+      output_path: home,
+      output_file: "fold-e2e",
+    });
+    await openService(
+      page,
+      "/services/protein-structure-prediction?rerun_key=e2e-structure-rerun",
+      { submits: "PredictStructure" },
+    );
+    const form = new ServiceFormPage(page, /^protein structure prediction$/i);
+    await expect(form.heading).toBeVisible();
+    await expect(page.getByPlaceholder(/select output name/i)).toHaveValue(
+      "fold-e2e",
+    );
+    // Legacy enables Submit only once a protein, DNA or RNA file is picked.
+    await expect(form.submitButton(/^submit$/i)).toBeDisabled();
+
+    const placeholder = "Protein FASTA file";
+    const picker = new FolderPickerDialog(page, "Select a File", {
+      browseButton: browseButtonFor(page, placeholder),
+    });
+    await picker.open();
+    await picker.option("Home", "Inputs").click();
+    await picker.fileOption("Inputs", "proteins.faa").dblclick();
+    await expect(picker.dialog).toBeHidden();
+    await expect(selectorInputFor(page, placeholder)).toHaveValue(
+      "proteins.faa",
+    );
+
+    const submission = nextSubmission(page);
+    await expect(form.submitButton(/^submit$/i)).toBeEnabled();
+    await form.submit(/^submit$/i);
+    const payload = (await submission).postDataJSON() as {
+      app_name?: string;
+      app_params?: Record<string, unknown>;
+    };
+    expect(payload.app_name).toBe("PredictStructure");
+    expect(payload.app_params).toEqual({
+      tool: "auto",
+      input_file: `${home}/Inputs/proteins.faa`,
+      output_path: home,
+      output_file: "fold-e2e",
+    });
   });
 
   test("Proteome Comparison: a protein FASTA picked with Browse is added to the list", async ({

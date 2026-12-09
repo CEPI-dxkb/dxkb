@@ -127,6 +127,11 @@ export const serviceCatalog = {
     description:
       "The Proteome Comparison Service performs protein sequence-based genome comparison using bidirectional BLASTP. This service allows users to select genomes and compare them to a reference genome.",
   },
+  "protein-structure-prediction": {
+    title: "Protein Structure Prediction",
+    description:
+      "Predict biomolecular structures (proteins, complexes, protein-DNA/RNA, protein-ligand) using Boltz, OpenFold 3, Chai, ESMFold, or ESMFold2. Provides a unified interface with automatic parameter mapping, format conversion, output normalization, and confidence scoring.",
+  },
   "stability-prediction": {
     title: "ThermoMPNN",
     description:

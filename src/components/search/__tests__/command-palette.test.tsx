@@ -250,6 +250,29 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/services/stabilinnator");
     });
 
+    it("Protein Structure Prediction is a native page that calls router.push", async () => {
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      renderPalette();
+      await openPalette();
+
+      const option = screen.getByRole("option", {
+        name: /Protein Structure Prediction/,
+      });
+      expect(option).toHaveAccessibleName(
+        "Protein Structure Prediction (sign-in required)",
+      );
+      expect(option.querySelector("svg.lucide-external-link")).toBeNull();
+      const user = userEvent.setup();
+      await user.click(option);
+
+      expect(mockPush).toHaveBeenCalledWith(
+        "/services/protein-structure-prediction",
+      );
+      expect(openSpy).not.toHaveBeenCalled();
+
+      openSpy.mockRestore();
+    });
+
     it("ThermoMPNN opens in the app through router.push, not a new tab", async () => {
       const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
       renderPalette();
@@ -275,13 +298,6 @@ describe("CommandPalette", () => {
         label: "Measles 2025",
         url: "https://www.bv-brc.org/outbreaks/Measles/#view_tab=overview",
         accessibleName: "Measles 2025 (opens in a new tab)",
-      },
-      {
-        name: "legacy-page items open in a new tab instead of router.push",
-        label: "Protein Structure Prediction",
-        url: "https://www.dxkb.org/app/PredictStructure",
-        accessibleName:
-          "Protein Structure Prediction (sign-in required) (opens in a new tab)",
       },
     ])("$name", async ({ label, url, accessibleName }) => {
       const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);

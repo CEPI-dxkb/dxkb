@@ -43,6 +43,7 @@ const services: ServiceCase[] = [
   { slug: "msa-snp-analysis", title: /msa\s*&\s*snp/i, category: "protein-tools" },
   { slug: "proteome-comparison", title: /proteome comparison/i, category: "protein-tools" },
   { slug: "vaxpipe", title: /vaxpipe/i, category: "protein-tools" },
+  { slug: "protein-structure-prediction", title: /protein structure prediction/i, category: "structure-prediction" },
   { slug: "stabilinnator", title: /^StabiliNNator$/i, category: "structure-prediction" },
   { slug: "frustrampnn", title: /frustrampnn/i, category: "structure-prediction" },
   { slug: "proteinmpnn", title: /proteinmpnn/i, category: "structure-prediction" },

@@ -54,7 +54,7 @@ describe("DesktopNavbar Services menu sign-in locks", () => {
     Object.assign(mockAuth, { isAuthenticated: false, user: null });
   });
 
-  it("marks native and legacy services with a lock while signed out", async () => {
+  it("marks native services with a lock while signed out", async () => {
     await openServices();
 
     const blast = await screen.findByRole("link", {
@@ -68,10 +68,10 @@ describe("DesktopNavbar Services menu sign-in locks", () => {
       name: "StabiliNNator (sign-in required)",
     });
     expect(native.querySelector("svg.lucide-lock")).not.toBeNull();
-    const legacy = screen.getByRole("link", {
-      name: "Protein Structure Prediction (opens in a new tab, sign-in required)",
+    const structure = screen.getByRole("link", {
+      name: "Protein Structure Prediction (sign-in required)",
     });
-    expect(legacy.querySelector("svg.lucide-lock")).not.toBeNull();
+    expect(structure.querySelector("svg.lucide-lock")).not.toBeNull();
   });
 
   it("leaves the outbreak tracker links unlocked", async () => {
@@ -94,7 +94,7 @@ describe("DesktopNavbar Services menu sign-in locks", () => {
       await screen.findByRole("link", { name: "BLAST" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Protein Structure Prediction (opens in a new tab)" }),
+      screen.getByRole("link", { name: "Protein Structure Prediction" }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("sign-in-required-icon")).toBeNull();
   });

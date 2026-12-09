@@ -92,14 +92,6 @@ const dataTypeItems: DataTypeLink[] = [
 ];
 
 /**
- * The origin of the legacy dxkb.org app pages, which the Services items without
- * a native page here yet open. Once this app is served at www.dxkb.org these
- * links 404: change the host here (the tests also pin the full URLs) or replace
- * them with native service pages.
- */
-const legacyAppOrigin = "https://www.dxkb.org/app";
-
-/**
  * `requiresAuth` marks a section whose services need an account (native pages
  * show a sign-in preview; the legacy app asks for sign-in to submit). Menus show
  * a lock beside those items while signed out.
@@ -194,8 +186,8 @@ const serviceItems = {
     items: [
       {
         title: serviceDisplayNames.PredictStructure,
-        href: `${legacyAppOrigin}/PredictStructure`,
-        target: "_blank",
+        href: "/services/protein-structure-prediction",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StabiliNNator,

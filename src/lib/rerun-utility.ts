@@ -30,6 +30,7 @@ const serviceRouteMap: Record<string, string> = {
   SubspeciesClassification: "/services/subspecies-classification",
   ViralAssembly: "/services/viral-assembly",
   Vaxpipe: "/services/vaxpipe",
+  PredictStructure: "/services/protein-structure-prediction",
   StabiliNNator: "/services/stabilinnator",
   FrustraMPNN: "/services/frustrampnn",
   StructureSequencePrediction: "/services/proteinmpnn",

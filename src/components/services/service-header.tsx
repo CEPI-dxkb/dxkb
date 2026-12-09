@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/headers/page-header";
 import { Badge } from "@/components/ui/badge";
+import type { ServiceInfoPopup } from "@/types/services";
 import { DialogInfoPopup } from "./dialog-info-popup";
 
 interface ServiceHeaderProps {
@@ -9,7 +10,7 @@ interface ServiceHeaderProps {
   description: ReactNode;
   infoPopupTitle?: string;
   infoPopupDescription?: string;
-  infoPopupSections?: Record<string, unknown>[];
+  infoPopupSections?: ServiceInfoPopup["sections"];
   quickReferenceGuide?: string;
   tutorial?: string;
   instructionalVideo?: string;

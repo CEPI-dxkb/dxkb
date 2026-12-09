@@ -13,6 +13,7 @@ export const reportAppIds = new Set([
   "CoreGenomeMLST",
   "SARS2Wastewater",
   "WholeGenomeSNPAnalysis",
+  "PredictStructure",
 ]);
 
 const reportFileMatchers: Partial<Record<string, (filename: string) => boolean>> = {
@@ -26,6 +27,7 @@ const reportFileMatchers: Partial<Record<string, (filename: string) => boolean>>
   CoreGenomeMLST: (f) => f === "cgMLST_Report.html",
   SARS2Wastewater: (f) => f === "SARS2Wastewater_report.html",
   WholeGenomeSNPAnalysis: (f) => f === "WholeGenomeSNP_Report.html",
+  PredictStructure: (f) => f === "report.html",
 };
 
 export function findReportPath(meta: ResolvedPathObject): string | null {

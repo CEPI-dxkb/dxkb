@@ -37,7 +37,6 @@ const unlockedTitles = new Set([
 ]);
 
 const legacyPageTitles = [
-  "Protein Structure Prediction",
   "Measles 2025",
   "Influenza H5N1 2024",
   "Mpox 2024",
@@ -101,6 +100,22 @@ describe("DesktopNavbar Services menu legacy-page items", () => {
 });
 
 describe("DesktopNavbar Services menu native structure items", () => {
+  it("Protein Structure Prediction is an in-app link that opens in the same tab", async () => {
+    await openServices();
+
+    const link = await screen.findByRole("link", {
+      name: "Protein Structure Prediction (sign-in required)",
+    });
+
+    expect(link).toHaveAttribute(
+      "href",
+      "/services/protein-structure-prediction",
+    );
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
+  });
+
   it("ThermoMPNN is an in-app link with no external-link icon", async () => {
     await openServices();
 

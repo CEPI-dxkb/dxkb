@@ -154,6 +154,7 @@ export default function FrustrampnnPage() {
                         preset="pdb"
                         placeholder="Select or upload a PDB file to your workspace."
                         value={field.state.value}
+                        invalid={fieldErrorMessage(field) !== null}
                         onObjectSelect={(object: WorkspaceObject) => {
                           field.handleChange(object.path);
                         }}

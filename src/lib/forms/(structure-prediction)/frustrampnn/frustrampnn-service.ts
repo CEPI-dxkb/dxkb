@@ -32,6 +32,8 @@ function rerunStructureInput(rerunData: Record<string, unknown>): {
   const legacyPdbId = nonEmptyString(rerunData.input_pdb);
   const legacyPdb = nonEmptyString(rerunData.user_pdb_file);
   const legacyType = rerunData.protein_input_type;
+  // "input_pdb" is assumed from the legacy widget's field name and unverified;
+  // when it does not match, the fallbacks below still pick the right source.
   if (legacyType === "input_pdb" && legacyPdbId) {
     return { source: "pdb_id", pdbId: legacyPdbId };
   }

@@ -39,7 +39,7 @@ const serviceCategories: ServiceCategory[] = [
   {
     label: "Structure Prediction",
     description:
-      "Structure, sequence, and stability prediction, including StabiliNNator and FrustraMPNN.",
+      "FrustraMPNN frustration prediction from a PDB structure; more structure tools are in the Services menu.",
     href: "/services/frustrampnn",
   },
   {

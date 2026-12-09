@@ -250,7 +250,7 @@ describe("JobMetadataCard report link", () => {
     expect(report).not.toHaveAttribute("target");
   });
 
-  it("offers a FrustraMPNN job's plotly heatmap as its report without a registered app id (DXKBCORE-437)", () => {
+  it("offers a FrustraMPNN job's plotly heatmap as its report without a registered app id", () => {
     // FrustraMPNN has no entry in `reportAppIds` or `reportFileMatchers`: the report button and
     // `findReportPath` both fall back to the first `.html` output, and the CSV and SVG are skipped.
     render(

@@ -17,7 +17,7 @@ export const frustrampnnProteinSelectionInfo: ServiceInfoPopup = {
     {
       header: "Upload a PDB File",
       description:
-        "This option allows the use of a PDB file that has been uploaded to the user workspace. In the event the PDB file cannot be seen while selecting a PDB file, please ensure that the file is specified as a pdb type (or use the show all files and folders option while selecting).",
+        "This option allows the use of a PDB file that has been uploaded to the user workspace. In the event the PDB file cannot be seen while selecting a PDB file, please ensure that the file is specified as a pdb type (use Edit Type in the workspace to change a file's type).",
     },
   ],
 };
@@ -29,12 +29,12 @@ export const frustrampnnParametersInfo: ServiceInfoPopup = {
       header: "Weights",
       subsections: [
         {
-          subheader: "fireprot",
+          subheader: "FireProt",
           subdescription:
             "Trained on the FireProt dataset, which contains natural protein mutation data and exhibits a diverse range of protein lengths and structural architectures.",
         },
         {
-          subheader: "megascale",
+          subheader: "Megascale",
           subdescription:
             "Trained on the massive Megascale dataset, which includes over 700,000 experimental measurements from both natural and de novo-designed (artificial) protein domains.",
         },

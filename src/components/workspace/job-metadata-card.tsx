@@ -24,6 +24,8 @@ import {
   jobPageHref,
 } from "@/lib/jobs/formatting";
 import { hasJobResultView } from "@/lib/jobs/result-views";
+import { msaResultPaths } from "@/lib/msa/result-paths";
+import { msaViewerHref } from "@/lib/msa/viewer-url";
 import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
@@ -35,6 +37,23 @@ interface JobMetadataCardProps {
   resolvedJobMeta: ResolvedPathObject;
   annotationGenomeId?: string | null;
   className?: string;
+}
+
+/**
+ * The MSA viewer's URL for an MSA job's alignment, read from the output folder the job was submitted with; null for
+ * any other app or a job that recorded no output location. The tree is not passed: the viewer derives the same
+ * `_fasttree.nwk` itself, and a derived tree that is missing (too few sequences for FastTree) is a muted note there,
+ * where an explicit `?tree=` would make it a destructive alert.
+ */
+function msaAlignmentHref(
+  appId: string | undefined,
+  parameters: Record<string, unknown>,
+): string | null {
+  if (appId !== "MSA") return null;
+  const { output_path: outputPath, output_file: outputFile } = parameters;
+  if (typeof outputPath !== "string" || !outputPath) return null;
+  if (typeof outputFile !== "string" || !outputFile) return null;
+  return msaViewerHref(msaResultPaths(outputPath, outputFile).alignment);
 }
 
 export function JobMetadataCard({
@@ -75,12 +94,19 @@ export function JobMetadataCard({
   const resultsApp =
     taskId && appId && hasJobResultView(appId) ? appName : null;
   const title = `${appLabel} Job Result`;
+  // Only a finished job has an alignment to open: its `job_result` object carries an end time once it has finished.
+  // A job is treated as failed when `success` is 0; not verified against a real failed MSA job.
+  const finishedWithoutFailure =
+    endTime !== undefined && (meta?.success ?? taskData?.success) !== 0;
+  const msaHref = finishedWithoutFailure
+    ? msaAlignmentHref(appId, parameters)
+    : null;
 
   return (
     <div className={cn("flex shrink-0 flex-col gap-2 rounded-md border border-border p-4", className)}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-lg font-semibold">{title}</h2>
-        {(!!annotationGenomeId || isReportJob || resultsApp) && (
+        {(!!annotationGenomeId || isReportJob || resultsApp || msaHref) && (
           <TooltipProvider>
             <div className="flex shrink-0 gap-1">
               {resultsApp && taskId && (
@@ -92,6 +118,21 @@ export function JobMetadataCard({
                   <Eye className="size-4" />
                   View {resultsApp} results
                 </Button>
+              )}
+              {msaHref && (
+                <Link
+                  href={msaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                  })}
+                >
+                  <Eye className="size-4" />
+                  View alignment
+                  <span className="sr-only">(opens in a new tab)</span>
+                </Link>
               )}
               {annotationGenomeId && (
                 <>

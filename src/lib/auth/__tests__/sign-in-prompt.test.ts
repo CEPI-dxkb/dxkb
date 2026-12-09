@@ -34,6 +34,7 @@ describe("signInPrompt", () => {
     ["/settings", "your settings"],
     ["/copilot", copilotName],
     ["/viewer/structure/alice@bvbrc/home/x.pdb", "the structure viewer"],
+    ["/viewer/msa/alice@bvbrc/home/x.afa", "the MSA viewer"],
     ["/genome?public=false", "your genomes"],
   ])("names %s", (redirect, phrase) => {
     expect(signInPrompt(redirect)).toBe(to(phrase));

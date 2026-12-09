@@ -20,6 +20,7 @@ import {
   Type,
   Share2,
   Eye,
+  Rows3,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,6 +39,7 @@ export type WorkspaceActionId =
   | "move"
   | "editType"
   | "viewer3d"
+  | "msaViewer"
   | "favorite"
   | "share";
 
@@ -51,7 +53,6 @@ interface ActionConfig {
   disabledWithTooltip?: string;
 }
 
-// TODO: Add "View" button for FASTA files once the viewer/datagrid is implemented fully.
 const actionConfig: ActionConfig[] = [
   { id: "guide", label: "GUIDE", icon: BookOpen, validTypes: "*" },
   {
@@ -98,6 +99,13 @@ const actionConfig: ActionConfig[] = [
     label: "3D VIEWER",
     icon: Box,
     validTypes: ["pdb"],
+    singleOnly: true,
+  },
+  {
+    id: "msaViewer",
+    label: "MSA VIEWER",
+    icon: Rows3,
+    validTypes: ["aligned_protein_fasta", "aligned_dna_fasta"],
     singleOnly: true,
   },
   { id: "favorite", label: "FAVORITE", icon: Star, validTypes: ["folder"] },
@@ -168,7 +176,13 @@ export interface WorkspaceActionBarProps {
   onAction?: (actionId: WorkspaceActionId, selection: WorkspaceItem[]) => void;
 }
 
-const readOnlyAllowedActions = new Set(["guide", "view", "download"]);
+// The MSA viewer only reads the file, so a read-only (public) workspace keeps it.
+const readOnlyAllowedActions = new Set([
+  "guide",
+  "view",
+  "download",
+  "msaViewer",
+]);
 
 export function WorkspaceActionBar({
   selection,

@@ -22,7 +22,8 @@ const serviceCategories: ServiceCategory[] = [
   },
   {
     label: "Metagenomics",
-    description: "Binning, read mapping, and taxonomic classification.",
+    description:
+      "Binning, read mapping, taxonomic classification, and mobile element detection.",
     href: "/services/metagenomic-binning",
   },
   {

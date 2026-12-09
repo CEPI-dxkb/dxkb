@@ -43,6 +43,11 @@ export class ServiceFormPage {
     await this.submitButton(submitLabel).click();
   }
 
+  /** The Output Name field every service's Output card carries. */
+  outputNameInput(): Locator {
+    return this.page.getByRole("textbox", { name: "Output Name", exact: true });
+  }
+
   /** Text in the page header's summary (the service's `serviceCatalog` description). */
   description(text: string | RegExp): Locator {
     return this.page

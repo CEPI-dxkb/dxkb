@@ -1080,6 +1080,7 @@ const outputFolderServices = [
   "metagenomic-binning",
   "metagenomic-read-mapping",
   "taxonomic-classification",
+  "mobile-element-detection",
   "viral-genome-tree",
   "gene-protein-tree",
   "meta-cats",

@@ -1,0 +1,19 @@
+src/app/services/(structure-prediction)/protein-structure-prediction/page.tsx
+  s_f6e61b54293600::t_68f952a27c09e7 129,133-140,142-158,281,283-305,359,361-368,370-387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8624cc5a92da7f211c57635f84fc1b41682e9656",
+  "prompts": {},
+  "sessions": {
+    "s_f6e61b54293600": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54129dce-e8ec-4d20-8377-3c92e53fac85",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -312,7 +312,7 @@ export function SubmitButton({
   );
 }
 
-/** Orange step pill (the "Basic Search" look); green once the step is done. */
+/** Orange step pill; green once the step is done. */
 export function StepBadge({
   n,
   done,

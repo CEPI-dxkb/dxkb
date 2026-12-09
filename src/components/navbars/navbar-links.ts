@@ -92,10 +92,10 @@ const dataTypeItems: DataTypeLink[] = [
 ];
 
 /**
- * DXKB has no native page for these services yet, so they open the legacy app
- * pages. Once this app is served at www.dxkb.org these links 404: change the
- * host here (the tests also pin the full URLs) or replace them with native
- * service pages.
+ * The origin of the legacy dxkb.org app pages, which the Services items without
+ * a native page here yet open. Once this app is served at www.dxkb.org these
+ * links 404: change the host here (the tests also pin the full URLs) or replace
+ * them with native service pages.
  */
 const legacyAppOrigin = "https://www.dxkb.org/app";
 
@@ -199,8 +199,8 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.StabiliNNator,
-        href: `${legacyAppOrigin}/StabiliNNator`,
-        target: "_blank",
+        href: "/services/stabilinnator",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.FrustraMPNN,

@@ -233,6 +233,23 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/services/blast");
     });
 
+    it("StabiliNNator is a native item that calls router.push", async () => {
+      renderPalette();
+      await openPalette();
+
+      const stabilinnator = screen.getByRole("option", {
+        name: /StabiliNNator/,
+      });
+      expect(stabilinnator).not.toHaveTextContent("(opens in a new tab)");
+      expect(
+        stabilinnator.querySelector("svg.lucide-external-link"),
+      ).toBeNull();
+      const user = userEvent.setup();
+      await user.click(stabilinnator);
+
+      expect(mockPush).toHaveBeenCalledWith("/services/stabilinnator");
+    });
+
     it.each([
       {
         name: "outbreak-tracker external item calls window.open instead of router.push",

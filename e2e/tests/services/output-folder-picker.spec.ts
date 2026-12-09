@@ -1086,6 +1086,7 @@ const outputFolderServices = [
   "msa-snp-analysis",
   "proteome-comparison",
   "vaxpipe",
+  "stabilinnator",
   "fastq-utilities",
   "influenza-ha-subtype",
   "sars-cov2-genome-analysis",

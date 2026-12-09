@@ -97,7 +97,6 @@ describe("MobileSheetNavigation", () => {
       section: "Structure Prediction",
       links: [
         ["Protein Structure Prediction", "PredictStructure"],
-        ["StabiliNNator", "StabiliNNator"],
         ["FrustraMPNN", "FrustraMPNN"],
         ["Structure Sequence Prediction", "StructureSequencePrediction"],
         ["Stability Prediction", "StabilityPrediction"],
@@ -135,6 +134,21 @@ describe("MobileSheetNavigation", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
       expectIconAfterLabel(link, title);
     }
+  });
+
+  it("lists StabiliNNator under Structure Prediction as a native link", async () => {
+    const user = userEvent.setup();
+    render(<MobileSheetNavigation {...props} />);
+
+    await user.click(screen.getByRole("button", { name: /Services\d+/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Structure Prediction" }),
+    );
+
+    const link = screen.getByRole("link", { name: "StabiliNNator" });
+    expect(link).toHaveAttribute("href", "/services/stabilinnator");
+    expect(link).not.toHaveAttribute("target", "_blank");
+    expect(link.querySelector("svg.lucide-external-link")).toBeNull();
   });
 
   it("marks sign-in-required services with a lock while signed out", async () => {

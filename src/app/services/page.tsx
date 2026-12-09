@@ -37,6 +37,11 @@ const serviceCategories: ServiceCategory[] = [
     href: "/services/gene-protein-tree",
   },
   {
+    label: "Structure Prediction",
+    description: "StabiliNNator proline and disulfide stabilization sites from a PDB structure.",
+    href: "/services/stabilinnator",
+  },
+  {
     label: "Utilities",
     description: "FASTQ utilities and supporting workflows.",
     href: "/services/fastq-utilities",

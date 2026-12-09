@@ -1,0 +1,115 @@
+src/app/services/page.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 25-26
+src/app/globals.css
+  s_44e493d28f63ec::t_0d42e55ba794de 781
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 273-274
+e2e/pages/service-form-page.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 46-50
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-submit.test.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-204
+src/lib/services/info/mobile-element-detection.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-219
+src/__tests__/layout-scale.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 192
+src/app/services/(metagenomics)/mobile-element-detection/page.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-57
+src/components/services/assembly/use-assembly-libraries.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-82
+src/app/services/(metagenomics)/mobile-element-detection/use-mobile-element-detection-controller.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-135
+e2e/tests/services/services-smoke.spec.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 38
+src/components/services/assembly/assembly-advanced-options.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-387
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-10,24-34,38-39,43
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-utils.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-197
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-service.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-87
+src/lib/rerun-utility.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 21
+src/components/publications/__tests__/home-publications.test.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-114
+src/lib/services/catalog.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 87-91
+e2e/tests/services/mobile-element-detection.spec.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-210
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-schema.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-301
+src/app/services/(metagenomics)/mobile-element-detection/layout.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-12
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 164-180
+  s_44e493d28f63ec::t_eb67c6238aae1b 181-182
+src/components/workspace/__tests__/find-report-path.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-52
+e2e/a11y/routes.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 594-598
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-input-cards.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-158
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-parameters-card.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-112
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-196
+src/app/services/(genomics)/genome-assembly/page.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 21-22,24-27,34-38,51,56-57,69
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-rerun.test.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-300
+src/app/page.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 9,31
+src/components/navbars/navbar-links.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 254-255
+src/lib/forms/__tests__/assembly-params.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-109
+src/lib/__tests__/rerun-utility.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 382
+src/app/services/(metagenomics)/mobile-element-detection/genomad-options.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-127
+src/components/services/assembly/assembly-ui-state.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-78
+src/components/publications/home-publications.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-114
+e2e/tests/services/output-folder-picker.spec.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1083
+src/components/workspace/workspace-job-action-bar.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 23
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/med-page-test-utils.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-182
+docs/architecture.md
+  s_44e493d28f63ec::t_0d42e55ba794de 30,402
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-service.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-32
+src/app/services/(genomics)/genome-assembly/assembly-sections.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1,27-35,39-40,42,218,233-236,266-267
+src/app/services/(metagenomics)/mobile-element-detection/__tests__/page-input-type.test.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-180
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 3-7,18,24-28,30-33
+  s_44e493d28f63ec::t_cc8b2ae7fc8273 2
+src/components/services/assembly/__tests__/assembly-advanced-options.test.tsx
+  s_44e493d28f63ec::t_0d42e55ba794de 1-118
+src/lib/forms/assembly-params.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-243
+src/lib/publications.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-45
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-utils.test.ts
+  s_44e493d28f63ec::t_0d42e55ba794de 1-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a0eb70d3ab8a34dbe76f677f49dcc6ad1ea93a0",
+  "prompts": {},
+  "sessions": {
+    "s_44e493d28f63ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8ce7424-29f8-4ed0-864b-b32fb92b7909",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

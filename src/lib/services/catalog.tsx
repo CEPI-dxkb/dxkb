@@ -117,10 +117,20 @@ export const serviceCatalog = {
       "Design stabilising mutations for a symmetric homo-oligomer antigen.",
     layout: "hero",
   },
+  proteinmpnn: {
+    title: "ProteinMPNN",
+    description:
+      "The ProteinMPNN Service predicts possible backbone sequences given a structure using ProteinMPNN.",
+  },
   "proteome-comparison": {
     title: "Proteome Comparison",
     description:
       "The Proteome Comparison Service performs protein sequence-based genome comparison using bidirectional BLASTP. This service allows users to select genomes and compare them to a reference genome.",
+  },
+  "stability-prediction": {
+    title: "ThermoMPNN",
+    description:
+      "The ThermoMPNN service uses ThermoMPNN-D to predict the change in folding free energy (ddG, kcal/mol) of single and double point mutations of a protein structure, from an RCSB PDB ID or a PDB file in your workspace.",
   },
   "fastq-utilities": {
     title: "FastQ Utilities",

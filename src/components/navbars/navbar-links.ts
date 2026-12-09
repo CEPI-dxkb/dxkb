@@ -209,13 +209,13 @@ const serviceItems = {
       },
       {
         title: serviceDisplayNames.StructureSequencePrediction,
-        href: `${legacyAppOrigin}/StructureSequencePrediction`,
-        target: "_blank",
+        href: "/services/proteinmpnn",
+        target: "_self",
       },
       {
         title: serviceDisplayNames.StabilityPrediction,
-        href: `${legacyAppOrigin}/StabilityPrediction`,
-        target: "_blank",
+        href: "/services/stability-prediction",
+        target: "_self",
       },
     ],
   },

@@ -98,8 +98,6 @@ describe("MobileSheetNavigation", () => {
       links: [
         ["Protein Structure Prediction", "PredictStructure"],
         ["StabiliNNator", "StabiliNNator"],
-        ["Structure Sequence Prediction", "StructureSequencePrediction"],
-        ["Stability Prediction", "StabilityPrediction"],
       ].map(([title, appId]) => ({
         title,
         href: `https://www.dxkb.org/app/${appId}`,
@@ -126,20 +124,25 @@ describe("MobileSheetNavigation", () => {
     }
   });
 
-  it("lists FrustraMPNN under Structure Prediction as a native link", async () => {
+  it.each([
+    ["FrustraMPNN", "/services/frustrampnn"],
+    ["ProteinMPNN", "/services/proteinmpnn"],
+    ["ThermoMPNN", "/services/stability-prediction"],
+  ])("lists %s under Structure Prediction as an in-app link", async (title, href) => {
     const user = userEvent.setup();
     render(<MobileSheetNavigation {...props} />);
 
     await user.click(screen.getByRole("button", { name: /Services\d+/ }));
     await user.click(screen.getByRole("button", { name: "Structure Prediction" }));
 
-    const link = screen.getByRole("link", { name: "FrustraMPNN" });
-    expect(link).toHaveAttribute("href", "/services/frustrampnn");
+    const link = screen.getByRole("link", { name: title });
+    expect(link).toHaveAccessibleName(title);
+    expect(link).toHaveAttribute("href", href);
     expect(link).not.toHaveAttribute("target", "_blank");
     expect(link).not.toHaveAttribute("rel");
     expect(link.querySelector("svg.lucide-external-link")).toBeNull();
     expect(
-      screen.queryByRole("link", { name: /FrustraMPNN \(opens in a new tab/ }),
+      screen.queryByRole("link", { name: `${title} (opens in a new tab)` }),
     ).toBeNull();
   });
 

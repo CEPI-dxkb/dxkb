@@ -34,14 +34,13 @@ const serviceCategories: ServiceCategory[] = [
   {
     label: "Protein Tools",
     description:
-      "Gene/protein trees, MSA, SNP, Meta-CATS, and Vaxpipe vaccine design.",
+      "Gene/protein trees, MSA, SNP, Meta-CATS, Vaxpipe vaccine design, and ThermoMPNN stability prediction.",
     href: "/services/gene-protein-tree",
   },
   {
     label: "Structure Prediction",
-    description:
-      "FrustraMPNN frustration prediction from a PDB structure; more structure tools are in the Services menu.",
-    href: "/services/frustrampnn",
+    description: "Protein structure prediction and design tools.",
+    href: "/services/proteinmpnn",
   },
   {
     label: "Utilities",

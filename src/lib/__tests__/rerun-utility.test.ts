@@ -385,6 +385,8 @@ describe("rerunJob", () => {
       ["ViralAssembly", "/services/viral-assembly"],
       ["Vaxpipe", "/services/vaxpipe"],
       ["FrustraMPNN", "/services/frustrampnn"],
+      ["StructureSequencePrediction", "/services/proteinmpnn"],
+      ["StabilityPrediction", "/services/stability-prediction"],
     ];
 
     for (const [serviceId, expectedRoute] of testCases) {

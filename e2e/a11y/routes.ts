@@ -681,6 +681,18 @@ export const routes: RouteEntry[] = [
   },
 
   {
+    name: "proteinmpnn",
+    path: "/services/proteinmpnn",
+    pages: ["services/(structure-prediction)/proteinmpnn/page.tsx"],
+  },
+
+  {
+    name: "stability-prediction",
+    path: "/services/stability-prediction",
+    pages: ["services/(protein-tools)/stability-prediction/page.tsx"],
+  },
+
+  {
     name: "fastq-utilities",
     path: "/services/fastq-utilities",
     pages: ["services/(utilities)/fastq-utilities/page.tsx"],

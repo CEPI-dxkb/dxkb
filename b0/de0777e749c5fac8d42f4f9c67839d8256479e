@@ -1,0 +1,88 @@
+src/lib/auth/__tests__/protected-layouts.test.ts
+  s_f6e61b54293600::t_aaedf5d9f132e8 29
+src/app/services/(structure-prediction)/protein-structure-prediction/page.tsx
+  s_f6e61b54293600::t_19bd722a63ec4a 129,133-140,142-158,281,283-305,359,361-368,370-387
+  s_f6e61b54293600::t_740d3f8f9956cb 1-95,99-105,107-128,130-132,159-185,189-195,197-216,218-224,226-245,247-253,255-280,282,306-330,332,341-358,360,369,392-406,410-479
+  s_f6e61b54293600::t_a8319b0bb49742 186-188
+  s_f6e61b54293600::t_1090c4b42eb2eb 141,217,246,407-409
+  s_f6e61b54293600::t_4a9c4d470aede8 96-98,106,196,225,254,331,333-340,388-391
+src/lib/__tests__/rerun-utility.test.ts
+  s_f6e61b54293600::t_aaedf5d9f132e8 386
+docs/architecture.md
+  s_f6e61b54293600::t_d5bdf6c65a21a8 36
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_f6e61b54293600::t_0e28d4c053f0e0 96,139-152
+  s_f6e61b54293600::t_27a8646122ee30 153-154
+src/app/services/(structure-prediction)/layout.tsx
+  s_f6e61b54293600::t_83f46591b6c6e5 1-9
+src/lib/rerun-utility.ts
+  s_f6e61b54293600::t_d399548407f41d 32
+src/app/services/(structure-prediction)/protein-structure-prediction/__tests__/result-location-preview.test.ts
+  s_f6e61b54293600::t_9988550c19cef9 1-21
+src/app/services/__tests__/page.test.tsx
+  s_f6e61b54293600::t_aaedf5d9f132e8 10
+src/components/search/__tests__/command-palette.test.tsx
+  s_f6e61b54293600::t_0e28d4c053f0e0 236-254,264-266
+src/components/navbars/__tests__/desktop-navbar-structure-services.test.tsx
+  s_f6e61b54293600::t_0e28d4c053f0e0 88-100
+src/lib/services/service-names.ts
+  s_f6e61b54293600::t_d399548407f41d 29
+src/components/navbars/navbar-links.ts
+  s_f6e61b54293600::t_d399548407f41d 95-98,197-198
+src/lib/forms/(structure-prediction)/protein-structure-prediction/__tests__/protein-structure-prediction-form-utils.test.ts
+  s_f6e61b54293600::t_84bccc2ab5d7b7 304-313
+  s_f6e61b54293600::t_d9c79e59c48b41 314
+src/lib/forms/(structure-prediction)/protein-structure-prediction/__tests__/protein-structure-prediction-form-schema.test.ts
+  s_f6e61b54293600::t_5817b6f5337b5c 176,178-192
+  s_f6e61b54293600::t_d67e8c4b178848 114-117,174-175,177
+src/app/services/(structure-prediction)/protein-structure-prediction/__tests__/page-test-utils.tsx
+  s_f6e61b54293600::t_d81c318a52c55b 1-107,109-168
+  s_f6e61b54293600::t_042cd8ce76bb96 108
+src/app/services/(structure-prediction)/protein-structure-prediction/__tests__/page.test.tsx
+  s_f6e61b54293600::t_c14f0ab4b83a31 328-329
+  s_f6e61b54293600::t_e776a330465043 1-32,48-96,98-104,106-108,110-197,230-322,327,337-347,352-356,358-396,431-441,443-469,473-499
+  s_f6e61b54293600::t_38283eba703668 33-38,40-47,97,105,109,198-229,323-326,330-336,348-351,357,397-430,442,470-472
+  s_f6e61b54293600::t_f92612f1cf0368 39
+src/app/services/page.tsx
+  s_f6e61b54293600::t_d399548407f41d 40,43
+  s_f6e61b54293600::t_26ff6663f505c0 41
+  s_f6e61b54293600::t_1090c4b42eb2eb 42
+  s_f6e61b54293600::t_7004dd193e8880 39
+README.md
+  s_f6e61b54293600::t_d5bdf6c65a21a8 86
+src/lib/services/catalog.tsx
+  s_f6e61b54293600::t_4f6af2b901622e 118-122
+src/app/services/(structure-prediction)/protein-structure-prediction/__tests__/page-rerun.test.tsx
+  s_f6e61b54293600::t_0c72f8513bc1d7 1-169
+src/components/workspace/workspace-selector-presets.ts
+  s_f6e61b54293600::t_1f65e26aff6a36 30,32-35,37
+  s_f6e61b54293600::t_4a9c4d470aede8 31,36
+src/app/services/(structure-prediction)/protein-structure-prediction/use-protein-structure-prediction-page.ts
+  s_f6e61b54293600::t_da1554d50ebe0e 79-81,83-84
+  s_f6e61b54293600::t_1090c4b42eb2eb 77-78
+  s_f6e61b54293600::t_0376a43fad6d7b 62-71
+  s_f6e61b54293600::t_0aa440fba059c2 1-14,16-21,23,25-61,72-76,85-116
+  s_f6e61b54293600::t_4a9c4d470aede8 15,22,24,82
+src/app/services/(structure-prediction)/protein-structure-prediction/layout.tsx
+  s_f6e61b54293600::t_83f46591b6c6e5 1-12
+src/components/services/service-header.tsx
+  s_f6e61b54293600::t_26dcc03ebc9716 5,13
+src/lib/forms/(structure-prediction)/protein-structure-prediction/protein-structure-prediction-form-schema.ts
+  s_f6e61b54293600::t_d6dd0a0a6800c0 25-26,44,55-56,58,74-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0de0777e749c5fac8d42f4f9c67839d8256479e",
+  "prompts": {},
+  "sessions": {
+    "s_f6e61b54293600": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "54129dce-e8ec-4d20-8377-3c92e53fac85",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

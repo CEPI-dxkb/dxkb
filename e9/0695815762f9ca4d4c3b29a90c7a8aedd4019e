@@ -1,0 +1,120 @@
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-service.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-78
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-schema.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-195
+src/lib/services/service-names.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 29,33-34
+src/components/workspace/job-metadata-card.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 27,44-49,51,54,56-59,109-110,117,130,132
+src/app/services/(protein-tools)/stability-prediction/__tests__/page.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-344
+src/app/services/(protein-tools)/stability-prediction/use-stability-prediction-page.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-77
+src/app/services/page.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 37,42-43
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-schema.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-102
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-381
+src/components/ui/number-input.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 229-298
+src/lib/msa/__tests__/protein-mpnn-alignment.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-103
+docs/architecture.md
+  s_9c4346d5c7c23a::t_ad34f5c9baeb3e 415
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 281
+src/lib/services/catalog.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 120-124,130-134
+src/lib/rerun-utility.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 34-35
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-utils.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-186
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-service.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-159
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 364-482
+src/lib/__tests__/rerun-utility.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 388-389
+src/components/ui/number-input.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 38,178-185,187-196,212-221
+src/components/quick-links/quick-viral-content.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1,6,14-15,25-33,109-112,114,129-132,134,204-207,209
+e2e/a11y/routes.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 683-694
+e2e/tests/services/workspace-file-picker.spec.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 161-168,299-300
+src/components/navbars/__tests__/mobile-sheet-navigation.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 127,129-131
+  s_9c4346d5c7c23a::t_400e41ec0a27bf 128,138-140,145
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-utils.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-44
+src/__tests__/layout-scale.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 201
+src/lib/services/info/proteinmpnn.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-78
+src/app/services/(protein-tools)/stability-prediction/page.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-464
+src/components/navbars/navbar-links.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 212-213,217-218
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-schema.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-85
+src/app/services/__tests__/page.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 10
+src/components/quick-links/__tests__/quick-viral.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 146-176
+src/components/search/__tests__/command-palette.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 236-254,305-306
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-85
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-utils.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-91
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-utils.test.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-62
+src/app/services/(structure-prediction)/proteinmpnn/layout.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-12
+src/app/services/(protein-tools)/stability-prediction/layout.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-12
+src/app/services/(structure-prediction)/proteinmpnn/page.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-539
+e2e/tests/services/output-folder-picker.spec.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1091-1092
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-model-ca-only.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-90
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-source-swap.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-77
+src/components/navbars/__tests__/desktop-navbar-structure-services.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 48-56,58,103-128
+  s_9c4346d5c7c23a::t_3405b4e359dd03 129
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-service.test.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-240
+src/components/ui/switch.tsx
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 11-14,27,34
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-service.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-65
+e2e/tests/services/services-smoke.spec.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 47-48
+src/app/services/(structure-prediction)/proteinmpnn/use-proteinmpnn-page.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-48
+src/lib/msa/protein-mpnn-alignment.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-23
+src/lib/services/info/stability-prediction.ts
+  s_9c4346d5c7c23a::t_8078ed8d77d4c0 1-69
+e2e/README.md
+  s_9c4346d5c7c23a::t_ad34f5c9baeb3e 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e90695815762f9ca4d4c3b29a90c7a8aedd4019e",
+  "prompts": {},
+  "sessions": {
+    "s_9c4346d5c7c23a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ebe32b5c-6e05-4a1e-a1df-a12d87e24aa9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

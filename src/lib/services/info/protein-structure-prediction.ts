@@ -8,12 +8,12 @@ export const proteinStructurePredictionInfo: ServiceInfoPopup = {
     {
       header: "What you provide",
       description:
-        "A protein, DNA or RNA FASTA file from your Workspace, optionally ligands and a multiple sequence alignment, and an output folder and job name.",
+        "A protein, DNA or RNA FASTA file from your Workspace, optionally ligands and a multiple sequence alignment, and an Output Folder and an Output Name.",
     },
     {
       header: "What you get",
       description:
-        "A job in your Output Folder that holds the best predicted model as PDB and mmCIF, a report, and the confidence scores.",
+        "A job in your Output Folder that holds the best predicted model as PDB and mmCIF, usually a report, and the confidence scores.",
     },
   ],
 };
@@ -64,7 +64,7 @@ export const proteinStructurePredictionTool: ServiceInfoPopup = {
 export const proteinStructurePredictionInputs: ServiceInfoPopup = {
   title: "Biomolecular Inputs",
   description:
-    "Provide at least one of Protein, DNA or RNA as a FASTA file from your Workspace. A file can hold several sequences: each > record becomes one chain of the complex, so put all chains of a complex in one file.",
+    "Provide at least one of Protein, DNA or RNA as a FASTA file from your Workspace. A file can hold several sequences: each > record becomes one chain of the complex, so put all protein chains of a complex in one Protein file.",
   sections: [
     {
       header: "Protein",
@@ -84,7 +84,7 @@ export const proteinStructurePredictionInputs: ServiceInfoPopup = {
     {
       header: "Limits",
       description:
-        "A job can hold up to 26 sequences and 10,000 residues in total. Each engine also has a lower cap on total residues: 1,500 for ESMFold and ESMFold2, 2,048 for Chai-1, and 3,000 for Boltz-2 and OpenFold 3.",
+        "A job can hold up to 26 sequences and 10,000 residues in total, but each engine's own cap on total residues is lower, and that is the one that applies: 1,500 for ESMFold and ESMFold2, 2,048 for Chai-1, and 3,000 for Boltz-2 and OpenFold 3.",
     },
   ],
 };
@@ -157,7 +157,7 @@ export const proteinStructurePredictionMsa: ServiceInfoPopup = {
         {
           subheader: "ESMFold2",
           subdescription:
-            "Optional. An uploaded alignment can improve accuracy on hard targets.",
+            "Optional. An uploaded alignment (.a3m only) can improve accuracy on hard targets.",
         },
       ],
     },
@@ -167,7 +167,7 @@ export const proteinStructurePredictionMsa: ServiceInfoPopup = {
 export const proteinStructurePredictionOutput: ServiceInfoPopup = {
   title: "Output",
   description:
-    "Choose the Workspace folder for the job and a name for it. The job appears in the Output Folder under its Job Name, and Result location shows the full path.",
+    "Choose the Workspace folder for the job and a name for it. The job appears in the Output Folder under its Output Name, and Result location shows the full path.",
   sections: [
     {
       header: "Output Folder",
@@ -175,14 +175,14 @@ export const proteinStructurePredictionOutput: ServiceInfoPopup = {
         "The Workspace folder that will hold the job. It is required.",
     },
     {
-      header: "Job Name",
+      header: "Output Name",
       description:
         "The name of the job. It is pre-filled as PredictStructure-yymmdd-hhmmss; replace it with something descriptive, and use a name that is not already taken in the folder.",
     },
     {
       header: "Results",
       description:
-        "The files are written to a hidden folder named after the job with a leading dot (.<Job Name>) inside the Output Folder. Open the job in the Workspace to browse them. Only the best model is kept.",
+        "The files are written to a hidden folder named after the job with a leading dot (.<Output Name>) inside the Output Folder. Open the job in the Workspace to browse them. Only the best model is kept.",
       subsections: [
         {
           subheader: "model_1.pdb and model_1.cif",
@@ -192,7 +192,7 @@ export const proteinStructurePredictionOutput: ServiceInfoPopup = {
         {
           subheader: "report.html",
           subdescription:
-            "An interactive report with the structure and its confidence. The Report button on the job opens it.",
+            "An interactive report with the structure and its confidence. It is written on a best-effort basis, so it may be missing. When it is there, the Report button on the job opens it.",
         },
         {
           subheader: "results.json",

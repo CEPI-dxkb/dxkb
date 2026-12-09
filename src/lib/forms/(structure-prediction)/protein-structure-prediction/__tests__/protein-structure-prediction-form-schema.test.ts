@@ -158,7 +158,13 @@ describe("proteinStructurePredictionFormSchema", () => {
     });
 
     it("validates the text against the chosen notation only", () => {
-      expect(issuesFor({ ligand_type: "smiles", ligand_input: "ATP" })).toHaveLength(1);
+      expect(issuesFor({ ligand_type: "smiles", ligand_input: "ATP" })).toEqual([
+        {
+          path: ["ligand_input"],
+          message:
+            "Invalid SMILES string on line 1. Check for unbalanced brackets/parentheses or illegal characters.",
+        },
+      ]);
       expect(issuesFor({ ligand_type: "ccd", ligand_input: "CCO" })).toEqual([]);
     });
   });

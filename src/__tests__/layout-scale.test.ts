@@ -190,6 +190,10 @@ describe("layout spacing scale", () => {
     ["(metagenomics)/metagenomic-read-mapping", [cardGrid, footerWrapper]],
     ["(metagenomics)/taxonomic-classification", [cardGrid, footerWrapper]],
     ["(utilities)/fastq-utilities", [cardGrid, footerWrapper]],
+    [
+      "(structure-prediction)/protein-structure-prediction",
+      [cardGrid, footerWrapper],
+    ],
     ["(viral-tools)/sars-cov2-genome-analysis", [cardGrid]],
     ["(viral-tools)/sars-cov2-wastewater-analysis", [cardGrid, footerWrapper]],
     ["(viral-tools)/influenza-ha-subtype", [cardGrid, footerWrapper]],

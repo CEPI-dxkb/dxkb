@@ -178,8 +178,9 @@ export default function ProteinStructurePredictionPage() {
                           Protein sequence(s) in FASTA format (.fasta, .fa).
                           Multi-chain complexes: include multiple sequences in
                           one file. Maximum 26 sequences and 10,000 total
-                          residues per job. Boltz also accepts a YAML manifest
-                          for full feature support.
+                          residues per job. Each engine&apos;s own residue cap
+                          is lower and is the one that applies. Boltz also
+                          accepts a YAML manifest for full feature support.
                         </FieldHelp>
                       }
                     >

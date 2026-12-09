@@ -78,7 +78,7 @@ describe("msaPolicyText", () => {
     expect(text).toContain("Auto picks Boltz");
   });
 
-  it("gives every tool its own text", () => {
+  it("gives each MSA policy its own text", () => {
     const texts = toolOptions.map((option) => msaPolicyText(option.value));
     expect(new Set(texts).size).toBe(4);
   });

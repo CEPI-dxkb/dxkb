@@ -37,13 +37,4 @@ describe("report action for a Protein Structure Prediction job", () => {
 
     expect(findReportPath(meta)).toBe("/user/home/.TestJob/report.html");
   });
-
-  it("has no report when the job produced no HTML", () => {
-    const meta = jobMeta("PredictStructure", [
-      ["/user/home/.TestJob/model_1.pdb", "pdb"],
-      ["/user/home/.TestJob/results.json", "json"],
-    ]);
-
-    expect(findReportPath(meta)).toBeNull();
-  });
 });

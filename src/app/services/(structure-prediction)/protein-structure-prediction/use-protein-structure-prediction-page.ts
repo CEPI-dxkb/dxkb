@@ -74,10 +74,13 @@ export function useProteinStructurePredictionPage() {
 
   /** A new source clears the MSA file quietly, so the row reopens empty and without a "required" error. */
   function handleMsaSourceChange(source: MsaSource) {
-    // docs/architecture.md:396-397 clears a swapped-out field with `setFieldValue`
-    // and `dontUpdateMeta`, but `isTouched` survives that and the field's
+    // The recipe in docs/architecture.md:396-397 clears a swapped-out field with
+    // `setFieldValue(name, value, { dontUpdateMeta: true, dontValidate: true })`,
+    // and both flags matter: `dontUpdateMeta` alone still validates a mounted
+    // field, which marks it touched, and `isTouched` survives the field's
     // unmount, so a file picked earlier would reopen the row on "Select an MSA
-    // file". `resetField` puts back both the value ("") and the meta.
+    // file". `resetField` is correct here because it puts back both the value
+    // ("") and the meta (untouched, no errors) in one call.
     form.resetField("msa_file");
     form.setFieldValue("msa_source", source);
   }

@@ -1,0 +1,102 @@
+src/lib/api/http-etag.ts
+  s_901bc43d1fc6d0::t_1d94bd7d57ebc9 12-14
+  s_901bc43d1fc6d0::t_5ef68877f6b273 1-11,15-93
+src/components/detail-panel/metadata-link.tsx
+  s_901bc43d1fc6d0::t_7f77a607dcda1f 38-42
+  s_901bc43d1fc6d0::t_b6cbe88d70947d 73
+public/logos/bvbrc/bvbrc-logo-icon.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+public/logos/bvbrc/bvbrc-logo-icon-white.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+src/hooks/services/workspace/use-workspace-directory.ts
+  s_901bc43d1fc6d0::t_937594857190aa 109,113,193,195,200,206,223,230,232-238
+public/logos/dxkb/dxkb-logo-white.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+src/components/search/all-types/type-results-card.tsx
+  s_901bc43d1fc6d0::t_8b625dc73bcd7c 39
+  s_901bc43d1fc6d0::t_4f285e87fc0efd 199
+src/app/api/phylogeny/bacterial-trees/[taxonId]/route.ts
+  s_901bc43d1fc6d0::t_a7ae7b53101e68 3,12,24-32
+src/components/detail-panel/__tests__/metadata-link.test.tsx
+  s_901bc43d1fc6d0::t_9425ef2f431086 57
+  s_901bc43d1fc6d0::t_8389014960d566 2,5-16,24
+src/components/taxonomy/__tests__/taxonomy-tree-columns-prefetch.test.tsx
+  s_901bc43d1fc6d0::t_5305f534e758de 1-37,39-77
+  s_901bc43d1fc6d0::t_e27c4bcfc21848 38
+src/app/api/structure/[...path]/route.ts
+  s_901bc43d1fc6d0::t_4fc2e3c73c03db 2,14,73,80-86
+  s_901bc43d1fc6d0::t_217ffc8d19c792 55
+src/components/jobs/jobs-detail-panel.tsx
+  s_901bc43d1fc6d0::t_b8e807a64f01b0 186
+public/logos/bvbrc/bvbrc-logo.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+src/components/search/all-types/__tests__/type-results-card.test.tsx
+  s_901bc43d1fc6d0::t_5c8f79f9b36cf2 2,7-18,143-151
+  s_c17866e5735bd9::t_67dd5178162243 152
+public/logos/dxkb/dxkb-logo.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+src/app/api/structure/__tests__/route.test.ts
+  s_901bc43d1fc6d0::t_e3ecd733208e46 24-27,29,237-269
+  s_901bc43d1fc6d0::t_1f468112a9f797 270
+src/lib/api/__tests__/http-etag.test.ts
+  s_901bc43d1fc6d0::t_50b011c2d260a0 1-90
+src/components/quick-links/quick-viral-content.tsx
+  s_901bc43d1fc6d0::t_484e2ce9e8ef9e 208
+  s_901bc43d1fc6d0::t_d71e73c9b863dc 111,132
+public/logos/dxkb/dxkb-logo-icon.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+src/app/api/charon/getDataset/__tests__/route.integration.test.ts
+  s_901bc43d1fc6d0::t_de00068b9823e2 26-30,34,180-212
+public/logos/dxkb/dxkb-text-white.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+public/logos/bvbrc/bvbrc-logo-white.svg
+  s_901bc43d1fc6d0::t_1309ab789491d6 1
+src/components/footers/__tests__/footer.test.tsx
+  s_901bc43d1fc6d0::t_d07b8e4a19a9b7 2,6-17,40-47
+  s_c17866e5735bd9::t_1a2ac85535ecc3 48
+src/components/taxonomy/taxonomy-tree-columns.tsx
+  s_901bc43d1fc6d0::t_14d6c007f7f2d6 156
+  s_901bc43d1fc6d0::t_3d1ab6af475b18 221
+src/app/api/charon/getDataset/route.ts
+  s_901bc43d1fc6d0::t_e481b72b7d219c 3,61-63,65-69
+src/components/footers/footer.tsx
+  s_901bc43d1fc6d0::t_98aef047386041 90
+  s_901bc43d1fc6d0::t_ae31e588177a45 107
+src/components/quick-links/__tests__/quick-viral.test.tsx
+  s_901bc43d1fc6d0::t_c3826dd82ea845 2,5-16,171-173
+src/components/jobs/__tests__/jobs-detail-panel.test.tsx
+  s_901bc43d1fc6d0::t_b70b4be1afded0 2,10-21,114-116
+src/hooks/services/workspace/__tests__/use-workspace-directory.test.tsx
+  s_901bc43d1fc6d0::t_254cb98b55e9f6 153-203
+src/components/workspace/__tests__/workspace-breadcrumbs.test.tsx
+  s_901bc43d1fc6d0::t_09f1679cae5c9f 1-34
+src/components/workspace/workspace-breadcrumbs.tsx
+  s_901bc43d1fc6d0::t_6b98fda8a53bb7 93
+src/app/api/phylogeny/bacterial-trees/[taxonId]/__tests__/route.test.ts
+  s_901bc43d1fc6d0::t_fd873eca16e24e 27,30,159-186
+  s_901bc43d1fc6d0::t_f47b1e43e0c2ce 187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37e827c4b4d308c8ca9e5fc2291ff11e6344cd41",
+  "prompts": {},
+  "sessions": {
+    "s_901bc43d1fc6d0": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e304dedffenMfDi6McvyIqbm",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_c17866e5735bd9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea331ffehfon0zlAOxEi64",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

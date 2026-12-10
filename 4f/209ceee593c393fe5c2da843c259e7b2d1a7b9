@@ -1,0 +1,52 @@
+src/components/ui/button-variants.ts
+  s_ba24b4c655c1f8::t_60023df232e454 59-61
+  s_ba24b4c655c1f8::t_c495bcaa778d9e 76-79
+  s_ba24b4c655c1f8::t_5b15dab0d8d01c 62
+src/components/ui/table.tsx
+  s_ba24b4c655c1f8::t_872a8e0b56a496 125,129
+  s_ba24b4c655c1f8::t_b3608327ca1ba6 48
+  s_ba24b4c655c1f8::t_c495bcaa778d9e 113,128
+  s_ba24b4c655c1f8::t_60023df232e454 44-47,97,112,114,122-124,126-127
+  s_ba24b4c655c1f8::t_0524164f022820 25-27
+src/components/shared/grid/__tests__/grid-sort-button.test.tsx
+  s_ba24b4c655c1f8::t_a84e3c8fed2647 9,13-14,16-47
+  s_ba24b4c655c1f8::t_3f621d5ed22ac0 1-8,10-12,15,48
+src/components/shared/grid/__tests__/grid-select-checkbox.test.tsx
+  s_ba24b4c655c1f8::t_a84e3c8fed2647 1-36,48
+  s_ba24b4c655c1f8::t_c9b2db49955b04 37-47
+src/components/shared/grid/__tests__/use-grid-density.test.tsx
+  s_ba24b4c655c1f8::t_5dad7a29404e38 1-14
+src/components/ui/__tests__/table-variants.test.tsx
+  s_ba24b4c655c1f8::t_b3608327ca1ba6 1-38,40-54,73
+  s_ba24b4c655c1f8::t_872a8e0b56a496 70
+  s_ba24b4c655c1f8::t_0d3a03a2cb1f1a 55-69,71-72
+  s_ba24b4c655c1f8::t_c495bcaa778d9e 39
+src/components/shared/grid/grid-select-checkbox.tsx
+  s_ba24b4c655c1f8::t_fc49dc9705020a 1-38
+src/components/shared/grid/grid-sort-button.tsx
+  s_ba24b4c655c1f8::t_a84e3c8fed2647 3,13-38
+  s_ba24b4c655c1f8::t_fc49dc9705020a 11-12
+  s_ba24b4c655c1f8::t_b80c4a4abf04d4 1-2,4-10,39-51
+src/components/ui/checkbox.tsx
+  s_ba24b4c655c1f8::t_60023df232e454 6,10,18,27-28
+src/components/shared/grid/use-grid-density.ts
+  s_ba24b4c655c1f8::t_d897c549d3da41 1-13
+src/components/ui/__tests__/checkbox-indeterminate.test.tsx
+  s_ba24b4c655c1f8::t_8441afb33c5454 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4f209ceee593c393fe5c2da843c259e7b2d1a7b9",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

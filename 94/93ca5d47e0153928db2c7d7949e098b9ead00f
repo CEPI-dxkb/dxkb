@@ -1,0 +1,83 @@
+e2e/tests/organisms/all.spec.ts
+  s_ba24b4c655c1f8::t_5eeb290715d6d4 68-69
+e2e/tests/taxonomy-view.spec.ts
+  s_ba24b4c655c1f8::t_6a4c90e58e7211 57
+e2e/pages/taxon-interactions-page.ts
+  s_ba24b4c655c1f8::t_6a4c90e58e7211 376,379
+e2e/pages/action-rail.ts
+  s_ba24b4c655c1f8::t_95595fcea336d5 47-50,54-68,72-73,75-76
+  s_ba24b4c655c1f8::t_9ca7c61a307edb 69-71
+  s_ba24b4c655c1f8::t_aba2dbbf5677df 74
+  s_ba24b4c655c1f8::t_0413481a196a46 1-46,77
+  s_ba24b4c655c1f8::t_0acd377e9a312f 51-53
+e2e/tests/a11y/keyboard.spec.ts
+  s_ba24b4c655c1f8::t_d604220b1c374a 302,335-336,338,341,344,346,349-350,352,360
+  s_ba24b4c655c1f8::t_d19b8c9bf49a62 15,476
+e2e/pages/taxonomy-collection-page.ts
+  s_ba24b4c655c1f8::t_13ef6c873cda6c 2,7,11,54,101
+  s_ba24b4c655c1f8::t_6a4c90e58e7211 100,112
+e2e/tests/blast-live-view.spec.ts
+  s_ba24b4c655c1f8::t_c7e35593399102 345-346,349-350,357,361-366,848,850,854,873,975,983,990
+  s_ba24b4c655c1f8::t_d604220b1c374a 792
+  s_ba24b4c655c1f8::t_dcd14207b8e326 876,878,880
+e2e/pages/index.ts
+  s_ba24b4c655c1f8::t_0413481a196a46 46
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_ba24b4c655c1f8::t_d19b8c9bf49a62 15,217,377
+e2e/tests/collection-download.spec.ts
+  s_ba24b4c655c1f8::t_a50ab1a3d345f8 101,103
+  s_ba24b4c655c1f8::t_d19b8c9bf49a62 98,102
+  s_ba24b4c655c1f8::t_16b1bbbbc6d3fd 97,100
+  s_ba24b4c655c1f8::t_b4ba044dc4ee97 99
+e2e/pages/msa-viewer-page.ts
+  s_ba24b4c655c1f8::t_dcd14207b8e326 53
+e2e/tests/resource-collection-selection.spec.ts
+  s_ba24b4c655c1f8::t_d19b8c9bf49a62 141,147,150
+  s_ba24b4c655c1f8::t_95595fcea336d5 4,7,9-10,12,294-335
+  s_ba24b4c655c1f8::t_b4ba044dc4ee97 148
+  s_ba24b4c655c1f8::t_ba39d24c703684 88,96,123,140,145-146,149,151-154,175-177
+e2e/a11y/settle.ts
+  s_ba24b4c655c1f8::t_a50ab1a3d345f8 32-35,44-46
+  s_ba24b4c655c1f8::t_06ec9b67010f70 36-43
+e2e/pages/job-page.ts
+  s_ba24b4c655c1f8::t_13ef6c873cda6c 2,380
+  s_ba24b4c655c1f8::t_dcd14207b8e326 383-390
+  s_ba24b4c655c1f8::t_0cc8a5bd6ef858 365-369,371,375,377,400
+  s_ba24b4c655c1f8::t_b4ba044dc4ee97 376
+  s_ba24b4c655c1f8::t_caede260c710bf 381,425-426,429-439
+  s_ba24b4c655c1f8::t_137c3b3113fe40 382
+e2e/tests/experiment-view.spec.ts
+  s_ba24b4c655c1f8::t_639c6f09e5188f 25
+e2e/tests/a11y/deep-tier.spec.ts
+  s_ba24b4c655c1f8::t_d19b8c9bf49a62 25,439
+e2e/tests/fasta-dialog.spec.ts
+  s_ba24b4c655c1f8::t_16b1bbbbc6d3fd 147-151
+e2e/pages/experiment-page.ts
+  s_ba24b4c655c1f8::t_13ef6c873cda6c 3,8,13,22,27-28,31
+  s_ba24b4c655c1f8::t_639c6f09e5188f 30,35
+  s_ba24b4c655c1f8::t_dcd14207b8e326 1,26,29,32-33
+e2e/pages/resource-collection-page.ts
+  s_ba24b4c655c1f8::t_ba39d24c703684 56-58,129-130
+  s_ba24b4c655c1f8::t_13ef6c873cda6c 2,8,18,133,138,143,158
+e2e/tests/genome-view.spec.ts
+  s_ba24b4c655c1f8::t_d19b8c9bf49a62 10,88,210
+e2e/pages/taxon-page.ts
+  s_ba24b4c655c1f8::t_5eeb290715d6d4 68,70
+  s_ba24b4c655c1f8::t_13ef6c873cda6c 5,15,22,131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9493ca5d47e0153928db2c7d7949e098b9ead00f",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

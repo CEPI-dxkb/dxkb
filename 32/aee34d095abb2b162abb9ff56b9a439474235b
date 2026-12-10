@@ -1,0 +1,42 @@
+src/styles/archaeopteryx-theme.css
+  s_e3c0d949fee18e::t_c60c23b914489e 23
+src/components/organisms/metadata-distributions/__tests__/donut-chart.test.tsx
+  s_e3c0d949fee18e::t_540b837735d916 573-574,578-581,602,608-654
+  s_e3c0d949fee18e::t_984f9266fcc6ac 54
+  s_e3c0d949fee18e::t_7a8fc0198a8905 3,15-27,29-33,36-44,47-49
+  s_2b211ed1559d54::t_1562b0820dd5b0 655
+src/app/layout.tsx
+  s_e3c0d949fee18e::t_23c3014aa66ead 42
+package.json
+  s_e3c0d949fee18e::t_7135313e0dc160 149
+src/components/organisms/metadata-distributions/donut-chart.tsx
+  s_e3c0d949fee18e::t_a7b4989a02da14 137,141
+  s_e3c0d949fee18e::t_82e7488b5a560f 671,686,689-691
+  s_e3c0d949fee18e::t_5809cb6651fc40 72-136,138-140,142-170
+pnpm-lock.yaml
+  s_e3c0d949fee18e::t_6f841760990529 528-530,18186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "32aee34d095abb2b162abb9ff56b9a439474235b",
+  "prompts": {},
+  "sessions": {
+    "s_2b211ed1559d54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94c73fa4-fec6-4544-9cf6-1ed3a8718232",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_e3c0d949fee18e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea335ffdumu3SY3Vzfyzx2",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+src/components/ui/button-variants.ts
+  s_ba24b4c655c1f8::t_5c417c9f5ce5dc 63-67,101
+  s_ba24b4c655c1f8::t_2ab50061f3ea83 102-105
+src/components/ui/badge.tsx
+  s_ba24b4c655c1f8::t_5c417c9f5ce5dc 27,37-38
+  s_ba24b4c655c1f8::t_a2889c636d75a5 25-26,28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0dbab342cfe4e5c5eab24611ec9ee83a5e1bb18c",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

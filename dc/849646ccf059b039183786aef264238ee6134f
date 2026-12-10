@@ -1,0 +1,23 @@
+docs/architecture.md
+  s_ba24b4c655c1f8::t_be881b0f0b1cc0 311
+  s_ba24b4c655c1f8::t_297f6e5702d62f 339
+  s_ba24b4c655c1f8::t_908aedb489d139 471
+AGENTS.md
+  s_ba24b4c655c1f8::t_4a4002d9359634 67,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dc849646ccf059b039183786aef264238ee6134f",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

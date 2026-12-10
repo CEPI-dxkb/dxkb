@@ -1,16 +1,19 @@
 "use client";
 
-import { useId, useState, Suspense, type SyntheticEvent } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-
+import dynamic from "next/dynamic";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  createContext,
+  Suspense,
+  useContext,
+  useId,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ChevronDownIcon, Search } from "lucide-react";
+
 import {
   searchHref,
   searchTypeForLocation,
@@ -19,9 +22,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { normalizeLegacyKeyword } from "@/app/search/legacy-keyword-normalization";
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
+import { cn } from "@/lib/utils";
 import { AdvancedSearchDropdown } from "@/components/search/advanced-search-dropdown";
-
-import { Search } from "lucide-react";
 
 interface SearchBarProps {
   initialValue?: string;
@@ -31,6 +33,73 @@ interface SearchBarProps {
   showIcon?: boolean;
   showAdvanced?: boolean;
   collapseAdvanced?: boolean;
+}
+
+const ScopeFallbackContext = createContext<ReactNode>(null);
+
+function SearchScopeLoadingFallback() {
+  return useContext(ScopeFallbackContext);
+}
+
+// Keep @base-ui/react/select out of every route's initial synchronous bundle;
+// load on first click/keyboard activation and latch mounted thereafter.
+const SearchScopeSelect = dynamic(
+  () =>
+    import("./search-scope-select").then((module) => module.SearchScopeSelect),
+  {
+    ssr: false,
+    loading: SearchScopeLoadingFallback,
+  },
+);
+
+function SearchScopeTriggerButton({
+  id,
+  size,
+  label,
+  onActivate,
+}: {
+  id: string;
+  size: "default" | "lg";
+  label: string;
+  onActivate?: () => void;
+}) {
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && onActivate) {
+      event.preventDefault();
+      onActivate();
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      id={id}
+      role="combobox"
+      aria-label="Search type"
+      aria-haspopup="listbox"
+      aria-expanded={false}
+      aria-controls={undefined}
+      data-slot="select-trigger"
+      data-size="default"
+      className={cn(
+        "flex w-fit min-w-30 items-center justify-between gap-1.5 rounded-l-md rounded-r-none border-0 border-r border-input bg-background py-2 pr-2 pl-2.5 text-sm whitespace-nowrap text-foreground shadow-none transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-0 dark:bg-input/30 dark:hover:bg-input/50",
+        size === "lg" ? "h-12" : "h-8",
+      )}
+      onClick={onActivate}
+      onKeyDown={onActivate ? handleKeyDown : undefined}
+    >
+      <span
+        data-slot="select-value"
+        className="line-clamp-1 flex flex-1 items-center gap-1.5 text-left"
+      >
+        {label}
+      </span>
+      <ChevronDownIcon
+        className="pointer-events-none size-4 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
+    </button>
+  );
 }
 
 function extractKeywordQuery(raw: string): string {
@@ -86,6 +155,11 @@ function SearchBarForm({
 
   const [inputValue, setInputValue] = useState(initialValue);
   const [selected, setSelected] = useState(initialType);
+  const [scopeActivated, setScopeActivated] = useState(false);
+
+  const selectedLabel =
+    searchTypes.find((type) => type.id === selected)?.typeTitle ??
+    "All Data Types";
 
   const handleSearch = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -99,39 +173,39 @@ function SearchBarForm({
     router.push(searchHref(searchType, inputValue));
   };
 
+  const scopeFallback = (
+    <SearchScopeTriggerButton
+      id={typeId}
+      size={size}
+      label={selectedLabel}
+    />
+  );
+
   return (
     <form onSubmit={handleSearch} className={`flex w-full items-stretch ${className}`}>
       <div
         className={`relative flex min-w-0 flex-1 items-stretch overflow-hidden border border-input bg-background ${showAdvanced ? "rounded-l-md" : "rounded-md"}`}
       >
-        <Select
-          items={searchTypes.map((option) => ({
-            value: option.id,
-            label: option.typeTitle,
-          }))}
-          value={selected}
-          onValueChange={(value) => {
-            setSelected(value ?? "everything");
-          }}
-        >
-          <SelectTrigger
+        {scopeActivated ? (
+          <ScopeFallbackContext.Provider value={scopeFallback}>
+            <SearchScopeSelect
+              id={typeId}
+              size={size}
+              value={selected}
+              onValueChange={setSelected}
+              defaultOpen
+            />
+          </ScopeFallbackContext.Provider>
+        ) : (
+          <SearchScopeTriggerButton
             id={typeId}
-            aria-label="Search type"
-            variant={size === "lg" ? "segment-start-lg" : "segment-start"}
-            className="min-w-30"
-          >
-            <SelectValue aria-label="Search type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {searchTypes.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
-                  {option.typeTitle}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+            size={size}
+            label={selectedLabel}
+            onActivate={() => {
+              setScopeActivated(true);
+            }}
+          />
+        )}
 
         <div className="relative min-w-0 flex-1">
           <Input

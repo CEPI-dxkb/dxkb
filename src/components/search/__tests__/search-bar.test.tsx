@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 const { mockPathname, mockPush, mockSearchParams } = vi.hoisted(() => ({
   mockPathname: { current: "/search" },
@@ -234,6 +237,56 @@ describe("SearchBar", () => {
       await waitFor(() => {
         expect(screen.getByRole("textbox")).toHaveValue("plain text");
       });
+    });
+  });
+
+  describe("lazy scope selector", () => {
+    it("opens the scope listbox on click and submits with the chosen scope", async () => {
+      const user = userEvent.setup();
+      renderSearchBar();
+
+      const trigger = screen.getByRole("combobox", { name: "Search type" });
+      expect(trigger).toHaveAttribute("aria-haspopup", "listbox");
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      expect(trigger).toHaveTextContent("All Data Types");
+
+      await user.click(trigger);
+      const genomesOption = await screen.findByRole("option", {
+        name: "Genomes",
+      });
+      await user.click(genomesOption);
+
+      expect(
+        screen.getByRole("combobox", { name: "Search type" }),
+      ).toHaveTextContent("Genomes");
+
+      await user.type(screen.getByRole("textbox"), "ebola");
+      fireEvent.submit(getForm());
+
+      expect(mockPush).toHaveBeenCalledWith("/genome?keyword=ebola");
+    });
+
+    it("opens the scope listbox on ArrowDown", async () => {
+      const user = userEvent.setup();
+      renderSearchBar();
+
+      const trigger = screen.getByRole("combobox", { name: "Search type" });
+      trigger.focus();
+      await user.keyboard("{ArrowDown}");
+
+      expect(
+        await screen.findByRole("option", { name: "Genomes" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps Select out of search-bar static imports", () => {
+      const file = resolve(__dirname, "../search-bar.tsx");
+      const offenders = valueImportsMatching(
+        readFileSync(file, "utf8"),
+        dirname(file),
+        /^@\/components\/(?:ui\/select|search\/search-scope-select)$/,
+      );
+      expect(offenders).toEqual([]);
     });
   });
 });

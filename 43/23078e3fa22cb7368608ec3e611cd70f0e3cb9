@@ -1,0 +1,19 @@
+postcss.config.mjs
+  s_37d8717a60c356::t_86a618872c47a7 1-2,4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4323078e3fa22cb7368608ec3e611cd70f0e3cb9",
+  "prompts": {},
+  "sessions": {
+    "s_37d8717a60c356": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7a9708-3602-48cf-8fdb-9d376b197ec9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

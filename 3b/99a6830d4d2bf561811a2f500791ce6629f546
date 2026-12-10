@@ -1,0 +1,114 @@
+src/lib/services/organisms/__tests__/facet-dedup.test.ts
+  s_3de8ff68c0ef04::t_a4d6afb655619e 1-8,10-170
+  s_3de8ff68c0ef04::t_d5e1ce9515f19b 9
+src/lib/services/organisms/__tests__/utils.test.ts
+  s_3de8ff68c0ef04::t_1b546e4cfc7637 86
+src/components/organisms/landing-shell/landing-shell.tsx
+  s_3de8ff68c0ef04::t_6568b282ca2b69 5,7,25-27,29
+  s_3de8ff68c0ef04::t_7a8e2928b9c459 70,90
+src/components/views/__tests__/entity-view-shell.test.tsx
+  s_3de8ff68c0ef04::t_3bd16f386975bb 382,393-396,398,405,424,441,456,471,485-487
+src/lib/services/organisms/amr-distribution.ts
+  s_3de8ff68c0ef04::t_65e1ee3fca29ba 23
+src/lib/services/organisms/__tests__/geo-distribution.test.ts
+  s_3de8ff68c0ef04::t_ad3244acdc6869 3-9,340-520
+src/lib/services/organisms/geo-distribution.ts
+  s_3de8ff68c0ef04::t_d8644910f00b50 25,31,48-50,58-92,94-98,102-109,131-136,148-156,159-163,183-184,190-214,260,269,281-327,333-337
+  s_3de8ff68c0ef04::t_9dcb890f1373f7 215,217-243,254,262,328-332,340
+  s_3de8ff68c0ef04::t_cb647f58d50165 1-15,34-44
+  s_3de8ff68c0ef04::t_fb6ce91a725a9a 216
+  s_3de8ff68c0ef04::t_429fde5c6bc7ac 338-339
+src/components/organisms/reference-genomes/compact-reference-genomes.ts
+  s_3de8ff68c0ef04::t_e488dfa5027dc2 1-30,37-40,42-50
+  s_3de8ff68c0ef04::t_8c7d7a292a8e52 31-36,41
+src/components/organisms/geo-distribution/geo-distribution-client.tsx
+  s_3de8ff68c0ef04::t_bb70bbf2c0309c 15
+  s_3de8ff68c0ef04::t_5ea85b6b2c6fdd 12-14,33,90,93
+  s_3de8ff68c0ef04::t_c7bf4ffabef563 16
+src/components/views/entity-view-shell.tsx
+  s_3de8ff68c0ef04::t_22bfda92b8687d 16-19,51-53,55
+  s_3de8ff68c0ef04::t_1f1ce33f475258 76-77,80-81,84,96,108,111,133,135-137,166-167
+src/app/(views)/feature/[featureId]/feature-member.tsx
+  s_3de8ff68c0ef04::t_6a6bbed224f957 8,207
+  s_3de8ff68c0ef04::t_c99d26e09181eb 160-162,164-166
+src/components/organisms/geo-distribution/__tests__/geo-distribution.test.tsx
+  s_3de8ff68c0ef04::t_f3eed33cb49b78 12,17,20-24
+src/lib/services/organisms/genera.ts
+  s_3de8ff68c0ef04::t_d67570bb582500 3,5,14-24
+src/components/organisms/landing-shell/__tests__/landing-shell.test.tsx
+  s_3de8ff68c0ef04::t_02a5e8f5bf69ec 220-223,238
+src/lib/services/organisms/reference-genomes.ts
+  s_3de8ff68c0ef04::t_7ce23d36b2bf51 34,91
+src/lib/services/__tests__/statistics.test.ts
+  s_3de8ff68c0ef04::t_6b5866637427ef 191-192
+  s_3de8ff68c0ef04::t_55fc3a931ad230 87-88,90,93-94
+src/lib/services/organisms/__tests__/genera.test.ts
+  s_3de8ff68c0ef04::t_f8d4c9b2be2f97 41-62
+src/app/(views)/taxonomy/[taxonId]/page.tsx
+  s_3de8ff68c0ef04::t_f07d472397f37f 118-122,131
+  s_3de8ff68c0ef04::t_c87d3e5e07b6e0 9
+src/components/organisms/reference-genomes/reference-genomes.tsx
+  s_3de8ff68c0ef04::t_417aba11d5d86a 11,37
+src/lib/services/statistics.ts
+  s_3de8ff68c0ef04::t_9468125059a4bc 68-72,76-77
+src/lib/services/organisms/metadata-facets.ts
+  s_3de8ff68c0ef04::t_2f9ba355da5f20 6,8-10,20-39
+src/components/organisms/reference-genomes/reference-genomes-client.tsx
+  s_3de8ff68c0ef04::t_5146ebc9dc8dd9 23-27,309,314,319
+src/lib/services/organisms/utils.ts
+  s_3de8ff68c0ef04::t_2754329e2c6cfd 1-2,309-376
+src/components/organisms/geo-distribution/compact-geo.ts
+  s_3de8ff68c0ef04::t_561bbf2b17730b 1-108,110-204
+  s_3de8ff68c0ef04::t_054a65831562d6 109
+src/components/organisms/reference-genomes/__tests__/reference-genomes.test.tsx
+  s_3de8ff68c0ef04::t_1be4119243985c 6,66,116
+src/lib/services/organisms/__tests__/reference-genomes.test.ts
+  s_3de8ff68c0ef04::t_80c44faee0b4dc 4-6,72,81,95
+  s_3de8ff68c0ef04::t_24ca0294e443dc 345-362
+  s_2b211ed1559d54::t_5f5b242ca6841c 3
+src/components/organisms/landing-shell/__tests__/tab-availability-delta.test.ts
+  s_3de8ff68c0ef04::t_0edafaf9a38c08 1-73
+src/components/organisms/geo-distribution/geo-distribution.tsx
+  s_3de8ff68c0ef04::t_f2baed9fe0b68a 6-9,20
+src/lib/services/organisms/__tests__/amr-distribution.test.ts
+  s_3de8ff68c0ef04::t_6f454474696e4e 60
+src/components/organisms/landing-shell/__tests__/landing-shell-client.test.tsx
+  s_3de8ff68c0ef04::t_8f3e741b164144 5
+  s_3de8ff68c0ef04::t_2609ab53f4c636 173-180,191,205,207-208,212,224-231,240,251-252,256
+src/app/api/organisms/geo-details/__tests__/route.test.ts
+  s_3de8ff68c0ef04::t_ca1a4459a2b4f7 1-129,131-134
+  s_3de8ff68c0ef04::t_ea6b7a994850b0 130
+src/components/organisms/landing-shell/landing-shell-client.tsx
+  s_3de8ff68c0ef04::t_328ce71c129e9e 140,142-144,167-168
+  s_3de8ff68c0ef04::t_4e359ca4c38da1 71-72,75-76,79,87
+  s_3de8ff68c0ef04::t_ff7013662878d5 31-34,56-57,60
+src/components/organisms/landing-shell/tab-availability-delta.ts
+  s_3de8ff68c0ef04::t_6629efde49e0c0 49-52
+  s_3de8ff68c0ef04::t_c737861476b93d 1-48,53-63
+src/app/api/organisms/geo-details/route.ts
+  s_3de8ff68c0ef04::t_2055a0c8c97a77 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b99a6830d4d2bf561811a2f500791ce6629f546",
+  "prompts": {},
+  "sessions": {
+    "s_2b211ed1559d54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94c73fa4-fec6-4544-9cf6-1ed3a8718232",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_3de8ff68c0ef04": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3c4572ffdDvdHFtQ1GczabI",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

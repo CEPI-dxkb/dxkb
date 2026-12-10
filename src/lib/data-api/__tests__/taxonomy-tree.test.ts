@@ -11,6 +11,8 @@ import {
   readTaxonChildCounts,
   readTaxonChildren,
   taxonChildCountsClause,
+  taxonChildrenClause,
+  taxonChildrenSelectFields,
 } from "../taxonomy-tree";
 
 const baseUrl = "https://data.test";
@@ -24,10 +26,27 @@ function facetHeader(parentIdFacet: unknown): string {
   return JSON.stringify({ facet_fields: { parent_id: parentIdFacet } });
 }
 
+describe("taxonChildrenClause", () => {
+  it("projects only the fields read by the Taxa Tree and InfoPanel", () => {
+    const clause = taxonChildrenClause(234);
+    expect(clause).toBe(
+      `and(gt(genomes,1),eq(parent_id,234))&select(${taxonChildrenSelectFields.join(",")})&sort(+taxon_name)`,
+    );
+    expect(taxonChildrenSelectFields).toEqual([
+      "taxon_id",
+      "taxon_name",
+      "taxon_rank",
+      "parent_id",
+      "genomes",
+      "lineage_names",
+    ]);
+  });
+});
+
 describe("taxonChildCountsClause", () => {
-  it("faceted parent_id query keeps the same gt(genomes,1) filter", () => {
+  it("faceted parent_id query keeps the same gt(genomes,1) filter and projects only taxon_id", () => {
     expect(taxonChildCountsClause([235, 236])).toBe(
-      "and(gt(genomes,1),in(parent_id,(235,236)))&facet((field,parent_id),(mincount,1))&limit(1)",
+      "and(gt(genomes,1),in(parent_id,(235,236)))&facet((field,parent_id),(mincount,1))&select(taxon_id)&limit(1)",
     );
   });
 });
@@ -74,7 +93,7 @@ describe("readTaxonChildren", () => {
     expect(ranges).toEqual(["items=0-49999", "items=2-50001"]);
   });
 
-  it("sends the legacy predicate verbatim", async () => {
+  it("sends the legacy predicate with select() projection", async () => {
     let requestUrl = "";
     server.use(
       http.get(taxonomyUrl, ({ request }) => {
@@ -88,7 +107,7 @@ describe("readTaxonChildren", () => {
 
     await readTaxonChildren(repository(), 234);
     expect(decodeURIComponent(new URL(requestUrl).search)).toBe(
-      "?and(gt(genomes,1),eq(parent_id,234))&sort(+taxon_name)",
+      "?and(gt(genomes,1),eq(parent_id,234))&select(taxon_id,taxon_name,taxon_rank,parent_id,genomes,lineage_names)&sort(+taxon_name)",
     );
   });
 

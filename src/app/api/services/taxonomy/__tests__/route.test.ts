@@ -93,6 +93,9 @@ describe("GET /api/services/taxonomy", () => {
     const res = await GET(req, {});
 
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=3600",
+    );
     expect(await json(res)).toEqual(taxData);
   });
 

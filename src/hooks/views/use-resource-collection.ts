@@ -75,6 +75,7 @@ export function useResourceCollection<Row extends ResourceRow>({
     setSelection({});
     setIsAllPagesSelected(false);
   }
+  const fieldsKey = fields.join("\0");
   const request = useMemo(
     () => ({
       rql,
@@ -83,10 +84,10 @@ export function useResourceCollection<Row extends ResourceRow>({
       page: state.page,
       pageSize: resourceCollectionPageSize,
       sort: dataSort(state.sort) ?? unsortedOrder,
-      fields: [...fields],
+      fields: fieldsKey ? fieldsKey.split("\0") : [],
     }),
     [
-      fields,
+      fieldsKey,
       rql,
       serverKeywordMode,
       state.keyword,

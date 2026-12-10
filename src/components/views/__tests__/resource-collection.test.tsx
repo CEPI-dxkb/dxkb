@@ -8,7 +8,16 @@ import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
 import type { CollectionState } from "@/lib/views/collection-state";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { DownloadNameScopeProvider } from "../download-name-scope";
-import { ResourceCollection } from "../resource-collection";
+import {
+  projectedCollectionFields,
+  ResourceCollection,
+} from "../resource-collection";
+import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
+import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view/profile";
+import { proteinFeatureCollectionProfile } from "@/lib/protein-feature-view/profile";
+import { serologyCollectionProfile } from "@/lib/serology-view/profile";
+import { surveillanceCollectionProfile } from "@/lib/surveillance-view/profile";
+import { interactionCollectionProfile } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
@@ -645,7 +654,7 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(dataTableProps.totalItems).toBe(0);
   });
 
-  it("prefetches the next page unless a caller opts out", () => {
+  it("does not prefetch the next page unless a caller opts in", () => {
     const { rerender } = render(
       <ResourceCollection
         profile={genomeCollectionProfile}
@@ -655,7 +664,7 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       />,
     );
     expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: true }),
+      expect.objectContaining({ prefetchNextPage: false }),
     );
 
     rerender(
@@ -664,11 +673,152 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
         repository={repository()}
         state={state}
         onStateChange={vi.fn()}
-        prefetchNextPage={false}
+        prefetchNextPage={true}
       />,
     );
     expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: false }),
+      expect.objectContaining({ prefetchNextPage: true }),
+    );
+  });
+
+  it("projects only visible columns plus the id field while keeping full detailFields, and updates when hidden columns are toggled", () => {
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    const initialCall = useResourceCollection.mock.calls.at(-1)?.[0];
+    const defaultVisibleIds = genomeCollectionProfile.columns
+      .filter((column) => column.visible !== false)
+      .map((column) => column.id);
+    expect(initialCall?.fields).toEqual([
+      genomeCollectionProfile.idField,
+      ...defaultVisibleIds,
+    ]);
+    expect(initialCall?.fields.length).toBeLessThan(
+      genomeCollectionProfile.columns.length,
+    );
+    expect(initialCall?.detailFields).toEqual(
+      genomeCollectionProfile.detailFields,
+    );
+
+    const fieldsBeforeReorder = initialCall?.fields;
+    callToolbar("setColumns", {
+      order: [
+        ...genomeCollectionProfile.columns.slice(1).map((column) => column.id),
+        genomeCollectionProfile.columns[0].id,
+      ],
+    });
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toEqual(
+      fieldsBeforeReorder,
+    );
+
+    callToolbar("setColumns", { visibility: { host_name: true } });
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toContain(
+      "host_name",
+    );
+  });
+
+  it("preserves all columns for detailFields when a profile does not specify detailFields", () => {
+    render(
+      <ResourceCollection
+        profile={interactionCollectionProfile}
+        repository={repository()}
+        state={{ filters: {}, page: 1, sort: "id:asc" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    const call = useResourceCollection.mock.calls.at(-1)?.[0];
+    expect(call?.fields.length).toBeLessThan(
+      interactionCollectionProfile.columns.length,
+    );
+    expect(call?.detailFields).toEqual(
+      interactionCollectionProfile.columns.map((column) => column.id),
+    );
+  });
+
+  it("includes hidden link placeholders, cell dependencies, rowHref fields, and selection action fields in projected fields", () => {
+    const amrFields = projectedCollectionFields(genomeAmrCollectionProfile, {
+      genome_name: true,
+    });
+    expect(amrFields).toEqual(expect.arrayContaining(["id", "genome_name", "genome_id"]));
+
+    const ppiFields = projectedCollectionFields(interactionCollectionProfile, {
+      interactor_a: true,
+      gene_b: true,
+    });
+    expect(ppiFields).toEqual(
+      expect.arrayContaining([
+        "id",
+        "interactor_a",
+        "feature_id_a",
+        "gene_b",
+        "feature_id_b",
+      ]),
+    );
+
+    const featureFields = projectedCollectionFields(featureCollectionProfile, {
+      product: true,
+    });
+    expect(featureFields).toEqual(
+      expect.arrayContaining(["feature_id", "product", "feature_type"]),
+    );
+
+    const proteinFeatureFields = projectedCollectionFields(
+      proteinFeatureCollectionProfile,
+      { patric_id: true },
+    );
+    expect(proteinFeatureFields).toEqual(
+      expect.arrayContaining(["id", "patric_id", "feature_id"]),
+    );
+
+    const biosetFields = projectedCollectionFields(biosetCollectionProfile, {
+      bioset_name: true,
+    });
+    expect(biosetFields).toEqual(
+      expect.arrayContaining(["bioset_id", "bioset_name", "exp_id"]),
+    );
+
+    const serologyFields = projectedCollectionFields(serologyCollectionProfile, {});
+    expect(serologyFields).toEqual(
+      expect.arrayContaining(["id", "sample_identifier", "test_type"]),
+    );
+
+    const surveillanceFields = projectedCollectionFields(
+      surveillanceCollectionProfile,
+      {},
+    );
+    expect(surveillanceFields).toEqual(
+      expect.arrayContaining(["id", "sample_identifier", "pathogen_test_type"]),
+    );
+
+    const structureFields = projectedCollectionFields(
+      {
+        resource: "protein_structure",
+        idField: "pdb_id",
+        columns: [{ id: "pdb_id", label: "PDB ID" }],
+      },
+      { pdb_id: true },
+    );
+    expect(structureFields).toEqual(
+      expect.arrayContaining(["pdb_id", "genome_id", "feature_id"]),
+    );
+
+    const strainFields = projectedCollectionFields(
+      {
+        resource: "strain",
+        idField: "id",
+        columns: [{ id: "strain", label: "Strain" }],
+      },
+      { strain: true },
+    );
+    expect(strainFields).toEqual(
+      expect.arrayContaining(["id", "strain", "genome_ids"]),
     );
   });
 

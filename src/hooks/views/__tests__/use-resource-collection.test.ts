@@ -231,7 +231,7 @@ describe("useResourceCollection", () => {
     );
   });
 
-  it("prefetches the next page when enabled but refreshes it during pagination", async () => {
+  it("prefetches the next page when enabled and serves it from the fresh cache during pagination", async () => {
     const data = repository();
     const collection = vi.spyOn(data, "collection").mockImplementation(
       (_resource, request) => Promise.resolve({
@@ -281,7 +281,74 @@ describe("useResourceCollection", () => {
     });
     expect(
       collection.mock.calls.filter(([, request]) => request.page === 2),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
+  });
+
+  it("keeps current rows on screen without showing a page skeleton while a new column projection loads", async () => {
+    const data = repository();
+    const expanded = Promise.withResolvers<
+      Awaited<ReturnType<DataRepository["collection"]>>
+    >();
+    const collection = vi.spyOn(data, "collection").mockImplementation(
+      (_resource, request) =>
+        request.fields?.includes("host_name")
+          ? expanded.promise
+          : Promise.resolve({
+              rows: [{ genome_id: "100.1", genome_name: "Page value" }],
+              total: 1,
+              facets: {},
+              page: 1,
+              pageSize: 200,
+            }),
+    );
+    const { result, rerender } = renderHook(
+      ({ fields }: { fields: readonly string[] }) =>
+        useResourceCollection({
+          repository: data,
+          resource: "genome",
+          idField: "genome_id",
+          fields,
+          prefetchNextPage: false,
+          state: initialState,
+          onStateChange: vi.fn(),
+        }),
+      {
+        wrapper: sharedClientWrapper(),
+        initialProps: {
+          fields: ["genome_id", "genome_name"] as readonly string[],
+        },
+      },
+    );
+
+    await waitFor(() => {
+      expect(result.current.rows).toHaveLength(1);
+    });
+
+    rerender({ fields: ["genome_id", "genome_name", "host_name"] });
+
+    await waitFor(() => {
+      expect(collection).toHaveBeenCalledTimes(2);
+    });
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.isPageLoading).toBe(false);
+    expect(result.current.rows).toEqual([
+      { genome_id: "100.1", genome_name: "Page value" },
+    ]);
+
+    expanded.resolve({
+      rows: [
+        { genome_id: "100.1", genome_name: "Page value", host_name: "Human" },
+      ],
+      total: 1,
+      facets: {},
+      page: 1,
+      pageSize: 200,
+    });
+    await waitFor(() => {
+      expect(result.current.rows).toEqual([
+        { genome_id: "100.1", genome_name: "Page value", host_name: "Human" },
+      ]);
+    });
   });
 
   it("does not prefetch from a previous query's placeholder total", async () => {
@@ -727,7 +794,7 @@ describe("useResourceCollection", () => {
     expect(collection).toHaveBeenCalledOnce();
   });
 
-  it("reuses facet counts on a remount inside their stale window", async () => {
+  it("reuses rows and facet counts on a remount inside their stale window", async () => {
     const data = repository();
     const collection = vi.spyOn(data, "collection").mockImplementation(
       (_resource, request) =>
@@ -770,13 +837,16 @@ describe("useResourceCollection", () => {
 
     const second = renderCollection();
     await waitFor(() => {
-      expect(
-        collection.mock.calls.filter(([, request]) => !request.facets),
-      ).toHaveLength(2);
+      expect(second.result.current.rows).toEqual([
+        { genome_id: "100.1", genome_name: "Page value" },
+      ]);
     });
     expect(second.result.current.facets).toEqual({
       genome_status: [{ value: "Complete", count: 1 }],
     });
+    expect(
+      collection.mock.calls.filter(([, request]) => !request.facets),
+    ).toHaveLength(1);
     expect(
       collection.mock.calls.filter(([, request]) => request.facets),
     ).toHaveLength(1);

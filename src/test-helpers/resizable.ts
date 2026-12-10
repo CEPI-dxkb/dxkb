@@ -27,11 +27,17 @@ export function stubResizableGeometry(size = 500) {
   });
 }
 
-/** The inline flex-grow per panel in DOM order; pass `root` for markup that is not mounted. */
+// react-resizable-panels writes a panel's flex-grow as its layout percentage / 100 x 1.001
+// (`ks()` in its dist), so 70% is "0.7007".
+const flexGrowPerPercent = 1.001 / 100;
+
+/** Each panel's layout percentage in DOM order, read back from its inline flex-grow ("70", "0"; "" when the library writes none); pass `root` for markup that is not mounted. */
 export function panelShares(root: ParentNode = document) {
-  return [...root.querySelectorAll("[data-panel]")].map(
-    (panel) => (panel as HTMLElement).style.flexGrow,
-  );
+  return [...root.querySelectorAll("[data-panel]")].map((panel) => {
+    const flexGrow = (panel as HTMLElement).style.flexGrow;
+    if (flexGrow === "") return "";
+    return String(Number((Number(flexGrow) / flexGrowPerPercent).toFixed(3)));
+  });
 }
 
 export function pressOnSeparator(key: string, index = 0) {

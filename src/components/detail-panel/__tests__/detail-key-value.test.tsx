@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import { DetailKeyValueTable, type DetailField } from "../detail-key-value";
 
@@ -66,7 +67,7 @@ describe("DetailKeyValueTable", () => {
           {
             label: "Link",
             value: "100.1",
-            render: () => <a href="/genome/100.1">100.1</a>,
+            render: () => <Link href="/genome/100.1">100.1</Link>,
           },
         ]}
       />,

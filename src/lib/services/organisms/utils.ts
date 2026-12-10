@@ -7,6 +7,7 @@ import {
   UpstreamError,
   upstreamServices,
 } from "@/lib/api/upstream-failure";
+import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { getRequiredEnv } from "@/lib/env";
 
 import { genomeScopeRql, type GenomeScope } from "./genome-scope";
@@ -156,7 +157,7 @@ export async function fetchOrganism(
   try {
     return await fetch(url, {
       ...init,
-      headers,
+      headers: withBvbrcServerUserAgent(url, headers),
       signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
       ...(token
         ? { cache: "no-store" as const, redirect: "error" as const }

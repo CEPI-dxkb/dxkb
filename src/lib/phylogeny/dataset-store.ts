@@ -3,6 +3,7 @@ import "server-only";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import {
   fetchUpstream,
   UpstreamError,
@@ -26,7 +27,7 @@ const remoteDatasetUrl = "https://www.bv-brc.org/charon/getDataset";
 const remoteFetchTimeoutMs = 30_000;
 const remoteRequestHeaders = {
   Accept: "application/json",
-  "User-Agent": "curl/8.7.1",
+  "User-Agent": bvbrcServerUserAgent,
 };
 const availableRemoteDatasetIds = new Set<string>();
 let inventoryPromise: Promise<Set<string>> | null = null;

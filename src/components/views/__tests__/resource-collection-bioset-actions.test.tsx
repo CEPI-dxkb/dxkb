@@ -702,7 +702,9 @@ describe("ResourceCollection Bioset actions", () => {
     expect(open).toHaveBeenCalledOnce();
 
     rejectExport?.(new Error("lookup failed"));
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
     expect(close).toHaveBeenCalledOnce();
 
     await user.click(button);

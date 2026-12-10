@@ -3,6 +3,7 @@
  * Messages name the service and cause, never the host; the host rides on `host` for server logs.
  */
 
+import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { noop } from "@/lib/utils";
 
 export type UpstreamFailureCode =
@@ -443,7 +444,7 @@ function e2eBudgetMs(timeoutMs: number): number {
   return Number.isFinite(cap) && cap > 0 ? Math.min(timeoutMs, cap) : timeoutMs;
 }
 
-/** `fetch` bounded by `timeoutMs`, composed with `init.signal`. Throws `UpstreamError` on failure; a caller's own abort rethrows untouched. */
+/** `fetch` bounded by `timeoutMs`, composed with `init.signal`, sending `bvbrcServerUserAgent` to a BV-BRC host (Cloudflare challenges Node's default). Throws `UpstreamError` on failure; a caller's own abort rethrows untouched. */
 export async function fetchUpstream(
   input: string | URL,
   init: RequestInit,
@@ -467,7 +468,11 @@ export async function fetchUpstream(
   const signal = callerSignal ? AbortSignal.any([callerSignal, budget]) : budget;
 
   try {
-    return await (options.fetcher ?? fetch)(input, { ...init, signal });
+    return await (options.fetcher ?? fetch)(input, {
+      ...init,
+      headers: withBvbrcServerUserAgent(input, init.headers),
+      signal,
+    });
   } catch (error) {
     if (callerSignal?.aborted) throw error;
     const failure = describeUpstreamFailure(error, options.service, {

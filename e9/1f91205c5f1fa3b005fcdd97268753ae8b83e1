@@ -1,0 +1,57 @@
+src/lib/views/child-collection-state.ts
+  s_5eaef3c0fad3db::t_f82a4e0dccbdcb 1
+src/lib/views/field-metadata.ts
+  s_5eaef3c0fad3db::t_57ce729dc5a983 4-5,12-14,18-24,66-67
+src/components/ui/__tests__/sonner.test.tsx
+  s_5eaef3c0fad3db::t_25e6130a25d34e 29
+  s_5eaef3c0fad3db::t_c0dae46b2d9c5e 1-28,30-35
+src/lib/data-api/selected-rows.ts
+  s_5eaef3c0fad3db::t_8c90ee6f9f4394 3
+src/lib/data-api/errors.ts
+  s_5eaef3c0fad3db::t_93325fd783f459 1-230
+src/lib/data-api/limits.ts
+  s_5eaef3c0fad3db::t_ca9d6619aa7694 1-9
+src/components/news/news-carousel-track.tsx
+  s_5eaef3c0fad3db::t_b8a910e5d17291 96
+  s_5eaef3c0fad3db::t_094875075c2244 105,119
+  s_5eaef3c0fad3db::t_5e44a7caa132d4 1-95,97-104,106-118,120-130
+src/components/news/__tests__/news-carousel-track.test.tsx
+  s_5eaef3c0fad3db::t_bd8720aeaf3c27 30,65,79,99
+  s_5eaef3c0fad3db::t_df39385ddd0cd5 1-29,31-64,66-78,80-98,100-117
+src/components/ui/sonner.tsx
+  s_5eaef3c0fad3db::t_179803fa59b9b5 3,5,8-11
+  s_5eaef3c0fad3db::t_98789d96e0dcaf 12
+src/lib/data-api/__tests__/limits-errors.test.ts
+  s_5eaef3c0fad3db::t_cf1673591a5c2d 1-106
+src/lib/data-api/validation.ts
+  s_5eaef3c0fad3db::t_f688f0852c0638 21,23-29,34-39
+src/lib/data-api/resources.ts
+  s_5eaef3c0fad3db::t_ca3ee63cbecfa6 19-24,44,46-51,93,96,98,101
+  s_5eaef3c0fad3db::t_d39c15f1fffab8 18
+src/lib/data-api/index.ts
+  s_5eaef3c0fad3db::t_fef5c6d9e082a8 10-14
+src/lib/genome-view/query.ts
+  s_5eaef3c0fad3db::t_be5f425784b674 3-4
+  s_5eaef3c0fad3db::t_79d8dbebf8cfe1 6,11-12
+  s_5eaef3c0fad3db::t_0ad2ac5e8020a7 5
+src/components/news/news-carousel.tsx
+  s_5eaef3c0fad3db::t_6459301f9e8140 7,25,30-78
+src/lib/views/__tests__/field-metadata.test.ts
+  s_5eaef3c0fad3db::t_5dd555b848481e 39-41,44-54,68,114,155,158,168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e91f91205c5f1fa3b005fcdd97268753ae8b83e1",
+  "prompts": {},
+  "sessions": {
+    "s_5eaef3c0fad3db": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e1bb896ffeFhli4oImjzAmMT",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,37 +1,10 @@
-import { computeShiftRangeIds, estimateHeaderWidth } from "../data-table-utils";
-
-const rows = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
-
-describe("computeShiftRangeIds", () => {
-  it("returns the inclusive range when anchor precedes target", () => {
-    expect(computeShiftRangeIds(rows, "b", "d")).toEqual(["b", "c", "d"]);
-  });
-
-  it("is order-independent (target precedes anchor)", () => {
-    expect(computeShiftRangeIds(rows, "d", "b")).toEqual(["b", "c", "d"]);
-  });
-
-  it("returns a single id when anchor equals target", () => {
-    expect(computeShiftRangeIds(rows, "c", "c")).toEqual(["c"]);
-  });
-
-  it("returns empty when the anchor id is not present", () => {
-    expect(computeShiftRangeIds(rows, "z", "c")).toEqual([]);
-  });
-
-  it("returns empty when the target id is not present", () => {
-    expect(computeShiftRangeIds(rows, "c", "z")).toEqual([]);
-  });
-});
+import { estimateHeaderWidth } from "../data-table-utils";
 
 describe("estimateHeaderWidth", () => {
-  it("sizes by the longest word (headers wrap), not the whole label", () => {
-    // "Collection" is the longest word: 10 characters * 7 + 32 padding.
-    expect(estimateHeaderWidth("Collection")).toBe(102);
-    expect(estimateHeaderWidth("Collection Year")).toBe(102);
-    expect(estimateHeaderWidth("Genome Name")).toBe(
-      estimateHeaderWidth("Genome"),
-    );
+  it("sizes the whole label on one line, with the sort pill's room", () => {
+    // The sort pill truncates its label: 15 characters * 7 + 50.
+    expect(estimateHeaderWidth("Collection Year")).toBe(155);
+    expect(estimateHeaderWidth("Collection")).toBe(120);
   });
 
   it("clamps to [60, 250]", () => {

@@ -1,21 +1,5 @@
 import { formatNumber, type NumberFormat } from "@/lib/number-format";
 
-export function computeShiftRangeIds(
-  rows: { id: string }[],
-  anchorId: string,
-  targetId: string,
-): string[] {
-  const anchorIdx = rows.findIndex((row) => row.id === anchorId);
-  const targetIdx = rows.findIndex((row) => row.id === targetId);
-  if (anchorIdx === -1 || targetIdx === -1) return [];
-
-  const from = Math.min(anchorIdx, targetIdx);
-  const to = Math.max(anchorIdx, targetIdx);
-  const ids: string[] = [];
-  for (let index = from; index <= to; index++) ids.push(rows[index].id);
-  return ids;
-}
-
 /**
  * What a cell shows. `format` (a column's `NumberFormat`) writes a count with
  * separators, GC content to 2 decimals or an e-value in scientific notation;
@@ -38,9 +22,19 @@ export function formatCellValue(
   return value;
 }
 
+/**
+ * Room a header cell needs beside its label: the cell's `px-2`, the sort
+ * pill's border, `px-1.5`, icon and gap, and the label's `pr-0.5`.
+ */
+export const headerChromeWidth = 50;
+
+/**
+ * A first guess at a column's width from its header: the whole label on one
+ * line, since the sort pill truncates rather than wraps.
+ */
 export function estimateHeaderWidth(label: string): number {
-  const longestWord = label
-    .split(/\s+/)
-    .reduce((a, b) => (a.length >= b.length ? a : b), "");
-  return Math.min(Math.max(longestWord.length * 7 + 32, 60), 250);
+  return Math.min(
+    Math.max(label.trim().length * 7 + headerChromeWidth, 60),
+    250,
+  );
 }

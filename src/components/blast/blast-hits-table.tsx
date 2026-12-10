@@ -9,6 +9,7 @@ import {
   type DataTableColumn,
   type DataTableRow,
 } from "@/components/shared/data-table";
+import { estimateHeaderWidth } from "@/components/shared/data-table-utils";
 import type { CollectionColumnOption } from "@/components/views/collection-filters/types";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { BlastHitDetail } from "@/lib/blast/hit-details";
@@ -405,6 +406,22 @@ const columnLabels = createHitColumns(noop).map((column) => ({
   label: column.label,
 }));
 
+/**
+ * `defaultColumnWidths`, each floored at its header's one-line width: fixed
+ * saved widths bypass the table's own header estimate, so a short default would
+ * truncate a long label.
+ */
+export const blastDefaultColumnWidths: Record<string, number> =
+  Object.fromEntries(
+    columnLabels.map((column) => [
+      column.id,
+      Math.max(
+        defaultColumnWidths[column.id] ?? 0,
+        estimateHeaderWidth(column.label),
+      ),
+    ]),
+  );
+
 const defaultColumnOrder = columnLabels.map((column) => column.id);
 
 /** Every column starts shown. */
@@ -542,7 +559,7 @@ export function BlastHitsTable({
           order: sameOrder(ids, defaultColumnOrder) ? undefined : ids,
         });
       }}
-      savedColumnWidths={{ ...defaultColumnWidths, ...layout.widths }}
+      savedColumnWidths={{ ...blastDefaultColumnWidths, ...layout.widths }}
       onColumnWidthsCommit={(widths) => {
         updateLayout((current) => ({
           widths: { ...current.widths, ...widths },

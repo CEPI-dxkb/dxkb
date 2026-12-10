@@ -1,0 +1,27 @@
+src/__tests__/next-config.test.ts
+  s_31d8bf04dd15e2::t_ad8c5f7c9aa27f 40-79
+next.config.ts
+  s_31d8bf04dd15e2::t_24a6545da0e496 36-42,50-62,92-107,119
+src/app/(footer)/team/page.tsx
+  s_31d8bf04dd15e2::t_67058a4b16c6cb 296,309
+scripts/build-auspice.mjs
+  s_31d8bf04dd15e2::t_06273342ea34b1 12,28,33-101,172-174,176-184,191-204,211,213
+scripts/auspice-shell.test.ts
+  s_31d8bf04dd15e2::t_9baaf3ca41d129 29,32-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "32251c4379159a3bf3a3418d8e758c700c297777",
+  "prompts": {},
+  "sessions": {
+    "s_31d8bf04dd15e2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea335ffeo6oteeUroeCBqP",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

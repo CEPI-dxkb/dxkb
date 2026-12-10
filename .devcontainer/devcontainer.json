@@ -30,14 +30,11 @@
         "vscode": {
             "extensions": [
                 "oxc.oxc-vscode",
-                "esbenp.prettier-vscode",
                 "bradlc.vscode-tailwindcss",
                 "vitest.explorer",
                 "GitHub.vscode-github-actions"
             ],
             "settings": {
-                "editor.defaultFormatter": "esbenp.prettier-vscode",
-                "editor.formatOnSave": true,
                 "editor.codeActionsOnSave": {
                     "source.fixAll.oxc": "explicit"
                 },

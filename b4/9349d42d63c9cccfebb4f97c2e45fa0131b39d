@@ -1,0 +1,19 @@
+AGENTS.md
+  s_37d8717a60c356::t_bb21e6e2f42d53 84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b49349d42d63c9cccfebb4f97c2e45fa0131b39d",
+  "prompts": {},
+  "sessions": {
+    "s_37d8717a60c356": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7a9708-3602-48cf-8fdb-9d376b197ec9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

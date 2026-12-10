@@ -19,7 +19,10 @@ vi.mock("@/components/ui/button", () => ({
   ),
 }));
 
-stubResizableGeometry();
+// Every element at 800px makes the group 1,600px, so the side-by-side 340px
+// minimum (the 68px rail plus a usable body) is a 21.25% share and never clamps
+// the 30% default; the closed panel is the rail, a 4.25% share.
+stubResizableGeometry(800);
 
 // vitest.config.mts sets clearMocks but not restoreMocks; restore so a failing
 // assertion cannot leave document.cookie spied.
@@ -159,7 +162,9 @@ describe("ResourceWorkspace layout", () => {
     expect(panelShares()).toStrictEqual(["70", "30"]);
     expect(panelGroup().style.flexDirection).toBe("row");
     expect(separator()).toHaveAttribute("aria-orientation", "vertical");
-    expect(resizeWindow()).toStrictEqual(["40", "70", "90"]);
+    // The panel is collapsible, so the separator's far end is the rail's 4.25%
+    // share, past the 340px minimum.
+    expect(resizeWindow()).toStrictEqual(["40", "70", "95.75"]);
 
     pressOnSeparator("ArrowLeft");
     expect(panelShares()).toStrictEqual(["65", "35"]);
@@ -177,12 +182,11 @@ describe("ResourceWorkspace layout", () => {
     expect(panelShares()).toStrictEqual(["55", "45"]);
     expect(panelGroup().style.flexDirection).toBe("column");
     expect(separator()).toHaveAttribute("aria-orientation", "horizontal");
-    const actionStrip = screen.getByText("Actions").closest("aside");
-    expect(actionStrip?.className).toContain("max-md:max-h-20");
-    expect(actionStrip?.querySelector(".scrollbar-themed")?.className).toContain(
-      "max-md:overflow-x-auto",
-    );
-    expect(resizeWindow()).toStrictEqual(["40", "55", "75"]);
+    const tileArea = screen.getByRole("group", { name: "Actions" });
+    const rail = tileArea.closest("[data-slot='action-rail']");
+    expect(rail?.parentElement).toHaveClass("h-20");
+    expect(tileArea).toHaveClass("scrollbar-themed", "max-md:overflow-x-auto");
+    expect(resizeWindow()).toStrictEqual(["40", "55", "95"]);
 
     expect(separator().className).toContain("max-md:hidden");
     for (const key of ["ArrowUp", "ArrowDown", "Home", "End"]) {
@@ -190,9 +194,9 @@ describe("ResourceWorkspace layout", () => {
       expect(panelShares()).toStrictEqual(["55", "45"]);
     }
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(screen.getByText("Details")).toBeInTheDocument();
   });
 
@@ -240,26 +244,37 @@ describe("ResourceWorkspace layout", () => {
     renderWorkspace();
 
     // The tab sits inset in the shell's fill region, so no edge is left open.
-    const rail = screen.getByText("Actions").closest("aside")?.firstElementChild;
-    const details = screen.getByText("Details").parentElement;
-    expect(rail).toHaveClass("rounded-lg", "border", "bg-muted");
-    expect(details).toHaveClass("rounded-lg", "border", "overflow-hidden");
-    // Open, the rail gives up its edge toward the panel, where the handle (side by side) or the
-    // panel's top border (stacked) is the single divider.
-    expect(rail).toHaveClass("md:rounded-r-none", "md:border-r-0", "max-md:rounded-b-none", "max-md:border-b-0");
-    expect(details).toHaveClass("md:rounded-l-none", "md:border-l-0");
-    // Stacked, the panel's top corners square off against the rail's square bottom ones, so the
-    // two meet without a notch.
-    expect(details).toHaveClass("max-md:rounded-t-none");
-    expect(details).not.toHaveClass("max-md:border-t-0");
-    expect(rail).not.toHaveClass("rounded-l-lg");
-    expect(rail).not.toHaveClass("border-l");
+    // The rail and the body share one card inside the detail panel; the body's
+    // own edge toward the rail is the single divider.
+    const tileArea = screen.getByRole("group", { name: "Actions" });
+    const card = tileArea.closest(".rounded-lg");
+    const details = screen.getByRole("complementary", { name: "Details" });
+    expect(card).toHaveClass("rounded-lg", "border", "bg-card", "overflow-hidden");
+    expect(card).toContainElement(details);
+    expect(details).toHaveClass("border-l");
+    expect(details).toHaveTextContent("Details");
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
-    expect(rail).toHaveClass("rounded-lg", "border");
-    expect(rail).not.toHaveClass("md:border-r-0");
-    expect(rail).not.toHaveClass("max-md:border-b-0");
+    // Closed, the same card holds the rail alone.
+    expect(tileArea.closest(".rounded-lg")).toBe(card);
+    expect(card).toHaveClass("rounded-lg", "border");
+    expect(card).toContainElement(screen.getByText("Actions"));
+  });
+
+  it("stacks the rail above the body in the same card when narrow", () => {
+    mockViewport(true);
+    renderWorkspace();
+
+    const card = screen
+      .getByRole("group", { name: "Actions" })
+      .closest(".rounded-lg");
+    const details = screen.getByRole("complementary", { name: "Details" });
+    expect(card).toHaveClass("rounded-lg", "border", "bg-card", "flex-col");
+    expect(card).toContainElement(details);
+    // Stacked, the body's top edge is the one divider under the rail row.
+    expect(details).toHaveClass("border-t");
+    expect(details).not.toHaveClass("border-l");
   });
 
   it("removes the details region when the side panel is no longer available", () => {
@@ -276,10 +291,11 @@ describe("ResourceWorkspace layout", () => {
       </ResourceWorkspace>,
     );
 
-    expect(panelShares()).toHaveLength(1);
-    expect(
-      document.querySelector("[data-slot='resizable-handle']"),
-    ).not.toBeInTheDocument();
+    // The panel closes to the rail, which stays, and the separator is disabled.
+    expect(screen.queryByText("Details")).not.toBeInTheDocument();
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
+    expect(separator()).not.toHaveAttribute("tabindex");
+    expect(screen.getByText("Actions")).toBeInTheDocument();
   });
 });
 
@@ -289,16 +305,16 @@ describe("ResourceWorkspace panel toggle", () => {
     renderWorkspace(false);
 
     expect(screen.queryByText("Select a row to view details")).not.toBeInTheDocument();
-    expect(panelShares()).toHaveLength(1);
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(screen.getByText("Select a row to view details")).toBeInTheDocument();
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
-    expect(panelShares()).toHaveLength(2);
+    expect(panelShares()).toStrictEqual(["70", "30"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
     expect(screen.queryByText("Select a row to view details")).not.toBeInTheDocument();
-    expect(panelShares()).toHaveLength(1);
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
   });
 
   it("uses the caller's empty-state message", () => {
@@ -313,7 +329,7 @@ describe("ResourceWorkspace panel toggle", () => {
       </ResourceWorkspace>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(
       screen.getByText("Select a leaf in the tree to view details"),
     ).toBeInTheDocument();
@@ -322,7 +338,7 @@ describe("ResourceWorkspace panel toggle", () => {
   it("swaps the empty state for details when a selection arrives", () => {
     mockViewport(false);
     const { rerender } = renderWorkspace(false);
-    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(screen.getByText("Select a row to view details")).toBeInTheDocument();
 
     rerender(
@@ -337,7 +353,9 @@ describe("ResourceWorkspace panel toggle", () => {
 
     expect(screen.getByText("Details")).toBeInTheDocument();
     expect(screen.queryByText("Select a row to view details")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument();
   });
 
   it("offers no panel without the action rail", () => {
@@ -352,7 +370,9 @@ describe("ResourceWorkspace panel toggle", () => {
       </ResourceWorkspace>,
     );
 
-    expect(screen.queryByRole("button", { name: "Show" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Show details panel" }),
+    ).not.toBeInTheDocument();
     expect(panelShares()).toHaveLength(1);
   });
 });
@@ -424,6 +444,27 @@ describe("ResourceWorkspace slot mounting", () => {
     expect(probes.counts()).toStrictEqual({ mounts: 3, cleanups: 0 });
   });
 
+  it("stays closed across the breakpoint, even where the other layout was cached open", () => {
+    const viewport = mockViewport(false);
+    renderWorkspace();
+    // Both layouts are registered open first, so each id has a cached open split.
+    viewport.crossBreakpoint(true);
+    viewport.crossBreakpoint(false);
+    fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
+
+    viewport.crossBreakpoint(true);
+    expect(screen.queryByText("Details")).not.toBeInTheDocument();
+    // Stacked, the closed rail is the 80px row, along the vertical axis.
+    expect(panelShares()).toStrictEqual(["95", "5"]);
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
+    expect(panelShares()).toStrictEqual(["55", "45"]);
+
+    viewport.crossBreakpoint(false);
+    expect(screen.getByText("Details")).toBeInTheDocument();
+    expect(panelShares()).toStrictEqual(["70", "30"]);
+  });
+
   it.each([
     { name: "narrow", narrow: true },
     { name: "wide", narrow: false },
@@ -436,7 +477,10 @@ describe("ResourceWorkspace slot mounting", () => {
       // `hidden: true`: rendering both layouts and hiding one is the wrong fix,
       // and a visibility-filtered query would miss it.
       expect(
-        screen.getAllByRole("button", { hidden: true, name: /^(Hide|Show)$/ }),
+        screen.getAllByRole("button", {
+          hidden: true,
+          name: /^(Hide|Show) details panel$/,
+        }),
       ).toHaveLength(1);
       for (const slot of ["Table", "Actions", "Details"]) {
         expect(screen.getAllByText(slot)).toHaveLength(1);
@@ -473,13 +517,15 @@ describe("ResourceWorkspace slot mounting", () => {
     expect(document.querySelector("aside")).not.toBeInTheDocument();
     expect(screen.queryByText("Rail actions")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^(Hide|Show)$/ }),
+      screen.queryByRole("button", { name: /^(Hide|Show) details panel$/ }),
     ).not.toBeInTheDocument();
     expect(panelShares()).toHaveLength(1);
 
     rerender(workspace(true));
     expect(screen.getByText("Rail actions")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Toolbar local state")).toHaveValue(
       "keyword draft",
     );

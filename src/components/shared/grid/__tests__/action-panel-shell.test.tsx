@@ -1,0 +1,544 @@
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { Copy } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
+import { renderToString } from "react-dom/server"
+
+import { ResourceWorkspace } from "@/components/views/resource-workspace"
+import { jobsPanelIds } from "@/constants/jobs-panels"
+import { workspacePanelIds } from "@/constants/workspace-panels"
+import { useUiPreference } from "@/lib/ui-preferences/provider"
+import { stubMatchMedia } from "@/test-helpers/match-media"
+import { createUiPreferencesWrapper } from "@/test-helpers/react"
+import {
+  panelShares,
+  pressOnSeparator,
+  stubResizableGeometry,
+} from "@/test-helpers/resizable"
+
+import { ActionPanelShell, type ActionPanelShellProps } from "../action-panel-shell"
+import { RailTile } from "../action-rail"
+
+// The library sizes a group as the sum of its panels' widths: every element at 800px makes it
+// 1,600px, so the rail's 68px collapsed size is a 4.25% share and the 340px minimum 21.25%.
+stubResizableGeometry(800)
+
+beforeEach(() => {
+  stubMatchMedia(false)
+})
+
+// clearMocks is set but not restoreMocks; restore so a failing assertion cannot leave
+// document.cookie spied.
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const bounds = { defaultSize: "30%", minSize: "340px", maxSize: "60%" }
+
+function Shell(props: Partial<ActionPanelShellProps>) {
+  return (
+    <ActionPanelShell
+      panel={<p>detail body</p>}
+      emptyPanel={<p>nothing selected</p>}
+      panelHasContent
+      panelBounds={bounds}
+      panelSize={{ onCommit: () => undefined }}
+      mainPanelId="main"
+      panelId="detail"
+      {...props}
+    >
+      <p>table</p>
+    </ActionPanelShell>
+  )
+}
+
+const PreferencesWrapper = createUiPreferencesWrapper()
+
+/** The shell inside the providers a page gives it, for `renderToString`. */
+function ShellMarkup(props: Partial<ActionPanelShellProps>) {
+  return (
+    <PreferencesWrapper>
+      <Shell {...props} />
+    </PreferencesWrapper>
+  )
+}
+
+function separator() {
+  return document.querySelector<HTMLElement>("[data-slot='resizable-handle']")
+}
+
+describe("ActionPanelShell", () => {
+  it("MSA-style use keeps the toggle with no tiles and shows the empty help", async () => {
+    render(
+      <ResourceWorkspace
+        hasSidePanel={false}
+        emptySelectionMessage="Shift + drag on the alignment to select sequences"
+        sidePanel={null}
+      >
+        <p>alignment</p>
+      </ResourceWorkspace>,
+      { wrapper: createUiPreferencesWrapper() },
+    )
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show details panel" }),
+    )
+    expect(
+      screen.getByText("Shift + drag on the alignment to select sequences"),
+    ).toBeVisible()
+  })
+
+  it("keeps focus on the toggle across Hide and Show (the rail is not remounted)", async () => {
+    render(
+      <ResourceWorkspace
+        hasSidePanel
+        sidePanel={<p>detail</p>}
+        actionBar={<RailTile label="Copy" icon={Copy} disabledReason={null} />}
+      >
+        <p>t</p>
+      </ResourceWorkspace>,
+      { wrapper: createUiPreferencesWrapper() },
+    )
+    const tile = screen.getByRole("button", { name: "Copy" })
+    const toggle = screen.getByRole("button", { name: "Hide details panel" })
+    toggle.focus()
+    await userEvent.keyboard("{Enter}")
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).toHaveFocus()
+    expect(screen.getByText("t")).toBeInTheDocument()
+    expect(screen.queryByText("detail")).toBeNull()
+    expect(screen.getByRole("button", { name: "Copy" })).toBe(tile)
+    await userEvent.keyboard("{Enter}")
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toHaveFocus()
+    expect(screen.getByRole("button", { name: "Copy" })).toBe(tile)
+    expect(screen.getByText("detail")).toBeInTheDocument()
+  })
+
+  it("points the toggle at the panel body only while it is mounted", () => {
+    const { rerender } = render(<Shell open />)
+    const body = screen.getByRole("complementary", { name: "Details" })
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toHaveAttribute("aria-controls", body.id)
+    rerender(<Shell open={false} />)
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).not.toHaveAttribute("aria-controls")
+  })
+
+  it("follows a controlled open state (Workspace context) and reports a drag close", () => {
+    const onOpenChange = vi.fn()
+    const { rerender } = render(<Shell open onOpenChange={onOpenChange} />)
+    expect(screen.getByRole("complementary", { name: "Details" })).toBeVisible()
+    rerender(<Shell open={false} onOpenChange={onOpenChange} />)
+    expect(screen.queryByText("detail body")).toBeNull()
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    rerender(<Shell open onOpenChange={onOpenChange} />)
+    expect(panelShares()).toStrictEqual(["70", "30"])
+    expect(onOpenChange).not.toHaveBeenCalled()
+    // End moves the separator toward the end (et(t, 100)), shrinking the detail panel to its
+    // collapsed size.
+    pressOnSeparator("End")
+    expect(onOpenChange).toHaveBeenCalledWith(false, "drag")
+  })
+
+  it("reports the toggle as the reason in controlled mode", async () => {
+    const onOpenChange = vi.fn()
+    render(<Shell open onOpenChange={onOpenChange} />)
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    )
+    expect(onOpenChange).toHaveBeenCalledWith(false, "toggle")
+    // Controlled: nothing changes until the owner passes the new state.
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+  })
+
+  it("never saves the collapsed share, and reopens at the saved width", () => {
+    const onCommit = vi.fn()
+    const { rerender } = render(<Shell open panelSize={{ onCommit }} />)
+    pressOnSeparator("ArrowLeft")
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    const saved = (onCommit.mock.calls[0][0] as { detail: number }).detail
+    expect(saved).toBe(35)
+    pressOnSeparator("End")
+    expect(onCommit).toHaveBeenCalledTimes(1) // the drag-close saved nothing
+    rerender(<Shell open={false} panelSize={{ onCommit }} />)
+    rerender(
+      <Shell
+        open
+        panelBounds={{ ...bounds, defaultSize: `${String(saved)}%` }}
+        panelSize={{ onCommit }}
+      />,
+    )
+    expect(Number(panelShares()[1])).toBeCloseTo(saved, 1)
+    expect(onCommit).toHaveBeenCalledTimes(1) // an imperative reopen saves nothing either
+  })
+
+  it("disables the separator while closed", () => {
+    render(<Shell open={false} />)
+    const handle = separator()
+    expect(handle).not.toHaveAttribute("tabindex")
+    pressOnSeparator("Home")
+    expect(screen.queryByText("detail body")).toBeNull()
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+  })
+
+  it("paints closed before hydration: the table fills the row and the rail is 68px", () => {
+    const html = document.createElement("div")
+    html.innerHTML = renderToString(<ShellMarkup open={false} />)
+    const [main, detail] = html.querySelectorAll<HTMLElement>("[data-panel]")
+    expect(main.style.flexGrow).toBe("1")
+    expect(detail.style.flexBasis).toBe("68px")
+    expect(detail.style.flexGrow).toBe("")
+    expect(html.textContent).not.toContain("detail body")
+    expect(
+      html.querySelector("[aria-label='Show details panel']"),
+    ).not.toBeNull()
+  })
+
+  it("paints open before hydration at the open size, from the first HTML", () => {
+    const html = document.createElement("div")
+    html.innerHTML = renderToString(<ShellMarkup open />)
+    const [main, detail] = html.querySelectorAll<HTMLElement>("[data-panel]")
+    expect(main.style.flexGrow).toBe("1")
+    expect(detail.style.flexBasis).toBe("30%")
+    expect(detail.style.flexGrow).toBe("")
+    expect(html.textContent).toContain("detail body")
+    expect(
+      html.querySelector("[aria-label='Hide details panel']"),
+    ).not.toBeNull()
+  })
+
+  it("opens at the minimum when the open size would snap back to the rail", () => {
+    // 12% of 1,600px is 192px, under the 204px midpoint between the 68px rail and the 340px
+    // minimum, where the library collapses a collapsible panel.
+    const narrowOpen = { ...bounds, defaultSize: "12%" }
+    const { unmount } = render(<Shell open panelBounds={narrowOpen} />)
+    expect(Number(panelShares()[1])).toBeCloseTo(21.25, 2)
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+    unmount()
+
+    const { rerender } = render(
+      <Shell open={false} panelBounds={narrowOpen} />,
+    )
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    rerender(<Shell open panelBounds={narrowOpen} />)
+    expect(Number(panelShares()[1])).toBeCloseTo(21.25, 2)
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+  })
+
+  it("puts the panel back when a controlled owner ignores a drag close", () => {
+    const onOpenChange = vi.fn()
+    render(<Shell open onOpenChange={onOpenChange} />)
+    pressOnSeparator("End")
+    expect(onOpenChange).toHaveBeenCalledWith(false, "drag")
+    // `open` is still true, so the panel matches it again rather than showing the body in the
+    // rail's 68px.
+    expect(panelShares()).toStrictEqual(["70", "30"])
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+  })
+
+  it("clamps to px bounds (Jobs)", () => {
+    render(
+      <Shell
+        open
+        panelBounds={{ defaultSize: "60%", minSize: 190, maxSize: 680 }}
+      />,
+    )
+    // the group is the sum of the stubbed panel widths: 1,600 px with stubResizableGeometry(800)
+    expect(Number(panelShares()[1])).toBeCloseTo((680 / 1600) * 100, 1)
+  })
+
+  describe("uncontrolled", () => {
+    it("opens when content arrives and closes when it goes, and the toggle flips it", async () => {
+      const onOpenChange = vi.fn()
+      const { rerender } = render(
+        <Shell panelHasContent={false} onOpenChange={onOpenChange} />,
+      )
+      expect(screen.queryByRole("complementary")).toBeNull()
+      rerender(<Shell panelHasContent onOpenChange={onOpenChange} />)
+      expect(screen.getByText("detail body")).toBeInTheDocument()
+      rerender(<Shell panelHasContent={false} onOpenChange={onOpenChange} />)
+      expect(screen.queryByRole("complementary")).toBeNull()
+      await userEvent.click(
+        screen.getByRole("button", { name: "Show details panel" }),
+      )
+      expect(screen.getByText("nothing selected")).toBeInTheDocument()
+      expect(onOpenChange).toHaveBeenLastCalledWith(true, "toggle")
+    })
+
+    it("closes itself after a drag shut and reopens from the toggle", async () => {
+      render(<Shell />)
+      pressOnSeparator("End")
+      expect(screen.queryByText("detail body")).toBeNull()
+      expect(
+        screen.getByRole("button", { name: "Show details panel" }),
+      ).toBeInTheDocument()
+      await userEvent.click(
+        screen.getByRole("button", { name: "Show details panel" }),
+      )
+      expect(screen.getByText("detail body")).toBeInTheDocument()
+      expect(panelShares()).toStrictEqual(["70", "30"])
+    })
+
+    it("honours defaultOpen over the content rule on mount", () => {
+      render(<Shell defaultOpen={false} />)
+      expect(screen.queryByText("detail body")).toBeNull()
+      expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    })
+  })
+
+  it("renders no rail and no panel while the rail is hidden, without remounting the main content", () => {
+    let mounts = 0
+    function Table() {
+      useEffect(() => {
+        mounts += 1
+      }, [])
+      return <p>table</p>
+    }
+    const shell = (railHidden: boolean) => (
+      <ActionPanelShell
+        railHidden={railHidden}
+        panel={<p>detail body</p>}
+        emptyPanel={null}
+        panelHasContent
+        panelBounds={bounds}
+        panelSize={{ onCommit: () => undefined }}
+        panelId="detail"
+      >
+        <Table />
+      </ActionPanelShell>
+    )
+    const { rerender } = render(shell(false))
+    rerender(shell(true))
+    expect(
+      screen.queryByRole("button", { name: /details panel/ }),
+    ).toBeNull()
+    expect(separator()).toBeNull()
+    expect(panelShares()).toHaveLength(1)
+    rerender(shell(false))
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+    expect(panelShares()).toStrictEqual(["70", "30"])
+    expect(mounts).toBe(1)
+  })
+})
+
+/** The Workspace's adapter as Task 5.4 wires it: controlled by its context, the cookie keyed by its panel ids. */
+let openWorkspacePanel: () => void = () => undefined
+function WorkspaceAdapter({ initiallyOpen }: { initiallyOpen: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen)
+  const [savedLayout, setSavedLayout] = useUiPreference("workspacePanelLayout")
+  useEffect(() => {
+    openWorkspacePanel = () => {
+      setOpen(true)
+    }
+  }, [])
+  return (
+    <ActionPanelShell
+      open={open}
+      onOpenChange={setOpen}
+      panel={<p>Workspace details</p>}
+      emptyPanel={null}
+      panelHasContent
+      panelBounds={{
+        defaultSize: `${String(savedLayout[workspacePanelIds.details])}%`,
+        minSize: "340px",
+        maxSize: "70%",
+      }}
+      panelSize={{
+        onCommit: ({ main, detail }) => {
+          setSavedLayout({
+            [workspacePanelIds.main]: main,
+            [workspacePanelIds.details]: detail,
+          })
+        },
+      }}
+      mainPanelId={workspacePanelIds.main}
+      panelId={workspacePanelIds.details}
+      narrowLayout="none"
+    >
+      <span>Files</span>
+    </ActionPanelShell>
+  )
+}
+
+function workspaceWrapper(savedLayout?: Record<string, number>) {
+  const PreferencesWrapper = createUiPreferencesWrapper(
+    savedLayout
+      ? {
+          workspacePanelLayout: {
+            "workspace-main": savedLayout["workspace-main"],
+            "workspace-details": savedLayout["workspace-details"],
+          },
+        }
+      : {},
+  )
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <PreferencesWrapper>{children}</PreferencesWrapper>
+  }
+}
+
+function layoutWrites(cookieSpy: { mock: { calls: string[][] } }, name: string) {
+  return cookieSpy.mock.calls
+    .map(([value]) => value.split(";")[0])
+    .filter((pair) => pair.startsWith(`${name}=`))
+}
+
+describe("ActionPanelShell layout persistence (Workspace)", () => {
+  it("paints the details panel closed before hydration", () => {
+    const Wrapper = workspaceWrapper({
+      "workspace-main": 30,
+      "workspace-details": 70,
+    })
+    const serverHtml = document.createElement("div")
+    serverHtml.innerHTML = renderToString(
+      <Wrapper>
+        <WorkspaceAdapter initiallyOpen={false} />
+      </Wrapper>,
+    )
+    // No defaultLayout while closed: the main panel paints with flex-grow 1 and the details
+    // panel at its 68px defaultSize (the rail), never the saved 70%.
+    expect(panelShares(serverHtml)).toStrictEqual(["1", ""])
+    expect(
+      serverHtml.querySelector<HTMLElement>("#workspace-details")?.style
+        .flexBasis,
+    ).toBe("68px")
+  })
+
+  it("opens the details panel at the saved width", () => {
+    render(<WorkspaceAdapter initiallyOpen={false} />, {
+      wrapper: workspaceWrapper({ "workspace-main": 30, "workspace-details": 70 }),
+    })
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    act(() => {
+      openWorkspacePanel()
+    })
+    expect(panelShares()).toStrictEqual(["30", "70"])
+  })
+
+  it("saves a user resize, not the mount-time layout", () => {
+    const cookieSpy = vi.spyOn(document, "cookie", "set")
+    render(<WorkspaceAdapter initiallyOpen={false} />, {
+      wrapper: workspaceWrapper(),
+    })
+    act(() => {
+      openWorkspacePanel()
+    })
+    expect(panelShares()).toStrictEqual(["60", "40"])
+    expect(layoutWrites(cookieSpy, "dxkb-workspace-panel-layout")).toStrictEqual(
+      [],
+    )
+
+    pressOnSeparator("ArrowLeft")
+    expect(panelShares()).toStrictEqual(["55", "45"])
+    expect(cookieSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        `dxkb-workspace-panel-layout=${encodeURIComponent('{"workspace-main":55,"workspace-details":45}')}`,
+      ),
+    )
+  })
+
+  it("reopens at the saved width after the user drags the panel shut", () => {
+    const cookieSpy = vi.spyOn(document, "cookie", "set")
+    render(<WorkspaceAdapter initiallyOpen={false} />, {
+      wrapper: workspaceWrapper(),
+    })
+    act(() => {
+      openWorkspacePanel()
+    })
+    pressOnSeparator("ArrowLeft")
+    pressOnSeparator("End")
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(screen.queryByText("Workspace details")).toBeNull()
+    expect(layoutWrites(cookieSpy, "dxkb-workspace-panel-layout")).toStrictEqual(
+      [
+        `dxkb-workspace-panel-layout=${encodeURIComponent('{"workspace-main":55,"workspace-details":45}')}`,
+      ],
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }))
+    expect(panelShares()).toStrictEqual(["55", "45"])
+  })
+})
+
+/** The Jobs adapter as Task 4.6 wires it: controlled, open by default, px bounds. */
+function JobsAdapter() {
+  const [open, setOpen] = useState(true)
+  const [layout, setLayout] = useUiPreference("jobsPanelLayout")
+  return (
+    <ActionPanelShell
+      open={open}
+      onOpenChange={setOpen}
+      panel={<span>Job</span>}
+      emptyPanel={null}
+      panelHasContent
+      panelBounds={{
+        defaultSize: `${String(layout[jobsPanelIds.details])}%`,
+        minSize: 190,
+        maxSize: 680,
+      }}
+      panelSize={{
+        onCommit: ({ main, detail }) => {
+          setLayout({ [jobsPanelIds.main]: main, [jobsPanelIds.details]: detail })
+        },
+      }}
+      mainPanelId={jobsPanelIds.main}
+      panelId={jobsPanelIds.details}
+      narrowLayout="none"
+    >
+      <span>Jobs table</span>
+    </ActionPanelShell>
+  )
+}
+
+const savedJobsLayout = { "jobs-main": 70, "jobs-details": 30 }
+
+describe("ActionPanelShell layout persistence (Jobs)", () => {
+  it("keeps today's default split", () => {
+    render(<JobsAdapter />, { wrapper: createUiPreferencesWrapper() })
+    expect(panelShares()).toStrictEqual(["78.947", "21.053"])
+  })
+
+  it("restores the saved split", () => {
+    render(<JobsAdapter />, {
+      wrapper: createUiPreferencesWrapper({ jobsPanelLayout: savedJobsLayout }),
+    })
+    expect(panelShares()).toStrictEqual(["70", "30"])
+  })
+
+  it("saves a user resize", () => {
+    const cookieSpy = vi.spyOn(document, "cookie", "set")
+    render(<JobsAdapter />, {
+      wrapper: createUiPreferencesWrapper({ jobsPanelLayout: savedJobsLayout }),
+    })
+    pressOnSeparator("ArrowLeft")
+    expect(panelShares()).toStrictEqual(["65", "35"])
+    expect(cookieSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        `dxkb-jobs-panel-layout=${encodeURIComponent('{"jobs-main":65,"jobs-details":35}')}`,
+      ),
+    )
+  })
+
+  it("reopens at the saved width after the user drags the panel shut", () => {
+    const cookieSpy = vi.spyOn(document, "cookie", "set")
+    render(<JobsAdapter />, {
+      wrapper: createUiPreferencesWrapper({ jobsPanelLayout: savedJobsLayout }),
+    })
+    pressOnSeparator("ArrowLeft")
+    pressOnSeparator("End")
+    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(layoutWrites(cookieSpy, "dxkb-jobs-panel-layout")).toStrictEqual([
+      `dxkb-jobs-panel-layout=${encodeURIComponent('{"jobs-main":65,"jobs-details":35}')}`,
+    ])
+
+    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }))
+    expect(panelShares()).toStrictEqual(["65", "35"])
+  })
+})

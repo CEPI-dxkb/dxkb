@@ -1,0 +1,82 @@
+src/lib/data-api/__tests__/validation.test.ts
+  s_2d313b8c6b37e5::t_a9d94465a71614 388,393
+src/app/api/circular-viewer/[operation]/route.ts
+  s_2d313b8c6b37e5::t_fc4102dd46cebf 102-112,123-126
+  s_2d313b8c6b37e5::t_b0c85481f621a3 2
+src/app/api/circular-viewer/[operation]/__tests__/route.test.ts
+  s_2d313b8c6b37e5::t_277d9780ec9201 32-38,48,58,67-78
+  s_31d8bf04dd15e2::t_ea1519d25844d9 6-11,79-80
+src/components/views/__tests__/resource-child-collection-paging.test.tsx
+  s_2d313b8c6b37e5::t_15fdff611330b3 140
+  s_2d313b8c6b37e5::t_069925509b2506 109,127,131-134,138,142,144
+src/components/views/resource-collection.tsx
+  s_2d313b8c6b37e5::t_f21b07fda398a2 321-323
+  s_2d313b8c6b37e5::t_739d313aef8fd5 88-105,112-163
+  s_2d313b8c6b37e5::t_606f81c2b01d3f 239
+  s_2d313b8c6b37e5::t_560807ac6e5671 106-111
+  s_2d313b8c6b37e5::t_ebdd7bfe2ecc02 314
+src/app/api/data/[resource]/route.ts
+  s_2d313b8c6b37e5::t_269f02dcd4aaea 2
+  s_2d313b8c6b37e5::t_bfd65ca9d39d2b 115-116,121,127,134-137,147-148,167-169,202-204
+src/components/views/__tests__/resource-collection.test.tsx
+  s_2d313b8c6b37e5::t_bcf763fd76e412 716
+  s_2d313b8c6b37e5::t_2e5960075884a0 11-20,657,667,676,680-715,717-797
+  s_2d313b8c6b37e5::t_db0237fd9c0e98 798-821
+src/app/api/services/taxonomy/route.ts
+  s_2d313b8c6b37e5::t_34ab2ba444fed7 97-99
+src/lib/data-api/__tests__/query-options.test.ts
+  s_2d313b8c6b37e5::t_e480180f5060e5 9-10
+  s_2d313b8c6b37e5::t_4b2dbf2af553ba 126-144
+src/app/api/genome-browser/[operation]/__tests__/route.test.ts
+  s_2d313b8c6b37e5::t_824ba310a132a2 36-42,54,62,80,89,98
+src/lib/data-api/__tests__/taxonomy-tree.test.ts
+  s_2d313b8c6b37e5::t_6307dbafb2788a 96,110
+  s_2d313b8c6b37e5::t_f8defeefc5878a 14-15,29-45,47,49
+src/hooks/views/use-resource-collection.ts
+  s_2d313b8c6b37e5::t_84df687a95ba26 78,87,90
+src/app/api/taxonomy-tree/[operation]/__tests__/route.test.ts
+  s_2d313b8c6b37e5::t_ee0712d72d66b0 63-65,91-94,97,109,112-113
+src/app/api/taxonomy-tree/[operation]/route.ts
+  s_2d313b8c6b37e5::t_f003a1f03fc755 89-90,98-99,109-114
+  s_2d313b8c6b37e5::t_533cda893a0d40 2
+src/app/api/services/taxonomy/__tests__/route.test.ts
+  s_2d313b8c6b37e5::t_4b9fbbc112c383 96-98
+src/hooks/views/__tests__/use-resource-collection.test.ts
+  s_2d313b8c6b37e5::t_2ca6ae440d6912 797,840-842,847-849
+  s_2d313b8c6b37e5::t_1c328fb7f91334 234,284-351
+src/lib/data-api/query-options.ts
+  s_2d313b8c6b37e5::t_5d8f8e94f28f56 141
+  s_2d313b8c6b37e5::t_8c0b6b439099c0 25-26,38
+src/app/api/genome-browser/[operation]/route.ts
+  s_2d313b8c6b37e5::t_f10b2001606ceb 102-112,118,129-133
+src/app/api/data/[resource]/__tests__/route.test.ts
+  s_2d313b8c6b37e5::t_f7a32df8e3ae1d 123,126,135,143-144,151-153,155-157,179,185-200
+  s_31d8bf04dd15e2::t_e30a3b1523d490 201-202
+src/lib/data-api/taxonomy-tree.ts
+  s_2d313b8c6b37e5::t_e596446f1ab676 29-39,45,53
+  s_31d8bf04dd15e2::t_7c4306fea56c07 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0ad096bcbe534b1e0590542847c7f5a27d68cb1a",
+  "prompts": {},
+  "sessions": {
+    "s_2d313b8c6b37e5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea334ffefTTBc2pve42T2r",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_31d8bf04dd15e2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea335ffeo6oteeUroeCBqP",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

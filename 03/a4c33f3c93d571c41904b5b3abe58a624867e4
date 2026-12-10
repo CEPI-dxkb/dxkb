@@ -1,0 +1,23 @@
+src/lib/api/upstream-failure.ts
+  s_ba24b4c655c1f8::t_c45ee5c261d563 6,470-473,475
+src/lib/api/__tests__/upstream-failure.test.ts
+  s_ba24b4c655c1f8::t_5927d2ae071802 351-369
+  s_ba24b4c655c1f8::t_bbd77ec232a431 13
+  s_ba24b4c655c1f8::t_11c0eb77f914ef 370-371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03a4c33f3c93d571c41904b5b3abe58a624867e4",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

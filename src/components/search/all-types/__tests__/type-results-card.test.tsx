@@ -1,7 +1,20 @@
 import { render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 
 import { TypeResultsCard } from "../type-results-card";
 import type { ResultRow, TypeResults } from "@/lib/search/all-types-search";
+
+vi.mock("next/link", () => ({
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a data-prefetch={String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 function row(overrides: Partial<ResultRow>): ResultRow {
   return {
@@ -126,5 +139,15 @@ describe("TypeResultsCard", () => {
       "sr-only",
       "sm:not-sr-only",
     );
+  });
+
+  it("disables viewport prefetching on result and View all links", () => {
+    render(<TypeResultsCard type={genomes([row({})])} />);
+    expect(
+      screen.getByRole("link", { name: "Influenza A virus" }),
+    ).toHaveAttribute("data-prefetch", "false");
+    expect(
+      screen.getByRole("link", { name: "View all genomes" }),
+    ).toHaveAttribute("data-prefetch", "false");
   });
 });

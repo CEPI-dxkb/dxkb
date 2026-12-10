@@ -26,10 +26,21 @@ describe("Auspice theme bridge", () => {
   });
 
   it("injects the stylesheet and an inline bridge into the built shell", () => {
-    expect(buildScript).toContain('<link rel="stylesheet" href="/auspice-dark.css">');
+    expect(buildScript).toContain('<link rel="stylesheet" href="${darkCssHref}">');
     expect(buildScript).toContain("<script>${themeBridge}</script>");
     // The injection anchors on </head>; a shell without one must fail loudly.
-    expect(buildScript).toMatch(/if \(!shell\.includes\("\/auspice-dark\.css"\)\)/);
+    expect(buildScript).toMatch(/if \(!shell\.includes\(darkCssHref\)\)/);
+  });
+
+  it("hashes public/auspice-dark.css in buildInputs so stylesheet edits trigger a rebuild", () => {
+    const inputsBlock = /const buildInputs = \[([\s\S]*?)\]/.exec(buildScript);
+    if (!inputsBlock) throw new Error("buildInputs array not found in build-auspice.mjs");
+    expect(inputsBlock[1]).toContain('"public/auspice-dark.css"');
+  });
+
+  it("skips legacy .woff copies only when .woff2 pairs are present", () => {
+    expect(buildScript).toContain('globSync("*.woff2"');
+    expect(buildScript).toContain('if (hasWoff2 && name.endsWith(".woff")) return false;');
   });
 
   it("points the shell's favicon links at the copied favicon, quoted or not", () => {

@@ -33,6 +33,13 @@ function appBaseHost(): string[] {
   return url.protocol === "http:" || url.protocol === "https:" ? [url.host] : [];
 }
 
+const staticAssetCacheHeaders = [
+  {
+    key: "Cache-Control",
+    value: "public, max-age=86400, stale-while-revalidate=604800",
+  },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
@@ -40,6 +47,19 @@ const nextConfig: NextConfig = {
     serverActions: {
       allowedOrigins: appBaseHost(),
     },
+    optimizePackageImports: [
+      "@base-ui/react",
+      "@dnd-kit/core",
+      "@dnd-kit/sortable",
+      "@visx/geo",
+      "@visx/group",
+      "@visx/responsive",
+      "@visx/scale",
+      "@visx/shape",
+      "@visx/tooltip",
+      "@visx/zoom",
+      "react-day-picker",
+    ],
   },
   env: {
     NEXT_PUBLIC_APP_VERSION: pkg.version,
@@ -69,6 +89,22 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/maps/:path*",
+        headers: staticAssetCacheHeaders,
+      },
+      {
+        source: "/logos/:path*",
+        headers: staticAssetCacheHeaders,
+      },
+      {
+        source: "/images/:path*",
+        headers: staticAssetCacheHeaders,
+      },
+      {
+        source: "/icons/:path*",
+        headers: staticAssetCacheHeaders,
+      },
     ];
   },
 
@@ -80,6 +116,7 @@ const nextConfig: NextConfig = {
   // those lists gains it. Never `hostname: "*"`: it turns
   // the optimiser into a public image proxy and cache.
   images: {
+    formats: ["image/avif", "image/webp"],
     qualities: [25, 50, 75, 80, 90, 100],
     remotePatterns: [
       {

@@ -2,11 +2,10 @@ packages:
   - .
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - archaeopteryx@3.28.0
+  - archaeopteryx@3.28.0 || 3.29.0
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - "@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1"
-  - "eslint-import-resolver-typescript@3.10.1"
   - "semver@6.3.1"
   - "undici-types@6.21.0"
 overrides:
@@ -24,7 +23,6 @@ overrides:
   auspice@3.2.0>xlsx: "-"
   # minimatch < 11.0.1 has GHSA-g3hv-75wg-m249. glob < 14 reads minimatch's
   # RegExp pattern parts, which minimatch 11 replaced, so glob moves with it.
-  "@typescript-eslint/typescript-estree@8.72.1>minimatch": 11.0.5
   workbox-build@7.4.1>glob: 14.0.3
   react-tooltip@4.5.1>uuid: 11.1.1
 allowBuilds:
@@ -38,9 +36,7 @@ allowBuilds:
   prisma: true
   sharp: true
   styled-components: false
-  unrs-resolver: true
 patchedDependencies:
-  '@jbrowse/product-core@5.0.0-beta.20': patches/@jbrowse__product-core@5.0.0-beta.20.patch
   '@visx/zoom@4.0.0': patches/@visx__zoom@4.0.0.patch
   auspice@3.2.0: patches/auspice@3.2.0.patch
   babel-plugin-lodash@3.3.4: patches/babel-plugin-lodash@3.3.4.patch

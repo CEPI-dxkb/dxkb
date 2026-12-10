@@ -20,8 +20,8 @@ vi.mock("@/components/ui/button", () => ({
 }));
 
 // Every element at 800px makes the group 1,600px, so the side-by-side 340px
-// minimum (the 68px rail plus a usable body) is a 21.25% share and never clamps
-// the 30% default; the closed panel is the rail, a 4.25% share.
+// minimum (the rail plus a usable body) is a 21.25% share and never clamps
+// the 30% default; the closed panel is the rail and its card, a 4.5% share.
 stubResizableGeometry(800);
 
 // vitest.config.mts sets clearMocks but not restoreMocks; restore so a failing
@@ -162,9 +162,9 @@ describe("ResourceWorkspace layout", () => {
     expect(panelShares()).toStrictEqual(["70", "30"]);
     expect(panelGroup().style.flexDirection).toBe("row");
     expect(separator()).toHaveAttribute("aria-orientation", "vertical");
-    // The panel is collapsible, so the separator's far end is the rail's 4.25%
+    // The panel is collapsible, so the separator's far end is the closed panel's 4.5%
     // share, past the 340px minimum.
-    expect(resizeWindow()).toStrictEqual(["40", "70", "95.75"]);
+    expect(resizeWindow()).toStrictEqual(["40", "70", "95.5"]);
 
     pressOnSeparator("ArrowLeft");
     expect(panelShares()).toStrictEqual(["65", "35"]);
@@ -293,7 +293,7 @@ describe("ResourceWorkspace layout", () => {
 
     // The panel closes to the rail, which stays, and the separator is disabled.
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"]);
     expect(separator()).not.toHaveAttribute("tabindex");
     expect(screen.getByText("Actions")).toBeInTheDocument();
   });
@@ -305,7 +305,7 @@ describe("ResourceWorkspace panel toggle", () => {
     renderWorkspace(false);
 
     expect(screen.queryByText("Select a row to view details")).not.toBeInTheDocument();
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(screen.getByText("Select a row to view details")).toBeInTheDocument();
@@ -314,7 +314,7 @@ describe("ResourceWorkspace panel toggle", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
     expect(screen.queryByText("Select a row to view details")).not.toBeInTheDocument();
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"]);
   });
 
   it("uses the caller's empty-state message", () => {
@@ -451,7 +451,7 @@ describe("ResourceWorkspace slot mounting", () => {
     viewport.crossBreakpoint(true);
     viewport.crossBreakpoint(false);
     fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"]);
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"]);
 
     viewport.crossBreakpoint(true);
     expect(screen.queryByText("Details")).not.toBeInTheDocument();

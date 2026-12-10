@@ -20,7 +20,7 @@ import { ActionPanelShell, type ActionPanelShellProps } from "../action-panel-sh
 import { RailTile } from "../action-rail"
 
 // The library sizes a group as the sum of its panels' widths: every element at 800px makes it
-// 1,600px, so the rail's 68px collapsed size is a 4.25% share and the 340px minimum 21.25%.
+// 1,600px, so the 72px collapsed size (the 68px rail, the card's 2px margin and its 2px of borders) is a 4.5% share and the 340px minimum 21.25%.
 stubResizableGeometry(800)
 
 beforeEach(() => {
@@ -135,7 +135,7 @@ describe("ActionPanelShell", () => {
     expect(screen.getByRole("complementary", { name: "Details" })).toBeVisible()
     rerender(<Shell open={false} onOpenChange={onOpenChange} />)
     expect(screen.queryByText("detail body")).toBeNull()
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
     rerender(<Shell open onOpenChange={onOpenChange} />)
     expect(panelShares()).toStrictEqual(["70", "30"])
     expect(onOpenChange).not.toHaveBeenCalled()
@@ -183,15 +183,15 @@ describe("ActionPanelShell", () => {
     expect(handle).not.toHaveAttribute("tabindex")
     pressOnSeparator("Home")
     expect(screen.queryByText("detail body")).toBeNull()
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
   })
 
-  it("paints closed before hydration: the table fills the row and the rail is 68px", () => {
+  it("paints closed before hydration: the table fills the row and the closed panel is the rail and its card, 72px", () => {
     const html = document.createElement("div")
     html.innerHTML = renderToString(<ShellMarkup open={false} />)
     const [main, detail] = html.querySelectorAll<HTMLElement>("[data-panel]")
     expect(main.style.flexGrow).toBe("1")
-    expect(detail.style.flexBasis).toBe("68px")
+    expect(detail.style.flexBasis).toBe("72px")
     expect(detail.style.flexGrow).toBe("")
     expect(html.textContent).not.toContain("detail body")
     expect(
@@ -213,7 +213,7 @@ describe("ActionPanelShell", () => {
   })
 
   it("opens at the minimum when the open size would snap back to the rail", () => {
-    // 12% of 1,600px is 192px, under the 204px midpoint between the 68px rail and the 340px
+    // 12% of 1,600px is 192px, under the 206px midpoint between the 72px closed panel and the 340px
     // minimum, where the library collapses a collapsible panel.
     const narrowOpen = { ...bounds, defaultSize: "12%" }
     const { unmount } = render(<Shell open panelBounds={narrowOpen} />)
@@ -227,7 +227,7 @@ describe("ActionPanelShell", () => {
     const { rerender } = render(
       <Shell open={false} panelBounds={narrowOpen} />,
     )
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
     rerender(<Shell open panelBounds={narrowOpen} />)
     expect(Number(panelShares()[1])).toBeCloseTo(21.25, 2)
     expect(screen.getByText("detail body")).toBeInTheDocument()
@@ -239,7 +239,7 @@ describe("ActionPanelShell", () => {
     pressOnSeparator("End")
     expect(onOpenChange).toHaveBeenCalledWith(false, "drag")
     // `open` is still true, so the panel matches it again rather than showing the body in the
-    // rail's 68px.
+    // closed panel's 72px.
     expect(panelShares()).toStrictEqual(["70", "30"])
     expect(screen.getByText("detail body")).toBeInTheDocument()
   })
@@ -290,7 +290,7 @@ describe("ActionPanelShell", () => {
     it("honours defaultOpen over the content rule on mount", () => {
       render(<Shell defaultOpen={false} />)
       expect(screen.queryByText("detail body")).toBeNull()
-      expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+      expect(panelShares()).toStrictEqual(["95.5", "4.5"])
     })
   })
 
@@ -403,19 +403,19 @@ describe("ActionPanelShell layout persistence (Workspace)", () => {
       </Wrapper>,
     )
     // No defaultLayout while closed: the main panel paints with flex-grow 1 and the details
-    // panel at its 68px defaultSize (the rail), never the saved 70%.
+    // panel at its 72px defaultSize (the rail and its card), never the saved 70%.
     expect(panelShares(serverHtml)).toStrictEqual(["1", ""])
     expect(
       serverHtml.querySelector<HTMLElement>("#workspace-details")?.style
         .flexBasis,
-    ).toBe("68px")
+    ).toBe("72px")
   })
 
   it("opens the details panel at the saved width", () => {
     render(<WorkspaceAdapter initiallyOpen={false} />, {
       wrapper: workspaceWrapper({ "workspace-main": 30, "workspace-details": 70 }),
     })
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
     act(() => {
       openWorkspacePanel()
     })
@@ -454,7 +454,7 @@ describe("ActionPanelShell layout persistence (Workspace)", () => {
     })
     pressOnSeparator("ArrowLeft")
     pressOnSeparator("End")
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
     expect(screen.queryByText("Workspace details")).toBeNull()
     expect(layoutWrites(cookieSpy, "dxkb-workspace-panel-layout")).toStrictEqual(
       [
@@ -533,7 +533,7 @@ describe("ActionPanelShell layout persistence (Jobs)", () => {
     })
     pressOnSeparator("ArrowLeft")
     pressOnSeparator("End")
-    expect(panelShares()).toStrictEqual(["95.75", "4.25"])
+    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
     expect(layoutWrites(cookieSpy, "dxkb-jobs-panel-layout")).toStrictEqual([
       `dxkb-jobs-panel-layout=${encodeURIComponent('{"jobs-main":65,"jobs-details":35}')}`,
     ])

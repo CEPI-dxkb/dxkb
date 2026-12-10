@@ -333,3 +333,64 @@ for (const { route, overrides, tile } of [
     expect(await rail.overflowingLabels()).toEqual([]);
   });
 }
+
+/**
+ * The closed rail sits in its card with the same 4 px either side of the tile, and its count
+ * bubble (with its ring) fits the card's content box, which is what clips it. Measured against
+ * the card, not the rail: the panel's collapsed size is the rail plus the card's chrome, and a
+ * size that leaves out the card's borders pushes the tile into the right border. A closed panel
+ * keeps its selection badge, so the bubble is on screen.
+ */
+for (const { layout, viewport } of [
+  { layout: "side by side", viewport: { width: 1440, height: 900 } },
+  { layout: "stacked", viewport: { width: 600, height: 900 } },
+]) {
+  test(`the closed rail fits its card, ${layout}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await applyBackendMocks(page, {
+      overrides: [
+        ...threeGenomesOverrides,
+        ...genomeScenarioOverrides,
+        ...emptyBackendFallbackOverrides,
+      ],
+    });
+    const collection = new ResourceCollectionPage(
+      page,
+      "genome",
+      "genome",
+      firstRow.genome_id,
+      firstRow.genome_name,
+    );
+    await collection.goto("influenza");
+    await collection.rowCheckbox(firstRow.genome_id).check();
+    await expect(collection.rail.downloadTile()).toHaveAccessibleName(
+      "Download (1 selected)",
+    );
+    await collection.rail.toggle().click();
+    await expect(collection.rail.toggle()).toHaveAccessibleName(
+      "Show details panel",
+    );
+    // Wait for the collapse to settle before measuring.
+    await expect(collection.rail.body()).toHaveCount(0);
+
+    const { content, tile, toggle, bubbleWithRing } =
+      await collection.rail.geometryInCard();
+    expect(bubbleWithRing).not.toBeNull();
+    const bubble = bubbleWithRing ?? tile;
+    if (layout === "side by side") {
+      expect(tile.left - content.left).toBeCloseTo(4, 0);
+      expect(content.right - tile.right).toBeCloseTo(4, 0);
+      expect(
+        (toggle.left + toggle.right) / 2 - (content.left + content.right) / 2,
+      ).toBeCloseTo(0, 0);
+    }
+    if (layout === "stacked") {
+      expect(tile.top - content.top).toBeCloseTo(content.bottom - tile.bottom, 0);
+    }
+    expect(bubble.right).toBeLessThanOrEqual(content.right);
+    expect(bubble.left).toBeGreaterThanOrEqual(content.left);
+    expect(bubble.top).toBeGreaterThanOrEqual(content.top);
+    expect(bubble.bottom).toBeLessThanOrEqual(content.bottom);
+    expect(tile.bottom).toBeLessThanOrEqual(content.bottom);
+  });
+}

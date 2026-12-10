@@ -74,4 +74,78 @@ export class ActionRail {
           .map((label) => label.textContent.replace(/\u00ad/g, "-")),
       );
   }
+
+  /** The open detail panel's body (`<aside aria-label="Details">`); absent while closed. */
+  body(): Locator {
+    return (this.within ?? this.page).getByRole("complementary", {
+      name: "Details",
+    });
+  }
+
+  /** The panel toggle ("Hide details panel" / "Show details panel"). */
+  toggle(): Locator {
+    return (this.within ?? this.page).getByRole("button", {
+      name: /^(?:Hide|Show) details panel$/,
+    });
+  }
+
+  /**
+   * Where the rail sits in its card, measured against the card's content
+   * box (the card minus its borders, which is what clips the rail) and not
+   * the rail element. Left/right/top/bottom are viewport coordinates; the
+   * bubble is the first count bubble anywhere in the tiles' group (null when there is none),
+   * with its 2 px ring added, since the ring paints outside the box.
+   */
+  async geometryInCard(): Promise<RailGeometry> {
+    await this.page.evaluate(() => document.fonts.ready);
+    return this.toggle().evaluate((toggle) => {
+      const card = toggle.closest('[data-slot="action-panel-card"]');
+      if (!card) throw new Error("The rail is not inside an action panel card");
+      const box = (el: Element) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        return { left, right, top, bottom };
+      };
+      const cardBox = card.getBoundingClientRect();
+      const content = {
+        left: cardBox.left + card.clientLeft,
+        top: cardBox.top + card.clientTop,
+        right: cardBox.left + card.clientLeft + card.clientWidth,
+        bottom: cardBox.top + card.clientTop + card.clientHeight,
+      };
+      const group = card.querySelector('[role="group"][aria-label="Actions"]');
+      const tile = group?.querySelector("button");
+      if (!tile) throw new Error("The rail has no tile");
+      const badge = group?.querySelector('[data-slot="rail-tile-badge"]');
+      const bubble = badge?.firstElementChild
+        ? box(badge.firstElementChild)
+        : null;
+      // The `ring-2` of badge.tsx's `selection-count` variant.
+      const ringWidth = 2;
+      return {
+        content,
+        tile: box(tile),
+        toggle: box(toggle),
+        bubbleWithRing: bubble && {
+          left: bubble.left - ringWidth,
+          right: bubble.right + ringWidth,
+          top: bubble.top - ringWidth,
+          bottom: bubble.bottom + ringWidth,
+        },
+      };
+    });
+  }
+}
+
+export interface RailBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export interface RailGeometry {
+  content: RailBox;
+  tile: RailBox;
+  toggle: RailBox;
+  bubbleWithRing: RailBox | null;
 }

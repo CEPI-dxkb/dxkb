@@ -18,11 +18,28 @@ import {
 import { cn } from "@/lib/utils"
 
 /**
- * The rail's width (`ActionRail`'s `w-17`: a 60px tile and 4px of padding a side), which is the
- * closed detail panel's size side by side. Stacked, the rail is a row `railHeight` tall (the
- * `h-20` wrapper below), and that is the closed size along the vertical axis.
+ * The rail's width (`ActionRail`'s `w-17`: a 60px tile and 4px of padding a side). The closed
+ * detail panel is not that wide: the rail sits in a card (`md:ml-0.5` and a 1px border a side),
+ * and the card's `overflow-hidden` clips at its content box. A panel only as wide as the rail
+ * leaves the card 4px short, so the tile touches the right border and the count bubble is cut.
+ * Side by side the closed size is therefore the rail plus the card's margin and borders. The
+ * constants below only copy those classes: change one together with its class (`w-17` in
+ * `action-rail.tsx`, `md:ml-0.5` and `border` on the card below), or the rail is clipped again;
+ * the e2e test "the closed rail fits its card" fails when they drift. `cardMarginPx` counts the
+ * margin at every side-by-side width, which holds only because `md:ml-0.5` applies from 768px
+ * and `ResourceWorkspace` stacks exactly below `md`: a side-by-side consumer below `md` needs
+ * its own closed size.
  */
-const railWidth = "68px"
+const railWidthPx = 68
+const cardMarginPx = 2
+const cardBordersPx = 2
+const closedWidth = `${String(railWidthPx + cardMarginPx + cardBordersPx)}px`
+/**
+ * Stacked, the rail is a row `railHeight` tall (the `h-20` wrapper below), and that is the closed
+ * size along the vertical axis. The card has borders but no margin there, so its content box is
+ * 2px shorter and the row shrinks to fit (`min-h-0`): the 60px tile and its bubble still fit, with
+ * equal gaps above and below.
+ */
 const railHeight = "80px"
 
 export type PanelOpenChangeReason = "toggle" | "drag"
@@ -51,7 +68,7 @@ export interface ActionPanelShellProps {
   onOpenChange?: (open: boolean, reason: PanelOpenChangeReason) => void
   /** Uncontrolled: opens when `panelHasContent` turns true, closes when it turns false (today's ResourceWorkspace rule). */
   defaultOpen?: boolean
-  /** The open detail panel's size and limits; the rail is inside it, so they include the rail's 68px. */
+  /** The open detail panel's size and limits; the rail is inside it, so they include the rail and the card around it. */
   panelBounds: {
     defaultSize: string
     minSize: number | string
@@ -102,7 +119,7 @@ export function ActionPanelShell({
   const mainId = mainPanelId ?? `${instanceId}main`
   const panelRef = useRef<PanelImperativeHandle>(null)
   const stacked = narrowLayout === "stack"
-  const railSize = stacked ? railHeight : railWidth
+  const closedSize = stacked ? railHeight : closedWidth
 
   const controlled = controlledOpen !== undefined
   const [uncontrolledOpen, setUncontrolledOpen] = useState(
@@ -129,12 +146,12 @@ export function ActionPanelShell({
   const registrationKey = railHidden ? null : panelId
   const [registration, setRegistration] = useState(() => ({
     key: registrationKey,
-    defaultSize: open ? panelBounds.defaultSize : railSize,
+    defaultSize: open ? panelBounds.defaultSize : closedSize,
   }))
   if (registration.key !== registrationKey) {
     setRegistration({
       key: registrationKey,
-      defaultSize: open ? panelBounds.defaultSize : railSize,
+      defaultSize: open ? panelBounds.defaultSize : closedSize,
     })
   }
 
@@ -211,7 +228,7 @@ export function ActionPanelShell({
             panelRef={panelRef}
             id={panelId}
             collapsible
-            collapsedSize={railSize}
+            collapsedSize={closedSize}
             defaultSize={registration.defaultSize}
             minSize={panelBounds.minSize}
             maxSize={panelBounds.maxSize}
@@ -219,7 +236,9 @@ export function ActionPanelShell({
           >
             {/* One card: the rail, then the body while open. The library writes `overflow: auto`
                on this inner div, so the card clips its own content. */}
+            {/* Keep `md:ml-0.5` and the border in step with `cardMarginPx` and `cardBordersPx`. */}
             <div
+              data-slot="action-panel-card"
               className={cn(
                 "flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border bg-card md:ml-0.5",
                 stacked && "flex-col",

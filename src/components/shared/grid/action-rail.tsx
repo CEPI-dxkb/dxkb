@@ -137,7 +137,11 @@ export function RailTile({
           // The scroll area clips at its padding box and has 4 px of padding
           // on each side, so that box fits with 3 px to spare; the ring and
           // shadow paint outside the box and have the same 3 px.
-          <span aria-hidden className="absolute -top-1.5 -right-0.5">
+          <span
+            aria-hidden
+            data-slot="rail-tile-badge"
+            className="absolute -top-1.5 -right-0.5"
+          >
             <Badge variant="selection-count" size="bubble">
               {badge}
             </Badge>
@@ -180,6 +184,7 @@ export function ActionRail({
   const ToggleIcon = open ? PanelRightClose : PanelRightOpen
   const label = open ? "Hide details panel" : "Show details panel"
   return (
+    // `w-17` (68px) must stay in step with `railWidthPx` in action-panel-shell.tsx.
     <div
       data-slot="action-rail"
       className={cn(

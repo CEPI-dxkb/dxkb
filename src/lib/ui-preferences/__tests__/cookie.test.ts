@@ -80,6 +80,14 @@ describe("compareRegionDensity", () => {
   });
 });
 
+describe("gridDensity", () => {
+  it("defaults to compact and rejects unknown values", () => {
+    expect(parseUiPreference("gridDensity", undefined)).toBe("compact");
+    expect(parseUiPreference("gridDensity", '"comfortable"')).toBe("comfortable");
+    expect(parseUiPreference("gridDensity", '"dense"')).toBe("compact");
+  });
+});
+
 describe("copilotTab", () => {
   it("is its own cookie, on the right three quarters down unless moved", () => {
     expect(uiPreferenceDefinitions.copilotTab.cookieName).toBe("dxkb-copilot-tab");

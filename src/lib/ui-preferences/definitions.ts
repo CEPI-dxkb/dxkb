@@ -1,5 +1,6 @@
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import { workspacePanelIds } from "@/constants/workspace-panels";
+import type { GridDensity } from "@/lib/grid/density";
 import type { CompareRegionDensity } from "@/lib/compare-region/density-options";
 import { graphColumnDefaults } from "@/lib/interactions/graph-columns";
 import {
@@ -26,6 +27,8 @@ export interface UiPreferences {
   workspaceShowHiddenFiles: boolean;
   workspaceSort: WorkspaceSortConfig;
   compareRegionDensity: CompareRegionDensity;
+  /** Row height of the data grids (tables, Jobs, Workspace). */
+  gridDensity: GridDensity;
   /** Overview charts the user hid, per view type; only hidden ids are stored. */
   overviewHiddenCharts: OverviewHiddenCharts;
   copilotSurface: CopilotSurface;
@@ -99,6 +102,10 @@ export const uiPreferenceDefinitions: {
   compareRegionDensity: {
     cookieName: "dxkb-compare-region-density",
     defaultValue: "comfortable",
+  },
+  gridDensity: {
+    cookieName: "dxkb-grid-density",
+    defaultValue: "compact",
   },
   overviewHiddenCharts: {
     cookieName: "dxkb-overview-hidden-charts",

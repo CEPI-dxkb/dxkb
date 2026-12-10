@@ -12,6 +12,7 @@ import {
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { JobPage } from "../../pages/job-page";
+import { ActionRail } from "../../pages/action-rail";
 import { SignInPage } from "../../pages/sign-in-page";
 
 async function assertFocusVisible(
@@ -298,7 +299,7 @@ async function tabInto(
 }
 
 test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
-  test("Tab reaches a row checkbox, Space selects it, Hide toggles the panel and SERVICES is reachable", async ({
+  test("Tab reaches a row checkbox, Space selects it, Hide details panel toggles the panel and Services is reachable", async ({
     page,
   }) => {
     await applyBackendMocks(page, {
@@ -331,23 +332,24 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
     await expect(job.hitCheckbox(queryId, subjectId)).toBeChecked();
     await expect(job.detailPanel()).toBeVisible();
 
-    // The rail follows the table in the tab order, and its first stop is Hide; Enter closes and reopens the panel.
+    // The rail follows the table in the tab order, and its first stop is the panel toggle; Enter closes and reopens
+    // the panel, and focus stays on the toggle (the rail stays mounted in the closed panel).
     await tabInto(page, "the action rail", job.rail());
-    await expect(job.railAction("Hide")).toBeFocused();
+    await expect(job.railAction("Hide details panel")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(job.detailPanel()).toHaveCount(0);
-    await expect(job.railAction("Show")).toBeFocused();
+    await expect(job.railAction("Show details panel")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(job.detailPanel()).toBeVisible();
-    await expect(job.railAction("Hide")).toBeFocused();
+    await expect(job.railAction("Hide details panel")).toBeFocused();
 
-    // A selection enables SERVICES, which Tab reaches and Enter opens, and Escape closes it with focus back.
+    // A selection enables Services, which Tab reaches and Enter opens, and Escape closes it with focus back.
     await tabUntil(
       page,
-      "SERVICES",
-      (stop) => stop.tag === "BUTTON" && stop.label.endsWith("SERVICES"),
+      "Services",
+      (stop) => stop.tag === "BUTTON" && stop.label === "Services",
     );
-    await expect(job.railAction("SERVICES")).toBeFocused();
+    await expect(job.railAction("Services")).toBeFocused();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", {
       name: "Use selected BLAST hits in a service",
@@ -355,7 +357,7 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(job.railAction("SERVICES")).toBeFocused();
+    await expect(job.railAction("Services")).toBeFocused();
   });
 });
 
@@ -471,7 +473,7 @@ test.describe("keyboard: collection Download tile (WCAG 2.1.1, 2.1.2)", () => {
   }) => {
     await applyBackendMocks(page, { overrides: [...a11yBackendOverrides] });
     await page.goto("/genome?keyword=influenza");
-    const tile = page.getByRole("button", { name: /^DOWNLOAD/ });
+    const tile = new ActionRail(page).downloadTile();
     await expect(tile).toBeVisible();
 
     await tile.focus();

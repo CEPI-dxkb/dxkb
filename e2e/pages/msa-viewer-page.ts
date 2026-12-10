@@ -50,7 +50,7 @@ export class MsaViewerPage {
       name: "Clear selection",
     });
     this.panelToggle = page.getByRole("button", {
-      name: /^(Show|Hide)$/,
+      name: /^(Show|Hide) details panel$/,
     });
   }
 

@@ -12,7 +12,7 @@ import {
   genomeScenarioOverrides,
   strainScenarioOverrides,
 } from "../../fixtures/overrides";
-import { ServiceFormPage, SignInPage, TaxonPage } from "../../pages";
+import { ActionRail, ServiceFormPage, SignInPage, TaxonPage } from "../../pages";
 import { encodeQueryComponent } from "@/lib/url";
 
 const taxonListDataOverrides = [
@@ -214,10 +214,7 @@ test.describe("taxon strains actions", () => {
     await page
       .getByRole("checkbox", { name: "Select row strain-backend-901" })
       .click();
-    await page
-      .getByRole("complementary")
-      .getByRole("button", { name: /^services$/i })
-      .click();
+    await new TaxonPage(page).rail.tile("Services").click();
 
     await expect(page).toHaveURL(`/taxonomy/${influenzaTaxonId}?tab=strains`);
     const serviceTab = context.waitForEvent("page");
@@ -377,7 +374,7 @@ async function downloadSelectedCsv(page: Page) {
   await page
     .getByRole("checkbox", { name: /select all rows on this page/i })
     .click();
-  await page.getByRole("button", { name: /^DOWNLOAD/ }).click();
+  await new ActionRail(page).downloadTile().click();
   await expect(
     page.getByRole("radio", { name: /^Selected/ }),
   ).toBeChecked();

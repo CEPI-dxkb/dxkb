@@ -22,6 +22,7 @@ import { forEachTheme } from "../../a11y/theme";
 import { recordScan } from "../../a11y/report";
 import generatedBaseline from "../../a11y/baseline.generated";
 import { WorkspacePage } from "../../pages/workspace-page";
+import { ActionRail } from "../../pages/action-rail";
 import { FolderPickerDialog } from "../../pages/folder-picker-dialog";
 import { JobsListPage } from "../../pages/jobs-list-page";
 import { ServiceFormPage } from "../../pages/service-form-page";
@@ -435,7 +436,7 @@ test.describe("a11y deep tier: collection download", () => {
       overrides: [...authSessionOverrides, ...a11yBackendOverrides],
     });
     await page.goto("/genome?keyword=influenza");
-    await page.getByRole("button", { name: /^DOWNLOAD/ }).click();
+    await new ActionRail(page).downloadTile().click();
     await expect(
       page.getByRole("radiogroup", { name: "Rows to download" }),
     ).toBeVisible();

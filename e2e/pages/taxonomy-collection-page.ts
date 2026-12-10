@@ -1,11 +1,14 @@
 import { expect, type Page } from "@playwright/test";
+import { ActionRail } from "./action-rail";
 import { CollectionToolbar } from "./collection-toolbar";
 
 export class TaxonomyCollectionPage {
   readonly toolbar: CollectionToolbar;
+  readonly rail: ActionRail;
 
   constructor(readonly page: Page) {
     this.toolbar = new CollectionToolbar(page);
+    this.rail = new ActionRail(page);
   }
 
   async searchFromWelcome(query: string): Promise<void> {
@@ -48,7 +51,7 @@ export class TaxonomyCollectionPage {
       this.page.getByRole("heading", { level: 3, name: taxonName }),
     ).toBeVisible();
     await expect(
-      this.page.getByRole("button", { name: /TAXON\s*OVERVIEW/i }),
+      this.rail.tile("Taxon overview"),
     ).toBeEnabled();
   }
 
@@ -94,8 +97,8 @@ export class TaxonomyCollectionPage {
     }
   }
 
-  private servicesTile() {
-    return this.page.getByRole("button", { name: "SERVICES", exact: true });
+  servicesTile() {
+    return this.rail.tile("Services");
   }
 
   async openServices(): Promise<void> {
@@ -106,7 +109,7 @@ export class TaxonomyCollectionPage {
 
   /**
    * Closes the open service chooser with Escape and checks that focus is back
-   * on SERVICES, which was disabled (moving focus to the body) while the IDs
+   * on Services, which was blocked (but stayed focusable) while the IDs
    * resolved.
    */
   async expectEscapeReturnsFocusToServices(): Promise<void> {

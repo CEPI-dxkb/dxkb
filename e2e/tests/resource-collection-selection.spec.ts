@@ -1,11 +1,15 @@
 import type { JsonOverride } from "../mocks/backends";
 import { applyBackendMocks, expect, test } from "../mocks/backends";
 import {
+  biosetScenarioOverrides,
   emptyBackendFallbackOverrides,
   epitopeScenarioOverrides,
+  experimentScenarioOverrides,
   genomeScenarioOverrides,
+  proteinStructureScenarioOverrides,
+  surveillanceScenarioOverrides,
 } from "../fixtures/overrides";
-import { ResourceCollectionPage } from "../pages";
+import { ActionRail, ResourceCollectionPage } from "../pages";
 import { e2eSignedInStatePath } from "../auth/storage-state";
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -81,7 +85,7 @@ test("the header checkbox follows the page selection and the all-results selecti
 const thirdRow = { genome_id: "1282460.2051", genome_name: "Third genome" };
 const threeRows = [firstRow, secondRow, thirdRow];
 
-/** The ids an `in(genome_id,(...))` clause names, as the GENOMES link writes it. */
+/** The ids an `in(genome_id,(...))` clause names, as the Genomes link writes it. */
 function listedGenomeIds(rql: string | null) {
   return rql?.match(/in\(genome_id,\(([^)]*)\)\)/)?.[1].split(",");
 }
@@ -89,7 +93,7 @@ function listedGenomeIds(rql: string | null) {
 /**
  * A three-genome backend: the row read a list link makes answers with the
  * genomes its `in(genome_id,...)` clause names, and the `selected` read behind
- * GENOMES with the rows asked for. Rows only, so a `facet=` read falls
+ * Genomes with the rows asked for. Rows only, so a `facet=` read falls
  * through to `genomeScenarioOverrides`.
  */
 const threeGenomesOverrides: JsonOverride[] = [
@@ -116,7 +120,7 @@ const threeGenomesOverrides: JsonOverride[] = [
   },
 ];
 
-test("GENOMES opens the selected genomes in the same tab from two selected rows", async ({
+test("Genomes opens the selected genomes in the same tab from two selected rows", async ({
   page,
 }) => {
   await applyBackendMocks(page, {
@@ -133,16 +137,21 @@ test("GENOMES opens the selected genomes in the same tab from two selected rows"
     firstRow.genome_id,
     firstRow.genome_name,
   );
-  // The tile's name is its letter, then its label.
-  const genomesTile = collection.actionTile("G GENOMES");
+  // The tile's name is its label; the "G" letter is hidden from it.
+  const genomesTile = collection.rail.tile("Genomes");
 
   await collection.goto("influenza");
   await collection.rowCheckbox(firstRow.genome_id).check();
-  // One row: the rail's Download tile counts it and COPY is there, but there
-  // is no GENOMES.
-  await expect(collection.downloadTile()).toHaveAccessibleName("DOWNLOAD 1");
-  await expect(collection.actionTile("COPY")).toBeVisible();
-  await expect(genomesTile).toHaveCount(0);
+  // One row: the rail's Download tile counts it and Copy runs, but Genomes,
+  // listed in place, is blocked and says why.
+  await expect(collection.rail.downloadTile()).toHaveAccessibleName(
+    "Download (1 selected)",
+  );
+  await expect(collection.rail.tile("Copy")).toBeEnabled();
+  await expect(genomesTile).toBeDisabled();
+  await expect(genomesTile).toHaveAccessibleDescription(
+    "Select at least 2 rows",
+  );
 
   await collection.rowCheckbox(thirdRow.genome_id).check();
   await expect(genomesTile).toBeEnabled();
@@ -163,9 +172,9 @@ test.describe("signed in", () => {
   // Closing an action dialog hands focus back to the tile that opened it, not
   // the body (see expectEscapeReturnsFocusToTile).
   for (const { tile, dialog } of [
-    { tile: "GROUP", dialog: "Add Genomes to Group" },
-    { tile: "SERVICES", dialog: "Use selected Genomes in a service" },
-    { tile: "COPY", dialog: "Copy selected Genomes (1)" },
+    { tile: "Group", dialog: "Add Genomes to Group" },
+    { tile: "Services", dialog: "Use selected Genomes in a service" },
+    { tile: "Copy", dialog: "Copy selected Genomes (1)" },
   ]) {
     test(`Escape on the ${tile} dialog returns focus to ${tile}`, async ({
       page,
@@ -282,3 +291,45 @@ test("an odd row and its select cell take the hover fill", async ({ page }) => {
   await row.hover();
   await expectFill("--grid-selected-stripe");
 });
+
+/**
+ * Tile labels are sentence case at 11 px in a 60 px tile. A single word wider
+ * than the tile ("Surveillance", "Experiment") breaks at its soft hyphen, and
+ * its accessible name stays the plain word. Layout only a browser computes, so
+ * it is pinned here; each collection brings the rail's widest labels.
+ */
+for (const { route, overrides, tile } of [
+  {
+    route: "/genome?keyword=influenza",
+    overrides: genomeScenarioOverrides,
+    tile: "Genomes",
+  },
+  {
+    route: "/surveillance?keyword=sentinel",
+    overrides: surveillanceScenarioOverrides,
+    tile: "Surveillance",
+  },
+  {
+    route: "/experiment?keyword=influenza",
+    overrides: [...experimentScenarioOverrides, ...biosetScenarioOverrides],
+    tile: "Experiment",
+  },
+  {
+    route: "/protein-structure?keyword=spike",
+    overrides: proteinStructureScenarioOverrides,
+    tile: "Structure",
+  },
+]) {
+  test(`every rail label fits its tile beside ${tile}`, async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [...overrides, ...emptyBackendFallbackOverrides],
+    });
+    const rail = new ActionRail(page);
+    await page.goto(route);
+    await expect(rail.tile(tile)).toBeVisible();
+    await expect(rail.downloadTile()).toBeVisible();
+
+    await expect(rail.tile(tile)).toHaveAccessibleName(tile);
+    expect(await rail.overflowingLabels()).toEqual([]);
+  });
+}

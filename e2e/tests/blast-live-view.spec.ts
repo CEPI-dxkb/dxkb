@@ -342,23 +342,28 @@ test.describe("BLAST job workspace: layout", () => {
       const edge = await job.pageRightEdge();
       expect(edge).toBe(viewportOf(page).width);
 
-      // With nothing selected the action rail is the workspace's right-hand end, flush with the page's edge.
+      // With nothing selected the detail panel is closed to the action rail, the workspace's right-hand end, flush
+      // with the page's edge.
       const workspace = await job.box(job.hitsWorkspace());
       expect(workspace.x + workspace.width).toBeCloseTo(edge, 0);
-      const rail = await job.box(job.rail());
-      expect(rail.x + rail.width).toBeCloseTo(edge, 0);
+      const closedPanel = await job.box(job.railPanel());
+      expect(closedPanel.x + closedPanel.width).toBeCloseTo(edge, 0);
 
       // The header card stops 16 px short of it, and the workspace starts where the header does.
       const header = await job.box(job.jobHeader());
       expect(header.x + header.width).toBeCloseTo(edge - rightGutter, 0);
       expect(workspace.x).toBeCloseTo(header.x, 0);
 
-      // A selection opens the detail panel, which takes the rail's place at the edge, the rail beside it.
+      // A selection opens the detail panel, still flush with the edge: the rail, then the body to its right.
       await job.selectHit(topHit.queryId, topHit.subjectId);
       await expect(job.detailPanel()).toBeVisible();
       await new PanelSplit(page).settle();
-      const panel = await job.box(job.detailPanel());
-      expect(panel.x + panel.width).toBeCloseTo(edge, 0);
+      const openPanel = await job.box(job.railPanel());
+      expect(openPanel.x + openPanel.width).toBeCloseTo(edge, 0);
+      const rail = await job.box(job.rail());
+      const body = await job.box(job.detailPanel());
+      expect(body.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
+      expect(body.x + body.width).toBeLessThanOrEqual(edge);
 
       // Logs and Job details put the gutter back: their cards end where the header does.
       await job.openView("Logs");
@@ -784,7 +789,7 @@ test.describe("BLAST hits workspace: detail panel", () => {
   }) => {
     const job = await openCompletedJob(page);
     const viewport = viewportOf(page);
-    // Nothing selected: the detail panel is not rendered at all.
+    // Nothing selected: the panel is closed to the rail, and its body is not rendered at all.
     await expect(job.detailPanel()).toHaveCount(0);
 
     await job.selectHit(topHit.queryId, topHit.subjectId);
@@ -840,13 +845,13 @@ test.describe("BLAST hits workspace: detail panel", () => {
 
     // Hide closes the panel and gives the table its width back; Show reopens it with the same hit.
     const regionWithPanel = await job.box(job.hitsRegion());
-    await job.railAction("Hide").click();
+    await job.railAction("Hide details panel").click();
     await expect(job.detailPanel()).toHaveCount(0);
-    await expect(job.railAction("Show")).toBeVisible();
+    await expect(job.railAction("Show details panel")).toBeVisible();
     await expect
       .poll(async () => (await job.box(job.hitsRegion())).width)
       .toBeGreaterThan(regionWithPanel.width + 100);
-    await job.railAction("Show").click();
+    await job.railAction("Show details panel").click();
     await expect(job.detailPanel()).toBeVisible();
     await expect(
       job.detailPanel().getByRole("button", { name: "Identifiers", exact: true }),
@@ -865,14 +870,14 @@ test.describe("BLAST hits workspace: rail and actions", () => {
     await job.selectHit(topHit.queryId, topHit.subjectId);
     await job.selectHit(secondHit.queryId, secondHit.subjectId);
 
-    // FASTA is disabled (as is ID MAP): hovering it opens one tooltip, at its left and level with it, so the
+    // FASTA is disabled (as is ID map): hovering it opens one tooltip, at its left and level with it, so the
     // reason reads as FASTA's.
     const fasta = job.railAction("FASTA");
+    const reason = "Coming soon, still under construction";
     await expect(fasta).toBeDisabled();
+    await expect(fasta).toHaveAccessibleDescription(reason);
     await fasta.hover({ force: true });
-    const tooltip = page.getByText("Coming soon, still under construction", {
-      exact: true,
-    });
+    const tooltip = job.tooltip(reason);
     await expect(tooltip).toHaveCount(1);
     await expect(tooltip).toBeVisible();
     // Polled: the tooltip slides in from the tile's side.
@@ -967,7 +972,7 @@ test.describe("BLAST hits workspace: rail and actions", () => {
     expect(allLines).toHaveLength(7);
   });
 
-  test("FEATURE and GENOME open the hit's pages in new tabs", async ({ page }) => {
+  test("Feature and Genome open the hit's pages in new tabs", async ({ page }) => {
     const job = await openCompletedJob(page);
     await job.selectHit(topHit.queryId, topHit.subjectId);
     // Routed before the clicks, so the new tabs' first requests are caught too.
@@ -975,14 +980,14 @@ test.describe("BLAST hits workspace: rail and actions", () => {
 
     const featureTab = await Promise.all([
       page.context().waitForEvent("page"),
-      job.railAction("FEATURE").click(),
+      job.railAction("Feature").click(),
     ]).then(([opened]) => opened);
     await expect(featureTab).toHaveURL(new RegExp(`/feature/${topSubject.feature_id}$`));
     await featureTab.close();
 
     const genomeTab = await Promise.all([
       page.context().waitForEvent("page"),
-      job.railAction("GENOME").click(),
+      job.railAction("Genome").click(),
     ]).then(([opened]) => opened);
     await expect(genomeTab).toHaveURL(new RegExp(`/genome/${topSubject.genome_id}$`));
     await genomeTab.close();

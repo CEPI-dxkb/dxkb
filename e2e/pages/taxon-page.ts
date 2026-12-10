@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { encodeQueryComponent } from "@/lib/url";
 
+import { ActionRail } from "./action-rail";
 import { CollectionToolbar } from "./collection-toolbar";
 import { ErrorAlert } from "./error-alert";
 import { expectHydrated } from "./hydration";
@@ -11,12 +12,14 @@ export class TaxonPage {
   readonly page: Page;
   readonly viewNav: ViewNavRail;
   readonly toolbar: CollectionToolbar;
+  readonly rail: ActionRail;
   readonly taxonomyLinks: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.viewNav = new ViewNavRail(page);
     this.toolbar = new CollectionToolbar(page);
+    this.rail = new ActionRail(page);
     // The stat tiles' links are `prefetch={false}`: a prefetch-settle helper
     // waits for an `_rsc` request per link it is given, which they never send.
     this.taxonomyLinks = page.locator(
@@ -62,8 +65,9 @@ export class TaxonPage {
     return this.page.getByRole("checkbox", { name: `Select row ${sequenceId}` });
   }
 
+  /** A view tab's button, in the view rail: the action rail repeats some names ("Genomes", "Serology"). */
   tabButton(name: string): Locator {
-    return this.page.getByRole("button", { name });
+    return this.viewNav.tab(name);
   }
 
   /** The Metadata Distributions section's "Charts N/M" dropdown. Its name carries the count and ", customised" once a chart is hidden. */
@@ -124,9 +128,6 @@ export class TaxonPage {
   }
 
   async openAssociatedGenomes(): Promise<void> {
-    await this.page
-      .getByRole("complementary")
-      .getByRole("button", { name: /genomes/i })
-      .click();
+    await this.rail.tile("Genomes").click();
   }
 }

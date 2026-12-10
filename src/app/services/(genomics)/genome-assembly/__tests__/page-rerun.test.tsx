@@ -77,7 +77,9 @@ describe("GenomeAssembly page — rerun + submit flow", () => {
     });
 
     const assembleButton = screen.getByRole("button", { name: /assemble/i });
-    await waitFor(() => expect(assembleButton).toBeEnabled());
+    await waitFor(() => {
+      expect(assembleButton).toBeEnabled();
+    });
     await userEvent.click(assembleButton);
 
     await waitFor(() => {
@@ -154,7 +156,9 @@ describe("GenomeAssembly page — rerun + submit flow", () => {
     expect(screen.getByRole("switch", { name: "Filter Long Reads" })).toBeChecked();
 
     const assembleButton = screen.getByRole("button", { name: /assemble/i });
-    await waitFor(() => expect(assembleButton).toBeEnabled());
+    await waitFor(() => {
+      expect(assembleButton).toBeEnabled();
+    });
     await user.click(assembleButton);
     await waitFor(() => {
       expect(submittedBody).not.toBeNull();
@@ -208,7 +212,9 @@ describe("GenomeAssembly page — rerun + submit flow", () => {
     ).toHaveValue("4642");
 
     const assembleButton = screen.getByRole("button", { name: /assemble/i });
-    await waitFor(() => expect(assembleButton).toBeEnabled());
+    await waitFor(() => {
+      expect(assembleButton).toBeEnabled();
+    });
     await user.click(assembleButton);
     await waitFor(() => {
       expect(submittedBody).not.toBeNull();

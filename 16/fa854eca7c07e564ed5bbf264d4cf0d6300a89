@@ -1,0 +1,55 @@
+src/components/__tests__/deferred-toaster.test.tsx
+  s_66c038cd6f288c::t_7a3143b8a4a94f 1-58
+src/components/deferred-toaster.tsx
+  s_66c038cd6f288c::t_830744f5fa2e0e 1-17
+src/app/layout.tsx
+  s_66c038cd6f288c::t_7f8790158069a4 73
+  s_66c038cd6f288c::t_47f2395779e814 7
+src/components/navbars/theme-switcher-navbar.tsx
+  s_66c038cd6f288c::t_b4311c41499abf 3-4,7-17,20-31,34-59
+  s_af98347caf6136::t_72f5716b72b456 60
+src/components/navbars/__tests__/theme-menu-options.test.tsx
+  s_66c038cd6f288c::t_5f34f737cbc744 1-2,7,117-148
+src/components/search/__tests__/search-bar.test.tsx
+  s_66c038cd6f288c::t_302a78b9aa0740 1-2,6,242-290
+  s_66c038cd6f288c::t_9d5b9f1072e227 291
+src/components/search/advanced-search-dropdown.tsx
+  s_66c038cd6f288c::t_f222db25b54609 3,5-10,12,24-85,90,92-101,103-114
+src/components/search/__tests__/advanced-search-dropdown.test.tsx
+  s_66c038cd6f288c::t_648f6970c5a9fd 1-83
+src/components/navbars/theme-switcher-menu.tsx
+  s_66c038cd6f288c::t_a4e46f56cd7d54 1-31
+src/components/deferred-toaster-inner.tsx
+  s_66c038cd6f288c::t_903a47790d5908 1-20
+src/components/search/advanced-search-menu.tsx
+  s_66c038cd6f288c::t_ab4011585d2693 1-64
+src/components/search/search-bar.tsx
+  s_66c038cd6f288c::t_fe137e7ca9cf03 81
+  s_66c038cd6f288c::t_dd0bb2844d3e04 3-13,15,25,38-80,82-104,158-162,176-183,189-200,202-208
+src/components/search/search-scope-select.tsx
+  s_66c038cd6f288c::t_9451aeb7ed8599 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "16fa854eca7c07e564ed5bbf264d4cf0d6300a89",
+  "prompts": {},
+  "sessions": {
+    "s_66c038cd6f288c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e0e3bd5ffeCyQAEDtM751IRD",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_af98347caf6136": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e0e3bd3ffeh1PBuOYSEkRM8O",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

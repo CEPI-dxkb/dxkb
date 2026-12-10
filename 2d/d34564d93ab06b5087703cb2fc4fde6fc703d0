@@ -1,0 +1,1108 @@
+src/app/(views)/prototype/unified-table/c/facet-sidebar.tsx
+  s_ba24b4c655c1f8::t_278b3050b6798b 163-164
+  s_ba24b4c655c1f8::t_073a5962031ee5 1-162,165-434
+src/app/(views)/prototype/unified-table/e2a1r/command-menu.tsx
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-2,4-217
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 3
+src/app/(views)/prototype/unified-table/e/unified-grid.tsx
+  s_ba24b4c655c1f8::t_3bf2ff33211715 1-59,63-82,87-91,93-96,100-109,121-128,143,147-159,162-235,242-255,259-267,272-285,290-307,311-331,333-393,395-411,417-428,433-455,462-470,486,492-493,500-520,583-590
+  s_ba24b4c655c1f8::t_624ea1e0662916 499
+  s_ba24b4c655c1f8::t_077a73c7536d29 394
+  s_ba24b4c655c1f8::t_4b42cad13a5093 471-485,487-490,521-522
+  s_ba24b4c655c1f8::t_f89ebf2f6233b5 60-62,83-86,97-99,129-142,144-146,160-161,236-239,256-258,268-271,286-289,308-310,412-416,429-432,456-461,491,494-498,523-582
+  s_ba24b4c655c1f8::t_264fa497d974f7 92,110-120
+  s_ba24b4c655c1f8::t_29accab3be7315 332
+  s_ba24b4c655c1f8::t_b2ef910efb775b 240-241
+src/app/(views)/prototype/unified-table/e2c/inspector.tsx
+  s_ba24b4c655c1f8::t_24ad62079cfdab 141-145,176
+  s_ba24b4c655c1f8::t_d3bdec8da03290 1-140,146-175,177-216
+src/app/(views)/prototype/unified-table/e2a3/grid-types.ts
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 1
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 2-108
+src/app/(views)/prototype/unified-table/e2a/grid-footer.tsx
+  s_ba24b4c655c1f8::t_dd4d6215d28bf4 63
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,9-18,20-31,33-60,62,66-73,75-136
+  s_ba24b4c655c1f8::t_47516515414a0e 61
+  s_ba24b4c655c1f8::t_33eb451f106313 3-8,19,32,64-65,74
+src/app/(views)/prototype/unified-table/e2a1r2/grid-footer.tsx
+  s_ba24b4c655c1f8::t_a517181111a295 104-106
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-64,71-76,80-103,107-117,119-166
+  s_ba24b4c655c1f8::t_af07d97b071ce8 65-70,77-79,118
+src/app/(views)/prototype/unified-table/f/detail-panel.tsx
+  s_ba24b4c655c1f8::t_5662399cc0f7cc 1-114
+src/app/(views)/prototype/unified-table/f/grid.tsx
+  s_ba24b4c655c1f8::t_1913a5e202bc07 1-306
+src/app/(views)/prototype/unified-table/e/filter-logic.ts
+  s_ba24b4c655c1f8::t_774066f3725e08 1-108
+src/app/(views)/prototype/unified-table/e4/command-menu.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-155,157-208
+  s_ba24b4c655c1f8::t_d8a29d0fd3feb8 156
+src/app/(views)/prototype/unified-table/e2c/page.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,8-40
+  s_ba24b4c655c1f8::t_e4b9e13a049a72 4-7
+src/app/(views)/prototype/unified-table/e2a1r/controls.ts
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1,3-13,16-19,21,23
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 2
+  s_ba24b4c655c1f8::t_e6866a609e0a01 14-15,20,22,24
+src/app/(views)/prototype/unified-table/e/page.tsx
+  s_ba24b4c655c1f8::t_e709838f745d72 3-7,9-11,13-15,19-20,23-38
+  s_ba24b4c655c1f8::t_db235ed47b2b42 21-22
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-2,8,12,16-18,39
+src/app/(views)/prototype/unified-table/e2a2/command-menu.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-217
+src/app/(views)/prototype/unified-table/e4/unified-grid.tsx
+  s_ba24b4c655c1f8::t_cbcc47da76e474 4-7,34-35,47,49-50,62,78,140,142,170-171,186,302,305-308,313,334,443,461-462,469-480,483-484,487,489-534,536,602-603
+  s_ba24b4c655c1f8::t_b550196678dfac 1-3,8-33,36-46,48,51-61,63-77,79-139,141,143-169,172-185,187-301,303-304,309-312,314-333,335-442,444-460,463-468,481-482,485-486,488,535,537-601,604
+src/app/(views)/prototype/unified-table/c/types.ts
+  s_ba24b4c655c1f8::t_4a97bb412c88f4 98-99
+  s_ba24b4c655c1f8::t_d101bc72bd46a6 1-97,100-121
+src/app/(views)/prototype/unified-table/c/data-config.tsx
+  s_ba24b4c655c1f8::t_aab27835998a8b 205-207,214,217
+  s_ba24b4c655c1f8::t_9962443da7181d 1-61,66-67,69-112,114-204,208-213,215-216,218-272,274-354
+  s_ba24b4c655c1f8::t_8d84e823d40228 62-65,68,113,273
+src/app/(views)/prototype/unified-table/d/jobs-mode.tsx
+  s_ba24b4c655c1f8::t_777410ef9f455d 430-431
+  s_ba24b4c655c1f8::t_da18ad701b65e9 1-147,151-205,207-225,227-309,325-429,432-486,488-509,511-560,562-577,579-598
+  s_ba24b4c655c1f8::t_552fada17baf93 487,510
+  s_ba24b4c655c1f8::t_d0ecaad4c2c626 148-150,206,226,310-324,561,578
+src/app/(views)/prototype/unified-table/e2a1r3/grid-table.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-335
+src/app/(views)/prototype/unified-table/e3/grid-footer.tsx
+  s_ba24b4c655c1f8::t_448957f74cc012 3-4,15
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,5-14,16-129
+src/app/(views)/prototype/unified-table/e2b/command-bar.tsx
+  s_ba24b4c655c1f8::t_c7562b3ace7e51 4-7,9-10,19,38-39,45-46,60,72-86,99,111-116,118-131,149,192-212,215-233
+  s_ba24b4c655c1f8::t_da565250f98260 117
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,8,11-18,20-37,40-44,47-59,61-71,87-98,100-110,132-148,150-191,213-214,234-235
+src/app/(views)/prototype/unified-table/e2a1r2/log-well.tsx
+  s_ba24b4c655c1f8::t_157b13caae59f0 1-3,13-15,17-22,24-25,28-34,36-40,42-59,74-81,83-106,110-112,115-116,139-140,165,175,178-179
+  s_ba24b4c655c1f8::t_b35529d111237e 41
+  s_ba24b4c655c1f8::t_2292e9cb6e6d33 4-12,16,23,26,35,60-73,82,109,113-114,117-138,141-164,166-174,176-177
+  s_ba24b4c655c1f8::t_dae48f68c8b0b5 27
+  s_ba24b4c655c1f8::t_d181fa4fe411c3 107-108
+src/app/(views)/prototype/unified-table/e2a2/page.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-28,31-48
+  s_ba24b4c655c1f8::t_f95073a0dc509b 4,29-30
+src/app/(views)/prototype/unified-table/e2b/key-values.tsx
+  s_ba24b4c655c1f8::t_da565250f98260 53,55,63-71
+  s_ba24b4c655c1f8::t_4d475cbdad0c96 3,19,51,62
+  s_ba24b4c655c1f8::t_54ed5041fe6a1f 58
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-18,20-50,52,54,56-57,59-61
+src/app/(views)/prototype/unified-table/e2a1r1/page.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-48
+src/app/(views)/prototype/unified-table/_shared/prototype-switcher.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 68
+  s_ba24b4c655c1f8::t_9658b51b46cb94 3,9-16,22-30,37,57,93,103
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-2,4-8,17-21,31-36,38-39,43-56,58-67,69-92,94-102,104-108
+  s_ba24b4c655c1f8::t_41cfa65f736d5a 40-42
+src/app/(views)/prototype/unified-table/e2a3/unified-grid.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5,7-340,342-477,479-496,498-511,513-601
+  s_ba24b4c655c1f8::t_77d0d229622248 4,6,341,478,497,512
+src/app/(views)/prototype/unified-table/e2a1r2/unified-grid.tsx
+  s_ba24b4c655c1f8::t_04a9e4e101b4de 21,671-674
+  s_ba24b4c655c1f8::t_952622322d86a5 353-354
+  s_ba24b4c655c1f8::t_f01adeb7d7496d 601
+  s_ba24b4c655c1f8::t_4bc3482258d4ea 9-10,104-105,339,352,355-356,392-419,422-438,472,474,549
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-8,11-20,22-38,40-44,46-51,55-94,106-143,149-159,161-165,172-244,246-257,259-277,288-292,323-338,340-351,357-358,361-383,390-391,420-421,439-464,467-471,473,475-490,515-548,550-552,556,558-593,596-600,602-607,609-653,662-670,675-703,741
+  s_ba24b4c655c1f8::t_8c83b97d9de20e 39,45,52-54,101-103,144-148,160,166-171,278-287,293-322,465-466,491-514,553-555,557,704-740
+  s_ba24b4c655c1f8::t_7f7b8bdbc8de4e 608
+  s_ba24b4c655c1f8::t_eb9233ff8a95f6 95-100,359-360,384-389,594-595,654-661
+  s_ba24b4c655c1f8::t_2bbea911d66e1d 245,258
+src/app/(views)/prototype/unified-table/_shared/variants.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 24-26
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 19-22
+  s_ba24b4c655c1f8::t_adc0260f389029 15-18
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 23
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-7,27-33
+  s_ba24b4c655c1f8::t_4af0d360026756 8-14
+src/app/(views)/prototype/unified-table/_shared/prototype-filters.tsx
+  s_ba24b4c655c1f8::t_bda0001e785bf3 65-67
+  s_ba24b4c655c1f8::t_31336fbf11c7fe 1-64,68-186
+src/app/(views)/prototype/unified-table/h/types.ts
+  s_ba24b4c655c1f8::t_afff0265b675c4 1-106
+src/app/(views)/prototype/unified-table/e3/data-config.tsx
+  s_ba24b4c655c1f8::t_a5783b25bfac5e 3,5,15-16,112,125,136,146,156,166,176,219,265-266,280-283,285-287
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4,6-14,17-111,113-124,126-135,137-145,147-155,157-165,167-175,177-218,220-264,267-279,284,288-289
+src/app/(views)/prototype/unified-table/e3/filter-logic.ts
+  s_ba24b4c655c1f8::t_367fd5feeb2127 1-3,5-6,11-12,17,20
+  s_ba24b4c655c1f8::t_b550196678dfac 4,7-10,13-16,18-19,21-40
+src/app/(views)/prototype/unified-table/e2b/page.tsx
+  s_ba24b4c655c1f8::t_da565250f98260 44
+  s_ba24b4c655c1f8::t_adc0260f389029 1-30,41,67-68,70-95
+  s_ba24b4c655c1f8::t_2fdc9e9558ba02 31-40,42-43,45-66,69
+src/app/(views)/prototype/unified-table/e2/jobs-config.tsx
+  s_ba24b4c655c1f8::t_b3e5b41509a253 3,10-11,25-27,41-42,70-76,111,116,218,231-232,237-238,309,313,315-319,339-340,342-369,374-503,506,508,522-523,532-541,544-553,564,568-569
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-9,12-24,28-40,43-69,77-110,112-115,117-217,219-230,233-236,239-308,310-312,314,320-338,341,370-373,504-505,507,509-521,524-531,542-543,554-563,565-567,570-572
+src/app/(views)/prototype/unified-table/e2a1r/peek-panel.tsx
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,5-56
+src/app/(views)/prototype/unified-table/e4/page.tsx
+  s_ba24b4c655c1f8::t_517040146ab594 4-6
+  s_ba24b4c655c1f8::t_b550196678dfac 1-3,7-39
+src/app/(views)/prototype/unified-table/e2a1r1/grid-types.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-110
+src/app/(views)/prototype/unified-table/e2a1r1/command-menu.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-217
+src/app/(views)/prototype/unified-table/e3/view-bar.tsx
+  s_ba24b4c655c1f8::t_3d973d215dfc7b 80,89,246
+  s_ba24b4c655c1f8::t_ed3ea5a4b4881c 1-79,81-88,90-245,247-273,275-320
+  s_ba24b4c655c1f8::t_b3e5b41509a253 274
+src/app/(views)/prototype/unified-table/e2a3/data-config.tsx
+  s_ba24b4c655c1f8::t_0d5824b3c49038 33
+  s_ba24b4c655c1f8::t_11856bb3a442aa 66,78
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,6-10,12-27,30-32,34-65,67-77,79-87,90-92,113-203,222-223,227-228,279,282-304,306-308,311-313,324,326,382-420
+  s_ba24b4c655c1f8::t_345dbddc787046 3-5,11,28-29,88-89,93-112,204-221,224-226,229-278,280-281,305,309-310,314-323,325,327-381
+src/app/(views)/prototype/unified-table/h/count-line.tsx
+  s_ba24b4c655c1f8::t_bbc2f34c733faa 1-116
+src/app/(views)/prototype/unified-table/e/grid-table.tsx
+  s_ba24b4c655c1f8::t_3f0e57c3fde1e9 1-14,16-49,51-120,125-156,159-414,424-449,453-467
+  s_ba24b4c655c1f8::t_412ebe78eda017 121-124
+  s_ba24b4c655c1f8::t_077a73c7536d29 15,50,158,415-423,450-452
+  s_ba24b4c655c1f8::t_624ea1e0662916 157
+src/app/(views)/prototype/unified-table/e2c/grid-table.tsx
+  s_ba24b4c655c1f8::t_5bb79dd767d04e 3-5,146,165-171,251,271-272
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,6-145,147-164,172-250,252-270,274-312
+  s_ba24b4c655c1f8::t_24ad62079cfdab 273
+src/app/(views)/prototype/unified-table/e2b/grid-footer.tsx
+  s_ba24b4c655c1f8::t_e8c9a7a3c0995c 3-6,17,33,62,64-68
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,7-16,18-32,34-61,63,69-141
+src/app/(views)/prototype/unified-table/e2b/data-config.tsx
+  s_ba24b4c655c1f8::t_dc23e9ef5f3d8f 3,183,192,222-224,237,243,283
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-182,184-191,193-221,225-236,238-242,244-282,284
+src/app/(views)/prototype/unified-table/e2/page.tsx
+  s_ba24b4c655c1f8::t_eedc72d987503f 4-7
+  s_ba24b4c655c1f8::t_b550196678dfac 1-3,8-40
+src/app/(views)/prototype/unified-table/e2a/action-rail.tsx
+  s_ba24b4c655c1f8::t_9fc8641de46dfb 54,81-85
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,9-27,29,34-43,45-48,53,99,101-104,106,108-119,121-138,141-148,151-153,155-158,160-180,182-189
+  s_ba24b4c655c1f8::t_e6a324bbf98d59 4-8,28,30-33,44,49-52,55-80,86-88,91-98,100,105,107,120,139-140,149-150,154,159,181
+  s_ba24b4c655c1f8::t_a2aae59a833781 89-90
+src/app/(views)/prototype/unified-table/f/types.ts
+  s_ba24b4c655c1f8::t_4c1b0901aa5ff8 1-73,78-116
+  s_ba24b4c655c1f8::t_45ca796f8bba8b 74-77
+src/app/(views)/prototype/unified-table/h/table-logic.ts
+  s_ba24b4c655c1f8::t_dfce01170587d8 1-53
+src/app/(views)/prototype/unified-table/e2a/grid-table.tsx
+  s_ba24b4c655c1f8::t_47516515414a0e 3-6,58,147,166-171,251,271-272
+  s_ba24b4c655c1f8::t_e00dab7832e43f 273
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,7-57,59-146,148-165,172-250,252-270,274-312
+src/app/(views)/prototype/unified-table/e4/selection-dock.tsx
+  s_ba24b4c655c1f8::t_1d92aac3c1f127 1-13,16-134,136-194,196-205,207-286
+  s_ba24b4c655c1f8::t_517040146ab594 206
+  s_ba24b4c655c1f8::t_8993edf9c4005f 14-15,135,195
+src/app/(views)/prototype/unified-table/e2a1/data-config.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,6-10,12-26,28-181,193,200-201,273-301,325-362,364-365,367-371
+  s_ba24b4c655c1f8::t_b9565f307fc02d 3-5,11,27,182-192,194-199,202-272,302-324,363
+  s_ba24b4c655c1f8::t_955f5ce85f4124 366
+src/app/(views)/prototype/unified-table/e2a3/page.tsx
+  s_ba24b4c655c1f8::t_77d0d229622248 4,29-30
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-28,31-48
+src/app/(views)/prototype/unified-table/f/ribbon.tsx
+  s_ba24b4c655c1f8::t_bceea40d7c17d0 1-8,10-11,13-44,50,55,57-58,60-62,64-66,70-81,83-84,100-105,107-110,112-128,133-148,150-187,189,191-202,204-231,233-246,248-285,287-314,316-382
+  s_ba24b4c655c1f8::t_7f6a32baa0dbf9 45,47,149
+  s_ba24b4c655c1f8::t_d8550bda99b94f 9
+  s_ba24b4c655c1f8::t_7478d4fa02f0fe 12,46,48-49,51-54,56,59,63,67-69,82,85-99,106,111,129-132,188,190,203,232,247,286,315
+src/app/(views)/prototype/unified-table/e2a1r/data-config.tsx
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-2,7-27,29-124,126-203,207-210,213-214,216,222,250-264,266-335,337-388
+  s_ba24b4c655c1f8::t_8100ea22c645e7 125
+  s_ba24b4c655c1f8::t_fc494ead14d2e1 212
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 3
+  s_ba24b4c655c1f8::t_aa1970c552e385 4-6,28,204-206,211,215,217-221,223-249,265,336
+src/app/(views)/prototype/unified-table/d/prototype-states.tsx
+  s_ba24b4c655c1f8::t_4242a10f8e0f87 1-65
+src/app/(views)/prototype/unified-table/f/footer.tsx
+  s_ba24b4c655c1f8::t_1e93ece4bef398 1-131
+src/app/(views)/prototype/unified-table/d/table-grid.tsx
+  s_ba24b4c655c1f8::t_4923999819d5ea 1-166,168-290,292-303,305-316
+  s_ba24b4c655c1f8::t_a20fb9e7f92f2f 167
+  s_ba24b4c655c1f8::t_dcf2e0123ee9a6 304
+  s_ba24b4c655c1f8::t_d0ecaad4c2c626 291
+src/app/(views)/prototype/unified-table/e2a1r1/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-55
+src/app/(views)/prototype/unified-table/b/columns-menu.tsx
+  s_ba24b4c655c1f8::t_79f3f7b161df46 1-47,49-112
+  s_ba24b4c655c1f8::t_d93127942c6ab0 48
+src/app/(views)/prototype/unified-table/e2a1r3/filter-logic.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-41
+src/app/(views)/prototype/unified-table/e2a1r2/data-actions.tsx
+  s_ba24b4c655c1f8::t_ff60dd194a4954 169-173
+  s_ba24b4c655c1f8::t_ce3c1a0f293638 1-3,5-10,13-14,16-168,174-196
+  s_ba24b4c655c1f8::t_bc19fc449b83f6 4,11-12,15
+src/app/(views)/prototype/unified-table/e3/command-menu.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-208
+src/app/(views)/prototype/unified-table/e2a2/peek-panel.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-56
+src/app/(views)/prototype/unified-table/e2a1/grid-footer.tsx
+  s_ba24b4c655c1f8::t_766822dee7e278 4-6,67-68,76,89
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,7-66,69-75,77-88,90-139
+src/app/(views)/prototype/unified-table/a/data-mode.tsx
+  s_ba24b4c655c1f8::t_b574661d814bb6 114,116,118-119,215,224,245,257
+  s_ba24b4c655c1f8::t_bc6c25ee13260d 1-113,115,120-214,216-223,225-244,246-256,258-583
+  s_ba24b4c655c1f8::t_37b4531ddc4997 117
+src/app/(views)/prototype/unified-table/e2c/grid-footer.tsx
+  s_ba24b4c655c1f8::t_ecc613e1c11b60 3-4,6,17,30,61
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,5,7-16,18-29,31-60,62-133
+src/app/(views)/prototype/unified-table/h/page.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,8,12,16-18,20,37-39
+  s_ba24b4c655c1f8::t_b6cf7e1e38666c 3-7,9-11,13-15,19,21-36
+src/app/(views)/prototype/unified-table/d/pane-parts.tsx
+  s_ba24b4c655c1f8::t_b574661d814bb6 120
+  s_ba24b4c655c1f8::t_0f80618bd4223c 1-119,121-160
+src/app/(views)/prototype/unified-table/e2a1r/grid-types.ts
+  s_ba24b4c655c1f8::t_8100ea22c645e7 29,31-32
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 2-28,30,33-110
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 1
+src/app/(views)/prototype/unified-table/e2a1r3/command-bar.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-235
+src/app/(views)/prototype/unified-table/g/grid-footer.tsx
+  s_ba24b4c655c1f8::t_15d2a001b60c82 1-131
+src/app/(views)/prototype/unified-table/e2a1r2/jobs-config.tsx
+  s_ba24b4c655c1f8::t_db88daaf904ebd 336
+  s_ba24b4c655c1f8::t_1e52751c931bfe 300-303
+  s_ba24b4c655c1f8::t_24a23b304b05cd 261-264,269-271,273-274,276-286,335,339,342-346,348-353,355,547
+  s_ba24b4c655c1f8::t_74a0225d5f43f3 50,103-104,106-117,120-126,129-134,139-145,152-156,171-174,517
+  s_ba24b4c655c1f8::t_bbd3bcf6864092 127-128
+  s_ba24b4c655c1f8::t_2e272488e889ba 46,48,260,267-268,272,295-299,304-310,312-315,337-338,360,549-550
+  s_ba24b4c655c1f8::t_4ad2e32731821a 8-11
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,6-7,12-19,21-31,34-45,47,52,54-102,118-119,135-138,146-151,157-170,175-184,190-199,211,248,258-259,265-266,275,289-294,317,319,322-330,332-334,356-359,361-468,471-484,487-516,518-520,528-546,548,551-553
+  s_ba24b4c655c1f8::t_cb8489066e8358 51,287-288,340-341,347,354
+  s_ba24b4c655c1f8::t_8917ebebe80bab 32,469-470,485-486,522-527
+  s_ba24b4c655c1f8::t_33cecb188fa64a 33,105
+  s_ba24b4c655c1f8::t_3b171a8122165c 5,49,521
+  s_ba24b4c655c1f8::t_11a85753a6b805 20,234
+  s_ba24b4c655c1f8::t_26f3ea184bb504 53,185-189,200-210,212-233,235-247,249-257,311,316,318,321,331
+  s_ba24b4c655c1f8::t_7ca609a0dec58b 320
+src/app/(views)/prototype/unified-table/e2a1r2/grid-types.ts
+  s_ba24b4c655c1f8::t_569c407bc509ad 105-106
+  s_ba24b4c655c1f8::t_fd0386a622d13d 109,163-170
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1,5-30,33-39,46-47,63-84,89-97,101,104,171-172,174-182
+  s_ba24b4c655c1f8::t_cfc84f69f45615 173
+  s_ba24b4c655c1f8::t_952622322d86a5 85-88
+  s_ba24b4c655c1f8::t_afd3fba55f3418 4,40-45,48-62,98-100
+  s_ba24b4c655c1f8::t_4df0ad70c7cbd5 3,107-108,110-123
+  s_ba24b4c655c1f8::t_df9a3899e8fa75 2,102-103
+  s_ba24b4c655c1f8::t_5df14504eb13df 124-154,157-162
+  s_ba24b4c655c1f8::t_d9789e579f626b 155-156
+  s_ba24b4c655c1f8::t_bbd3bcf6864092 31-32
+src/app/(views)/prototype/unified-table/e2a1r/grid-footer.tsx
+  s_ba24b4c655c1f8::t_ceca08bc42233d 7-9,36-41,79
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,10-35,42-71,80-156
+  s_ba24b4c655c1f8::t_bc95ad6266a700 4-6,72-78
+src/app/(views)/prototype/unified-table/e4/grid-types.ts
+  s_ba24b4c655c1f8::t_b550196678dfac 2,7-14,16-30,33-36,38-59,62-67,70,73-81,89-100,103-108
+  s_ba24b4c655c1f8::t_401cad5fc5a051 1,3-6,15,31-32,37,60-61,68-69,71-72,82-88,101-102
+src/app/(views)/prototype/unified-table/c/table-footer.tsx
+  s_ba24b4c655c1f8::t_54b35d0b288e39 1-124
+src/app/(views)/prototype/unified-table/g/action-cluster.tsx
+  s_ba24b4c655c1f8::t_b244ea06789ee0 1-7,9-39,41-47,52-63,65-71,77-107,109-290
+  s_ba24b4c655c1f8::t_f7ae873b4b13a4 8,40,72-76,108
+  s_ba24b4c655c1f8::t_b27b33329a591b 48-51,64
+src/app/(views)/prototype/unified-table/g/jobs-config.tsx
+  s_ba24b4c655c1f8::t_5d95c32a2f826c 1-313,325-507
+  s_ba24b4c655c1f8::t_abbcfaa5658c84 314-324
+src/app/(views)/prototype/unified-table/e/jobs-config.tsx
+  s_ba24b4c655c1f8::t_412ebe78eda017 217,228
+  s_ba24b4c655c1f8::t_808e2364255991 100-110,473
+  s_ba24b4c655c1f8::t_c17b69847f3bc5 374
+  s_ba24b4c655c1f8::t_e225bb5c5b6bde 1-99,111-216,218-227,229-373,375-472,474-517
+src/app/(views)/prototype/unified-table/e3/action-strip.tsx
+  s_ba24b4c655c1f8::t_00bd1d0fdf6221 7-8,99,149,166,191
+  s_ba24b4c655c1f8::t_b3e5b41509a253 1-6,9-98,100-148,150-165,167-190,192-201
+src/app/(views)/prototype/unified-table/e2a3/command-menu.tsx
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 3
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,4-217
+src/app/(views)/prototype/unified-table/a/types.ts
+  s_ba24b4c655c1f8::t_1bcd65ee03721b 1-123
+src/app/(views)/prototype/unified-table/e/command-bar.tsx
+  s_ba24b4c655c1f8::t_5d130770b1bf90 212,216-217,245-246,255
+  s_ba24b4c655c1f8::t_412ebe78eda017 73
+  s_ba24b4c655c1f8::t_e856cc6f968faf 1-72,74-211,213-215,218-244,247-254,256-336
+src/app/(views)/prototype/unified-table/e2a2/grid-types.ts
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 2-10,13-110
+  s_ba24b4c655c1f8::t_a14d1fac06f4be 1,11-12
+src/app/(views)/prototype/unified-table/d/unified-table.tsx
+  s_ba24b4c655c1f8::t_a20fb9e7f92f2f 284
+  s_ba24b4c655c1f8::t_d4ae96f9fa7b44 287
+  s_ba24b4c655c1f8::t_d0ecaad4c2c626 416
+  s_ba24b4c655c1f8::t_cea3ccd55fed74 1-283,285-286,288-415,417-593
+src/app/(views)/prototype/unified-table/e/grid-footer.tsx
+  s_ba24b4c655c1f8::t_24d04573a8f590 1-3,5-181,183-202
+  s_ba24b4c655c1f8::t_ed43e9bdfb70a2 4,182
+src/app/(views)/prototype/unified-table/e2a1r2/action-rail.tsx
+  s_ba24b4c655c1f8::t_4a0a7a361de670 5
+  s_ba24b4c655c1f8::t_4ebc2699e42e51 114,116,119-120,124,126-128,130-133,158,160,191
+  s_ba24b4c655c1f8::t_32beb7572a08b9 50-52
+  s_ba24b4c655c1f8::t_bbd3bcf6864092 11,99,182-183,186,193-199
+  s_ba24b4c655c1f8::t_f77ac62b9352f0 115
+  s_ba24b4c655c1f8::t_7b2e753d62614f 82
+  s_ba24b4c655c1f8::t_363e0c7431c9c7 6-9,49,101-111,117-118,129
+  s_ba24b4c655c1f8::t_473093f5a7dccd 17,22,32,34-36,89,141,147,165-178
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,10,12-16,18-21,23-31,33,37-48,53-81,83-88,90-98,100,112-113,121-123,125,134-140,142-146,148-157,159,161-164,179-181,184-185,187-190,192,200-201
+src/app/(views)/prototype/unified-table/e2a1/page.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-28,31-48
+  s_ba24b4c655c1f8::t_60cb81ab6352fa 4,29-30
+src/app/(views)/prototype/unified-table/e2a1r2/workspace-looks.tsx
+  s_ba24b4c655c1f8::t_6ff9dc4de12c03 142,147,297
+  s_ba24b4c655c1f8::t_2be99a70224a2a 390-391
+  s_ba24b4c655c1f8::t_f714a4aafeb90e 1-13,18-141,143-146,148-188,196-197,199-296,298-387,389,392-440
+  s_ba24b4c655c1f8::t_fce64a8c754458 189-195,198,388
+  s_ba24b4c655c1f8::t_891f6d42f13b42 14-17
+src/app/(views)/prototype/unified-table/g/command-menu.tsx
+  s_ba24b4c655c1f8::t_3b8368b0eac86c 1-208
+src/app/(views)/prototype/unified-table/e2a1r2/jobs-actions.tsx
+  s_ba24b4c655c1f8::t_74a0225d5f43f3 1-44
+src/app/(views)/prototype/unified-table/e2a1r3/key-values.tsx
+  s_ba24b4c655c1f8::t_adc12038458fd2 3,5,7,19,21-22,39,41,43,48,50,56-58
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-2,4,6,8-18,20,23-38,40,42,44-47,49,51-55,59-60
+src/app/(views)/prototype/unified-table/e2a2/jobs-config.tsx
+  s_ba24b4c655c1f8::t_7ebf8d8e86e81e 493
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-492,496-734
+  s_ba24b4c655c1f8::t_b295a4f97b5e71 494-495
+src/app/(views)/prototype/unified-table/e2/grid-table.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,5-6,8-11,13-29,32-53,55,57-90,92-204,206-225,227-233,235-270,273-303
+  s_ba24b4c655c1f8::t_8ac251a74e5b2d 3-4,7,12,30-31,54,56,91,205,226,234,271-272
+src/app/(views)/prototype/unified-table/e2a1r3/log-card.tsx
+  s_ba24b4c655c1f8::t_3d58fe2d89ff0c 37,93,112,114
+  s_ba24b4c655c1f8::t_008cfca658e332 1-36,38-92,94-111,113,115-129
+src/app/(views)/prototype/unified-table/g/header-card.tsx
+  s_ba24b4c655c1f8::t_b27b33329a591b 87-89,98
+  s_ba24b4c655c1f8::t_e8bb85462e2cf8 1-86,90-97,99-337
+src/app/(views)/prototype/unified-table/c/columns-menu.tsx
+  s_ba24b4c655c1f8::t_98648eae26bed3 1-108
+src/app/(views)/prototype/unified-table/b/types.ts
+  s_ba24b4c655c1f8::t_3688b86bd07795 1-92
+src/app/(views)/prototype/unified-table/e4/data-config.tsx
+  s_ba24b4c655c1f8::t_d8a29d0fd3feb8 3,22-23,118,131,142,152,162,172,183,270-272,290-292
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-21,24-117,119-130,132-141,143-151,153-161,163-171,173-182,184-269,273-289,293-295
+src/app/(views)/prototype/unified-table/e2a1r2/date-filter.tsx
+  s_ba24b4c655c1f8::t_3b171a8122165c 1-295
+src/app/(views)/prototype/unified-table/a/jobs-mode.tsx
+  s_ba24b4c655c1f8::t_031b9ca3491502 511,518
+  s_ba24b4c655c1f8::t_506d0922483cec 221
+  s_ba24b4c655c1f8::t_e941f7c537ad74 1-99,103-220,222-428,430-510,512-517,519-664
+  s_ba24b4c655c1f8::t_56f125a6675d5c 100-102,429
+src/app/(views)/prototype/unified-table/e2a/controls.ts
+  s_ba24b4c655c1f8::t_0e64c9a024ec10 1-11
+src/app/(views)/prototype/unified-table/e2a1r/page.tsx
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4,23
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,5-22,24-48
+src/app/(views)/prototype/unified-table/h/grid-table.tsx
+  s_ba24b4c655c1f8::t_bec6133455ca13 1-295
+src/app/(views)/prototype/unified-table/e3/peek-panel.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-114
+src/app/(views)/prototype/unified-table/e2a/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_47a69769f9f307 1-55
+src/app/(views)/prototype/unified-table/e3/page.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-39
+src/app/(views)/prototype/unified-table/e2/filter-logic.ts
+  s_ba24b4c655c1f8::t_b550196678dfac 4,9-12,15-20,22-41
+  s_ba24b4c655c1f8::t_dfb58d82ff3c77 1-3,5-8,13-14,21
+src/app/(views)/prototype/unified-table/e2c/jobs-config.tsx
+  s_ba24b4c655c1f8::t_95bfccfad39177 3,68,109,114,140,153-158,177-193,204-209,219,224-225,227,233,261-274,281,287,292,308,315,330,364-365,504,532-540
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-67,69-108,110-113,115-139,141-152,159-176,194-203,210-218,220-223,226,228-232,234-260,275-280,282-286,288-291,293-307,309-314,316-329,331-363,366-503,505-531,541-558
+src/app/(views)/prototype/unified-table/e2a1r/action-rail.tsx
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,10-23,25-42,44-49,51-72,76-80,82-83,91-101,104-106,121-129,131-134,137-138,140-143,147-156,159-182,184-187,189-191
+  s_ba24b4c655c1f8::t_e6c79eea77e23b 5-9,43,50,73,75,81,84-90,102-103,107-120,130,135-136,139,145-146,157-158,183,188
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4
+  s_ba24b4c655c1f8::t_e6866a609e0a01 24,74,144
+src/app/(views)/prototype/unified-table/e2a1r/key-values.tsx
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 3
+  s_ba24b4c655c1f8::t_e9e5525732148f 51-52,54
+  s_ba24b4c655c1f8::t_698076e244a444 5,40,65-72
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-2,4,6-39,41-50,53,55-64,73
+src/app/(views)/prototype/unified-table/e2a2/tones.tsx
+  s_ba24b4c655c1f8::t_0a6673aad35bc2 1-8,10-87,89-116,118-161,165-174,176-219,221,223-240
+  s_ba24b4c655c1f8::t_609a4d55297127 9,88
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 175
+  s_ba24b4c655c1f8::t_29ece3192e7cb7 162-164,220,222
+  s_ba24b4c655c1f8::t_a94d262e1dcf3a 117
+src/app/(views)/prototype/unified-table/f/data-config.tsx
+  s_ba24b4c655c1f8::t_0c7ee743a47b23 1-296,298-368
+  s_ba24b4c655c1f8::t_9621ad33dc7948 297
+src/app/(views)/prototype/unified-table/c/jobs-config.tsx
+  s_ba24b4c655c1f8::t_1bdd1a0d51a2b8 67
+  s_ba24b4c655c1f8::t_867f429e79c646 1-66,68-147,151-431,433-465,468-503
+  s_ba24b4c655c1f8::t_da1351d6c1e751 148-150,432
+  s_ba24b4c655c1f8::t_290ad1683c4cda 467
+  s_ba24b4c655c1f8::t_e92e5401c03a14 466
+src/app/(views)/prototype/unified-table/e2a1/unified-grid.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-340,342-477,479-511,513-601
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 4
+  s_ba24b4c655c1f8::t_60cb81ab6352fa 341,478,512
+src/app/(views)/prototype/unified-table/e4/grid-footer.tsx
+  s_ba24b4c655c1f8::t_6facee374978fa 3-4,15
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,5-14,16-149
+src/app/(views)/prototype/unified-table/e2/command-menu.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-208
+  s_ba24b4c655c1f8::t_eedc72d987503f 3
+src/app/(views)/prototype/unified-table/c/unified-table.tsx
+  s_ba24b4c655c1f8::t_4a97bb412c88f4 178,374,472-474
+  s_ba24b4c655c1f8::t_e51606db694341 1-141,144-177,179-272,274-291,293-310,312-373,375-394,396-429,434-447,449-468,475,478-581,583-634,636-778
+  s_ba24b4c655c1f8::t_ce7530a1939ced 142-143,273,292,311,430-433,448
+  s_ba24b4c655c1f8::t_278b3050b6798b 395
+  s_ba24b4c655c1f8::t_8d84e823d40228 635
+  s_ba24b4c655c1f8::t_e7da3e35081cf4 582
+  s_ba24b4c655c1f8::t_b88bc0fe3a1d62 469-471,476-477
+src/app/(views)/prototype/unified-table/e2a1r3/tones.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-56
+src/app/(views)/prototype/unified-table/e2/grid-types.ts
+  s_ba24b4c655c1f8::t_6a7679452560ad 1,3,12,28-29,31-32,36,66-69,79-84,98-99
+  s_ba24b4c655c1f8::t_b550196678dfac 2,4-11,13-27,30,33-35,37-65,70-78,85-97,100-105
+src/app/(views)/prototype/unified-table/g/data-config.tsx
+  s_ba24b4c655c1f8::t_7e40a607ada108 1-350
+src/app/(views)/prototype/unified-table/c/use-stored.ts
+  s_ba24b4c655c1f8::t_b648549ff0aa13 1-26
+src/app/(views)/prototype/unified-table/e/grid-types.ts
+  s_ba24b4c655c1f8::t_9380513097fa1e 1-63,67-74,76-102,105,112-123
+  s_ba24b4c655c1f8::t_077a73c7536d29 64-66
+  s_ba24b4c655c1f8::t_21b3c60753ce31 75
+  s_ba24b4c655c1f8::t_ed43e9bdfb70a2 103-104,106-111
+src/app/(views)/prototype/unified-table/e2a3/action-rail.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,9-49,51-53,55-74,76-77,79-80,86-119,121-139,142-154,156-181,183-190
+  s_ba24b4c655c1f8::t_77d0d229622248 141,182
+  s_ba24b4c655c1f8::t_cd2efd18b0451a 4-8,50,54,75,78,81-84,120,140,155
+  s_ba24b4c655c1f8::t_68e4ec35adb9b6 85
+src/app/(views)/prototype/unified-table/e2a/command-menu.tsx
+  s_ba24b4c655c1f8::t_26ff59e2dda817 3,8-9,50-52,166-169
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-7,10-49,53-165,170-217
+src/app/(views)/prototype/unified-table/e2a1/detail-blocks.tsx
+  s_ba24b4c655c1f8::t_06476442ba7b94 1-79,81-121
+  s_ba24b4c655c1f8::t_997208d74aeea0 80
+src/app/(views)/prototype/unified-table/e/data-config.tsx
+  s_ba24b4c655c1f8::t_db235ed47b2b42 29-30,32-41
+  s_ba24b4c655c1f8::t_2c9a26762dd61f 1-28,31,42-348
+src/app/(views)/prototype/unified-table/e2a2/command-bar.tsx
+  s_ba24b4c655c1f8::t_f95073a0dc509b 57
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-55,58-235
+  s_ba24b4c655c1f8::t_f104e0679d7d39 56
+src/app/(views)/prototype/unified-table/e2a1r1/detail-blocks.tsx
+  s_ba24b4c655c1f8::t_9cdcfcd32c428d 4-8,11-15,19-20,24,28-29,31,55-56,63-64,66,77-80,83-85,87,89-91,93-94,96-98,102-107,110,112-117,119-134,138-139,141,146,151-154,156-158,162-190,196,198,207,209
+  s_ba24b4c655c1f8::t_2e5fb7d3b57169 9-10,81-82,109,111
+  s_ba24b4c655c1f8::t_e6438d98a2b54f 16,44-48,50,74,101,191-195,197,199-206,208,210
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-3,17-18,21-23,25-27,30,32-43,49,51-54,57-62,65,67-73,75-76,86,88,92,95,99-100,108,118,135-137,140,142-145,147-150,155,159-161,211-212
+src/app/(views)/prototype/unified-table/b/page.tsx
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-2,8,21,25,34-35,94
+  s_ba24b4c655c1f8::t_c80f6acbb9d501 3-7,9-20,22-24,26-33,36-75,77-93
+  s_ba24b4c655c1f8::t_91389842c5186c 76
+src/app/(views)/prototype/unified-table/e2a1/peek-panel.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-56
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 4
+src/app/(views)/prototype/unified-table/e3/unified-grid.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-3,7-32,36-46,48-60,62-130,132-140,144-170,173-186,188-418,477-593,595
+  s_ba24b4c655c1f8::t_517040146ab594 4-6,33-35,47,61,131,141-143,171-172,187,419-476,594
+src/app/(views)/prototype/unified-table/e2a1r3/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-55
+src/app/(views)/prototype/unified-table/e2a1/action-rail.tsx
+  s_ba24b4c655c1f8::t_7dc49dfe47a1f5 61
+  s_ba24b4c655c1f8::t_450bfeb1c7416d 4-8,52,56,77,126-127,146,149
+  s_ba24b4c655c1f8::t_997208d74aeea0 22,147
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,9-21,23-51,53-55,57-60,62-76,78-125,128-145,148,150-192
+src/app/(views)/prototype/unified-table/e2a1/command-menu.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,4-217
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 3
+src/app/(views)/prototype/unified-table/e2a1r1/key-values.tsx
+  s_ba24b4c655c1f8::t_698076e244a444 5,40,65-72
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,6-39,41-50,53,55-64,73
+  s_ba24b4c655c1f8::t_e9e5525732148f 51-52,54
+src/app/(views)/prototype/unified-table/e2a1r3/page.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-48
+src/app/(views)/prototype/unified-table/a/toolbar-parts.tsx
+  s_ba24b4c655c1f8::t_cc2332bad8ed52 1-29,31-246
+  s_ba24b4c655c1f8::t_42ad5f2cc62a58 30
+src/app/(views)/prototype/unified-table/b/inspector.tsx
+  s_ba24b4c655c1f8::t_98a8aaeff72a41 100
+  s_ba24b4c655c1f8::t_90492d40a1d06d 1-99,101-137,139-142,144-164
+  s_ba24b4c655c1f8::t_d93127942c6ab0 138,143
+src/app/(views)/prototype/unified-table/e2a/grid-types.ts
+  s_ba24b4c655c1f8::t_adc0260f389029 2-81,86,90-108
+  s_ba24b4c655c1f8::t_e4b8f8554494c2 1,82-85,87-89
+src/app/(views)/prototype/unified-table/d/job-logs.tsx
+  s_ba24b4c655c1f8::t_777410ef9f455d 101
+  s_ba24b4c655c1f8::t_50505a6c6c2070 114,116,126
+  s_ba24b4c655c1f8::t_d45a42f0fe058a 1-100,102-113,115,117-125,127-131
+src/app/(views)/prototype/unified-table/d/types.ts
+  s_ba24b4c655c1f8::t_d0ecaad4c2c626 90-91
+  s_ba24b4c655c1f8::t_683c7366829434 1-89,92-105
+src/app/(views)/prototype/unified-table/e2a2/grid-footer.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,7,10-11,20,22-68,71-74,103-152
+  s_ba24b4c655c1f8::t_d949aeb9c47046 4-6,9,12-19,21,69-70,75-102
+  s_ba24b4c655c1f8::t_c5fd29f68f2bca 8
+src/app/(views)/prototype/unified-table/a/action-rail.tsx
+  s_ba24b4c655c1f8::t_506d0922483cec 127,130
+  s_ba24b4c655c1f8::t_fc639523186001 1-126,128-129,131-158
+src/app/(views)/prototype/unified-table/e2a1r2/page.tsx
+  s_ba24b4c655c1f8::t_ac629ff41aa414 32,35-36,43-51,77-78,84,89,92,94,128,133
+  s_ba24b4c655c1f8::t_598c138b44d3ac 11,13-15,18-19,26-31,37-39,70-76,79-83,85-88,90-91,93,95-127,129-132
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-10,12,16-17,20-25,33-34,40-42,52-69,134-136
+src/app/(views)/prototype/unified-table/g/grid-table.tsx
+  s_ba24b4c655c1f8::t_6b255c73d65465 1-300
+src/app/(views)/prototype/unified-table/e2b/filter-logic.ts
+  s_ba24b4c655c1f8::t_adc0260f389029 1-41
+src/app/(views)/prototype/unified-table/e4/command-bar.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,7-13,16-34,40-56,59-75,77-106,118,121-123,126-127,129-253,291-292
+  s_ba24b4c655c1f8::t_517040146ab594 3-6,14-15,35-39,57-58,107-117,119-120,124-125,128,254-290
+  s_ba24b4c655c1f8::t_d521abff258536 76
+src/app/(views)/prototype/unified-table/h/data-config.tsx
+  s_ba24b4c655c1f8::t_bad3b71991aa94 1-367
+src/app/(views)/prototype/unified-table/e2a1r1/peek-panel.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-56
+src/app/(views)/prototype/unified-table/e2a1r3/command-menu.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-217
+src/app/(views)/prototype/unified-table/e/command-menu.tsx
+  s_ba24b4c655c1f8::t_0e986931cc99f5 110
+  s_ba24b4c655c1f8::t_069f466bc8239d 1-109,111-208
+src/app/(views)/prototype/unified-table/b/action-strip.tsx
+  s_ba24b4c655c1f8::t_2c7cb8542900ce 67,72
+  s_ba24b4c655c1f8::t_153b5ec1f804c6 88-94
+  s_ba24b4c655c1f8::t_7444f84d840872 1-7,9-24,29,63-66,68-71,73,86,96-110,114,122-123,163-167
+  s_ba24b4c655c1f8::t_3fa4d97bb0f68f 8,25-28,30-62,74-85,87,95,111-113,115-121,124-162
+src/app/(views)/prototype/unified-table/e2c/command-menu.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-208
+src/app/(views)/prototype/unified-table/b/unified-table.tsx
+  s_ba24b4c655c1f8::t_5fdf49fddeb6c5 367,403
+  s_ba24b4c655c1f8::t_fdef4642dfed52 618
+  s_ba24b4c655c1f8::t_733c0fc3b2708b 1-366,368-402,404-599,601-617,619-783
+  s_ba24b4c655c1f8::t_91389842c5186c 600
+src/app/(views)/prototype/unified-table/e2a1r/filter-logic.ts
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-41
+src/app/(views)/prototype/unified-table/f/view-toolbar.tsx
+  s_ba24b4c655c1f8::t_b27b33329a591b 76
+  s_ba24b4c655c1f8::t_56e6f9f64cad2f 1-75,77-146,163-319
+  s_ba24b4c655c1f8::t_7f6a32baa0dbf9 147-162
+src/app/(views)/prototype/unified-table/d/columns-menu.tsx
+  s_ba24b4c655c1f8::t_777410ef9f455d 57,107
+  s_ba24b4c655c1f8::t_7911dbabb30483 1-56,58-106,108-111
+src/app/(views)/prototype/unified-table/e2a1r2/detail-blocks.tsx
+  s_ba24b4c655c1f8::t_5b6c6aae67ac48 5-6,16,79-81,98
+  s_ba24b4c655c1f8::t_05f5187fe1a3ca 4,9
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-3,10-15,17-77,87,89,94,96-97,114,116,159-161,167,174-175
+  s_ba24b4c655c1f8::t_347013b41d019e 115
+  s_ba24b4c655c1f8::t_1ed263e72accee 78,82-86,88,90-93,95,99-113,117-158,162,165
+  s_ba24b4c655c1f8::t_9fa4eb587f1f3f 7-8,163-164,166,168-173
+src/app/(views)/prototype/unified-table/g/page.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-37
+src/app/(views)/prototype/unified-table/e2a/page.tsx
+  s_ba24b4c655c1f8::t_81c00581ecc671 4-9,11,18,20,26-27,36,39,42,44
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,10,12-17,19,21-25,28-35,37-38,40-41,43,45-48
+src/app/(views)/prototype/unified-table/e2b/peek-panel.tsx
+  s_ba24b4c655c1f8::t_da565250f98260 87
+  s_ba24b4c655c1f8::t_6b3635fa1d17cc 4-6,9,12-18,36,39,45,50-54,60-69,71,73-75,82,84-85,90-106
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,7-8,10-11,19-35,37-38,40-44,46-49,55-59,70,72,76-81,83,86,88-89,107-108
+src/app/(views)/prototype/unified-table/e2a1r1/data-config.tsx
+  s_ba24b4c655c1f8::t_c8d4d027ee3189 28,205,212,215,218,220-222,225-228,230-252,254-256,270,272,274,279-281,341
+  s_ba24b4c655c1f8::t_2e5fb7d3b57169 3,6,229
+  s_ba24b4c655c1f8::t_310944022ddfa0 5,253
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-2,7-27,29-204,206-211,213-214,216-217,219,223-224,257-269,271,273,275-278,282-340,342-398
+  s_ba24b4c655c1f8::t_5293fa3e574a79 4
+src/app/(views)/prototype/unified-table/a/unified-table.tsx
+  s_ba24b4c655c1f8::t_506d0922483cec 380-381,393
+  s_ba24b4c655c1f8::t_4bac39c74f0975 1-238,240-379,382-392,394-438
+  s_ba24b4c655c1f8::t_031b9ca3491502 239
+src/app/(views)/prototype/unified-table/e2a1r2/peek-panel.tsx
+  s_ba24b4c655c1f8::t_df9a3899e8fa75 6-7,21,29,34
+  s_ba24b4c655c1f8::t_32beb7572a08b9 5,47,50
+  s_ba24b4c655c1f8::t_569c407bc509ad 40
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,8-20,22-28,30,35-39,41-46,48-49,51-58
+  s_ba24b4c655c1f8::t_fdef2c72663f5f 31-33
+src/app/(views)/prototype/unified-table/e2b/action-rail.tsx
+  s_ba24b4c655c1f8::t_50635adad4e248 4-9,12-13,35,41-45,49,54-57,59,64,66-71,73-77,79-83,85-96,101,105,110,122,127-133,135-141,143-144,183,186-191,193,205
+  s_ba24b4c655c1f8::t_d78c27e666bd3e 119
+  s_ba24b4c655c1f8::t_da565250f98260 72,84,125-126,134,142,192
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,10-11,14-34,36-40,46-48,50-53,58,60-63,65,78,97-100,102-104,106-109,111-118,120-121,123-124,145-182,184-185,194-204,206-245
+src/app/(views)/prototype/unified-table/e2a/jobs-config.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,8-46,48-74,76-119,121-227,234,236-280,282-307,314-315,326-329,344-350,352-363,365-372,377,379-387,390-437,439-496,498-550,553-575,586-590
+  s_ba24b4c655c1f8::t_030d8859cf0816 3-7,47,75,120,228-233,235,281,308-313,316-325,330-343,351,364,373-376,378,388-389,438,497,551-552,576-585
+src/app/(views)/prototype/unified-table/e2a/unified-grid.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,7-58,68-338,340,372-383,385-446,448-457,465-473,475-477,479-495,499-511,513-546,550-601
+  s_ba24b4c655c1f8::t_26ff59e2dda817 4-6,59-67,339,341-371,384,447,458-464,474,478,496-498,512,547-549
+src/app/(views)/prototype/unified-table/e2c/command-bar.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,8-15,17-25,27-29,32-37,39-58,61-73,76-107,109-115,117,119-120,174-204,206-251
+  s_ba24b4c655c1f8::t_8bbb93fd4f544a 4-7,16,26,30-31,38,59-60,74,108,116,118,121-173,205
+  s_ba24b4c655c1f8::t_a42fb8d402a9cf 75
+src/app/(views)/prototype/unified-table/h/view-bar.tsx
+  s_ba24b4c655c1f8::t_1b83d20b903a0b 81,244
+  s_ba24b4c655c1f8::t_65de22d8ead426 1-80,82-243,245-311
+src/app/(views)/prototype/unified-table/e2a1r1/tones.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-56
+src/app/(views)/prototype/unified-table/e2a/data-config.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-184,186-214,221-230,232-236,238-274,284-287
+  s_ba24b4c655c1f8::t_efe92ca098a1c7 3,185,215-220,231,237,275-283
+src/app/(views)/prototype/unified-table/e2a1/command-bar.tsx
+  s_ba24b4c655c1f8::t_60cb81ab6352fa 56-57,170
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-55,58-169,171-235
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 4
+src/app/(views)/prototype/unified-table/e2a3/peek-panel.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-56
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 4
+src/app/(views)/prototype/unified-table/_shared/mock-data.ts
+  s_ba24b4c655c1f8::t_389deda37930cb 311-325
+  s_ba24b4c655c1f8::t_ea661c22cd9816 1-297
+  s_ba24b4c655c1f8::t_b7538a06858204 298-310
+src/app/(views)/prototype/unified-table/f/page.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,9,13,17-19,21,38-40
+  s_ba24b4c655c1f8::t_e805c353af85cc 3-8,10-12,14-16,20,22-37
+src/app/(views)/prototype/unified-table/e2a1r1/controls.ts
+  s_ba24b4c655c1f8::t_3be5b58c9274cb 14-16,21,23,25
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-13,17-20,22,24
+src/app/(views)/prototype/unified-table/e2a2/filter-logic.ts
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-41
+src/app/(views)/prototype/unified-table/e/key-values.tsx
+  s_ba24b4c655c1f8::t_0fe34cd44ce57f 1-19,23-67
+  s_ba24b4c655c1f8::t_624ea1e0662916 20-22
+src/app/(views)/prototype/unified-table/e2a1/jobs-config.tsx
+  s_ba24b4c655c1f8::t_b9565f307fc02d 419-421,424-437
+  s_ba24b4c655c1f8::t_345dbddc787046 4-8,21,35,51,78-96,165-176,198-202,235-242,264-311,318-357,361-366,372-383,394,405-411,465-483,487,496-497,504-507,511-512,514,516,528-539,584,605-606,640,716
+  s_ba24b4c655c1f8::t_fa4c70180d27a0 607-608,618-619
+  s_ba24b4c655c1f8::t_955f5ce85f4124 717
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,9-20,22-34,36-50,52-77,97-164,177-197,203-234,243-263,312-317,358-360,367-371,384-393,395-404,412-418,422-423,438-464,484-486,488-495,498-503,508-510,513,515,517-527,540-583,585-604,609-617,620-639,641-715,718-722
+src/app/(views)/prototype/unified-table/e2a1r2/key-values.tsx
+  s_ba24b4c655c1f8::t_f2110710c771b2 3-12,16,24-29,32-35,37-62,64-66,68
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-2,14-15,17-23,30-31,36,63,67,69-71,78-79,84-88,95-97,100,108-109,111,113-118,127
+  s_ba24b4c655c1f8::t_e9e5525732148f 98-99,102
+  s_ba24b4c655c1f8::t_698076e244a444 13,77,119-126
+  s_ba24b4c655c1f8::t_802053edf8f6fb 72-76,80-83,89-94,101,103-107,110,112
+src/app/(views)/prototype/unified-table/a/table-grid.tsx
+  s_ba24b4c655c1f8::t_506d0922483cec 20,90,94,123,234-235,244,247-252,304-305,328
+  s_ba24b4c655c1f8::t_941669a5646df4 1-19,21-89,91-92,95-122,124-233,236-243,245-246,253-303,306-327,329-349
+  s_ba24b4c655c1f8::t_9e4e8f1a410677 93
+src/app/(views)/prototype/unified-table/e2a3/tones.tsx
+  s_ba24b4c655c1f8::t_978623ddb8029c 1-123,125-128,134-137
+  s_ba24b4c655c1f8::t_bcf44f3a26f3a8 124,129-133
+src/app/(views)/prototype/unified-table/e3/grid-types.ts
+  s_ba24b4c655c1f8::t_367fd5feeb2127 1,3,12,29-30,45,69-72,81-83,85-90,104-105
+  s_ba24b4c655c1f8::t_b550196678dfac 2,4-11,13-28,31-44,46-68,73-80,84,91-103,106-111
+src/app/(views)/prototype/unified-table/d/pager.tsx
+  s_ba24b4c655c1f8::t_266f69ee1b7435 1-143
+src/app/(views)/prototype/unified-table/d/data-mode.tsx
+  s_ba24b4c655c1f8::t_777410ef9f455d 206,212,250
+  s_ba24b4c655c1f8::t_9c0a7672f8a4ab 1-205,207-211,213-249,251-595
+src/app/(views)/prototype/unified-table/e2b/unified-grid.tsx
+  s_ba24b4c655c1f8::t_ee63d8798a77e2 4-6,59-68,343-377,462,475,483,505,563-564
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,7-58,69-342,378-461,463-474,476-482,484-504,506-562,565-613
+src/app/(views)/prototype/unified-table/a/page.tsx
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-15
+src/app/(views)/prototype/unified-table/e2a1/filter-logic.ts
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-41
+src/app/(views)/prototype/unified-table/e2a1r2/tones.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-6,8-16,18-27,29-38,40-49,51-59,71
+  s_ba24b4c655c1f8::t_6b116bc47bef69 7,17,28,39,50,60-70
+src/app/(views)/prototype/unified-table/e2c/data-config.tsx
+  s_ba24b4c655c1f8::t_3a19479051a1d1 3,159,180,182-192,213-214,216-219,221-247,255
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-158,160-179,181,193-212,220,248-254,256-277
+  s_ba24b4c655c1f8::t_24ad62079cfdab 215
+src/app/(views)/prototype/unified-table/e2a3/grid-footer.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,7,9,11,13-54,56-60,97-146
+  s_ba24b4c655c1f8::t_4eba34374007f4 10,12,61-62,67,74-96
+  s_ba24b4c655c1f8::t_b8ad5ed932693f 4-6,8,55,63-66,68-73
+src/app/(views)/prototype/unified-table/e2a3/grid-table.tsx
+  s_ba24b4c655c1f8::t_d2a2cc510dc9fc 3-6,53-55,57-59,61,74,78,116,120,127,129,141,155,158-159,206,261,263-264,271,276,278,287,293,306
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,7-52,62-73,75-77,79-115,117-119,121-126,128,130-140,142-154,156-157,160-205,207-260,262,265-270,272-275,277,279-286,288-292,294-305,307-327
+  s_ba24b4c655c1f8::t_3516945cedfb2c 56,60
+src/app/(views)/prototype/unified-table/c/grid.tsx
+  s_ba24b4c655c1f8::t_278b3050b6798b 14,65,88-89,126-129,131-132,234-236,307,318
+  s_ba24b4c655c1f8::t_71aead23e4c336 1-8,10-13,15-64,66-87,90-125,130,133-147,168-233,237-290,292-306,308-317,319-322
+  s_ba24b4c655c1f8::t_ce7530a1939ced 9,148-167
+  s_ba24b4c655c1f8::t_5eb71e1bf5d5a5 291
+src/app/(views)/prototype/unified-table/g/detail-panel.tsx
+  s_ba24b4c655c1f8::t_9ca77efcf5d4b1 1-114
+src/app/(views)/prototype/unified-table/b/pager.tsx
+  s_ba24b4c655c1f8::t_655acd3b26d9ac 1-141
+src/app/(views)/prototype/unified-table/e2a1r2/grid-table.tsx
+  s_ba24b4c655c1f8::t_a13fd944d38a78 206,227,232-240,245-247,251-252,396-403,409-420,422-455
+  s_ba24b4c655c1f8::t_fd0386a622d13d 421
+  s_ba24b4c655c1f8::t_2be99a70224a2a 159,161
+  s_ba24b4c655c1f8::t_b952a49947f50f 202-203,212,216
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-10,12-15,17-52,57-62,64,80-82,194-195,198-200,204-205,207-211,213-215,217-219,221-226,228-231,241-244,248-250,253-262,273-279,281-291,294,325-329,341-348,350-358,360-376,379-389,391-392,394-395,404-408,504-514,516-523,525-532,534-549,551-558,560-599
+  s_ba24b4c655c1f8::t_be48237ba0076a 63,66-72
+  s_ba24b4c655c1f8::t_4129de00e37909 65,73-79
+  s_ba24b4c655c1f8::t_e8c13d64e0c24a 11,16,53-56,83-158,160,162-193,196-197,201,220,263-272,280,292-293,295-324,330-340,349,359,377-378,390,393,456-503,515,524,533,550,559
+src/app/(views)/prototype/unified-table/e2a/command-bar.tsx
+  s_ba24b4c655c1f8::t_a58d9be3b2beb1 134
+  s_ba24b4c655c1f8::t_cf79d48fbdf19d 4-7,9,13,16-17,28-29,47-48,56-58,66,68-82,93,97-99,101-102,105,116-127,130,133,135-155,170,215-233
+  s_ba24b4c655c1f8::t_e00dab7832e43f 55
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,8,10-12,14-15,18-27,30-46,49-54,59-65,67,83-92,94-96,100,103-104,106-115,128-129,131-132,156-169,171-214,234-235
+src/app/(views)/prototype/unified-table/g/key-values.tsx
+  s_ba24b4c655c1f8::t_f33566c3e17e24 1-67
+src/app/(views)/prototype/unified-table/e2a1r3/unified-grid.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-605
+src/app/(views)/prototype/unified-table/e4/grid-table.tsx
+  s_ba24b4c655c1f8::t_3cf09bf655d8a7 3,6,11,51,53,88
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-5,7-10,12-50,52,54-87,89-294
+src/app/(views)/prototype/unified-table/e2a1r2/command-bar.tsx
+  s_ba24b4c655c1f8::t_8c83b97d9de20e 17-18,32,52-54,99-100,229-256
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,9-16,19-31,33-51,55-98,102-228,257-258
+  s_ba24b4c655c1f8::t_1c9df2d2a9f02a 7-8
+  s_ba24b4c655c1f8::t_fd0386a622d13d 5-6,101
+src/app/(views)/prototype/unified-table/e2a1r3/action-rail.tsx
+  s_ba24b4c655c1f8::t_777dea95654e78 82,143
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,9-50,52-81,83-102,108-110,112,121-142,144,146-156,158-186,188-190
+  s_ba24b4c655c1f8::t_c7c29ae747093b 5-8,51,103-107,111,113-120,145,157,187
+src/app/(views)/prototype/unified-table/e2a3/jobs-config.tsx
+  s_ba24b4c655c1f8::t_0d5824b3c49038 189
+  s_ba24b4c655c1f8::t_bcf44f3a26f3a8 707
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 4
+  s_ba24b4c655c1f8::t_66d5911fac6dac 79-80
+  s_ba24b4c655c1f8::t_7d06f1216d72ce 5-7,16,20,23,28-30,39,54,56-57,75,141-151,155,167-168,170-175,177-188,190-215,217,223-224,228-237,240,242-243,245-333,340-343,347-383,391,400-403,409-412,415-427,434-442,461,464,471-473,475,480-483,487-493,505-526,571,592-595,606,627,708,714
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,8-15,17-19,21-22,24-27,31-38,40-53,55,58-74,76-78,81-140,152-154,156-166,169,176,216,218-222,225-227,238-239,241,244,334-339,344-346,384-390,392-399,404-408,413-414,428-433,443-460,462-463,465-470,474,476-479,484-486,494-504,527-570,572-591,596-604,607-626,628-706,709-713,715-717
+  s_ba24b4c655c1f8::t_43fefe82717e96 605
+src/app/(views)/prototype/unified-table/e2a1r1/jobs-config.tsx
+  s_ba24b4c655c1f8::t_5293fa3e574a79 8,319-320
+  s_ba24b4c655c1f8::t_e6438d98a2b54f 52,211-213,345
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-3,11-51,53-79,81-84,86,88-154,181-182,185-193,195-199,201-209,215-220,224-225,227,229-230,232,234-238,244-246,248,254,261-284,286-313,316,321-322,353-355,367-403,405,407-430,443-695
+  s_ba24b4c655c1f8::t_255bc8280a75e8 255
+  s_ba24b4c655c1f8::t_65db6c99962331 80,85,87,155-180,183-184,194,200,210,214,221-223,226,228,231,233,239-243,247,249-253,256-260,314-315,317-318,323-344,346-352,356-366,404,406,431-442
+  s_ba24b4c655c1f8::t_347e81a28b977d 4-7,9-10,285
+src/app/(views)/prototype/unified-table/e2/grid-footer.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-202
+  s_ba24b4c655c1f8::t_eedc72d987503f 3
+src/app/(views)/prototype/unified-table/e2a1/grid-types.ts
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 1
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 2-108
+src/app/(views)/prototype/unified-table/e2c/unified-grid.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,8-46,48-334,336-410,412-415,420,423,439-481,484-485,487-517,519-521,523-591
+  s_ba24b4c655c1f8::t_8b4bc7c0b29875 4-7,47,335,411,416-419,421-422,424-438,486,518,522
+  s_ba24b4c655c1f8::t_58ebbd40922635 482-483
+src/app/(views)/prototype/unified-table/e2a1r2/filter-logic.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-41
+src/app/(views)/prototype/unified-table/c/detail-panel.tsx
+  s_ba24b4c655c1f8::t_7b2a910935185f 234,236,238-246
+  s_ba24b4c655c1f8::t_ce7530a1939ced 71-72,88-89,98,128-139,237
+  s_ba24b4c655c1f8::t_b55615c4e131e2 1-70,73-87,90-97,99-127,140-233,235,247-251
+src/app/(views)/prototype/unified-table/e/peek-panel.tsx
+  s_ba24b4c655c1f8::t_d3260e19ddc94a 1-28,34-38,40-41,43-56,58-117
+  s_ba24b4c655c1f8::t_ed43e9bdfb70a2 29-33,39,42
+  s_ba24b4c655c1f8::t_624ea1e0662916 57
+src/app/(views)/prototype/unified-table/e2a1r2/workspace-config.tsx
+  s_ba24b4c655c1f8::t_6ff9dc4de12c03 80,891-892,925-935,941-942
+  s_ba24b4c655c1f8::t_8107f19fda8578 75,500,515-517,520,523-525,547,560,569
+  s_ba24b4c655c1f8::t_569c407bc509ad 908-911,1032
+  s_ba24b4c655c1f8::t_bfce7df5831a3f 972
+  s_ba24b4c655c1f8::t_82f2888d687f70 1-12,16-74,76,78-79,81-104,107-499,501-514,522,526-546,548-559,561-568,570-890,893-905,912-924,936-940,943-966,968,970,973-1031,1033-1035
+  s_ba24b4c655c1f8::t_952622322d86a5 105-106,906-907,967,969,971
+  s_ba24b4c655c1f8::t_ac629ff41aa414 13-15
+  s_ba24b4c655c1f8::t_0cf27dd1f17848 518-519,521
+  s_ba24b4c655c1f8::t_fce64a8c754458 77
+src/app/(views)/prototype/unified-table/page.tsx
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-5
+src/app/(views)/prototype/unified-table/e2a1r3/grid-types.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-110
+src/app/(views)/prototype/unified-table/e2a1r3/detail-blocks.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-3,11,15-16,19-22,24-60,66-82,86-87,152,158-159,161,168-170,177,179-181,192-193,202-203,206,218,367-368,377
+  s_ba24b4c655c1f8::t_e51ae9531a93f5 228,230,241,265,267
+  s_ba24b4c655c1f8::t_1d52c7ac9c5521 204-205
+  s_ba24b4c655c1f8::t_e9e5525732148f 208
+  s_ba24b4c655c1f8::t_698076e244a444 12,183,369-376
+  s_ba24b4c655c1f8::t_5808971693d337 4-10,13-14,17-18,23,61-65,83-85,88-151,153-157,160,162-167,171-176,178,182,184-191,194-201,209-217,219-222,224-227,229,231-240,242-264,266,268-366
+  s_ba24b4c655c1f8::t_3d58fe2d89ff0c 207,223
+src/app/(views)/prototype/unified-table/e2a2/data-config.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-188,191,196,198,203-204,211-212,256-257,259-396
+  s_ba24b4c655c1f8::t_7ebf8d8e86e81e 219-224,231,236-237,241,248-249
+  s_ba24b4c655c1f8::t_b5dd6d9a17d4aa 189-190,192-195,197,199-202,205-210,213-218,225-230,232-235,238-240,242-247,250-255,258
+src/app/(views)/prototype/unified-table/e2c/action-rail.tsx
+  s_ba24b4c655c1f8::t_21f1ef21fdfdd7 123-124,126-128,134-135
+  s_ba24b4c655c1f8::t_3efaa729d73e1e 4-8,28,33-35,38-41,44-46,60,74-75,80,85-87,100,102,129-130,136-137
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,9-27,29-32,37,43,47-53,55,58-59,63-73,76-79,82-84,88-95,97-99,101,103-119,138-139
+  s_ba24b4c655c1f8::t_24ad62079cfdab 54,56-57,81,96,120-122,125,131-133
+  s_ba24b4c655c1f8::t_3e82f53a146350 36,42,61-62
+src/app/(views)/prototype/unified-table/f/key-values.tsx
+  s_ba24b4c655c1f8::t_d8550bda99b94f 1-67
+src/app/(views)/prototype/unified-table/g/grid-types.ts
+  s_ba24b4c655c1f8::t_d75fd8123f5abd 1-119
+src/app/(views)/prototype/unified-table/h/peek-panel.tsx
+  s_ba24b4c655c1f8::t_4706421d4cd26b 1-114
+src/app/(views)/prototype/unified-table/e2a1r2/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-55
+src/app/(views)/prototype/unified-table/d/page.tsx
+  s_ba24b4c655c1f8::t_dcf2e0123ee9a6 43-44
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-2,7,11,15,40-41,48
+  s_ba24b4c655c1f8::t_f163db071780f2 3-6,8-10,12-14,16-39,42,45-47
+src/app/(views)/prototype/unified-table/e2/key-values.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-67
+  s_ba24b4c655c1f8::t_eedc72d987503f 3
+src/app/(views)/prototype/unified-table/e2a1r3/jobs-config.tsx
+  s_ba24b4c655c1f8::t_92bcf04f084c14 8-10,18,23,27-28,30
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-7,11-17,19-22,24-26,29,31-52,55-162,174,183-197,203,210,220-221,244,246,254-256,259-260,262-263,265-270,272,281-282,284-285,287-289,291-298,314,317-330,332-584
+  s_ba24b4c655c1f8::t_e51ae9531a93f5 211,224,232-241
+  s_ba24b4c655c1f8::t_096e1b14088438 53-54,163-173,175-182,198-202,204-209,213-219,222-223,225-227,229-230,242-243,245,247-253,257-258,261,264,271,273-280,283,286,290,299-313,315-316,331
+  s_ba24b4c655c1f8::t_034143809dacf4 228,231
+  s_ba24b4c655c1f8::t_403714166f9680 212
+src/app/(views)/prototype/unified-table/e2a1r/detail-blocks.tsx
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,11-16,18,20,24-27,29-33,36-43,46-48,52-56,58-65,67-68,70-73,75,108-109,112,115-116,119-120,136-137,139-141
+  s_ba24b4c655c1f8::t_d39f7659db288e 4-10,17,19,21-23,28,34-35,44-45,49-51,57,66,69,74,76-107,110-111,113-114,117-118,121-135,138
+src/app/(views)/prototype/unified-table/e2a2/controls.ts
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1,3-8,10
+  s_ba24b4c655c1f8::t_d949aeb9c47046 2,9,11-18
+src/app/(views)/prototype/unified-table/g/unified-table.tsx
+  s_ba24b4c655c1f8::t_2f20a8c9ce3fe3 1-525
+src/app/(views)/prototype/unified-table/e2/action-rail.tsx
+  s_ba24b4c655c1f8::t_8c7346cf961de3 22,33-34,46
+  s_ba24b4c655c1f8::t_f56ea98098e600 5
+  s_ba24b4c655c1f8::t_a1f71b8852eeb6 1-4,6-17,19-21,23-32,35-45,47-55,57-101,103-212
+  s_ba24b4c655c1f8::t_eedc72d987503f 18,56,102
+src/app/(views)/prototype/unified-table/e2a1/grid-table.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,9-54,62-73,75-77,79-138,140-152,154-155,161-206,208-262,267-268,270-286,288-305,307-327
+  s_ba24b4c655c1f8::t_a8a44dc470c767 207,269
+  s_ba24b4c655c1f8::t_a214b44f6e70a9 3-8,55-61,74,78,139,153,156-160,263-266,287,306
+src/app/(views)/prototype/unified-table/e2a1r/unified-grid.tsx
+  s_ba24b4c655c1f8::t_ceca08bc42233d 451-458
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,5-235,238,240-426,428-450,459-487,489-493,495-504,506-603,605
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4,488,494,505,604
+  s_ba24b4c655c1f8::t_bc95ad6266a700 236-237,239,427
+src/app/(views)/prototype/unified-table/b/jobs-mode.tsx
+  s_ba24b4c655c1f8::t_9e55028fa01c81 1-147,158-228,230-609,611-675,677-740
+  s_ba24b4c655c1f8::t_5dc7fa1f29320c 148-157,610,676
+  s_ba24b4c655c1f8::t_5fdf49fddeb6c5 229
+src/app/(views)/prototype/unified-table/e4/action-tiles.tsx
+  s_ba24b4c655c1f8::t_ff2e4df3193c06 1-164
+src/app/(views)/prototype/unified-table/e3/grid-table.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-294
+src/app/(views)/prototype/unified-table/e2a1r3/data-config.tsx
+  s_ba24b4c655c1f8::t_034143809dacf4 382
+  s_ba24b4c655c1f8::t_8a27a238b6e736 3-6,9,14-15,17-18,20-21,35-47,212-226,228-233,237-241,248-253,255-269,272-293,295-303,306-314,337,343,346,349,369-379,381,383-406
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-2,7-8,10-13,16,19,22-34,48-211,227,234-236,242-247,254,270-271,294,304-305,315-336,338-342,344-345,347-348,350-368,380,407-440
+src/app/(views)/prototype/unified-table/e2/unified-grid.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-3,8-33,37-61,63-131,133-135,137-142,144-170,173-186,188-332,335,338-379,381-427,441-458,460-483,485-486,488-489,491-495,497-504,506-515,518-530,532-534,541-606,608
+  s_ba24b4c655c1f8::t_8c7346cf961de3 431,433,517,537
+  s_ba24b4c655c1f8::t_670f572a9902a5 4-7,34-36,62,132,136,143,171-172,187,337,380,432,434-440,459,490,496,505,607
+  s_ba24b4c655c1f8::t_f56ea98098e600 333-334,336,428-430,484,487,516,531,535-536,538-540
+src/app/(views)/prototype/unified-table/layout.tsx
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-23
+src/app/(views)/prototype/unified-table/e2a1r3/peek-panel.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-56
+src/app/(views)/prototype/unified-table/a/table-footer.tsx
+  s_ba24b4c655c1f8::t_506d0922483cec 95
+  s_ba24b4c655c1f8::t_c380e23e1d8a59 1-94,96-157
+src/app/(views)/prototype/unified-table/e3/key-values.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-67
+src/app/(views)/prototype/unified-table/e2a1r1/grid-footer.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-156
+src/app/(views)/prototype/unified-table/h/jobs-config.tsx
+  s_ba24b4c655c1f8::t_b18ae9a9a8ccbf 1-419,423-489,491-574
+  s_ba24b4c655c1f8::t_9b42b4f9200ad2 420-422,490
+src/app/(views)/prototype/unified-table/e2a1r1/action-rail.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-4,9-50,52-102,105-107,109,118-139,141,143-153,155-183,185-187
+  s_ba24b4c655c1f8::t_3be5b58c9274cb 5-8,51,103-104,108,110-117,140,142,154,184
+src/app/(views)/prototype/unified-table/e2b/command-menu.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-215
+src/app/(views)/prototype/unified-table/e2a3/filter-logic.ts
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 2-41
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 1
+src/app/(views)/prototype/unified-table/e2/command-bar.tsx
+  s_ba24b4c655c1f8::t_fe6628c4304662 3-7,34-35,43,67,101-106,111,121
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,8-33,36-42,44-66,68-100,107-110,112-120,122-239
+src/app/(views)/prototype/unified-table/e2a1r1/unified-grid.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-605
+src/app/(views)/prototype/unified-table/e2a1r/jobs-config.tsx
+  s_ba24b4c655c1f8::t_8100ea22c645e7 123
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,5,10-17,19-52,55-80,82,84-85,87-122,124-312,317,319-331,343,368-431,433-472,474-475,477-484,486,488-492,495-498,506-711
+  s_ba24b4c655c1f8::t_fc494ead14d2e1 6-9,18,53-54,81,83,86,313-316,318,332-342,344-367,432,473,476,485,487,493-494,499-505
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4
+src/app/(views)/prototype/unified-table/e2a3/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 4
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-55
+src/app/(views)/prototype/unified-table/e2a/key-values.tsx
+  s_ba24b4c655c1f8::t_efe92ca098a1c7 3
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-62
+src/app/(views)/prototype/unified-table/c/selection-bar.tsx
+  s_ba24b4c655c1f8::t_ccc2894aa55500 1-91
+src/app/(views)/prototype/unified-table/e2c/filter-logic.ts
+  s_ba24b4c655c1f8::t_adc0260f389029 1-41
+src/app/(views)/prototype/unified-table/e2/peek-panel.tsx
+  s_ba24b4c655c1f8::t_f56ea98098e600 53
+  s_ba24b4c655c1f8::t_3f60795c52e247 3-6,8,13,35,38
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,7,9-12,14-34,36-37,39-52,54-110
+src/app/(views)/prototype/unified-table/e2a1r/tones.ts
+  s_ba24b4c655c1f8::t_9da72ff61e83f5 1-56
+src/app/(views)/prototype/unified-table/e2a1r3/controls.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-13,17-20,22,24
+  s_ba24b4c655c1f8::t_c7c29ae747093b 14-16
+  s_ba24b4c655c1f8::t_777dea95654e78 21,23,25
+src/app/(views)/prototype/unified-table/e2a1r1/command-bar.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-235
+src/app/(views)/prototype/unified-table/c/page.tsx
+  s_ba24b4c655c1f8::t_7cbb1085459352 1-2,8,12,16-18,38
+  s_ba24b4c655c1f8::t_cfdfcadd48fba7 3-7,9-11,13-15,19-37
+src/app/(views)/prototype/unified-table/e2a1r2/controls.ts
+  s_ba24b4c655c1f8::t_cfc84f69f45615 4
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-3,5-13,18-20,22,24
+  s_ba24b4c655c1f8::t_68be930f4228bd 17,23
+  s_ba24b4c655c1f8::t_4ebc2699e42e51 14-16,21,25
+  s_ba24b4c655c1f8::t_8107f19fda8578 26-35
+src/app/(views)/prototype/unified-table/e4/key-values.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-67
+src/app/(views)/prototype/unified-table/e2a1r2/data-config.tsx
+  s_ba24b4c655c1f8::t_d6c2a46836c885 5
+  s_ba24b4c655c1f8::t_0f458f4a0bfdce 10-12,18,149-164,174-177,184,187,190,192-195,197,199-201,204-207,352
+  s_ba24b4c655c1f8::t_b01c27bbb307b7 26-27,29,107-112,127,133-134,165,203,211-226,260,263,357-358
+  s_ba24b4c655c1f8::t_4ad2e32731821a 3,6
+  s_ba24b4c655c1f8::t_0e2e23ea12d848 233
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-2,7-9,13-14,16-17,19-25,28,31-106,113-120,122-126,129-132,135-148,166-173,178-183,185-186,188-189,191,196,198,202,208-210,227-232,234-259,261-262,264-351,353-356,359-360
+  s_ba24b4c655c1f8::t_46b0a3e715f503 121,128
+  s_ba24b4c655c1f8::t_13e1cd5aeb1ac9 15
+  s_ba24b4c655c1f8::t_5276b3e285263f 4,30
+src/app/(views)/prototype/unified-table/e2a2/action-rail.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,9-49,51-53,55-74,76-118,121-138,140-153,155-180,182-189
+  s_ba24b4c655c1f8::t_f95073a0dc509b 4-8,50,54,75,119-120,139,154,181
+src/app/(views)/prototype/unified-table/b/inspector-parts.tsx
+  s_ba24b4c655c1f8::t_d93127942c6ab0 100
+  s_ba24b4c655c1f8::t_fdef4642dfed52 133
+  s_ba24b4c655c1f8::t_98a8aaeff72a41 119
+  s_ba24b4c655c1f8::t_de53d5c5700369 1-99,101-118,120-132,134-191
+src/app/(views)/prototype/unified-table/e2a1/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-55
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 4
+src/app/(views)/prototype/unified-table/e2a1r1/grid-table.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-335
+src/app/(views)/prototype/unified-table/e4/jobs-config.tsx
+  s_ba24b4c655c1f8::t_b3e5b41509a253 3,5,23,38-39,67,86-89,113,117,125,130,134,233,246-247,252-253,324,326,329-335,355,364,383,391,397,416-445,451,453-461,469-475,491-495,512,516-517
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4,6-22,24-37,40-66,68-85,90-112,114-116,118-124,126-129,131-133,135-232,234-245,248-251,254-323,325,327-328,336-354,356-363,365-382,384-390,392-396,398-415,446-450,452,462-468,476-490,496-511,513-515,518-520
+src/app/(views)/prototype/unified-table/h/action-dock.tsx
+  s_ba24b4c655c1f8::t_779230869c5a69 132,148
+  s_ba24b4c655c1f8::t_cc773d2db0e1a9 1-21,23-131,133-147,149-233,237-240,242-244,246-263,265-300,302-313
+  s_ba24b4c655c1f8::t_f60f6e9e062e6e 22,245,264,301
+  s_ba24b4c655c1f8::t_355738ce657e58 234-236,241
+src/app/(views)/prototype/unified-table/e4/filter-logic.ts
+  s_ba24b4c655c1f8::t_b550196678dfac 4,7-10,12-15,17-18,21-40
+  s_ba24b4c655c1f8::t_39d1839cb93dcf 1-3,5-6,11,16,19-20
+src/app/(views)/prototype/unified-table/e2a3/panel-parts.tsx
+  s_ba24b4c655c1f8::t_bda68c24f9399b 8,107
+  s_ba24b4c655c1f8::t_0aacd053edb427 1-7,9-43,45,47-58,60-106,108-109
+  s_ba24b4c655c1f8::t_0d5824b3c49038 44,46,59
+src/app/(views)/prototype/unified-table/e2c/key-values.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,7,9-21,23-29,31-32,34-44,47-51,54-57,59,61,63-69
+  s_ba24b4c655c1f8::t_3938d95229a77a 3-6,8,22,30,33,45-46,52-53,58,60,62
+src/app/(views)/prototype/unified-table/e2a3/key-values.tsx
+  s_ba24b4c655c1f8::t_bda68c24f9399b 30
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,4-29,31-62
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 3
+src/app/(views)/prototype/unified-table/e2a1/key-values.tsx
+  s_ba24b4c655c1f8::t_698076e244a444 5,40,65-72
+  s_ba24b4c655c1f8::t_9ba82f4d20f163 3-4,20,28
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,6-19,21-27,29-30,32-39,41-50,53,55-64,73
+  s_ba24b4c655c1f8::t_59d48ee3f16c04 31
+  s_ba24b4c655c1f8::t_e9e5525732148f 51-52,54
+src/app/(views)/prototype/unified-table/e2a1r3/grid-footer.tsx
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-156
+src/app/(views)/prototype/unified-table/h/command-menu.tsx
+  s_ba24b4c655c1f8::t_c843a365ebb553 1-207
+src/app/(views)/prototype/unified-table/e2a2/unified-grid.tsx
+  s_ba24b4c655c1f8::t_f95073a0dc509b 4,32,342-347,484,518
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-31,33-341,348-483,485-517,519-607
+src/app/(views)/prototype/unified-table/b/data-mode.tsx
+  s_ba24b4c655c1f8::t_d93127942c6ab0 264,301,319
+  s_ba24b4c655c1f8::t_a5d5ef1a8cd0b5 268,359
+  s_ba24b4c655c1f8::t_b4f84a54454cd7 1-263,265-267,269-300,302-318,320-358,360-629
+src/app/(views)/prototype/unified-table/e2a/peek-panel.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-3,7-8,10-22,25-26,29-30,32-44,53-56
+  s_ba24b4c655c1f8::t_0715e0504df71c 48
+  s_ba24b4c655c1f8::t_bf576afad8f4c8 4-6,9,23-24,27-28,31,45-47,49-52
+src/app/(views)/prototype/unified-table/e2a1r/grid-table.tsx
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-2,9-45,48-61,63-75,77-79,81-155,157-160,162-208,210,213-230,232-264,266,268-274,280-283,285,287-294,296-300,302-335
+  s_ba24b4c655c1f8::t_ee6835e93d24c2 267
+  s_ba24b4c655c1f8::t_4b03847d186d18 3-8,62,76,80,156,161,209,231,265,275-279,284,286,295,301
+  s_ba24b4c655c1f8::t_bc95ad6266a700 46-47,211-212
+src/app/(views)/prototype/unified-table/e2a1r/command-bar.tsx
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4,170
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,5-169,171-235
+src/app/(views)/prototype/unified-table/e2b/grid-types.ts
+  s_ba24b4c655c1f8::t_805716b74c267f 1,31,84,86-87
+  s_ba24b4c655c1f8::t_adc0260f389029 2-30,32-83,85,88-107
+src/app/(views)/prototype/unified-table/e2a1r/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_5ec1ac7bb82e1c 1-3,5-55
+  s_ba24b4c655c1f8::t_fe0714e129c2d0 4
+src/app/(views)/prototype/unified-table/e2a3/controls.ts
+  s_ba24b4c655c1f8::t_7705d8a51e51cd 2,12-16
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1,3-11
+src/app/(views)/prototype/unified-table/f/jobs-config.tsx
+  s_ba24b4c655c1f8::t_078afdf8dce34a 1-329,331-366,371-396,399,401-419,421-465,467-480,482-541
+  s_ba24b4c655c1f8::t_9621ad33dc7948 330,367-370,397-398,400,420
+  s_ba24b4c655c1f8::t_7f6a32baa0dbf9 466,481
+src/app/(views)/prototype/unified-table/e2a2/prototype-states-menu.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-55
+src/app/(views)/prototype/unified-table/h/unified-table.tsx
+  s_ba24b4c655c1f8::t_361eea209e20cd 1-522
+src/app/(views)/prototype/unified-table/e3/jobs-config.tsx
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-6,8-22,24-25,27-38,41-67,75-97,99-102,104-110,112-114,116-119,121-217,219-287,295-304,306-308,310-327,329-337,339-355,357-363,365-369,371-388,419,429-432,434,436-448,451-456,461-464,480-498,500-502,505-507
+  s_ba24b4c655c1f8::t_5a0dfdc19a04b8 328,338,356,364,370,389-418,420-428,433,435,449-450,457-460,465-479,499,503-504
+  s_ba24b4c655c1f8::t_c6284e6fa2d931 3,7,23,26,39-40,68-74,98,103,111,115,120,218,288-294,305,309
+src/app/(views)/prototype/unified-table/e2c/grid-types.ts
+  s_ba24b4c655c1f8::t_788070da03a2d4 1,28,58,60-61,87,89-90
+  s_ba24b4c655c1f8::t_adc0260f389029 2-27,29-57,59,62-86,88,91-109
+src/app/(views)/prototype/unified-table/c/action-button.tsx
+  s_ba24b4c655c1f8::t_d3797a0d5c3bf6 1-109
+src/app/(views)/prototype/unified-table/a/detail-panel.tsx
+  s_ba24b4c655c1f8::t_f2cef20df5c6f3 1-173,175-216
+  s_ba24b4c655c1f8::t_031b9ca3491502 174
+src/app/(views)/prototype/unified-table/f/unified-table.tsx
+  s_ba24b4c655c1f8::t_45ca796f8bba8b 68,387,412
+  s_ba24b4c655c1f8::t_d71a9abc3ea675 1-67,69-386,388-411,413-498
+src/app/(views)/prototype/unified-table/e2a1/controls.ts
+  s_ba24b4c655c1f8::t_b0ccc0288465f5 2
+  s_ba24b4c655c1f8::t_450bfeb1c7416d 12-16,18
+  s_ba24b4c655c1f8::t_997208d74aeea0 17,19-24
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1,3-10
+  s_ba24b4c655c1f8::t_60cb81ab6352fa 11
+src/app/(views)/prototype/unified-table/NOTES.md
+  s_ba24b4c655c1f8::t_53f20dd978aadf 64-69
+  s_ba24b4c655c1f8::t_1fc59e53d0ad93 51-57
+  s_ba24b4c655c1f8::t_c454462112ad2f 30-35,71
+  s_ba24b4c655c1f8::t_a4c061591df47a 46-50
+  s_ba24b4c655c1f8::t_46c619c6dbff46 40-45,70
+  s_ba24b4c655c1f8::t_3ef46b7b40e1ff 58-63
+  s_ba24b4c655c1f8::t_9b50a63e507278 1-17,29
+  s_ba24b4c655c1f8::t_7ecfe5ea660e57 18-28
+  s_ba24b4c655c1f8::t_25f4209a3d331e 36-39
+src/app/(views)/prototype/unified-table/e2a3/command-bar.tsx
+  s_ba24b4c655c1f8::t_5ee1c7b2edb544 4,170
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-3,5-55,58-169,171-235
+  s_ba24b4c655c1f8::t_7705d8a51e51cd 56-57
+src/app/(views)/prototype/unified-table/e2a1r1/filter-logic.ts
+  s_ba24b4c655c1f8::t_7263c5cbad49a3 1-41
+src/app/(views)/prototype/unified-table/e2a2/grid-table.tsx
+  s_ba24b4c655c1f8::t_a7f0b546edcd2f 1-2,10-55,72-83,85-87,89-125,128-130,132-135,137-138,140-150,157-169,171-173,179-224,226-245,247-276,278-281,286-287,289-291,293-306,308-310,316-330,332-352
+  s_ba24b4c655c1f8::t_422e238ceb5342 5,63-64
+  s_ba24b4c655c1f8::t_adf41099eda67b 58,61
+  s_ba24b4c655c1f8::t_472314425a0773 292
+  s_ba24b4c655c1f8::t_260342ddfe1060 3-4,6-9,56-57,59-60,62,65-71,84,88,126-127,131,136,139,151-156,170,174-178,225,246,277,282-284,288,307,311-315,331
+  s_ba24b4c655c1f8::t_4273e22dac8f57 285
+src/app/(views)/prototype/unified-table/e/column-filter.tsx
+  s_ba24b4c655c1f8::t_af55f9bfee8781 1-203
+src/app/(views)/prototype/unified-table/e2a/filter-logic.ts
+  s_ba24b4c655c1f8::t_adc0260f389029 1-41
+src/app/(views)/prototype/unified-table/e2b/grid-table.tsx
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,8,10-58,60-110,113-118,120,122-132,134-150,152-168,174,176-195,197,199-218,220-248,250-253,257-275,277-293,295-315
+  s_ba24b4c655c1f8::t_d78c27e666bd3e 151
+  s_ba24b4c655c1f8::t_54ed5041fe6a1f 111-112,119,121,133
+  s_ba24b4c655c1f8::t_802e845c015c52 3-7,9,59,169-173,175,196,198,219,249,254-256,276,294
+src/app/(views)/prototype/unified-table/e2b/jobs-config.tsx
+  s_ba24b4c655c1f8::t_54ed5041fe6a1f 178
+  s_ba24b4c655c1f8::t_a58d9be3b2beb1 523-524,528
+  s_ba24b4c655c1f8::t_5e416c6d6a5b2e 332,366-367,535-542
+  s_ba24b4c655c1f8::t_adc0260f389029 1-2,4-22,24-41,43-68,70,72-153,155,157-177,180-219,221-239,241-245,247-279,281-285,287-290,292-307,311-316,318-331,333-341,343-365,368-522,525-527,529-534,543-558,560-561
+  s_ba24b4c655c1f8::t_dc23e9ef5f3d8f 3,69,71,154,179,220,240,246,280,286,291,308-310,317,559
+  s_ba24b4c655c1f8::t_da565250f98260 23,42,156,342
+src/app/(views)/prototype/unified-table/e2a1r2/grid-tiles.tsx
+  s_ba24b4c655c1f8::t_d9789e579f626b 1-205,207-216,218-316
+  s_ba24b4c655c1f8::t_217516d4c3eacb 206,217
+src/app/(views)/prototype/unified-table/e2/data-config.tsx
+  s_ba24b4c655c1f8::t_d3b066718363d1 3,22-23,119,159,179,227-229,283-284,288-289
+  s_ba24b4c655c1f8::t_b550196678dfac 1-2,4-21,24-118,120-158,160-178,180-226,230-282,285-287,290-291
+src/app/(views)/prototype/unified-table/h/key-values.tsx
+  s_ba24b4c655c1f8::t_95a586aad4e043 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2dd34564d93ab06b5087703cb2fc4fde6fc703d0",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

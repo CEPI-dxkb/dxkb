@@ -31,7 +31,7 @@ const knownReferenceGenomeTypes = ["Reference", "Representative"];
  * type cannot crowd out a small one (Viruses: 24,890 Reference, 21
  * Representative).
  */
-export const inlineReferenceGenomeLimit = 1000;
+export const inlineReferenceGenomeLimit = 200;
 
 export interface ReferenceGenomeSummary {
   rows: ReferenceGenome[];
@@ -88,7 +88,7 @@ export async function fetchReferenceGenomes(
   const summary = await read([
     `eq(reference_genome,*)`,
     genomeFields,
-    `limit(1)`,
+    `limit(0)`,
     `facet((field,reference_genome),(mincount,1))`,
   ]);
   const total = requiredNumber(responseBody(summary).numFound, "numFound");

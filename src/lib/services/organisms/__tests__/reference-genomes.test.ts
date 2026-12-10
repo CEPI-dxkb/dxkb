@@ -1,6 +1,10 @@
 import { http, HttpResponse, type JsonBodyType } from "msw";
 
 import {
+  compactReferenceGenomes,
+  expandReferenceGenomes,
+} from "@/components/organisms/reference-genomes/compact-reference-genomes";
+import {
   fetchReferenceGenomes,
   inlineReferenceGenomeLimit,
 } from "@/lib/services/organisms/reference-genomes";
@@ -65,7 +69,7 @@ describe("fetchReferenceGenomes", () => {
 
     await fetchReferenceGenomes(2);
 
-    expect(inlineReferenceGenomeLimit).toBe(1000);
+    expect(inlineReferenceGenomeLimit).toBe(200);
     expect(requested).toHaveLength(3);
     const [summary, ...types] = requested.map((query) => query.split("&"));
     const lineageScope =
@@ -74,6 +78,7 @@ describe("fetchReferenceGenomes", () => {
       expect.arrayContaining([
         lineageScope,
         "eq(reference_genome,*)",
+        "limit(0)",
         "facet((field,reference_genome),(mincount,1))",
       ]),
     );
@@ -87,7 +92,7 @@ describe("fetchReferenceGenomes", () => {
           `eq(reference_genome,${type})`,
           "select(reference_genome,genome_name,genome_id,genbank_accessions)",
           "sort(+genome_name,+genome_id)",
-          "limit(1000)",
+          "limit(200)",
         ]),
       );
     }
@@ -335,5 +340,23 @@ describe("fetchReferenceGenomes", () => {
     const { rows } = await fetchReferenceGenomes(11118);
 
     expect(rows[0].genbank_accessions).toBe("");
+  });
+});
+
+describe("compactReferenceGenomes / expandReferenceGenomes", () => {
+  it("packs rows into compact tuples, omits empty accessions, and round-trips", () => {
+    const noAcc = {
+      reference_genome: "Representative",
+      genome_name: "No accession",
+      genome_id: "1.1",
+      genbank_accessions: "",
+    };
+    const compact = compactReferenceGenomes([doc, noAcc]);
+    expect(compact).toEqual([
+      ["511145.12", "Escherichia coli K-12", "Reference", "NC_000913"],
+      ["1.1", "No accession", "Representative"],
+    ]);
+    expect(expandReferenceGenomes(compact)).toEqual([doc, noAcc]);
+    expect(expandReferenceGenomes([doc])).toEqual([doc]);
   });
 });

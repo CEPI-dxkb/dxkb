@@ -217,11 +217,10 @@ describe("OrganismLandingShell — disabled tabs", () => {
   });
 });
 
-describe("OrganismLandingShell — streamedViews", () => {
-  const genomesDisabled = Promise.resolve([
-    view("overview"),
-    view("genomes", false),
-  ]);
+describe("OrganismLandingShell — streamedAvailability", () => {
+  const genomesDisabled = Promise.resolve({
+    genomes: { enabled: false },
+  });
 
   // An awaited act lets React retry the suspended rail once the promise settles.
   async function renderStreamed(activeViewKey?: OrganismViewKey) {
@@ -236,7 +235,7 @@ describe("OrganismLandingShell — streamedViews", () => {
             defaultView: "overview",
           }}
           views={[view("overview"), view("genomes")]}
-          streamedViews={genomesDisabled}
+          streamedAvailability={genomesDisabled}
           activeViewKey={activeViewKey}
           tabParam={activeViewKey ?? null}
         />,

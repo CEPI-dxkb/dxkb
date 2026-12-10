@@ -83,7 +83,7 @@ describe("genome-query scopes", () => {
 
   it("runs a Genome query in place of the taxon lineage", () => {
     expect(buildGenomeFacetUrl(baseUrl, scope, "genus", 12)).toBe(
-      `${baseUrl}/genome/?and(eq(genome_status,Complete),keyword(pseudomonas))&limit(1)&facet((field,genus),(limit,12),(mincount,1))`,
+      `${baseUrl}/genome/?and(eq(genome_status,Complete),keyword(pseudomonas))&limit(0)&facet((field,genus),(limit,12),(mincount,1))`,
     );
   });
 

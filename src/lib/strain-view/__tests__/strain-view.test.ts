@@ -6,8 +6,8 @@ import {
   strainAccessionUrlTemplate,
   strainCollectionProfile,
   strainStructuralRql,
-  strainViewRecordSchema,
 } from "@/lib/strain-view";
+import { strainViewRecordSchema } from "../schema";
 
 const segmentFields = [
   "1_pb2",

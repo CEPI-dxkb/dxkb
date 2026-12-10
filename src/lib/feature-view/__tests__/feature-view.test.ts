@@ -10,7 +10,6 @@ import {
   featureListCollectionOptions,
   featureListOptionsFor,
   featureStructuralRql,
-  featureViewRecordSchema,
   isFeatureId,
   isPatricFeatureId,
   parseFeatureCollectionState,
@@ -18,6 +17,7 @@ import {
   taxonFeaturesCollectionOptions,
   type CompareRegionAvailability,
 } from "@/lib/feature-view";
+import { featureViewRecordSchema } from "../schema";
 import {
   proteinFeatureRql,
 } from "@/lib/views/child-resources";

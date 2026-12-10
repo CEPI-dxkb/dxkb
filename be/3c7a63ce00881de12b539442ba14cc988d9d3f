@@ -1,0 +1,40 @@
+src/app/api/services/app-service/jobs/[id]/log-etag.ts
+  s_af98347caf6136::t_ca035436c67aa7 1-84
+src/app/api/services/app-service/jobs/[id]/stderr/__tests__/route.test.ts
+  s_af98347caf6136::t_231227a73e1006 41,52-53,60-106
+src/app/api/services/app-service/jobs/[id]/stdout/__tests__/route.test.ts
+  s_af98347caf6136::t_527c29c26b3932 41,52-53,60-106
+src/components/shared/file-table.tsx
+  s_af98347caf6136::t_18ed278025f31c 488-497,499-500,503-554
+  s_af98347caf6136::t_0fe5d5a82bb452 112-118,165-172,181-188,207,216-217,221,227,238-246,248-256,259-279
+  s_af98347caf6136::t_b1f6a4bfaf3a19 119-132,691-756,758-765
+src/app/api/services/app-service/jobs/[id]/stdout/route.ts
+  s_af98347caf6136::t_bc4798fd864e3e 1,4,11,20
+src/app/api/services/app-service/jobs/[id]/stderr/route.ts
+  s_af98347caf6136::t_b9136b7e559824 1,4,11,20
+public/maps/states-10m.json
+  s_af98347caf6136::t_fcae7cc4f54a05 1
+public/maps/countries-110m.json
+  s_af98347caf6136::t_fcae7cc4f54a05 1
+src/components/shared/__tests__/file-table.test.tsx
+  s_af98347caf6136::t_3bdccc95353a45 423-450,452-564
+  s_af98347caf6136::t_653ade838024ea 451
+public/maps/counties-10m.json
+  s_af98347caf6136::t_fcae7cc4f54a05 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "be3c7a63ce00881de12b539442ba14cc988d9d3f",
+  "prompts": {},
+  "sessions": {
+    "s_af98347caf6136": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e0e3bd3ffeh1PBuOYSEkRM8O",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

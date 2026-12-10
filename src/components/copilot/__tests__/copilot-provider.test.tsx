@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { usePathname } from "next/navigation";
 import type { PropsWithChildren } from "react";
@@ -10,8 +10,15 @@ import { createQueryClientWrapper } from "@/test-helpers/react";
 import { CopilotProvider, useCopilot } from "../copilot-provider";
 import { fakeChat } from "./fixtures/fake-copilot";
 
+const { mockAuth } = vi.hoisted(() => {
+  const state: { user: { username: string } | null } = {
+    user: { username: "alice" },
+  };
+  return { mockAuth: state };
+});
+
 vi.mock("@/lib/auth/provider", () => ({
-  useAuth: () => ({ user: { username: "alice" } }),
+  useAuth: () => mockAuth,
 }));
 vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
 vi.mock("@/hooks/copilot/use-copilot-chat", () => ({ useCopilotChat: vi.fn() }));
@@ -27,7 +34,9 @@ function renderCopilot() {
 }
 
 beforeEach(() => {
+  mockAuth.user = { username: "alice" };
   vi.mocked(usePathname).mockReturnValue("/jobs");
+  vi.mocked(useCopilotChat).mockReset();
   vi.mocked(useCopilotChat).mockReturnValue(fakeChat());
   server.use(
     http.get("*/api/copilot/models", () => HttpResponse.json({ models: [] })),
@@ -115,8 +124,12 @@ describe("CopilotProvider minimize", () => {
     expect(result.current).toMatchObject({ openSurface: null, minimized: false });
   });
 
-  it("marks a turn that ran while minimized as unread until restored", () => {
+  it("marks a turn that ran while minimized as unread until restored", async () => {
     const { result, rerender } = renderCopilot();
+    await waitFor(() => {
+      expect(useCopilotChat).toHaveBeenCalled();
+    });
+
     act(() => {
       result.current.open();
     });
@@ -138,7 +151,9 @@ describe("CopilotProvider minimize", () => {
       }),
     );
     rerender();
-    expect(result.current.unread).toBe(true);
+    await waitFor(() => {
+      expect(result.current.unread).toBe(true);
+    });
 
     vi.mocked(useCopilotChat).mockReturnValue(fakeChat());
     rerender();
@@ -148,5 +163,21 @@ describe("CopilotProvider minimize", () => {
       result.current.restore();
     });
     expect(result.current.unread).toBe(false);
+  });
+
+  it("stays lightweight and never mounts the chat runtime while signed out", async () => {
+    mockAuth.user = null;
+    const { result } = renderCopilot();
+    await vi.dynamicImportSettled();
+
+    expect(result.current).toMatchObject({
+      available: false,
+      username: null,
+      openSurface: null,
+      sessionId: null,
+      models: [],
+      model: null,
+    });
+    expect(useCopilotChat).not.toHaveBeenCalled();
   });
 });

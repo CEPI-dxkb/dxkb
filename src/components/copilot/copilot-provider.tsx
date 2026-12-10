@@ -1,33 +1,73 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   createContext,
   useContext,
-  useEffect,
   useState,
   type PropsWithChildren,
 } from "react";
-import { useStorageItem } from "@/hooks/use-storage-item";
-import {
-  useCopilotChat,
-  type CopilotChat,
-} from "@/hooks/copilot/use-copilot-chat";
-import { useCopilotModels } from "@/hooks/copilot/use-copilot-queries";
+import type { CopilotChat } from "@/hooks/copilot/use-copilot-chat";
 import { useAuth } from "@/lib/auth/provider";
-import { writeStorageItem } from "@/lib/browser-storage";
-import { resolveCopilotModel } from "@/lib/copilot/models";
 import { copilotPagePath } from "@/lib/copilot/paths";
-import { isCopilotTurnActive } from "@/lib/copilot/turn";
 import type { CopilotModel } from "@/lib/copilot/types";
 import type { CopilotSurface } from "@/lib/ui-preferences/definitions";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
+import { noop } from "@/lib/utils";
 
-const modelStorageKey = "dxkb-copilot-model";
-
-function sessionStorageKey(username: string): string {
-  return `dxkb-copilot-session:${username}`;
+export interface CopilotRuntimeState {
+  sessionId: string | null;
+  selectSession: (sessionId: string) => void;
+  newChat: () => void;
+  models: CopilotModel[];
+  modelsError: Error | null;
+  modelsLoading: boolean;
+  model: string | null;
+  setModel: (model: string) => void;
+  chat: CopilotChat;
+  turnActive: boolean;
 }
+
+const emptyPausedPlans: ReadonlySet<string> = new Set();
+const emptyModels: CopilotModel[] = [];
+
+const idleCopilotChat: CopilotChat = {
+  active: null,
+  error: null,
+  stopping: false,
+  dismissError: noop,
+  send: () => Promise.resolve({ status: "busy" }),
+  stop: () => Promise.resolve(),
+  reload: () => Promise.resolve(),
+  pausedPlans: emptyPausedPlans,
+  pausePlan: noop,
+  resumePlan: noop,
+  isPlanPaused: () => false,
+};
+
+const idleRuntimeState: CopilotRuntimeState = {
+  sessionId: null,
+  selectSession: noop,
+  newChat: noop,
+  models: emptyModels,
+  modelsError: null,
+  modelsLoading: false,
+  model: null,
+  setModel: noop,
+  chat: idleCopilotChat,
+  turnActive: false,
+};
+
+// Loaded only when signed in (`available === true`), keeping SSE/chat/turn/models JS
+// out of every route's initial bundle for signed-out visitors.
+const ActiveCopilotRuntime = dynamic(
+  () =>
+    import("./copilot-active-runtime").then(
+      (module) => module.ActiveCopilotRuntime,
+    ),
+  { ssr: false },
+);
 
 interface CopilotContextValue {
   available: boolean;
@@ -65,6 +105,8 @@ export function CopilotProvider({ children }: PropsWithChildren) {
   const [openSurface, setOpenSurface] = useState<CopilotSurface | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [unread, setUnread] = useState(false);
+  const [runtimeState, setRuntimeState] =
+    useState<CopilotRuntimeState>(idleRuntimeState);
 
   // Every way of closing, or of opening a surface, starts the next one open rather than minimized.
   const unminimize = () => {
@@ -83,28 +125,22 @@ export function CopilotProvider({ children }: PropsWithChildren) {
   }
 
   const available = user !== null;
-  const active = available && (openSurface !== null || onCopilotPage);
-
-  const storageKey = user ? sessionStorageKey(user.username) : null;
-  const storedSession = useStorageItem(storageKey ?? sessionStorageKey(""));
-  const sessionId = storageKey ? storedSession : null;
-
-  useEffect(() => {
-    if (active && storageKey && storedSession === null) {
-      writeStorageItem(storageKey, crypto.randomUUID());
+  const [wasAvailable, setWasAvailable] = useState(available);
+  if (available !== wasAvailable) {
+    setWasAvailable(available);
+    if (!available) {
+      setRuntimeState(idleRuntimeState);
+      setOpenSurface(null);
+      unminimize();
     }
-  }, [active, storageKey, storedSession]);
+  }
 
-  const modelsQuery = useCopilotModels(active);
-  const models = modelsQuery.data ?? [];
-  const storedModel = useStorageItem(modelStorageKey);
-  const model = resolveCopilotModel(models, storedModel);
-
-  const chat = useCopilotChat(user?.username ?? null);
+  const active = available && (openSurface !== null || onCopilotPage);
+  const runtime = available ? runtimeState : idleRuntimeState;
 
   const visibleSurface = onCopilotPage || !available ? null : openSurface;
   const isMinimized = visibleSurface !== null && minimized;
-  if (isMinimized && !unread && isCopilotTurnActive(chat.active?.turn ?? null)) {
+  if (isMinimized && !unread && runtime.turnActive) {
     setUnread(true);
   }
 
@@ -129,26 +165,28 @@ export function CopilotProvider({ children }: PropsWithChildren) {
       if (visibleSurface !== null) setMinimized(true);
     },
     restore: unminimize,
-    sessionId,
-    selectSession: (next) => {
-      if (storageKey) writeStorageItem(storageKey, next);
-    },
-    newChat: () => {
-      if (storageKey) writeStorageItem(storageKey, crypto.randomUUID());
-      chat.dismissError();
-    },
-    models,
-    modelsError: modelsQuery.error,
-    modelsLoading: modelsQuery.isPending && active,
-    model,
-    setModel: (next) => {
-      writeStorageItem(modelStorageKey, next);
-    },
-    chat,
+    sessionId: runtime.sessionId,
+    selectSession: runtime.selectSession,
+    newChat: runtime.newChat,
+    models: runtime.models,
+    modelsError: runtime.modelsError,
+    modelsLoading: runtime.modelsLoading,
+    model: runtime.model,
+    setModel: runtime.setModel,
+    chat: runtime.chat,
   };
 
   return (
-    <CopilotContext.Provider value={value}>{children}</CopilotContext.Provider>
+    <CopilotContext.Provider value={value}>
+      {user !== null && (
+        <ActiveCopilotRuntime
+          username={user.username}
+          active={active}
+          onRuntimeChange={setRuntimeState}
+        />
+      )}
+      {children}
+    </CopilotContext.Provider>
   );
 }
 

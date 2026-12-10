@@ -1,0 +1,78 @@
+src/components/copilot/__tests__/copilot-surfaces.test.tsx
+  s_e099b0b1daa7e6::t_913aea47d35178 20-22,26-42,53-54
+src/components/navbars/desktop-navbar.tsx
+  s_e099b0b1daa7e6::t_60c2662a09e8df 3,41-65,78
+  s_e099b0b1daa7e6::t_60902f7ecfffc1 66-77
+  s_2b211ed1559d54::t_c8858be3832758 79
+src/components/navbars/mobile-nav-sheet.tsx
+  s_e099b0b1daa7e6::t_e56e82404136fa 1-67
+src/components/copilot/copilot-provider.tsx
+  s_e099b0b1daa7e6::t_1b5c5ddd07c30d 3,11,17,19-29,32-71,108-109,128-134,136,138-139,143,168-176,180-189
+src/hooks/services/jobs/use-jobs-data.ts
+  s_e099b0b1daa7e6::t_a99f608730e137 5,8-20,23-134,136-179,181-213,216-239,242-243
+src/components/navbars/user-avatar-dropdown.tsx
+  s_e099b0b1daa7e6::t_d06165b9c7f129 3,42-50,57,157,192-194
+src/components/copilot/copilot-active-runtime.tsx
+  s_e099b0b1daa7e6::t_abc017215ee155 1-120
+src/components/publications/home-publications-carousel.tsx
+  s_e099b0b1daa7e6::t_ce5698af1053e7 1-40
+src/components/navbars/__tests__/desktop-navbar-session.test.tsx
+  s_e099b0b1daa7e6::t_a1ac02363a0b5d 38,46
+src/components/copilot/__tests__/copilot-provider.test.tsx
+  s_e099b0b1daa7e6::t_c8143dd2f8ad1a 13-18
+  s_e099b0b1daa7e6::t_a75d4522c26c2c 1,19,21,37,39
+  s_e099b0b1daa7e6::t_e9f235c70b9940 127,129-132,154-156,167-181
+  s_e099b0b1daa7e6::t_09ae100fefe64d 182
+src/app/error.tsx
+  s_e099b0b1daa7e6::t_865a7fe53b888b 9-11,13
+src/app/__tests__/root-boundaries.test.tsx
+  s_e099b0b1daa7e6::t_3772a2564c6389 31
+src/components/navbars/__tests__/user-avatar-dropdown.test.tsx
+  s_e099b0b1daa7e6::t_3a1ad0bf24acb3 4,6,98-101,131,151,158-164
+src/components/publications/home-publications.tsx
+  s_e099b0b1daa7e6::t_83dfb52081fb6d 78-83
+  s_e099b0b1daa7e6::t_d496f19a6ef9aa 1,11-16
+  s_2d313b8c6b37e5::t_f4c16bad87b796 17
+src/app/__tests__/root-error-lazy-imports.test.ts
+  s_e099b0b1daa7e6::t_49ab23dbed3d9a 7-9,13,17,21,24,28,31
+src/components/publications/__tests__/home-publications.test.tsx
+  s_e099b0b1daa7e6::t_39e8836a744c40 94,101
+src/components/navbars/mobile-navbar.tsx
+  s_e099b0b1daa7e6::t_91438ce7a22458 4,21-45,67,69,87-102,104-113
+  s_e099b0b1daa7e6::t_d08f41b27be78a 46-49,52,54-55,57
+src/components/copilot/copilot-surfaces.tsx
+  s_e099b0b1daa7e6::t_be0d09ad628819 7,16-25
+  s_2d313b8c6b37e5::t_37ebca995a0101 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0bf4853e12a47b2de61a584ed0fe7106d8bc77d1",
+  "prompts": {},
+  "sessions": {
+    "s_2b211ed1559d54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94c73fa4-fec6-4544-9cf6-1ed3a8718232",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_2d313b8c6b37e5": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea334ffefTTBc2pve42T2r",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_e099b0b1daa7e6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3c4574ffeLriAFd3OnJ08Nk",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -211,11 +211,12 @@ function renderGenomeCollection(repository: DataRepository) {
   );
 }
 
-// Loose match: the spinner's "Loading" label joins the button's accessible
-// name.
-const servicesButton = () => screen.getByRole("button", { name: /services/i });
+const servicesButton = () =>
+  screen.getByRole("button", { name: "Services" });
+// The tile's spinner is `aria-hidden`, so its "Loading" stays out of the
+// tile's name.
 const resolvingSpinner = () =>
-  screen.queryByRole("status", { name: "Loading" });
+  screen.queryByRole("status", { hidden: true });
 
 beforeEach(() => {
   slotLog.length = 0;
@@ -248,7 +249,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
     await user.click(servicesButton());
     expect(exportAll).toHaveBeenCalledTimes(1);
     expect(resolvingSpinner()).toBeInTheDocument();
-    expect(servicesButton()).toBeDisabled();
+    expect(servicesButton()).toHaveAttribute("aria-disabled", "true");
 
     act(() => {
       viewport.crossBreakpoint(true);
@@ -258,7 +259,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
       "stacked",
     );
     expect(resolvingSpinner()).toBeInTheDocument();
-    expect(servicesButton()).toBeDisabled();
+    expect(servicesButton()).toHaveAttribute("aria-disabled", "true");
     expect(slotLog).toStrictEqual(["mount:table"]);
 
     await act(async () => {
@@ -275,7 +276,7 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
     await waitFor(() => {
       expect(resolvingSpinner()).not.toBeInTheDocument();
     });
-    expect(servicesButton()).toBeEnabled();
+    expect(servicesButton()).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps an open Taxonomy chooser and its IDs when the layout flips", async () => {
@@ -322,7 +323,10 @@ describe("ResourceCollection action mounting across the workspace breakpoint", (
     expect(slotLog).toStrictEqual(["mount:table"]);
     expect(screen.getAllByTestId("data-table")).toHaveLength(1);
     expect(
-      screen.getAllByRole("button", { hidden: true, name: /^(Hide|Show)$/ }),
+      screen.getAllByRole("button", {
+        hidden: true,
+        name: /^(Hide|Show) details panel$/,
+      }),
     ).toHaveLength(1);
   });
 
@@ -433,7 +437,7 @@ describe("CollectionSelectionActions progress across the workspace breakpoint", 
           viewport.crossBreakpoint(narrow);
         });
         expect(resolvingSpinner()).toBeInTheDocument();
-        expect(servicesButton()).toBeDisabled();
+        expect(servicesButton()).toHaveAttribute("aria-disabled", "true");
       }
 
       await act(async () => {

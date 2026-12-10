@@ -190,7 +190,7 @@ afterEach(() => vi.unstubAllGlobals());
 const realCollectionResult = createResourceCollectionResult;
 
 async function downloadFromTile(format = "CSV", scope?: "Selected" | "All") {
-  await userEvent.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+  await userEvent.click(screen.getByRole("button", { name: /^Download/ }));
   if (scope)
     await userEvent.click(
       screen.getByRole("radio", { name: new RegExp(`^${scope}`) }),
@@ -1013,7 +1013,7 @@ describe("ResourceChildCollection scope changes", () => {
     const { unmount } = render(
       <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="proteins" />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Download/ }));
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "DNA FASTA" }),
@@ -1021,7 +1021,7 @@ describe("ResourceChildCollection scope changes", () => {
     unmount();
 
     render(<GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="features" />);
-    await userEvent.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Download/ }));
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(screen.getByRole("button", { name: "DNA FASTA" })).toBeVisible();
   });

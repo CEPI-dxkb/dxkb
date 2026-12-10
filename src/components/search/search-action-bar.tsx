@@ -1,23 +1,16 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { RailTile } from "@/components/shared/grid/action-rail";
 import {
-  TooltipProvider,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip";
-import {
-  isSearchActionDisabled,
+  searchActionDisabledReason,
   visibleSearchActions,
-  type SearchActionConfig,
   type SearchActionId,
 } from "./search-action-policy";
 
@@ -34,9 +27,10 @@ export interface SearchActionBarProps {
   actionPopovers?: Partial<Record<SearchActionId, ReactNode>>;
   /**
    * Refs to the buttons that dispatch `onAction`, so a dialog an action opens can
-   * hand focus back to its button on close (`finalFocus`). The button is disabled
-   * while the action is loading, and Chromium then moves focus to the body, so
-   * the dialog has nothing focused to return to.
+   * hand focus back to its button on close (`finalFocus`). They attach to the
+   * tile itself, also where it is a popover trigger. A loading tile is
+   * `aria-disabled` and stays focusable, so focus is still on it when the
+   * dialog closes.
    */
   actionRefs?: Partial<
     Record<SearchActionId, RefObject<HTMLButtonElement | null>>
@@ -54,100 +48,42 @@ export function SearchActionBar({
   actionRefs,
   onAction,
 }: SearchActionBarProps) {
-  const visibleActions = visibleSearchActions({
-    searchType,
-    selectedCount,
-    enabledActions,
-  });
-
-  // The button's `disabled` covers all three rules, but the structure around it
-  // follows the consumer's enablement only, so a mid-flight action keeps its
-  // shape.
-  const isDisabled = (action: SearchActionConfig) =>
-    isSearchActionDisabled(action, {
-      disabledActions,
-      enabledActions,
-      loadingActionIds,
-    });
-
-  const isDisabledByConsumer = (action: SearchActionConfig) =>
-    isSearchActionDisabled(action, { disabledActions, enabledActions });
+  const visibleActions = visibleSearchActions({ searchType, enabledActions });
 
   const isLoading = (actionId: SearchActionId) =>
     loadingActionIds?.includes(actionId) ?? false;
-
-  // With nothing selected no action is visible, and an empty wrapper would add
-  // its own flex gap under the Download tile that shares the rail.
-  if (visibleActions.length === 0) return null;
 
   return (
     <TooltipProvider>
       <div className="flex flex-col gap-1 max-md:flex-row">
         {visibleActions.map((action) => {
           const renderKey = action.configKey ?? action.id;
-          const Icon = action.icon;
-          const showSpinner = isLoading(action.id);
-          const disabled = isDisabled(action);
-          const disabledByConsumer = isDisabledByConsumer(action);
-          const tooltipText =
-            disabledActions?.[action.id] ?? action.disabledWithTooltip;
+          const loading = isLoading(action.id);
+          const disabledReason = searchActionDisabledReason(action, {
+            selectedCount,
+            disabledActions,
+            enabledActions,
+          });
           const popoverContent = actionPopovers?.[action.id];
-          const actionContent = (
-            <>
-              {showSpinner ? (
-                <Spinner className="size-4 shrink-0" />
-              ) : action.letter ? (
-                <span className="text-2xl leading-none font-black">
-                  {action.letter}
-                </span>
-              ) : Icon ? (
-                <Icon className="size-4 shrink-0" />
-              ) : null}
-              <span
-                className={`text-center leading-tight font-medium wrap-break-word whitespace-normal ${action.labelClassName ?? "text-[9px]"}`}
-              >
-                {action.label.split("\n").map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
-              </span>
-            </>
-          );
+          const tileProps = {
+            label: action.label,
+            labelBreak: action.labelBreak,
+            loading,
+            ...(action.letter === undefined
+              ? { icon: action.icon }
+              : { letter: action.letter }),
+          };
 
-          const buttonEl = (
-            <Button
-              key={renderKey}
-              ref={actionRefs?.[action.id]}
-              variant="secondary"
-              size="tile"
-              className="w-full max-md:w-16 max-md:shrink-0"
-              disabled={disabled}
-              onClick={
-                popoverContent
-                  ? undefined
-                  : () => {
-                      onAction?.(action.id);
-                    }
-              }
-            >
-              {actionContent}
-            </Button>
-          );
-
-          if (popoverContent && !disabledByConsumer) {
+          if (popoverContent && disabledReason === null) {
             return (
               <Popover key={renderKey}>
                 <PopoverTrigger
                   render={
-                    <Button
-                      variant="secondary"
-                      size="tile"
-                      className="w-full max-md:w-16 max-md:shrink-0"
-                      disabled={showSpinner}
-                    >
-                      {actionContent}
-                    </Button>
+                    <RailTile
+                      ref={actionRefs?.[action.id]}
+                      {...tileProps}
+                      disabledReason={null}
+                    />
                   }
                 />
                 <PopoverContent side="left" align="center">
@@ -157,21 +93,16 @@ export function SearchActionBar({
             );
           }
 
-          return tooltipText && disabledByConsumer ? (
-            <Tooltip key={renderKey}>
-              <TooltipTrigger
-                render={
-                  <span className="inline-flex w-full cursor-not-allowed max-md:w-16 max-md:shrink-0">
-                    {buttonEl}
-                  </span>
-                }
-              />
-              <TooltipContent side="left">
-                <p>{tooltipText}</p>
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            buttonEl
+          return (
+            <RailTile
+              key={renderKey}
+              ref={actionRefs?.[action.id]}
+              {...tileProps}
+              disabledReason={disabledReason}
+              onClick={() => {
+                onAction?.(action.id);
+              }}
+            />
           );
         })}
       </div>

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
@@ -108,8 +108,8 @@ describe("TaxonomyTreePanel", () => {
     render(<TaxonomyTreePanel taxa={[taxon]} phylogenyTaxonIds={[]} />);
 
     await userEvent.click(screen.getByRole("button", { name: "select-one" }));
-    await userEvent.click(screen.getByRole("button", { name: /^ggenomes$/i }));
-    await userEvent.click(screen.getByRole("button", { name: /^ffeatures$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^genomes$/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^features$/i }));
 
     expect(mockPush).toHaveBeenNthCalledWith(1, "/taxonomy/234?tab=genomes");
     expect(mockPush).toHaveBeenNthCalledWith(2, "/taxonomy/234?tab=features");
@@ -120,28 +120,33 @@ describe("TaxonomyTreePanel", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "select-one" }));
     const services = screen.getByRole("button", { name: /services/i });
-    expect(services).toBeDisabled();
+    expect(services).toHaveAttribute("aria-disabled", "true");
 
-    await userEvent.hover(services.parentElement as HTMLElement);
-    expect(
-      await screen.findByText("No services available for this Taxon"),
-    ).toBeInTheDocument();
+    await userEvent.hover(services);
+    expect(services).toHaveAccessibleDescription(
+      "No services available for this Taxon",
+    );
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("No services available for this Taxon");
+    });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("hides single-row actions when multiple rows are selected", async () => {
+  it("blocks single-row actions when multiple rows are selected", async () => {
     render(<TaxonomyTreePanel taxa={[taxon]} phylogenyTaxonIds={[]} />);
 
     await userEvent.click(screen.getByRole("button", { name: "select-two" }));
 
-    expect(
-      screen.queryByRole("button", { name: /taxon\s*overview/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^ffeatures$/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^ggenomes$/i })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /services/i })).toBeDisabled();
+    for (const name of [/taxon\s*overview/i, /^features$/i]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    }
+    expect(screen.getByRole("button", { name: /^genomes$/i })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /services/i })).toHaveAttribute("aria-disabled", "true");
   });
 });
 

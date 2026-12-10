@@ -206,15 +206,17 @@ async function tick(
   await user.click(within(rowOf(subjectId, queryId)).getByRole("checkbox"));
 }
 
-/** The action rail beside the table (the workspace's `<aside>`). */
+/** The action rail beside the table: the panel toggle above the "Actions" tiles. */
 function rail() {
-  return within(screen.getByRole("complementary"));
+  const tiles = screen.getByRole("group", { name: "Actions" });
+  return within(tiles.closest("[data-slot='action-rail']") as HTMLElement);
 }
 
+/** Each rail button's text; the icon-only panel toggle by its name. */
 function railLabels(): string[] {
   return rail()
     .getAllByRole("button")
-    .map((button) => button.textContent);
+    .map((button) => button.textContent || (button.getAttribute("aria-label") ?? ""));
 }
 
 function stubWindowOpen() {
@@ -246,10 +248,22 @@ const twoFeatures = [hit("fig|1.1.peg.1"), hit("fig|1.1.peg.2")];
 
 describe("BlastHitsWorkspace", () => {
   describe("the action rail", () => {
-    it("holds only the panel toggle and the Download tile while nothing is selected", () => {
+    it("lists every selection action blocked, beside the panel toggle and the Download tile, while nothing is selected", () => {
       renderWorkspace({ hits: twoFeatures });
 
-      expect(railLabels()).toEqual(["Show", "DOWNLOAD"]);
+      expect(railLabels().slice(0, 2)).toEqual([
+        "Show details panel",
+        "Download",
+      ]);
+      for (const name of [/^copy$/i, /^services$/i, /^group$/i]) {
+        const tile = rail().getByRole("button", { name });
+        expect(tile).toHaveAttribute("aria-disabled", "true");
+        expect(tile).toHaveAccessibleDescription("Select rows first");
+      }
+      expect(rail().getByRole("button", { name: /^download/i })).not.toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("offers COPY, SERVICES, FEATURES and GROUP for two hits, FASTA and ID MAP as coming soon, and nothing legacy dropped", async () => {
@@ -260,26 +274,41 @@ describe("BlastHitsWorkspace", () => {
       await tick(user, "fig|1.1.peg.2");
 
       expect(railLabels()).toEqual([
-        "Hide",
-        "DOWNLOAD2",
-        "COPY",
-        "SERVICES",
-        "FFEATURES",
+        "Hide details panel",
+        "Download (2 selected)2",
+        "Copy",
+        "Services",
+        "FFeature",
+        "FFeatures",
+        "GGenome",
         "FASTA",
-        "ID MAP",
-        "GROUP",
+        "ID map",
+        "Group",
       ]);
-      for (const name of [/^copy$/i, /^services$/i, /^ffeatures$/i, /^group$/i]) {
-        expect(rail().getByRole("button", { name })).toBeEnabled();
+      // The single-row actions stay listed, blocked for two hits.
+      for (const name of [/^feature$/i, /^genome$/i]) {
+        expect(rail().getByRole("button", { name })).toHaveAttribute(
+          "aria-disabled",
+          "true",
+        );
       }
-      expect(rail().getByRole("button", { name: /^fasta$/i })).toBeDisabled();
-      expect(rail().getByRole("button", { name: /^id map$/i })).toBeDisabled();
+      for (const name of [/^copy$/i, /^services$/i, /^features$/i, /^group$/i]) {
+        expect(rail().getByRole("button", { name })).not.toHaveAttribute("aria-disabled", "true");
+      }
+      expect(rail().getByRole("button", { name: /^fasta$/i })).toHaveAttribute("aria-disabled", "true");
+      expect(rail().getByRole("button", { name: /^id map$/i })).toHaveAttribute("aria-disabled", "true");
       expect(rail().queryByRole("button", { name: /subsystems/i })).toBeNull();
       expect(rail().queryByRole("button", { name: /pathways/i })).toBeNull();
       expect(rail().queryByRole("button", { name: /save/i })).toBeNull();
 
-      await user.hover(rail().getByRole("button", { name: /^id map$/i }));
-      expect(await screen.findAllByText(notReady)).not.toHaveLength(0);
+      const tile = rail().getByRole("button", { name: /^id map$/i });
+      await user.hover(tile);
+      expect(tile).toHaveAccessibleDescription(notReady);
+      await waitFor(() => {
+        expect(
+          document.querySelector('[data-slot="tooltip-content"]'),
+        ).toHaveTextContent(notReady);
+      });
     });
 
     it("says why FEATURES did not open when the list would be too long for a link, with the real message", async () => {
@@ -303,7 +332,7 @@ describe("BlastHitsWorkspace", () => {
       await user.click(
         screen.getByRole("checkbox", { name: "Select all rows on this page" }),
       );
-      await user.click(rail().getByRole("button", { name: /^ffeatures$/i }));
+      await user.click(rail().getByRole("button", { name: /^features$/i }));
 
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent("Could not complete action");
@@ -341,10 +370,10 @@ describe("BlastHitsWorkspace", () => {
         await screen.findByRole("dialog", { name: "Services chooser" }),
       ).toHaveTextContent(/^F-1\.1\.peg\.1$/);
 
-      expect(rail().getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-        "DOWNLOAD2",
+      expect(rail().getByRole("button", { name: /^Download/ })).toHaveAccessibleName(
+        "Download (2 selected)",
       );
-      await user.click(rail().getByRole("button", { name: /^DOWNLOAD/ }));
+      await user.click(rail().getByRole("button", { name: /^Download/ }));
       expect(screen.getByRole("radio", { name: /^Selected/ })).toBeChecked();
       await user.click(screen.getByRole("button", { name: /DNA FASTA/ }));
 
@@ -368,13 +397,17 @@ describe("BlastHitsWorkspace", () => {
       await tick(user, "WP_000001.1");
       await tick(user, "WP_000002.1");
 
-      for (const name of [/^services$/i, /^group$/i, /^ffeatures$/i]) {
-        expect(rail().getByRole("button", { name })).toBeDisabled();
+      for (const name of [/^services$/i, /^group$/i, /^features$/i]) {
+        expect(rail().getByRole("button", { name })).toHaveAttribute("aria-disabled", "true");
       }
-      await user.hover(rail().getByRole("button", { name: /^services$/i }));
-      expect(
-        await screen.findAllByText("No BV-BRC features in this selection"),
-      ).not.toHaveLength(0);
+      const tile = rail().getByRole("button", { name: /^services$/i });
+      await user.hover(tile);
+      expect(tile).toHaveAccessibleDescription("No BV-BRC features in this selection");
+      await waitFor(() => {
+        expect(
+          document.querySelector('[data-slot="tooltip-content"]'),
+        ).toHaveTextContent("No BV-BRC features in this selection");
+      });
     });
 
     it("waits for the lookup before it offers Services for a fig| hit", async () => {
@@ -387,11 +420,15 @@ describe("BlastHitsWorkspace", () => {
 
       await tick(user, "fig|1.1.peg.1");
 
-      expect(rail().getByRole("button", { name: /^services$/i })).toBeDisabled();
-      await user.hover(rail().getByRole("button", { name: /^services$/i }));
-      expect(
-        await screen.findAllByText("Loading feature details…"),
-      ).not.toHaveLength(0);
+      expect(rail().getByRole("button", { name: /^services$/i })).toHaveAttribute("aria-disabled", "true");
+      const tile = rail().getByRole("button", { name: /^services$/i });
+      await user.hover(tile);
+      expect(tile).toHaveAccessibleDescription("Loading feature details…");
+      await waitFor(() => {
+        expect(
+          document.querySelector('[data-slot="tooltip-content"]'),
+        ).toHaveTextContent("Loading feature details…");
+      });
     });
 
     it("does not say it is loading for a custom-database selection while other hits are still looked up", async () => {
@@ -404,10 +441,14 @@ describe("BlastHitsWorkspace", () => {
 
       await tick(user, "WP_000001.1");
 
-      await user.hover(rail().getByRole("button", { name: /^services$/i }));
-      expect(
-        await screen.findAllByText("No BV-BRC features in this selection"),
-      ).not.toHaveLength(0);
+      const tile = rail().getByRole("button", { name: /^services$/i });
+      await user.hover(tile);
+      expect(tile).toHaveAccessibleDescription("No BV-BRC features in this selection");
+      await waitFor(() => {
+        expect(
+          document.querySelector('[data-slot="tooltip-content"]'),
+        ).toHaveTextContent("No BV-BRC features in this selection");
+      });
       expect(screen.queryByText("Loading feature details…")).toBeNull();
     });
 
@@ -421,22 +462,26 @@ describe("BlastHitsWorkspace", () => {
       });
 
       await tick(user, "fig|1.1.peg.1");
-      for (const name of [/^services$/i, /^ffeatures$/i, /^copy$/i]) {
-        expect(rail().getByRole("button", { name })).toBeDisabled();
+      for (const name of [/^services$/i, /^features$/i, /^copy$/i]) {
+        expect(rail().getByRole("button", { name })).toHaveAttribute("aria-disabled", "true");
       }
-      await user.hover(rail().getByRole("button", { name: /^services$/i }));
-      expect(
-        await screen.findAllByText("Loading feature details…"),
-      ).not.toHaveLength(0);
+      const tile = rail().getByRole("button", { name: /^services$/i });
+      await user.hover(tile);
+      expect(tile).toHaveAccessibleDescription("Loading feature details…");
+      await waitFor(() => {
+        expect(
+          document.querySelector('[data-slot="tooltip-content"]'),
+        ).toHaveTextContent("Loading feature details…");
+      });
 
       // The selection stays; only the lookup answers.
       rerender(workspaceElement({ hits }));
 
       await waitFor(() => {
-        expect(rail().getByRole("button", { name: /^services$/i })).toBeEnabled();
+        expect(rail().getByRole("button", { name: /^services$/i })).not.toHaveAttribute("aria-disabled", "true");
       });
-      for (const name of [/^services$/i, /^ffeatures$/i, /^copy$/i]) {
-        expect(rail().getByRole("button", { name })).toBeEnabled();
+      for (const name of [/^services$/i, /^features$/i, /^copy$/i]) {
+        expect(rail().getByRole("button", { name })).not.toHaveAttribute("aria-disabled", "true");
       }
       expect(screen.queryByText("Loading feature details…")).toBeNull();
       expect(rowOf("fig|1.1.peg.1")).toHaveAttribute("data-selected", "true");
@@ -465,8 +510,8 @@ describe("BlastHitsWorkspace", () => {
       ]);
       expect(screen.getByText("3 hits selected (1 feature)")).toBeInTheDocument();
       // The Download tile is over the hits themselves.
-      expect(rail().getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-        "DOWNLOAD3",
+      expect(rail().getByRole("button", { name: /^Download/ })).toHaveAccessibleName(
+        "Download (3 selected)",
       );
     });
 
@@ -513,7 +558,7 @@ describe("BlastHitsWorkspace", () => {
       });
       expect(screen.getByText("2 hits selected (2 features)")).toBeInTheDocument();
       // The rail reads the selection in the table's order, which is now identity's (peg.2 before peg.1).
-      await user.click(rail().getByRole("button", { name: /^ffeatures$/i }));
+      await user.click(rail().getByRole("button", { name: /^features$/i }));
       expect(open).toHaveBeenCalledTimes(1);
       expect(open.mock.calls[0][0]).toBe(
         featuresHrefFromIds(["F-1.1.peg.2", "F-1.1.peg.1"]),
@@ -528,10 +573,10 @@ describe("BlastHitsWorkspace", () => {
       await tick(user, "WP_000001.1");
       expect(screen.getByText(customNote)).toBeInTheDocument();
 
-      await user.click(rail().getByRole("button", { name: "Hide" }));
+      await user.click(rail().getByRole("button", { name: "Hide details panel" }));
       expect(screen.queryByText(customNote)).toBeNull();
 
-      await user.click(rail().getByRole("button", { name: "Show" }));
+      await user.click(rail().getByRole("button", { name: "Show details panel" }));
       expect(screen.getByText(customNote)).toBeInTheDocument();
     });
   });
@@ -593,9 +638,11 @@ describe("BlastHitsWorkspace", () => {
 
       const table = screen.getByRole("region", { name: "BLAST hits" });
       const note = screen.getByText("No hits for q2");
-      // The DataTable's root is a direct child of the workspace's table column (the toolbar's column, beside the
-      // rail), so the column's height is the table's.
-      const column = screen.getByRole("complementary").previousElementSibling;
+      // The DataTable's root is a direct child of the workspace's table column (the toolbar's column, the main
+      // panel's content), so the column's height is the table's.
+      const column = document.querySelector(
+        "[data-slot='resource-workspace-main']",
+      );
       const tableRoot = [...(column?.children ?? [])].find((child) =>
         child.contains(table),
       );
@@ -638,7 +685,7 @@ describe("BlastHitsWorkspace", () => {
     }
 
     async function openAll(user: ReturnType<typeof userEvent.setup>) {
-      await user.click(rail().getByRole("button", { name: /^DOWNLOAD/ }));
+      await user.click(rail().getByRole("button", { name: /^Download/ }));
       return screen.getByRole("radio", { name: /^All/ }).closest("label");
     }
 
@@ -708,10 +755,10 @@ describe("BlastHitsWorkspace", () => {
       const user = userEvent.setup();
       renderWorkspace({ hits: toolbarHits });
       await tick(user, "fig|1.1.peg.2", "q2");
-      expect(rail().getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-        "DOWNLOAD1",
+      expect(rail().getByRole("button", { name: /^Download/ })).toHaveAccessibleName(
+        "Download (1 selected)",
       );
-      expect(railLabels()[0]).toBe("Hide");
+      expect(railLabels()[0]).toBe("Hide details panel");
 
       typeKeyword("peg");
 
@@ -723,11 +770,11 @@ describe("BlastHitsWorkspace", () => {
         null,
         null,
       ]);
-      expect(rail().getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-        /^DOWNLOAD$/,
+      expect(rail().getByRole("button", { name: /^Download/ })).toHaveTextContent(
+        /^Download$/,
       );
       // Nothing selected, so the detail panel is closed again.
-      expect(railLabels()[0]).toBe("Show");
+      expect(railLabels()[0]).toBe("Show details panel");
     });
 
     it("starts a new selection with a new filter", async () => {
@@ -750,8 +797,8 @@ describe("BlastHitsWorkspace", () => {
         null,
         null,
       ]);
-      expect(rail().getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-        /^DOWNLOAD$/,
+      expect(rail().getByRole("button", { name: /^Download/ })).toHaveTextContent(
+        /^Download$/,
       );
     });
 

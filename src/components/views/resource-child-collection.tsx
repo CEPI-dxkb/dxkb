@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useChildCollectionUrlState } from "@/hooks/views/use-child-collection-url-state";
 import type { DataTableRow } from "@/components/shared/data-table";
 import {
@@ -8,19 +10,6 @@ import {
   type DataSort,
 } from "@/lib/data-api";
 import type { CollectionDownloadSpec } from "@/lib/data-api/downloads";
-import { epitopeCollectionProfile } from "@/lib/epitope-view";
-import { featureCollectionProfile } from "@/lib/feature-view";
-import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view";
-import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
-import { proteinFeatureCollectionProfile } from "@/lib/protein-feature-view";
-import { proteinStructureCollectionProfile } from "@/lib/protein-structure-view";
-import { serologyCollectionProfile } from "@/lib/serology-view";
-import { strainCollectionProfile } from "@/lib/strain-view";
-import { surveillanceCollectionProfile } from "@/lib/surveillance-view";
-import {
-  genomeScopedHiddenColumns,
-  genomeSequenceCollectionProfile,
-} from "@/lib/views/child-resources";
 import {
   childCollectionOptions,
   type ChildCollectionUrlKey,
@@ -39,8 +28,19 @@ import {
 const repository = new DataRepository();
 type ChildRow = Record<string, unknown>;
 
-function scopedProfile<Row extends DataTableRow>(
+const genomeScopedHiddenColumns = ["genome_id", "genome_name"] as const;
+
+function asChildProfile<Row extends DataTableRow>(
   { rowHref, ...canonical }: ResourceCollectionProfile<Row>,
+): ResourceCollectionProfile<ChildRow> {
+  return {
+    ...canonical,
+    rowHref: rowHref && ((row) => rowHref(row as Row)),
+  };
+}
+
+function scopedProfile(
+  canonical: ResourceCollectionProfile<ChildRow>,
   label: string,
   rql: string,
 ): ResourceCollectionProfile<ChildRow> {
@@ -49,7 +49,6 @@ function scopedProfile<Row extends DataTableRow>(
     label,
     basePredicate: rql,
     buildStructuralRql: scopedStructuralRql(rql, canonical.buildStructuralRql),
-    rowHref: rowHref && ((row) => rowHref(row as Row)),
     exportFileName: label.toLowerCase(),
   };
 }
@@ -71,30 +70,99 @@ function hideGenomeColumns(
   };
 }
 
-const canonicalProfiles: Partial<
-  Record<
-    DataResource,
-    (label: string, rql: string) => ResourceCollectionProfile<ChildRow>
-  >
+type CanonicalProfileLoader = () => Promise<ResourceCollectionProfile<ChildRow>>;
+
+const canonicalProfileLoaders: Partial<
+  Record<DataResource, CanonicalProfileLoader>
 > = {
-  bioset: (label, rql) => scopedProfile(biosetCollectionProfile, label, rql),
-  epitope: (label, rql) => scopedProfile(epitopeCollectionProfile, label, rql),
-  genome_amr: (label, rql) =>
-    scopedProfile(genomeAmrCollectionProfile, label, rql),
-  genome_feature: (label, rql) =>
-    scopedProfile(featureCollectionProfile, label, rql),
-  genome_sequence: (label, rql) =>
-    scopedProfile(genomeSequenceCollectionProfile, label, rql),
-  protein_feature: (label, rql) =>
-    scopedProfile(proteinFeatureCollectionProfile, label, rql),
-  protein_structure: (label, rql) =>
-    scopedProfile(proteinStructureCollectionProfile, label, rql),
-  serology: (label, rql) =>
-    scopedProfile(serologyCollectionProfile, label, rql),
-  strain: (label, rql) => scopedProfile(strainCollectionProfile, label, rql),
-  surveillance: (label, rql) =>
-    scopedProfile(surveillanceCollectionProfile, label, rql),
+  bioset: () =>
+    import("@/lib/experiment-view/profile").then((module) =>
+      asChildProfile(module.biosetCollectionProfile),
+    ),
+  epitope: () =>
+    import("@/lib/epitope-view/profile").then((module) =>
+      asChildProfile(module.epitopeCollectionProfile),
+    ),
+  genome_amr: () =>
+    import("@/lib/genome-amr-view/profile").then((module) =>
+      asChildProfile(module.genomeAmrCollectionProfile),
+    ),
+  genome_feature: () =>
+    import("@/lib/feature-view/profile").then((module) =>
+      asChildProfile(module.featureCollectionProfile),
+    ),
+  genome_sequence: () =>
+    import("@/lib/views/child-resources").then((module) =>
+      asChildProfile(module.genomeSequenceCollectionProfile),
+    ),
+  protein_feature: () =>
+    import("@/lib/protein-feature-view/profile").then((module) =>
+      asChildProfile(module.proteinFeatureCollectionProfile),
+    ),
+  protein_structure: () =>
+    import("@/lib/protein-structure-view/profile").then((module) =>
+      asChildProfile(module.proteinStructureCollectionProfile),
+    ),
+  serology: () =>
+    import("@/lib/serology-view/profile").then((module) =>
+      asChildProfile(module.serologyCollectionProfile),
+    ),
+  strain: () =>
+    import("@/lib/strain-view/profile").then((module) =>
+      asChildProfile(module.strainCollectionProfile),
+    ),
+  surveillance: () =>
+    import("@/lib/surveillance-view/profile").then((module) =>
+      asChildProfile(module.surveillanceCollectionProfile),
+    ),
 };
+
+const canonicalProfileCache = new Map<
+  DataResource,
+  ResourceCollectionProfile<ChildRow>
+>();
+const canonicalProfilePromises = new Map<
+  DataResource,
+  Promise<ResourceCollectionProfile<ChildRow>>
+>();
+
+function loadCanonicalProfile(
+  resource: DataResource,
+): Promise<ResourceCollectionProfile<ChildRow>> {
+  const existing = canonicalProfilePromises.get(resource);
+  if (existing) return existing;
+  const loader = canonicalProfileLoaders[resource];
+  if (!loader) {
+    return Promise.reject(
+      new Error(`No canonical profile loader for ${resource}.`),
+    );
+  }
+  const promise = loader().then(
+    (profile) => {
+      canonicalProfileCache.set(resource, profile);
+      return profile;
+    },
+    (error: unknown) => {
+      canonicalProfilePromises.delete(resource);
+      throw error;
+    },
+  );
+  canonicalProfilePromises.set(resource, promise);
+  return promise;
+}
+
+function ChildCollectionLoading() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading table"
+      className="flex min-h-0 flex-1 flex-col gap-2"
+    >
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="min-h-96 w-full flex-1" />
+    </div>
+  );
+}
 
 interface ResourceChildCollectionProps {
   urlKey: ChildCollectionUrlKey;
@@ -138,12 +206,61 @@ interface ResourceChildCollectionProps {
 }
 
 export function ResourceChildCollection(props: ResourceChildCollectionProps) {
+  const scopeKey = `${props.urlKey}:${props.resource}:${props.rql}`;
+  if (!props.profile && canonicalProfileLoaders[props.resource]) {
+    const cached = canonicalProfileCache.get(props.resource);
+    if (cached) {
+      return (
+        <ScopedResourceChildCollection
+          key={scopeKey}
+          {...props}
+          canonicalProfile={cached}
+        />
+      );
+    }
+    return <CanonicalResourceChildCollection key={scopeKey} {...props} />;
+  }
+  return <ScopedResourceChildCollection key={scopeKey} {...props} />;
+}
+
+function CanonicalResourceChildCollection(props: ResourceChildCollectionProps) {
+  const [canonicalProfile, setCanonicalProfile] = useState<
+    ResourceCollectionProfile<ChildRow> | undefined
+  >(() => canonicalProfileCache.get(props.resource));
+  const [loadError, setLoadError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    if (canonicalProfile) return;
+    let active = true;
+    void loadCanonicalProfile(props.resource).then(
+      (profile) => {
+        if (active) setCanonicalProfile(profile);
+      },
+      (error: unknown) => {
+        if (active) {
+          setLoadError(
+            error instanceof Error ? error : new Error(String(error)),
+          );
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [canonicalProfile, props.resource]);
+
+  if (loadError) throw loadError;
+  if (!canonicalProfile) return <ChildCollectionLoading />;
   return (
     <ScopedResourceChildCollection
-      key={`${props.urlKey}:${props.resource}:${props.rql}`}
       {...props}
+      canonicalProfile={canonicalProfile}
     />
   );
+}
+
+interface ScopedResourceChildCollectionProps extends ResourceChildCollectionProps {
+  canonicalProfile?: ResourceCollectionProfile<ChildRow>;
 }
 
 function ScopedResourceChildCollection({
@@ -157,6 +274,7 @@ function ScopedResourceChildCollection({
   unsortedOrder,
   defaultFilters,
   profile: suppliedProfile,
+  canonicalProfile,
   download,
   keywordMode = "server",
   serverKeywordMode,
@@ -165,9 +283,8 @@ function ScopedResourceChildCollection({
   keywordPlaceholder,
   onShowInGraph,
   genomeScoped,
-}: ResourceChildCollectionProps) {
+}: ScopedResourceChildCollectionProps) {
   const exportFileName = label.toLowerCase();
-  const canonicalProfile = canonicalProfiles[resource];
   let profile: ResourceCollectionProfile<ChildRow>;
   if (suppliedProfile) {
     profile = {
@@ -181,7 +298,7 @@ function ScopedResourceChildCollection({
       exportFileName,
     };
   } else if (canonicalProfile) {
-    profile = canonicalProfile(label, rql);
+    profile = scopedProfile(canonicalProfile, label, rql);
   } else {
     if (!columns) {
       throw new Error(

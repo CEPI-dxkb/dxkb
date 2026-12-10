@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
 import type { DataRepository, DataResource } from "@/lib/data-api";
@@ -178,11 +178,11 @@ beforeEach(() => {
   useRealResourceCollection.current = false;
   exportAll.mockClear();
   selected.mockClear();
-  vi.stubGlobal("URL", {
-    ...URL,
-    createObjectURL: vi.fn(() => "blob:test"),
-    revokeObjectURL: vi.fn(),
-  });
+  class StubUrl extends URL {
+    static createObjectURL = vi.fn(() => "blob:test");
+    static revokeObjectURL = vi.fn();
+  }
+  vi.stubGlobal("URL", StubUrl);
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -190,7 +190,9 @@ afterEach(() => vi.unstubAllGlobals());
 const realCollectionResult = createResourceCollectionResult;
 
 async function downloadFromTile(format = "CSV", scope?: "Selected" | "All") {
-  await userEvent.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+  );
   if (scope)
     await userEvent.click(
       screen.getByRole("radio", { name: new RegExp(`^${scope}`) }),
@@ -372,7 +374,7 @@ describe("ResourceChildCollection URL state", () => {
     expect(lastResourceCollectionProps().state).toMatchObject({ page: 3 });
   });
 
-  it("does not adopt another table's params after a tab switch", () => {
+  it("does not adopt another table's params after a tab switch", async () => {
     window.history.replaceState(null, "", "/genome/1.1?assays.page=2");
     const { rerender } = renderChild();
     rerender(
@@ -383,6 +385,9 @@ describe("ResourceChildCollection URL state", () => {
         defaultSort="bioset_id:asc"
       />,
     );
+    await waitFor(() => {
+      expect(lastResourceCollectionProps().profile.resource).toBe("bioset");
+    });
     expect(lastResourceCollectionProps().state).toMatchObject({ page: 1 });
   });
 
@@ -485,7 +490,7 @@ describe("ResourceChildCollection scope changes", () => {
     );
   });
 
-  it("hands its unsorted order to the collection profile", () => {
+  it("hands its unsorted order to the collection profile", async () => {
     const order = { field: "genome_name", direction: "asc" } as const;
     render(
       <ResourceChildCollection
@@ -499,12 +504,15 @@ describe("ResourceChildCollection scope changes", () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(resourceCollectionProfile).toHaveBeenCalled();
+    });
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       ResourceCollectionProfile<Record<string, unknown>> | undefined;
     expect(profile?.unsortedOrder).toBe(order);
   });
 
-  it("hides the genome columns and uses its own layout key when genomeScoped", () => {
+  it("hides the genome columns and uses its own layout key when genomeScoped", async () => {
     render(
       <ResourceChildCollection
         resource="genome_feature"
@@ -517,6 +525,9 @@ describe("ResourceChildCollection scope changes", () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(resourceCollectionProfile).toHaveBeenCalled();
+    });
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       ResourceCollectionProfile<Record<string, unknown>> | undefined;
     const visibleOf = (id: string) =>
@@ -531,7 +542,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(visibleOf("product")).not.toBe(false);
   });
 
-  it("keeps the genome columns and the shared layout key when not genomeScoped", () => {
+  it("keeps the genome columns and the shared layout key when not genomeScoped", async () => {
     render(
       <ResourceChildCollection
         resource="genome_feature"
@@ -543,6 +554,9 @@ describe("ResourceChildCollection scope changes", () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(resourceCollectionProfile).toHaveBeenCalled();
+    });
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       ResourceCollectionProfile<Record<string, unknown>> | undefined;
     const visibleOf = (id: string) =>
@@ -555,7 +569,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(visibleOf("genome_name")).not.toBe(false);
   });
 
-  it("hides Genome Name on a genomeScoped AMR table, where Genome ID is already hidden", () => {
+  it("hides Genome Name on a genomeScoped AMR table, where Genome ID is already hidden", async () => {
     render(
       <ResourceChildCollection
         resource="genome_amr"
@@ -568,6 +582,9 @@ describe("ResourceChildCollection scope changes", () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(resourceCollectionProfile).toHaveBeenCalled();
+    });
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       ResourceCollectionProfile<Record<string, unknown>> | undefined;
     const visibleOf = (id: string) =>
@@ -753,7 +770,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastResourceCollectionProps().onShowInGraph).toBeUndefined();
   });
 
-  it("resets state when FeatureMember switches child tabs", () => {
+  it("resets state when FeatureMember switches child tabs", async () => {
     const feature = {
       feature_id: "feature-1",
       patric_id: "fig|feature-1",
@@ -762,6 +779,9 @@ describe("ResourceChildCollection scope changes", () => {
     const { rerender } = render(
       <FeatureMember feature={feature} compare={compare} lineage={Promise.resolve([])} activeTab="domains" />,
     );
+    await waitFor(() => {
+      expect(resourceCollectionProps).toHaveBeenCalled();
+    });
     changeCollectionState({
       filters: { feature_type: ["domain"] },
       page: 4,
@@ -779,7 +799,7 @@ describe("ResourceChildCollection scope changes", () => {
     });
   });
 
-  it("resets state when GenomeMember switches child tabs", () => {
+  it("resets state when GenomeMember switches child tabs", async () => {
     const genome = {
       genome_id: "genome-1",
       genome_name: "Genome 1",
@@ -787,6 +807,9 @@ describe("ResourceChildCollection scope changes", () => {
     const { rerender } = render(
       <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="features" />,
     );
+    await waitFor(() => {
+      expect(resourceCollectionProps).toHaveBeenCalled();
+    });
     changeCollectionState({
       filters: { feature_type: ["CDS"] },
       page: 4,
@@ -809,7 +832,7 @@ describe("ResourceChildCollection scope changes", () => {
     ["amr", "collection:genome_amr:genome"],
   ] as const)(
     "GenomeMember %s hides the genome columns under its own layout key",
-    (activeTab, layoutKey) => {
+    async (activeTab, layoutKey) => {
       const genome = {
         genome_id: "genome-1",
         genome_name: "Genome 1",
@@ -818,6 +841,9 @@ describe("ResourceChildCollection scope changes", () => {
         <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab={activeTab} />,
       );
 
+      await waitFor(() => {
+        expect(resourceCollectionProfile).toHaveBeenCalled();
+      });
       const profile = resourceCollectionProfile.mock.lastCall?.[0] as
         ResourceCollectionProfile<Record<string, unknown>> | undefined;
       expect(profile?.layoutKey).toBe(layoutKey);
@@ -832,7 +858,7 @@ describe("ResourceChildCollection scope changes", () => {
 
   it.each(["domains", "interactions"] as const)(
     "GenomeMember %s keeps the resource's shared layout key",
-    (activeTab) => {
+    async (activeTab) => {
       const genome = {
         genome_id: "genome-1",
         genome_name: "Genome 1",
@@ -841,6 +867,9 @@ describe("ResourceChildCollection scope changes", () => {
         <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab={activeTab} />,
       );
 
+      await waitFor(() => {
+        expect(resourceCollectionProfile).toHaveBeenCalled();
+      });
       const profile = resourceCollectionProfile.mock.lastCall?.[0] as
         ResourceCollectionProfile<Record<string, unknown>> | undefined;
       expect(profile?.layoutKey).toBeUndefined();
@@ -861,7 +890,7 @@ describe("ResourceChildCollection scope changes", () => {
     ["serology", "serology", "Serology", "id", undefined, undefined],
   ] as const)(
     "supplies the canonical %s profile, pinned to the Genome list's scope",
-    (resource, urlKey, label, idField, row, href) => {
+    async (resource, urlKey, label, idField, row, href) => {
       render(
         <ResourceChildCollection
           resource={resource}
@@ -873,6 +902,9 @@ describe("ResourceChildCollection scope changes", () => {
         />,
       );
 
+      await waitFor(() => {
+        expect(resourceCollectionProfile).toHaveBeenCalled();
+      });
       const profile = resourceCollectionProfile.mock.lastCall?.[0] as
         ResourceCollectionProfile<Record<string, unknown>> | undefined;
       expect(profile).toEqual(

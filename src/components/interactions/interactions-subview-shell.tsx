@@ -8,7 +8,7 @@ import { CollectionToolbarLayoutProvider } from "@/components/views/collection-f
 import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
 import { useChildCollectionUrlState } from "@/hooks/views/use-child-collection-url-state";
-import { focusSelectionRef } from "@/lib/interactions/graph-selections";
+import { focusSelectionRef } from "@/lib/interactions/graph-selection-ref";
 import type {
   GNode,
   GraphCameraView,

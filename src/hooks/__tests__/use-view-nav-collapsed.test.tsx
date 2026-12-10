@@ -25,8 +25,10 @@ describe("useViewNavCollapsed", () => {
 
     const hotkeyCall = vi.mocked(useHotkey).mock.calls.at(-1);
     expect(hotkeyCall?.[0]).toBe("Mod+B");
+    const onHotkey = hotkeyCall?.[1];
+    expect(onHotkey).toBeTypeOf("function");
     act(() => {
-      (hotkeyCall?.[1] as () => void)();
+      (onHotkey as () => void)();
     });
     expect(result.current.collapsed).toBe(false);
   });

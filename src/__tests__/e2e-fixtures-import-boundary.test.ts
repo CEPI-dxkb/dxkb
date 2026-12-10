@@ -1,9 +1,13 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
+import type { OxlintConfig } from "oxlint";
+
+import oxlintConfig from "../../oxlint.config.mjs";
+
 const repoRoot = resolve(__dirname, "..", "..");
 
-/** Directories allowed to import `src/lib/e2e-fixtures/*`; keep identical to the `no-restricted-imports` ignores in eslint.config.mjs (checked below). */
+/** Directories allowed to import `src/lib/e2e-fixtures/*`; keep identical to the `no-restricted-imports` excludeFiles in oxlint.config.mts (checked below). */
 const allowedImporterDirectories = [
   "src/lib/e2e-fixtures",
   "src/app/api/e2e-mock",
@@ -66,18 +70,15 @@ describe("src/lib/e2e-fixtures import boundary", () => {
     expect(unused).toEqual([]);
   });
 
-  it("matches the ESLint no-restricted-imports allowlist exactly", () => {
-    const config = readFileSync(join(repoRoot, "eslint.config.mjs"), "utf8");
-    const ruleIndex = config.indexOf('"no-restricted-imports"');
-    expect(ruleIndex).toBeGreaterThan(-1);
+  it("matches the oxlint no-restricted-imports allowlist exactly", () => {
+    const config: OxlintConfig = oxlintConfig;
+    const restricting = (config.overrides ?? []).filter(
+      (override) => override.rules?.["no-restricted-imports"] !== undefined,
+    );
 
-    const ignoresStart = config.lastIndexOf("ignores: [", ruleIndex);
-    expect(ignoresStart).toBeGreaterThan(-1);
-    const openBracket = config.indexOf("[", ignoresStart);
-    const closeBracket = config.indexOf("]", openBracket);
-    const block = config.slice(openBracket, closeBracket);
-    const declared = [...block.matchAll(/"([^"]+)\/\*\*"/g)].map((m) => m[1]);
-
-    expect(declared).toEqual([...allowedImporterDirectories]);
+    expect(restricting).toHaveLength(1);
+    expect(restricting[0]?.excludeFiles).toEqual(
+      allowedImporterDirectories.map((dir) => `${dir}/**`),
+    );
   });
 });

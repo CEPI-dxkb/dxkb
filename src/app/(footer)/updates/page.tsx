@@ -123,7 +123,7 @@ const upcomingEvents: UpcomingEvent[] = [
 ];
 
 const Updates = () => {
-  const [date, setDate] = React.useState<Date | undefined>(new Date());
+  const [date, setDate] = React.useState<Date | undefined>(() => new Date());
 
   const getEventDate = (eventDate: { month: string; day: string }): Date => {
     const monthNum = {

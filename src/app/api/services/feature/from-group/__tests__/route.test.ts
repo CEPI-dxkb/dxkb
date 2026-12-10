@@ -72,6 +72,9 @@ describe("POST /api/services/feature/from-group", () => {
     expect(capturedUrl).toContain(
       "FeatureGroup(%2Fuser%40bvbrc%2Fhome%2Fmy%20group)",
     );
+    expect(capturedUrl).toContain(
+      "&select(feature_id,patric_id,product,feature_type,genome_id)&limit(1000,0)",
+    );
   });
 
   it("returns results on success", async () => {

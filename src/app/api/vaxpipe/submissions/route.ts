@@ -1,10 +1,16 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
+import { registerAccountCacheClear } from "@/lib/account-caches";
 import { upstreamServices, upstreamTimeoutMs } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { withAuth } from "@/lib/auth/server/route";
 import { vaxpipeSubmitSchema } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
-import { asRecord, asString } from "@/lib/vaxpipe/gowe-types";
+import {
+  asRecord,
+  asString,
+  type VaxpipeRunListItem,
+} from "@/lib/vaxpipe/gowe-types";
 import {
   goweCall,
   goweFailure,
@@ -17,6 +23,68 @@ import { submitVaxpipeRun } from "@/lib/vaxpipe/server";
 /** Pages of 100 read per list: GoWe's search also matches other users' runs (an admin sees everyone's), so the count a page can hold is not the user's. */
 const maxListPages = 5;
 const listPageSize = 100;
+
+/**
+ * Short per-user in-memory TTL cache for GoWe's multi-page submissions listing,
+ * avoiding redundant 1-5 page GoWe fan-out when multiple surfaces poll or mount
+ * within seconds. Keyed by a SHA-256 hash of userId + token + GoWe origin so
+ * entries can never cross users or tokens and raw tokens are never stored as keys.
+ */
+const runsListCacheTtlMs = 10_000;
+const runsListCacheMaxEntries = 200;
+
+interface CachedRunsList {
+  runs: VaxpipeRunListItem[];
+  hasMore: boolean;
+  expiresAt: number;
+}
+
+const runsListCache = new Map<string, CachedRunsList>();
+
+registerAccountCacheClear(() => {
+  runsListCache.clear();
+});
+
+function runsListCacheKey(userId: string, token: string): string {
+  const origin = process.env.GOWE_API_URL ?? "";
+  return createHash("sha256")
+    .update(`${userId}\0${token}\0${origin}`)
+    .digest("hex");
+}
+
+function readCachedRunsList(
+  key: string,
+  now: number,
+): { runs: VaxpipeRunListItem[]; hasMore: boolean } | null {
+  const entry = runsListCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= now) {
+    runsListCache.delete(key);
+    return null;
+  }
+  return { runs: entry.runs, hasMore: entry.hasMore };
+}
+
+function writeCachedRunsList(
+  key: string,
+  value: { runs: VaxpipeRunListItem[]; hasMore: boolean },
+  now: number,
+): void {
+  if (runsListCache.size >= runsListCacheMaxEntries && !runsListCache.has(key)) {
+    for (const [entryKey, entry] of runsListCache) {
+      if (entry.expiresAt <= now) runsListCache.delete(entryKey);
+    }
+    if (runsListCache.size >= runsListCacheMaxEntries) {
+      const oldestKey = runsListCache.keys().next().value;
+      if (oldestKey !== undefined) runsListCache.delete(oldestKey);
+    }
+  }
+  runsListCache.set(key, {
+    runs: value.runs,
+    hasMore: value.hasMore,
+    expiresAt: now + runsListCacheTtlMs,
+  });
+}
 
 function rowId(row: unknown): string | null {
   return asString(asRecord(row)?.id);
@@ -43,6 +111,14 @@ function submissionRows(data: unknown): unknown[] | null {
  * page that does not answer fails the list with the usual "did not respond".
  */
 export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
+  const cacheKey = runsListCacheKey(userId, token);
+  const cached = readCachedRunsList(cacheKey, Date.now());
+  if (cached) {
+    return NextResponse.json(cached, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+
   const budget = AbortSignal.timeout(upstreamTimeoutMs.gowe);
   const signal = AbortSignal.any([request.signal, budget]);
   try {
@@ -100,10 +176,11 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
       // short.
       if (!addsRun) break;
     }
-    return NextResponse.json(
-      { runs: buildRunList(rows, { userId }), hasMore },
-      { headers: { "Cache-Control": "private, no-store" } },
-    );
+    const payload = { runs: buildRunList(rows, { userId }), hasMore };
+    writeCachedRunsList(cacheKey, payload, Date.now());
+    return NextResponse.json(payload, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Vaxpipe runs list failed:", error);
     return upstreamFailureResponse(error, upstreamServices.gowe);
@@ -115,7 +192,7 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
  * no Vaxpipe app. The body is the form's parameters, checked again here with the
  * form's own schema because the browser is not trusted to have run it.
  */
-export const POST = withAuth(async (request: NextRequest, { token }) => {
+export const POST = withAuth(async (request: NextRequest, { token, userId }) => {
   const body: unknown = await request.json().catch(() => null);
   const parsed = vaxpipeSubmitSchema.safeParse(body);
   if (!parsed.success) {
@@ -130,6 +207,7 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
 
   try {
     const submission = await submitVaxpipeRun(token, parsed.data);
+    runsListCache.delete(runsListCacheKey(userId, token));
     return NextResponse.json({
       success: true,
       job: [{ id: submission.id }],

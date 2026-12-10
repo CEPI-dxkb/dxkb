@@ -102,7 +102,7 @@ describe("useVaxpipeResultsManifest", () => {
     });
   });
 
-  it("keeps a read for a minute and keys it by the submission", async () => {
+  it("keeps a read for 10 minutes and keys it by the submission", async () => {
     const requested: string[] = [];
     server.use(
       http.get("/api/vaxpipe/submissions/:id/results", ({ params }) => {
@@ -123,7 +123,7 @@ describe("useVaxpipeResultsManifest", () => {
     });
     first.unmount();
 
-    vi.advanceTimersByTime(59_000);
+    vi.advanceTimersByTime(10 * 60_000 - 1_000);
     const remounted = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),
       { wrapper },

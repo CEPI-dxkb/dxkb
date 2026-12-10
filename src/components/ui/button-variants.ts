@@ -56,6 +56,10 @@ export const buttonVariants = cva(
           "border-input bg-background text-muted-foreground hover:bg-primary/15 hover:text-primary active:bg-primary/25 enabled:cursor-pointer dark:bg-input/30 dark:hover:bg-primary/40 dark:hover:text-foreground dark:active:bg-primary/55",
         "menu-item":
           "rounded-md border-none hover:bg-secondary-hover hover:text-secondary-foreground focus:bg-secondary-hover focus:text-secondary-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-foreground",
+        // The sort button in a grid header: a pill that fills with the info
+        // tint while its column is sorted (`data-sorted`).
+        "grid-sort":
+          "rounded-full text-foreground hover:bg-foreground/10 data-sorted:border-info/50 data-sorted:bg-info/15 data-sorted:font-semibold data-sorted:shadow-xs data-sorted:hover:bg-info/15 dark:data-sorted:bg-info/25 dark:data-sorted:hover:bg-info/25",
         banner:
           "hover:bg-accent/90 hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-primary-foreground",
       },
@@ -69,6 +73,10 @@ export const buttonVariants = cva(
         "header-icon":
           "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-1.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg sm:px-2.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        // Inherits the grid's font size and line height (text-xs compact,
+        // text-sm comfortable) instead of the base `text-sm`.
+        "grid-sort":
+          "h-5.5 gap-1 px-1.5 text-[length:inherit] leading-[inherit] [&_svg:not([class*='size-'])]:size-3.5",
         icon: "size-8",
         "icon-2xs":
           "size-5 rounded-[min(var(--radius-md),8px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

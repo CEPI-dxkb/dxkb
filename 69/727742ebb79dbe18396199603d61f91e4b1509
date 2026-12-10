@@ -1,0 +1,33 @@
+docs/architecture.md
+  s_02eb576ae62a94::t_469a27451ed95b 334
+e2e/pages/action-rail.ts
+  s_02eb576ae62a94::t_b666426cf99fcc 77-150
+e2e/pages/msa-viewer-page.ts
+  s_02eb576ae62a94::t_1613661cadd26e 2,53
+e2e/tests/resource-collection-selection.spec.ts
+  s_02eb576ae62a94::t_3f80119a296e7e 336-396
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_02eb576ae62a94::t_41b180cab94758 23,138,186,189,194,216,230,242,293,406,411,418,457,536
+src/components/shared/grid/action-panel-shell.tsx
+  s_02eb576ae62a94::t_dc4f5f6f6f5b41 21-41,71,122,149,154,231,239,241
+src/components/shared/grid/action-rail.tsx
+  s_02eb576ae62a94::t_56e96c9af1e6f4 140-144,187
+src/components/views/__tests__/resource-workspace.test.tsx
+  s_02eb576ae62a94::t_3415e8b71b42aa 23-24,165,167,296,308,317,454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69727742ebb79dbe18396199603d61f91e4b1509",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,114 @@
+src/components/search/search-action-bar.tsx
+  s_ba24b4c655c1f8::t_5827bcd2383d98 68-69,71-75
+  s_ba24b4c655c1f8::t_b99e1f2542fc20 30-33
+  s_ba24b4c655c1f8::t_efe1eb4665a10b 9-10,51,61,77,82-86,96-105
+  s_ba24b4c655c1f8::t_c9c4235d517d0c 12,62-66,70
+src/components/views/__tests__/resource-collection.test.tsx
+  s_ba24b4c655c1f8::t_edf82fc4467643 1150-1152
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 235
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 193,1016,1024
+src/components/views/__tests__/resource-collection-actions.test.tsx
+  s_ba24b4c655c1f8::t_b01b8e4ddab25f 214-217
+  s_ba24b4c655c1f8::t_2d6770f295a3e6 326-329
+  s_ba24b4c655c1f8::t_6292b703210d75 219
+  s_ba24b4c655c1f8::t_45158a54303020 252,262,279,440
+src/components/search/__tests__/search-action-policy.test.tsx
+  s_ba24b4c655c1f8::t_9e0fdd0c1fc366 7,28-41,59,82,84-88,92-105,107-117,121-123,125-134
+  s_ba24b4c655c1f8::t_e859d22c4cf572 8,216-217,220,315-319,321,323-325,328,331,333-334,336,338-341,345-355,358-371,442-443,450
+  s_ba24b4c655c1f8::t_365f603d1e1183 170-172,175,178,180,183-184,192,204,208,211-214,232-233,235,242,249,251,256,258-265,272-274,281,286,289-290,300-305,383,441
+  s_ba24b4c655c1f8::t_da41be4bd12eb3 73-81
+src/app/viewer/msa/[[...path]]/__tests__/msa-viewer.test.tsx
+  s_ba24b4c655c1f8::t_2d6770f295a3e6 802-804,927-929
+src/components/views/__tests__/resource-collection-navigation-actions.test.tsx
+  s_ba24b4c655c1f8::t_45158a54303020 358
+src/components/taxonomy/__tests__/taxonomy-tree-panel.test.tsx
+  s_ba24b4c655c1f8::t_45158a54303020 123,148-149
+  s_ba24b4c655c1f8::t_bad0b5b84e2e28 111-112
+  s_ba24b4c655c1f8::t_54ed0020f5c2a0 1
+  s_ba24b4c655c1f8::t_e4d127c63fb4d8 137,142-147
+  s_ba24b4c655c1f8::t_63df500c0c65ec 125
+  s_ba24b4c655c1f8::t_2d720e8ce924b5 126-133
+src/components/views/__tests__/collection-selection-actions-focus.test.tsx
+  s_ba24b4c655c1f8::t_45158a54303020 125-127,252-254
+src/components/views/__tests__/collection-selection-actions.test.tsx
+  s_ba24b4c655c1f8::t_45158a54303020 165,347,366
+  s_ba24b4c655c1f8::t_bad0b5b84e2e28 316,339,402,434,460,516
+src/components/search/__tests__/search-action-bar.test.tsx
+  s_ba24b4c655c1f8::t_5bec6b9f196913 34,37-38
+  s_ba24b4c655c1f8::t_431b1a75d3abcb 6-9,21,26,33,43,45,53-54,56-59,61-63,65-66,68,71,87-107,133,155,280,300,345-346,361,393-395,443-447
+  s_ba24b4c655c1f8::t_bad0b5b84e2e28 124-125,154,173-174,217,238,260,338-340
+  s_ba24b4c655c1f8::t_24a19657b435a7 72-86
+  s_ba24b4c655c1f8::t_12457a2d3b33b4 44,46-52,55
+  s_ba24b4c655c1f8::t_6b2f8d3c2feccd 40
+  s_ba24b4c655c1f8::t_63df500c0c65ec 1,136-143
+src/components/jobs/jobs-action-bar.tsx
+  s_ba24b4c655c1f8::t_1b0db1a36e4a37 91
+src/components/blast/__tests__/blast-results-view.test.tsx
+  s_ba24b4c655c1f8::t_dc37492b07439a 303
+  s_ba24b4c655c1f8::t_922ceb3896fcde 523
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 910,1036,1042
+  s_ba24b4c655c1f8::t_2d6770f295a3e6 302,517-519,1038-1040
+src/components/views/__tests__/fixtures/search-action-bar-fake.tsx
+  s_ba24b4c655c1f8::t_c70caa93dbc1b9 59,62,65-76
+  s_ba24b4c655c1f8::t_c9c4235d517d0c 2,8-9,44,50-51,60-61,63-64
+src/components/search/search-action-policy.ts
+  s_ba24b4c655c1f8::t_c9c4235d517d0c 398-399,401,406-410,412,414-418,420-422
+  s_ba24b4c655c1f8::t_1177ca55c2ddb5 54-59,290,324
+  s_ba24b4c655c1f8::t_de8770d7f6e5ea 15-16,45,74-75
+  s_ba24b4c655c1f8::t_ab3f64230f2956 62,96,105,113,132,140,153,164,173,188,197,213,224,232,249,257,265,273,281,289,298,306,314,323,332,340,354-358,370,374-394
+  s_ba24b4c655c1f8::t_37619df3c8f401 76,395-396
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_ba24b4c655c1f8::t_dc37492b07439a 212,643-645
+  s_ba24b4c655c1f8::t_e9c2a26a544a7f 251,258-266,279-283,285-286,288-294
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 376,688,773-774,800-801
+  s_ba24b4c655c1f8::t_63df500c0c65ec 304-311,403-410,424-431,444-451,468-475
+  s_ba24b4c655c1f8::t_bad0b5b84e2e28 295,335,400,465,483,561
+  s_ba24b4c655c1f8::t_4db232619ddbc4 219
+  s_ba24b4c655c1f8::t_3546f3cacbd342 296,298-299,401,423,466,481,484
+  s_ba24b4c655c1f8::t_edf82fc4467643 278,373-374,513-514,758-759
+  s_ba24b4c655c1f8::t_2d6770f295a3e6 209,211,215,254-257,277,576,579,641-642,761,777
+src/components/views/__tests__/resource-collection-selection-actions.test.tsx
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 194
+  s_ba24b4c655c1f8::t_1a2577bbed611c 1095,1097,1100
+  s_ba24b4c655c1f8::t_e4d127c63fb4d8 1101,1356,1363
+  s_ba24b4c655c1f8::t_45158a54303020 597,739,779,782,785,817-818,1098,1177,1194,1223,1367,1471,1475,1484,1492,1496,1502,1600,1614,1651,1750
+  s_ba24b4c655c1f8::t_8c95e51d2282b8 1099
+src/components/views/__tests__/collection-download-action.test.tsx
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 37,54
+  s_ba24b4c655c1f8::t_b8b5dcf86e5d4b 121-134,144-145
+  s_ba24b4c655c1f8::t_6b2f8d3c2feccd 97-98,143
+  s_ba24b4c655c1f8::t_fc9777781d6431 1
+src/components/views/__tests__/resource-collection-bioset-actions.test.tsx
+  s_ba24b4c655c1f8::t_45158a54303020 227,699,705
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 174
+src/components/blast/__tests__/blast-hits-rail.test.tsx
+  s_ba24b4c655c1f8::t_bad0b5b84e2e28 319,337,356,366,372,377,397
+  s_ba24b4c655c1f8::t_922ceb3896fcde 263-265,287-289,306-308,408-409,497,515-516
+  s_ba24b4c655c1f8::t_edf82fc4467643 579-580
+  s_ba24b4c655c1f8::t_00d037ff9bdb38 239,578
+  s_ba24b4c655c1f8::t_63df500c0c65ec 266-273,290-297,410-417,498-505
+src/components/workspace/workspace-action-bar.tsx
+  s_ba24b4c655c1f8::t_1b0db1a36e4a37 225
+src/components/views/collection-download/collection-download-action.tsx
+  s_ba24b4c655c1f8::t_1b0db1a36e4a37 6,201-204,207,209,212
+  s_ba24b4c655c1f8::t_d1b7f501794f3b 205
+  s_ba24b4c655c1f8::t_b8b5dcf86e5d4b 206
+  s_ba24b4c655c1f8::t_b99e1f2542fc20 5,208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "62644491d03f2c705dfca89b2af657a3d2075b82",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+src/__tests__/theme-contrast.test.ts
+  s_ba24b4c655c1f8::t_d14249c4cec0ea 323,367-383
+  s_ba24b4c655c1f8::t_6a650ba67f73bc 351,358,363,386
+  s_ba24b4c655c1f8::t_f6e53860e2a366 319-322,324-350,352-357,359-362,364-366,384-385,387-393
+src/app/globals.css
+  s_ba24b4c655c1f8::t_bdbd10e1027a35 845-847,859
+  s_ba24b4c655c1f8::t_b3608327ca1ba6 223,330,401,831,835-837,840-842,848,860-861
+  s_ba24b4c655c1f8::t_e8c1033547f6a6 216-222,224-226,323-329,331-333,394-400,402-404,826-830,862-863
+  s_ba24b4c655c1f8::t_71e9dca8165975 843-844
+src/styles/themes/violet-theme.css
+  s_ba24b4c655c1f8::t_e8c1033547f6a6 53-59,61-63,120-126,128-130
+  s_ba24b4c655c1f8::t_b3608327ca1ba6 60,127
+src/styles/themes/bvbrc-theme.css
+  s_ba24b4c655c1f8::t_b3608327ca1ba6 60
+  s_ba24b4c655c1f8::t_aa2ba9e0a9a954 129
+  s_ba24b4c655c1f8::t_e8c1033547f6a6 53-59,61-63,122-128,130-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa21580a6af31ed061effc810ab9296a53a449e1",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

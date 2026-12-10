@@ -1,0 +1,19 @@
+package.json
+  s_8312bf273a89f2::t_8dbff31206bdfa 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80e64f5f7df7a99d75e0f02c2be4ed0052b47d30",
+  "prompts": {},
+  "sessions": {
+    "s_8312bf273a89f2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a87eeee88a3318c2c",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

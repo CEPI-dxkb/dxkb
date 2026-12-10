@@ -1,0 +1,44 @@
+src/lib/api/server-user-agent.ts
+  s_37d8717a60c356::t_e4a84b5aa8b4ff 5
+  s_37d8717a60c356::t_fbd491b0a48ca9 2,6-38
+src/lib/api/__tests__/upstream-failure.test.ts
+  s_37d8717a60c356::t_0a8955246b89e6 13,410-442
+  s_37d8717a60c356::t_d4d6e20270f569 443
+src/lib/taxon-view/phylo-manifest.ts
+  s_37d8717a60c356::t_138669a705bde4 3
+  s_37d8717a60c356::t_6e84f87e5d9fe1 47
+src/lib/api/__tests__/server-user-agent.test.ts
+  s_37d8717a60c356::t_0a8955246b89e6 1-47
+src/app/api/services/workspace/upload/route.ts
+  s_37d8717a60c356::t_6e84f87e5d9fe1 118
+  s_37d8717a60c356::t_138669a705bde4 8
+src/lib/api/upstream-failure.ts
+  s_37d8717a60c356::t_6e84f87e5d9fe1 6,447
+  s_37d8717a60c356::t_bd29b920497cb7 471-475
+docs/architecture.md
+  s_37d8717a60c356::t_d68aaebd30c616 92
+src/lib/phylogeny/dataset-store.ts
+  s_37d8717a60c356::t_138669a705bde4 6
+  s_37d8717a60c356::t_6e84f87e5d9fe1 30
+src/lib/services/organisms/utils.ts
+  s_37d8717a60c356::t_138669a705bde4 10
+  s_37d8717a60c356::t_6e84f87e5d9fe1 160
+AGENTS.md
+  s_37d8717a60c356::t_a55ec07b4b81fa 119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "29c663a5f54940f0fbb48b524261c54f6b7211fb",
+  "prompts": {},
+  "sessions": {
+    "s_37d8717a60c356": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7a9708-3602-48cf-8fdb-9d376b197ec9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

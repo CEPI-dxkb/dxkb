@@ -1,0 +1,80 @@
+src/components/organisms/genera-grid/organism-avatar.tsx
+  s_a79718337aeda9::t_313e218e46eeae 1-146
+src/lib/protein-feature-view/__tests__/protein-feature-view.test.ts
+  s_a79718337aeda9::t_b9eb59efed22f9 6
+src/components/views/use-selection-service-launch.ts
+  s_a79718337aeda9::t_aac76ff6b9f289 8
+src/lib/genome-view/id.ts
+  s_a79718337aeda9::t_8d20cde0960162 1-5
+src/lib/protein-structure-view/index.ts
+  s_a79718337aeda9::t_6f19aa6c9380f7 4
+src/components/organisms/virus-families/family-pathogens-disclosure.tsx
+  s_a79718337aeda9::t_53fa4d4c99d3bc 14,185
+  s_a79718337aeda9::t_b6a9df64795ea5 122
+src/lib/protein-structure-view/__tests__/protein-structure-view.test.ts
+  s_a79718337aeda9::t_30360a3995ab5b 17
+src/lib/genome-view/index.ts
+  s_a79718337aeda9::t_50b06655ace889 1-30
+src/lib/forms/(genomics)/blast/blast-defaults.ts
+  s_a79718337aeda9::t_236809158e796f 1-17
+src/lib/interactions/graph-selection-ref.ts
+  s_a79718337aeda9::t_22ffab141fafa2 1-8
+src/lib/interactions/graph-selections.ts
+  s_a79718337aeda9::t_4bc5844a54d2d3 119
+src/components/views/resource-child-collection.tsx
+  s_a79718337aeda9::t_7d9f8fb3090a8c 3,221,227-229,231-239,245-253
+  s_a79718337aeda9::t_65b435b11f5761 4,31-33,35-43,73-76,78-117,120-166,209-220,222-226,257,262-265,277,286,301
+  s_a79718337aeda9::t_47b5a7d4dd13b5 230,240-244
+src/components/interactions/graph-detail-parts.tsx
+  s_a79718337aeda9::t_14144c299b6859 14
+src/app/(footer)/contact/components/contact-form-utils.ts
+  s_a79718337aeda9::t_5f5c116084dd11 1,24,26-35,38-41
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_a79718337aeda9::t_f5cb0c714a85d1 773,782-784,802,810-812,835,844-846,861,870-872,893,905-907
+  s_a79718337aeda9::t_808fff0727268f 493,507-509,515,528-530,545,557-559,572,585-587
+  s_a79718337aeda9::t_fb1679deeca839 377,388-390
+  s_a79718337aeda9::t_1672c52d798d00 2,193-195
+  s_a79718337aeda9::t_552fb21a9d75fd 181-185
+src/components/organisms/genera-grid/genera-card.tsx
+  s_a79718337aeda9::t_00a9f0ef185988 10,44
+src/components/copilot/__tests__/copilot-session-list.test.tsx
+  s_a79718337aeda9::t_c151261aa44327 1-25
+src/lib/protein-feature-view/index.ts
+  s_a79718337aeda9::t_8be34c3d6b9272 3
+src/components/organisms/genera-grid/__tests__/organism-avatar.test.tsx
+  s_a79718337aeda9::t_7fa5e2c71a7d2f 1-48
+src/lib/forms/(genomics)/blast/blast-form-schema.ts
+  s_a79718337aeda9::t_3c6a121fcd0e51 116
+src/components/jobs/jobs-date-filter.tsx
+  s_a79718337aeda9::t_ebed5d99f6dd59 72,84,86,106,108,291-307
+  s_a79718337aeda9::t_e9dbb660a88648 3,20,23-28,30-47
+  s_a79718337aeda9::t_695ae251588607 29
+  s_a79718337aeda9::t_603b1697456b58 48
+src/components/copilot/copilot-session-list.tsx
+  s_a79718337aeda9::t_21029d79cd353d 35-70,74
+src/lib/genome-view/schema.ts
+  s_a79718337aeda9::t_3c4d6918d089a0 2,8
+  s_a79718337aeda9::t_9778b46482a3f6 41
+src/components/jobs/__tests__/jobs-date-filter.test.tsx
+  s_a79718337aeda9::t_9a4c6fb63cae26 1,108-110,120-122
+src/lib/genome-view/__tests__/genome-view.test.ts
+  s_a79718337aeda9::t_3f24e7854bce78 10
+src/components/interactions/interactions-subview-shell.tsx
+  s_a79718337aeda9::t_ec463cead24d15 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ce8e08409e54a54764e5c6d382c98231f3f77fb5",
+  "prompts": {},
+  "sessions": {
+    "s_a79718337aeda9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3c4572ffebY47740IFgvEXx",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

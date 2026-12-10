@@ -1,0 +1,103 @@
+src/lib/data-api/types.ts
+  s_7e177e945defa4::t_6e74229eed9a9c 1,50
+src/lib/surveillance-view/helpers.ts
+  s_7e177e945defa4::t_f0c3ef0d2617e1 1-55
+src/lib/strain-view/index.ts
+  s_7e177e945defa4::t_0792c17ada8e20 2,6
+src/lib/taxonomy-view/actions.ts
+  s_7e177e945defa4::t_1297719e4dc560 3
+src/lib/taxonomy-view/index.ts
+  s_7e177e945defa4::t_1256ee21d90501 2,6
+src/lib/experiment-view/schema.ts
+  s_7e177e945defa4::t_62463fa89cb962 2,9-10,56
+src/lib/epitope-view/__tests__/epitope-view.test.ts
+  s_7e177e945defa4::t_0a0566688f9022 9
+src/lib/feature-view/id.ts
+  s_7e177e945defa4::t_e8cb55da914360 1-7
+src/lib/serology-view/index.ts
+  s_7e177e945defa4::t_3757fb77a3da1f 1,4
+src/lib/serology-view/helpers.ts
+  s_7e177e945defa4::t_5ecc6b39013fd3 1-15
+src/lib/serology-view/__tests__/serology-view.test.ts
+  s_7e177e945defa4::t_7f5626e961dacf 11
+src/lib/auth/__tests__/provider-action-toasts.test.tsx
+  s_7e177e945defa4::t_50d61ce2d4203a 1-2,16,39-77
+src/lib/feature-view/schema.ts
+  s_7e177e945defa4::t_90b8b30a52e80e 48
+src/lib/taxonomy-view/lineage-server.ts
+  s_7e177e945defa4::t_cbe3c93dbf57c7 5
+src/lib/epitope-view/schema.ts
+  s_7e177e945defa4::t_8fd3056243b2c3 31
+src/lib/experiment-view/__tests__/experiment-view.test.ts
+  s_7e177e945defa4::t_ad86dccff7b127 18
+src/lib/surveillance-view/index.ts
+  s_7e177e945defa4::t_ea72886658e9e0 1-5,8
+src/lib/surveillance-view/schema.ts
+  s_7e177e945defa4::t_ca8b98b478fb1a 29-33
+src/lib/epitope-view/id.ts
+  s_7e177e945defa4::t_b9243a1e387995 1-3
+src/lib/strain-view/id.ts
+  s_7e177e945defa4::t_496b8405f49718 1-3
+src/lib/taxonomy-view/__tests__/taxonomy-view.test.ts
+  s_7e177e945defa4::t_af863b9fb985d4 10
+src/lib/surveillance-view/__tests__/surveillance-view.test.ts
+  s_7e177e945defa4::t_2bcf8059cb5b56 12
+src/lib/experiment-view/index.ts
+  s_7e177e945defa4::t_7b2b9cb07973c0 1,4
+src/lib/interactions/schema.ts
+  s_7e177e945defa4::t_4637e1ec8bd775 2,4-5,11-13
+src/lib/epitope-view/index.ts
+  s_7e177e945defa4::t_514e0f8165f3d6 1,4
+src/lib/feature-view/compare-region-peg.ts
+  s_7e177e945defa4::t_c4bfa5491bec84 2-3
+src/lib/taxonomy-view/id.ts
+  s_7e177e945defa4::t_d79047d0c4f1d9 1-3
+src/lib/feature-view/index.ts
+  s_7e177e945defa4::t_867bf36088d912 3,6
+src/lib/strain-view/__tests__/strain-view.test.ts
+  s_7e177e945defa4::t_b5f158445aedfa 10
+src/lib/auth/provider.tsx
+  s_7e177e945defa4::t_010503139ecf42 17-29,103,105-106,119,121-122
+src/lib/strain-view/schema.ts
+  s_7e177e945defa4::t_8b51809dbb789c 2,5-6,8-29,34
+src/lib/views/__tests__/rail-order.test.ts
+  s_7e177e945defa4::t_dcf709aa96d119 2-3
+src/lib/taxonomy-view/schema.ts
+  s_7e177e945defa4::t_d82e98b750835c 2,7
+src/lib/data-api/__tests__/schemas.test.ts
+  s_7e177e945defa4::t_ea02a4d7e65967 1-106
+src/lib/protein-feature-view/schema.ts
+  s_7e177e945defa4::t_08c3fe5bd40a14 2,4-5,7
+src/lib/__tests__/view-server-lookups.test.ts
+  s_7e177e945defa4::t_d62c29f58f75bc 164
+src/lib/data-api/schemas.ts
+  s_7e177e945defa4::t_be9831f0266008 1,3,7-11,13-16,25-33,37-47,52-53,55-57,72-73,79-81,83-96,101-110,116-117,123-124,128-141,146-147,154-155,161-181,185-188,193,198,204-206
+src/lib/experiment-view/id.ts
+  s_7e177e945defa4::t_4beb86daf2ca15 1-8
+src/lib/feature-view/compare-region-peg-server.ts
+  s_7e177e945defa4::t_abe206d22d68cd 11-12
+src/lib/interactions/use-interactions.ts
+  s_7e177e945defa4::t_a1ad07ee458415 4,54
+src/lib/feature-view/__tests__/feature-view.test.ts
+  s_7e177e945defa4::t_d35afd55a89030 20
+src/lib/taxonomy-view/lineage-crumbs.ts
+  s_7e177e945defa4::t_7ecf2b60f3f319 1-2
+src/lib/serology-view/schema.ts
+  s_7e177e945defa4::t_38754386bbadf9 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fb258eff2fc7c6684605c9e2b154e8943b091e28",
+  "prompts": {},
+  "sessions": {
+    "s_7e177e945defa4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e00729fffe0fJobyvpP9EzMV",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

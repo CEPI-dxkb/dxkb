@@ -155,5 +155,5 @@
     "vitest-browser-react": "^2.3.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.28.0"
 }

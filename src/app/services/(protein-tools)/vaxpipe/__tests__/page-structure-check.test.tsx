@@ -269,7 +269,7 @@ describe("Vaxpipe structure check", () => {
     expect(submissions[0]).toEqual(
       expect.objectContaining({
         structure: "/testuser/home/model_1.pdb",
-        sample: expect.stringMatching(derivedSample),
+        sample: expect.stringMatching(derivedSample) as unknown,
       }),
     );
   });

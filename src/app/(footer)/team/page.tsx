@@ -306,7 +306,7 @@ const Team = () => {
                 fill
                 sizes="(min-width: 640px) 400px, 300px"
                 className="object-contain"
-                priority
+                preload
               />
             </div>
             {(() => {

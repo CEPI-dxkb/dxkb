@@ -67,7 +67,7 @@ Open [http://localhost:3019](http://localhost:3019) in your browser.
 pnpm dev            # Start dev server with Turbopack on port 3019
 pnpm build          # Production build
 pnpm start          # Start production server
-pnpm lint           # ESLint
+pnpm lint           # Oxlint
 pnpm test           # Vitest (run once)
 pnpm test:watch     # Vitest (watch mode)
 pnpm test:coverage  # Vitest with V8 coverage report

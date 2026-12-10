@@ -73,14 +73,13 @@ describe("WorkspaceShell layout persistence", () => {
     });
     const serverHtml = document.createElement("div");
     serverHtml.innerHTML = renderToString(<Wrapper>{shell}</Wrapper>);
-    // Before hydration the library writes no flex-grow for a zero share, so the panel
-    // falls back to defaultSize as flex-basis and the initial flex-grow of 0 keeps it at
-    // zero width.
-    expect(panelShares(serverHtml)).toStrictEqual(["100", ""]);
+    // Before hydration the library writes the saved layout's zero share as flex-grow 0
+    // over a flex-basis of 0, so the panel paints at zero width.
+    expect(panelShares(serverHtml)).toStrictEqual(["100", "0"]);
     expect(
       serverHtml.querySelector<HTMLElement>("#workspace-details")?.style
         .flexBasis,
-    ).toBe("0%");
+    ).toBe("0px");
   });
 
   it("opens the details panel at the saved width", () => {

@@ -105,8 +105,10 @@ export class GenomeMemberPage {
     const look = (label: string) =>
       this.columnHeader(label).evaluate((header) => {
         const style = getComputedStyle(header);
+        // The sort pill's direction arrow; an unsorted pill shows
+        // `lucide-chevrons-up-down` (on hover only), which this skips.
         const chevron = header.querySelector(
-          "svg.lucide-chevron-up, svg.lucide-chevron-down",
+          "svg.lucide-arrow-up, svg.lucide-arrow-down",
         );
         return {
           tint: style.backgroundColor,

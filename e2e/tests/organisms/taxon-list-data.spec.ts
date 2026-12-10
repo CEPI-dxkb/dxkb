@@ -66,8 +66,9 @@ test.describe("taxon strains actions", () => {
     await expect(scalarCell).toBeVisible();
 
     const baseStyles = await page.evaluate(() => {
-      const checkbox = document.querySelector<HTMLInputElement>(
-        'input[aria-label="Select row strain-backend-901"]',
+      // Base UI draws the checkbox as a `span[role=checkbox]` that carries the label (span → div → td).
+      const checkbox = document.querySelector<HTMLElement>(
+        '[role="checkbox"][aria-label="Select row strain-backend-901"]',
       );
       const scalar = [...document.querySelectorAll("td")].find(
         (cell) => cell.textContent.trim() === "A/California/04/2009",

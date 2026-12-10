@@ -234,6 +234,7 @@ test.describe("keyboard: BLAST alignment dialog (WCAG 2.1.1, 2.1.2, 2.4.3)", () 
 interface FocusStop {
   tag: string;
   type: string;
+  role: string;
   label: string;
 }
 
@@ -247,6 +248,7 @@ async function focusStop(page: Page): Promise<FocusStop> {
     return {
       tag: el?.tagName ?? "",
       type: el?.getAttribute("type") ?? "",
+      role: el?.getAttribute("role") ?? "",
       label,
     };
   });
@@ -298,15 +300,7 @@ async function tabInto(
 test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
   test("Tab reaches a row checkbox, Space selects it, Hide toggles the panel and SERVICES is reachable", async ({
     page,
-    browserName,
   }) => {
-    // Tab walks past the table's checkboxes in Playwright WebKit (it stops on the buttons around them, never on an
-    // input), so the walk cannot reach a row there; Chromium and Firefox cover it.
-    test.skip(
-      browserName === "webkit",
-      "Tab does not stop on checkboxes in Playwright WebKit",
-    );
-
     await applyBackendMocks(page, {
       overrides: [
         ...authSessionOverrides,
@@ -325,8 +319,7 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
       page,
       "a row checkbox",
       (candidate) =>
-        candidate.tag === "INPUT" &&
-        candidate.type === "checkbox" &&
+        candidate.role === "checkbox" &&
         candidate.label.startsWith("Select row "),
     );
     const [queryId, subjectId] = rowStop.label.replace("Select row ", "").split(" ");

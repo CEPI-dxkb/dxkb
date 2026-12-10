@@ -1,6 +1,6 @@
 import { relative, resolve } from "node:path";
 
-import ts from "typescript";
+import { parseSync } from "oxc-parser";
 
 const srcDir = resolve(__dirname, "..");
 
@@ -9,48 +9,43 @@ export function aliasPath(specifier: string, fromDir: string): string {
   return `@/${relative(srcDir, resolve(fromDir, specifier)).split("\\").join("/")}`;
 }
 
-/** Value-import specifiers in `source` whose `@/` path matches `target`, via the TypeScript parser; type-only imports are skipped. */
+/** Value-import specifiers in `source` whose `@/` path matches `target`, via the Oxc parser; type-only imports are skipped. */
 export function valueImportsMatching(
   source: string,
   fromDir: string,
   target: RegExp,
 ): string[] {
-  const file = ts.createSourceFile(
-    "source.tsx",
-    source,
-    ts.ScriptTarget.Latest,
-    false,
-    ts.ScriptKind.TSX,
-  );
+  const { program } = parseSync("source.tsx", source, { lang: "tsx" });
   const specifiers: string[] = [];
-  for (const statement of file.statements) {
-    let specifier: ts.Expression | undefined;
+  for (const statement of program.body) {
+    let specifier: string | undefined;
     let typeOnly = false;
-    if (ts.isImportDeclaration(statement)) {
-      specifier = statement.moduleSpecifier;
-      const clause = statement.importClause;
-      const bindings = clause?.namedBindings;
+    if (statement.type === "ImportDeclaration") {
+      specifier = statement.source.value;
+      const named = statement.specifiers.filter(
+        (element) => element.type === "ImportSpecifier",
+      );
       typeOnly =
-        clause !== undefined &&
-        (clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
-          (clause.name === undefined &&
-            bindings !== undefined &&
-            ts.isNamedImports(bindings) &&
-            bindings.elements.length > 0 &&
-            bindings.elements.every((element) => element.isTypeOnly)));
-    } else if (ts.isExportDeclaration(statement)) {
-      specifier = statement.moduleSpecifier;
-      const exports = statement.exportClause;
+        statement.importKind === "type" ||
+        (named.length > 0 &&
+          named.length === statement.specifiers.length &&
+          named.every((element) => element.importKind === "type"));
+    } else if (statement.type === "ExportAllDeclaration") {
+      specifier = statement.source.value;
+      typeOnly = statement.exportKind === "type";
+    } else if (
+      statement.type === "ExportNamedDeclaration" &&
+      statement.source !== null
+    ) {
+      specifier = statement.source.value;
       typeOnly =
-        statement.isTypeOnly ||
-        (exports !== undefined &&
-          ts.isNamedExports(exports) &&
-          exports.elements.length > 0 &&
-          exports.elements.every((element) => element.isTypeOnly));
+        statement.exportKind === "type" ||
+        (statement.specifiers.length > 0 &&
+          statement.specifiers.every((element) => element.exportKind === "type"));
     }
-    if (specifier === undefined || !ts.isStringLiteralLike(specifier)) continue;
-    if (typeOnly || !target.test(aliasPath(specifier.text, fromDir))) continue;
-    specifiers.push(specifier.text);
+    if (specifier === undefined) continue;
+    if (typeOnly || !target.test(aliasPath(specifier, fromDir))) continue;
+    specifiers.push(specifier);
   }
   return specifiers;
 }

@@ -1,0 +1,43 @@
+src/lib/ui-preferences/schemas.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 7,57
+src/lib/grid/density.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-8
+src/lib/grid/row-attributes.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-25
+src/lib/grid/keyboard.ts
+  s_ba24b4c655c1f8::t_908aedb489d139 56
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-55,57-63
+src/lib/grid/__tests__/keyboard.test.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-48,57-63
+  s_ba24b4c655c1f8::t_908aedb489d139 49-56
+src/hooks/use-settled-value.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-15
+src/lib/grid/selection.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-46
+src/hooks/__tests__/use-settled-value.test.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-24
+src/lib/ui-preferences/__tests__/cookie.test.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 83-90
+src/lib/grid/__tests__/selection.test.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 1-37,40-45
+  s_ba24b4c655c1f8::t_3b3ed81a770df0 38-39
+src/lib/ui-preferences/definitions.ts
+  s_ba24b4c655c1f8::t_6db049de0aaa59 3,30-31,106-108
+  s_ba24b4c655c1f8::t_f815aba90c0bd8 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41be6be42a634748db84b7d304824b287a4f4d9f",
+  "prompts": {},
+  "sessions": {
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

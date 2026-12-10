@@ -1,5 +1,6 @@
 import "server-only";
 
+import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { describeUpstreamFailure, hostOf } from "@/lib/api/upstream-failure";
 import {
   organismBvBrcRevalidateSeconds,
@@ -43,7 +44,7 @@ interface ManifestRead {
 async function readPhyloManifest(url: string): Promise<ManifestRead> {
   try {
     const response = await fetch(url, {
-      headers: { Accept: "application/json" },
+      headers: withBvbrcServerUserAgent(url, { Accept: "application/json" }),
       signal: AbortSignal.timeout(manifestFetchTimeoutMs),
       ...organismFetchCacheInit(organismBvBrcRevalidateSeconds),
     });

@@ -10,6 +10,7 @@ import {
   upstreamResponseError,
   upstreamTimeoutFailure,
 } from "@/lib/api/upstream-failure";
+import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { server } from "@/test-helpers/msw-server";
 import {
   connectionRefused,
@@ -404,6 +405,40 @@ describe("fetchUpstream", () => {
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     await expect(pending).rejects.not.toBeInstanceOf(UpstreamError);
+  });
+
+  async function userAgentSent(target: string, init: RequestInit = {}): Promise<string | null> {
+    let userAgent: string | null = null;
+    server.use(
+      http.get(target, ({ request }) => {
+        userAgent = request.headers.get("User-Agent");
+        return HttpResponse.json({});
+      }),
+    );
+    await fetchUpstream(target, init, options);
+    return userAgent;
+  }
+
+  it("sends the curl user agent to a BV-BRC host, which Cloudflare challenges otherwise", async () => {
+    expect(await userAgentSent("https://www.bv-brc.org/services/app_service")).toBe(
+      bvbrcServerUserAgent,
+    );
+    expect(
+      await userAgentSent("https://user.bv-brc.org/user", {
+        headers: new Headers({ Authorization: "token" }),
+      }),
+    ).toBe(bvbrcServerUserAgent);
+  });
+
+  it("keeps a caller's own user agent and leaves other hosts alone", async () => {
+    expect(
+      await userAgentSent("https://www.bv-brc.org/charon/getDataset", {
+        headers: { "user-agent": "custom" },
+      }),
+    ).toBe("custom");
+    expect(await userAgentSent("https://p3.theseed.org/services/Workspace")).not.toBe(
+      bvbrcServerUserAgent,
+    );
   });
 
   // MSW does not tie the request signal to a mocked body, so watch the signal the body is read under.

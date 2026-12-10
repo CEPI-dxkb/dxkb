@@ -5,6 +5,7 @@ import {
   upstreamServices,
 } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
+import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { getRequiredEnv } from "@/lib/env";
 
 /** Shock's API path on a BV-BRC host; an origin-only `SHOCK_ORIGINS` entry serves nodes under it, an entry with its own path uses that. */
@@ -114,7 +115,7 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
     // undici bounds the connect and the wait for an answer.
     const init: RequestInit & { duplex: "half" } = {
       method: "PUT",
-      headers,
+      headers: withBvbrcServerUserAgent(shockUrl, headers),
       body: request.body,
       // Node's fetch requires this for a stream body.
       duplex: "half",

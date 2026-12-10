@@ -1,0 +1,78 @@
+src/hooks/services/vaxpipe/use-vaxpipe-results-manifest.ts
+  s_c17866e5735bd9::t_7e6935fe07c1df 8-9,13-14,21
+src/app/api/workspace/resolve-download.ts
+  s_c17866e5735bd9::t_064afa9f6bdf52 64-71,140-141,144,230-236,239-240,242-247,255-282
+  s_c17866e5735bd9::t_458d197caa69ad 283
+src/components/workspace/file-viewer/viewers/csv-viewer.tsx
+  s_c17866e5735bd9::t_67173c359eb859 18,22-27,31-37,55-61,83,90,93-95,97-99,105,109,126-128,149,172,226-245
+src/lib/search/all-types-query.ts
+  s_c17866e5735bd9::t_9aa202e7b392c2 30,170,172-174,190-191
+  s_c17866e5735bd9::t_7e595cb3389832 192
+  s_c17866e5735bd9::t_777cc25ebc2c7f 24-29,31-169,171,193-195
+src/app/api/services/app-service/jobs/enumerate-tasks-filtered/route.ts
+  s_c17866e5735bd9::t_c02af420fe7843 5-51
+  s_c17866e5735bd9::t_4666c68b0828a2 94
+src/app/api/data/search/route.ts
+  s_c17866e5735bd9::t_364d604799fab9 79-119
+  s_c17866e5735bd9::t_29d5b4514d31b6 158
+src/app/api/workspace/preview/[...path]/route.ts
+  s_c17866e5735bd9::t_e0f7bedb2490b5 12-20,36-38,44-53,55,59,103-104
+  s_c17866e5735bd9::t_23ff8def4de0f0 105-106
+src/hooks/services/jobs/use-job-detail.ts
+  s_c17866e5735bd9::t_745a40d60ce6ae 45,52-55
+  s_c17866e5735bd9::t_5caa80509678d5 10-17
+src/app/api/data/search/__tests__/route.test.ts
+  s_c17866e5735bd9::t_4855351abcc4db 20,107,112,117-184
+  s_c17866e5735bd9::t_8382baff1985c8 185-186
+src/app/api/workspace/preview/__tests__/route.test.ts
+  s_c17866e5735bd9::t_7ae570ab283f56 18-24,28-29,38-40,42,227-293
+src/app/api/vaxpipe/submissions/route.ts
+  s_c17866e5735bd9::t_c6acd0c9be3101 1,4,9-13,27-88,114-121,179-183,195,210
+src/app/api/services/feature/from-group/__tests__/route.test.ts
+  s_c17866e5735bd9::t_41e3f41d465b45 75-77
+src/hooks/services/jobs/__tests__/use-job-detail.test.tsx
+  s_c17866e5735bd9::t_784989b95f8e5c 90-116
+src/app/api/services/feature/from-group/route.ts
+  s_c17866e5735bd9::t_bfede4e05a5b80 16-23,36
+src/app/api/services/app-service/jobs/enumerate-tasks-filtered/__tests__/route.test.ts
+  s_c17866e5735bd9::t_7b45f9d4265f8b 149-218
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_c17866e5735bd9::t_bb5912fe565e62 11,137,143,600-701
+  s_e099b0b1daa7e6::t_fd354aa0914273 702-703
+src/app/api/workspace/preview/__tests__/route-max-bytes.test.ts
+  s_c17866e5735bd9::t_447a14f98d71ac 82-113
+src/components/workspace/file-viewer/viewers/__tests__/csv-viewer.test.tsx
+  s_c17866e5735bd9::t_6b9d8ff8fcab58 33,36-38,50-53,61-81,87-91,94,100,114,136,152
+  s_c17866e5735bd9::t_f34a0985e9499e 82-86
+src/lib/search/__tests__/all-types-search.test.ts
+  s_c17866e5735bd9::t_c3107e78678bf7 12-15,36-37,41,45,47-48,53-66,70,74,78,82,104,136
+  s_c17866e5735bd9::t_123e9b97564101 35
+src/app/api/workspace/__tests__/resolve-download.test.ts
+  s_c17866e5735bd9::t_83d1c0d0050f93 430-517
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results-manifest.test.tsx
+  s_c17866e5735bd9::t_caa3ba5b1990ab 105,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed858d02e814bf6b71098aaf4fdbe44aa58e54bf",
+  "prompts": {},
+  "sessions": {
+    "s_c17866e5735bd9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3ea331ffehfon0zlAOxEi64",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_e099b0b1daa7e6": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e3c4574ffeLriAFd3OnJ08Nk",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

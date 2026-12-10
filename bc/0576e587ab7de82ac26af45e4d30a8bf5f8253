@@ -1,0 +1,21 @@
+.claude/skills/.gitignore
+  s_37d8717a60c356::t_a29ed8e36976de 1-6
+pnpm-workspace.yaml
+  s_37d8717a60c356::t_f61c501a15fcaf 44-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc0576e587ab7de82ac26af45e4d30a8bf5f8253",
+  "prompts": {},
+  "sessions": {
+    "s_37d8717a60c356": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b7a9708-3602-48cf-8fdb-9d376b197ec9",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,95 @@
+src/__tests__/theme-contrast.test.ts
+  s_6aa82662c29d6b::t_a9f6d0903b113a 3,395-546
+src/app/globals.css
+  s_6aa82662c29d6b::t_16bb118c34920a 108-110,228-233,341-345,417-422
+src/components/blast/__tests__/blast-hit-detail-panel.test.tsx
+  s_6aa82662c29d6b::t_bf4e515d2e2c24 94-98,157,160
+src/components/detail-panel/__tests__/detail-rows.test.tsx
+  s_6aa82662c29d6b::t_6badd5fcd47647 1-79
+src/components/detail-panel/__tests__/info-panel-search.test.tsx
+  s_6aa82662c29d6b::t_4c33ee8bd60a3f 2,212-215,361-398,571-632
+src/components/detail-panel/__tests__/panel-band.test.tsx
+  s_6aa82662c29d6b::t_b4b75321288d98 1-131
+src/components/detail-panel/detail-key-value.tsx
+  s_6aa82662c29d6b::t_ea67fb7c5a24cb 13-33,36,49-51
+src/components/detail-panel/detail-panel.tsx
+  s_6aa82662c29d6b::t_99d56bb96bfb53 6
+src/components/detail-panel/detail-rows.tsx
+  s_6aa82662c29d6b::t_62d05581f0a1f8 1-108
+src/components/detail-panel/index.ts
+  s_6aa82662c29d6b::t_bf49f0f7b09feb 8-11
+src/components/detail-panel/info-panel.tsx
+  s_6aa82662c29d6b::t_fb5926993156b2 19-34,179-274,290-292,297-298,406-407,434-435,467,523-524,567,605,631,656,765,801,838,857,890,924,985-995,997-998,1000,1009,1093-1097,1099-1100,1105-1107
+src/components/detail-panel/panel-band.tsx
+  s_6aa82662c29d6b::t_e1fd1bccc07227 1-86
+src/components/detail-panel/panel-section.tsx
+  s_6aa82662c29d6b::t_a9256aa5af595b 1-82
+src/components/jobs/job-details-facts.tsx
+  s_6aa82662c29d6b::t_48d74450e761be 36
+src/components/jobs/job-details-parameters.tsx
+  s_6aa82662c29d6b::t_ace5800358382d 26
+src/components/jobs/job-logs-view.tsx
+  s_6aa82662c29d6b::t_8960dc772c3b14 17
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_6aa82662c29d6b::t_bf2f66f78d8b07 120-135
+src/components/shared/grid/__tests__/grid-footer.test.tsx
+  s_6aa82662c29d6b::t_cb1a3cb61dc9f0 1-178
+src/components/shared/grid/__tests__/grid-toolbar-imports.test.ts
+  s_6aa82662c29d6b::t_e8a1689da79c47 1-28
+src/components/shared/grid/__tests__/grid-toolbar.test.tsx
+  s_6aa82662c29d6b::t_cf78ee4a29bee8 1-285
+src/components/shared/grid/action-panel-shell.tsx
+  s_6aa82662c29d6b::t_441f5cc02e2008 71-75,115,142-146
+src/components/shared/grid/grid-card.tsx
+  s_6aa82662c29d6b::t_44de0428de54fd 1-95
+src/components/shared/grid/grid-footer.tsx
+  s_6aa82662c29d6b::t_009861f6a32a76 1-246
+src/components/shared/grid/grid-toolbar.tsx
+  s_6aa82662c29d6b::t_3f7926e16096c7 1-218
+src/components/ui/badge.tsx
+  s_6aa82662c29d6b::t_75c8ea7a063328 29-34
+src/components/ui/command-shortcut-chip.tsx
+  s_6aa82662c29d6b::t_818c956662db81 1-21
+src/components/ui/command.tsx
+  s_6aa82662c29d6b::t_3d23494d548437 8
+src/components/ui/select.tsx
+  s_6aa82662c29d6b::t_a8178d9056fc2c 40-42
+src/components/ui/table.tsx
+  s_6aa82662c29d6b::t_bffa9bc324f44d 95-98,100,132-134
+src/components/views/__tests__/fasta-viewer-dialog.test.tsx
+  s_6aa82662c29d6b::t_dc37952f08eff4 5,18
+src/components/views/fasta-viewer-dialog.tsx
+  s_6aa82662c29d6b::t_983644b4fd0684 5
+src/lib/__tests__/clipboard.test.ts
+  s_6aa82662c29d6b::t_a0fe837be39815 2
+src/lib/grid/__tests__/band-tones.test.ts
+  s_6aa82662c29d6b::t_5cd21a5f5d2884 1-88
+src/lib/grid/__tests__/cursor.test.ts
+  s_6aa82662c29d6b::t_69296795b3be5c 1-144
+src/lib/grid/band-tones.ts
+  s_6aa82662c29d6b::t_b2443d46de3e2b 1-200
+src/lib/grid/cursor.ts
+  s_6aa82662c29d6b::t_fd28cdf55eea9b 1-103
+src/lib/views/resource-singular-labels.ts
+  s_6aa82662c29d6b::t_fec9b7c8cea72a 1-28
+src/styles/themes/bvbrc-theme.css
+  s_6aa82662c29d6b::t_ca20ce2f6eeba0 64-68,138-143
+src/styles/themes/violet-theme.css
+  s_6aa82662c29d6b::t_e96383c45c0e0e 64-68,136-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b726a6dbd95b393764b56247a66563721350a49c",
+  "prompts": {},
+  "sessions": {
+    "s_6aa82662c29d6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92faba0e-3383-4a2f-aef5-8504f77f5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

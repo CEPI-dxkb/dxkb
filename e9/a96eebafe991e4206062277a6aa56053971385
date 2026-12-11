@@ -1,0 +1,59 @@
+e2e/tests/resource-collection-facets.spec.ts
+  s_02eb576ae62a94::t_9fc6d1eb17ae69 382-451,455-457
+e2e/a11y/scan-keys.ts
+  s_2b211ed1559d54::t_c73af2cad906c5 39-40
+e2e/fixtures/overrides/collection-pages.ts
+  s_2b211ed1559d54::t_8735c5bf9ac3ef 1-55
+e2e/fixtures/overrides/index.ts
+  s_2b211ed1559d54::t_ac2cff1b53c2e5 59-63
+e2e/pages/action-rail.ts
+  s_2b211ed1559d54::t_12474603a62f46 82
+e2e/pages/collection-toolbar.ts
+  s_2b211ed1559d54::t_d4dbcd9348f7bf 157-208,244-253,258-274
+e2e/pages/epitope-page.ts
+  s_2b211ed1559d54::t_f97f0d03a3f527 62-70,72-78
+e2e/pages/job-page.ts
+  s_2b211ed1559d54::t_f5744b322f8fe4 366-369,375-393,395-397,400,405-407,458-461,463-464
+e2e/pages/resource-collection-page.ts
+  s_2b211ed1559d54::t_0732c79d9c49fe 6-10,60-61,69-87,125-137,139-140,143-147,149,154-176
+e2e/pages/taxonomy-collection-page.ts
+  s_2b211ed1559d54::t_00919cbfdf697c 62-65,71,74
+e2e/tests/a11y/deep-tier.spec.ts
+  s_2b211ed1559d54::t_86688a56830f7b 16-17,30,453-487
+e2e/tests/a11y/keyboard.spec.ts
+  s_2b211ed1559d54::t_96c7bab6f59dd4 12-13,18,304-389,427,430,433
+e2e/tests/blast-live-view.spec.ts
+  s_2b211ed1559d54::t_bebf796e7265bb 345-346,349-350,361-362,848,850,854
+e2e/tests/epitope-view.spec.ts
+  s_2b211ed1559d54::t_f261730f5f59a9 110-118
+e2e/tests/resource-collection-density.spec.ts
+  s_2b211ed1559d54::t_a27fb81e19c68f 1-63
+e2e/tests/resource-collection-selection.spec.ts
+  s_2b211ed1559d54::t_233a0f3655f9d9 72,77,81
+e2e/tests/taxonomy-view.spec.ts
+  s_2b211ed1559d54::t_84e9f394919329 1-2,6,13-19,21,23,25,38-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e9a96eebafe991e4206062277a6aa56053971385",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_2b211ed1559d54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94c73fa4-fec6-4544-9cf6-1ed3a8718232",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

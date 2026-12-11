@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
 import { QueryRetryButton } from "./query-retry-button";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
-import { ResourceFilterBar } from "./resource-filter-bar";
+import {
+  ResourceFilterBar,
+  type ResourceFilterBarControl,
+} from "./resource-filter-bar";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 import { ResourceWorkspace } from "./resource-workspace";
 import { useDownloadNameScope } from "./download-name-scope";
@@ -482,6 +485,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   // Set by Enter to the element that had focus (the grid's region): the panel's
   // heading takes focus once drawn, only while focus is still there.
   const headingFocusFrom = useRef<Element | null>(null);
+  const filterBarControl = useRef<ResourceFilterBarControl>(null);
   const pageIds = displayedRows.map((row) => String(row[profile.idField]));
   const shownCursorId =
     cursorId !== null && pageIds.includes(cursorId) ? cursorId : null;
@@ -498,6 +502,16 @@ export function ResourceCollection<Row extends DataTableRow>({
     headingFocusFrom.current = null;
     // Every result is already selected; the page alone would narrow it.
     if (action.kind === "selectAll" && collection.isAllPagesSelected) return;
+    // While the next page loads, `pageIds` still lists the previous page's
+    // rows (drawn as skeletons): keys that target a row would act on a row
+    // nobody sees. Escape and the search shortcut do not target one.
+    if (
+      collection.isPageLoading &&
+      action.kind !== "clear" &&
+      action.kind !== "focusSearch"
+    ) {
+      return;
+    }
     const effect = applyGridKey(action, {
       pageIds,
       cursorId: keyCursorId,
@@ -674,6 +688,7 @@ export function ResourceCollection<Row extends DataTableRow>({
       filtersBesideRql={filtersBesideRql}
       keywordPlaceholder={keywordPlaceholder}
       onChange={applyToolbarChange}
+      controlRef={filterBarControl}
     />
   );
 
@@ -685,11 +700,8 @@ export function ResourceCollection<Row extends DataTableRow>({
         variant="link"
         size="text"
         onClick={() => {
-          applyToolbarChange({
-            keyword: undefined,
-            filters: {},
-            clearAll: true,
-          });
+          // The bar's own Clear all, which also drops its keyword draft.
+          filterBarControl.current?.clearAll();
         }}
       >
         Clear filters

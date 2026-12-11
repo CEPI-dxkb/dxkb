@@ -1,6 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ReactElement, type ReactNode } from "react";
+import {
+  useImperativeHandle,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { DataRepository } from "@/lib/data-api";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import { featureCollectionProfile } from "@/lib/feature-view/profile";
@@ -78,6 +83,22 @@ vi.mock("@/hooks/views/use-resource-collection", () => ({
 vi.mock("../resource-filter-bar", () => ({
   ResourceFilterBar: (props: Record<string, unknown>) => {
     filterBarProps = props;
+    // The real bar's Clear all, as the empty state's Clear filters runs it.
+    // (Its draft reset has its own test with the real bar.)
+    useImperativeHandle(
+      props.controlRef as React.Ref<{ clearAll: () => void }>,
+      () => ({
+        clearAll: () => {
+          (
+            props.onChange as (update: {
+              keyword?: string;
+              filters: CollectionState["filters"];
+              clearAll?: boolean;
+            }) => void
+          )({ keyword: undefined, filters: {}, clearAll: true });
+        },
+      }),
+    );
     return (
       <div
         data-testid="filter-bar"
@@ -2458,6 +2479,38 @@ describe("ResourceCollection on the grid kit", () => {
     keyAction({ kind: "move", delta: 1, mode: "cursor" });
     keyAction({ kind: "open" });
     expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.13": true });
+  });
+
+  it("holds row-targeting keys while the next page loads, and keeps Escape and / available", () => {
+    const loading = collectionResult({
+      ...unselected,
+      rows: [row, rowB],
+      isPlaceholderData: true,
+      isPageLoading: true,
+    });
+    useResourceCollection.mockReturnValue(loading);
+    const { rerender } = render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "edge", to: "first", extend: false });
+    keyAction({ kind: "toggle" });
+    keyAction({ kind: "selectAll" });
+    keyAction({ kind: "open" });
+    expect(dataTableProps.cursorRowId).toBeNull();
+    expect(loading.setSelection).not.toHaveBeenCalled();
+    // Escape (which empties the selection) and the search shortcut still go
+    // through; neither selects a row.
+    keyAction({ kind: "focusSearch" });
+    expect(loading.setSelection).not.toHaveBeenCalled();
+    keyAction({ kind: "clear" });
+    expect(loading.setSelection).toHaveBeenLastCalledWith({});
+
+    // The page arrives: navigation resumes.
+    const loaded = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(loaded);
+    rerender(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    expect(loaded.setSelection).toHaveBeenLastCalledWith({ "83332.12": true });
   });
 
   it("leaves / to the card's search box (GridSearchInput answers it)", () => {

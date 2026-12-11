@@ -31,7 +31,7 @@ const knownReferenceGenomeTypes = ["Reference", "Representative"];
  * type cannot crowd out a small one (Viruses: 24,890 Reference, 21
  * Representative).
  */
-export const inlineReferenceGenomeLimit = 1000;
+export const inlineReferenceGenomeLimit = 200;
 
 export interface ReferenceGenomeSummary {
   rows: ReferenceGenome[];

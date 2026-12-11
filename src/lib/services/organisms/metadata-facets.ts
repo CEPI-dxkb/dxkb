@@ -3,15 +3,12 @@ import type { GenomeScope } from "./genome-scope";
 import { metadataFieldLabel } from "./metadata-field-labels";
 import type { OrganismFetchOptions, OrganismMetadataFacets } from "./types";
 import {
-  buildGenomeFacetUrl,
-  fetchOrganismSolrJson,
+  fetchCachedGenomeFacet,
   getBvBrcWebsiteApiBaseUrl,
-  parseSolrFacetList,
+  sharedCountryFacetFetchLimit,
+  sharedMetadataFacetFetchLimit,
+  withOrganismRequestLabel,
 } from "./utils";
-
-// Buckets asked of Solr before folding, so a variant ranked outside the top
-// few still joins its group. The first `keep` folded buckets are returned.
-const metadataFacetFetchLimit = 200;
 
 async function fetchMetadataFacet(
   baseUrl: string,
@@ -20,15 +17,26 @@ async function fetchMetadataFacet(
   keep: number | undefined,
   signal: AbortSignal | undefined,
 ) {
-  const fetchLimit =
-    keep === undefined ? undefined : Math.max(keep, metadataFacetFetchLimit);
-  const payload = await fetchOrganismSolrJson(
-    buildGenomeFacetUrl(baseUrl, scope, field, fetchLimit),
-    { source: `genome ${field} facet`, label: metadataFieldLabel(field) },
-    signal,
-  );
-  const buckets = parseSolrFacetList(payload, field);
-  return keep === undefined ? buckets : foldFacetBuckets(buckets).slice(0, keep);
+  // Match GeoDistribution's limit on `isolation_country` so both widgets share
+  // one React.cache() entry per server render; other bounded fields over-fetch
+  // 200 raw buckets before folding so case/variant buckets merge cleanly.
+  const baseLimit =
+    field === "isolation_country"
+      ? sharedCountryFacetFetchLimit
+      : sharedMetadataFacetFetchLimit;
+  const fetchLimit = keep === undefined ? undefined : Math.max(keep, baseLimit);
+  try {
+    const buckets = await fetchCachedGenomeFacet(
+      baseUrl,
+      scope,
+      field,
+      fetchLimit,
+      signal,
+    );
+    return keep === undefined ? buckets : foldFacetBuckets(buckets).slice(0, keep);
+  } catch (error) {
+    throw withOrganismRequestLabel(error, metadataFieldLabel(field));
+  }
 }
 
 export async function fetchOrganismMetadataFacets(

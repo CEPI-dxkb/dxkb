@@ -1,0 +1,21 @@
+DESIGN.md
+  s_7b2b2947368f0b::t_40644ef4db68a7 155,157,159-160
+docs/phylogeny-integration.md
+  s_7b2b2947368f0b::t_578088a5ef811a 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4d72ae343687949eaf97d21110a6a3bc0d0026d1",
+  "prompts": {},
+  "sessions": {
+    "s_7b2b2947368f0b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e62294effeHIsmFIaxKZvglS",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

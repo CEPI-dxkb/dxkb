@@ -993,6 +993,15 @@ describe("JobsBrowser selection and Kill", () => {
   const rowCheckbox = (id: string) =>
     screen.getByRole("checkbox", { name: `Select row ${id}` });
 
+  // A job's row, found through its checkbox: a row's accessible name is every
+  // cell's text, so a role query by row name recomputes it for each row of the
+  // page on every retry, which alone can take seconds on a loaded CI runner.
+  const jobRow = (id: string) => {
+    const row = rowCheckbox(id).closest("tr");
+    if (!row) throw new Error(`No table row holds the checkbox of job ${id}`);
+    return row;
+  };
+
   const checkedRows = () =>
     screen
       .queryAllByRole("checkbox", { name: /^Select row /, checked: true })
@@ -1042,7 +1051,8 @@ describe("JobsBrowser selection and Kill", () => {
     const user = userEvent.setup();
     renderBrowser();
 
-    await user.click(await screen.findByRole("row", { name: /24069866/ }));
+    await screen.findByRole("checkbox", { name: "Select row 24069866" });
+    await user.click(jobRow("24069866"));
     await user.click(screen.getByRole("button", { name: "Kill (1 selected)" }));
     const dialog = await screen.findByRole("alertdialog", {
       name: "Kill this job?",
@@ -1068,7 +1078,8 @@ describe("JobsBrowser selection and Kill", () => {
     const user = userEvent.setup();
     renderBrowser();
 
-    await user.click(await screen.findByRole("row", { name: /24069866/ }));
+    await screen.findByRole("checkbox", { name: "Select row 24069866" });
+    await user.click(jobRow("24069866"));
     await user.click(screen.getByRole("button", { name: "Kill (1 selected)" }));
     await user.click(
       within(
@@ -1225,7 +1236,8 @@ describe("JobsBrowser selection and Kill", () => {
     const user = userEvent.setup();
     renderBrowser();
 
-    await user.click(await screen.findByRole("row", { name: /24069866/ }));
+    await screen.findByRole("checkbox", { name: "Select row 24069866" });
+    await user.click(jobRow("24069866"));
     screen.getByRole("region", { name: "Jobs list" }).focus();
 
     await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
@@ -1233,9 +1245,7 @@ describe("JobsBrowser selection and Kill", () => {
       "Select row 24069866",
       "Select row 24068242",
     ]);
-    expect(
-      screen.getByRole("row", { name: /24068242/ }),
-    ).toHaveAttribute("data-active", "true");
+    expect(jobRow("24068242")).toHaveAttribute("data-active", "true");
 
     await user.keyboard("{Escape}");
     expect(checkedRows()).toEqual([]);

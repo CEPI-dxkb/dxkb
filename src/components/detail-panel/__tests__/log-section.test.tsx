@@ -1,0 +1,193 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { LogSection, logLines } from "../log-section";
+
+function numbered(count: number): string {
+  return Array.from({ length: count }, (_, i) => `row ${String(i + 1)}`).join(
+    "\n",
+  );
+}
+
+describe("logLines", () => {
+  it("shortens stamps, numbers lines and flags exceptions", () => {
+    const { lines, omitted } = logLines(
+      "[2026-12-09 09:52:11] start\nRuntimeError: boom",
+      2000,
+    );
+    expect(omitted).toBe(0);
+    expect(lines[0]).toMatchObject({ n: 1, time: "09:52:11", text: "start" });
+    expect(lines[0].exception).toBe(false);
+    expect(lines[1]).toMatchObject({ n: 2, text: "RuntimeError: boom" });
+    expect(lines[1].time).toBeUndefined();
+    expect(lines[1].exception).toBe(true);
+  });
+
+  it("caps a huge log at its last 2,000 lines, numbered as in the whole log", () => {
+    const { lines, omitted } = logLines(numbered(5000), 2000);
+    expect(omitted).toBe(3000);
+    expect(lines).toHaveLength(2000);
+    expect(lines[0]).toMatchObject({ n: 3001, text: "row 3001" });
+    expect(lines[1999]).toMatchObject({ n: 5000, text: "row 5000" });
+  });
+
+  it("does not count the empty line a trailing newline leaves", () => {
+    expect(logLines("a\nb\n", 2000).lines).toHaveLength(2);
+  });
+});
+
+function renderLog(
+  props: Partial<Parameters<typeof LogSection>[0]> & {
+    text?: string;
+    title?: "Standard output" | "Error output";
+  } = {},
+) {
+  const { text = "line 1\nline 2", ...rest } = props;
+  return render(
+    <LogSection
+      title="Standard output"
+      open
+      onOpenChange={() => undefined}
+      state={{ status: "success", text, retry: () => undefined }}
+      fullLogHref="/jobs/42"
+      {...rest}
+    />,
+  );
+}
+
+describe("LogSection", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows numbered lines and the line count", () => {
+    renderLog();
+    expect(screen.getByText("line 2")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Standard output" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Standard output.*2 lines/ })).toBeInTheDocument();
+  });
+
+  it("reports a toggle through onOpenChange", async () => {
+    const onOpenChange = vi.fn();
+    renderLog({ open: false, onOpenChange });
+    await userEvent.click(screen.getByRole("button", { name: /Standard output/ }));
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.anything());
+  });
+
+  it("past 2,000 lines draws the last 2,000 and links to the full log", () => {
+    renderLog({ text: numbered(2500) });
+    expect(screen.getAllByRole("listitem")).toHaveLength(2000);
+    expect(screen.queryByText("row 500")).toBeNull();
+    expect(screen.getByText("row 2500")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open full log" })).toHaveAttribute(
+      "href",
+      "/jobs/42",
+    );
+    expect(screen.getByText(/500 earlier lines/)).toBeInTheDocument();
+  });
+
+  it("offers no full-log link for a log within the cap", () => {
+    renderLog();
+    expect(screen.queryByRole("link", { name: "Open full log" })).toBeNull();
+  });
+
+  it("keeps the service's message on a failure and retries", async () => {
+    const retry = vi.fn();
+    renderLog({
+      state: { status: "error", error: "The job service timed out.", retry },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to load output: The job service timed out.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks an exception line in the error stream only", () => {
+    const { unmount } = renderLog({
+      title: "Error output",
+      text: "ValueError: bad",
+    });
+    expect(screen.getByText("ValueError: bad")).toHaveClass("text-destructive");
+    unmount();
+    renderLog({ text: "ValueError: bad" });
+    expect(screen.getByText("ValueError: bad")).not.toHaveClass(
+      "text-destructive",
+    );
+  });
+
+  it("shortens a stamp to its clock time", () => {
+    renderLog({ text: "[2026-12-09 09:52:11] start" });
+    const time = screen.getByText("09:52:11");
+    expect(time.tagName).toBe("TIME");
+    expect(time).toHaveAttribute("title", "2026-12-09 09:52:11");
+    expect(screen.getByText("start")).toBeInTheDocument();
+  });
+
+  describe("a log taller than 320 px", () => {
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(
+        900,
+      );
+    });
+
+    it("compacts to the last 4 lines and expands from the earlier-lines button", async () => {
+      renderLog({ text: numbered(10) });
+      expect(screen.getAllByRole("listitem")).toHaveLength(4);
+      const earlier = screen.getByRole("button", { name: "6 earlier lines" });
+      await userEvent.click(earlier);
+      expect(screen.getAllByRole("listitem")).toHaveLength(10);
+      expect(screen.queryByRole("button", { name: /earlier lines/ })).toBeNull();
+    });
+  });
+
+  it("sizes the number gutter to the largest number drawn", () => {
+    const { container } = renderLog({ text: numbered(12000) });
+    const body = container.querySelector<HTMLElement>('[style*="--log-gutter"]');
+    expect(body?.style.getPropertyValue("--log-gutter")).toBe("5ch");
+  });
+
+  it("measures a log only while its section is open", () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.closest("[hidden]") ? 0 : 900;
+      },
+    );
+    const props = {
+      title: "Standard output" as const,
+      onOpenChange: () => undefined,
+      state: {
+        status: "success" as const,
+        text: numbered(10),
+        retry: () => undefined,
+      },
+      fullLogHref: "/jobs/42",
+    };
+    const { rerender } = render(<LogSection {...props} open={false} />);
+    rerender(<LogSection {...props} open />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("combines the 2,000-line cap with the 4-line compaction and the expand toggle", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    renderLog({ text: numbered(2500) });
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getByRole("link", { name: "Open full log" })).toBeInTheDocument();
+    const expand = screen.getByRole("button", { name: "Show all 2,000 lines" });
+    expect(expand).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(expand);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2000);
+    expect(
+      screen.getByRole("button", { name: "Show the last 4 lines" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show the last 4 lines" }),
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("shows a short log whole", () => {
+    renderLog({ text: numbered(10) });
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
+    expect(screen.queryByRole("button", { name: /earlier line/ })).toBeNull();
+  });
+});

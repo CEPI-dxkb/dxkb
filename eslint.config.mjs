@@ -255,14 +255,16 @@ export default defineConfig(
     },
   },
   {
-    // useVirtualizer returns functions that cannot be memoized; each call
-    // site carries "use no memo".
+    // Each file carries "use no memo": it reads a TanStack Table or Virtual
+    // instance during render (from useReactTable or useVirtualizer, passed in as
+    // a prop, or, in file-table-window.tsx, through the engine that wraps one),
+    // whose functions and mutable state the compiler cannot memoize.
     files: [
       "src/components/shared/data-table.tsx",
       "src/components/shared/data-table-header.tsx",
       "src/components/shared/data-table-controls.tsx",
       "src/components/shared/data-table-footer.tsx",
-      "src/components/shared/file-table-virtual-body.tsx",
+      "src/components/shared/file-table-window.tsx",
       "src/components/workspace/file-viewer/viewers/csv-viewer.tsx",
       "src/components/organisms/reference-genomes/reference-genomes-client.tsx",
       "src/components/taxonomy/taxonomy-tree.tsx",

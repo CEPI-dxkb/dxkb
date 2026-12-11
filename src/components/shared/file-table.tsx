@@ -43,6 +43,7 @@ import {
 } from "@dnd-kit/sortable";
 import { cn } from "@/lib/utils";
 import { gridRowHeightPx, type GridDensity } from "@/lib/grid/density";
+import { gridKeyAction } from "@/lib/grid/keyboard";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
@@ -51,25 +52,31 @@ import {
 } from "@/lib/table-layout";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { CollectionColumnControls } from "@/components/views/collection-filters/types";
-import { resizeColumns, type ColumnResizeStart } from "./column-resize";
+import {
+  resizeColumns,
+  stretchedColumnWidths,
+  type ColumnResizeStart,
+} from "./column-resize";
 import { followPointer } from "./pointer-drag";
 import { DraggableTableHeader } from "./file-table-header";
 import {
-  FileTableVirtualBody,
+  FileTableWindowBody,
+  preloadFileTableVirtualizer,
   useFileTableWindow,
   type FileTableScrollToRow,
-} from "./file-table-virtual-body";
+} from "./file-table-window";
 import {
   Table,
   TableBody,
   TableCell,
+  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { clsx } from "cn";
 
-export { useFileTableWindow, type FileTableWindow } from "./file-table-virtual-body";
+export { useFileTableWindow, type FileTableWindow } from "./file-table-window";
 
 export interface FileTableSort {
   field: string;
@@ -119,8 +126,19 @@ export interface FileTableProps<T extends RowData> {
   tabIndex?: number;
   /** Row height; the owner reads the preference (`useGridDensity`). Default compact. */
   density?: GridDensity;
-  /** Pins the first visible column's header; the owner pins that column's cells. */
+  /**
+   * Pins the first visible column's header; the owner pins that column's
+   * cells. Ignored with a `selectColumn`, which is always pinned instead.
+   */
   stickyFirstColumn?: boolean;
+  /**
+   * A row checkbox column, drawn first whatever order the layout saved. Its
+   * id names a column in `columns` that `defaultColumnOrder` leaves out: it
+   * cannot be moved, resized, hidden or saved. Its header is pinned to the left
+   * edge and draws `header` (the page checkbox); the owner draws its cells,
+   * pinned the same way (`TableCell variant="sticky-select"`).
+   */
+  selectColumn?: FileTableSelectColumn;
   /** Rows the body draws above the data rows (Workspace's leading and parent rows). */
   leadingRowCount?: number;
   /**
@@ -129,6 +147,28 @@ export interface FileTableProps<T extends RowData> {
    * frame after an ArrowUp or ArrowDown scrolls the cursor row into view.
    */
   cursorIndex?: number;
+  /** For an owner that draws the frame (a `GridCard`): no border or rounding of its own. */
+  bare?: boolean;
+  /**
+   * Plan §8.1, for an owner whose `onKeyDown` runs the grid keys (`gridKeyAction`): the id of the
+   * visually hidden `gridKeyHint` the owner draws beside the table, set as the region's
+   * `aria-describedby`. The owner draws the hint, not FileTable, so a table without the grid keys
+   * (the Workspace's, until PR 5) carries none of its code in its first load.
+   */
+  ariaDescribedBy?: string;
+  /**
+   * Plan §8.1, for an owner that draws one page of a longer list: the whole list's row count plus
+   * the header row, set as the table's `aria-rowcount`, with the header row's `aria-rowindex` 1.
+   * The owner gives each drawn row its `aria-rowindex` (the page's start + 2 + its index in
+   * `data`), so a screen reader reads "row 412 of 1,240" though the body holds one window of one
+   * page. Leave it unset while no data rows are drawn (the skeleton or an empty row).
+   */
+  ariaRowCount?: number;
+}
+
+export interface FileTableSelectColumn {
+  id: string;
+  header: ReactNode;
 }
 
 export interface FileTableHandle {
@@ -140,6 +180,8 @@ export interface FileTableHandle {
 export interface TableSkeletonColumn {
   id: string;
   isFirst?: boolean;
+  /** Drawn empty (the select column). */
+  blank?: boolean;
 }
 
 /** A column as the Columns menu lists it, in its default place. */
@@ -281,20 +323,97 @@ function TableSkeleton({ columns }: { columns?: TableSkeletonColumn[] }) {
     <>
       {Array.from({ length: skeletonRowCount }).map((_, i) => (
         <TableRow key={i}>
-          {columns.map((col) => (
-            <TableCell
-              key={col.id}
-              className={clsx(
-                col.isFirst ? "pl-6" : "pl-2",
-                "h-(--grid-row-h) overflow-hidden py-0",
-              )}
-            >
-              <Skeleton className="h-4 w-full" />
-            </TableCell>
-          ))}
+          {columns.map((col) =>
+            col.blank ? (
+              <TableCell key={col.id} className="h-(--grid-row-h) p-0" />
+            ) : (
+              <TableCell
+                key={col.id}
+                className={clsx(
+                  col.isFirst ? "pl-6" : "pl-2",
+                  "h-(--grid-row-h) overflow-hidden py-0",
+                )}
+              >
+                <Skeleton className="h-4 w-full" />
+              </TableCell>
+            ),
+          )}
         </TableRow>
       ))}
     </>
+  );
+}
+
+/** The element's `clientWidth`, followed while it resizes; 0 without one. */
+function useClientWidth(element: HTMLElement | null): number {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!element) return;
+    const measure = () => {
+      setWidth(element.clientWidth);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element]);
+  return element ? width : 0;
+}
+
+/**
+ * Each visible column's width at rest when one of them cannot be resized:
+ * that one at its size, the rest scaled to fill `containerWidth`
+ * (`stretchedColumnWidths`, which a drag's preview also draws). Undefined
+ * when none is fixed or the box is unmeasured (0). It counts every visible
+ * column, so it assumes no CSS hides one: only Workspace's table hides
+ * columns by breakpoint, and it has no fixed column.
+ */
+function restingColumnWidths(
+  columns: { id: string; getSize: () => number; getCanResize: () => boolean }[],
+  containerWidth: number,
+): FileTableColumnSizes | undefined {
+  if (containerWidth <= 0) return undefined;
+  const fixed = columns.map((column) => !column.getCanResize());
+  if (!fixed.some(Boolean)) return undefined;
+  const widths = stretchedColumnWidths(
+    columns.map((column) => column.getSize()),
+    containerWidth,
+    fixed,
+  );
+  return Object.fromEntries(
+    columns.map((column, index) => [column.id, widths[index]]),
+  );
+}
+
+/**
+ * The select column's header: the owner's page checkbox, pinned to the left
+ * edge, with no sort, reorder or resize handle.
+ */
+function SelectColumnHead({
+  columnId,
+  size,
+  children,
+}: {
+  columnId: string;
+  size: number | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <TableHead
+      data-column-id={columnId}
+      variant="divider-strong-muted"
+      className="sticky left-0 z-20 w-(--col-size) max-w-(--col-size) min-w-(--col-size) p-0"
+      style={
+        {
+          "--col-size": size === undefined ? undefined : `${String(size)}px`,
+        } as CSSProperties
+      }
+    >
+      <div className="flex items-center justify-center">{children}</div>
+    </TableHead>
   );
 }
 
@@ -318,6 +437,10 @@ function FileTableInner<T extends RowData>(
     stickyFirstColumn = false,
     leadingRowCount = 0,
     cursorIndex,
+    selectColumn,
+    bare = false,
+    ariaDescribedBy,
+    ariaRowCount,
   }: FileTableProps<T>,
   ref: React.Ref<FileTableHandle>,
 ) {
@@ -358,11 +481,28 @@ function FileTableInner<T extends RowData>(
       ),
     [hiddenKey],
   );
+  const selectColumnId = selectColumn?.id;
+  // What the table holds: the select column, which no layout saves, first.
+  const tableColumnOrder = useMemo(
+    () =>
+      selectColumnId === undefined
+        ? allColumnOrder
+        : [selectColumnId, ...allColumnOrder],
+    [selectColumnId, allColumnOrder],
+  );
+  // The visible data columns, the ones a drag can reorder.
+  const dataColumnOrder = useMemo(
+    () => allColumnOrder.filter((id) => !(id in columnVisibility)),
+    [allColumnOrder, columnVisibility],
+  );
   // The visible columns: what the header, the body cells (`orderedCells`) and
   // the skeleton draw.
   const columnOrder = useMemo(
-    () => allColumnOrder.filter((id) => !(id in columnVisibility)),
-    [allColumnOrder, columnVisibility],
+    () =>
+      selectColumnId === undefined
+        ? dataColumnOrder
+        : [selectColumnId, ...dataColumnOrder],
+    [selectColumnId, dataColumnOrder],
   );
   const setColumnOrder = (next: string[]) => {
     updateTableLayout({
@@ -391,6 +531,13 @@ function FileTableInner<T extends RowData>(
     scrollToRow: (index) => scrollToRowRef.current?.(index),
   }));
 
+  // The virtualizer's chunk starts loading as the table mounts (most often
+  // behind its skeleton, beside the list's own fetch), so it has usually
+  // arrived by the time the rows do; until then the body draws the first rows.
+  useEffect(() => {
+    void preloadFileTableVirtualizer();
+  }, []);
+
   const table = useTable({
     features: fileTableFeatures,
     data,
@@ -400,14 +547,14 @@ function FileTableInner<T extends RowData>(
       maxSize: 1000,
     },
     state: {
-      columnOrder: allColumnOrder,
+      columnOrder: tableColumnOrder,
       columnSizing,
       columnVisibility,
     },
     onColumnOrderChange: (updater) => {
       const next =
-        typeof updater === "function" ? updater(allColumnOrder) : updater;
-      setColumnOrder(next);
+        typeof updater === "function" ? updater(tableColumnOrder) : updater;
+      setColumnOrder(next.filter((id) => id !== selectColumnId));
     },
     onColumnSizingChange: (updater) => {
       const next =
@@ -480,10 +627,26 @@ function FileTableInner<T extends RowData>(
     cursorIndexRef.current = cursorIndex;
   });
 
+  // A column that cannot be resized (the select column) keeps its width while
+  // the others stretch to fill the box, which the browser's fixed layout would
+  // not do, so the box is measured while one shows.
+  const hasFixedColumn = table
+    .getVisibleLeafColumns()
+    .some((column) => !column.getCanResize());
+  const containerWidth = useClientWidth(hasFixedColumn ? scrollElement : null);
+
   // Computed after the hooks above: the React Compiler does not cache a value
   // whose computation spans a hook call.
   const columnSizes: FileTableColumnSizes = Object.fromEntries(
     table.getAllFlatColumns().map((col) => [col.id, col.getSize()]),
+  );
+  // The widths drawn at rest: the settings as shares of the box, with the
+  // fixed columns at their size, as a drag's preview draws them
+  // (`resizeColumns`), so nothing moves on release. Without a fixed column
+  // (or before the box is measured) the browser stretches the settings itself.
+  const restingWidths = restingColumnWidths(
+    table.getVisibleLeafColumns(),
+    hasFixedColumn ? containerWidth : 0,
   );
 
   // Only columns the browser lays out take part: `hidden md:table-cell` hides
@@ -511,6 +674,7 @@ function FileTableInner<T extends RowData>(
       sizes: leafColumns.map((column) => column.getSize()),
       minSizes: leafColumns.map((column) => column.columnDef.minSize ?? 40),
       maxSizes: leafColumns.map((column) => column.columnDef.maxSize ?? 1000),
+      fixed: leafColumns.map((column) => !column.getCanResize()),
       index,
       containerWidth: scrollElement?.clientWidth ?? 0,
     };
@@ -531,6 +695,8 @@ function FileTableInner<T extends RowData>(
         });
       },
       onEnd: (released) => {
+        // A fixed column has no setting (`columnWidthSettings`), so the select
+        // column saves nothing.
         if (released && Object.keys(settings).length > 0) {
           const committed = settings;
           updateTableLayout((current) => ({
@@ -556,20 +722,26 @@ function FileTableInner<T extends RowData>(
     (id, index) => ({
       id,
       isFirst: index === 0,
+      blank: id === selectColumnId,
     }),
   );
-  const stickyColumnId = stickyFirstColumn ? columnOrder.at(0) : undefined;
+  const stickyColumnId =
+    stickyFirstColumn && selectColumnId === undefined
+      ? columnOrder.at(0)
+      : undefined;
 
   // The owner moves its cursor in `onKeyDown`; by the next frame that render
-  // has committed, so the row scrolled to is the cursor's new one.
+  // has committed, so the row scrolled to is the cursor's new one. Only an
+  // arrow pressed on the region or a row moves the cursor (`gridKeyAction`'s
+  // key sources, plan §8.3): one on a header's Move handle, a resize separator
+  // or a row checkbox is that control's own and leaves the body where it is.
   const wrappedKeyDown = (e: React.KeyboardEvent) => {
     onKeyDown?.(e);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      requestAnimationFrame(() => {
-        const index = cursorIndexRef.current;
-        if (index !== undefined) scrollToRowRef.current?.(index);
-      });
-    }
+    if (gridKeyAction(e)?.kind !== "move") return;
+    requestAnimationFrame(() => {
+      const index = cursorIndexRef.current;
+      if (index !== undefined) scrollToRowRef.current?.(index);
+    });
   };
 
   return (
@@ -578,8 +750,10 @@ function FileTableInner<T extends RowData>(
       role="region"
       tabIndex={tabIndex}
       aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
       className={cn(
-        "scrollbar-themed h-full min-h-0 overflow-auto rounded-md border outline-none",
+        "scrollbar-themed h-full min-h-0 overflow-auto outline-none",
+        !bare && "rounded-md border",
         // A drag outruns its handle when the column stops at its minimum or
         // maximum width, so the resize cursor stays until release.
         pointerResize && "cursor-col-resize select-none **:cursor-col-resize",
@@ -601,39 +775,61 @@ function FileTableInner<T extends RowData>(
         {/* No min-w-max: Chrome gives a fixed-layout table with a percentage
             width a near-infinite max-content width. */}
         <div className="relative">
-          <Table disableScrollWrapper className="table-fixed">
+          <Table
+            disableScrollWrapper
+            className="table-fixed"
+            aria-rowcount={ariaRowCount}
+          >
             <TableHeader
               ref={headerRef}
               variant="grid"
               className="sticky top-0 z-20"
             >
               {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
+                <TableRow
+                  key={headerGroup.id}
+                  aria-rowindex={ariaRowCount === undefined ? undefined : 1}
+                >
                   <SortableContext
-                    items={columnOrder}
+                    items={dataColumnOrder}
                     strategy={horizontalListSortingStrategy}
                   >
-                    {headerGroup.headers.map((header) => (
-                      <DraggableTableHeader
-                        key={header.id}
-                        header={header}
-                        size={
-                          pointerResize?.widths?.[header.column.id] ??
-                          columnSizes[header.column.id]
-                        }
-                        widthSetting={
-                          pointerResize?.settings?.[header.column.id] ??
-                          columnSizes[header.column.id]
-                        }
-                        isResizing={
-                          pointerResize?.columnId === header.column.id
-                        }
-                        sticky={header.column.id === stickyColumnId}
-                        onResizeStart={startPointerResize}
-                        onSort={onSort}
-                        sort={sort}
-                      />
-                    ))}
+                    {headerGroup.headers.map((header) =>
+                      header.column.id === selectColumnId ? (
+                        <SelectColumnHead
+                          key={header.id}
+                          columnId={header.column.id}
+                          size={
+                            pointerResize?.widths?.[header.column.id] ??
+                            restingWidths?.[header.column.id] ??
+                            columnSizes[header.column.id]
+                          }
+                        >
+                          {selectColumn?.header}
+                        </SelectColumnHead>
+                      ) : (
+                        <DraggableTableHeader
+                          key={header.id}
+                          header={header}
+                          size={
+                            pointerResize?.widths?.[header.column.id] ??
+                            restingWidths?.[header.column.id] ??
+                            columnSizes[header.column.id]
+                          }
+                          widthSetting={
+                            pointerResize?.settings?.[header.column.id] ??
+                            columnSizes[header.column.id]
+                          }
+                          isResizing={
+                            pointerResize?.columnId === header.column.id
+                          }
+                          sticky={header.column.id === stickyColumnId}
+                          onResizeStart={startPointerResize}
+                          onSort={onSort}
+                          sort={sort}
+                        />
+                      ),
+                    )}
                   </SortableContext>
                 </TableRow>
               ))}
@@ -649,7 +845,7 @@ function FileTableInner<T extends RowData>(
                     >
                   }
                 >
-                  <FileTableVirtualBody
+                  <FileTableWindowBody
                     rows={rows}
                     scrollElement={scrollElement}
                     headerRef={headerRef}
@@ -658,7 +854,7 @@ function FileTableInner<T extends RowData>(
                     scrollToRowRef={scrollToRowRef}
                   >
                     {children}
-                  </FileTableVirtualBody>
+                  </FileTableWindowBody>
                 </FileTableBodyContext.Provider>
               )}
             </TableBody>

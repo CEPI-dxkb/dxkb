@@ -1,34 +1,24 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { loadOnce } from "@/lib/load-once";
 
 // The collection dialogs load on first open: a static import would put the FASTA
 // viewer, the services choosers, the copy dialog and the group dialog in every
 // collection route's first-load chunk. Each caller mounts its dialog only after
 // its first open and preloads the chunk on its tile's hover, focus and press.
-// One import per dialog, shared by the preload and the render's load. The
-// bundler dedupes the request anyway; this keeps one promise per module, so a
-// test that mocks the module (vitest can load the real one when two first
-// requests race) sees a single request. A preload that fails is dropped and
-// the render's load tries again; a render's own failed load is cached by
-// `React.lazy` and reaches the route's error boundary on every later open.
-function once<Loaded>(load: () => Promise<Loaded>): () => Promise<Loaded> {
-  let pending: Promise<Loaded> | undefined;
-  return () => {
-    pending ??= load().catch((error: unknown) => {
-      pending = undefined;
-      throw error;
-    });
-    return pending;
-  };
-}
-
+// One import per dialog, shared by the preload and the render's load
+// (`loadOnce`). A preload that fails is dropped and the render's load tries
+// again; a render's own failed load is cached by `React.lazy` and reaches the
+// route's error boundary on every later open.
 const loadDialog = {
-  fasta: once(() => import("./fasta-viewer-dialog")),
-  copy: once(() => import("./collection-copy-dialog")),
-  services: once(() => import("./selection-service-chooser")),
-  taxonomyServices: once(() => import("./taxonomy-service-chooser")),
-  group: once(() => import("@/components/workspace/selection-to-group-dialog")),
+  fasta: loadOnce(() => import("./fasta-viewer-dialog")),
+  copy: loadOnce(() => import("./collection-copy-dialog")),
+  services: loadOnce(() => import("./selection-service-chooser")),
+  taxonomyServices: loadOnce(() => import("./taxonomy-service-chooser")),
+  group: loadOnce(
+    () => import("@/components/workspace/selection-to-group-dialog"),
+  ),
 };
 
 export type CollectionDialogKind = keyof typeof loadDialog;

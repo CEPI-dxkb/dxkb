@@ -103,7 +103,8 @@ describe("JobsFilters URL round-trip", () => {
       screen.getByRole("button", { name: "Filters, 2 active" }),
     );
 
-    const facets = screen.getByRole("listbox", { name: "Filters" });
+    // The menu's popup loads on the first open.
+    const facets = await screen.findByRole("listbox", { name: "Filters" });
     expect(
       within(facets).getByRole("option", { name: "Status: Queued, Completed" }),
     ).toBeInTheDocument();

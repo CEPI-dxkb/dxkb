@@ -15,9 +15,9 @@ interface GridFooterProps {
   summary: ReactNode;
   /** The selection read-out beside the count (`GridSelectAllButton`, a count). */
   selection?: ReactNode;
-  /** Mode read-outs after the selection (status pills, "Updated …"). */
+  /** Mode read-outs after the selection (status chips). */
   start?: ReactNode;
-  /** Controls before the pager, pushed to the right edge (`GridPageSizeSelect`). */
+  /** Controls before the pager, pushed to the right edge (`GridUpdatedButton`, `GridPageSizeSelect`). */
   end?: ReactNode;
   /** The `GridPager`. */
   pager?: ReactNode;
@@ -36,7 +36,7 @@ export function GridFooter({
   pager,
 }: GridFooterProps) {
   return (
-    <div className="z-10 flex min-h-9 w-full shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-muted px-2 py-0.5 text-xs shadow-sm">
+    <div className="@container z-10 flex min-h-9 w-full shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-muted px-2 py-0.5 text-xs shadow-sm">
       <div className="flex shrink-0 flex-col">
         {summary}
         {selection}
@@ -49,6 +49,13 @@ export function GridFooter({
     </div>
   );
 }
+
+/**
+ * A grid's one body row while its read has failed and it holds no rows, beside the footer's
+ * "Results unavailable" (`GridFooterSummary`); the upstream message is shown once, in the card's
+ * Alert. The collection tables and the Jobs list share it.
+ */
+export const gridTableErrorMessage = "Results could not be loaded.";
 
 interface GridFooterSummaryProps {
   state: "loading" | "error" | "ready";
@@ -81,6 +88,23 @@ export function GridFooterSummary({
   else
     text = `Showing ${formatInteger(from)}-${formatInteger(to)} of ${formatInteger(total)} ${noun.many}`;
   return <span className="tabular-nums">{text}</span>;
+}
+
+interface GridSelectionCountProps {
+  /** The rows selected; `null` leaves the count out (an across-pages read-out says it instead). */
+  count: number | null;
+  /** What follows the count: `GridSelectAllButton`, a "Clear selection" link. */
+  children?: ReactNode;
+}
+
+/** The footer's selection read-out ("12 selected"), for `GridFooter`'s `selection` slot. */
+export function GridSelectionCount({ count, children }: GridSelectionCountProps) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 font-semibold text-info">
+      {count === null ? null : <span>{formatInteger(count)} selected</span>}
+      {children}
+    </span>
+  );
 }
 
 interface GridSelectAllButtonProps {

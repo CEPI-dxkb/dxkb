@@ -1,10 +1,16 @@
 "use client";
 
+import { useState } from "react";
+import { Popover } from "@/components/ui/popover";
 import type { FacetView } from "@/components/views/collection-filters/active-filter-pill";
 import {
-  FiltersMenu,
+  FiltersMenuTrigger,
   useFiltersMenuState,
-} from "@/components/views/collection-filters/filters-menu";
+} from "@/components/views/collection-filters/filters-menu-trigger";
+import {
+  LazyFiltersMenuContent,
+  preloadFiltersMenuContent,
+} from "@/components/views/collection-filters/lazy-filters-menu";
 import { sumStatusCounts } from "@/lib/jobs/constants";
 import {
   canonicalStatusGroups,
@@ -45,7 +51,9 @@ interface JobsFiltersProps {
 
 /**
  * The Jobs list's Filters menu, the collections' own: Status picks a set of groups, and Service
- * one service at a time. Jobs keep no favorite filters, so the menu offers no stars.
+ * one service at a time. Jobs keep no favorite filters, so the menu offers no stars. The trigger
+ * is drawn here and the popup loads on the first open (preloaded when the pointer or the focus
+ * reaches the trigger), so the menu's code is not in the page's first load.
  */
 export function JobsFilters({
   statuses,
@@ -64,6 +72,8 @@ export function JobsFilters({
   const activeFields = menuFields.filter((field) => filters[field].length > 0);
   // Opens on the first filter with a pick, else on Status.
   const menu = useFiltersMenuState(menuFields, activeFields.at(0) ?? "status");
+  // Mounted on the first open and kept, so a close still plays the popup's exit.
+  const [contentMounted, setContentMounted] = useState(false);
   const summaryLoaded = statusSummary !== undefined;
 
   const viewOf = (field: string): FacetView => {
@@ -110,25 +120,38 @@ export function JobsFilters({
   };
 
   return (
-    <FiltersMenu
-      menu={menu}
-      menuFields={menuFields}
-      groupOf={() => "other"}
-      viewOf={viewOf}
-      isDefined={() => false}
-      labelFor={labelFor}
-      filters={filters}
-      favoriteFields={noFavorites}
-      onToggleFavorite={() => undefined}
-      refreshing={false}
-      activeCount={activeFields.length}
-      toggleValue={toggleValue}
-      setFieldValues={setFieldValues}
-      isSingleValue={(field) => field === "service"}
-      facetsError={summaryError}
-      facetsUnavailable={false}
-      onPrefetchFacets={() => undefined}
-    />
+    <Popover
+      open={menu.open}
+      onOpenChange={(open) => {
+        if (open) setContentMounted(true);
+        menu.setOpen(open);
+      }}
+    >
+      <FiltersMenuTrigger
+        menu={menu}
+        activeCount={activeFields.length}
+        onPrefetch={preloadFiltersMenuContent}
+      />
+      {(contentMounted || menu.open) && (
+        <LazyFiltersMenuContent
+          menu={menu}
+          menuFields={menuFields}
+          groupOf={() => "other"}
+          viewOf={viewOf}
+          isDefined={() => false}
+          labelFor={labelFor}
+          filters={filters}
+          favoriteFields={noFavorites}
+          onToggleFavorite={() => undefined}
+          refreshing={false}
+          toggleValue={toggleValue}
+          setFieldValues={setFieldValues}
+          isSingleValue={(field) => field === "service"}
+          facetsError={summaryError}
+          facetsUnavailable={false}
+        />
+      )}
+    </Popover>
   );
 }
 

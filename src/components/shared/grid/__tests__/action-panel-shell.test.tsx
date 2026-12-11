@@ -271,6 +271,20 @@ describe("ActionPanelShell", () => {
     expect(Number(panelShares()[1])).toBeCloseTo((680 / 1600) * 100, 1)
   })
 
+  it("keeps the main panel at its minimum share, 20% unless mainMinSize says otherwise (Jobs: 50%)", () => {
+    // A detail maximum wider than either minimum leaves the main panel's to stop the separator.
+    const wide = { defaultSize: "30%", minSize: "340px", maxSize: "90%" }
+    const { unmount } = render(<Shell open panelBounds={wide} />)
+    // Home moves the separator toward the start, as far as the main panel allows.
+    pressOnSeparator("Home")
+    expect(panelShares()).toStrictEqual(["20", "80"])
+    unmount()
+
+    render(<Shell open panelBounds={wide} mainMinSize="50%" />)
+    pressOnSeparator("Home")
+    expect(panelShares()).toStrictEqual(["50", "50"])
+  })
+
   describe("uncontrolled", () => {
     it("opens when content arrives and closes when it goes, and the toggle flips it", async () => {
       const onOpenChange = vi.fn()
@@ -505,6 +519,7 @@ function JobsAdapter() {
         },
       }}
       mainPanelId={jobsPanelIds.main}
+      mainMinSize="50%"
       panelId={jobsPanelIds.details}
       narrowLayout="none"
     >

@@ -12,7 +12,6 @@ export class JobsListPage {
   readonly page: Page;
   readonly heading: Locator;
   readonly searchInput: Locator;
-  readonly statusTrigger: Locator;
   readonly panels: PanelSplit;
   readonly loadError: ErrorAlert;
   readonly statusPillUnavailable: Locator;
@@ -25,11 +24,6 @@ export class JobsListPage {
       name: "Job status unavailable",
     });
     this.searchInput = page.getByPlaceholder(/search by name, id, or service/i);
-    // Named by the trigger's aria-label, so it is the same element whichever
-    // status is chosen.
-    this.statusTrigger = page.getByRole("combobox", {
-      name: "Filter by status",
-    });
     this.panels = new PanelSplit(page);
   }
 
@@ -72,13 +66,45 @@ export class JobsListPage {
     await this.rowById(jobId).dblclick();
   }
 
+  /** The Filters menu's trigger, named "Filters" or "Filters, N active". */
+  filtersButton(): Locator {
+    return this.page.getByRole("button", { name: /^Filters(, \d+ active)?$/ });
+  }
+
   /**
-   * The trigger is matched by its accessible name, which stays "Filter by
-   * status" once a status is chosen, so a second call works.
+   * A group in the open Filters menu's Status list ("Completed"); its
+   * `aria-selected` says whether the group is in the filter.
    */
-  async filterByStatus(label: string | RegExp): Promise<void> {
-    await this.statusTrigger.click();
-    await this.page.getByRole("option", { name: label }).click();
+  statusOption(label: string): Locator {
+    return this.page
+      .getByRole("listbox", { name: "Status values" })
+      .getByRole("option", { name: new RegExp(`^${label}\\b`) });
+  }
+
+  /**
+   * Opens Filters on its Status list, which the menu shows unless another
+   * filter already has a pick.
+   */
+  private async openStatusFilter(): Promise<void> {
+    await this.filtersButton().click();
+    await this.page
+      .getByRole("listbox", { name: "Filters" })
+      .getByRole("option", { name: /^Status/ })
+      .click();
+  }
+
+  private async closeFilters(): Promise<void> {
+    await this.page.keyboard.press("Escape");
+    await expect(
+      this.page.getByRole("listbox", { name: "Filters" }),
+    ).toBeHidden();
+  }
+
+  /** Toggles one status group in or out of the filter, then closes the menu. */
+  async filterByStatus(label: string): Promise<void> {
+    await this.openStatusFilter();
+    await this.statusOption(label).click();
+    await this.closeFilters();
   }
 
   async search(term: string): Promise<void> {
@@ -91,9 +117,16 @@ export class JobsListPage {
     await expectUrlParams(this.page, expected);
   }
 
-  async expectStatus(label: string): Promise<void> {
-    // Contains, not equals: the trigger also renders a chevron glyph.
-    await expect(this.statusTrigger).toContainText(label);
+  /** The status groups the filter holds (none for every status), read from the open menu. */
+  async expectStatuses(labels: readonly string[]): Promise<void> {
+    await this.openStatusFilter();
+    for (const label of ["Queued", "Running", "Completed", "Failed"]) {
+      await expect(this.statusOption(label)).toHaveAttribute(
+        "aria-selected",
+        String(labels.includes(label)),
+      );
+    }
+    await this.closeFilters();
   }
 
   async expectSearch(term: string): Promise<void> {
@@ -117,20 +150,18 @@ export class JobsListPage {
     await this.sortButton(label).click();
   }
 
-  /**
-   * The table sets no `aria-sort`; the sort button's lucide arrow shows the
-   * direction.
-   */
+  /** The `aria-sort` of the column header that holds the sort button. */
   async sortState(label: string): Promise<"ascending" | "descending" | "none"> {
-    const iconClasses =
-      (await this.sortButton(label).locator("svg").getAttribute("class")) ?? "";
-    const tokens = iconClasses.split(/\s+/);
-    if (tokens.includes("lucide-arrow-up")) return "ascending";
-    if (tokens.includes("lucide-arrow-down")) return "descending";
-    if (tokens.includes("lucide-arrow-up-down")) return "none";
-    // An icon rename must fail loudly, not read as "unsorted".
+    const state = await this.page
+      .getByRole("columnheader")
+      .filter({ has: this.sortButton(label) })
+      .getAttribute("aria-sort");
+    if (state === "ascending" || state === "descending" || state === "none") {
+      return state;
+    }
+    // A sortable header without the attribute must fail loudly, not read as "unsorted".
     throw new Error(
-      `Sort button for "${label}" shows an unrecognised icon (class="${iconClasses}")`,
+      `The "${label}" column header has aria-sort="${String(state)}"`,
     );
   }
 

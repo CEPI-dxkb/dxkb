@@ -208,16 +208,6 @@ interface ResourceChildCollectionProps {
 export function ResourceChildCollection(props: ResourceChildCollectionProps) {
   const scopeKey = `${props.urlKey}:${props.resource}:${props.rql}`;
   if (!props.profile && canonicalProfileLoaders[props.resource]) {
-    const cached = canonicalProfileCache.get(props.resource);
-    if (cached) {
-      return (
-        <ScopedResourceChildCollection
-          key={scopeKey}
-          {...props}
-          canonicalProfile={cached}
-        />
-      );
-    }
     return <CanonicalResourceChildCollection key={scopeKey} {...props} />;
   }
   return <ScopedResourceChildCollection key={scopeKey} {...props} />;

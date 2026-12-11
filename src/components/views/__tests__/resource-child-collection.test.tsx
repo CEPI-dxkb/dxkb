@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
@@ -29,6 +29,7 @@ const {
   selected,
   resourceCollectionProfile,
   resourceCollectionProps,
+  resourceCollectionMountCount,
   useRealResourceCollection,
   useResourceCollection,
   collectionDownload,
@@ -37,6 +38,7 @@ const {
   selected: vi.fn().mockResolvedValue({ rows: [] }),
   resourceCollectionProfile: vi.fn(),
   resourceCollectionProps: vi.fn(),
+  resourceCollectionMountCount: { current: 0 },
   useRealResourceCollection: { current: false },
   useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
   collectionDownload: vi.fn(),
@@ -134,6 +136,43 @@ vi.mock("@/components/shared/data-table", () => ({
 vi.mock("../resource-collection", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../resource-collection")>();
+  function StubResourceCollection(
+    props: React.ComponentProps<typeof actual.ResourceCollection>,
+  ) {
+    const [selectedRow, setSelectedRow] = useState(false);
+    useEffect(() => {
+      resourceCollectionMountCount.current += 1;
+    }, []);
+    return (
+      <div>
+        <output data-testid="collection-state">
+          {JSON.stringify(props.state)}
+        </output>
+        <output data-testid="stub-selection">
+          {selectedRow ? "row-1" : "none"}
+        </output>
+        <button
+          onClick={() => {
+            setSelectedRow(true);
+          }}
+        >
+          Select stub row
+        </button>
+        <button
+          onClick={() => {
+            props.onStateChange({
+              filters: {},
+              page: 1,
+              sort: "id:asc",
+              keyword: "dnaK",
+            });
+          }}
+        >
+          Search the server
+        </button>
+      </div>
+    );
+  }
   return {
     ...actual,
     ResourceCollection: (
@@ -144,25 +183,7 @@ vi.mock("../resource-collection", async (importOriginal) => {
       if (useRealResourceCollection.current) {
         return <actual.ResourceCollection {...props} />;
       }
-      return (
-        <div>
-          <output data-testid="collection-state">
-            {JSON.stringify(props.state)}
-          </output>
-          <button
-            onClick={() => {
-              props.onStateChange({
-                filters: {},
-                page: 1,
-                sort: "id:asc",
-                keyword: "dnaK",
-              });
-            }}
-          >
-            Search the server
-          </button>
-        </div>
-      );
+      return <StubResourceCollection {...props} />;
     },
   };
 });
@@ -176,6 +197,11 @@ const changedState = {
 beforeEach(() => {
   window.history.replaceState(null, "", "/genome/1.1");
   useRealResourceCollection.current = false;
+  resourceCollectionMountCount.current = 0;
+  resourceCollectionProfile.mockClear();
+  resourceCollectionProps.mockClear();
+  useResourceCollection.mockClear();
+  collectionDownload.mockClear();
   exportAll.mockClear();
   selected.mockClear();
   class StubUrl extends URL {
@@ -464,7 +490,7 @@ describe("ResourceChildCollection URL state", () => {
 });
 
 describe("ResourceChildCollection scope changes", () => {
-  it("keeps a filtered Bioset collection scoped to its experiment", () => {
+  it("keeps a filtered Bioset collection scoped to its experiment", async () => {
     render(
       <ResourceChildCollection
         resource="bioset"
@@ -476,6 +502,9 @@ describe("ResourceChildCollection scope changes", () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(resourceCollectionProfile).toHaveBeenCalled();
+    });
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       ResourceCollectionProfile<Record<string, unknown>> | undefined;
     expect(profile?.basePredicate).toBe("eq(exp_id,experiment-1)");
@@ -1045,7 +1074,9 @@ describe("ResourceChildCollection scope changes", () => {
     const { unmount } = render(
       <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="proteins" />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+    );
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "DNA FASTA" }),
@@ -1053,7 +1084,9 @@ describe("ResourceChildCollection scope changes", () => {
     unmount();
 
     render(<GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="features" />);
-    await userEvent.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+    );
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(screen.getByRole("button", { name: "DNA FASTA" })).toBeVisible();
   });
@@ -1375,10 +1408,13 @@ describe("ResourceChildCollection default filters", () => {
     defaultFilters: { annotation: ["PATRIC"] },
   } as const;
 
-  it("selects the default and leaves it out of the facet counts", () => {
+  it("selects the default and leaves it out of the facet counts", async () => {
     window.history.replaceState(null, "", "/genome/1.1?tab=features");
     render(<ResourceChildCollection {...featuresChildProps} />);
 
+    await waitFor(() => {
+      expect(resourceCollectionProps).toHaveBeenCalled();
+    });
     const props = lastResourceCollectionProps();
     expect(props.state.filters).toEqual({ annotation: ["PATRIC"] });
     expect(props.profile.buildStructuralRql?.(props.state)).toBe(
@@ -1409,11 +1445,14 @@ describe("ResourceChildCollection default filters", () => {
     expect(lastDownload().request).toMatchObject({ fileNameBase });
   });
 
-  it("records a removed default under its own prefix", () => {
+  it("records a removed default under its own prefix", async () => {
     window.history.replaceState(null, "", "/genome/1.1?tab=features");
     const pushState = vi.spyOn(window.history, "pushState");
     render(<ResourceChildCollection {...featuresChildProps} />);
 
+    await waitFor(() => {
+      expect(resourceCollectionProps).toHaveBeenCalled();
+    });
     act(() => {
       lastResourceCollectionProps().onStateChange({
         filters: {},
@@ -1472,6 +1511,9 @@ describe("ResourceChildCollection server keyword mode", () => {
         <ResourceChildCollection {...childProps} serverKeywordMode="exact" />,
       );
 
+      await waitFor(() => {
+        expect(useResourceCollection).toHaveBeenCalled();
+      });
       const request = useResourceCollection.mock.lastCall?.[0];
       expect(request?.serverKeywordMode).toBe("exact");
       expect(request?.state.keyword).toBe("gyrA");
@@ -1495,6 +1537,9 @@ describe("ResourceChildCollection server keyword mode", () => {
 
     render(<ResourceChildCollection {...featuresChildProps} />);
 
+    await waitFor(() => {
+      expect(useResourceCollection).toHaveBeenCalled();
+    });
     const request = useResourceCollection.mock.lastCall?.[0];
     expect(request?.serverKeywordMode).toBeUndefined();
     expect(request?.state.keyword).toBe("gyrA");
@@ -1505,5 +1550,61 @@ describe("ResourceChildCollection server keyword mode", () => {
       "keywordMode",
       expect.anything(),
     );
+  });
+});
+
+describe("ResourceChildCollection canonical profile lifecycle", () => {
+  it("keeps the child collection mounted across parent re-renders after a cold profile load and mounts synchronously when warm", async () => {
+    vi.resetModules();
+    const { ResourceChildCollection: FreshResourceChildCollection } =
+      await import("../resource-child-collection");
+
+    const props = {
+      urlKey: "features",
+      resource: "genome_feature",
+      label: "Features",
+      idField: "feature_id",
+      rql: "eq(genome_id,1.1)",
+      defaultSort: "unsorted",
+    } as const;
+
+    const { rerender, unmount } = render(
+      <FreshResourceChildCollection {...props} />,
+    );
+    expect(
+      screen.getByRole("status", { name: "Loading table" }),
+    ).toBeInTheDocument();
+
+    await screen.findByTestId("collection-state");
+    expect(resourceCollectionMountCount.current).toBe(1);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Select stub row" }),
+    );
+    expect(screen.getByTestId("stub-selection")).toHaveTextContent("row-1");
+
+    // Re-rendering the parent after the canonical profile is cached (e.g. URL paging)
+    // must keep the child subtree mounted so row selection survives.
+    act(() => {
+      lastResourceCollectionProps().onStateChange({
+        filters: {},
+        page: 2,
+        sort: "unsorted",
+      });
+    });
+    rerender(<FreshResourceChildCollection {...props} />);
+
+    expect(resourceCollectionMountCount.current).toBe(1);
+    expect(screen.getByTestId("stub-selection")).toHaveTextContent("row-1");
+    expect(shownCollectionState()).toMatchObject({ page: 2 });
+
+    unmount();
+
+    // A later mount for the now-warm canonical resource renders synchronously without a skeleton flash.
+    render(<FreshResourceChildCollection {...props} />);
+    expect(
+      screen.queryByRole("status", { name: "Loading table" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("collection-state")).toBeInTheDocument();
   });
 });

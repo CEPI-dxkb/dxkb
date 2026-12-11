@@ -13,6 +13,8 @@ import {
   journeyOverrides,
   buildPpiRows,
   buildPpiOverrides,
+  buildEpitopePageOverrides,
+  epitopePageRows,
 } from "../../fixtures/overrides";
 import { awaitPanelLayoutCommitted, awaitSettled } from "../../a11y/settle";
 import { scanPage, formatBlocking, logWarnings } from "../../a11y/axe-scan";
@@ -25,6 +27,7 @@ import { WorkspacePage } from "../../pages/workspace-page";
 import { ActionRail } from "../../pages/action-rail";
 import { FolderPickerDialog } from "../../pages/folder-picker-dialog";
 import { JobsListPage } from "../../pages/jobs-list-page";
+import { ResourceCollectionPage } from "../../pages/resource-collection-page";
 import { ServiceFormPage } from "../../pages/service-form-page";
 import { SettingsPage } from "../../pages/settings-page";
 import { TaxonInteractionsPage } from "../../pages/taxon-interactions-page";
@@ -443,6 +446,41 @@ test.describe("a11y deep tier: collection download", () => {
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "collection-download/open", theme);
+    });
+  });
+});
+
+test.describe("a11y deep tier: collection selection", () => {
+  test("epitope: all results selected", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildEpitopePageOverrides(401),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const [first] = epitopePageRows;
+    const collection = new ResourceCollectionPage(
+      page,
+      "epitope",
+      "epitope",
+      first.epitope_id,
+      first.epitope_sequence,
+    );
+    await collection.goto("influenza");
+
+    // The page first, then the footer's offer of every result: the footer
+    // reads "All 401 selected" and the panel opens on the selection.
+    await collection.headerCheckbox().check();
+    await collection.selectAllResults(401);
+    await expect(collection.headerCheckbox()).toHaveAccessibleName(
+      "Deselect all results",
+    );
+    await expect(collection.detailPanel()).toBeVisible();
+    await awaitPanelLayoutCommitted(page);
+
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "epitope/all-results-selected", theme);
     });
   });
 });

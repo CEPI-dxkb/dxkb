@@ -79,6 +79,7 @@ export class ActionRail {
   body(): Locator {
     return (this.within ?? this.page).getByRole("complementary", {
       name: "Details",
+      exact: true,
     });
   }
 

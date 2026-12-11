@@ -10,6 +10,12 @@ import {
 } from "@/lib/api/upstream-failure";
 import { getAppBaseUrl, getRequiredEnv } from "./env";
 import { elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
+import { compareJobsBy } from "@/lib/jobs/job-sort";
+import {
+  mergeSortedLists,
+  readCapFor,
+  readCapRefusal,
+} from "@/lib/jobs/status-groups";
 import {
   createBvBrcClient,
   JsonRpcError,
@@ -23,6 +29,7 @@ import {
   KillJobParams,
   FetchJobOutputParams,
   SubmitServiceParams,
+  EnumerateTasksByStatusesParams,
   EnumerateTasksFilteredParams,
   EnumerateTasksFilteredResponse,
   JobListItem,
@@ -60,6 +67,9 @@ function unwrapCounts(raw: unknown): Record<string, number> {
     ? { ...(counts as Record<string, number>) }
     : {};
 }
+
+/** The most rows one `enumerate_tasks_filtered` call of a multi-status read asks for: the list route's own cap. */
+const statusReadChunk = 1000;
 
 export const submitTimeoutMessage = `The BV-BRC job service did not respond within ${String(upstreamTimeoutMs.jobService / 1000)} s. Your job may still have been queued: check Jobs before you submit it again.`;
 
@@ -168,6 +178,82 @@ export class AppService {
   ): Promise<EnumerateTasksFilteredResponse> {
     const { jobs, totalTasks } = await this.enumerateTasksRaw(params);
     return { jobs, totalTasks: totalTasks ?? 0 };
+  }
+
+  /**
+   * The jobs in any of `statuses`, paged as one list. The backend filters one exact status per
+   * call, so one status is one call paged by the backend, as `enumerateTasksFiltered`. Several are
+   * read in parallel, each from its first row to the page's end (`readStatusPrefix`), merged with
+   * the list's comparator (each status keeps the backend's order, and a tie goes to the status
+   * listed first), and cut to the page; the total is the statuses' totals summed. Such a read past
+   * its cap (`readCapFor`) is refused with a validation error, and one failed call fails it with
+   * that call's error.
+   */
+  async enumerateTasksByStatuses(
+    params: EnumerateTasksByStatusesParams,
+  ): Promise<EnumerateTasksFilteredResponse> {
+    const { statuses, ...rest } = params;
+    if (readCapFor(statuses) === undefined) {
+      return this.enumerateTasksFiltered({ ...rest, status: statuses.at(0) });
+    }
+    const { offset, limit } = rest;
+    const refusal = readCapRefusal(statuses, offset, limit);
+    if (refusal) {
+      throw new JsonRpcError(refusal, jsonRpcErrorCodes.VALIDATION_ERROR);
+    }
+    const end = offset + limit;
+    const reads = await Promise.all(
+      statuses.map((status) => this.readStatusPrefix({ ...rest, status }, end)),
+    );
+    const compare = compareJobsBy({
+      field: rest.sort_field ?? "",
+      direction: rest.sort_order ?? "asc",
+    });
+    const merged = mergeSortedLists(
+      reads.map((read) => read.jobs),
+      compare,
+    );
+    return {
+      jobs: merged.slice(offset, end),
+      totalTasks: reads.reduce((sum, read) => sum + read.totalTasks, 0),
+    };
+  }
+
+  /**
+   * One status's rows `[0, end)` in calls of at most `statusReadChunk` rows, in two rounds so a
+   * deep page costs two call budgets, not one per chunk: the first chunk, which also answers the
+   * status's total, and then, unless it came back short, the rest up to that total in parallel.
+   */
+  private async readStatusPrefix(
+    params: Omit<EnumerateTasksFilteredParams, "offset" | "limit">,
+    end: number,
+  ): Promise<EnumerateTasksFilteredResponse> {
+    const firstLimit = Math.min(statusReadChunk, end);
+    const first = await this.enumerateTasksRaw({
+      ...params,
+      offset: 0,
+      limit: firstLimit,
+    });
+    const totalTasks = first.totalTasks ?? 0;
+    if (first.jobs.length < firstLimit) {
+      return { jobs: first.jobs, totalTasks };
+    }
+    const stop = Math.min(end, first.totalTasks ?? end);
+    const starts = Array.from(
+      { length: Math.max(0, Math.ceil((stop - firstLimit) / statusReadChunk)) },
+      (_, index) => firstLimit + index * statusReadChunk,
+    );
+    const rest = await Promise.all(
+      starts.map((from) =>
+        this.enumerateTasksRaw({
+          ...params,
+          offset: from,
+          limit: Math.min(statusReadChunk, stop - from),
+        }),
+      ),
+    );
+    const jobs = [first, ...rest].flatMap((chunk) => chunk.jobs);
+    return { jobs: jobs.slice(0, end), totalTasks };
   }
 
   /** `enumerateTasksFiltered` with `totalTasks` undefined when the service answers no numeric total. */

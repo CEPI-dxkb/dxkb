@@ -7,6 +7,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CirclePlaySpinner } from "./icons";
+import { queuedJobStatuses, runningJobStatuses } from "./status-groups";
 
 export const statusConfig: Record<
   string,
@@ -48,20 +49,12 @@ export const statusConfig: Record<
   },
 };
 
-export const statusOptions = [
-  { value: "all", label: "All Status" },
-  { value: "queued", label: "Queued" },
-  { value: "running", label: "Running" },
-  { value: "completed", label: "Completed" },
-  { value: "failed", label: "Failed" },
-];
-
-/** Waiting to start. Legacy BV-BRC-Web counts `queued + pending + init`. */
-export const queuedJobStatuses = ["queued", "pending", "init"] as const;
-
-export const runningJobStatuses = ["running", "in-progress"] as const;
-
-export const failedJobStatuses = ["failed", "error"] as const;
+// The status groups live in the import-free `status-groups.ts`, which the list route shares.
+export {
+  failedJobStatuses,
+  queuedJobStatuses,
+  runningJobStatuses,
+} from "./status-groups";
 
 export const activeJobStatuses: readonly string[] = [
   ...queuedJobStatuses,

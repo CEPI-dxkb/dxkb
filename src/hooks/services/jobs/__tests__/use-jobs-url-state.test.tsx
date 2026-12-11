@@ -17,14 +17,14 @@ afterEach(() => {
 describe("useJobsUrlState", () => {
   it("reads the list state from the URL", () => {
     const { result } = renderHook(() => useJobsUrlState());
-    expect(result.current[0]).toMatchObject({ status: "failed", page: 3 });
+    expect(result.current[0]).toMatchObject({ statuses: ["failed"], page: 3 });
   });
 
   it("pushes a history entry for a filter change, keeping readable params", () => {
     const pushState = vi.spyOn(window.history, "pushState");
     const { result } = renderHook(() => useJobsUrlState());
     result.current[1]({
-      status: "completed",
+      statuses: ["completed"],
       sort: { field: "app", direction: "asc" },
       page: 1,
     });
@@ -35,12 +35,20 @@ describe("useJobsUrlState", () => {
     );
   });
 
+  it("writes a set of statuses as a repeated key, and reads it back", () => {
+    const { result, rerender } = renderHook(() => useJobsUrlState());
+    result.current[1]({ statuses: ["failed", "queued"], page: 1 });
+    expect(window.location.search).toBe("?status=queued&status=failed");
+    rerender();
+    expect(result.current[0].statuses).toStrictEqual(["queued", "failed"]);
+  });
+
   it("gives successive search edits one entry of their own", () => {
     const pushState = vi.spyOn(window.history, "pushState");
     const replaceState = vi.spyOn(window.history, "replaceState");
     const { result } = renderHook(() => useJobsUrlState());
 
-    result.current[1]({ status: "completed" });
+    result.current[1]({ statuses: ["completed"] });
     result.current[1]({ search: "eco" }, { history: "coalesce" });
     result.current[1]({ search: "ecoli" }, { history: "coalesce" });
 
@@ -61,7 +69,7 @@ describe("useJobsUrlState", () => {
     const { result } = renderHook(() => useJobsUrlState());
 
     result.current[1]({ search: "eco" }, { history: "coalesce" });
-    result.current[1]({ status: "completed" });
+    result.current[1]({ statuses: ["completed"] });
     result.current[1]({ search: "ecoli" }, { history: "coalesce" });
 
     expect(pushState).toHaveBeenCalledTimes(3);
@@ -91,7 +99,7 @@ describe("useJobsUrlState", () => {
     const { result } = renderHook(() => useJobsUrlState());
     result.current[1]({ page: 3 });
     result.current[1]({ dateFrom: undefined, dateTo: undefined });
-    result.current[1]({ status: "failed" }, { history: "coalesce" });
+    result.current[1]({ statuses: ["failed"] }, { history: "coalesce" });
     expect(pushState).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
   });
@@ -152,7 +160,7 @@ describe("useJobsUrlState", () => {
     );
     expect(window.location.hash).toBe("#results");
 
-    result.current[1]({ status: "all", page: 1 }, { history: "coalesce" });
+    result.current[1]({ statuses: [], page: 1 }, { history: "coalesce" });
     expect(window.location.pathname + window.location.search).toBe("/jobs");
     expect(window.location.hash).toBe("#results");
   });
@@ -160,7 +168,7 @@ describe("useJobsUrlState", () => {
   it("keeps both of two writes made in one tick", () => {
     // The hook's render still holds the URL from before either write, as while Next applies a write in a transition.
     const { result } = renderHook(() => useJobsUrlState());
-    result.current[1]({ status: "completed" });
+    result.current[1]({ statuses: ["completed"] });
     result.current[1]({ search: "ecoli" }, { history: "coalesce" });
     expect(window.location.pathname + window.location.search).toBe(
       "/jobs?status=completed&q=ecoli&page=3",

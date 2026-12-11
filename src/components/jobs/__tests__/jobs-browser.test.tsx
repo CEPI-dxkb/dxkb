@@ -25,6 +25,11 @@ vi.mock("next/navigation", async () => ({
   useRouter: () => ({ push: routerPush }),
 }));
 
+// jsdom lays nothing out, so the real virtualizer would draw no table rows.
+vi.mock("@tanstack/react-virtual", async () =>
+  (await import("@/test-helpers/draw-all-virtualizer")).drawAllVirtualizerMock(),
+);
+
 // The jobs shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
 
@@ -327,9 +332,17 @@ describe("JobsBrowser load states", () => {
 
     renderBrowser();
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Filters, 1 active" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Service: Genome Assembly" }),
+    );
     expect(
-      await screen.findByRole("combobox", { name: "Filter by service" }),
-    ).toHaveTextContent("Genome Assembly");
+      within(
+        screen.getByRole("listbox", { name: "Service values" }),
+      ).getByRole("option", { name: /Genome Assembly/ }),
+    ).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -401,26 +414,165 @@ describe("JobsBrowser failed count", () => {
   );
 });
 
-describe("JobsBrowser failed filter", () => {
-  it("keeps failed and error rows and drops the rest", async () => {
-    history.replaceState(null, "", "/jobs?status=failed");
+describe("JobsBrowser status filter", () => {
+  beforeEach(() => {
+    history.replaceState(null, "", "/jobs");
+  });
+
+  it("sends the selected groups and shows the server's total", async () => {
+    history.replaceState(null, "", "/jobs?status=failed&status=running");
+    const bodies: unknown[] = [];
+    // The server answers the filter: every row it sends is listed, and its total is the list's.
     const rows = [
       { ...job, id: "9000021", status: "failed" },
-      { ...job, id: "9000022", status: "error" },
-      { ...job, id: "9000023", status: "completed" },
+      { ...job, id: "9000022", status: "in-progress" },
     ];
     server.use(
       http.post(summaryUrl, okSummary),
-      http.post(listUrl, () =>
-        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
-      ),
+      http.post(listUrl, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ jobs: rows, totalTasks: 57 });
+      }),
     );
 
     renderBrowser();
 
     expect(await screen.findByText("9000021")).toBeInTheDocument();
     expect(screen.getByText("9000022")).toBeInTheDocument();
-    expect(screen.queryByText("9000023")).toBeNull();
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({ statuses: ["running", "failed"] }),
+    );
+    expect(screen.getByText("Showing 1–2 of 57 jobs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 1" })).toBeInTheDocument();
+  });
+
+  it("sends no statuses for the whole list", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ jobs: [job], totalTasks: 1 });
+      }),
+    );
+
+    renderBrowser();
+
+    expect(await screen.findByText("9000001")).toBeInTheDocument();
+    expect(bodies[0]).not.toHaveProperty("statuses");
+  });
+
+  it("caps the pages for a multi-status filter", async () => {
+    history.replaceState(null, "", "/jobs?status=failed&status=running");
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: [job], totalTasks: 12345 }),
+      ),
+    );
+
+    renderBrowser();
+
+    expect(
+      await screen.findByText(
+        "Showing the first 5,000 of 12,345 jobs. Choose a single status, or narrow the dates, to page further.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 25" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Page 62" })).toBeNull();
+  });
+
+  it("caps the pages for one group of several statuses, advising only the dates", async () => {
+    history.replaceState(null, "", "/jobs?status=failed");
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: [job], totalTasks: 12345 }),
+      ),
+    );
+
+    renderBrowser();
+
+    expect(
+      await screen.findByText(
+        "Showing the first 5,000 of 12,345 jobs. Narrow the dates to page further.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 25" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Page 26" })).toBeNull();
+  });
+
+  it("shows the cap's last page for an address past it, instead of the route's refusal", async () => {
+    history.replaceState(null, "", "/jobs?status=failed&page=30");
+    const bodies: { offset?: number; limit?: number }[] = [];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, async ({ request }) => {
+        bodies.push((await request.json()) as (typeof bodies)[number]);
+        return HttpResponse.json({ jobs: [job], totalTasks: 12345 });
+      }),
+    );
+
+    renderBrowser();
+
+    expect(
+      await screen.findByRole("button", { name: "Page 25" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(bodies).toEqual([
+      expect.objectContaining({ offset: 4800, limit: 200 }),
+    ]);
+    expect(screen.queryByText("Could not load jobs")).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    // The address keeps the page it asked for, as it does for any page past the total.
+    expect(window.location.search).toBe("?status=failed&page=30");
+
+    await userEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(window.location.search).toBe("?status=failed&page=24");
+  });
+
+  it("pages a single raw status to the end of the list", async () => {
+    history.replaceState(null, "", "/jobs?status=completed");
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: [job], totalTasks: 12345 }),
+      ),
+    );
+
+    renderBrowser();
+
+    expect(await screen.findByText("Showing 1–1 of 12,345 jobs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 62" })).toBeInTheDocument();
+    expect(screen.queryByText(/Showing the first/)).toBeNull();
+  });
+
+  it("asks the server again, from page 1, when a status is picked in Filters", async () => {
+    history.replaceState(null, "", "/jobs?page=2");
+    const bodies: { statuses?: string[]; offset?: number }[] = [];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, async ({ request }) => {
+        bodies.push((await request.json()) as (typeof bodies)[number]);
+        return HttpResponse.json({ jobs: [job], totalTasks: 400 });
+      }),
+    );
+
+    renderBrowser();
+    await screen.findByText("9000001");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(
+      within(
+        await screen.findByRole("listbox", { name: "Status values" }),
+      ).getByRole("option", { name: /Queued/ }),
+    );
+
+    await waitFor(() => {
+      expect(bodies.at(-1)).toEqual(
+        expect.objectContaining({ statuses: ["queued"], offset: 0 }),
+      );
+    });
+    expect(window.location.search).toBe("?status=queued");
   });
 });
 
@@ -447,31 +599,6 @@ describe("JobsBrowser service names (DXKBCORE-409)", () => {
       "BLAST",
     );
     expect(screen.queryByText("9000032")).toBeNull();
-  });
-});
-
-describe("JobsBrowser queued filter", () => {
-  it("keeps queued, pending and init rows and drops the rest", async () => {
-    history.replaceState(null, "", "/jobs?status=queued");
-    const rows = [
-      { ...job, id: "9000011", status: "queued" },
-      { ...job, id: "9000012", status: "pending" },
-      { ...job, id: "9000013", status: "init" },
-      { ...job, id: "9000014", status: "completed" },
-    ];
-    server.use(
-      http.post(summaryUrl, okSummary),
-      http.post(listUrl, () =>
-        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
-      ),
-    );
-
-    renderBrowser();
-
-    expect(await screen.findByText("9000011")).toBeInTheDocument();
-    expect(screen.getByText("9000012")).toBeInTheDocument();
-    expect(screen.getByText("9000013")).toBeInTheDocument();
-    expect(screen.queryByText("9000014")).toBeNull();
   });
 });
 

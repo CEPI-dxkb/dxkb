@@ -491,6 +491,9 @@ describe("FiltersMenu checklist", () => {
     const { spies } = renderToolbar();
     await openFilters(user);
     const list = valueList("Genome Status");
+    // A collection's facets are multi-select unless a field is marked single.
+    expect(list).toHaveAttribute("aria-multiselectable", "true");
+    expect(screen.getByText("select · any of")).toBeInTheDocument();
 
     await user.click(within(list).getByRole("option", { name: /^WGS/ }));
     await user.click(within(list).getByRole("option", { name: /^Plasmid/ }));

@@ -117,6 +117,22 @@ describe("ActionPanelShell", () => {
     expect(screen.getByText("detail")).toBeInTheDocument()
   })
 
+  it("opens on each open request, even after the toggle closed it", async () => {
+    const { rerender } = render(<Shell openRequest={0} />)
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    )
+    expect(screen.queryByText("detail body")).toBeNull()
+    // A rerender with the same request leaves it closed.
+    rerender(<Shell openRequest={0} />)
+    expect(screen.queryByText("detail body")).toBeNull()
+    rerender(<Shell openRequest={1} />)
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument()
+  })
+
   it("points the toggle at the panel body only while it is mounted", () => {
     const { rerender } = render(<Shell open />)
     const body = screen.getByRole("complementary", { name: "Details" })

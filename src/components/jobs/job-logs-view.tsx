@@ -14,7 +14,7 @@ import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
 import { downloadBlob, formatUserFacingErrorMessage } from "@/lib/utils";
-import { copyText } from "./copy-text";
+import { copyText } from "@/lib/clipboard";
 import {
   outputLabels,
   refetchFinalOutput,

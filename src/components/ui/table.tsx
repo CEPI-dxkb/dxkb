@@ -92,9 +92,12 @@ const tableHeadVariants = cva(
         default: "",
         ...tableDividerVariants,
         // `info`, not `primary`: dark themes keep a dark primary that the tint
-        // would swallow.
+        // would swallow. The sorted tint is mixed into the muted fill rather
+        // than laid over it, so it stays opaque: a sticky header cell (the
+        // first column) never shows the scrolled headers through it. Mixed in
+        // sRGB, it paints the same colour as `bg-info/12` over `bg-muted`.
         "divider-strong-muted":
-          "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-info/12 aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-info/12 aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-info/18 dark:aria-[sort=descending]:bg-info/18",
+          "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))] dark:aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))]",
         surface: "bg-background",
       },
       size: {
@@ -126,7 +129,9 @@ const tableCellVariants = cva(
         // Every call site adds `sticky left-0 z-1`: the `after:absolute`
         // active marker anchors to the nearest positioned ancestor.
         "sticky-select": `${stickyFills} after:absolute after:inset-y-0 after:left-0 after:w-0.5 group-data-[active=true]/row:after:bg-grid-active`,
-        "sticky-first": `${stickyFills} font-medium [&_a]:text-grid-link **:data-[variant=link]:text-grid-link`,
+        // A sorted sticky cell takes the same tint as a sorted `grid` cell, as a
+        // background image over its opaque fill, so it stays opaque.
+        "sticky-first": `${stickyFills} font-medium data-[sorted=true]:bg-linear-to-r data-[sorted=true]:from-info/6 data-[sorted=true]:to-info/6 dark:data-[sorted=true]:from-info/8 dark:data-[sorted=true]:to-info/8 [&_a]:text-grid-link **:data-[variant=link]:text-grid-link`,
         code: "font-mono text-xs",
         wrap: "break-all whitespace-normal",
       },

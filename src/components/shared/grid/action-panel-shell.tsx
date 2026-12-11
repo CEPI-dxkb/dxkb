@@ -68,6 +68,11 @@ export interface ActionPanelShellProps {
   onOpenChange?: (open: boolean, reason: PanelOpenChangeReason) => void
   /** Uncontrolled: opens when `panelHasContent` turns true, closes when it turns false (today's ResourceWorkspace rule). */
   defaultOpen?: boolean
+  /**
+   * Uncontrolled: every change of this number opens the panel (Enter on a grid row pins it, even
+   * after the toggle closed it). A controlled owner sets `open` itself.
+   */
+  openRequest?: number
   /** The open detail panel's size and limits; the rail is inside it, so they include the rail and the card around it. */
   panelBounds: {
     defaultSize: string
@@ -107,6 +112,7 @@ export function ActionPanelShell({
   open: controlledOpen,
   onOpenChange,
   defaultOpen,
+  openRequest = 0,
   panelBounds,
   panelSize,
   mainPanelId,
@@ -132,6 +138,11 @@ export function ActionPanelShell({
     // A selection opens the panel and clearing it closes the panel, so the table gets its width
     // back; the toggle can still open the empty state.
     if (!controlled) setUncontrolledOpen(panelHasContent)
+  }
+  const [previousOpenRequest, setPreviousOpenRequest] = useState(openRequest)
+  if (previousOpenRequest !== openRequest) {
+    setPreviousOpenRequest(openRequest)
+    if (!controlled) setUncontrolledOpen(true)
   }
   const open = !railHidden && (controlled ? controlledOpen : uncontrolledOpen)
 

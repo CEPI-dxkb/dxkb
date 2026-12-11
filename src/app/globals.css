@@ -105,8 +105,9 @@
    subview's collection toolbar row (the Interactions tab's Table|Graph pill),
    so a switch neither moves nor remounts it. The pill reads its width
    (`w-(--view-switch-width)`); a toolbar laid out `besideViewSwitch`
-   (`collection-filters/toolbar-layout.tsx`) reserves the inset, the width plus
-   the toolbar row's `gap-2`. */
+   (`GridToolbar`, through `collection-filters/toolbar-layout.tsx`) reserves the
+   inset, the width plus 8px: the pill sits as far in as the row's content, so
+   that is the space between them. */
 @utility view-switch-host {
   --view-switch-width: 7rem;
   --view-switch-inset: calc(var(--view-switch-width) + --spacing(2));
@@ -224,6 +225,12 @@
   --color-rail-destructive: var(--rail-destructive);
   --color-rail-destructive-hover: var(--rail-destructive-hover);
   --color-rail-destructive-foreground: var(--rail-destructive-foreground);
+  /* The success, teal and violet panel tones (plan §5.1): darker literals in
+     the light themes, the base colors' literals (in the sRGB gamut) in the
+     dark ones. */
+  --color-tone-success: var(--tone-success);
+  --color-tone-teal: var(--tone-teal);
+  --color-tone-violet: var(--tone-violet);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -331,6 +338,11 @@
   --rail-destructive: oklch(0.577 0.245 27.325);
   --rail-destructive-hover: oklch(0.52 0.215 27.3);
   --rail-destructive-foreground: oklch(1 0 0);
+  /* Panel tones whose base color is under 3:1 as an icon on its own tint
+     here (plan §5.1); theme-contrast.test.ts checks them. */
+  --tone-success: oklch(0.54 0.15 149.2);
+  --tone-teal: oklch(0.54 0.09 195);
+  --tone-violet: oklch(0.57 0.16 310);
   /* Keep last: see --color-primary-hover; theme-token-order.test.ts fails if
      anything follows it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
@@ -402,6 +414,12 @@
   --rail-destructive: oklch(0.584 0.191 22.2);
   --rail-destructive-hover: oklch(0.53 0.17 22.2);
   --rail-destructive-foreground: oklch(1 0 0);
+  /* Panel tones (plan §5.1): the values of --success and --chart-4 here,
+     and --chart-6 brought into the sRGB gamut (chroma 0.18 to 0.12); they
+     hold 3:1 on their tint, which theme-contrast.test.ts checks. */
+  --tone-success: oklch(0.792 0.209 151.711);
+  --tone-teal: oklch(0.72 0.12 195);
+  --tone-violet: oklch(0.68 0.17 310);
   /* Keep last: see --color-primary-hover; theme-token-order.test.ts fails if
      anything follows it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--background));

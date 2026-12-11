@@ -91,6 +91,11 @@ function hitValue(label: string): string | null {
   return cell.nextElementSibling?.textContent ?? null;
 }
 
+/** The value of the labelled row in the feature's sections (`DetailRow`s, a `dt` beside its `dd`). */
+function featureValue(label: string): Element | null {
+  return screen.getByText(label).closest("dt")?.nextElementSibling ?? null;
+}
+
 /** The pane's column, found from its title: the title's header is the column's first child. */
 function paneColumn(title: string): HTMLElement {
   const column = screen.getByRole("heading", { name: title }).parentElement
@@ -149,12 +154,10 @@ describe("BlastHitDetailPanel", () => {
       expect(
         screen.getByText("Escherichia coli K-12 substr. MG1655"),
       ).toBeInTheDocument();
-      const brcId = screen.getByRole("cell", { name: "BRC ID" });
-      expect(brcId.nextElementSibling).toHaveTextContent(
+      expect(featureValue("BRC ID")).toHaveTextContent(
         "fig|1033744.3.peg.357",
       );
-      const length = screen.getByRole("cell", { name: "Length (NA)" });
-      expect(length.nextElementSibling).toHaveTextContent("1,101");
+      expect(featureValue("Length (NA)")).toHaveTextContent("1,101");
     });
 
     it("keeps the BLAST hit title once, because the feature panel brings no header of its own", async () => {

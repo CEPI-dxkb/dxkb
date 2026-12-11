@@ -1,6 +1,6 @@
 import { retryRateLimited, type DataRepository } from "./client";
 import type { DataResource } from "./types";
-import { maxSelectedRows } from "./validation";
+import { maxSelectedRows } from "./limits";
 
 /**
  * Reads rows by id through the `selected` operation, in batches the gateway

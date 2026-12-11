@@ -1,10 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { addDays, format } from "date-fns";
 import { CalendarIcon, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
@@ -18,7 +17,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toLocalDateParam } from "@/lib/jobs/jobs-url-state";
+
+const LazyCalendar = dynamic(
+  () => import("@/components/ui/calendar").then((module) => module.Calendar),
+  {
+    ssr: false,
+    loading: () => (
+      <div role="status" aria-label="Loading calendar" className="p-3">
+        <Skeleton className="size-64" />
+      </div>
+    ),
+  },
+);
+
+const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+function addCalendarDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+function formatShortDate(date: Date): string {
+  return shortDateFormatter.format(date);
+}
 
 type DateCondition =
   | "is"
@@ -43,7 +69,7 @@ interface JobsDateFilterProps {
   onFilterChange: (from: Date | undefined, to: Date | undefined) => void;
 }
 
-// Step by calendar day (addDays), not 24 hours: a day is 23 or 25 hours long when the clocks
+// Step by calendar day (addCalendarDays), not 24 hours: a day is 23 or 25 hours long when the clocks
 // change.
 function conditionToApiDates(
   condition: DateCondition,
@@ -55,9 +81,9 @@ function conditionToApiDates(
     case "is":
       return { from: date, to: date };
     case "is_before":
-      return { from: undefined, to: addDays(date, -1) };
+      return { from: undefined, to: addCalendarDays(date, -1) };
     case "is_after":
-      return { from: addDays(date, 1), to: undefined };
+      return { from: addCalendarDays(date, 1), to: undefined };
     case "is_on_or_before":
       return { from: undefined, to: date };
     case "is_on_or_after":
@@ -77,9 +103,9 @@ function formatTriggerLabel(
   if (!date) return null;
   const label =
     conditionOptions.find((o) => o.value === condition)?.label ?? "";
-  const d = format(date, "MMM d, yyyy");
+  const d = formatShortDate(date);
   if (condition === "is_in_between" && endDate) {
-    return `${label} ${d} → ${format(endDate, "MMM d, yyyy")}`;
+    return `${label} ${d} → ${formatShortDate(endDate)}`;
   }
   if (condition === "is_in_between" && !endDate) {
     return `Starting ${d} →`;
@@ -262,22 +288,23 @@ export function JobsDateFilter({
             </button>
           </div>
 
-          {isRange ? (
-            <Calendar
-              mode="range"
-              selected={
-                rangeFrom ? { from: rangeFrom, to: rangeTo } : undefined
-              }
-              onSelect={handleRangeSelect}
-              numberOfMonths={2}
-            />
-          ) : (
-            <Calendar
-              mode="single"
-              selected={singleDate}
-              onSelect={handleSingleDateSelect}
-            />
-          )}
+          {open &&
+            (isRange ? (
+              <LazyCalendar
+                mode="range"
+                selected={
+                  rangeFrom ? { from: rangeFrom, to: rangeTo } : undefined
+                }
+                onSelect={handleRangeSelect}
+                numberOfMonths={2}
+              />
+            ) : (
+              <LazyCalendar
+                mode="single"
+                selected={singleDate}
+                onSelect={handleSingleDateSelect}
+              />
+            ))}
         </div>
       </PopoverContent>
     </Popover>

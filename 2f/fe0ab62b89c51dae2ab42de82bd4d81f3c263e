@@ -1,0 +1,19 @@
+src/components/news/__tests__/news-carousel-track.test.tsx
+  s_7b2b2947368f0b::t_5acad0a3e46e7c 64,78,98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2ffe0ab62b89c51dae2ab42de82bd4d81f3c263e",
+  "prompts": {},
+  "sessions": {
+    "s_7b2b2947368f0b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e62294effeHIsmFIaxKZvglS",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

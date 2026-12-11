@@ -379,7 +379,7 @@ describe("pending navigation", () => {
   });
 });
 
-describe("streamedTabs", () => {
+describe("streamedAvailability", () => {
   const pendingTabs: readonly EntityViewTab<TabKey>[] = [
     { key: "summary", label: "Summary" },
     {
@@ -390,17 +390,19 @@ describe("streamedTabs", () => {
     },
   ];
 
+  type TabAvailability = Partial<
+    Record<TabKey, { enabled: boolean; disabledReason?: string }>
+  >;
+
   // An awaited act lets React retry the suspended rail when the promise settles.
-  async function renderStreamed(
-    streamedTabs: Promise<readonly EntityViewTab<TabKey>[]>,
-  ) {
+  async function renderStreamed(streamedAvailability: Promise<TabAvailability>) {
     await act(async () => {
       render(
         <EntityViewShell
           viewLabel="Record View"
           title="Alpha record"
           tabs={pendingTabs}
-          streamedTabs={streamedTabs}
+          streamedAvailability={streamedAvailability}
           activeTab="summary"
           defaultTab="summary"
         >
@@ -419,8 +421,7 @@ describe("streamedTabs", () => {
 
   it("shows the content and the pending rail until the tabs resolve", async () => {
     const user = userEvent.setup();
-    let settle: (value: readonly EntityViewTab<TabKey>[]) => void = () =>
-      undefined;
+    let settle: (value: TabAvailability) => void = () => undefined;
     await renderStreamed(
       new Promise((resolve) => {
         settle = resolve;
@@ -437,10 +438,7 @@ describe("streamedTabs", () => {
     ).toBeInTheDocument();
 
     await act(async () => {
-      settle([
-        { key: "summary", label: "Summary" },
-        { key: "records", label: "Records" },
-      ]);
+      settle({ records: { enabled: true } });
       await Promise.resolve();
     });
 
@@ -455,8 +453,7 @@ describe("streamedTabs", () => {
 
   it("keeps the mobile Views sheet open while the tabs resolve", async () => {
     const user = userEvent.setup();
-    let settle: (value: readonly EntityViewTab<TabKey>[]) => void = () =>
-      undefined;
+    let settle: (value: TabAvailability) => void = () => undefined;
     await renderStreamed(
       new Promise((resolve) => {
         settle = resolve;
@@ -471,10 +468,7 @@ describe("streamedTabs", () => {
     expect(sheetTile()).toHaveAttribute("aria-disabled", "true");
 
     await act(async () => {
-      settle([
-        { key: "summary", label: "Summary" },
-        { key: "records", label: "Records" },
-      ]);
+      settle({ records: { enabled: true } });
       await Promise.resolve();
     });
 
@@ -488,15 +482,9 @@ describe("streamedTabs", () => {
   it("keeps a tab the resolved rail closes from navigating", async () => {
     const user = userEvent.setup();
     await renderStreamed(
-      Promise.resolve([
-        { key: "summary", label: "Summary" },
-        {
-          key: "records",
-          label: "Records",
-          enabled: false,
-          disabledReason: "No records.",
-        },
-      ]),
+      Promise.resolve({
+        records: { enabled: false, disabledReason: "No records." },
+      }),
     );
 
     expect(recordsTab()).toHaveAttribute("title", "No records.");

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
-import { defaultBlastFormValues } from "@/lib/forms/(genomics)/blast/blast-form-schema";
+import { defaultBlastFormValues } from "@/lib/forms/(genomics)/blast/blast-defaults";
 import {
   closeRerunWindow,
   rerunJob,

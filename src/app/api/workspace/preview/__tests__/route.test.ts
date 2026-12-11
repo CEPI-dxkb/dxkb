@@ -15,10 +15,18 @@ const mockResolve = vi.mocked(resolveWorkspaceDownload);
 
 function makeResolvedDownload(
   body: string,
-  opts: { contentLength?: number; filename?: string; contentType?: string } = {},
+  opts: {
+    contentLength?: number;
+    contentRange?: string;
+    status?: number;
+    filename?: string;
+    contentType?: string;
+  } = {},
 ) {
   const {
     contentLength,
+    contentRange,
+    status = 200,
     filename = "test.txt",
     contentType = "text/plain",
   } = opts;
@@ -27,8 +35,11 @@ function makeResolvedDownload(
   if (contentLength !== undefined) {
     headers.set("Content-Length", String(contentLength));
   }
+  if (contentRange !== undefined) {
+    headers.set("Content-Range", contentRange);
+  }
 
-  const shockResponse = new Response(body, { headers });
+  const shockResponse = new Response(body, { status, headers });
 
   return { shockResponse, filename, contentType };
 }
@@ -212,5 +223,72 @@ describe("GET /api/workspace/preview/[...path]", () => {
     expect(res.status).toBe(500);
     const body = (await res.json()) as { error?: string };
     expect(body.error).toBe("Internal server error");
+  });
+
+  it("passes rangeMaxBytes to resolveWorkspaceDownload and marks 206 Partial Content truncated", async () => {
+    const slice = "row1\nrow2\nrow3\nrow4\npartial";
+    mockResolve.mockResolvedValue(
+      makeResolvedDownload(slice, {
+        status: 206,
+        contentLength: slice.length,
+        contentRange: `bytes 0-${String(slice.length - 1)}/500`,
+      }),
+    );
+
+    const req = mockNextRequest({
+      url: "http://localhost:3019/api/workspace/preview/user/home/data.csv",
+      searchParams: { maxBytes: "26" },
+    });
+    const res = await GET(req, makeParams(["user", "home", "data.csv"]));
+
+    expect(mockResolve).toHaveBeenCalledWith(
+      ["user", "home", "data.csv"],
+      { rangeMaxBytes: 26 },
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Truncated")).toBe("true");
+    expect(await res.text()).toBe("row1\nrow2\nrow3\nrow4\n");
+  });
+
+  it("detects truncation from 206 Content-Range total even when upstream sends exactly maxBytes", async () => {
+    const slice = "row1\nrow2\nrow3\nrow4\n123456"; // 26 bytes
+    mockResolve.mockResolvedValue(
+      makeResolvedDownload(slice, {
+        status: 206,
+        contentLength: slice.length,
+        contentRange: "bytes 0-25/500",
+      }),
+    );
+
+    const req = mockNextRequest({
+      url: "http://localhost:3019/api/workspace/preview/user/home/data.csv",
+      searchParams: { maxBytes: "26" },
+    });
+    const res = await GET(req, makeParams(["user", "home", "data.csv"]));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Truncated")).toBe("true");
+    expect(await res.text()).toBe("row1\nrow2\nrow3\nrow4\n");
+  });
+
+  it("does not mark 206 Partial Content truncated when Content-Range covers the full file", async () => {
+    const content = "line1\nline2\n";
+    mockResolve.mockResolvedValue(
+      makeResolvedDownload(content, {
+        status: 206,
+        contentLength: content.length,
+        contentRange: `bytes 0-${String(content.length - 1)}/${String(content.length)}`,
+      }),
+    );
+
+    const req = mockNextRequest({
+      url: "http://localhost:3019/api/workspace/preview/user/home/file.txt",
+      searchParams: { maxBytes: "100" },
+    });
+    const res = await GET(req, makeParams(["user", "home", "file.txt"]));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Truncated")).toBeNull();
+    expect(await res.text()).toBe(content);
   });
 });

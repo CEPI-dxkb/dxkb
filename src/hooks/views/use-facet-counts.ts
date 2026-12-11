@@ -51,8 +51,9 @@ export function useFacetCounts({
 }: UseFacetCountsOptions) {
   const queryClient = useQueryClient();
   // Facet counts are the slow part of a collection read, so each field has its own query; paging and sorting fetch rows only.
-  const facetQueryOptions = (field: string) => ({
-    ...facetCountQueryOptions(
+  // A new scope is a new observer per field, which `keepPreviousData` never sees; `shownFacets` keeps the previous counts on screen.
+  const facetQueryOptions = (field: string) =>
+    facetCountQueryOptions(
       repository,
       resource,
       {
@@ -63,10 +64,7 @@ export function useFacetCounts({
         fields: [idField],
       },
       field,
-    ),
-    // A new scope is a new observer per field, which `keepPreviousData` never sees; `shownFacets` keeps the previous counts on screen.
-    staleTime: 30_000,
-  });
+    );
 
   const facetQueries = useQueries({
     queries: facetFields.map((field) => facetQueryOptions(field)),

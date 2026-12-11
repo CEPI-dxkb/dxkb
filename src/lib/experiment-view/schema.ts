@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { experimentIdPattern, maxExperimentIdLength } from "./id";
 
 const scalar = z.union([z.string(), z.number()]);
 const stringList = z.union([z.string(), z.array(z.string())]);
 const scalarList = z.union([scalar, z.array(scalar)]);
 const experimentIdSchema = z
   .string()
-  .max(1_000)
-  .regex(/^(?=.*[1-9])\d+$/);
+  .max(maxExperimentIdLength)
+  .regex(experimentIdPattern);
 
 export const experimentViewRecordSchema = z.looseObject({
   exp_id: experimentIdSchema,
@@ -52,6 +53,4 @@ export const biosetViewRecordSchema = z.looseObject({
 export type ExperimentViewRecord = z.infer<typeof experimentViewRecordSchema>;
 export type BiosetViewRecord = z.infer<typeof biosetViewRecordSchema>;
 
-export function isExperimentId(value: string): boolean {
-  return experimentIdSchema.safeParse(value).success;
-}
+export { isExperimentId } from "./id";

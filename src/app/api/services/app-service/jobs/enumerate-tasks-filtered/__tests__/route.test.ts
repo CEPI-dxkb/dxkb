@@ -289,4 +289,109 @@ describe("POST /api/services/app-service/jobs/enumerate-tasks-filtered", () => {
 
     expect(response.status).toBe(200);
   });
+
+  it("strips unused app_spec, scheduler fields, and internal _-prefixed parameters while preserving list and rerun parameters", async () => {
+    mockAppService.enumerateTasksFiltered.mockResolvedValue({
+      jobs: [
+        {
+          id: "job-1",
+          app: "GeneTree",
+          status: "completed",
+          submit_time: "2026-11-30T22:56:05Z",
+          owner: "user@bvbrc",
+          output_path: "/user@bvbrc/home/trees",
+          output_file: "tree-1",
+          app_spec: {
+            id: "GeneTree",
+            script: "App-GeneTree",
+            label: "Build gene tree",
+            description: "Long description blob",
+          },
+          hostname: "node-17",
+          parent_id: "0",
+          req_policy_data: { constraint: "sim" },
+          req_is_control_task: 0,
+          last_checked_time: "2026-11-30T23:03:55Z",
+          stdout_shock_node: "shock-1",
+          stderr_shock_node: "shock-2",
+          parameters: {
+            output_path: "/user@bvbrc/home/trees",
+            output_file: "tree-1",
+            tree_type: "viral_genome",
+            alphabet: "DNA",
+            _preflight: {
+              cpu: 8,
+              memory: "32G",
+              runtime: 7200,
+              policy_data: { constraint: "sim" },
+            },
+            _internal_flag: true,
+          },
+        },
+      ],
+      totalTasks: 1,
+    });
+
+    const request = mockNextRequest({ method: "POST", body: {} });
+    const response = await POST(request, {});
+    const data = (await response.json()) as {
+      jobs: Record<string, unknown>[];
+      totalTasks: number;
+    };
+
+    expect(response.status).toBe(200);
+    expect(data.totalTasks).toBe(1);
+    expect(data.jobs).toEqual([
+      {
+        id: "job-1",
+        app: "GeneTree",
+        status: "completed",
+        submit_time: "2026-11-30T22:56:05Z",
+        owner: "user@bvbrc",
+        output_path: "/user@bvbrc/home/trees",
+        output_file: "tree-1",
+        parameters: {
+          output_path: "/user@bvbrc/home/trees",
+          output_file: "tree-1",
+          tree_type: "viral_genome",
+          alphabet: "DNA",
+        },
+      },
+    ]);
+  });
+
+  it("trims the jobs of a multi-status read the same way", async () => {
+    mockAppService.enumerateTasksByStatuses.mockResolvedValue({
+      jobs: [
+        {
+          id: "job-1",
+          app: "GeneTree",
+          status: "failed",
+          app_spec: { id: "GeneTree", description: "Long description blob" },
+          hostname: "node-17",
+          parameters: { output_file: "tree-1", _preflight: { cpu: 8 } },
+        },
+      ],
+      totalTasks: 1,
+    });
+
+    const request = mockNextRequest({
+      method: "POST",
+      body: { statuses: ["failed"] },
+    });
+    const response = await POST(request, {});
+    const data = (await response.json()) as unknown;
+
+    expect(data).toEqual({
+      jobs: [
+        {
+          id: "job-1",
+          app: "GeneTree",
+          status: "failed",
+          parameters: { output_file: "tree-1" },
+        },
+      ],
+      totalTasks: 1,
+    });
+  });
 });

@@ -293,7 +293,7 @@ const Team = () => {
   return (
     <div id="team-container" className="flex w-full flex-col items-center">
       <FooterHeader title="Our Team" />
-      {institutions.map((institution) => (
+      {institutions.map((institution, index) => (
         <div className="team-section" key={institution.name}>
           <div
             id={`${institution.name.toLowerCase().replace(/\s+/g, "-")}-team`}
@@ -306,7 +306,7 @@ const Team = () => {
                 fill
                 sizes="(min-width: 640px) 400px, 300px"
                 className="object-contain"
-                priority
+                preload={index === 0}
               />
             </div>
             {(() => {

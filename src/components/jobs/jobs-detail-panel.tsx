@@ -255,6 +255,7 @@ function JobDetails({ job }: { job: JobListItem }) {
           </p>
           <Link
             href={job.externalRun.href}
+            prefetch={false}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             Open run page

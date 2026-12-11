@@ -3,8 +3,6 @@
 import type React from "react";
 import { useId, type CSSProperties } from "react";
 import { FlexRender, type Header, type RowData } from "@tanstack/react-table";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
 import { TableHead } from "@/components/ui/table";
 import { GridSortButton } from "./grid/grid-sort-button";
@@ -15,6 +13,11 @@ function columnSizeValue(size: number | undefined) {
   return size === undefined ? undefined : `${String(size)}px`;
 }
 
+/** A header's text, or its column id when the header renders something else. */
+export function getColumnLabel(header: unknown, fallbackId: string): string {
+  return typeof header === "string" && header.length > 0 ? header : fallbackId;
+}
+
 interface DraggableTableHeaderProps<T extends RowData> {
   header: Header<FileTableFeatures, T>;
   size: number | undefined;
@@ -22,6 +25,18 @@ interface DraggableTableHeaderProps<T extends RowData> {
   isResizing: boolean;
   /** Pinned to the left edge (`stickyFirstColumn`, on the first visible column). */
   sticky: boolean;
+  /** This column is the one being dragged. */
+  isDragging: boolean;
+  /** The edge a drop on this cell would put the dragged column at, if any. */
+  dropEdge: "left" | "right" | null;
+  /** The id of the screen-reader instructions for the keyboard handle. */
+  reorderInstructionsId: string;
+  onDragStart: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDragOver: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDragLeave: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDrop: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDragEnd: () => void;
+  onKeyboardReorder: (columnId: string, delta: -1 | 1) => void;
   onResizeStart: (
     columnId: string,
     event: React.PointerEvent<HTMLElement>,
@@ -32,8 +47,9 @@ interface DraggableTableHeaderProps<T extends RowData> {
 
 /**
  * One FileTable header cell: the column's sort pill (`GridSortButton`), a
- * dnd-kit reorder handle and a resize handle. Its own module so a test can
- * count its renders.
+ * native drag-and-drop reorder handle (Left and Right arrows move the column
+ * from the keyboard) and a resize handle. Its own module so a test can count
+ * its renders.
  */
 export function DraggableTableHeader<T extends RowData>({
   header,
@@ -41,28 +57,24 @@ export function DraggableTableHeader<T extends RowData>({
   widthSetting,
   isResizing,
   sticky,
+  isDragging,
+  dropEdge,
+  reorderInstructionsId,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onKeyboardReorder,
   onResizeStart,
   onSort,
   sort,
 }: DraggableTableHeaderProps<T>) {
-  const {
-    attributes,
-    isDragging,
-    listeners,
-    setActivatorNodeRef,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({
-    id: header.column.id,
-  });
   const labelId = useId();
 
   const meta = header.column.columnDef.meta;
   const style = {
     "--col-size": columnSizeValue(size),
-    "--drag-transform": CSS.Translate.toString(transform),
-    transition,
   } as CSSProperties;
 
   const isFirst = header.index === 0;
@@ -71,7 +83,7 @@ export function DraggableTableHeader<T extends RowData>({
     meta?.headerClassName ?? (isFirst ? "pl-6" : "pl-2"),
     // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
     meta?.className ?? "",
-    "group/th w-(--col-size) max-w-(--col-size) min-w-(--col-size) transform-(--drag-transform) whitespace-nowrap",
+    "group/th w-(--col-size) max-w-(--col-size) min-w-(--col-size) whitespace-nowrap",
     // A sticky cell is its own handles' containing block. It stacks above the
     // other cells' resize handles (`z-10`), which would otherwise catch the
     // pointer as a scrolled column's edge passes beneath it. The other cells
@@ -84,8 +96,7 @@ export function DraggableTableHeader<T extends RowData>({
   const isLast = header.index === (header.headerGroup?.headers.length ?? 0) - 1;
 
   const sortField = meta?.sortField;
-  const headerLabel = header.column.columnDef.header;
-  const label = typeof headerLabel === "string" ? headerLabel : header.column.id;
+  const label = getColumnLabel(header.column.columnDef.header, header.column.id);
   const direction =
     sortField !== undefined && sort.field === sortField ? sort.direction : false;
   const ariaSort =
@@ -99,19 +110,18 @@ export function DraggableTableHeader<T extends RowData>({
   const minSize = header.column.columnDef.minSize ?? 40;
   const maxSize = header.column.columnDef.maxSize ?? 1000;
   const resizeWithKeyboard = (delta: number) => {
-    const size = Math.min(
+    const nextSize = Math.min(
       maxSize,
       Math.max(minSize, header.column.getSize() + delta),
     );
     header.getContext().table.setColumnSizing((current) => ({
       ...current,
-      [header.column.id]: size,
+      [header.column.id]: nextSize,
     }));
   };
 
   return (
     <TableHead
-      ref={setNodeRef}
       colSpan={header.colSpan}
       data-column-id={header.column.id}
       aria-sort={ariaSort}
@@ -119,22 +129,57 @@ export function DraggableTableHeader<T extends RowData>({
       variant="divider-strong-muted"
       className={className}
       style={style}
+      onDragOver={(event) => {
+        onDragOver(header.column.id, event);
+      }}
+      onDragLeave={(event) => {
+        onDragLeave(header.column.id, event);
+      }}
+      onDrop={(event) => {
+        onDrop(header.column.id, event);
+      }}
     >
-      {/* The whole cell drags (the sensors wait for a movement, so a press on
-          the sort pill still sorts); the keyboard picks the column up from the
-          handle under the label, a sibling of the pill, so that neither control
-          sits inside the other. The cell takes its name from the pill or the
-          label alone (`aria-labelledby`), so the handle's "Move … column" is
-          not read with every cell of the column, and only the handle stops a
-          touch from scrolling the table. */}
+      {dropEdge && (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-y-1 z-20 w-0.5 bg-info",
+            dropEdge === "left" ? "left-0" : "right-0",
+          )}
+        />
+      )}
+      {/* The whole cell drags (a drag needs a movement, so a press on the sort
+          pill still sorts); the keyboard moves the column from the handle
+          under the label, a sibling of the pill, so that neither control sits
+          inside the other. The cell takes its name from the pill or the label
+          alone (`aria-labelledby`), so the handle's "Reorder … column" is not
+          read with every cell of the column, and only the handle stops a touch
+          from scrolling the table. */}
       <div
-        {...listeners}
+        draggable
+        onDragStart={(event) => {
+          onDragStart(header.column.id, event);
+        }}
+        onDragEnd={onDragEnd}
         className="relative flex w-full min-w-0 cursor-grab items-center gap-1 select-none active:cursor-grabbing"
       >
         <span
-          ref={setActivatorNodeRef}
-          {...attributes}
-          aria-label={`Move ${label} column`}
+          role="button"
+          tabIndex={0}
+          aria-label={`Reorder ${label} column`}
+          aria-roledescription="sortable"
+          aria-describedby={reorderInstructionsId}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              event.stopPropagation();
+              onKeyboardReorder(header.column.id, -1);
+            } else if (event.key === "ArrowRight") {
+              event.preventDefault();
+              event.stopPropagation();
+              onKeyboardReorder(header.column.id, 1);
+            }
+          }}
           className="absolute inset-0 touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         {sortField ? (

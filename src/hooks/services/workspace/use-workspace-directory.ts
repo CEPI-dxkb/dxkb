@@ -106,12 +106,11 @@ function modeQueryKey(mode: WorkspaceDirectoryMode): readonly unknown[] {
   }
 }
 
-function isAuthenticatedMode(mode: WorkspaceDirectoryMode): boolean {
+function modeNeedsPermissions(mode: WorkspaceDirectoryMode): boolean {
   return (
     mode.kind === "home" ||
     mode.kind === "sharedRoot" ||
-    mode.kind === "sharedPath" ||
-    mode.kind === "jobResult"
+    mode.kind === "sharedPath"
   );
 }
 
@@ -191,22 +190,20 @@ export function useWorkspaceDirectory(
   const items = listingQuery.data ?? [];
   const itemPaths = items.map((item) => item.path);
 
+  const needsPermissions = modeNeedsPermissions(mode);
   const permissionsEnabled =
-    enabled && isAuthenticatedMode(mode) && itemPaths.length > 0;
+    enabled && needsPermissions && itemPaths.length > 0;
   const permissionsQuery = useQuery<ListPermissionsResult>({
     queryKey: workspaceQueryKeys.permissions(itemPaths),
     queryFn: () => repository.listPermissions(itemPaths),
     enabled: permissionsEnabled,
-    initialData: options.initialPermissions,
+    initialData: needsPermissions ? options.initialPermissions : undefined,
     staleTime: 2 * 60 * 1000,
   });
 
   const currentPath = modeDirectoryPath(mode);
   const currentPathPermissionsEnabled =
-    enabled &&
-    isAuthenticatedMode(mode) &&
-    !!currentPath &&
-    mode.kind === "sharedPath";
+    enabled && !!currentPath && mode.kind === "sharedPath";
   const currentPathPermissionsQuery = useQuery<ListPermissionsResult>({
     queryKey: currentPath
       ? workspaceQueryKeys.permissions([currentPath])
@@ -219,27 +216,26 @@ export function useWorkspaceDirectory(
     staleTime: 2 * 60 * 1000,
   });
 
-  const isAuthenticated = isAuthenticatedMode(mode);
-
   // Explicit memo: the compiler leaves this uncached, and a new object each render remounts every workspace table cell.
   const listingData = listingQuery.data;
   const permissionsData = permissionsQuery.data;
   const memberCountByPath = useMemo(() => {
-    if (!isAuthenticated || !permissionsData) return undefined;
+    if (!needsPermissions || !permissionsData) return undefined;
     const counts: Record<string, number> = {};
     for (const item of listingData ?? []) {
       const list = permissionsData[item.path];
       counts[item.path] = Array.isArray(list) ? list.length : 0;
     }
     return counts;
-  }, [isAuthenticated, permissionsData, listingData]);
+  }, [needsPermissions, permissionsData, listingData]);
 
-  const combinedPermissions: ListPermissionsResult | undefined = isAuthenticated
-    ? {
-        ...(currentPathPermissionsQuery.data ?? {}),
-        ...(permissionsQuery.data ?? {}),
-      }
-    : undefined;
+  const combinedPermissions: ListPermissionsResult | undefined =
+    needsPermissions
+      ? {
+          ...(currentPathPermissionsQuery.data ?? {}),
+          ...(permissionsQuery.data ?? {}),
+        }
+      : undefined;
 
   const listingRefetch = listingQuery.refetch;
   const permissionsRefetch = permissionsQuery.refetch;

@@ -441,7 +441,7 @@ async function pickAssociation(
   user: ReturnType<typeof userEvent.setup>,
   panel: ReturnType<typeof tablePanel>,
 ) {
-  await user.click(panel.getByRole("button", { name: /^Filters/ }));
+  await user.click(await panel.findByRole("button", { name: /^Filters/ }));
   await user.click(
     within(await screen.findByRole("listbox", { name: "Filters" })).getByRole(
       "option",
@@ -1229,9 +1229,9 @@ describe("Interactions Graph layout across tab switches", () => {
 
     await user.click(screen.getByRole("tab", { name: "Graph" }));
 
-    expect(await graphPanel().findByRole("status")).toHaveTextContent(
-      "Laying out…",
-    );
+    await waitFor(() => {
+      expect(graphPanel().getByRole("status")).toHaveTextContent("Laying out…");
+    });
     expect(graphPanel().getByRole("button", { name: "Export" })).toBeDisabled();
     const nodeCount = vi.mocked(requestGraphLayout).mock.calls[0][0].nodeCount;
     expect(nodeCount).toBe(6);

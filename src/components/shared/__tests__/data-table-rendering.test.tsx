@@ -1374,6 +1374,21 @@ describe("DataTable empty state", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the failure footer under hideFooter when no rows are held", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        hideFooter
+        errorMessage="Results could not be loaded."
+      />,
+    );
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+  });
+
   it("keeps the footer count when errorMessage is set but rows are still shown", () => {
     render(
       <DataTable

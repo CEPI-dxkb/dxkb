@@ -252,7 +252,7 @@ describe("FileTable with the real virtualizer", () => {
         name: new RegExp(label),
       });
       const handle = within(header).getByRole("button", {
-        name: `Move ${label} column`,
+        name: `Reorder ${label} column`,
       });
       const nameSource = document.getElementById(
         header.getAttribute("aria-labelledby") ?? "",
@@ -272,7 +272,7 @@ describe("FileTable with the real virtualizer", () => {
 
     const header = screen.getByRole("columnheader", { name: /Submit/ });
     const handle = within(header).getByRole("button", {
-      name: "Move Submit column",
+      name: "Reorder Submit column",
     });
     expect(handle).toHaveClass("touch-none");
     for (

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeMenuOptions } from "@/components/navbars/theme-menu-options";
 import { SignoutButton } from "@/components/auth/signout-button";
-import { SuLoginDialog } from "@/components/auth/su-login-dialog";
 import {
   useAuth,
   useExitImpersonation,
@@ -39,12 +39,22 @@ import {
   ShieldX,
 } from "lucide-react";
 
+// Only admins who open "SU Login" need the impersonation dialog and its form/dialog chunk.
+const SuLoginDialog = dynamic(
+  () =>
+    import("@/components/auth/su-login-dialog").then(
+      (module) => module.SuLoginDialog,
+    ),
+  { ssr: false },
+);
+
 export function UserAvatarDropdown() {
   const { user, isAdmin, isImpersonating, isVerified } = useAuth();
   const exitImpersonation = useExitImpersonation();
   const resendVerificationEmail = useResendVerificationEmail();
   const wsUsername = workspaceUsername(user);
   const [suDialogOpen, setSuDialogOpen] = useState(false);
+  const [suDialogMounted, setSuDialogMounted] = useState(false);
 
   return (
     <>
@@ -144,6 +154,7 @@ export function UserAvatarDropdown() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => {
+                        setSuDialogMounted(true);
                         setSuDialogOpen(true);
                       }}
                     >
@@ -178,7 +189,9 @@ export function UserAvatarDropdown() {
           </DropdownMenu>
         </div>
       </div>
-      <SuLoginDialog open={suDialogOpen} onOpenChange={setSuDialogOpen} />
+      {suDialogMounted && (
+        <SuLoginDialog open={suDialogOpen} onOpenChange={setSuDialogOpen} />
+      )}
     </>
   );
 }

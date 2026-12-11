@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
@@ -6,6 +7,18 @@ import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import type { JobListItem } from "@/types/workspace";
 import { JobDetailsPanel } from "../jobs-detail-panel";
+
+vi.mock("next/link", () => ({
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a data-prefetch={String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 const job: JobListItem = {
   id: "9000001",
@@ -133,10 +146,9 @@ describe("JobDetailsPanel for a run that is not a BV-BRC job", () => {
       wrapper: createQueryClientWrapper(),
     });
 
-    expect(screen.getByRole("link", { name: "Open run page" })).toHaveAttribute(
-      "href",
-      "/services/vaxpipe/runs/sub_74b49b49",
-    );
+    const runLink = screen.getByRole("link", { name: "Open run page" });
+    expect(runLink).toHaveAttribute("href", "/services/vaxpipe/runs/sub_74b49b49");
+    expect(runLink).toHaveAttribute("data-prefetch", "false");
     expect(screen.queryByRole("button", { name: /standard output/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /error output/i })).toBeNull();
     expect(screen.getAllByText("sub_74b49b49").length).toBeGreaterThan(0);

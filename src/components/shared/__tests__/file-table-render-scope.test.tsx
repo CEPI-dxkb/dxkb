@@ -262,7 +262,7 @@ describe("FileTable keyboard scrolling", () => {
   });
 
   it.each([
-    ["a header's Move handle", () => screen.getByRole("button", { name: "Move Name column" })],
+    ["a header's Reorder handle", () => screen.getByRole("button", { name: "Reorder Name column" })],
     ["a resize separator", () => screen.getByRole("separator", { name: "Resize Name column" })],
     ["a row checkbox", () => screen.getByRole("checkbox", { name: "Select Job 0" })],
   ])(

@@ -102,7 +102,9 @@ export interface ActionPanelShellProps {
  *
  * "Closed" is `isCollapsed()`, never a share of 0 (the collapsed share is the rail's). Open and
  * close go through the panel handle in a layout effect; a drag or key that collapses or expands
- * the panel is reported as `"drag"`, and only an expanded user resize is saved.
+ * the panel is reported as `"drag"`, and only an expanded user resize is saved. Any other layout
+ * change leaves `open` alone: a container resize that snaps an open panel to the rail reopens it
+ * at its minimum.
  */
 export function ActionPanelShell({
   children,
@@ -176,9 +178,10 @@ export function ActionPanelShell({
     null,
   )
 
-  // Bumped on every reported drag open or close, so the effect below runs even when a controlled
-  // owner leaves `open` as it was: the panel then goes back to what `open` says.
-  const [dragReports, setDragReports] = useState(0)
+  // Bumped whenever the panel's physical state stops matching `open` without `open` changing, so
+  // the effect below runs and puts the panel back to what `open` says: a drag open or close a
+  // controlled owner ignores, or a container resize the library answers by collapsing the panel.
+  const [layoutMismatches, setLayoutMismatches] = useState(0)
 
   const openSize = panelBounds.defaultSize
   const minSize = panelBounds.minSize
@@ -193,10 +196,19 @@ export function ActionPanelShell({
       detail.resize(openSize)
       // The panel is collapsible, so a size under the midpoint between the rail and minSize
       // (a small saved share, or one saved on a wider screen) snaps back to the rail; open at
-      // the minimum instead. The same path fixes a panel that registered open at such a size.
+      // the minimum instead. The same path fixes a panel that registered open at such a size, and
+      // one a container resize collapsed (a share that fit the wider group is under the midpoint
+      // of the narrower one).
       if (detail.isCollapsed()) detail.resize(minSize)
     }
-  }, [open, openSize, minSize, registeredPanelId, registrationKey, dragReports])
+  }, [
+    open,
+    openSize,
+    minSize,
+    registeredPanelId,
+    registrationKey,
+    layoutMismatches,
+  ])
 
   return (
     <ResizablePanelGroup
@@ -206,13 +218,19 @@ export function ActionPanelShell({
       onLayoutChanged={(layout, meta) => {
         const reported = panelId in layout ? panelId : null
         if (reported !== registeredPanelId) setRegisteredPanelId(reported)
-        // Only a drag or keyboard resize counts: not mount, window resizes or imperative
-        // open/close.
-        if (!meta.isUserInteraction) return
+        if (reported === null) return
         const collapsed = panelRef.current?.isCollapsed() ?? false
+        // Mount, a container resize or an imperative open or close is no user's choice: `open`
+        // stays, nothing is saved, and a panel that no longer matches `open` (a narrower group
+        // snapping an open panel to the rail) is put back, at its minimum if it has to be.
+        if (!meta.isUserInteraction) {
+          if (collapsed === open) setLayoutMismatches((count) => count + 1)
+          return
+        }
+        // A drag or keyboard resize that collapses or expands the panel opens or closes it.
         if (collapsed === open) {
           setOpen(!collapsed, "drag")
-          setDragReports((count) => count + 1)
+          setLayoutMismatches((count) => count + 1)
         }
         if (!collapsed) {
           panelSize.onCommit({

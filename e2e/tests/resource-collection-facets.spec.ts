@@ -184,7 +184,8 @@ test.describe("resource collection facet counts", () => {
     });
 
     await collection.goto("influenza");
-    await expect.poll(() => rowPages).toContain("2");
+    await expect.poll(() => rowPages).toContain("1");
+    expect(rowPages).toEqual(["1"]);
     expect(reads).toHaveLength(0);
 
     await toolbar.openFilters();
@@ -425,8 +426,8 @@ test.describe("resource collection facet counts", () => {
     page,
   }) => {
     const customRql = "and(in(taxon_lineage_ids,(3050294)),ne(genome_status,Deprecated))";
-    // At 1100px the row cannot hold every item next to "+N", so Columns wraps (the width
-    // where "+N" used to be clipped).
+    // A crowded row: three filters and a query chip at 1100px, where "+N" used to be clipped
+    // and the row wrapped once "+N" was measured.
     await page.setViewportSize({ width: 1100, height: 720 });
     const collection = await openGenomeCollection(page);
     const { toolbar } = collection;
@@ -444,9 +445,20 @@ test.describe("resource collection facet counts", () => {
     await expect(toolbar.moreFiltersButton()).toBeVisible();
     await expect.poll(() => toolbar.moreFiltersButtonFits()).toBe(true);
 
-    // One height from the first frame the toolbar painted: two lines (82px), never the
-    // 44px single line that wraps once "+N" is measured.
-    expect(await toolbar.rowHeightsSinceLoad()).toEqual([82]);
+    // The row's height once "+N" is measured and the layout has settled. How many lines a
+    // crowded row takes depends on the platform's fonts (one on CI Linux, two on macOS), so
+    // the test pins that the first frame already painted that height, not what it is.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    const settled = await toolbar.currentRowHeight();
+    expect(settled).toBeGreaterThan(0);
+    // One height from the first frame the toolbar painted: a row that painted on one line and
+    // wrapped once "+N" was measured would record [44, 82].
+    expect(await toolbar.rowHeightsSinceLoad()).toEqual([settled]);
   });
 
   test("keeps a pick on a facet the URL used to drop, on its (empty) bucket, and on a value with a colon", async ({

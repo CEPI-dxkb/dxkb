@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type * as z from "@/lib/zod-mini";
 
 export const maxExportRows = 10_000;
 /**
@@ -47,7 +47,7 @@ export interface ResourceDefinition<
   idField: string;
   identifierFields: readonly string[];
   fields: Readonly<Record<string, ResourceField>>;
-  schema: z.ZodType<T>;
+  schema: z.ZodMiniType<T>;
 }
 
 export interface SortKey {

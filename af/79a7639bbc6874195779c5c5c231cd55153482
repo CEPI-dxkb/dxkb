@@ -1,0 +1,19 @@
+src/lib/e2e-fixtures/outages.ts
+  s_e17740eb298446::t_680226f2a8230c 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af79a7639bbc6874195779c5c5c231cd55153482",
+  "prompts": {},
+  "sessions": {
+    "s_e17740eb298446": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "984f43bf-1fbc-430c-828d-447218d95899",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

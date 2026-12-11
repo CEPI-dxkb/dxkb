@@ -1,0 +1,49 @@
+src/lib/services/organisms/__tests__/reference-genomes.test.ts
+  s_35eba901673b23::t_e488f3146a19b4 81
+src/lib/services/organisms/__tests__/amr-distribution.test.ts
+  s_35eba901673b23::t_e16670cb14c882 60
+src/app/api/organisms/geo-details/__tests__/route.test.ts
+  s_35eba901673b23::t_5063107849c7b3 92-94,99-101,110-129,136-147
+  s_35eba901673b23::t_fad4e756145987 14
+src/lib/services/organisms/utils.ts
+  s_35eba901673b23::t_d39e48037e25dc 309
+  s_35eba901673b23::t_a5542587ec6a28 345
+src/lib/services/organisms/amr-distribution.ts
+  s_35eba901673b23::t_8e44344141d1c9 23
+src/lib/services/organisms/reference-genomes.ts
+  s_35eba901673b23::t_6c815fdab17271 91
+docs/taxon-view-tab-visibility.md
+  s_35eba901673b23::t_ee22fb77b3751d 274-281
+src/lib/services/organisms/__tests__/utils.test.ts
+  s_35eba901673b23::t_6aca3026d1a04e 86
+docs/architecture.md
+  s_35eba901673b23::t_713d5c5c22a8e5 313
+  s_35eba901673b23::t_6c8182ad27ca3e 353,357
+  s_35eba901673b23::t_836f2ceb177a44 310
+src/lib/services/statistics.ts
+  s_35eba901673b23::t_4f419985ac3918 71
+src/lib/services/organisms/__tests__/genera.test.ts
+  s_35eba901673b23::t_948ee647850752 41
+src/app/api/organisms/geo-details/route.ts
+  s_35eba901673b23::t_b646c77a4d07c6 45-61
+  s_35eba901673b23::t_998a11c4086d6a 5-6,14,84-87,89
+src/lib/services/__tests__/statistics.test.ts
+  s_35eba901673b23::t_b916f9979727c9 191-192
+  s_35eba901673b23::t_8868ed7b003c2a 87-88,90,93-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e358d86b73193f9250a321acdc438104106165a7",
+  "prompts": {},
+  "sessions": {
+    "s_35eba901673b23": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a479d2dffey4Ub5wAUh3IYKP",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

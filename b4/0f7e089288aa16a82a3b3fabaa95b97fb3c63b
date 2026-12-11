@@ -1,0 +1,24 @@
+src/components/copilot/__tests__/copilot-provider.test.tsx
+  s_63b9a8cfe402fe::t_1f4e74dc1f4cef 333-356
+  s_63b9a8cfe402fe::t_011ee3de26326a 4,13-14,17-51,72-73,215-230,234-332
+src/components/copilot/copilot-provider.tsx
+  s_63b9a8cfe402fe::t_84b55c362dbdf0 7,20-23,114-125,143-150,157-158,168,188-203,206-207,217,220-221
+src/components/copilot/copilot-active-runtime.tsx
+  s_63b9a8cfe402fe::t_ccd126eaa594c4 11-14,26-27,39-40,61-82,91,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b40f7e089288aa16a82a3b3fabaa95b97fb3c63b",
+  "prompts": {},
+  "sessions": {
+    "s_63b9a8cfe402fe": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a4a4930ffd6kFrSoy9Nv0Jho",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

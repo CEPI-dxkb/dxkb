@@ -6,6 +6,8 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { DataRepository } from "../client";
 import {
+  collectionQueryOptions,
+  collectionStaleTimeMs,
   facetCountQueryOptions,
   memberQueryOptions,
 } from "../query-options";
@@ -120,5 +122,24 @@ describe("facetCountQueryOptions", () => {
       expect(collection).toHaveBeenCalledOnce();
     });
     expect(collection.mock.calls[0][2]?.aborted).toBe(false);
+  });
+
+  it("marks facet counts fresh for 60 seconds", () => {
+    const options = facetCountQueryOptions(
+      new DataRepository(),
+      "genome",
+      scope,
+      "genome_status",
+    );
+    expect(options.staleTime).toBe(60_000);
+    expect(options.staleTime).toBe(collectionStaleTimeMs);
+  });
+
+  it("marks collection reads fresh for 60 seconds", () => {
+    const options = collectionQueryOptions(new DataRepository(), "genome", {
+      fields: ["genome_id"],
+    });
+    expect(options.staleTime).toBe(60_000);
+    expect(options.staleTime).toBe(collectionStaleTimeMs);
   });
 });

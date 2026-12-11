@@ -1,0 +1,21 @@
+src/lib/grid/__tests__/cursor.test.ts
+  s_6aa82662c29d6b::t_43a1b09f69cde1 122-127
+src/lib/grid/cursor.ts
+  s_6aa82662c29d6b::t_0825ed66b60222 86-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2131a66cf16c4b6177e2ce12b2a0b2182ecd4636",
+  "prompts": {},
+  "sessions": {
+    "s_6aa82662c29d6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92faba0e-3383-4a2f-aef5-8504f77f5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

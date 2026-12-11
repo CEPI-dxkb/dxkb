@@ -34,6 +34,14 @@ export interface FacetView {
 /** In px; matches `gap-1.5` on the track. */
 const pillGap = 6;
 const minSqueezedPill = 112;
+/** In px: the track's `px-1` (room for the focus ring), the 1px divider, its `mr-0.5` and one gap. */
+const trackChrome = 17;
+/**
+ * In px: the track's floor before "+N" is measured (`min-w-14` in `CollectionToolbar`), at
+ * least the measured floor of a one-digit "+N". The server HTML and the first client frame
+ * paint with it, so a crowded row wraps from the first frame instead of after the measurement.
+ */
+const unmeasuredTrackFloor = 56;
 
 export function PillFace({ label, values }: Pick<FacetView, "label" | "values">) {
   if (values.length === 0) {
@@ -196,13 +204,16 @@ export function ActiveFilterPill({
 
 /**
  * Pills behind "+N" are computed from a hidden row of every pill at natural
- * width; the pill whose popover is open always stays.
+ * width; the pill whose popover is open always stays. `minTrackWidth` is the
+ * track with "+N" alone, never under the unmeasured floor (0 until measured):
+ * the track must not shrink below it, or its `overflow-hidden` cuts "+N" off.
  */
 export function usePillOverflow(
   trackRef: RefObject<HTMLDivElement | null>,
   measureRef: RefObject<HTMLDivElement | null>,
 ) {
   const [overflowKey, setOverflowKey] = useState<string | null>(null);
+  const [moreWidth, setMoreWidth] = useState(0);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -216,18 +227,17 @@ export function usePillOverflow(
         held: element.dataset.measureHeld !== undefined,
         width: element.offsetWidth,
       }));
-      const moreWidth =
+      const more =
         measure.querySelector<HTMLElement>("[data-measure-more]")
           ?.offsetWidth ?? 0;
-      // px-1 (room for the focus ring) plus the divider and its margin.
-      const available = track.clientWidth - 17;
+      const available = track.clientWidth - trackChrome;
       const total = items.reduce(
         (sum, item, index) => sum + item.width + (index > 0 ? pillGap : 0),
         0,
       );
       const hidden: string[] = [];
       if (total > available) {
-        let used = moreWidth;
+        let used = more;
         for (const item of items) {
           if (item.held) used += item.width + pillGap;
         }
@@ -249,6 +259,7 @@ export function usePillOverflow(
         }
       }
       setOverflowKey(hidden.join("\u0000"));
+      setMoreWidth(more);
     };
     const resize = new ResizeObserver(compute);
     resize.observe(track);
@@ -269,5 +280,9 @@ export function usePillOverflow(
   return {
     overflow: new Set(overflowKey ? overflowKey.split("\u0000") : []),
     measured: overflowKey !== null,
+    minTrackWidth:
+      moreWidth > 0
+        ? Math.max(moreWidth + trackChrome, unmeasuredTrackFloor)
+        : 0,
   };
 }

@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
-import { renderToolbar } from "./fixtures/toolbar-harness";
+import { renderToString } from "react-dom/server";
+import { renderToolbar, toolbarHarness } from "./fixtures/toolbar-harness";
 
 const layout = stubMenuLayout();
 
@@ -149,5 +150,110 @@ describe("ActiveFilterPill", () => {
     expect(
       screen.getByRole("listbox", { name: "Filters" }),
     ).toBeInTheDocument();
+  });
+
+  describe("the track's floor", () => {
+    // jsdom lays nothing out: give the hidden "+N" face (the one the overflow count
+    // measures) a width, and every other element none.
+    let moreFaceWidth = 44;
+    beforeEach(() => {
+      moreFaceWidth = 44;
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.hasAttribute("data-measure-more") ? moreFaceWidth : 0;
+        },
+      );
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const track = () =>
+      document.querySelector("[data-measure-more]")?.parentElement
+        ?.parentElement;
+
+    it('keeps room for "+N" alone (its padding, divider and gap included), so the track never cuts it off', async () => {
+      layout.setClientWidth(0);
+      renderToolbar({
+        filters: { genome_status: ["WGS"], isolation_country: ["Germany"] },
+      });
+
+      const more = await screen.findByRole("button", {
+        name: /^2 more filters: /,
+      });
+      expect(more.parentElement).toBe(track());
+      expect(more.parentElement).toHaveClass("min-w-(--pill-track-min)");
+      expect(more.parentElement).not.toHaveClass("min-w-0");
+      expect(
+        more.parentElement?.style.getPropertyValue("--pill-track-min"),
+      ).toBe(`${String(moreFaceWidth + 17)}px`);
+    });
+
+    it("never measures below the floor it paints before measuring", async () => {
+      moreFaceWidth = 30;
+      layout.setClientWidth(0);
+      renderToolbar({
+        filters: { genome_status: ["WGS"], isolation_country: ["Germany"] },
+      });
+
+      const more = await screen.findByRole("button", {
+        name: /^2 more filters: /,
+      });
+      expect(more.parentElement).toHaveClass("min-w-(--pill-track-min)");
+      // `min-w-14`: 56px, more than 30 + 17.
+      expect(
+        more.parentElement?.style.getPropertyValue("--pill-track-min"),
+      ).toBe("56px");
+    });
+
+    it("paints its floor before \"+N\" is measured: in the server HTML, and while unmeasured", () => {
+      const filters = { genome_status: ["WGS"], isolation_country: ["Germany"] };
+      const host = document.createElement("div");
+      host.innerHTML = renderToString(toolbarHarness({ filters }).element);
+      const serverTrack = host.querySelector("[data-measure-more]")
+        ?.parentElement?.parentElement;
+      expect(serverTrack).toHaveClass("min-w-14");
+      expect(serverTrack).not.toHaveClass("min-w-0");
+
+      // A face that measures 0 (not laid out yet) leaves the floor in place.
+      moreFaceWidth = 0;
+      renderToolbar({ filters });
+      expect(track()).toHaveClass("min-w-14");
+      expect(track()).not.toHaveClass("min-w-(--pill-track-min)");
+    });
+
+    it("has no floor without a pill", async () => {
+      renderToolbar({ filters: {} });
+
+      await waitFor(() => {
+        expect(track()).toHaveClass("min-w-0");
+      });
+      expect(track()).not.toHaveClass("min-w-(--pill-track-min)");
+    });
+
+    it("measures the hidden face at the widest count the row can show", async () => {
+      layout.setClientWidth(0);
+      const fields = [
+        "genome_status",
+        "isolation_country",
+        "host_name",
+        "genus",
+        "species",
+        "strain",
+        "serovar",
+        "biovar",
+        "pathovar",
+        "mlst",
+        "segment",
+      ];
+      renderToolbar({
+        filters: Object.fromEntries(fields.map((field) => [field, ["x"]])),
+      });
+
+      await screen.findByRole("button", { name: /^11 more filters: / });
+      expect(document.querySelector("[data-measure-more]")).toHaveTextContent(
+        "+11",
+      );
+    });
   });
 });

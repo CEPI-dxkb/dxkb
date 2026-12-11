@@ -1284,6 +1284,147 @@ describe("useResourceCollection", () => {
   });
 });
 
+describe("useResourceCollection settled detail read", () => {
+  function renderSettling(data: DataRepository) {
+    return renderHook(
+      () =>
+        useResourceCollection({
+          repository: data,
+          resource: "genome",
+          idField: "genome_id",
+          prefetchNextPage: false,
+          fields: ["genome_id", "genome_name"],
+          detailFields: ["genome_id", "genome_name", "host_name"],
+          state: initialState,
+          onStateChange: vi.fn(),
+        }),
+      { wrapper },
+    );
+  }
+
+  function twoPageRows(data: DataRepository) {
+    vi.spyOn(data, "collection").mockResolvedValue({
+      rows: [
+        { genome_id: "100.1", genome_name: "Page value" },
+        { genome_id: "100.2", genome_name: "Page value 2" },
+      ],
+      total: 2,
+      facets: {},
+      page: 1,
+      pageSize: 200,
+    });
+  }
+
+  async function advance(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  /** Past the 200 ms wait, then the member read and Query's batched notify. */
+  async function settleRead() {
+    await advance(200);
+    for (let flush = 0; flush < 3; flush++) await advance(0);
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads the member once after the selection settles", async () => {
+    const data = repository();
+    const member = vi.spyOn(data, "member");
+    const { result } = renderSettling(data);
+    await waitFor(() => {
+      expect(result.current.rows).toHaveLength(1);
+    });
+    // Faked only once the rows are in, so waitFor's own timers stay real.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    for (const id of ["100.1", "100.2", "100.3"]) {
+      act(() => {
+        result.current.setSelection({ [id]: true });
+      });
+      await advance(50);
+    }
+    expect(member).not.toHaveBeenCalled();
+
+    await advance(200);
+    expect(member).toHaveBeenCalledTimes(1);
+    expect(member).toHaveBeenCalledWith(
+      "genome",
+      expect.objectContaining({ id: "100.3" }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("shows the new row's page record, not the previous member, while settling", async () => {
+    const data = repository();
+    twoPageRows(data);
+    const { result } = renderSettling(data);
+    await waitFor(() => {
+      expect(result.current.rows).toHaveLength(2);
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    act(() => {
+      result.current.setSelection({ "100.1": true });
+    });
+    await settleRead();
+    expect(result.current.detail?.genome_name).toBe("Projected detail");
+
+    act(() => {
+      result.current.setSelection({ "100.2": true });
+    });
+    await advance(100);
+    expect(result.current.detail?.genome_name).toBe("Page value 2");
+    expect(result.current.detailError).toBeNull();
+    expect(result.current.isDetailLoading).toBe(false);
+  });
+
+  it("does not carry the previous row's detail error to the next row", async () => {
+    const data = repository();
+    twoPageRows(data);
+    vi.spyOn(data, "member").mockRejectedValue(
+      new Error("Genome detail service unavailable"),
+    );
+    const { result } = renderSettling(data);
+    await waitFor(() => {
+      expect(result.current.rows).toHaveLength(2);
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    act(() => {
+      result.current.setSelection({ "100.1": true });
+    });
+    await settleRead();
+    expect(result.current.detailError).toBeInstanceOf(Error);
+
+    act(() => {
+      result.current.setSelection({ "100.2": true });
+    });
+    expect(result.current.detailError).toBeNull();
+    expect(result.current.detail?.genome_name).toBe("Page value 2");
+  });
+
+  it("reports an off-page row as loading while its read waits", async () => {
+    const data = repository();
+    const member = vi.spyOn(data, "member");
+    const { result } = renderSettling(data);
+    await waitFor(() => {
+      expect(result.current.rows).toHaveLength(1);
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    act(() => {
+      result.current.setSelection({ "200.1": true });
+    });
+    expect(member).not.toHaveBeenCalled();
+    expect(result.current.detail).toBeNull();
+    expect(result.current.isDetailLoading).toBe(true);
+  });
+});
+
 describe("useResourceCollection facet scope", () => {
   it("counts facets over their own structural scope when one is given", async () => {
     const data = repository();

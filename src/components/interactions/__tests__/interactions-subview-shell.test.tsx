@@ -2,7 +2,6 @@ import { useEffect, type ComponentProps } from "react";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 
 import {
-  collectionToolbarLayoutClasses,
   useCollectionToolbarLayout,
 } from "@/components/views/collection-filters/toolbar-layout";
 import type { GNode } from "@/lib/interactions/types";
@@ -72,11 +71,11 @@ vi.mock("@/components/views/resource-child-collection", () => ({
     lastTableProfile = profile;
     lastTableOptionProps = { defaultSort, defaultFilters };
     // What the Table's toolbar, three components down, would read.
-    const toolbarFrame = useCollectionToolbarLayout().frame;
+    const besideViewSwitch = String(useCollectionToolbarLayout().besideViewSwitch);
     return (
       <div
         data-testid="table-panel"
-        data-toolbar-frame={toolbarFrame}
+        data-beside-view-switch={besideViewSwitch}
         data-url-key={urlKey}
         data-resource={resource}
         data-rql={rql}
@@ -110,11 +109,11 @@ vi.mock("../interactions-graph", () => ({
       onCameraChange,
     } = props;
     // What the Graph's filter bar and selection bar would read.
-    const toolbarFrame = useCollectionToolbarLayout().frame;
+    const besideViewSwitch = String(useCollectionToolbarLayout().besideViewSwitch);
     return (
       <div
         data-testid="graph-panel"
-        data-toolbar-frame={toolbarFrame}
+        data-beside-view-switch={besideViewSwitch}
         data-rql={rql}
         data-keyword={keywordValue}
         data-selected={selected ? `${selected.kind}:${selected.id}` : "none"}
@@ -359,14 +358,13 @@ describe("InteractionsSubviewShell view switch", () => {
     render(<InteractionsSubviewShell rql={scope} />);
     fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
 
-    const { frame } = collectionToolbarLayoutClasses.besideViewSwitch;
     expect(screen.getByTestId("table-panel")).toHaveAttribute(
-      "data-toolbar-frame",
-      frame,
+      "data-beside-view-switch",
+      "true",
     );
     expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-toolbar-frame",
-      frame,
+      "data-beside-view-switch",
+      "true",
     );
   });
 });

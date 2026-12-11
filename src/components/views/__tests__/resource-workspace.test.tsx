@@ -494,17 +494,18 @@ describe("ResourceWorkspace slot mounting", () => {
     },
   );
 
-  it("drops the action rail without remounting the toolbar", () => {
+  it("drops the action rail without remounting the table column's toolbar", () => {
     mockViewport(false);
     const probes = createSlotProbes();
+    // A collection's toolbar sits in its card, in `children`.
     const workspace = (hasActionRail: boolean) => (
       <ResourceWorkspace
-        toolbar={<probes.Toolbar />}
         hasActionRail={hasActionRail}
         hasSidePanel={hasActionRail}
         actionBar={<span>Rail actions</span>}
         sidePanel={<probes.Details />}
       >
+        <probes.Toolbar />
         <probes.Table />
       </ResourceWorkspace>
     );

@@ -11,13 +11,15 @@ describe("InteractionsGraphSkeleton", () => {
     expect(screen.getByRole("button", { name: /export/i })).toBeDisabled();
   });
 
-  it("frames the three columns like the loaded graph, with a divider where each handle will be", () => {
+  it("lays out the three columns like the loaded graph, with a divider where each handle will be", () => {
     const { container } = render(
       <InteractionsGraphSkeleton layout={defaultLayout} onLayoutChange={vi.fn()} />,
     );
 
     const frame = container.firstElementChild;
-    expect(frame).toHaveClass("flex", "min-h-0", "flex-1", "overflow-hidden", "rounded-lg", "border");
+    // The Graph's `GridCard` draws the frame, as for the loaded graph.
+    expect(frame).toHaveClass("flex", "min-h-0", "flex-1", "overflow-hidden");
+    expect(frame).not.toHaveClass("border");
     const [list, canvas, details] = Array.from(frame?.children ?? []);
     // The loaded graph's default column widths; a Tailwind step is 4px.
     const step = (px: number) => `w-${String(px / 4)}`;

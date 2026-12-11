@@ -33,7 +33,7 @@ import {
 import { serviceDisplayName } from "@/lib/services/service-names";
 import { cn } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
-import { copyText } from "./copy-text";
+import { copyText } from "@/lib/clipboard";
 
 /** A white card whose title sits in the navbar menus' blue heading bar, inset as the menus inset theirs. */
 function FactCard({ title, children }: { title: string; children: ReactNode }) {

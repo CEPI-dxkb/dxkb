@@ -21,6 +21,7 @@ import type { BlastHit, BlastHsp } from "@/lib/blast/types";
 import sample from "@/lib/blast/__tests__/fixtures/blast-out.sample.json";
 import { estimateHeaderWidth } from "@/components/shared/data-table-utils";
 import { tableLayoutStorageKey } from "@/lib/table-layout";
+import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import {
   BlastHitsTable,
   blastCopyColumns,
@@ -230,6 +231,22 @@ const alignLengthColumn = 10;
 const subjectLengthColumn = 11;
 
 describe("BlastHitsTable", () => {
+  it("follows the grid density preference, like every DataTable", () => {
+    render(
+      <TableHarness
+        hits={sampleHits}
+        details={new Map()}
+        detailsLoading={false}
+        onOpenAlignment={vi.fn()}
+      />,
+      { wrapper: createUiPreferencesWrapper({ gridDensity: "comfortable" }) },
+    );
+    const root = screen
+      .getByRole("region", { name: "BLAST hits" })
+      .closest<HTMLElement>("[style*='--grid-row-h']");
+    expect(root?.style.getPropertyValue("--grid-row-h")).toBe("32px");
+  });
+
   it("orders the columns with Gene and RefSeq locus tag after Product and the two lengths after the covers", () => {
     renderTable();
 

@@ -6,14 +6,16 @@ import { ActionPanelShell } from "@/components/shared/grid/action-panel-shell";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 
 interface ResourceWorkspaceProps {
+  /** The table column: a collection's `GridCard`, its toolbar inside it. */
   children: ReactNode;
-  toolbar?: ReactNode;
   sidePanel: ReactNode;
   actionBar?: ReactNode;
   hasSidePanel?: boolean;
   hasActionRail?: boolean;
   /** What the panel says when the toggle opens it with nothing selected. */
   emptySelectionMessage?: string;
+  /** Each change opens the panel (`ActionPanelShell`'s `openRequest`). */
+  openRequest?: number;
 }
 
 /**
@@ -50,12 +52,12 @@ const detailPanelSizes = {
  */
 export function ResourceWorkspace({
   children,
-  toolbar,
   sidePanel,
   actionBar,
   hasSidePanel = true,
   hasActionRail = true,
   emptySelectionMessage = "Select a row to view details",
+  openRequest,
 }: ResourceWorkspaceProps) {
   // The library writes a panel's id straight into the DOM, so namespace it to
   // avoid duplicate ids across workspaces.
@@ -97,6 +99,7 @@ export function ResourceWorkspace({
         panel={sidePanel}
         emptyPanel={<DetailEmptyState message={emptySelectionMessage} />}
         panelHasContent={hasSidePanel}
+        openRequest={openRequest}
         panelBounds={{
           defaultSize: detailSizes.defaultSize,
           minSize: detailSizes.minSize,
@@ -112,13 +115,11 @@ export function ResourceWorkspace({
         panelId={`${instanceId}${detailSizes.panelId}`}
         narrowLayout={isNarrow ? "stack" : "none"}
       >
-        {/* The table column: the toolbar over the table, the main panel's
-           content. */}
+        {/* The table column, the main panel's content. */}
         <div
           data-slot="resource-workspace-main"
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          {toolbar}
           {children}
         </div>
       </ActionPanelShell>

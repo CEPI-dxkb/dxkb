@@ -36,6 +36,12 @@ export interface SearchActionBarProps {
     Record<SearchActionId, RefObject<HTMLButtonElement | null>>
   >;
   onAction?: (actionId: SearchActionId) => void;
+  /**
+   * Called when the pointer enters a tile or it takes focus, before any press,
+   * so a caller can start loading what the action opens. Never called for a
+   * blocked tile (one with a disabled reason).
+   */
+  onActionIntent?: (actionId: SearchActionId) => void;
 }
 
 export function SearchActionBar({
@@ -47,6 +53,7 @@ export function SearchActionBar({
   actionPopovers,
   actionRefs,
   onAction,
+  onActionIntent,
 }: SearchActionBarProps) {
   const visibleActions = visibleSearchActions({ searchType, enabledActions });
 
@@ -65,7 +72,17 @@ export function SearchActionBar({
             enabledActions,
           });
           const popoverContent = actionPopovers?.[action.id];
+          // A blocked tile cannot open what its action loads, so hovering or
+          // focusing it starts nothing.
+          const intent =
+            disabledReason === null
+              ? () => {
+                  onActionIntent?.(action.id);
+                }
+              : undefined;
           const tileProps = {
+            onPointerEnter: intent,
+            onFocus: intent,
             label: action.label,
             labelBreak: action.labelBreak,
             loading,

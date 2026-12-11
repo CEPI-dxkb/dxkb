@@ -1,15 +1,55 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
-const { mockPathname, mockPush, mockSearchParams } = vi.hoisted(() => ({
+const { dynamicGate, mockPathname, mockPush, mockSearchParams } = vi.hoisted(() => ({
+  dynamicGate: {
+    pending: null as Promise<void> | null,
+    onLoaded: null as (() => void) | null,
+  },
   mockPathname: { current: "/search" },
   mockPush: vi.fn(),
   mockSearchParams: { current: new URLSearchParams() },
 }));
+
+vi.mock("next/dynamic", async () => {
+  const React = await import("react");
+  return {
+    default: <P extends object>(
+      loader: () => Promise<React.ComponentType<P>>,
+      options?: { loading?: () => React.ReactNode },
+    ) => {
+      const Loading = options?.loading;
+      return function MockDynamic(props: P) {
+        const [Loaded, setLoaded] = React.useState<React.ComponentType<P> | null>(
+          null,
+        );
+        React.useEffect(() => {
+          const controller = new AbortController();
+          const gate = dynamicGate.pending;
+          void (async () => {
+            if (gate) await gate;
+            const Component = await loader();
+            if (!controller.signal.aborted) {
+              setLoaded(() => Component);
+              dynamicGate.onLoaded?.();
+            }
+          })();
+          return () => {
+            controller.abort();
+          };
+        }, []);
+        if (!Loaded) {
+          return Loading ? <Loading /> : null;
+        }
+        return <Loaded {...props} />;
+      };
+    },
+  };
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname.current,
@@ -18,6 +58,28 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { SearchBar } from "../search-bar";
+
+function deferDynamicLoad() {
+  let releaseLoad: (() => void) | undefined;
+  let resolveLoaded: (() => void) | undefined;
+  const loaded = new Promise<void>((resolve) => {
+    resolveLoaded = resolve;
+  });
+  dynamicGate.pending = new Promise<void>((resolve) => {
+    releaseLoad = resolve;
+  });
+  dynamicGate.onLoaded = () => {
+    resolveLoaded?.();
+  };
+  return {
+    finishLoad: async () => {
+      await act(async () => {
+        releaseLoad?.();
+        await loaded;
+      });
+    },
+  };
+}
 
 function renderSearchBar(props: Record<string, unknown> = {}) {
   const queryClient = new QueryClient({
@@ -42,6 +104,8 @@ describe("SearchBar", () => {
     mockPathname.current = "/search";
     mockPush.mockClear();
     mockSearchParams.current = new URLSearchParams();
+    dynamicGate.pending = null;
+    dynamicGate.onLoaded = null;
   });
 
   describe("rendering", () => {
@@ -277,6 +341,64 @@ describe("SearchBar", () => {
       expect(
         await screen.findByRole("option", { name: "Genomes" }),
       ).toBeInTheDocument();
+    });
+
+    it("cancels pending scope open and preserves input focus when the search textbox is focused while loading", async () => {
+      const user = userEvent.setup();
+      const { finishLoad } = deferDynamicLoad();
+      renderSearchBar();
+
+      await user.click(screen.getByRole("combobox", { name: "Search type" }));
+      const textbox = screen.getByRole("textbox");
+      await user.click(textbox);
+      expect(textbox).toHaveFocus();
+
+      await finishLoad();
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(textbox).toHaveFocus();
+
+      // Clicking the now-mounted trigger still opens the scope listbox.
+      await user.click(screen.getByRole("combobox", { name: "Search type" }));
+      expect(
+        await screen.findByRole("option", { name: "Genomes" }),
+      ).toBeInTheDocument();
+    });
+
+    it("cancels pending scope open when Escape is pressed while loading", async () => {
+      const user = userEvent.setup();
+      const { finishLoad } = deferDynamicLoad();
+      renderSearchBar();
+
+      await user.click(screen.getByRole("combobox", { name: "Search type" }));
+      await user.keyboard("{Escape}");
+      await finishLoad();
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("combobox", { name: "Search type" }));
+      expect(
+        await screen.findByRole("option", { name: "Genomes" }),
+      ).toBeInTheDocument();
+    });
+
+    it("cancels pending scope open when tabbing to the search textbox while loading", async () => {
+      const user = userEvent.setup();
+      const { finishLoad } = deferDynamicLoad();
+      renderSearchBar();
+
+      const trigger = screen.getByRole("combobox", { name: "Search type" });
+      trigger.focus();
+      await user.keyboard("{ArrowDown}");
+      await user.tab();
+
+      const textbox = screen.getByRole("textbox");
+      expect(textbox).toHaveFocus();
+
+      await finishLoad();
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(textbox).toHaveFocus();
     });
 
     it("keeps Select out of search-bar static imports", () => {

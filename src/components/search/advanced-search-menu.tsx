@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 
@@ -19,16 +20,43 @@ import {
 export interface AdvancedSearchMenuProps {
   className?: string;
   collapsible?: boolean;
+  defaultOpen?: boolean;
+  keyboardOpen?: boolean;
 }
 
 export function AdvancedSearchMenu({
   className,
   collapsible = false,
+  defaultOpen = false,
+  keyboardOpen = false,
 }: AdvancedSearchMenuProps) {
   const router = useRouter();
+  const firstItemRef = useRef<HTMLDivElement>(null);
+  const shouldFocusFirstItemRef = useRef(defaultOpen && keyboardOpen);
+
+  useEffect(() => {
+    if (!shouldFocusFirstItemRef.current) return;
+
+    const frameId = requestAnimationFrame(() => {
+      if (!shouldFocusFirstItemRef.current) return;
+      shouldFocusFirstItemRef.current = false;
+      firstItemRef.current?.focus({ preventScroll: true });
+    });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
+  }, []);
 
   return (
-    <DropdownMenu defaultOpen>
+    <DropdownMenu
+      defaultOpen={defaultOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          shouldFocusFirstItemRef.current = false;
+        }
+      }}
+    >
       <DropdownMenuTrigger
         variant="button"
         className={className}
@@ -47,9 +75,10 @@ export function AdvancedSearchMenu({
       <DropdownMenuContent align="start" sideOffset={4}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Advanced Search</DropdownMenuLabel>
-          {advancedSearchTypes.map((type) => (
+          {advancedSearchTypes.map((type, index) => (
             <DropdownMenuItem
               key={type.id}
+              ref={index === 0 ? firstItemRef : undefined}
               onClick={() => {
                 router.push(advancedSearchHref(type.id));
               }}

@@ -5,10 +5,13 @@ import {
   createContext,
   Suspense,
   useContext,
+  useEffect,
   useId,
+  useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   type SyntheticEvent,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -53,25 +56,34 @@ const SearchScopeSelect = dynamic(
 );
 
 function SearchScopeTriggerButton({
+  buttonRef,
   id,
   size,
   label,
   onActivate,
+  onCancel,
 }: {
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   id: string;
   size: "default" | "lg";
   label: string;
   onActivate?: () => void;
+  onCancel?: () => void;
 }) {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && onActivate) {
       event.preventDefault();
       onActivate();
+      return;
+    }
+    if (event.key === "Escape" && onCancel) {
+      onCancel();
     }
   };
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       id={id}
       role="combobox"
@@ -86,7 +98,8 @@ function SearchScopeTriggerButton({
         size === "lg" ? "h-12" : "h-8",
       )}
       onClick={onActivate}
-      onKeyDown={onActivate ? handleKeyDown : undefined}
+      onKeyDown={onActivate || onCancel ? handleKeyDown : undefined}
+      onBlur={onCancel}
     >
       <span
         data-slot="select-value"
@@ -99,6 +112,81 @@ function SearchScopeTriggerButton({
         aria-hidden
       />
     </button>
+  );
+}
+
+function SearchScopeLoadingButton({
+  id,
+  size,
+  label,
+  pendingOpen,
+  onActivate,
+  onCancel,
+}: {
+  id: string;
+  size: "default" | "lg";
+  label: string;
+  pendingOpen: boolean;
+  onActivate: () => void;
+  onCancel: () => void;
+}) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!pendingOpen) return;
+
+    if (
+      document.activeElement === null ||
+      document.activeElement === document.body
+    ) {
+      buttonRef.current?.focus({ preventScroll: true });
+    }
+
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCancel();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        buttonRef.current &&
+        event.target instanceof Node &&
+        !buttonRef.current.contains(event.target)
+      ) {
+        onCancel();
+      }
+    };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      if (
+        buttonRef.current &&
+        event.target instanceof Node &&
+        !buttonRef.current.contains(event.target)
+      ) {
+        onCancel();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("focusin", handleFocusIn);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("focusin", handleFocusIn);
+    };
+  }, [pendingOpen, onCancel]);
+
+  return (
+    <SearchScopeTriggerButton
+      buttonRef={buttonRef}
+      id={id}
+      size={size}
+      label={label}
+      onActivate={onActivate}
+      onCancel={pendingOpen ? onCancel : undefined}
+    />
   );
 }
 
@@ -156,10 +244,20 @@ function SearchBarForm({
   const [inputValue, setInputValue] = useState(initialValue);
   const [selected, setSelected] = useState(initialType);
   const [scopeActivated, setScopeActivated] = useState(false);
+  const [pendingScopeOpen, setPendingScopeOpen] = useState(false);
 
   const selectedLabel =
     searchTypes.find((type) => type.id === selected)?.typeTitle ??
     "All Data Types";
+
+  const activateScope = () => {
+    setScopeActivated(true);
+    setPendingScopeOpen(true);
+  };
+
+  const cancelPendingScopeOpen = () => {
+    setPendingScopeOpen(false);
+  };
 
   const handleSearch = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -174,10 +272,13 @@ function SearchBarForm({
   };
 
   const scopeFallback = (
-    <SearchScopeTriggerButton
+    <SearchScopeLoadingButton
       id={typeId}
       size={size}
       label={selectedLabel}
+      pendingOpen={pendingScopeOpen}
+      onActivate={activateScope}
+      onCancel={cancelPendingScopeOpen}
     />
   );
 
@@ -193,7 +294,7 @@ function SearchBarForm({
               size={size}
               value={selected}
               onValueChange={setSelected}
-              defaultOpen
+              defaultOpen={pendingScopeOpen}
             />
           </ScopeFallbackContext.Provider>
         ) : (
@@ -201,9 +302,7 @@ function SearchBarForm({
             id={typeId}
             size={size}
             label={selectedLabel}
-            onActivate={() => {
-              setScopeActivated(true);
-            }}
+            onActivate={activateScope}
           />
         )}
 
@@ -215,6 +314,7 @@ function SearchBarForm({
             inset={showIcon ? "start" : "none"}
             className="w-full"
             value={inputValue}
+            onFocus={pendingScopeOpen ? cancelPendingScopeOpen : undefined}
             onChange={(e) => {
               setInputValue(e.target.value);
             }}

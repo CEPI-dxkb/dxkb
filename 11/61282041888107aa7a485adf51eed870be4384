@@ -1,0 +1,24 @@
+src/lib/api/upstream-failure.ts
+  s_7b2b2947368f0b::t_d7e8dc7422f670 122-133,286-302,306-308
+src/lib/api/__tests__/upstream-failure.test.ts
+  s_7b2b2947368f0b::t_b685dbeb3d3b31 158-185
+src/app/api/structure/__tests__/route.test.ts
+  s_7b2b2947368f0b::t_abaa5d262ea832 275-278,280
+  s_7b2b2947368f0b::t_4afe92630d7d37 271-274,279,281-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1161282041888107aa7a485adf51eed870be4384",
+  "prompts": {},
+  "sessions": {
+    "s_7b2b2947368f0b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e62294effeHIsmFIaxKZvglS",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

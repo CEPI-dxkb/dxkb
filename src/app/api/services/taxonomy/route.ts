@@ -95,7 +95,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
       ? await taxonomySearchCache.get(query)
       : await loadTaxonomySearch(query);
     return NextResponse.json(data, {
-      headers: { "Cache-Control": "public, max-age=300, s-maxage=3600" },
+      headers: {
+        "Cache-Control":
+          process.env.E2E_MOCK_ENABLED === "1"
+            ? "private, no-store"
+            : "public, max-age=300, s-maxage=3600",
+      },
     });
   } catch (error) {
     // An outage was logged by its loader; a cached one or a breaker fast-fail is served unlogged.

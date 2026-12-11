@@ -500,7 +500,60 @@ describe("useResourceCollection", () => {
     );
   });
 
-  it("shows the loaded page row without waiting while the detail projection is pending", async () => {
+  it("shows the loaded page row without waiting while the detail read is pending when fields cover detailFields", async () => {
+    const data = repository();
+    let resolveMember: (value: { row: Record<string, unknown> }) => void =
+      () => undefined;
+    const member = vi.spyOn(data, "member").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveMember = resolve;
+        }),
+    );
+    const { result } = renderHook(
+      () =>
+        useResourceCollection({
+          repository: data,
+          resource: "genome",
+          idField: "genome_id",
+          prefetchNextPage: false,
+          fields: ["genome_id", "genome_name"],
+          detailFields: ["genome_id", "genome_name"],
+          state: initialState,
+          onStateChange: vi.fn(),
+        }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.rows).toHaveLength(1);
+    });
+
+    act(() => {
+      result.current.setSelection({ "100.1": true });
+    });
+    await waitFor(() => {
+      expect(member).toHaveBeenCalled();
+    });
+    expect(result.current.detail).toMatchObject({ genome_name: "Page value" });
+    expect(result.current.isDetailLoading).toBe(false);
+
+    act(() => {
+      resolveMember({
+        row: {
+          genome_id: "100.1",
+          genome_name: "Projected detail",
+        },
+      });
+    });
+    await waitFor(() => {
+      expect(result.current.detail).toMatchObject({
+        genome_name: "Projected detail",
+      });
+    });
+    expect(result.current.isDetailLoading).toBe(false);
+  });
+
+  it("reports the detail as loading while the member read is pending when the loaded page row omits detailFields", async () => {
     const data = repository();
     let resolveMember: (value: { row: Record<string, unknown> }) => void =
       () => undefined;
@@ -534,8 +587,7 @@ describe("useResourceCollection", () => {
     await waitFor(() => {
       expect(member).toHaveBeenCalled();
     });
-    expect(result.current.detail).toMatchObject({ genome_name: "Page value" });
-    expect(result.current.isDetailLoading).toBe(false);
+    expect(result.current.isDetailLoading).toBe(true);
 
     act(() => {
       resolveMember({

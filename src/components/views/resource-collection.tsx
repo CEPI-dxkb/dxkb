@@ -311,14 +311,23 @@ export function ResourceCollection<Row extends DataTableRow>({
       refinementRql,
     );
   };
-  const projectedFields = projectedCollectionFields(profile, columnVisibility);
+  const allColumnsVisible = Object.fromEntries(
+    profile.columns.map((column) => [column.id, true]),
+  );
+  // `keywordMode="loaded"` filters loaded row values client-side across every
+  // column (including hidden columns such as `host_name`), so only server- and
+  // refine-mode collections project down to currently visible columns.
+  const collectionFields = projectedCollectionFields(
+    profile,
+    keywordMode === "loaded" ? allColumnsVisible : columnVisibility,
+  );
   const requestState =
     keywordMode === "loaded" ? { ...state, keyword: undefined } : state;
   const collection = useResourceCollection({
     repository,
     resource: profile.resource,
     idField: profile.idField,
-    fields: projectedFields,
+    fields: collectionFields,
     detailFields:
       profile.detailFields ?? profile.columns.map((column) => column.id),
     facetFields: shownFacetFields,

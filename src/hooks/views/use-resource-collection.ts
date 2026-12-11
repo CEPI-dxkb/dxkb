@@ -151,6 +151,12 @@ export function useResourceCollection<Row extends ResourceRow>({
     activeId === null
       ? undefined
       : visibleRows.find((row) => String(row[idField]) === activeId);
+  const fieldSet = new Set(fields);
+  const hasCompletePageRow =
+    pageRow !== undefined &&
+    (fields.length === 0 ||
+      (detailFields.length > 0 &&
+        detailFields.every((field) => fieldSet.has(field))));
   const activeSort = dataSort(state.sort);
   const sorting: SortingState = activeSort
     ? [{ id: activeSort.field, desc: activeSort.direction === "desc" }]
@@ -170,7 +176,7 @@ export function useResourceCollection<Row extends ResourceRow>({
     detail: detailQuery.data?.row ?? pageRow ?? null,
     detailError: detailQuery.error,
     isAllPagesSelected,
-    isDetailLoading: detailQuery.isLoading && pageRow === undefined,
+    isDetailLoading: detailQuery.isLoading && !hasCompletePageRow,
     isInitialLoading: query.isLoading,
     isRefreshing: query.isFetching && !query.isLoading,
     isPlaceholderData: query.isPlaceholderData,

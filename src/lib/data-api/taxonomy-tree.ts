@@ -35,6 +35,8 @@ export const taxonChildrenSelectFields = [
   "parent_id",
   "genomes",
   "lineage_names",
+  "genetic_code",
+  "other_names",
 ] as const;
 
 /**

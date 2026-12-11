@@ -39,6 +39,8 @@ describe("taxonChildrenClause", () => {
       "parent_id",
       "genomes",
       "lineage_names",
+      "genetic_code",
+      "other_names",
     ]);
   });
 });
@@ -107,7 +109,7 @@ describe("readTaxonChildren", () => {
 
     await readTaxonChildren(repository(), 234);
     expect(decodeURIComponent(new URL(requestUrl).search)).toBe(
-      "?and(gt(genomes,1),eq(parent_id,234))&select(taxon_id,taxon_name,taxon_rank,parent_id,genomes,lineage_names)&sort(+taxon_name)",
+      "?and(gt(genomes,1),eq(parent_id,234))&select(taxon_id,taxon_name,taxon_rank,parent_id,genomes,lineage_names,genetic_code,other_names)&sort(+taxon_name)",
     );
   });
 

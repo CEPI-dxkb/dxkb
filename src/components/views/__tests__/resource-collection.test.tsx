@@ -221,8 +221,10 @@ function repository(
 }
 
 beforeEach(() => {
-  // Cleared so a test never reads the props of an earlier test's table.
+  // Cleared so a test never reads the props or saved column layout of an earlier test.
   dataTableProps = {};
+  vi.stubGlobal("localStorage", jsdomLocalStorage());
+  localStorage.clear();
   useResourceCollection.mockReturnValue(collectionResult());
   // A subclass rather than a spread, so `URL` stays constructible for jsdom's
   // cookie jar.
@@ -721,6 +723,73 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toContain(
       "host_name",
     );
+  });
+
+  it("requests hidden column fields in loaded keyword mode while keeping visible-only projection in server and refine modes", async () => {
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      rows: [
+        { ...row, host_name: "Human" },
+        {
+          genome_id: "83332.13",
+          genome_name: "Other fixture",
+          host_name: "Avian",
+        },
+      ],
+      selection: {},
+      selectedIds: [],
+      total: 2,
+    });
+
+    const { rerender } = render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="server"
+      />,
+    );
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).not.toContain(
+      "host_name",
+    );
+
+    rerender(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="refine"
+      />,
+    );
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).not.toContain(
+      "host_name",
+    );
+
+    rerender(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="loaded"
+      />,
+    );
+    const loadedFields = useResourceCollection.mock.calls.at(-1)?.[0].fields;
+    expect(loadedFields).toContain("host_name");
+    expect(loadedFields).toEqual(
+      expect.arrayContaining(
+        genomeCollectionProfile.columns.map((column) => column.id),
+      ),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter array value" }),
+    );
+    await waitFor(() => {
+      expect(dataTableProps.data).toEqual([{ ...row, host_name: "Human" }]);
+    });
   });
 
   it("preserves all columns for detailFields when a profile does not specify detailFields", () => {

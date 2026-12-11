@@ -3,8 +3,7 @@ import type { Metadata } from "next";
 import { siteTitle, siteTitleTemplate } from "@/lib/page-title";
 import { TailwindIndicator } from "@/components/ui/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "sonner";
-import { ErrorToastDefaults } from "@/components/error-toast-defaults";
+import { DeferredToaster } from "@/components/deferred-toaster";
 import { Providers } from "./providers";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { getCurrentUser } from "@/lib/auth/server/actions";
@@ -58,15 +57,7 @@ export default async function RootLayout({
                 </CopilotProvider>
               </UiPreferencesProvider>
             </AuthBoundary>
-            <Toaster
-              richColors
-              position="top-right"
-              offset={{ top: "4.5rem" }}
-              duration={3000}
-              // A "\n" in a description is a line break, not a space.
-              toastOptions={{ classNames: { description: "whitespace-pre-line" } }}
-            />
-            <ErrorToastDefaults />
+            <DeferredToaster />
           </ThemeProvider>
           <TailwindIndicator />
         </Providers>

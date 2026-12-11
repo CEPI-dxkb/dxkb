@@ -100,13 +100,18 @@ describe("applyGridKey", () => {
     expect(applyGridKey({ kind: "toggle" }, state())).toBeNull();
   });
 
-  it("opens the cursor row, selecting it when it is not selected", () => {
+  it("opens the cursor row, selecting it alone (even from a multi-row selection that includes it)", () => {
     expect(
       applyGridKey({ kind: "open" }, state({ cursorId: "c", selectedIds: ["a"] })),
     ).toEqual({ cursorId: "c", anchorId: "c", open: true, selection: ["c"] });
     expect(
       applyGridKey({ kind: "open" }, state({ cursorId: "c", selectedIds: ["c", "d"] })),
-    ).toEqual({ cursorId: "c", anchorId: "c", open: true });
+    ).toEqual({
+      cursorId: "c",
+      anchorId: "c",
+      open: true,
+      selection: ["c"],
+    });
     expect(applyGridKey({ kind: "open" }, state())).toEqual({
       cursorId: null,
       anchorId: null,

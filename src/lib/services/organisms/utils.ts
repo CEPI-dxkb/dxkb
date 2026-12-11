@@ -306,7 +306,7 @@ export function parseSolrFacetList(payload: Record<string, unknown>, field: stri
 
 export function buildGenomeFacetUrl(baseUrl: string, scope: GenomeScope, field: string, limit?: number): string {
   const limitClause = typeof limit === "number" && limit > 0 ? `,(limit,${String(limit)})` : "";
-  return `${baseUrl}/genome/?${genomeScopeRql(scope)}&limit(0)&facet((field,${field})${limitClause},(mincount,1))`;
+  return `${baseUrl}/genome/?${genomeScopeRql(scope)}&limit(1)&facet((field,${field})${limitClause},(mincount,1))`;
 }
 
 // Shared fetch limits so overlapping overview widgets (GeneraGrid + MetadataDistributions
@@ -342,7 +342,7 @@ async function readGenomeFacet(
   signal?: AbortSignal,
 ): Promise<{ name: string; count: number }[]> {
   const limitClause = typeof limit === "number" && limit > 0 ? `,(limit,${String(limit)})` : "";
-  const url = `${baseUrl}/genome/?${scopeRql}&limit(0)&facet((field,${field})${limitClause},(mincount,1))`;
+  const url = `${baseUrl}/genome/?${scopeRql}&limit(1)&facet((field,${field})${limitClause},(mincount,1))`;
   const payload = await fetchOrganismSolrJson(
     url,
     { source: `genome ${field} facet` },

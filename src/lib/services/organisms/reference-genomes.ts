@@ -88,7 +88,7 @@ export async function fetchReferenceGenomes(
   const summary = await read([
     `eq(reference_genome,*)`,
     genomeFields,
-    `limit(0)`,
+    `limit(1)`,
     `facet((field,reference_genome),(mincount,1))`,
   ]);
   const total = requiredNumber(responseBody(summary).numFound, "numFound");

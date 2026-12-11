@@ -78,7 +78,7 @@ describe("fetchReferenceGenomes", () => {
       expect.arrayContaining([
         lineageScope,
         "eq(reference_genome,*)",
-        "limit(0)",
+        "limit(1)",
         "facet((field,reference_genome),(mincount,1))",
       ]),
     );

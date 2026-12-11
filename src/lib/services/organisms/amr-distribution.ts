@@ -20,7 +20,7 @@ function buildBody(scope: GenomeScope): string {
       .map((clause) => `&${clause}`)
       .join("") +
     "&in(resistant_phenotype,(Resistant,Susceptible,Intermediate))" +
-    "&limit(0)" +
+    "&limit(1)" +
     "&facet((pivot,(antibiotic,resistant_phenotype)),(mincount,1),(limit,-1))" +
     // Matches the live site request verbatim for cache/telemetry parity.
     "&json(nl,map)"

@@ -38,7 +38,7 @@ describe("fetchOrganismGenera", () => {
     ]);
     expect(capturedAccepts).toEqual(["application/solr+json"]);
     expect(capturedUrls[0]).toContain("eq(taxon_lineage_ids,2)");
-    expect(capturedUrls[0]).toContain("limit(0)");
+    expect(capturedUrls[0]).toContain("limit(1)");
     expect(capturedUrls[0]).toContain("facet((field,genus),(limit,200),(mincount,1))");
   });
 

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { upstreamServices } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
+import { validateRql } from "@/lib/data-api";
+import { DataApiValidationError } from "@/lib/data-api/resources";
 import {
   fetchOrganismGeoDetails,
   type GeoDetailsView,
@@ -9,6 +11,7 @@ import {
 import type { GenomeScope } from "@/lib/services/organisms/genome-scope";
 
 const cacheControlHeader = "public, max-age=300, s-maxage=3600";
+const noStoreCacheControlHeader = "private, no-store";
 const validViews = new Set<GeoDetailsView>(["all", "world", "us", "state"]);
 
 function badRequest(message: string) {
@@ -39,10 +42,23 @@ function parseScope(params: URLSearchParams): GenomeScope | { error: string } {
   }
 
   if (hasQueryScope) {
-    return {
-      ...(fieldRql ? { fieldRql } : {}),
-      ...(keywordRql ? { keywordRql } : {}),
-    };
+    try {
+      const validatedFieldRql = fieldRql
+        ? validateRql("genome", fieldRql)
+        : undefined;
+      const validatedKeywordRql = keywordRql
+        ? validateRql("genome", keywordRql)
+        : undefined;
+      return {
+        ...(validatedFieldRql ? { fieldRql: validatedFieldRql } : {}),
+        ...(validatedKeywordRql ? { keywordRql: validatedKeywordRql } : {}),
+      };
+    } catch (error) {
+      if (error instanceof DataApiValidationError) {
+        return { error: error.message };
+      }
+      throw error;
+    }
   }
 
   return { error: "Missing required scope parameter: provide taxonId, fieldRql, or keywordRql." };
@@ -65,8 +81,12 @@ export async function GET(request: Request): Promise<NextResponse> {
     const details = await fetchOrganismGeoDetails(scope, view, {
       signal: request.signal,
     });
+    const cacheControl =
+      details.countyError || process.env.E2E_MOCK_ENABLED === "1"
+        ? noStoreCacheControlHeader
+        : cacheControlHeader;
     return NextResponse.json(details, {
-      headers: { "Cache-Control": cacheControlHeader },
+      headers: { "Cache-Control": cacheControl },
     });
   } catch (error) {
     return upstreamFailureResponse(error, upstreamServices.dataApi);

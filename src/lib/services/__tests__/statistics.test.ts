@@ -84,14 +84,14 @@ describe("fetchStatisticCounts over the DB statistics definitions", () => {
     const requested: string[] = [];
     const accepts: string[] = [];
     const countByUrl: Partial<Record<string, number>> = {
-      [`${dataApi}/genome/?and(eq(taxon_lineage_ids,10239),ne(genome_status,Deprecated))&limit(0)`]: 1,
-      [`${dataApi}/genome_feature/?eq(feature_type,CDS)&limit(0)`]: 2,
+      [`${dataApi}/genome/?and(eq(taxon_lineage_ids,10239),ne(genome_status,Deprecated))&limit(1)`]: 1,
+      [`${dataApi}/genome_feature/?eq(feature_type,CDS)&limit(1)`]: 2,
       [`${dataApi}/taxonomy/?and(eq(taxon_rank,species),eq(lineage,*Viruses*))&limit(1)`]: 3,
-      [`${dataApi}/epitope/?limit(0)`]: 4,
+      [`${dataApi}/epitope/?limit(1)`]: 4,
       [`${dataApi}/taxonomy/?limit(1)`]: 5,
       [`${dataApi}/protein_structure/?ne(method,Predicted)&limit(1)`]: 6,
-      [`${dataApi}/protein_feature/?limit(0)`]: 7,
-      [`${dataApi}/genome/?ne(genome_status,Deprecated)&limit(0)`]: 8,
+      [`${dataApi}/protein_feature/?limit(1)`]: 7,
+      [`${dataApi}/genome/?ne(genome_status,Deprecated)&limit(1)`]: 8,
     };
     server.use(
       http.get(`${dataApi}/:core/`, ({ request }) => {
@@ -188,8 +188,8 @@ describe("fetchStatisticCounts", () => {
 
     expect(counts).toEqual({ alpha: 11, beta: 22 });
     expect(unavailableReason).toBeNull();
-    expect(urls.some((url) => url.includes("/genome/?eq(a,b)&limit(0)"))).toBe(true);
-    expect(urls.some((url) => url.includes("/epitope/?limit(0)"))).toBe(true);
+    expect(urls.some((url) => url.includes("/genome/?eq(a,b)&limit(1)"))).toBe(true);
+    expect(urls.some((url) => url.includes("/epitope/?limit(1)"))).toBe(true);
   });
 
   it("keeps a failed count null and the rest numeric", async () => {

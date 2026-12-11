@@ -57,7 +57,7 @@ describe("fetchAmrPhenotypeDistribution", () => {
       "in(resistant_phenotype,(Resistant,Susceptible,Intermediate))",
     );
     expect(capturedBody).toContain("pivot,(antibiotic,resistant_phenotype)");
-    expect(capturedBody).toContain("limit(0)");
+    expect(capturedBody).toContain("limit(1)");
     expect(capturedAccept).toBe("application/solr+json");
     expect(capturedContentType).toBe(
       "application/rqlquery+x-www-form-urlencoded",

@@ -11,6 +11,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.BVBRC_WEBSITE_API_URL;
+  vi.restoreAllMocks();
 });
 
 function routeRequest(query: string) {
@@ -88,17 +89,41 @@ describe("GET /api/organisms/geo-details", () => {
     );
 
     const response = await GET(
-      routeRequest("fieldRql=eq(genome_status,Complete)&view=world"),
+      routeRequest(
+        "fieldRql=eq(genome_status,Complete)&keywordRql=keyword(coli)&view=world",
+      ),
     );
 
     expect(response.status).toBe(200);
     expect(
-      requestedUrls.every((url) => url.includes("eq(genome_status,Complete)")),
+      requestedUrls.every((url) =>
+        url.includes("and(eq(genome_status,Complete),keyword(coli))"),
+      ),
     ).toBe(true);
     await expect(response.json()).resolves.toEqual({
       countries: { USA: [12] },
       states: {},
       counties: {},
+    });
+  });
+
+  it("responds with private, no-store when countyError is present", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    server.use(
+      http.get(`${baseUrl}/genome/`, () =>
+        HttpResponse.text("county pivot unavailable", { status: 503 }),
+      ),
+    );
+
+    const response = await GET(routeRequest("taxonId=234&view=state"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    await expect(response.json()).resolves.toMatchObject({
+      countries: {},
+      states: {},
+      counties: {},
+      countyError: expect.stringContaining("503") as string,
     });
   });
 
@@ -108,6 +133,18 @@ describe("GET /api/organisms/geo-details", () => {
     ["zero taxonId", "taxonId=0"],
     ["both taxonId and fieldRql", "taxonId=234&fieldRql=eq(genus,Brucella)"],
     ["invalid view", "taxonId=234&view=mars"],
+    ["malformed fieldRql", "fieldRql=eq(genome_status,Complete"],
+    ["disallowed field in fieldRql", "fieldRql=eq(secret,value)"],
+    ["transport operator in fieldRql", "fieldRql=limit(100)"],
+    [
+      "query-string delimiter injection in fieldRql",
+      "fieldRql=eq(genome_status,Complete)%26limit(100)",
+    ],
+    ["malformed keywordRql", "keywordRql=keyword(coli"],
+    [
+      "query-string delimiter injection in keywordRql",
+      "keywordRql=keyword(coli)%26limit(100)",
+    ],
   ])("returns 400 bad_request for %s", async (_label, query) => {
     const response = await GET(routeRequest(query));
     expect(response.status).toBe(400);

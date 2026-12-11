@@ -65,16 +65,10 @@ interface SolrCountResponse {
 
 const oneHourSeconds = 3600;
 
-// `e2e-mock`'s `maybeSolrCount` explicitly matches `limit(1)` on `taxonomy` and
-// `protein_structure` statistics queries; every other core only needs `numFound`
-// via `limit(0)` without downloading a discarded Solr document.
-const limitOneCountCores = new Set(["taxonomy", "protein_structure"]);
-
 function buildCountUrl(baseUrl: string, definition: StatisticDefinition<string>): string {
   const trimmedBase = baseUrl.replace(/\/+$/, "");
   const filter = definition.filter ? `${definition.filter}&` : "";
-  const limit = limitOneCountCores.has(definition.core) ? "limit(1)" : "limit(0)";
-  return `${trimmedBase}/${definition.core}/?${filter}${limit}`;
+  return `${trimmedBase}/${definition.core}/?${filter}limit(1)`;
 }
 
 async function fetchCount(

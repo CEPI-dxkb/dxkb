@@ -8,6 +8,7 @@ import {
   workspaceEmptyOverrides,
   jobsEmptyOverrides,
   buildJobsOverrides,
+  mockLifecycleJobs,
   buildWorkspaceOverrides,
   e2eHomePath,
   journeyOverrides,
@@ -381,6 +382,39 @@ test.describe("a11y deep tier: jobs", () => {
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "jobs/failed-row", theme);
+    });
+  });
+
+  test("jobs: row selected + kill dialog", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildJobsOverrides({ jobs: mockLifecycleJobs }),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
+    await jobs.waitForJob("job-running");
+
+    // One running job picked: the details panel shows its band and sections, and the rail lists every tile,
+    // those the job blocks disabled with their reasons.
+    await jobs.rowCheckbox("job-running").click();
+    await expect(
+      page.getByRole("heading", { level: 3, name: "job-running" }),
+    ).toBeVisible();
+    await awaitPanelLayoutCommitted(page);
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "jobs/row-selected", theme);
+    });
+
+    // Kill asks first.
+    await jobs.killTile().click();
+    await expect(jobs.killDialog()).toBeVisible();
+    await expect(jobs.killDialog()).toContainText("Kill this job?");
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "jobs/kill-dialog", theme);
     });
   });
 });

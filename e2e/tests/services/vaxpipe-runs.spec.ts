@@ -260,7 +260,7 @@ test.describe("vaxpipe runs on the Jobs page", () => {
 
     // The row's View button, the same action as Enter or a double-click on it.
     await jobs.selectJob(vaxpipeRunIds.running);
-    await jobs.actionButton("VIEW").click();
+    await jobs.actionButton("View").click();
 
     await expect(page).toHaveURL(
       new RegExp(`/services/vaxpipe/runs/${vaxpipeRunIds.running}$`),

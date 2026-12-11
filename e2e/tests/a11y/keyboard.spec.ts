@@ -10,10 +10,13 @@ import {
   blastSample,
   buildBlastJobOverrides,
   buildEpitopePageOverrides,
+  buildJobsOverrides,
   epitopePageRows,
+  mockLifecycleJobs,
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { JobPage } from "../../pages/job-page";
+import { JobsListPage } from "../../pages/jobs-list-page";
 import { ActionRail } from "../../pages/action-rail";
 import { ResourceCollectionPage } from "../../pages/resource-collection-page";
 import { SignInPage } from "../../pages/sign-in-page";
@@ -302,24 +305,25 @@ async function tabInto(
 }
 
 /**
- * Presses Shift+Tab until `target` itself has focus (not an element inside it); names the stops it passed when it
- * never does.
+ * Presses `key` (Tab or Shift+Tab) until `target` itself has focus (not an element inside it); names the stops it
+ * passed when it never does.
  */
-async function shiftTabTo(
+async function pressUntilFocused(
   page: Page,
+  key: "Tab" | "Shift+Tab",
   what: string,
   target: Locator,
   maxPresses = 120,
 ): Promise<void> {
   const visited: string[] = [];
   for (let press = 0; press < maxPresses; press++) {
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(key);
     if (await target.evaluate((el) => el === document.activeElement)) return;
     const stop = await focusStop(page);
     visited.push(`${stop.tag}:${stop.label}`);
   }
   throw new Error(
-    `Shift+Tab never got back to ${what} in ${String(maxPresses)} presses; it passed:\n${visited.join("\n")}`,
+    `${key} never reached ${what} in ${String(maxPresses)} presses; it passed:\n${visited.join("\n")}`,
   );
 }
 
@@ -377,13 +381,110 @@ test.describe("keyboard: collection grid cursor (WCAG 2.1.1, 2.4.3)", () => {
     await expect(collection.panelHeading(second.epitope_id)).toBeFocused();
 
     // Back on the region, Escape clears the selection and keeps the cursor where it was.
-    await shiftTabTo(page, "the epitope results table", region);
+    await pressUntilFocused(
+      page,
+      "Shift+Tab",
+      "the epitope results table",
+      region,
+    );
     await page.keyboard.press("Escape");
     await expect(collection.rowCheckbox(second.epitope_id)).not.toBeChecked();
     await expect(collection.selectionCount(1)).toHaveCount(0);
     await expect(cursorCheckbox).toHaveAccessibleName(
       `Select row ${second.epitope_id}`,
     );
+  });
+});
+
+test.describe("keyboard: jobs list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
+  test("Tab reaches the jobs list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the page, Escape clears, and Kill asks first with focus back on its tile", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildJobsOverrides({ jobs: mockLifecycleJobs }),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const killRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/kill")) {
+        killRequests.push(request.url());
+      }
+    });
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    // Newest submitted first: queued (08:00), running (07:50), completed (06:00).
+    const [queued, running, completed] = mockLifecycleJobs.map((job) => job.id);
+    await jobs.waitForJob(completed);
+    const region = jobs.listRegion();
+    const expectChecked = async (checked: readonly string[]) => {
+      for (const id of [queued, running, completed]) {
+        await expect(jobs.rowCheckbox(id)).toBeChecked({
+          checked: checked.includes(id),
+        });
+      }
+    };
+
+    // The toolbar comes first; the scroll region itself is the table's first Tab stop, and its keys drive the
+    // cursor and the selection.
+    await tabInto(page, "the jobs list", region);
+    await expect(region).toBeFocused();
+    await assertFocusVisible(page);
+    await expectChecked([]);
+
+    // The first ArrowDown selects the first row alone, the next moves on to the second; focus stays on the region.
+    await page.keyboard.press("ArrowDown");
+    await expectChecked([queued]);
+    await page.keyboard.press("ArrowDown");
+    await expectChecked([running]);
+    await expect(region).toBeFocused();
+
+    // Shift+ArrowUp extends the selection from the anchor (running) to the row above.
+    await page.keyboard.press("Shift+ArrowUp");
+    await expectChecked([queued, running]);
+
+    // Space toggles the cursor's row (queued, which Shift moved the cursor to) out, and keeps the other.
+    await page.keyboard.press("Space");
+    await expectChecked([running]);
+
+    // Ctrl/Cmd+A adds the whole page; Escape clears the selection and keeps the cursor.
+    await page.keyboard.press("ControlOrMeta+a");
+    await expectChecked([queued, running, completed]);
+    await page.keyboard.press("Escape");
+    await expectChecked([]);
+    await page.keyboard.press("ArrowDown");
+    await expectChecked([running]);
+
+    // Tab walks on to the rail. The tile before Kill is blocked for every job, and stays a Tab stop that says why.
+    await pressUntilFocused(page, "Tab", "the Kill tile", jobs.killTile());
+    await expect(jobs.killTile()).toHaveAccessibleName("Kill (1 selected)");
+    await page.keyboard.press("Shift+Tab");
+    const reportTile = page.getByRole("button", {
+      name: "Report issue",
+      exact: true,
+    });
+    await expect(reportTile).toBeFocused();
+    await expect(reportTile).toHaveAttribute("aria-disabled", "true");
+    await expect(reportTile).toHaveAccessibleDescription("Coming soon");
+    await page.keyboard.press("Tab");
+    await expect(jobs.killTile()).toBeFocused();
+
+    // Enter opens the dialog that asks first, with focus inside it; Escape closes it without a kill and returns
+    // focus to the tile.
+    await page.keyboard.press("Enter");
+    const dialog = jobs.killDialog();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Kill this job?");
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(jobs.killTile()).toBeFocused();
+    expect(killRequests).toEqual([]);
+    await expectChecked([running]);
   });
 });
 

@@ -10,7 +10,16 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { Columns3, GripVertical, Plus, Search, SearchX, X } from "lucide-react";
+import {
+  Columns3,
+  GripVertical,
+  Plus,
+  Rows3,
+  Rows4,
+  Search,
+  SearchX,
+  X,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +27,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import type { GridDensity } from "@/lib/grid/density";
 import { cn } from "@/lib/utils";
 
 import { CheckMark, EmptyState } from "./facet-value-list";
@@ -46,6 +56,8 @@ export function ColumnsMenu({
   columns,
   setColumns,
   resetColumns,
+  density,
+  onDensityChange,
 }: CollectionColumnControls) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -450,8 +462,36 @@ export function ColumnsMenu({
         variant="raised"
         className="w-90 overflow-hidden"
         initialFocus={inputRef}
+        aria-label={
+          density && onDensityChange ? "Columns and density" : "Columns"
+        }
       >
         <div className="flex h-105 flex-col">
+          {density && onDensityChange && (
+            <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border pr-1.5 pl-3">
+              <span className="text-xs font-medium">Density</span>
+              <div
+                role="group"
+                aria-label="Row density"
+                className="flex items-center gap-0.5"
+              >
+                <DensityButton
+                  label="Compact"
+                  value="compact"
+                  current={density}
+                  onChange={onDensityChange}
+                  icon={<Rows4 data-icon="inline-start" />}
+                />
+                <DensityButton
+                  label="Comfortable"
+                  value="comfortable"
+                  current={density}
+                  onChange={onDensityChange}
+                  icon={<Rows3 data-icon="inline-start" />}
+                />
+              </div>
+            </div>
+          )}
           <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-3">
             <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             <input
@@ -701,5 +741,35 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
       </mark>
       {text.slice(at + needle.length)}
     </>
+  );
+}
+
+function DensityButton({
+  label,
+  value,
+  current,
+  onChange,
+  icon,
+}: {
+  label: string;
+  value: GridDensity;
+  current: GridDensity;
+  onChange: (density: GridDensity) => void;
+  icon: ReactNode;
+}) {
+  const pressed = current === value;
+  return (
+    <Button
+      type="button"
+      variant={pressed ? "soft" : "ghost"}
+      size="xs"
+      aria-pressed={pressed}
+      onClick={() => {
+        onChange(value);
+      }}
+    >
+      {icon}
+      {label}
+    </Button>
   );
 }

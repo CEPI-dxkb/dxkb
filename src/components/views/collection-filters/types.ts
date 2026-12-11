@@ -1,3 +1,4 @@
+import type { GridDensity } from "@/lib/grid/density";
 import type { FacetStatus, ResourceFacets } from "@/hooks/views/use-resource-collection";
 import type { ResourceCollectionFacet } from "../resource-collection";
 
@@ -22,6 +23,9 @@ export interface CollectionColumnControls {
     order?: string[];
   }) => void;
   resetColumns: () => void;
+  /** Row density; with `onDensityChange`, the Columns popover offers the switch. */
+  density?: GridDensity;
+  onDensityChange?: (density: GridDensity) => void;
 }
 
 export interface ExplicitRqlView {

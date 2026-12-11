@@ -23,6 +23,7 @@ import {
   type ResourceCollectionProfile,
 } from "../resource-collection";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
+import { stubMenuLayout } from "@/test-helpers/menu-layout";
 
 const {
   exportAll,
@@ -166,6 +167,10 @@ vi.mock("../resource-collection", async (importOriginal) => {
     },
   };
 });
+
+// The toolbar now sits inside the table card (children of the mocked workspace),
+// so its filter pills measure themselves.
+stubMenuLayout();
 
 const changedState = {
   filters: {},

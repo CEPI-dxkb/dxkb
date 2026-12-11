@@ -630,7 +630,7 @@ describe("BlastHitsWorkspace", () => {
   });
 
   describe("its layout", () => {
-    it("puts the alerts it is given under the toolbar and over the table, inside the workspace's table column", () => {
+    it("puts the alerts it is given under the toolbar and over the table, in the grid card of the workspace's table column", () => {
       renderWorkspace({
         hits: twoFeatures,
         alerts: <p>No hits for q2</p>,
@@ -648,6 +648,12 @@ describe("BlastHitsWorkspace", () => {
       );
       expect(tableRoot).toHaveClass("min-h-0", "flex-1", "overflow-hidden");
       expect(column?.contains(note)).toBe(true);
+      // One grid card: the toolbar is its top strip, the notes under it, then the table.
+      expect(tableRoot).toHaveAttribute("data-grid-card");
+      expect(tableRoot).toContainElement(
+        screen.getByRole("toolbar", { name: "Filters" }),
+      );
+      expect(tableRoot).toContainElement(note);
       expect(
         screen.getByRole("searchbox").compareDocumentPosition(note) &
           Node.DOCUMENT_POSITION_FOLLOWING,

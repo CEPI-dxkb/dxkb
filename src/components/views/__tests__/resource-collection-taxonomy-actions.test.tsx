@@ -183,7 +183,9 @@ describe("ResourceCollection Taxonomy actions", () => {
     expect(close).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "services" }));
-    expect(screen.getByTestId("taxonomy-services")).toHaveTextContent("234");
+    expect(await screen.findByTestId("taxonomy-services")).toHaveTextContent(
+      "234",
+    );
     expect(open).toHaveBeenCalledTimes(3);
   });
 

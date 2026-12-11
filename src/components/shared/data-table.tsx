@@ -26,10 +26,12 @@ import Link from "next/link";
 import {
   memo,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { getIdField } from "@/constants/resources";
 import {
@@ -97,6 +99,9 @@ const skeletonWidthPcts = [60, 80, 50, 75, 90, 45, 70];
 
 const selectColumnId = "__select__";
 
+/** The scroll region's description while the owner takes the grid keys (plan §8.1). */
+const gridKeyHint = "Arrow keys move, Space selects, Enter opens";
+
 function columnSizeVariable(index: number) {
   return `--col-size-${String(index)}`;
 }
@@ -140,6 +145,12 @@ interface DataTableMeta {
   idField: string;
   isAllPagesSelected: boolean;
   lastSelectedIdRef: React.RefObject<string | null>;
+  /** The owner's anchor (`DataTableProps.anchorRowId`); undefined keeps the table's own. */
+  anchorRowId: string | null | undefined;
+  onRangeSelect?: (rowId: string) => void;
+  onAnchorChange?: (rowId: string) => void;
+  /** The owner says it all pages are selected itself (`hideSelectionBanner`). */
+  hideAllSelectedCaption: boolean;
   onActiveRowChange?: (id: string | null) => void;
   onAllPagesSelectionChange?: (selected: boolean) => void;
   onGenomeSelect?: (id: string | null) => void;
@@ -178,13 +189,20 @@ function getTableMeta(table: TanStackTable<DataTableFeatures, DataRow>) {
   return meta;
 }
 
+/** Where a Shift range starts: the owner's anchor when it keeps one, else the last clicked row. */
+function selectionAnchor(meta: DataTableMeta) {
+  return meta.anchorRowId !== undefined
+    ? meta.anchorRowId
+    : meta.lastSelectedIdRef.current;
+}
+
 function toggleRowSelection(
   row: TanStackRow<DataTableFeatures, DataRow>,
   table: TanStackTable<DataTableFeatures, DataRow>,
   shiftKey: boolean,
 ) {
   const meta = getTableMeta(table);
-  const anchorId = meta.lastSelectedIdRef.current;
+  const anchorId = selectionAnchor(meta);
 
   if (shiftKey && anchorId && anchorId !== row.id) {
     const range = rangeIds(pageRowIds(table), anchorId, row.id);
@@ -194,11 +212,13 @@ function toggleRowSelection(
         for (const id of range) next[id] = true;
         return next;
       });
+      meta.onRangeSelect?.(row.id);
       return;
     }
   }
 
   meta.lastSelectedIdRef.current = row.id;
+  meta.onAnchorChange?.(row.id);
   const wasSelected = row.getIsSelected();
   table.setRowSelection((previous) => {
     const next = { ...previous };
@@ -281,7 +301,7 @@ function SelectionHeader({
           }
         }}
       />
-      {meta.isAllPagesSelected && (
+      {meta.isAllPagesSelected && !meta.hideAllSelectedCaption && (
         <div className="absolute -bottom-5 left-1/2 z-50 -translate-x-1/2 transform text-3xs whitespace-nowrap text-info">
           All {meta.totalItems} selected
         </div>
@@ -440,6 +460,8 @@ export interface DataTableProps {
   idField?: string;
   errorMessage?: string;
   emptyMessage?: string;
+  /** Drawn after `emptyMessage` in the empty row, never under an error (a collection's "Clear filters"). */
+  emptyAction?: ReactNode;
   onSelectionChange?: (rows: Record<string, unknown>[]) => void;
   onGenomeSelect?: (id: string | null) => void;
   selectedIds?: string[];
@@ -504,17 +526,42 @@ export interface DataTableProps {
   /**
    * The grid keys pressed on the scroll region (`gridKeyAction`), with the
    * cursor; the table stops their default action and leaves the rest to the
-   * owner.
+   * owner. Set, the region is described by the keys, and the table carries
+   * `aria-rowcount` (`totalItems` plus the header row) and each drawn row its
+   * `aria-rowindex` in the full result set (`pageIndex * pageSize` + its
+   * place + the header), since only a window of one page is in the DOM.
    */
   onKeyAction?: (action: GridKeyAction, cursorRowId: string | null) => void;
   /** Scrolls a row (by page index) into view. */
   onVirtualizerReady?: (api: VirtualizerApi) => void;
   /** For an owner that draws its own footer. */
   hideFooter?: boolean;
-  /** For an owner that offers "Select all N" itself. */
+  /**
+   * For an owner that offers "Select all N" itself: no banner over the table and
+   * no "All N selected" caption under the header checkbox.
+   */
   hideSelectionBanner?: boolean;
+  /**
+   * The owner's Shift-range anchor, shared with its keyboard cursor: set, a
+   * Shift-click ranges from it rather than from the last clicked row, and null
+   * means none. Unset, the table keeps its own anchor.
+   */
+  anchorRowId?: string | null;
+  /**
+   * A Shift-click (on a row or its checkbox) ranged to this row from the
+   * anchor; an owner with a cursor moves it there and keeps the anchor.
+   */
+  onRangeSelect?: (rowId: string) => void;
+  /**
+   * A plain or Ctrl/⌘ click on a row, or a checkbox toggle (an uncheck
+   * included), made this row where the next Shift range starts; an owner that
+   * keeps `anchorRowId` moves it (and its cursor) here.
+   */
+  onAnchorChange?: (rowId: string) => void;
   /** Pins the first visible data column beside the select column. */
   stickyFirstColumn?: boolean;
+  /** For an owner that draws the frame (a `GridCard`): no border or rounding of its own. */
+  bare?: boolean;
 }
 
 export interface VirtualizerApi {
@@ -531,6 +578,7 @@ function useDataTableContent(
     idField: explicitIdField,
     errorMessage,
     emptyMessage,
+    emptyAction,
     onSelectionChange,
     onGenomeSelect,
     selectedIds,
@@ -566,6 +614,10 @@ function useDataTableContent(
     hideFooter = false,
     hideSelectionBanner = false,
     stickyFirstColumn = false,
+    bare = false,
+    anchorRowId,
+    onRangeSelect,
+    onAnchorChange,
   }: DataTableProps,
   sizingByKey: Record<string, Record<string, number>>,
   setSizingByKey: React.Dispatch<
@@ -651,6 +703,10 @@ function useDataTableContent(
       idField,
       isAllPagesSelected,
       lastSelectedIdRef,
+      anchorRowId,
+      onRangeSelect,
+      onAnchorChange,
+      hideAllSelectedCaption: hideSelectionBanner,
       onActiveRowChange,
       onAllPagesSelectionChange,
       onGenomeSelect,
@@ -855,6 +911,18 @@ function useDataTableContent(
   const rows = table.getRowModel().rows;
   const rowHeight = gridRowHeightPx[density];
 
+  // Plan §8.1: a screen reader announces "row 412 of 4,436" though the body
+  // holds one virtualized window of one page. Left out while the skeleton or
+  // the empty row stands in for the rows.
+  const keyHintId = useId();
+  const pageOffset = pagination.pageIndex * pagination.pageSize;
+  const indexesRows = onKeyAction !== undefined && !isLoading && rows.length > 0;
+  const ariaRowCount = indexesRows
+    ? Math.max(totalItems, pageOffset + rows.length) + 1
+    : undefined;
+  // Row 1 is the header.
+  const firstBodyRowIndex = indexesRows ? pageOffset + 2 : undefined;
+
   // Skeleton row count is an upper bound from window.innerHeight (the
   // container's height is unknown at first render, and overflow-hidden clips
   // the surplus).
@@ -958,7 +1026,12 @@ function useDataTableContent(
           showExportControls={showExportControls}
         />
       )}
-      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded border border-border">
+      <div
+        className={clsx(
+          "relative flex min-h-0 w-full flex-1 flex-col overflow-hidden",
+          !bare && "rounded border border-border",
+        )}
+      >
         {isRefreshing && !isLoading && (
           // Not a live region: the owner announces the refresh (see
           // ResourceCollection).
@@ -979,6 +1052,7 @@ function useDataTableContent(
           ref={setScrollElement}
           role="region"
           aria-label={scrollRegionLabel ?? `${resource} results`}
+          aria-describedby={onKeyAction ? keyHintId : undefined}
           aria-busy={isLoading || undefined}
           tabIndex={0}
           onKeyDown={
@@ -999,10 +1073,12 @@ function useDataTableContent(
               size="xs"
               className="relative w-full table-auto border-collapse"
               disableScrollWrapper={true}
+              aria-rowcount={ariaRowCount}
             >
               <DataTableHeader
                 table={table}
                 columnSizes={columnSizes}
+                rowIndexed={firstBodyRowIndex !== undefined}
                 stickyColumnId={stickyColumnId}
                 onColumnOrderChange={onColumnOrderChange}
                 resizingColumnId={resizingColumnId}
@@ -1021,17 +1097,24 @@ function useDataTableContent(
                 onActiveRowChange={onActiveRowChange}
                 errorMessage={errorMessage}
                 emptyMessage={emptyMessage}
+                emptyAction={emptyAction}
                 isLoading={isLoading}
                 isRefreshing={isRefreshing}
                 skeletonRowCount={skeletonRowCount}
                 density={density}
                 cursorRowId={cursorRowId}
                 stickyColumnId={stickyColumnId}
+                firstBodyRowIndex={firstBodyRowIndex}
                 onVirtualizerReady={onVirtualizerReady}
               />
             </Table>
           </div>
         </div>
+        {onKeyAction && (
+          <span id={keyHintId} className="sr-only">
+            {gridKeyHint}
+          </span>
+        )}
 
         {!hideFooter && (
           <DataTableFooter
@@ -1061,12 +1144,15 @@ interface DataTableBodyProps {
   onActiveRowChange?: (id: string | null) => void;
   errorMessage?: string;
   emptyMessage?: string;
+  emptyAction?: ReactNode;
   isLoading?: boolean;
   isRefreshing?: boolean;
   skeletonRowCount?: number;
   density: GridDensity;
   cursorRowId: string | null;
   stickyColumnId?: string;
+  /** The first drawn row's `aria-rowindex`; unset, rows carry none. */
+  firstBodyRowIndex?: number;
   onVirtualizerReady?: (api: VirtualizerApi) => void;
 }
 
@@ -1140,7 +1226,8 @@ function createBodyRowHandlers(
       } = latestRef.current;
       const row = currentRow(table, rowId);
       if (!row) return;
-      const anchorId = lastSelectedIdRef.current;
+      const meta = getTableMeta(table);
+      const anchorId = selectionAnchor(meta);
 
       if (event.shiftKey && anchorId) {
         const range = rangeIds(pageRowIds(table), anchorId, rowId);
@@ -1148,11 +1235,13 @@ function createBodyRowHandlers(
           const next: RowSelectionState = {};
           for (const rid of range) next[rid] = true;
           table.setRowSelection(next);
+          meta.onRangeSelect?.(rowId);
           return;
         }
       }
 
       lastSelectedIdRef.current = rowId;
+      meta.onAnchorChange?.(rowId);
 
       if (event.ctrlKey || event.metaKey) {
         row.toggleSelected();
@@ -1200,11 +1289,13 @@ interface DataTableBodyRowProps extends BodyRowHandlers {
   columnSizes: ColumnSizes;
   columnSignature: string;
   stickyColumnId?: string;
+  /** Its place in the full result set, header included (plan §8.1). */
+  ariaRowIndex?: number;
 }
 
 /**
  * A row re-renders only when its data, page index, selection, cursor, position,
- * sticky column or `columnSignature` changes; it ignores `columnSizes` (a fresh
+ * sticky column, `aria-rowindex` or `columnSignature` changes; it ignores `columnSizes` (a fresh
  * object each render, and only the first paint's fallback widths: the live
  * widths come from the table's variables), the handlers, and `row` (whose
  * output those props already cover).
@@ -1221,6 +1312,7 @@ function areBodyRowPropsEqual(
     previous.active === next.active &&
     previous.start === next.start &&
     previous.stickyColumnId === next.stickyColumnId &&
+    previous.ariaRowIndex === next.ariaRowIndex &&
     previous.columnSignature === next.columnSignature
   );
 }
@@ -1240,6 +1332,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow({
   start,
   columnSizes,
   stickyColumnId,
+  ariaRowIndex,
   onRowClick,
   onSelectCellClick,
   onRowMouseDown,
@@ -1260,6 +1353,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow({
       }
       variant="grid"
       {...gridRowAttributes({ index, selected, active })}
+      aria-rowindex={ariaRowIndex}
       className="absolute inset-x-0 flex h-(--grid-row-h) translate-y-(--row-start) cursor-pointer"
     >
       {row.getVisibleCells().map((cell, cellIndex) => {
@@ -1285,7 +1379,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow({
                   ? "sticky-first"
                   : "grid"
             }
-            data-sorted={kind === "plain" && sorted ? true : undefined}
+            data-sorted={kind !== "select" && sorted ? true : undefined}
             className={clsx(
               // No ellipsis: text-overflow has no effect on a flex container,
               // so overflow-hidden is all `truncate` did.
@@ -1336,12 +1430,14 @@ function DataTableBody({
   onActiveRowChange,
   errorMessage,
   emptyMessage = "No results",
+  emptyAction,
   isLoading = false,
   isRefreshing = false,
   skeletonRowCount = 20,
   density,
   cursorRowId,
   stickyColumnId,
+  firstBodyRowIndex,
   onVirtualizerReady,
 }: DataTableBodyProps) {
   "use no memo";
@@ -1480,7 +1576,10 @@ function DataTableBody({
             {errorMessage ? (
               <span className="text-destructive">{errorMessage}</span>
             ) : (
-              <span className="text-muted-foreground">{emptyMessage}</span>
+              <span className="flex items-center gap-2">
+                <span className="text-muted-foreground">{emptyMessage}</span>
+                {emptyAction}
+              </span>
             )}
           </TableCell>
         </TableRow>
@@ -1500,6 +1599,11 @@ function DataTableBody({
               columnSizes={columnSizes}
               columnSignature={columnSignature}
               stickyColumnId={stickyColumnId}
+              ariaRowIndex={
+                firstBodyRowIndex === undefined
+                  ? undefined
+                  : firstBodyRowIndex + virtualRow.index
+              }
               onRowClick={handlers.onRowClick}
               onSelectCellClick={handlers.onSelectCellClick}
               onRowMouseDown={handlers.onRowMouseDown}

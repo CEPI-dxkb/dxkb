@@ -69,6 +69,8 @@ export function ResourceFilterBar({
   columns,
   setColumns,
   resetColumns,
+  density,
+  onDensityChange,
 }: ResourceFilterBarProps) {
   const hasExplicitRql = explicitRql !== undefined;
   // A pick is shown at once and kept while its write is in flight: `onChange`
@@ -184,6 +186,8 @@ export function ResourceFilterBar({
       columns={columns}
       setColumns={setColumns}
       resetColumns={resetColumns}
+      density={density}
+      onDensityChange={onDensityChange}
     />
   );
 }

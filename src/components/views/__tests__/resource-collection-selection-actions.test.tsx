@@ -37,13 +37,19 @@ import { ResourceCollection } from "../resource-collection";
 import { fastaSelectionTitle } from "../resource-collection-actions";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
-const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
-  vi.hoisted(() => ({
-    push: vi.fn(),
-    downloadResourceExport: vi.fn(),
-    useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
-    collectionDownload: vi.fn(),
-  }));
+const {
+  push,
+  downloadResourceExport,
+  useResourceCollection,
+  collectionDownload,
+  copyDialogRender,
+} = vi.hoisted(() => ({
+  push: vi.fn(),
+  copyDialogRender: vi.fn(),
+  downloadResourceExport: vi.fn(),
+  useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
+  collectionDownload: vi.fn(),
+}));
 let actionBarProps: Record<string, unknown>;
 
 vi.mock("next/navigation", async () =>
@@ -70,7 +76,9 @@ vi.mock("@/contexts/workspace-repository-context", async () =>
 vi.mock("../collection-copy-dialog", async () =>
   (
     await import("./fixtures/resource-collection-mocks")
-  ).collectionCopyDialogMock(),
+  ).collectionCopyDialogMock((props) => {
+    copyDialogRender(props);
+  }),
 );
 vi.mock("../selection-service-chooser", async () =>
   (
@@ -178,14 +186,18 @@ function repository(
 
 beforeEach(() => {
   useResourceCollection.mockReturnValue(collectionResult());
-  vi.stubGlobal("URL", {
-    ...URL,
-    createObjectURL: vi.fn(() => "blob:test"),
-    revokeObjectURL: vi.fn(),
+  // jsdom has neither; `URL` itself stays a constructor.
+  Object.defineProperties(URL, {
+    createObjectURL: { configurable: true, value: vi.fn(() => "blob:test") },
+    revokeObjectURL: { configurable: true, value: vi.fn() },
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(URL, "createObjectURL");
+  Reflect.deleteProperty(URL, "revokeObjectURL");
+});
 
 async function downloadFromTile(
   user: ReturnType<typeof userEvent.setup>,
@@ -605,6 +617,43 @@ describe("ResourceCollection selection actions", () => {
 
     await downloadFromTile(user);
     expectSelectionDownload("epitope", [epitopeRow.epitope_id], "epitopes");
+  });
+
+  it("mounts the Copy dialog on the first COPY press, not before", async () => {
+    const user = userEvent.setup();
+    const epitopeRow = { epitope_id: "15/780", epitope_sequence: "DRDLQTGGI" };
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      activeId: epitopeRow.epitope_id,
+      detail: epitopeRow,
+      rows: [epitopeRow],
+      selection: { [epitopeRow.epitope_id]: true },
+      selectedIds: [epitopeRow.epitope_id],
+    });
+    copyDialogRender.mockClear();
+
+    render(
+      <ResourceCollection
+        profile={{
+          resource: "epitope",
+          label: "Epitopes",
+          idField: "epitope_id",
+          columns: [{ id: "epitope_sequence", label: "Epitope Sequence" }],
+        }}
+        repository={{} as unknown as DataRepository}
+        state={{ filters: {}, page: 1, sort: "unsorted" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+    await settleBackgroundWork();
+
+    expect(copyDialogRender).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("copy-dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "copyRows" }));
+
+    expect(await screen.findByTestId("copy-dialog")).toBeInTheDocument();
+    expect(copyDialogRender).toHaveBeenCalledWith({ open: true });
   });
 
   it("resolves Feature IDs for the SERVICES chooser and the Feature Group", async () => {
@@ -1264,12 +1313,6 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     label: "Proteins",
     download: proteinDownloadSpec,
   };
-
-  // The file's URL stub keeps only URL's static members, and the FASTA request
-  // needs `new URL`; nothing here downloads a blob.
-  beforeEach(() => {
-    vi.unstubAllGlobals();
-  });
 
   /** Answers every FASTA request with one record per id and records what was asked. */
   function serveFeatureFasta() {

@@ -268,4 +268,25 @@ describe("GET /api/structure/[...path]", () => {
     expect(stale.status).toBe(200);
     expect(await stale.text()).toBe("ATOM 1\n");
   });
+
+  it("answers a corrupt gzip body with 502 instead of 500", async () => {
+    upstreamAnswers(
+      () =>
+        new HttpResponse(new Uint8Array([0x00, 0x01, 0x02, 0x03]), {
+          headers: {
+            "Content-Type": "chemical/x-pdb",
+            "Content-Encoding": "gzip",
+          },
+        }),
+    );
+
+    const response = await getStructure();
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error:
+        "The BV-BRC structure file service returned an unreadable response: incorrect header check.",
+      code: "upstream",
+    });
+  });
 });

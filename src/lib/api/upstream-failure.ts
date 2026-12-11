@@ -119,6 +119,18 @@ const unreachableReasons: Record<string, string> = {
   UND_ERR_CLOSED: "connection closed",
 };
 
+const decodeErrorCodes = new Set([
+  "Z_DATA_ERROR",
+  "Z_BUF_ERROR",
+  "Z_STREAM_ERROR",
+  "Z_MEM_ERROR",
+  "Z_NEED_DICT",
+]);
+
+function isDecodeErrorCode(code: string | undefined): boolean {
+  return Boolean(code && (decodeErrorCodes.has(code) || code.startsWith("ERR_ZLIB_")));
+}
+
 const maxDetailLength = 200;
 const maxScannedBodyLength = 20_000;
 
@@ -271,10 +283,29 @@ export function describeUpstreamFailure(
     );
   }
 
+  if (isDecodeErrorCode(code)) {
+    const detail =
+      chain
+        .slice(1)
+        .map(errorMessage)
+        .filter((message): message is string => Boolean(message))
+        .at(-1) ?? errorMessage(error);
+    return withHost(
+      {
+        status: 502,
+        code: "upstream_error",
+        message: `${capitalize(service)} returned an unreadable response${detail ? `: ${condense(detail)}` : ""}.`,
+      },
+      options.host,
+    );
+  }
+
   const reason = code ? unreachableReasons[code] : undefined;
   const isFetchFailure =
     name === "TypeError" &&
-    /fetch failed|failed to fetch|network/i.test(errorMessage(error) ?? "");
+    /fetch failed|failed to fetch|network|^terminated$/i.test(
+      errorMessage(error) ?? "",
+    );
   if (reason || isFetchFailure) {
     // The innermost message is the specific one; the outer one is only "fetch failed".
     const detail =

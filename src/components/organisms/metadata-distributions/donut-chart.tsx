@@ -2,8 +2,6 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { animate } from "framer-motion";
-
 import { scaleOrdinal } from "@visx/scale";
 import { useTooltip } from "@visx/tooltip";
 
@@ -71,6 +69,105 @@ const tooltipEstimatedWidth = 160;
 const tooltipEstimatedHeight = 32;
 const aggregateLabel = "Others";
 const fallbackAggregateLabel = "Other values";
+const arcDurationMs = 500;
+
+function sampleBezier(u: number, p1: number, p2: number): number {
+  const c = 3 * p1;
+  const b = 3 * (p2 - p1) - c;
+  const a = 1 - c - b;
+  return ((a * u + b) * u + c) * u;
+}
+
+function sampleBezierSlope(u: number, p1: number, p2: number): number {
+  const c = 3 * p1;
+  const b = 3 * (p2 - p1) - c;
+  const a = 1 - c - b;
+  return (3 * a * u + 2 * b) * u + c;
+}
+
+function cubicBezier(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): (x: number) => number {
+  return (x: number) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0;
+    let hi = 1;
+    let u = x;
+    for (let i = 0; i < 8; i += 1) {
+      const currentX = sampleBezier(u, x1, x2) - x;
+      if (Math.abs(currentX) < 1e-6) break;
+      if (currentX > 0) hi = u;
+      else lo = u;
+      const slope = sampleBezierSlope(u, x1, x2);
+      const next = slope > 1e-6 ? u - currentX / slope : (lo + hi) / 2;
+      u = next > lo && next < hi ? next : (lo + hi) / 2;
+    }
+    return sampleBezier(u, y1, y2);
+  };
+}
+
+const arcEase = cubicBezier(0.22, 1, 0.36, 1);
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+interface ProgressAnimation {
+  stop: () => void;
+}
+
+function animateProgress({
+  durationMs,
+  ease,
+  onUpdate,
+  onComplete,
+}: {
+  durationMs: number;
+  ease: (t: number) => number;
+  onUpdate: (progress: number) => void;
+  onComplete: () => void;
+}): ProgressAnimation | null {
+  if (durationMs <= 0 || prefersReducedMotion()) {
+    onUpdate(1);
+    onComplete();
+    return null;
+  }
+
+  let stopped = false;
+  let rafId = 0;
+  let startTime: number | null = null;
+
+  const step = (now: number) => {
+    if (stopped) return;
+    if (startTime === null) startTime = now;
+    const raw = Math.min(1, Math.max(0, (now - startTime) / durationMs));
+    onUpdate(raw >= 1 ? 1 : ease(raw));
+    if (raw >= 1) {
+      stopped = true;
+      onComplete();
+      return;
+    }
+    rafId = requestAnimationFrame(step);
+  };
+
+  rafId = requestAnimationFrame(step);
+
+  return {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      cancelAnimationFrame(rafId);
+    },
+  };
+}
 
 function uniqueAggregateLabel(labels: readonly string[]): string {
   const existingLabels = new Set(labels);
@@ -571,7 +668,7 @@ function useDonutChart({
   const [displayedArcs, setDisplayedArcs] = useState<AnimatedArcDatum[]>([]);
   const prevArcsRef = useRef<AnimatedArcDatum[]>([]);
   const pathRefs = useRef(new Map<string, SVGPathElement>());
-  const animRef = useRef<ReturnType<typeof animate> | null>(null);
+  const animRef = useRef<ProgressAnimation | null>(null);
   // The arcs as the paths show them now: the animation writes frames straight to the path elements, so hit-testing reads this, not `displayedArcs` or `arcData`.
   const drawnArcsRef = useRef<{ interp: ArcInterp[]; progress: number }>({
     interp: [],
@@ -586,12 +683,12 @@ function useDonutChart({
     const drawn = { interp, progress: 0 };
     drawnArcsRef.current = drawn;
     setDisplayedArcs(interpolateArcData(prev, target, 0));
-    let raf2: number;
+    let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
-        animRef.current = animate(0, 1, {
-          duration: 0.5,
-          ease: [0.22, 1, 0.36, 1],
+        animRef.current = animateProgress({
+          durationMs: arcDurationMs,
+          ease: arcEase,
           onUpdate(t) {
             drawn.progress = t;
             for (const arc of interp) {

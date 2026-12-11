@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { usePathname } from "next/navigation";
-import type { PropsWithChildren } from "react";
+import type { ComponentType, PropsWithChildren } from "react";
 import { useCopilotChat } from "@/hooks/copilot/use-copilot-chat";
 import { copilotPagePath } from "@/lib/copilot/paths";
 import { startCopilotTurn } from "@/lib/copilot/turn";
@@ -10,11 +10,45 @@ import { createQueryClientWrapper } from "@/test-helpers/react";
 import { CopilotProvider, useCopilot } from "../copilot-provider";
 import { fakeChat } from "./fixtures/fake-copilot";
 
-const { mockAuth } = vi.hoisted(() => {
-  const state: { user: { username: string } | null } = {
+const { mockAuth, runtimeGate } = vi.hoisted(() => {
+  const authState: { user: { username: string } | null } = {
     user: { username: "alice" },
   };
-  return { mockAuth: state };
+  const gateState: { paused: boolean; release: (() => void) | null } = {
+    paused: false,
+    release: null,
+  };
+  return { mockAuth: authState, runtimeGate: gateState };
+});
+
+vi.mock("next/dynamic", async () => {
+  const React = await import("react");
+  return {
+    default: <P extends object>(loader: () => Promise<ComponentType<P>>) =>
+      function ControlledDynamic(props: P) {
+        const [Loaded, setLoaded] = React.useState<ComponentType<P> | null>(
+          null,
+        );
+        React.useEffect(() => {
+          let cancelled = false;
+          const load = () => {
+            void loader().then((Component) => {
+              if (!cancelled) setLoaded(() => Component);
+            });
+          };
+          if (runtimeGate.paused) {
+            runtimeGate.release = load;
+          } else {
+            load();
+          }
+          return () => {
+            cancelled = true;
+            if (runtimeGate.release === load) runtimeGate.release = null;
+          };
+        }, []);
+        return Loaded ? <Loaded {...props} /> : null;
+      },
+  };
 });
 
 vi.mock("@/lib/auth/provider", () => ({
@@ -35,6 +69,8 @@ function renderCopilot() {
 
 beforeEach(() => {
   mockAuth.user = { username: "alice" };
+  runtimeGate.paused = false;
+  runtimeGate.release = null;
   vi.mocked(usePathname).mockReturnValue("/jobs");
   vi.mocked(useCopilotChat).mockReset();
   vi.mocked(useCopilotChat).mockReturnValue(fakeChat());
@@ -176,8 +212,147 @@ describe("CopilotProvider minimize", () => {
       openSurface: null,
       sessionId: null,
       models: [],
+      modelsLoading: false,
       model: null,
     });
     expect(useCopilotChat).not.toHaveBeenCalled();
+  });
+});
+
+describe("CopilotProvider lazy runtime initialization", () => {
+  it("exposes modelsLoading: true while signed in before runtime publishes, and false while signed out", async () => {
+    runtimeGate.paused = true;
+    const { result, rerender } = renderCopilot();
+
+    expect(result.current).toMatchObject({
+      available: true,
+      models: [],
+      modelsLoading: true,
+      model: null,
+    });
+    expect(useCopilotChat).not.toHaveBeenCalled();
+
+    act(() => {
+      runtimeGate.release?.();
+    });
+    await waitFor(() => {
+      expect(result.current.modelsLoading).toBe(false);
+    });
+
+    mockAuth.user = null;
+    rerender();
+    expect(result.current).toMatchObject({
+      available: false,
+      modelsLoading: false,
+    });
+  });
+
+  it("replays the latest selectSession action once the lazy runtime loads", async () => {
+    runtimeGate.paused = true;
+    vi.mocked(usePathname).mockReturnValue(copilotPagePath);
+    localStorage.setItem("dxkb-copilot-session:alice", "stored-session");
+
+    const { result } = renderCopilot();
+    expect(result.current.sessionId).toBeNull();
+
+    act(() => {
+      result.current.newChat();
+      result.current.selectSession("first-clicked");
+      result.current.selectSession("final-clicked");
+    });
+
+    act(() => {
+      runtimeGate.release?.();
+    });
+
+    await waitFor(() => {
+      expect(result.current.sessionId).toBe("final-clicked");
+    });
+    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBe(
+      "final-clicked",
+    );
+  });
+
+  it("replays a queued newChat action over the stored session once the lazy runtime loads", async () => {
+    runtimeGate.paused = true;
+    vi.mocked(usePathname).mockReturnValue(copilotPagePath);
+    localStorage.setItem("dxkb-copilot-session:alice", "stored-session");
+    const dismissError = vi.fn();
+    vi.mocked(useCopilotChat).mockReturnValue(fakeChat({ dismissError }));
+
+    const { result } = renderCopilot();
+
+    act(() => {
+      result.current.selectSession("ignored-session");
+      result.current.newChat();
+    });
+
+    act(() => {
+      runtimeGate.release?.();
+    });
+
+    await waitFor(() => {
+      expect(result.current.sessionId).not.toBeNull();
+    });
+    expect(result.current.sessionId).not.toBe("stored-session");
+    expect(result.current.sessionId).not.toBe("ignored-session");
+    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBe(
+      result.current.sessionId,
+    );
+    expect(dismissError).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets a queued session action on sign-out or account change", async () => {
+    runtimeGate.paused = true;
+    localStorage.setItem("dxkb-copilot-session:bob", "bob-stored");
+
+    const { result, rerender } = renderCopilot();
+
+    act(() => {
+      result.current.selectSession("alice-clicked");
+    });
+
+    mockAuth.user = null;
+    rerender();
+    expect(result.current.modelsLoading).toBe(false);
+
+    mockAuth.user = { username: "bob" };
+    rerender();
+    expect(result.current.modelsLoading).toBe(true);
+
+    act(() => {
+      runtimeGate.release?.();
+    });
+
+    await waitFor(() => {
+      expect(result.current.sessionId).toBe("bob-stored");
+    });
+    expect(localStorage.getItem("dxkb-copilot-session:bob")).toBe("bob-stored");
+    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBeNull();
+  });
+
+  it("resets a queued session action on direct account switch", async () => {
+    runtimeGate.paused = true;
+    localStorage.setItem("dxkb-copilot-session:bob", "bob-stored");
+
+    const { result, rerender } = renderCopilot();
+
+    act(() => {
+      result.current.selectSession("alice-clicked");
+    });
+
+    mockAuth.user = { username: "bob" };
+    rerender();
+    expect(result.current.modelsLoading).toBe(true);
+
+    act(() => {
+      runtimeGate.release?.();
+    });
+
+    await waitFor(() => {
+      expect(result.current.sessionId).toBe("bob-stored");
+    });
+    expect(localStorage.getItem("dxkb-copilot-session:bob")).toBe("bob-stored");
+    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBeNull();
   });
 });

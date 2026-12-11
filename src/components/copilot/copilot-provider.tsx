@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   createContext,
+  useCallback,
   useContext,
   useState,
   type PropsWithChildren,
@@ -15,6 +16,10 @@ import type { CopilotModel } from "@/lib/copilot/types";
 import type { CopilotSurface } from "@/lib/ui-preferences/definitions";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { noop } from "@/lib/utils";
+
+export type PendingSessionAction =
+  | { type: "select"; sessionId: string }
+  | { type: "new" };
 
 export interface CopilotRuntimeState {
   sessionId: string | null;
@@ -106,7 +111,18 @@ export function CopilotProvider({ children }: PropsWithChildren) {
   const [minimized, setMinimized] = useState(false);
   const [unread, setUnread] = useState(false);
   const [runtimeState, setRuntimeState] =
-    useState<CopilotRuntimeState>(idleRuntimeState);
+    useState<CopilotRuntimeState | null>(null);
+  const [pendingSessionAction, setPendingSessionAction] =
+    useState<PendingSessionAction | null>(null);
+
+  const consumePendingSessionAction = useCallback(
+    (consumed: PendingSessionAction) => {
+      setPendingSessionAction((current) =>
+        current === consumed ? null : current,
+      );
+    },
+    [],
+  );
 
   // Every way of closing, or of opening a surface, starts the next one open rather than minimized.
   const unminimize = () => {
@@ -124,19 +140,22 @@ export function CopilotProvider({ children }: PropsWithChildren) {
     }
   }
 
-  const available = user !== null;
-  const [wasAvailable, setWasAvailable] = useState(available);
-  if (available !== wasAvailable) {
-    setWasAvailable(available);
-    if (!available) {
-      setRuntimeState(idleRuntimeState);
+  const username = user?.username ?? null;
+  const available = username !== null;
+  const [prevUsername, setPrevUsername] = useState(username);
+  if (username !== prevUsername) {
+    setPrevUsername(username);
+    setRuntimeState(null);
+    setPendingSessionAction(null);
+    if (username === null) {
       setOpenSurface(null);
       unminimize();
     }
   }
 
   const active = available && (openSurface !== null || onCopilotPage);
-  const runtime = available ? runtimeState : idleRuntimeState;
+  const activeRuntime = available ? runtimeState : null;
+  const runtime = activeRuntime ?? idleRuntimeState;
 
   const visibleSurface = onCopilotPage || !available ? null : openSurface;
   const isMinimized = visibleSurface !== null && minimized;
@@ -146,7 +165,7 @@ export function CopilotProvider({ children }: PropsWithChildren) {
 
   const value: CopilotContextValue = {
     available,
-    username: user?.username ?? null,
+    username,
     onCopilotPage,
     openSurface: visibleSurface,
     preferredSurface,
@@ -166,11 +185,26 @@ export function CopilotProvider({ children }: PropsWithChildren) {
     },
     restore: unminimize,
     sessionId: runtime.sessionId,
-    selectSession: runtime.selectSession,
-    newChat: runtime.newChat,
+    selectSession:
+      activeRuntime !== null
+        ? activeRuntime.selectSession
+        : available
+          ? (sessionId) => {
+              setPendingSessionAction({ type: "select", sessionId });
+            }
+          : noop,
+    newChat:
+      activeRuntime !== null
+        ? activeRuntime.newChat
+        : available
+          ? () => {
+              setPendingSessionAction({ type: "new" });
+            }
+          : noop,
     models: runtime.models,
     modelsError: runtime.modelsError,
-    modelsLoading: runtime.modelsLoading,
+    modelsLoading:
+      activeRuntime !== null ? activeRuntime.modelsLoading : available,
     model: runtime.model,
     setModel: runtime.setModel,
     chat: runtime.chat,
@@ -180,8 +214,11 @@ export function CopilotProvider({ children }: PropsWithChildren) {
     <CopilotContext.Provider value={value}>
       {user !== null && (
         <ActiveCopilotRuntime
+          key={user.username}
           username={user.username}
           active={active}
+          pendingSessionAction={pendingSessionAction}
+          onConsumePendingSessionAction={consumePendingSessionAction}
           onRuntimeChange={setRuntimeState}
         />
       )}

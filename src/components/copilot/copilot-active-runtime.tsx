@@ -8,7 +8,10 @@ import { writeStorageItem } from "@/lib/browser-storage";
 import { resolveCopilotModel } from "@/lib/copilot/models";
 import { isCopilotTurnActive } from "@/lib/copilot/turn";
 import type { CopilotModel } from "@/lib/copilot/types";
-import type { CopilotRuntimeState } from "./copilot-provider";
+import type {
+  CopilotRuntimeState,
+  PendingSessionAction,
+} from "./copilot-provider";
 
 const modelStorageKey = "dxkb-copilot-model";
 const emptyModels: CopilotModel[] = [];
@@ -20,6 +23,8 @@ function sessionStorageKey(username: string): string {
 interface ActiveCopilotRuntimeProps {
   username: string;
   active: boolean;
+  pendingSessionAction: PendingSessionAction | null;
+  onConsumePendingSessionAction: (action: PendingSessionAction) => void;
   onRuntimeChange: (state: CopilotRuntimeState) => void;
 }
 
@@ -31,16 +36,12 @@ interface ActiveCopilotRuntimeProps {
 export function ActiveCopilotRuntime({
   username,
   active,
+  pendingSessionAction,
+  onConsumePendingSessionAction,
   onRuntimeChange,
 }: ActiveCopilotRuntimeProps) {
   const storageKey = sessionStorageKey(username);
   const sessionId = useStorageItem(storageKey);
-
-  useEffect(() => {
-    if (active && sessionId === null) {
-      writeStorageItem(storageKey, crypto.randomUUID());
-    }
-  }, [active, storageKey, sessionId]);
 
   const modelsQuery = useCopilotModels(active);
   const models = modelsQuery.data ?? emptyModels;
@@ -57,6 +58,28 @@ export function ActiveCopilotRuntime({
     actionsRef.current = { storageKey, chat };
   });
 
+  useEffect(() => {
+    if (pendingSessionAction !== null) {
+      if (pendingSessionAction.type === "select") {
+        writeStorageItem(storageKey, pendingSessionAction.sessionId);
+      } else {
+        writeStorageItem(storageKey, crypto.randomUUID());
+        actionsRef.current.chat.dismissError();
+      }
+      onConsumePendingSessionAction(pendingSessionAction);
+      return;
+    }
+    if (active && sessionId === null) {
+      writeStorageItem(storageKey, crypto.randomUUID());
+    }
+  }, [
+    active,
+    storageKey,
+    sessionId,
+    pendingSessionAction,
+    onConsumePendingSessionAction,
+  ]);
+
   const {
     active: chatActive,
     error: chatError,
@@ -65,6 +88,7 @@ export function ActiveCopilotRuntime({
   } = chat;
 
   useEffect(() => {
+    if (pendingSessionAction !== null) return;
     onRuntimeChange({
       sessionId,
       selectSession: (next) => {
@@ -103,6 +127,7 @@ export function ActiveCopilotRuntime({
       turnActive,
     });
   }, [
+    pendingSessionAction,
     onRuntimeChange,
     sessionId,
     models,

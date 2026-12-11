@@ -1,0 +1,49 @@
+src/components/workspace/file-viewer/viewers/csv-preview-utils.ts
+  s_63cc4876fe1f9e::t_d9a8f28d1f37d6 1-29
+src/app/api/vaxpipe/submissions/route.ts
+  s_63cc4876fe1f9e::t_76a7925ed834f7 52,59,118,148
+  s_63cc4876fe1f9e::t_452292a7a1ecf6 7,15-20
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-results-manifest.test.tsx
+  s_63cc4876fe1f9e::t_84b2af03445c86 11-14
+  s_63cc4876fe1f9e::t_c99a129ecbb5ae 127-131
+src/app/api/vaxpipe/submissions/[id]/cancel/__tests__/route.test.ts
+  s_63cc4876fe1f9e::t_cd5d6b6a717336 144-250
+  s_63cc4876fe1f9e::t_6c02c34c6187f9 9-14
+  s_63cc4876fe1f9e::t_a29ce396fd5a7c 18
+  s_63cc4876fe1f9e::t_524c324eb72a2d 39,45
+e2e/tests/a11y/deep-tier.spec.ts
+  s_63cc4876fe1f9e::t_d676ae1cb57626 576
+src/components/workspace/file-viewer/viewers/__tests__/csv-viewer.test.tsx
+  s_63cc4876fe1f9e::t_b29fa1c00ec1e7 93-142,146,149,151-187
+  s_63cc4876fe1f9e::t_3bda036f36bb94 6
+  s_63cc4876fe1f9e::t_0b8025ba3bbce1 143-145,147-148,150
+src/app/api/vaxpipe/submissions/[id]/cancel/route.ts
+  s_63cc4876fe1f9e::t_e75488a6f10a4a 15,26-31,33-55,57-58
+src/hooks/services/vaxpipe/use-vaxpipe-results-manifest.ts
+  s_63cc4876fe1f9e::t_a3d1cbaf035759 22
+src/lib/vaxpipe/runs-list-cache.ts
+  s_63cc4876fe1f9e::t_5617c25d979575 1-108
+src/components/workspace/file-viewer/viewers/csv-viewer.tsx
+  s_63cc4876fe1f9e::t_e7117f2170f3cd 30
+  s_63cc4876fe1f9e::t_f7b2b3c17775f3 134-137,220,250-292,294-350
+src/app/api/vaxpipe/submissions/__tests__/route.test.ts
+  s_63cc4876fe1f9e::t_1d155cd3b49379 702-759
+src/lib/vaxpipe/__tests__/runs-list-cache.test.ts
+  s_63cc4876fe1f9e::t_14fdd4697fe440 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "762d9445a197efff985f9c58c946f6fab9e3408a",
+  "prompts": {},
+  "sessions": {
+    "s_63cc4876fe1f9e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a4a492fffeu6yoMHUCjOIXxT",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

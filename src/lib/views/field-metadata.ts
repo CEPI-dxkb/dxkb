@@ -1,19 +1,27 @@
 import type { DataTableColumn } from "@/components/shared/data-table";
 import type { ResourceCollectionFacet } from "@/components/views/resource-collection";
 import type { DataField, DataFieldMap } from "@/constants/datafields/types";
-import { getResourceDefinition, type DataResource } from "@/lib/data-api";
+import { deriveResourceFields } from "@/lib/data-api/errors";
+import type { DataResource, ResourceField } from "@/lib/data-api/types";
 import { fieldNumberFormat } from "@/lib/number-format";
 
 /**
  * Derives columns, detail projection, facets and the URL sort allowlist in one
  * pass, so the table and the URL cannot disagree about what is sortable.
  * `show_in_table` gates column existence (and so sorting), `hidden` only a
- * column's initial visibility, and sortability comes from the registry's
- * `sortable`, the same value `validateSort` enforces. A hidden scalar field
- * stays sortable.
+ * column's initial visibility, and sortability comes from the resource's
+ * derived `ResourceField.sortable`, the same rule `validateSort` enforces. A
+ * hidden scalar field stays sortable.
  */
 export interface FieldMetadataPolicy {
   resource: DataResource;
+  /**
+   * Optional authoritative field definitions (for tests reconciling a partial
+   * `fieldMap` against `resourceRegistry[resource].fields`). Defaults to
+   * deriving directly from `fieldMap` via `deriveResourceFields` so client
+   * views bundle only their own `datafields/*` map and no server schemas.
+   */
+  registryFields?: Readonly<Record<string, ResourceField>>;
   excludeFields?: readonly string[];
   /**
    * `"omit"` affects columns only: the field keeps its sort, because dropping
@@ -55,7 +63,8 @@ export function deriveFieldMetadata(
   fieldMap: DataFieldMap,
   policy: FieldMetadataPolicy,
 ): DerivedFieldMetadata {
-  const registryFields = getResourceDefinition(policy.resource).fields;
+  const registryFields =
+    policy.registryFields ?? deriveResourceFields(policy.resource, fieldMap);
   const excluded = new Set(policy.excludeFields ?? []);
   const fields = Object.values(fieldMap).filter(
     (field) => !excluded.has(field.field),

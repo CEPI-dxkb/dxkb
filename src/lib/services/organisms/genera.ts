@@ -1,15 +1,9 @@
 import type { OrganismFetchOptions, OrganismGenusFacet } from "./types";
 import {
-  buildGenomeFacetUrl,
-  fetchOrganism,
+  fetchCachedGenomeFacet,
   getBvBrcWebsiteApiBaseUrl,
-  organismResponseError,
-  parseSolrFacetList,
-  readJsonObject,
-  type OrganismRequest,
+  sharedMetadataFacetFetchLimit,
 } from "./utils";
-
-const generaRequest: OrganismRequest = { source: "genome genus facet" };
 
 export async function fetchOrganismGenera(
   taxonId: number,
@@ -17,14 +11,15 @@ export async function fetchOrganismGenera(
   options: OrganismFetchOptions = {},
 ): Promise<OrganismGenusFacet[]> {
   const baseUrl = getBvBrcWebsiteApiBaseUrl();
-  const response = await fetchOrganism(buildGenomeFacetUrl(baseUrl, taxonId, "genus", limit), generaRequest, {
-    method: "GET",
-    headers: { Accept: "application/solr+json" },
-    signal: options.signal,
-  });
-
-  if (!response.ok) throw await organismResponseError(response, generaRequest);
-
-  const payload = await readJsonObject(response, generaRequest);
-  return parseSolrFacetList(payload, "genus");
+  // Fetch with at least `sharedMetadataFacetFetchLimit` so this shares the exact
+  // React.cache() key with `fetchOrganismMetadataFacets`'s `genus` facet on overview pages.
+  const fetchLimit = Math.max(limit, sharedMetadataFacetFetchLimit);
+  const buckets = await fetchCachedGenomeFacet(
+    baseUrl,
+    taxonId,
+    "genus",
+    fetchLimit,
+    options.signal,
+  );
+  return limit > 0 ? buckets.slice(0, limit) : buckets;
 }

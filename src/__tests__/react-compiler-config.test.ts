@@ -1,6 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
+import type { OxlintConfig } from "oxlint";
+
+import oxlintConfig from "../../oxlint.config.mjs";
+
 const repoRoot = resolve(__dirname, "..", "..");
 
 const optOutFiles = [
@@ -66,37 +70,15 @@ describe("React Compiler configuration", () => {
     expect(body).toContain('"use no memo"');
   });
 
-  it("eslint.config.mjs opt-out files list matches the documented opt-out set exactly", () => {
-    const eslintConfig = readRepoFile("eslint.config.mjs");
-    for (const optOut of optOutFiles) {
-      expect(eslintConfig).toContain(`"${optOut}"`);
-    }
-
-    const blockMatch = /"react-hooks\/incompatible-library":\s*"off"/.exec(eslintConfig);
-    expect(blockMatch).not.toBeNull();
-    const arrayStart = eslintConfig.lastIndexOf("files: [", blockMatch?.index);
-    const openBracket = eslintConfig.indexOf("[", arrayStart);
-    // Track bracket depth so paths containing "]" (e.g. "[id]") do not truncate the block.
-    let depth = 0;
-    let arrayEnd = -1;
-    for (let i = openBracket; i < eslintConfig.length; i++) {
-      const ch = eslintConfig[i];
-      if (ch === "[") depth++;
-      else if (ch === "]") {
-        depth--;
-        if (depth === 0) {
-          arrayEnd = i;
-          break;
-        }
-      }
-    }
-    expect(arrayEnd).toBeGreaterThan(openBracket);
-    const block = eslintConfig.slice(openBracket, arrayEnd);
-    const declaredPaths = [...block.matchAll(/"([^"]+\.tsx?)"/g)].map((m) => m[1]);
-    expect(declaredPaths).toEqual([...optOutFiles]);
+  it("oxlint.config.mts opt-out files list matches the documented opt-out set exactly", () => {
+    const config: OxlintConfig = oxlintConfig;
+    const silenced = (config.overrides ?? [])
+      .filter((override) => override.rules?.["react/incompatible-library"] === "off")
+      .map((override) => override.files);
+    expect(silenced).toEqual([[...optOutFiles]]);
   });
 
-  it("no src file uses \"use no memo\" without being in the eslint config opt-out list", () => {
+  it("no src file uses \"use no memo\" without being in the oxlint config opt-out list", () => {
     const offenders: string[] = [];
     for (const file of walkFiles(join(repoRoot, "src"), [".tsx", ".ts"])) {
       if (!readFileSync(file, "utf8").includes('"use no memo"')) continue;

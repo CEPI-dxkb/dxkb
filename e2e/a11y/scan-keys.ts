@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { parseSync, Visitor } from "oxc-parser";
 
 import { scanTargets } from "./routes";
 
@@ -49,25 +49,21 @@ export function extractScannedKeys(source: string): string[] {
     "assertNoBlocking",
     "assertNoBlockingViolations",
   ]);
-  const sourceFile = ts.createSourceFile(
-    "a11y-spec.ts",
-    source,
-    ts.ScriptTarget.Latest,
-    false,
-    ts.ScriptKind.TS,
-  );
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      supportedCallees.has(node.expression.text)
-    ) {
-      const scanKey = node.arguments[1];
-      if (ts.isStringLiteral(scanKey)) keys.push(scanKey.text);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
+  const { program } = parseSync("a11y-spec.ts", source, { lang: "ts" });
+  new Visitor({
+    CallExpression(node) {
+      if (
+        node.callee.type !== "Identifier" ||
+        !supportedCallees.has(node.callee.name)
+      ) {
+        return;
+      }
+      const scanKey = node.arguments.at(1);
+      if (scanKey?.type === "Literal" && typeof scanKey.value === "string") {
+        keys.push(scanKey.value);
+      }
+    },
+  }).visit(program);
   return keys;
 }
 

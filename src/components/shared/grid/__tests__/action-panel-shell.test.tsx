@@ -440,9 +440,10 @@ describe("ActionPanelShell layout persistence (Workspace)", () => {
         <WorkspaceAdapter initiallyOpen={false} />
       </Wrapper>,
     )
-    // No defaultLayout while closed: the main panel paints with flex-grow 1 and the details
-    // panel at its 72px defaultSize (the rail and its card), never the saved 70%.
-    expect(panelShares(serverHtml)).toStrictEqual(["1", ""])
+    // No defaultLayout while closed: the main panel paints with flex-grow 1 (which
+    // `panelShares` reads back as 99.9%) and the details panel at its 72px defaultSize (the
+    // rail and its card), never the saved 70%.
+    expect(panelShares(serverHtml)).toStrictEqual(["99.9", ""])
     expect(
       serverHtml.querySelector<HTMLElement>("#workspace-details")?.style
         .flexBasis,

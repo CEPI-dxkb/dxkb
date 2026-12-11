@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { genomeOverviewScope, parseGenomeCollectionState } from "@/lib/genome-view";
 import { server } from "@/test-helpers/msw-server";
 
+import { compactReferenceGenomes } from "../compact-reference-genomes";
 import { LazyReferenceGenomesClient } from "../lazy-reference-genomes-client";
 import { ReferenceGenomes } from "../reference-genomes";
 
@@ -62,7 +63,7 @@ describe("ReferenceGenomes", () => {
 
     expect(element.type).toBe(LazyReferenceGenomesClient);
     expect(element.props).toMatchObject({
-      rows: [reference, representative],
+      rows: compactReferenceGenomes([reference, representative]),
       counts: { Reference: 1, Representative: 1 },
       total: 2,
       hrefs: {
@@ -112,7 +113,7 @@ describe("ReferenceGenomes", () => {
     // Representative type would fail it.
     expect(element.props).toEqual(
       expect.objectContaining({
-        rows: [reference],
+        rows: compactReferenceGenomes([reference]),
         counts: { Reference: 5000, Representative: 0 },
         total: 5000,
         hrefs: {

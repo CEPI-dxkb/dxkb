@@ -50,7 +50,7 @@ export function Logo({
         "size-auto shrink-0 grow-0 object-contain",
         className
       )}
-      priority={priority}
+      preload={priority}
     />
   );
 }

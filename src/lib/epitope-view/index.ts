@@ -1,4 +1,5 @@
+export { isEpitopeId } from "./id";
 export * from "./profile";
 export * from "./query";
-export * from "./schema";
+export type { EpitopeViewRecord } from "./schema";
 export * from "./tabs";

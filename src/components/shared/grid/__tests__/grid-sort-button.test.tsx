@@ -36,6 +36,11 @@ describe("GridSortButton", () => {
     expect(cls).not.toMatch(/\]:size-4/)
   })
 
+  it("is capped at its header width so a narrow column truncates the label", () => {
+    render(<GridSortButton label="Status" direction={false} onToggle={vi.fn()} />)
+    expect(screen.getByRole("button", { name: "Sort by Status" }).className).toMatch(/(^|\s)max-w-full(\s|$)/)
+  })
+
   it("puts the icon before the label for numeric columns", () => {
     render(<GridSortButton label="Length" direction={false} align="end" onToggle={vi.fn()} />)
     expect(screen.getByRole("button", { name: "Sort by Length" }).className).toMatch(/flex-row-reverse/)

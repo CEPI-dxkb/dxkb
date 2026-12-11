@@ -1,18 +1,19 @@
+import dynamic from "next/dynamic";
 import Image from "next/image";
 
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
 import {
   dxkbPublications,
   publicationsPerRow,
   type Publication,
 } from "@/lib/publications";
+
+// Load the Embla carousel wrapper only when the list exceeds one row.
+const HomePublicationsCarousel = dynamic(() =>
+  import("./home-publications-carousel").then(
+    (module) => module.HomePublicationsCarousel,
+  ),
+);
 
 interface HomePublicationsProps {
   /** Defaults to the curated list; tests pass their own. */
@@ -74,22 +75,12 @@ const HomePublications = ({ items = dxkbPublications }: HomePublicationsProps) =
       </h2>
 
       {items.length > publicationsPerRow ? (
-        <Carousel opts={{ align: "start", loop: false }} className="mx-16">
-          <CarouselContent>
-            {items.map((item) => (
-              <CarouselItem
-                key={item.url}
-                className="md:basis-1/2 lg:basis-1/4"
-              >
-                <div className="p-1">
-                  <PublicationCard item={item} />
-                </div>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselPrevious />
-          <CarouselNext />
-        </Carousel>
+        <HomePublicationsCarousel
+          slides={items.map((item) => ({
+            key: item.url,
+            content: <PublicationCard item={item} />,
+          }))}
+        />
       ) : (
         // The same item padding as the carousel's, so both layouts space cards alike.
         <div className="mx-16">

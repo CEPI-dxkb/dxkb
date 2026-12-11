@@ -1033,7 +1033,7 @@ function useDataTableContent(
           </div>
         </div>
 
-        {!hideFooter && (
+        {(!hideFooter || (Boolean(errorMessage) && data.length === 0)) && (
           <DataTableFooter
             table={table}
             resource={resource}

@@ -47,12 +47,12 @@ function renderPanel(props: Parameters<typeof GenomeBrowserPanel>[0]) {
 }
 
 async function viewOpenedAt(location: string): Promise<HTMLElement> {
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
     expect(screen.getByTestId("view")).toHaveAttribute(
       "data-location",
       location,
-    ),
-  );
+    );
+  });
   return screen.getByTestId("view");
 }
 
@@ -164,12 +164,12 @@ describe("GenomeBrowserPanel", () => {
     search.value = "browser.highlight=ATGO01000001:100..200";
     regions({ regions: [{ refName: "ATGO01000001", start: 0, end: 33406 }] });
     renderPanel({ genomeId: "1328357.3" });
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(screen.getByTestId("view")).toHaveAttribute(
         "data-highlight",
         "ATGO01000001:100..200",
-      ),
-    );
+      );
+    });
   });
 
   it("says so when the genome has no sequences", async () => {

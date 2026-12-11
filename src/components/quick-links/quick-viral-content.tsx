@@ -108,6 +108,7 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
               </ul>
               <Link
                 href={quickAccessLinks.genomes}
+                prefetch={false}
                 className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
               >
                 Browse Genomes
@@ -128,6 +129,7 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
               </ul>
               <Link
                 href={quickAccessLinks.proteins}
+                prefetch={false}
                 className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
               >
                 Browse Proteins
@@ -203,6 +205,7 @@ const QuickViralContent = ({ counts, unavailableReason = null }: QuickViralConte
               </ul>
               <Link
                 href={quickAccessLinks.tools}
+                prefetch={false}
                 className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}
               >
                 Access Tools

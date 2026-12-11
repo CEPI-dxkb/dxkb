@@ -88,7 +88,7 @@ export class GenomeBrowserPanelPage {
   ): Promise<Locator> {
     await this.root()
       .getByTestId(`trackLabel-${trackId}`)
-      .getByRole("button", { name: "Track settings" })
+      .getByRole("button", { name: "Track menu" })
       .click();
     for (const submenu of submenus) {
       await this.page.getByRole("menuitem", { name: submenu }).click();

@@ -10,6 +10,7 @@ import {
   upstreamResponseError,
   upstreamTimeoutFailure,
 } from "@/lib/api/upstream-failure";
+import { bvbrcServerUserAgent } from "@/lib/api/server-user-agent";
 import { server } from "@/test-helpers/msw-server";
 import {
   connectionRefused,
@@ -151,6 +152,34 @@ describe("describeUpstreamFailure", () => {
       code: "service_unavailable",
       message:
         "Could not reach the BV-BRC workspace service: unable to verify the first certificate.",
+    });
+  });
+
+  it("maps zlib decompression errors to 502 upstream_error", () => {
+    const cause = Object.assign(new Error("incorrect header check"), {
+      code: "Z_DATA_ERROR",
+    });
+    const error = new TypeError("terminated", { cause });
+    expect(
+      describeUpstreamFailure(error, service, { host: "p3.theseed.org" }),
+    ).toEqual({
+      status: 502,
+      code: "upstream_error",
+      message:
+        "The BV-BRC workspace service returned an unreadable response: incorrect header check.",
+      host: "p3.theseed.org",
+    });
+  });
+
+  it("maps a bare terminated body read to 502 service_unavailable", () => {
+    const error = new TypeError("terminated", {
+      cause: new Error("other side closed"),
+    });
+    expect(describeUpstreamFailure(error, service)).toEqual({
+      status: 502,
+      code: "service_unavailable",
+      message:
+        "Could not reach the BV-BRC workspace service: other side closed.",
     });
   });
 
@@ -404,6 +433,40 @@ describe("fetchUpstream", () => {
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     await expect(pending).rejects.not.toBeInstanceOf(UpstreamError);
+  });
+
+  async function userAgentSent(target: string, init: RequestInit = {}): Promise<string | null> {
+    let userAgent: string | null = null;
+    server.use(
+      http.get(target, ({ request }) => {
+        userAgent = request.headers.get("User-Agent");
+        return HttpResponse.json({});
+      }),
+    );
+    await fetchUpstream(target, init, options);
+    return userAgent;
+  }
+
+  it("sends the curl user agent to a BV-BRC host, which Cloudflare challenges otherwise", async () => {
+    expect(await userAgentSent("https://www.bv-brc.org/services/app_service")).toBe(
+      bvbrcServerUserAgent,
+    );
+    expect(
+      await userAgentSent("https://user.bv-brc.org/user", {
+        headers: new Headers({ Authorization: "token" }),
+      }),
+    ).toBe(bvbrcServerUserAgent);
+  });
+
+  it("keeps a caller's own user agent and leaves other hosts alone", async () => {
+    expect(
+      await userAgentSent("https://www.bv-brc.org/charon/getDataset", {
+        headers: { "user-agent": "custom" },
+      }),
+    ).toBe("custom");
+    expect(await userAgentSent("https://p3.theseed.org/services/Workspace")).not.toBe(
+      bvbrcServerUserAgent,
+    );
   });
 
   // MSW does not tie the request signal to a mocked body, so watch the signal the body is read under.

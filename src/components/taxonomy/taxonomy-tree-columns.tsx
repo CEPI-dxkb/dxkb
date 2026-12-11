@@ -153,6 +153,7 @@ export const taxonomyColumns: ColumnDef<TaxonomyTableFeatures, TaxonRecord>[] =
             )}
             <Link
               href={`/taxonomy/${String(record.taxon_id)}`}
+              prefetch={false}
               className="truncate text-primary hover:underline dark:text-link"
               onClick={(event) => {
                 event.stopPropagation();
@@ -217,6 +218,7 @@ export const taxonomyColumns: ColumnDef<TaxonomyTableFeatures, TaxonRecord>[] =
         return (
           <Link
             href={`${taxonomyHref(record.taxon_id)}?tab=phylogeny`}
+            prefetch={false}
             aria-label={`View phylogenetic tree for ${record.taxon_name}`}
             title="View phylogenetic tree"
             className="flex size-4 items-center justify-center text-success hover:opacity-80"

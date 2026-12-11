@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { AuthUser } from "@/lib/auth/types";
 
-const { mockAuth, exitImpersonation } = vi.hoisted(() => ({
+const { mockAuth, exitImpersonation, suLoginDialogRender } = vi.hoisted(() => ({
   exitImpersonation: vi.fn(),
+  suLoginDialogRender: vi.fn(),
   mockAuth: {
     user: null as AuthUser | null,
     isAdmin: false,
@@ -94,7 +95,10 @@ vi.mock("@/components/auth/signout-button", () => ({
 }));
 
 vi.mock("@/components/auth/su-login-dialog", () => ({
-  SuLoginDialog: () => null,
+  SuLoginDialog: (props: { open: boolean }) => {
+    suLoginDialogRender(props);
+    return props.open ? <div role="dialog">SU Login Dialog</div> : null;
+  },
 }));
 
 vi.mock("lucide-react", () => {
@@ -124,6 +128,7 @@ function setUser(user: Partial<AuthUser> | null) {
 describe("UserAvatarDropdown", () => {
   beforeEach(() => {
     exitImpersonation.mockClear();
+    suLoginDialogRender.mockClear();
     setUser(null);
   });
 
@@ -143,13 +148,20 @@ describe("UserAvatarDropdown", () => {
       expect(exitImpersonation).toHaveBeenCalledTimes(1);
     });
 
-    it("shows SU Login, not Exit SU, for an admin who is not impersonating", () => {
+    it("shows SU Login, not Exit SU, for an admin who is not impersonating, and loads the dialog only on click", async () => {
       setUser({ ...alice, roles: ["admin"] });
       render(<UserAvatarDropdown />);
 
       expect(screen.getByText("SU Login")).toBeInTheDocument();
       expect(screen.queryByText("Exit SU")).not.toBeInTheDocument();
       expect(exitImpersonation).not.toHaveBeenCalled();
+      expect(suLoginDialogRender).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByText("SU Login"));
+      expect(await screen.findByRole("dialog")).toHaveTextContent("SU Login Dialog");
+      expect(suLoginDialogRender).toHaveBeenCalledWith(
+        expect.objectContaining({ open: true }),
+      );
     });
 
     it("shows neither for a regular user", () => {

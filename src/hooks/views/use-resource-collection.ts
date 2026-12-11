@@ -76,6 +76,7 @@ export function useResourceCollection<Row extends ResourceRow>({
     setSelection({});
     setIsAllPagesSelected(false);
   }
+  const fieldsKey = fields.join("\0");
   const request = useMemo(
     () => ({
       rql,
@@ -84,10 +85,10 @@ export function useResourceCollection<Row extends ResourceRow>({
       page: state.page,
       pageSize: resourceCollectionPageSize,
       sort: dataSort(state.sort) ?? unsortedOrder,
-      fields: [...fields],
+      fields: fieldsKey ? fieldsKey.split("\0") : [],
     }),
     [
-      fields,
+      fieldsKey,
       rql,
       serverKeywordMode,
       state.keyword,
@@ -156,6 +157,12 @@ export function useResourceCollection<Row extends ResourceRow>({
     activeId === null
       ? undefined
       : visibleRows.find((row) => String(row[idField]) === activeId);
+  const fieldSet = new Set(fields);
+  const hasCompletePageRow =
+    pageRow !== undefined &&
+    (fields.length === 0 ||
+      (detailFields.length > 0 &&
+        detailFields.every((field) => fieldSet.has(field))));
   const activeSort = dataSort(state.sort);
   const sorting: SortingState = activeSort
     ? [{ id: activeSort.field, desc: activeSort.direction === "desc" }]
@@ -176,7 +183,7 @@ export function useResourceCollection<Row extends ResourceRow>({
     detailError: detailSettled ? detailQuery.error : null,
     isAllPagesSelected,
     isDetailLoading: detailSettled
-      ? detailQuery.isLoading && pageRow === undefined
+      ? detailQuery.isLoading && !hasCompletePageRow
       : activeId !== null && pageRow === undefined,
     isInitialLoading: query.isLoading,
     isRefreshing: query.isFetching && !query.isLoading,

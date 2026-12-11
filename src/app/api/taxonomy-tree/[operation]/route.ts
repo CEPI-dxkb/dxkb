@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readSession } from "@/lib/auth/server/session";
 import { DataApiValidationError } from "@/lib/data-api/resources";
 import {
   dataApiErrorResponse,
@@ -85,7 +86,8 @@ export async function GET(
         );
       }
     }
-    // `readScope: "query"`: both reads vary with the caller's token, so neither is shared-cached.
+    // `readScope: "query"` keeps Next's data cache off; anonymous HTTP responses
+    // are still cacheable by browsers and edge caches keyed on `Vary: Cookie`.
     const { repository } = await resolveServerDataRepository({
       readScope: "query",
       notConfigured: {
@@ -93,6 +95,8 @@ export async function GET(
         log: "Taxa Tree route is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
+    const publicCache =
+      process.env.E2E_MOCK_ENABLED !== "1" && !(await readSession());
     const result =
       operation === "children"
         ? await readTaxonChildren(
@@ -102,7 +106,12 @@ export async function GET(
           )
         : await readTaxonChildCounts(repository, parentIds, request.signal);
     return NextResponse.json(result, {
-      headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
+      headers: {
+        "Cache-Control": publicCache
+          ? "public, max-age=300, s-maxage=3600"
+          : "private, no-store",
+        Vary: "Cookie",
+      },
     });
   } catch (error) {
     return dataApiErrorResponse(error);

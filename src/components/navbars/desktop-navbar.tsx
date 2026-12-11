@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,18 +29,53 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import Logo from "@/components/ui/logo";
 import { useAuth } from "@/lib/auth/provider";
-import { UserAvatarDropdown } from "@/components/navbars/user-avatar-dropdown";
-import { WorkspaceDropdownContent } from "@/components/navbars/workspace-dropdown-content";
 import { workspaceUsername } from "@/lib/services/workspace/path-utils";
 import { SuBanner } from "@/components/auth/su-banner";
 import { SessionUnverifiedBanner } from "@/components/auth/session-unverified-banner";
-import { JobStatusPill } from "@/components/jobs/job-status-pill";
-import { CopilotLauncher } from "@/components/copilot/copilot-launcher";
 import { NavbarThemeSwitcher } from "@/components/navbars/theme-switcher-navbar";
 import {
   SignInRequiredIcon,
   signInRequiredLabel,
 } from "@/components/auth/sign-in-required-icon";
+
+// Workspace dropdown loads on first open (NavigationMenuContent mounts its children while open),
+// keeping favorites/recents queries and workspace API helpers off every route's initial bundle.
+const WorkspaceDropdownContent = dynamic(
+  () =>
+    import("@/components/navbars/workspace-dropdown-content").then(
+      (module) => module.WorkspaceDropdownContent,
+    ),
+  { ssr: false },
+);
+
+// Signed-in navbar widgets load only for authenticated sessions.
+const JobStatusPill = dynamic(
+  () =>
+    import("@/components/jobs/job-status-pill").then(
+      (module) => module.JobStatusPill,
+    ),
+  { ssr: false },
+);
+
+const CopilotLauncher = dynamic(
+  () =>
+    import("@/components/copilot/copilot-launcher").then(
+      (module) => module.CopilotLauncher,
+    ),
+  { ssr: false },
+);
+
+function AvatarPlaceholder() {
+  return <div className="size-9 shrink-0" aria-hidden="true" />;
+}
+
+const UserAvatarDropdown = dynamic(
+  () =>
+    import("@/components/navbars/user-avatar-dropdown").then(
+      (module) => module.UserAvatarDropdown,
+    ),
+  { ssr: false, loading: AvatarPlaceholder },
+);
 
 const serviceEntries = Object.entries(serviceItems) as unknown as [
   string,

@@ -29,17 +29,14 @@
     "customizations": {
         "vscode": {
             "extensions": [
-                "dbaeumer.vscode-eslint",
-                "esbenp.prettier-vscode",
+                "oxc.oxc-vscode",
                 "bradlc.vscode-tailwindcss",
                 "vitest.explorer",
                 "GitHub.vscode-github-actions"
             ],
             "settings": {
-                "editor.defaultFormatter": "esbenp.prettier-vscode",
-                "editor.formatOnSave": true,
                 "editor.codeActionsOnSave": {
-                    "source.fixAll.eslint": "explicit"
+                    "source.fixAll.oxc": "explicit"
                 },
                 "typescript.tsdk": "node_modules/typescript/lib",
                 "terminal.integrated.defaultProfile.linux": "zsh",

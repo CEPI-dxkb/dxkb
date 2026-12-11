@@ -87,6 +87,33 @@ describe("useJobDetail", () => {
     expect(count).toBe(2);
   });
 
+  it.each(["completed", "failed", "deleted", "cancelled", "error"])(
+    "reuses cached %s job detail on revisit without refetching",
+    async (status) => {
+      let count = 0;
+      server.use(
+        http.get(jobUrl, () => {
+          count += 1;
+          return HttpResponse.json(task(status));
+        }),
+      );
+      const wrapper = createQueryClientWrapper();
+
+      const first = renderHook(() => useJobDetail("abc-123"), { wrapper });
+      await waitFor(() => {
+        expect(first.result.current.data?.status).toBe(status);
+      });
+      first.unmount();
+
+      const second = renderHook(() => useJobDetail("abc-123"), { wrapper });
+      await waitFor(() => {
+        expect(second.result.current.data?.status).toBe(status);
+      });
+      await settleBackgroundWork();
+      expect(count).toBe(1);
+    },
+  );
+
   describe("polling", () => {
     useFakePollTimers();
 

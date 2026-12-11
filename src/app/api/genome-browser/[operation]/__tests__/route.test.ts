@@ -33,6 +33,13 @@ function expectPrivateNoStore(response: Response) {
   expect(response.headers.get("Vary")).toBe("Cookie");
 }
 
+function expectPublicCache(response: Response) {
+  expect(response.headers.get("Cache-Control")).toBe(
+    "public, max-age=300, s-maxage=3600",
+  );
+  expect(response.headers.get("Vary")).toBe("Cookie");
+}
+
 beforeEach(() => {
   process.env.NEXT_PUBLIC_DATA_API = "https://data.test";
   genomeBrowserSequenceCache.clear();
@@ -44,7 +51,7 @@ afterEach(() => {
 });
 
 describe("genome browser route", () => {
-  it("answers a genome's regions, never shared-cached", async () => {
+  it("answers an anonymous regions read with public cache headers and Vary: Cookie", async () => {
     server.use(
       http.get("https://data.test/genome_sequence/", () =>
         HttpResponse.json([{ sequence_id: "s", accession: "JX869059", length: 30119 }]),
@@ -52,7 +59,7 @@ describe("genome browser route", () => {
     );
     const response = await call("regions", "genomeId=1282460.2049");
     expect(response.status).toBe(200);
-    expectPrivateNoStore(response);
+    expectPublicCache(response);
     expect(await json(response)).toEqual({
       regions: [{ refName: "JX869059", start: 0, end: 30119 }],
     });
@@ -70,6 +77,7 @@ describe("genome browser route", () => {
       "features",
       "genomeId=1282460.2049&refName=JX869059&annotation=PATRIC&start=0&end=100000",
     );
+    expectPublicCache(response);
     expect(await json(response)).toEqual({
       features: [
         expect.objectContaining({ uniqueId: "PATRIC.1", start: 0, end: 100, strand: 1 }),
@@ -78,7 +86,7 @@ describe("genome browser route", () => {
     });
   });
 
-  it("forwards the session token upstream", async () => {
+  it("forwards the session token upstream and marks authenticated responses private", async () => {
     setTestSession({ token: "un=user@patricbrc.org|sig=x", userId: "user@patricbrc.org" });
     server.use(
       http.get("https://data.test/genome_sequence/", ({ request }) => {
@@ -87,6 +95,7 @@ describe("genome browser route", () => {
       }),
     );
     const response = await call("sequence", "genomeId=1.1&refName=A&start=2&end=5");
+    expectPrivateNoStore(response);
     expect(await json(response)).toEqual({ start: 2, end: 5, seq: "gta" });
   });
 

@@ -11,7 +11,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { isGenomeId } from "@/lib/genome-view/schema";
+import { isGenomeId } from "@/lib/genome-view/id";
 import { colors } from "@/lib/interactions/graph-theme";
 import type { GNode } from "@/lib/interactions/types";
 import { featureHref, genomeHref } from "@/lib/views/hrefs";

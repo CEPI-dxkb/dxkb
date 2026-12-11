@@ -44,7 +44,6 @@ Fill in `.env.local` with the appropriate values:
 | `APP_BASE_URL`            | This tier's public origin, declared on sign-up and jobs, and the Server Action host allowlist (required at build and run time) |
 | `APP_SERVICE_URL`         | BV-BRC AppService — JSON-RPC endpoint for job submission               |
 | `GOWE_API_URL`            | GoWe workflow server `/api/v1` URL the Vaxpipe page submits runs to and follows them on (the AppService has no Vaxpipe app). Optional `VAXPIPE_GOWE_WORKFLOW_ID` and `VAXPIPE_GOWE_FIXTURES` are described in `.example.env` |
-| `DATA_SERVICE_URL`        | BV-BRC Data Service URL                                                |
 | `NEXT_PUBLIC_DATA_API`    | Public-facing data API endpoint                                        |
 | `SHOCK_ORIGINS`           | Comma-separated `http(s)` Shock origins uploads may go to; a bare origin means its `/services/shock_api` path, an entry with a path uses that path |
 | `DEFAULT_REALM`           | Realm used when a BV-BRC token does not include one (default: `bvbrc`) |
@@ -67,7 +66,7 @@ Open [http://localhost:3019](http://localhost:3019) in your browser.
 pnpm dev            # Start dev server with Turbopack on port 3019
 pnpm build          # Production build
 pnpm start          # Start production server
-pnpm lint           # ESLint
+pnpm lint           # Oxlint
 pnpm test           # Vitest (run once)
 pnpm test:watch     # Vitest (watch mode)
 pnpm test:coverage  # Vitest with V8 coverage report

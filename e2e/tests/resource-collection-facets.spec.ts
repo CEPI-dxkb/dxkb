@@ -184,7 +184,8 @@ test.describe("resource collection facet counts", () => {
     });
 
     await collection.goto("influenza");
-    await expect.poll(() => rowPages).toContain("2");
+    await expect.poll(() => rowPages).toContain("1");
+    expect(rowPages).toEqual(["1"]);
     expect(reads).toHaveLength(0);
 
     await toolbar.openFilters();

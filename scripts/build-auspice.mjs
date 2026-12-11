@@ -9,11 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { resolve } from "node:path";
-
-// Auspice loads this through auspice/config.json, so keep a static reference
-// for React Doctor.
-if (process.env.REACT_DOCTOR_SCAN) void import("../auspice/navbar.js");
+import { basename, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const scratch = resolve(root, ".auspice-build");
@@ -25,9 +21,79 @@ const buildInputs = [
   "scripts/build-auspice.mjs",
   "auspice/config.json",
   "auspice/navbar.js",
+  "public/auspice-dark.css",
   "package.json",
   "pnpm-lock.yaml",
 ];
+
+/**
+ * Strip CSS comments and redundant whitespace while keeping quoted strings
+ * (e.g. `[style*="position: fixed"]`) and descendant combinators intact.
+ */
+function minifyCss(source) {
+  let out = "";
+  let i = 0;
+  let inAttr = 0;
+  let pendingSpace = false;
+  const noSpaceAfter = new Set(["{", "}", ";", ",", ">", "(", ":"]);
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end === -1 ? source.length : end + 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const prev = out[out.length - 1];
+      if (pendingSpace && !(inAttr === 0 && noSpaceAfter.has(prev))) {
+        out += " ";
+      }
+      pendingSpace = false;
+      const quote = ch;
+      out += ch;
+      i++;
+      while (i < source.length) {
+        const c = source[i++];
+        out += c;
+        if (c === "\\" && i < source.length) {
+          out += source[i++];
+        } else if (c === quote) {
+          break;
+        }
+      }
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      pendingSpace = out.length > 0;
+      i++;
+      continue;
+    }
+    const prev = out[out.length - 1];
+    if (
+      inAttr === 0 &&
+      (ch === "{" || ch === "}" || ch === ";" || ch === "," || ch === ">")
+    ) {
+      pendingSpace = false;
+      if (ch === "}" && prev === ";") out = out.slice(0, -1);
+      out += ch;
+      i++;
+      continue;
+    }
+    if (pendingSpace) {
+      if (
+        !(inAttr === 0 && (noSpaceAfter.has(prev) || ch === ")" || ch === "!"))
+      ) {
+        out += " ";
+      }
+      pendingSpace = false;
+    }
+    if (ch === "[") inAttr++;
+    else if (ch === "]" && inAttr > 0) inAttr--;
+    out += ch;
+    i++;
+  }
+  return out;
+}
 
 // Tokens copied into the iframe as `--dxkb-<name>`;
 // scripts/auspice-shell.test.ts fails if they drift from
@@ -46,7 +112,7 @@ const bridgedTokens = [
   "border",
   "input",
   "ring",
-  "font-geist-sans",
+  "font-sans",
 ];
 
 /**
@@ -60,8 +126,8 @@ var from=host.document.documentElement,to=document.documentElement;
 var names=${JSON.stringify(bridgedTokens)};
 function sync(){var s=host.getComputedStyle(from);
 for(var i=0;i<names.length;i++){var v=s.getPropertyValue("--"+names[i]).trim();
-if(!v)continue;var f=names[i]==="font-geist-sans";
-to.style.setProperty("--dxkb-"+(f?"font":names[i]),f?v+", system-ui, sans-serif":v);}
+if(!v)continue;var f=names[i]==="font-sans";
+to.style.setProperty("--dxkb-"+(f?"font":names[i]),v);}
 var t=from.getAttribute("data-theme");if(t)to.setAttribute("data-theme",t);}
 sync();new host.MutationObserver(sync).observe(from,{attributes:true,attributeFilter:["data-theme","class","style"]});
 }catch(e){}})();`;
@@ -99,14 +165,38 @@ try {
 
   rmSync(stampPath, { force: true });
   rmSync(resolve(publicDir, "dist"), { recursive: true, force: true });
-  cpSync(resolve(scratch, "dist"), resolve(publicDir, "dist"), {
+  const scratchDist = resolve(scratch, "dist");
+  const hasWoff2 = globSync("*.woff2", { cwd: scratchDist }).length > 0;
+  cpSync(scratchDist, resolve(publicDir, "dist"), {
     recursive: true,
+    filter(src) {
+      const name = basename(src);
+      if (name === "index.html") return false;
+      // Every Auspice font face emits a woff2 + legacy woff pair; skip the
+      // legacy woff fallback when woff2 is present (retains .LICENSE.txt
+      // third-party notices per docs/phylogeny-integration.md).
+      if (hasWoff2 && name.endsWith(".woff")) return false;
+      return true;
+    },
   });
-  rmSync(resolve(publicDir, "dist", "index.html"), { force: true });
   cpSync(
     resolve(root, "node_modules/auspice/favicon.png"),
     resolve(publicDir, "auspice-favicon.png"),
   );
+
+  // Emit a content-hashed minified copy of public/auspice-dark.css under
+  // public/dist/ so the iframe fetches a smaller, immutable-cached stylesheet
+  // while the source stylesheet stays readable and commented.
+  const darkCssMin = minifyCss(
+    readFileSync(resolve(publicDir, "auspice-dark.css"), "utf8"),
+  );
+  const darkCssHash = createHash("sha256")
+    .update(darkCssMin)
+    .digest("hex")
+    .slice(0, 12);
+  const darkCssFile = `auspice-dark.${darkCssHash}.css`;
+  const darkCssHref = `/dist/${darkCssFile}`;
+  writeFileSync(resolve(publicDir, "dist", darkCssFile), darkCssMin);
 
   // Attribute quotes are optional in the minified shell
   // (`href=/favicon.png`); match both.
@@ -114,9 +204,9 @@ try {
     .replaceAll(/href=(["']?)\/favicon\.png\1/g, 'href="/auspice-favicon.png"')
     .replace(
       "</head>",
-      `<link rel="stylesheet" href="/auspice-dark.css"><script>${themeBridge}</script></head>`,
+      `<link rel="stylesheet" href="${darkCssHref}"><script>${themeBridge}</script></head>`,
     );
-  if (!shell.includes("/auspice-dark.css")) {
+  if (!shell.includes(darkCssHref)) {
     throw new Error(
       "auspice: could not inject the theme bridge — the built index.html no longer has a </head>",
     );

@@ -1,0 +1,351 @@
+src/hooks/views/use-resource-collection.ts
+  s_ba24b4c655c1f8::t_177962415a01b8 15,142-146,149,153,175-176,178-180
+src/components/views/__tests__/fixtures/resource-collection-mocks.tsx
+  s_ba24b4c655c1f8::t_b3a93ec3e83134 158,166
+  s_ba24b4c655c1f8::t_b86f54a85efd0e 168-173
+  s_02eb576ae62a94::t_0990d7444cc667 47-50,52-55
+src/components/interactions/__tests__/interactions-subview-shell.test.tsx
+  s_ba24b4c655c1f8::t_8e57dd1529e22e 74,78,112,116,362-363,366-367
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_ba24b4c655c1f8::t_6f22bc22797207 633,651-656
+src/components/shared/grid/__tests__/grid-toolbar-imports.test.ts
+  s_02eb576ae62a94::t_8131a42979348a 1-28
+src/components/views/__tests__/collection-selection-actions.test.tsx
+  s_02eb576ae62a94::t_f148ac2c70937e 377
+  s_02eb576ae62a94::t_f4d60ac473c08e 384-386
+  s_02eb576ae62a94::t_2346f1d4dbd8e3 375,382-383,387,391
+src/components/views/collection-filters/__tests__/fixtures/toolbar-harness.tsx
+  s_02eb576ae62a94::t_38264c409f3ab8 44-53,60,141
+src/components/views/collection-filters/types.ts
+  s_ba24b4c655c1f8::t_c2e86a50088ec7 1,26-28
+src/components/views/__tests__/fasta-viewer-dialog.test.tsx
+  s_02eb576ae62a94::t_a93afff2330b33 12
+  s_02eb576ae62a94::t_0dba4907b5b3eb 5,18
+src/components/views/collection-filters/active-filter-pill.tsx
+  s_02eb576ae62a94::t_010bcca5562136 37-38,207,216,230,233,240,262
+  s_02eb576ae62a94::t_e104bedd29f14b 39-44,208-209,283-286
+src/components/views/__tests__/collection-dialog-first-open.test.tsx
+  s_02eb576ae62a94::t_400ffa1ce9d0b6 93,220
+  s_02eb576ae62a94::t_57da75d4757670 2-3,15-19,25-47,49-56,58-65,67-74,76-83,85-92,94-127,129-204,224-226,230-231,233-239,243-244,246-258,262-263,265-268
+  s_02eb576ae62a94::t_cb5b54a932ca23 4,9-11,14
+  s_02eb576ae62a94::t_67135db233c543 128
+  s_02eb576ae62a94::t_3891540238bf62 1,5-8,12-13,20-24,48,57,66,75,84,205-219,221-223,227-229,232,240-242,245,259-261,264
+src/components/views/resource-collection-actions.tsx
+  s_02eb576ae62a94::t_451cc43e3c9539 597,911-915,927-931
+  s_02eb576ae62a94::t_ab74b87e57dcd3 27,71-74,594-596,598,665,668,775,779,939,956-963
+  s_02eb576ae62a94::t_c4258d481575e0 938
+  s_ba24b4c655c1f8::t_4b998bdd8feff8 31,102,111,123,132,142,151,160,169,178,187,196,205,214,223
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_ba24b4c655c1f8::t_d03bcfa7f1516a 26,171-173
+  s_ba24b4c655c1f8::t_304278dcf43ef9 174
+src/components/views/__tests__/resource-collection-selection-actions.test.tsx
+  s_02eb576ae62a94::t_e304fd80679867 49-52
+  s_02eb576ae62a94::t_8131a42979348a 189-192,196-200
+  s_02eb576ae62a94::t_34a8e9af99aece 47-48
+  s_02eb576ae62a94::t_0990d7444cc667 40-46,79-81,622-656
+  s_02eb576ae62a94::t_a993a9f13c6f37 657-658
+src/components/ui/select.tsx
+  s_ba24b4c655c1f8::t_24b07645b74033 40-42
+src/lib/views/resource-singular-labels.ts
+  s_ba24b4c655c1f8::t_4b998bdd8feff8 1-28
+src/components/views/collection-filters/collection-toolbar.tsx
+  s_ba24b4c655c1f8::t_c2e86a50088ec7 62-63,311-312
+  s_ba24b4c655c1f8::t_5c0ea0aef536ff 4,6-9,135-136,141,154,157-216,218,220-269,272-273,275-277,302-306,314-316
+  s_02eb576ae62a94::t_e104bedd29f14b 138-139,149-153
+  s_02eb576ae62a94::t_e52154a2a77bc5 3,89-92,137,142-146,148,217,219
+src/components/views/collection-selection-actions.tsx
+  s_02eb576ae62a94::t_026d79da9234b9 43,289,442
+  s_02eb576ae62a94::t_451cc43e3c9539 127-128,155,407-416
+  s_02eb576ae62a94::t_ab74b87e57dcd3 39,41-42,44-46,169-171,277,286,419-440
+  s_02eb576ae62a94::t_a64ad3147849ff 230
+  s_02eb576ae62a94::t_cf7211d2f00313 229
+  s_02eb576ae62a94::t_64e089ffebdbd9 417
+src/lib/grid/__tests__/cursor.test.ts
+  s_ba24b4c655c1f8::t_ba90f8cfb0c41c 1-126,135-140,143-144
+  s_ba24b4c655c1f8::t_baa19ab60902c2 127-134,141-142
+src/components/views/__tests__/resource-workspace.test.tsx
+  s_02eb576ae62a94::t_c6601fc30e7155 497,500,508
+src/components/shared/grid/grid-card.tsx
+  s_ba24b4c655c1f8::t_62794abd4b51ab 3,43-45,48-52,59-61,66,74
+  s_ba24b4c655c1f8::t_77043a67d8927e 5-6,18-22,40,75-78
+  s_ba24b4c655c1f8::t_67e58e577ad4fb 1-2,4,7-17,23-39,41-42,46-47,53-58,62-65,67-73,79-95
+src/components/ui/table.tsx
+  s_ba24b4c655c1f8::t_5d62b2f06b6f7b 95-98,100,132-134
+src/components/detail-panel/panel-band.tsx
+  s_ba24b4c655c1f8::t_db185fa4fee370 48-52
+  s_ba24b4c655c1f8::t_16874c747d546e 75,78-82
+  s_ba24b4c655c1f8::t_639e0d42079f44 64-69,83
+  s_ba24b4c655c1f8::t_7ace6ebfb9bcc2 1-47,53-63,70-74,76-77,84-86
+src/components/views/resource-workspace.tsx
+  s_02eb576ae62a94::t_c6601fc30e7155 9,118
+  s_ba24b4c655c1f8::t_2e16c3a33c042c 17-18,60,102
+src/lib/grid/cursor.ts
+  s_ba24b4c655c1f8::t_4480f24a284d93 95-98
+  s_ba24b4c655c1f8::t_d41e52e5fbb04d 1-31,35-91,100,102-103
+  s_ba24b4c655c1f8::t_baa19ab60902c2 32-34,92-94,99,101
+src/components/shared/grid/grid-footer.tsx
+  s_02eb576ae62a94::t_05569be67f7a5a 99-100,115
+  s_ba24b4c655c1f8::t_82fadbceb9aa3a 82
+  s_ba24b4c655c1f8::t_7a3f0735533922 1-58,63-81,83-86,88-98,101-114,116-138,143-144,146-152,154-161,165-246
+  s_ba24b4c655c1f8::t_24b07645b74033 59-62,87,139-142,145,153,162-164
+src/components/ui/badge.tsx
+  s_ba24b4c655c1f8::t_639e0d42079f44 32-34
+  s_ba24b4c655c1f8::t_900a841b2c5c02 29-31
+src/components/views/__tests__/resource-collection-taxonomy-actions.test.tsx
+  s_02eb576ae62a94::t_8131a42979348a 186-188
+src/components/detail-panel/index.ts
+  s_ba24b4c655c1f8::t_f25ce7465f253b 8-11
+src/components/blast/__tests__/blast-hit-detail-panel.test.tsx
+  s_ba24b4c655c1f8::t_436ad01c8bc28d 94-98,157,160
+src/components/views/collection-filters/__tests__/toolbar-layout.test.tsx
+  s_ba24b4c655c1f8::t_e32a723aae3690 2,40,43-44,47,50-51,54,57-60,75-76
+src/components/shared/grid/__tests__/grid-footer.test.tsx
+  s_02eb576ae62a94::t_74c71e116d140d 123-125
+  s_ba24b4c655c1f8::t_24b07645b74033 13-35,157-164,167-169
+  s_ba24b4c655c1f8::t_9df42c725b0cbb 165-166
+  s_ba24b4c655c1f8::t_5d3d5c11a1ff31 1-12,36-122,126-156,170-178
+src/components/blast/blast-hits-workspace.tsx
+  s_ba24b4c655c1f8::t_40f699c503bdce 6,48-50,93-120,122-133,164-175
+src/components/shared/grid/grid-toolbar.tsx
+  s_ba24b4c655c1f8::t_84f5e6c10d00a6 84-91,141
+  s_ba24b4c655c1f8::t_67e58e577ad4fb 1-12,14-23,25-32,41-49,52-53,69-83,92-114,119-140,142-143,147,156-182,184-200,202-204,207-210,214-218
+  s_ba24b4c655c1f8::t_0e946bba175a9e 24,34-40,50-51,54-68
+  s_ba24b4c655c1f8::t_62794abd4b51ab 115-118,206,211-213
+  s_ba24b4c655c1f8::t_c8a9713d277aff 183
+  s_02eb576ae62a94::t_f6a0b1ec95a8f3 144-146,148-155,201
+  s_02eb576ae62a94::t_a12904b1d05b39 13
+  s_ba24b4c655c1f8::t_7b3e788dd9b9d9 33
+  s_02eb576ae62a94::t_1dc80d10bb30a8 205
+src/components/ui/command.tsx
+  s_02eb576ae62a94::t_a12904b1d05b39 8
+src/styles/themes/bvbrc-theme.css
+  s_ba24b4c655c1f8::t_661a362c323694 138-140,142
+  s_ba24b4c655c1f8::t_323476201f10fb 64-68
+  s_ba24b4c655c1f8::t_bb565571fb925d 141,143
+src/components/interactions/__tests__/graph-columns.test.tsx
+  s_ba24b4c655c1f8::t_1f72667ff82ad1 51,54,58-59
+src/app/services/(protein-tools)/meta-cats/meta-cats-groups-grid.tsx
+  s_ba24b4c655c1f8::t_f4be5446a7d725 6,31,51
+src/components/interactions/interactions-graph.tsx
+  s_02eb576ae62a94::t_53e182ac6123da 35,89
+  s_ba24b4c655c1f8::t_1e9c7c0a7a98fa 34,352
+  s_ba24b4c655c1f8::t_77043a67d8927e 357-376
+  s_ba24b4c655c1f8::t_1a5b675492d02e 8-9,575
+  s_ba24b4c655c1f8::t_9b3f5ac230d786 72-73,84-88,90-96,377,383,388,452
+src/components/views/collection-filters/__tests__/columns-menu.test.tsx
+  s_ba24b4c655c1f8::t_558273d8b2d2ae 26-29,37,363-385
+src/components/jobs/job-details-facts.tsx
+  s_02eb576ae62a94::t_0dba4907b5b3eb 36
+src/components/detail-panel/info-panel.tsx
+  s_02eb576ae62a94::t_0603a50bcca434 434,994-995,997-998
+  s_ba24b4c655c1f8::t_5d1a08e2e186d9 290-292,297-298,406-407,435,467,523-524,567,605,631,656,765,801,838,857,890,924
+  s_ba24b4c655c1f8::t_5696a8edf87f61 198
+  s_ba24b4c655c1f8::t_1900b882621999 19-33,179-197,199-274,985-987,993,1000,1009,1093,1099-1100,1105-1107
+  s_ba24b4c655c1f8::t_4b998bdd8feff8 34,988-992
+  s_ba24b4c655c1f8::t_94aa7858fe0d6c 1094-1097
+src/components/detail-panel/__tests__/info-panel-search.test.tsx
+  s_ba24b4c655c1f8::t_ea046afbb120dc 2,571-598
+  s_02eb576ae62a94::t_20db6d6e933c18 361-398
+  s_ba24b4c655c1f8::t_60ddbb0a409c0c 599-631
+  s_ba24b4c655c1f8::t_9b341189fed43c 212-215
+  s_ba24b4c655c1f8::t_9d004b129f6c47 632
+src/components/detail-panel/__tests__/panel-band.test.tsx
+  s_ba24b4c655c1f8::t_b30bbe810e0d62 1,17
+  s_ba24b4c655c1f8::t_9b341189fed43c 2-5,11-16,18-20,22-24,33-39,46-63,66-70,72-74,76-104,107,123,131
+  s_ba24b4c655c1f8::t_479362c9f63bdc 25-32
+  s_ba24b4c655c1f8::t_a32d88828c3b14 6-10,75,108-122,124-130
+  s_ba24b4c655c1f8::t_a6a6490c160a76 21,40-45,64-65,71,105-106
+src/components/views/lazy-collection-dialogs.tsx
+  s_02eb576ae62a94::t_ecef3bc03a323e 15-23,25-30,32-34,37,42,47,53-55,66
+  s_02eb576ae62a94::t_ab74b87e57dcd3 1-5,36,38-41,43-46,48-52,61-65,67
+  s_02eb576ae62a94::t_cf7211d2f00313 24,35
+  s_02eb576ae62a94::t_026d79da9234b9 6-14,31,56-60
+src/components/views/__tests__/resource-collection.test.tsx
+  s_ba24b4c655c1f8::t_b3a93ec3e83134 22-23,94,175,2132-2173,2176-2178,2182-2183,2185-2187,2203-2238,2245-2297,2299-2336,2338-2348,2350-2363,2377-2378,2380-2382,2396-2397,2425-2462,2466-2467,2520-2531
+  s_ba24b4c655c1f8::t_87f84a4ada1a80 2337,2412
+  s_02eb576ae62a94::t_33f132c77077aa 2538-2541,2560
+  s_ba24b4c655c1f8::t_3fe17470d01e66 2487
+  s_ba24b4c655c1f8::t_b86f54a85efd0e 2174-2175,2179-2181,2184,2188-2199,2201-2202,2349,2364-2376,2379,2383-2395,2398-2411,2413-2424,2463-2465,2468-2486,2488-2489,2493-2501,2503-2519
+  s_02eb576ae62a94::t_74c71e116d140d 2298
+  s_02eb576ae62a94::t_89271c319421d2 2532-2537,2542-2559,2561-2626
+  s_02eb576ae62a94::t_243e3a07603748 3,9-15,181-183
+  s_ba24b4c655c1f8::t_db5f46b097a1e2 1,2239-2244
+  s_ba24b4c655c1f8::t_9ae7404e0d004a 2200,2490-2492,2502
+  s_ba24b4c655c1f8::t_0d5be992ce052b 304-319
+src/components/interactions/graph-columns.tsx
+  s_ba24b4c655c1f8::t_1e9c7c0a7a98fa 30-32,63
+src/styles/themes/violet-theme.css
+  s_ba24b4c655c1f8::t_323476201f10fb 64-68
+  s_ba24b4c655c1f8::t_1d58f861222758 136-139,142
+  s_ba24b4c655c1f8::t_661a362c323694 141
+  s_ba24b4c655c1f8::t_bb565571fb925d 140
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_02eb576ae62a94::t_9ea24215cd3938 1122-1145
+  s_02eb576ae62a94::t_0683d4b746b240 988-1047
+  s_ba24b4c655c1f8::t_a69d69f531043c 2288-2339
+  s_ba24b4c655c1f8::t_7536e398337a9f 1078-1102
+src/components/blast/blast-hits-table.tsx
+  s_ba24b4c655c1f8::t_40f699c503bdce 579-580
+  s_ba24b4c655c1f8::t_f4be5446a7d725 13,533,538
+src/components/views/__tests__/collection-dialogs-lazy-imports.test.ts
+  s_02eb576ae62a94::t_9ff216b053f158 8-11,13,21,28
+  s_02eb576ae62a94::t_a7cd1af5635354 1-7,12,14-20,22-27,29-39
+src/components/views/collection-filters/__tests__/active-filter-pill.test.tsx
+  s_02eb576ae62a94::t_17104ea436d26f 154-157,159,161-189,223-258
+  s_02eb576ae62a94::t_918157ae64547b 4-5,158,160,190-222
+src/hooks/views/__tests__/use-resource-collection.test.ts
+  s_ba24b4c655c1f8::t_1169430dea81e2 1324-1329,1373,1400
+  s_ba24b4c655c1f8::t_70eca57febb646 1287-1323,1330-1372,1374-1399,1401-1427
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_ba24b4c655c1f8::t_6ce9469decadbf 120-135
+src/lib/grid/band-tones.ts
+  s_ba24b4c655c1f8::t_c60dc57a7c8681 196-199
+  s_ba24b4c655c1f8::t_be74e784be287a 1-28,32-157,162-195,200
+  s_ba24b4c655c1f8::t_c7fd2d94a56613 29-31,158-161
+src/components/search/search-action-bar.tsx
+  s_02eb576ae62a94::t_9eda87c3661fa4 75-82,84-85
+  s_02eb576ae62a94::t_1113186ad1d550 41-42
+  s_02eb576ae62a94::t_026d79da9234b9 39-40,43-44,56
+src/__tests__/theme-contrast.test.ts
+  s_ba24b4c655c1f8::t_038cbc5131e0c8 404
+  s_ba24b4c655c1f8::t_661a362c323694 405
+  s_ba24b4c655c1f8::t_1d58f861222758 406-407
+  s_ba24b4c655c1f8::t_52939c54cfbb75 395-398,409-410,413-414,417-425,427-431,438-440,497-508,510-511,517,519-523,525-527,543-546
+  s_ba24b4c655c1f8::t_ea046afbb120dc 399-400,426,512-516
+  s_ba24b4c655c1f8::t_7521b803818416 401,408,432-437,441-496,534,537-542
+  s_ba24b4c655c1f8::t_1461356a74dd90 3,402-403,411-412,415-416,509,518,524,528-533,535-536
+src/components/jobs/job-details-parameters.tsx
+  s_02eb576ae62a94::t_0dba4907b5b3eb 26
+src/components/interactions/__tests__/interactions-graph.test.tsx
+  s_ba24b4c655c1f8::t_e1a592a4acc116 352-371
+  s_ba24b4c655c1f8::t_1f72667ff82ad1 1693,1721-1723
+src/components/detail-panel/detail-key-value.tsx
+  s_ba24b4c655c1f8::t_9f88b2bfdf79ac 13-33,36,49-51
+src/components/interactions/interactions-graph-skeleton.tsx
+  s_ba24b4c655c1f8::t_1e9c7c0a7a98fa 35-37
+src/components/shared/__tests__/data-table-render-scope.test.tsx
+  s_ba24b4c655c1f8::t_7a5a41550aaf28 6,409-428,430-486,500-510
+  s_ba24b4c655c1f8::t_87f84a4ada1a80 429,487-499
+  s_ba24b4c655c1f8::t_44ce223472f8cf 511-512
+src/components/search/__tests__/search-action-bar.test.tsx
+  s_02eb576ae62a94::t_feee057aaf5a71 1
+  s_02eb576ae62a94::t_9fbb87c2a9e14c 450-516
+src/components/jobs/job-logs-view.tsx
+  s_02eb576ae62a94::t_0dba4907b5b3eb 17
+src/components/shared/grid/__tests__/grid-toolbar.test.tsx
+  s_ba24b4c655c1f8::t_558273d8b2d2ae 1-39,41-43,45-46,50-52,115-122,151-165,167-170,172-175,177-180,182-183,187,206-208,227-251,268-285
+  s_02eb576ae62a94::t_d907ed989736d4 123-150
+  s_ba24b4c655c1f8::t_e1a592a4acc116 209-226
+  s_ba24b4c655c1f8::t_0d5be992ce052b 40,44,47-49,53-114,166,171,176,181,184-186,252-267
+  s_ba24b4c655c1f8::t_6f22bc22797207 188-205
+src/components/detail-panel/detail-panel.tsx
+  s_ba24b4c655c1f8::t_f25ce7465f253b 6
+src/components/shared/grid/action-panel-shell.tsx
+  s_ba24b4c655c1f8::t_2e16c3a33c042c 71-75,115,142-145
+  s_02eb576ae62a94::t_678c290a4480ac 146
+src/components/blast/__tests__/blast-hits-table.test.tsx
+  s_ba24b4c655c1f8::t_82d0cfad3b99e8 24,234-244,246-249
+  s_ba24b4c655c1f8::t_f49d2ed4d1b8e1 245
+src/components/views/collection-filters/toolbar-layout.tsx
+  s_ba24b4c655c1f8::t_7b3e788dd9b9d9 8,10-12,20-22,31,33,35-36,46-47
+src/components/interactions/__tests__/interactions-graph-skeleton.test.tsx
+  s_ba24b4c655c1f8::t_1f72667ff82ad1 14,20-22
+src/components/shared/data-table-header.tsx
+  s_02eb576ae62a94::t_ff8d1091b1f780 15-16,37,94
+src/lib/__tests__/clipboard.test.ts
+  s_02eb576ae62a94::t_0dba4907b5b3eb 1-69
+src/components/views/resource-filter-bar.tsx
+  s_ba24b4c655c1f8::t_c2e86a50088ec7 72-73,189-190
+src/app/services/(genomics)/similar-genome-finder/results-section.tsx
+  s_ba24b4c655c1f8::t_f4be5446a7d725 8,40,76
+src/app/globals.css
+  s_ba24b4c655c1f8::t_323476201f10fb 341-345
+  s_ba24b4c655c1f8::t_396c6a8af61e31 108-110
+  s_ba24b4c655c1f8::t_bb565571fb925d 420,422
+  s_ba24b4c655c1f8::t_639e0d42079f44 229-230
+  s_ba24b4c655c1f8::t_0da72f8d496ac4 228,231-233
+  s_ba24b4c655c1f8::t_661a362c323694 417-419,421
+src/lib/data-api/fasta-messages.ts
+  s_02eb576ae62a94::t_ab74b87e57dcd3 1-23
+src/components/views/fasta-viewer-dialog.tsx
+  s_02eb576ae62a94::t_0dba4907b5b3eb 5
+  s_02eb576ae62a94::t_ab74b87e57dcd3 20-23
+  s_02eb576ae62a94::t_d6e825e6748e9d 19
+src/components/views/__tests__/resource-filter-bar-url-roundtrip.test.tsx
+  s_ba24b4c655c1f8::t_7423d251a83ac8 179-180,185,189
+  s_ba24b4c655c1f8::t_d9d6c807dd319e 162-167,170-175
+  s_ba24b4c655c1f8::t_3925c345524e01 12,168-169,176-178,181-184,186-188,190
+  s_ba24b4c655c1f8::t_943a005e55d9a5 191
+src/components/detail-panel/panel-section.tsx
+  s_ba24b4c655c1f8::t_c7fd2d94a56613 46-47
+  s_ba24b4c655c1f8::t_84b10c39c9f548 1-45,48-82
+src/components/ui/command-shortcut-chip.tsx
+  s_02eb576ae62a94::t_a12904b1d05b39 1-21
+src/components/blast/__tests__/blast-hits-rail.test.tsx
+  s_02eb576ae62a94::t_aa2627f6a33cf7 444
+src/components/detail-panel/__tests__/detail-rows.test.tsx
+  s_ba24b4c655c1f8::t_9b341189fed43c 1-79
+src/components/interactions/__tests__/interactions-shared-dataset.test.tsx
+  s_ba24b4c655c1f8::t_dd3b5f9e0cf328 909-911
+  s_ba24b4c655c1f8::t_7d6513303b7af6 329-338,532,1077,1111
+  s_ba24b4c655c1f8::t_11f19c268404ea 41-42
+src/components/interactions/interactions-subview-shell.tsx
+  s_ba24b4c655c1f8::t_46ee3a023cd7a0 229-231,242
+src/components/shared/data-table.tsx
+  s_02eb576ae62a94::t_ff8d1091b1f780 29,102-104,529-532,914-924,1055,1076,1081,1107,1113-1117,1154-1155,1292-1293,1298,1315,1335,1356,1440,1602-1606
+  s_02eb576ae62a94::t_18ec8c39cc3a94 34,463-464,581,1100,1147,1433,1579-1582
+  s_ba24b4c655c1f8::t_a69d69f531043c 563-564,617,1029-1034
+  s_ba24b4c655c1f8::t_5d62b2f06b6f7b 1382
+  s_ba24b4c655c1f8::t_87f84a4ada1a80 151,221,555-560,620,708,1244
+  s_ba24b4c655c1f8::t_7967882d9a8888 148-150,152-153,192-198,205,215,304,539-542,544-554,618-619,706-707,709,1229-1230,1238
+  s_02eb576ae62a94::t_7c22cabb2eabf0 925
+src/components/detail-panel/detail-rows.tsx
+  s_02eb576ae62a94::t_0dba4907b5b3eb 6
+  s_ba24b4c655c1f8::t_431c83e0a04112 1-5,7-108
+src/components/shared/data-table-footer.tsx
+  s_ba24b4c655c1f8::t_7a3f0735533922 1,60,62,64-66,69-98
+src/components/views/resource-collection.tsx
+  s_ba24b4c655c1f8::t_47c63671062a8a 474-481,485-496,501-514,516-521,523,530-531,533-534,536-538,540,708-721,730-804,824-825,837,839-852,874,879,892-893,906,910-916,918
+  s_ba24b4c655c1f8::t_b4ac947fbf7b4d 3,19,21-30,121-135
+  s_ba24b4c655c1f8::t_b224a0be9e63fb 212
+  s_ba24b4c655c1f8::t_99e2df9e94ed48 726-729
+  s_02eb576ae62a94::t_e9339ea1f41375 5,569-621,676,680-682,684-697,909
+  s_ba24b4c655c1f8::t_c2e86a50088ec7 33,669-670,855
+  s_02eb576ae62a94::t_5587f0cfcc75cb 155-157
+  s_ba24b4c655c1f8::t_3003f8739e4f43 482-484,497-500,515,522,524-529,532,535,722-725,895
+  s_02eb576ae62a94::t_dec06204370a66 568,625,683
+  s_ba24b4c655c1f8::t_87f84a4ada1a80 886-891
+  s_02eb576ae62a94::t_c3c2bfb888571e 153-154
+  s_02eb576ae62a94::t_fbddd6c2c94239 136-137,698,894
+src/components/views/collection-filters/columns-menu.tsx
+  s_ba24b4c655c1f8::t_c2e86a50088ec7 13-22,30,59-60,470-494,746-773
+  s_ba24b4c655c1f8::t_62794abd4b51ab 465-467
+  s_ba24b4c655c1f8::t_9a347129098330 774-775
+src/lib/grid/__tests__/band-tones.test.ts
+  s_ba24b4c655c1f8::t_c7fd2d94a56613 32-33,71-72
+  s_ba24b4c655c1f8::t_4de333ab728732 1-31,34-70,73-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5a29d24227d7c324fd95280d933dd56ad7ea6d8",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

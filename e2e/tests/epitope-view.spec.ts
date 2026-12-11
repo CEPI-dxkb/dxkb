@@ -107,6 +107,15 @@ test.describe("Epitope view", () => {
     await epitopePage.expectNoResults();
     await epitopePage.expectMemberShell("15780");
 
+    // A keyword with no results is cleared from the empty table, through the URL.
+    await epitopePage.filterCollection("no-such-assay");
+    await expect(page).toHaveURL(/[?&]assays\.keyword=no-such-assay(&|$)/);
+    await epitopePage.expectNoResults({ offersClearFilters: true });
+    await epitopePage.clearFiltersFromEmptyState();
+    await expect(page).not.toHaveURL(/assays\.keyword/);
+    await expect(epitopePage.collectionKeyword).toHaveValue("");
+    await epitopePage.expectNoResults();
+
     await page.unroute(/\/api\/data\/epitope_assay(?:\?|$)/);
     await page.route(/\/api\/data\/epitope_assay(?:\?|$)/, async (route) => {
       await route.fulfill({

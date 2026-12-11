@@ -9,10 +9,13 @@ import {
   blastJobId,
   blastSample,
   buildBlastJobOverrides,
+  buildEpitopePageOverrides,
+  epitopePageRows,
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { JobPage } from "../../pages/job-page";
 import { ActionRail } from "../../pages/action-rail";
+import { ResourceCollectionPage } from "../../pages/resource-collection-page";
 import { SignInPage } from "../../pages/sign-in-page";
 
 async function assertFocusVisible(
@@ -298,6 +301,92 @@ async function tabInto(
   );
 }
 
+/**
+ * Presses Shift+Tab until `target` itself has focus (not an element inside it); names the stops it passed when it
+ * never does.
+ */
+async function shiftTabTo(
+  page: Page,
+  what: string,
+  target: Locator,
+  maxPresses = 120,
+): Promise<void> {
+  const visited: string[] = [];
+  for (let press = 0; press < maxPresses; press++) {
+    await page.keyboard.press("Shift+Tab");
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    const stop = await focusStop(page);
+    visited.push(`${stop.tag}:${stop.label}`);
+  }
+  throw new Error(
+    `Shift+Tab never got back to ${what} in ${String(maxPresses)} presses; it passed:\n${visited.join("\n")}`,
+  );
+}
+
+test.describe("keyboard: collection grid cursor (WCAG 2.1.1, 2.4.3)", () => {
+  test("Tab reaches the epitope results, the arrows move the cursor, Space toggles its row, Enter opens it with focus on the panel heading, and Escape clears the selection", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [...buildEpitopePageOverrides(), ...a11yBackendOverrides],
+    });
+    const [first, second] = epitopePageRows;
+    const collection = new ResourceCollectionPage(
+      page,
+      "epitope",
+      "epitope",
+      first.epitope_id,
+      first.epitope_sequence,
+    );
+    await collection.goto("influenza");
+    const region = collection.tableRegion();
+    const cursorCheckbox = collection.cursorRow().getByRole("checkbox");
+
+    // The toolbar comes first; the scroll region itself is the table's first Tab stop, and its keys drive the
+    // cursor.
+    await tabInto(page, "the epitope results table", region);
+    await expect(region).toBeFocused();
+    await assertFocusVisible(page);
+    await expect(collection.cursorRow()).toHaveCount(0);
+
+    // The first ArrowDown puts the cursor on the first row, the second moves it to the next; each selects its row
+    // alone, and focus stays on the region.
+    await page.keyboard.press("ArrowDown");
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${first.epitope_id}`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await expect(collection.cursorRow()).toHaveCount(1);
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${second.epitope_id}`,
+    );
+    await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
+    await expect(collection.rowCheckbox(first.epitope_id)).not.toBeChecked();
+    await expect(region).toBeFocused();
+
+    // Space toggles the cursor's row (off, here) and leaves the cursor on it.
+    await page.keyboard.press("Space");
+    await expect(collection.rowCheckbox(second.epitope_id)).not.toBeChecked();
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${second.epitope_id}`,
+    );
+
+    // Enter opens the cursor's row in the detail panel, selecting it, and moves focus to the panel's heading.
+    await page.keyboard.press("Enter");
+    await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
+    await expect(collection.panelHeading(second.epitope_id)).toBeFocused();
+
+    // Back on the region, Escape clears the selection and keeps the cursor where it was.
+    await shiftTabTo(page, "the epitope results table", region);
+    await page.keyboard.press("Escape");
+    await expect(collection.rowCheckbox(second.epitope_id)).not.toBeChecked();
+    await expect(collection.selectionCount(1)).toHaveCount(0);
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${second.epitope_id}`,
+    );
+  });
+});
+
 test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
   test("Tab reaches a row checkbox, Space selects it, Hide details panel toggles the panel and Services is reachable", async ({
     page,
@@ -335,13 +424,13 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
     // The rail follows the table in the tab order, and its first stop is the panel toggle; Enter closes and reopens
     // the panel, and focus stays on the toggle (the rail stays mounted in the closed panel).
     await tabInto(page, "the action rail", job.rail());
-    await expect(job.railAction("Hide details panel")).toBeFocused();
+    await expect(job.panelToggle(true)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(job.detailPanel()).toHaveCount(0);
-    await expect(job.railAction("Show details panel")).toBeFocused();
+    await expect(job.panelToggle(false)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(job.detailPanel()).toBeVisible();
-    await expect(job.railAction("Hide details panel")).toBeFocused();
+    await expect(job.panelToggle(true)).toBeFocused();
 
     // A selection enables Services, which Tab reaches and Enter opens, and Escape closes it with focus back.
     await tabUntil(

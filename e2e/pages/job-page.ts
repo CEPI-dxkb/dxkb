@@ -363,26 +363,48 @@ export class JobPage {
   }
 
   /**
-   * The action rail, inside the collapsible detail panel (`ActionPanelShell`): the "Hide details panel" /
-   * "Show details panel" toggle, then the Download tile and the selection actions. It has no role of its own (the
-   * `complementary` region is the panel body), so it is found by its `data-slot`.
+   * The whole action rail, inside the collapsible detail panel (`ActionPanelShell`): the "Hide details panel" /
+   * "Show details panel" toggle, then the tiles. Kept on its `data-slot` because the DOM gives the whole rail no
+   * role: the `role=group` "Actions" (`railTiles`) holds only the tiles, with the toggle above it, and the
+   * `complementary` region is the panel body. A layout or Tab-order check that must include the toggle uses this.
    */
   rail(): Locator {
     return this.hitsWorkspace().locator("[data-slot='action-rail']");
   }
 
+  /** The rail's tiles: the Download tile and the selection actions, in their `role=group` "Actions". */
+  railTiles(): Locator {
+    return this.hitsWorkspace().getByRole("group", {
+      name: "Actions",
+      exact: true,
+    });
+  }
+
   /**
-   * One rail control by its label (`Services`, `Hide details panel`, `Download`). A tile's name is its label (a
-   * letter tile's letter is hidden) and, for the Download tile with a selection, the count ("Download (2 selected)"),
-   * hence the pattern.
+   * The detail panel's toggle, above the tiles' group: "Hide details panel" while the panel is `open`, "Show details
+   * panel" while it is closed.
+   */
+  panelToggle(open: boolean): Locator {
+    return this.hitsWorkspace().getByRole("button", {
+      name: open ? "Hide details panel" : "Show details panel",
+      exact: true,
+    });
+  }
+
+  /**
+   * One rail tile by its label (`Services`, `Download`), in the tiles' group. A tile's name is its label (a letter
+   * tile's letter is hidden) and, for the Download tile with a selection, the count ("Download (2 selected)"), hence
+   * the pattern. The panel toggle is `panelToggle`.
    */
   railAction(name: string): Locator {
-    return this.rail().getByRole("button", { name: railTileName(name) });
+    return this.railTiles().getByRole("button", { name: railTileName(name) });
   }
 
   /**
    * The open tooltip that says `text`. Found by its popup, not the text alone: a blocked tile also carries its
-   * reason in a screen-reader-only description, and two tiles can share a reason.
+   * reason in a screen-reader-only description, and two tiles can share a reason. Kept on the popup's `data-slot`
+   * because Base UI's tooltip popup has no `role=tooltip` (the reason reaches assistive technology through the
+   * tile's description instead), so no role finds it.
    */
   tooltip(text: string): Locator {
     return this.page
@@ -433,13 +455,13 @@ export class JobPage {
   }
 
   /**
-   * The collapsible resizable panel that holds the rail and, while open, the body: the split's `data-panel` that
-   * does not hold the hit table. It stays mounted while closed, at the rail's width.
+   * The card the collapsible detail panel draws (`rounded-lg border`): the rail, then the body while open. It stays
+   * mounted while closed, at the rail's width. Its edges are what the page shows (the resizable panel's own box,
+   * around it, also takes the card's left margin). The card has no role (the `complementary` region is only the
+   * body), so it is found by its `data-slot`.
    */
-  railPanel(): Locator {
-    return this.hitsWorkspace()
-      .locator("[data-panel]")
-      .filter({ hasNot: this.hitsRegion() });
+  railCard(): Locator {
+    return this.hitsWorkspace().locator("[data-slot='action-panel-card']");
   }
 
   /**

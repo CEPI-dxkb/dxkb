@@ -59,15 +59,19 @@ export class TaxonomyCollectionPage {
     await this.toolbar.fillKeyword(query);
   }
 
+  /**
+   * Selects the page with the header checkbox, then takes the footer's offer
+   * of every result ("Select all N results"), which reads "All N selected".
+   */
   async selectAllResults(): Promise<void> {
     await this.page
       .getByRole("checkbox", { name: "Select all rows on this page" })
       .check();
     await this.page
-      .getByRole("button", { name: /^Select all \d+ results across all pages$/ })
+      .getByRole("button", { name: /^Select all [\d,]+ results$/ })
       .click();
     await expect(
-      this.page.getByText(/^All \d+ results are selected across all pages\.$/),
+      this.page.getByText(/^All [\d,]+ selected$/),
     ).toBeVisible();
   }
 

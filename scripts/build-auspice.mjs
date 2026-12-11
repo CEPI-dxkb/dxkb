@@ -116,7 +116,7 @@ const bridgedTokens = [
   "border",
   "input",
   "ring",
-  "font-geist-sans",
+  "font-sans",
 ];
 
 /**
@@ -130,8 +130,8 @@ var from=host.document.documentElement,to=document.documentElement;
 var names=${JSON.stringify(bridgedTokens)};
 function sync(){var s=host.getComputedStyle(from);
 for(var i=0;i<names.length;i++){var v=s.getPropertyValue("--"+names[i]).trim();
-if(!v)continue;var f=names[i]==="font-geist-sans";
-to.style.setProperty("--dxkb-"+(f?"font":names[i]),f?v+", system-ui, sans-serif":v);}
+if(!v)continue;var f=names[i]==="font-sans";
+to.style.setProperty("--dxkb-"+(f?"font":names[i]),v);}
 var t=from.getAttribute("data-theme");if(t)to.setAttribute("data-theme",t);}
 sync();new host.MutationObserver(sync).observe(from,{attributes:true,attributeFilter:["data-theme","class","style"]});
 }catch(e){}})();`;

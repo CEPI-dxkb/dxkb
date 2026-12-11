@@ -82,7 +82,7 @@ describe("Auspice theme bridge", () => {
     },
   ])("bridges every token $name consumes", ({ consumedTokens }) => {
     const bridged = new Set(
-      bridgedTokens().map((name) => (name === "font-geist-sans" ? "font" : name)),
+      bridgedTokens().map((name) => (name === "font-sans" ? "font" : name)),
     );
     const consumed = new Set(consumedTokens());
     const missing = [...consumed].filter(

@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { computeWeakEtag, maybeNotModified } from "@/lib/api/http-etag";
 import { describeUpstreamFailure } from "@/lib/api/upstream-failure";
 import { bacterialTreeFilename } from "@/lib/phylogeny/bacterial-tree-index";
 
@@ -8,7 +9,7 @@ export const runtime = "nodejs";
 const dictionaryService = "the BV-BRC phylogeny tree dictionary";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ taxonId: string }> },
 ) {
   const { taxonId } = await context.params;
@@ -20,10 +21,15 @@ export async function GET(
   }
   try {
     const filename = await bacterialTreeFilename(Number(taxonId));
-    return NextResponse.json(
-      { filename },
-      { headers: { "Cache-Control": "public, max-age=3600" } },
-    );
+    const body = JSON.stringify({ filename });
+    const headers = new Headers({
+      "Cache-Control": "public, max-age=3600",
+      "Content-Type": "application/json",
+    });
+    const etag = computeWeakEtag(body);
+    const notModified = maybeNotModified(request, headers, etag);
+    if (notModified) return notModified;
+    return new NextResponse(body, { status: 200, headers });
   } catch (error) {
     console.error("phylogeny tree dictionary unavailable", error);
     // An upstream failure keeps its cause and status; any other error's

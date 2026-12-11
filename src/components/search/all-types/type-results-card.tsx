@@ -36,6 +36,7 @@ function ResultTitle({ row }: { row: ResultRow }) {
   return row.href ? (
     <Link
       href={row.href}
+      prefetch={false}
       title={row.title}
       data-result-link
       className={cn(
@@ -195,6 +196,7 @@ export function TypeResultsCard({ type }: { type: TypeResults }) {
         </div>
         <Link
           href={type.listHref}
+          prefetch={false}
           className={buttonVariants({ variant: "soft", size: "sm" })}
         >
           {/* A phone shows "View all" beside the card's name, which would

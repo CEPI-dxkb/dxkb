@@ -1,0 +1,40 @@
+src/components/interactions/__tests__/interactions-shared-dataset.test.tsx
+  s_632367b2c1b580::t_bfaf2c5acc3125 444,1233-1235
+src/components/interactions/interactions-subview-shell.tsx
+  s_632367b2c1b580::t_f0ea8426417f9c 4,7,40-60,289-312
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_632367b2c1b580::t_ee8ef5a96b008c 1,139-175,186,200-204
+  s_632367b2c1b580::t_f69652e93b1850 1448,1453-1455,1514-1516,1540-1542,1555-1608
+  s_632367b2c1b580::t_23f1c171a0abb1 32,41
+  s_632367b2c1b580::t_4518c5cec68f5e 493,505-507,1411,1415-1417
+  s_632367b2c1b580::t_4f087806cb2965 1077-1079,1087-1089
+  s_7b2b2947368f0b::t_9fbb7168f093e3 1609-1610
+src/components/interactions/__tests__/interactions-subview-shell.test.tsx
+  s_632367b2c1b580::t_db985e951f3ce5 172-176,199-214,222,225,229,238,242,245,248,262
+  s_632367b2c1b580::t_afb715e6001db9 1-2,13
+  s_632367b2c1b580::t_ec99cf23cf5407 330,335,353,360,365,375,377,384,393,402,405,415,423,435,438,446,467,474,492,500,517,524,562,569,582,589,599,606,618,621,643,650,675,677,708,715,727,729,742,749,767,774,790,797,820,823,834,841,853,856,859,868,874,882,894,896,911,918,924,926,930,935,937,946,948,970,972,990,998
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c4321bcfeb771d6e8bbeae502eb97e1ba67fa452",
+  "prompts": {},
+  "sessions": {
+    "s_632367b2c1b580": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9a4a492fffdFJUFuGjbfs7bBc",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_7b2b2947368f0b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e62294effeHIsmFIaxKZvglS",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+scripts/auspice-shell.test.ts
+  s_7b2b2947368f0b::t_48c70e2b1d6edd 85
+scripts/build-auspice.mjs
+  s_7b2b2947368f0b::t_96a8acdbc1d546 119,133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d123ce9f21545cfdf8477bdd47561cea335deec",
+  "prompts": {},
+  "sessions": {
+    "s_7b2b2947368f0b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9e62294effeHIsmFIaxKZvglS",
+        "model": "gemini4neon"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

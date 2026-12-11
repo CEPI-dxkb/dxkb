@@ -8,8 +8,8 @@ import {
   parseSurveillanceCollectionState,
   surveillanceCollectionProfile,
   surveillanceStructuralRql,
-  surveillanceViewRecordSchema,
 } from "@/lib/surveillance-view";
+import { surveillanceViewRecordSchema } from "../schema";
 import { resolveSurveillance } from "@/lib/surveillance-view/server";
 
 describe("Surveillance view contracts", () => {

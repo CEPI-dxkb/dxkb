@@ -7,8 +7,8 @@ import {
   parseSerologyCollectionState,
   serologyCollectionProfile,
   serologyStructuralRql,
-  serologyViewRecordSchema,
 } from "@/lib/serology-view";
+import { serologyViewRecordSchema } from "../schema";
 import { resolveSerology } from "@/lib/serology-view/server";
 
 describe("Serology view contracts", () => {

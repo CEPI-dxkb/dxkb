@@ -2,7 +2,7 @@ import { upstreamServices } from "@/lib/api/upstream-failure";
 import { isUpstreamOutageError } from "@/lib/api/upstream-outage";
 
 import { lineageCrumbs, type LineageCrumb } from "./lineage-crumbs";
-import { isTaxonId } from "./schema";
+import { isTaxonId } from "./id";
 import { getTaxonomy } from "./server";
 
 /** A failed lookup costs the breadcrumb its taxa, not the page; pass it on unawaited so a stall does not hold the record behind the loading screen. */

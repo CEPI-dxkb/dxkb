@@ -385,12 +385,12 @@ describe("data API contracts", () => {
     ]);
   });
 
-  it("keeps cached collections stale so remounts refresh them", () => {
+  it("keeps cached collections fresh for 60 seconds", () => {
     const options = collectionQueryOptions(new DataRepository(), "genome", {
       fields: ["genome_id"],
     });
 
-    expect(options.staleTime).toBe(0);
+    expect(options.staleTime).toBe(60_000);
   });
 });
 

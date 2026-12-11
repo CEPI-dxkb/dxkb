@@ -116,7 +116,7 @@ const cases = [
 ] as const;
 
 for (const testCase of cases) {
-  test(`${testCase.route} preserves selection and prefetches the next page`, async ({
+  test(`${testCase.route} preserves selection across pages without prefetching page 2`, async ({
     page,
   }) => {
     const collectionRequests: number[] = [];
@@ -168,9 +168,10 @@ for (const testCase of cases) {
     );
 
     await collectionPage.goto(testCase.keyword);
-    await expect.poll(() => collectionRequests).toContain(2);
+    expect(collectionRequests).toEqual([1]);
     await collectionPage.selectRow();
     await collectionPage.goToPage(2);
+    await expect.poll(() => collectionRequests).toContain(2);
     await collectionPage.expectSelectionPreserved();
     await collectionPage.goToPage(1);
     await collectionPage.expectSelectedRowChecked();

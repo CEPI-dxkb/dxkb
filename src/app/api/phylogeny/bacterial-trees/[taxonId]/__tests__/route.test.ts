@@ -24,9 +24,10 @@ import {
 
 import { GET } from "../route";
 
-function request(taxonId: string) {
+function request(taxonId: string, headers?: Record<string, string>) {
   return mockNextRequest({
     url: `http://localhost/api/phylogeny/bacterial-trees/${taxonId}`,
+    headers,
   });
 }
 
@@ -154,5 +155,34 @@ describe("GET /api/phylogeny/bacterial-trees/[taxonId]", () => {
     const response = await GET(request("abc"), makeRouteContext({ taxonId: "abc" }));
 
     expect(response.headers.get("Cache-Control")).toBeNull();
+  });
+
+  it("emits a weak ETag and returns 304 Not Modified when If-None-Match matches", async () => {
+    bacterialTreeFilename.mockResolvedValue("Escherichia_561_genus.phyloxml");
+
+    const first = await GET(request("562"), makeRouteContext({ taxonId: "562" }));
+    const etag = first.headers.get("ETag");
+
+    expect(first.status).toBe(200);
+    expect(etag).toMatch(/^W\/"[0-9a-f]{16}"$/);
+
+    const cached = await GET(
+      request("562", { "If-None-Match": etag ?? "" }),
+      makeRouteContext({ taxonId: "562" }),
+    );
+    expect(cached.status).toBe(304);
+    expect(cached.body).toBeNull();
+    expect(await cached.text()).toBe("");
+    expect(cached.headers.get("ETag")).toBe(etag);
+    expect(cached.headers.get("Cache-Control")).toBe("public, max-age=3600");
+
+    const mismatch = await GET(
+      request("562", { "If-None-Match": 'W/"0000000000000000"' }),
+      makeRouteContext({ taxonId: "562" }),
+    );
+    expect(mismatch.status).toBe(200);
+    await expect(json(mismatch)).resolves.toEqual({
+      filename: "Escherichia_561_genus.phyloxml",
+    });
   });
 });

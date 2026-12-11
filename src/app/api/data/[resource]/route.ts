@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readSession } from "@/lib/auth/server/session";
 import {
   DataApiValidationError,
   isDataResource,
@@ -111,22 +112,29 @@ function unsupportedResourceResponse(resourceName: string): NextResponse {
   );
 }
 
+const anonymousGetCacheControl = `public, max-age=60, s-maxage=${String(anonymousMemberRevalidateSeconds)}`;
+
 async function execute(
   request: NextRequest,
   resourceName: DataResource,
   operation: DataApiRequest,
+  { allowPublicCache }: { allowPublicCache: boolean },
 ): Promise<NextResponse> {
   try {
     const validated = validateDataApiRequest(resourceName, operation);
     // The env var name goes to the operator log, not the response; the distinct
     // `not_configured` code marks a deployment problem rather than a failed request.
-    const { repository, sharedCache } = await resolveServerDataRepository({
+    const { repository } = await resolveServerDataRepository({
       readScope: readScopeForOperation(validated.operation),
       notConfigured: {
         message: dataApiNotConfiguredMessage,
         log: "Data API gateway is not configured: set NEXT_PUBLIC_DATA_API.",
       },
     });
+    const publicCache =
+      allowPublicCache &&
+      process.env.E2E_MOCK_ENABLED !== "1" &&
+      !(await readSession());
     const result = await repository.execute(
       resourceName,
       validated,
@@ -136,8 +144,8 @@ async function execute(
     // shareable once the caller signs out.
     return NextResponse.json(result, {
       headers: {
-        "Cache-Control": sharedCache
-          ? `public, max-age=0, s-maxage=${String(anonymousMemberRevalidateSeconds)}`
+        "Cache-Control": publicCache
+          ? anonymousGetCacheControl
           : "private, no-store",
         Vary: "Cookie",
       },
@@ -156,7 +164,9 @@ export async function GET(
   const blocked = limited(request, resource);
   if (blocked) return blocked;
   try {
-    return await execute(request, resource, parseGetRequest(request));
+    return await execute(request, resource, parseGetRequest(request), {
+      allowPublicCache: true,
+    });
   } catch (error) {
     return dataApiErrorResponse(error);
   }
@@ -189,7 +199,9 @@ export async function POST(
         "POST supports selected and export operations only.",
       );
     }
-    return await execute(request, resource, body as DataApiRequest);
+    return await execute(request, resource, body as DataApiRequest, {
+      allowPublicCache: false,
+    });
   } catch (error) {
     return dataApiErrorResponse(
       error instanceof SyntaxError

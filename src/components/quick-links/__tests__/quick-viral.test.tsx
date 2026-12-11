@@ -1,6 +1,18 @@
 import { render } from "@testing-library/react";
-import { Suspense } from "react";
+import { Suspense, type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/link", () => ({
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a data-prefetch={String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 import type { StatisticCounts } from "@/lib/services/statistics";
 import type { QuickAccessKey } from "@/lib/services/quick-access-statistics";
@@ -156,7 +168,9 @@ describe("QuickViralLinks card links", () => {
 
     const { findByRole, queryByRole } = await renderServer(QuickViralLinks());
 
-    expect(await findByRole("link", { name })).toHaveAttribute("href", href);
+    const link = await findByRole("link", { name });
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("data-prefetch", "false");
     expect(queryByRole("button", { name })).not.toBeInTheDocument();
   });
 

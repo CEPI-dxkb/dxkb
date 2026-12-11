@@ -1,8 +1,14 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import type { ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+
+const Sonner = dynamic(
+  () => import("sonner").then((mod) => mod.Toaster),
+  { ssr: false },
+)
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme()

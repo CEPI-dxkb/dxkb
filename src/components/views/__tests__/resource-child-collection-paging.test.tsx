@@ -106,9 +106,7 @@ describe("ResourceChildCollection paging to a page that is not loaded yet", () =
     const user = userEvent.setup();
     const { container } = renderInteractionsTable();
     await screen.findByText(/Showing 1-1 of 650 results/);
-    await waitFor(() => {
-      expect(requestedPages).toContain(2);
-    });
+    expect(requestedPages).toEqual([1]);
     expect(skeletons(container)).toHaveLength(0);
 
     await user.click(within(pager()).getByRole("button", { name: "3" }));
@@ -126,20 +124,23 @@ describe("ResourceChildCollection paging to a page that is not loaded yet", () =
     expect(screen.getByText(/Showing 401-401 of 650 results/)).toBeVisible();
   });
 
-  it("shows a prefetched page straight away, with no skeleton", async () => {
+  it("shows an already-loaded page straight away, with no skeleton", async () => {
     const user = userEvent.setup();
     const { container, client } = renderInteractionsTable();
     await screen.findByText(/Showing 1-1 of 650 results/);
-    await waitFor(() => {
-      expect(requestedPages).toContain(2);
-    });
+    expect(requestedPages).toEqual([1]);
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await screen.findByText(/Showing 201-201 of 650 results/);
     await waitFor(() => {
       expect(client.isFetching()).toBe(0);
     });
+    expect(requestedPages).toEqual([1, 2]);
 
-    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await user.click(screen.getByRole("button", { name: "Prev page" }));
 
-    expect(screen.getByText(/Showing 201-201 of 650 results/)).toBeVisible();
+    expect(screen.getByText(/Showing 1-1 of 650 results/)).toBeVisible();
     expect(skeletons(container)).toHaveLength(0);
+    expect(requestedPages).toEqual([1, 2]);
   });
 });

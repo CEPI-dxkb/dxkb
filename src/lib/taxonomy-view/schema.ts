@@ -1,9 +1,7 @@
-import { z } from "zod";
 import { taxonomyRecordSchema } from "@/lib/data-api";
+import type * as z from "@/lib/zod-mini";
 
 export const taxonomyViewRecordSchema = taxonomyRecordSchema;
 export type TaxonomyViewRecord = z.infer<typeof taxonomyViewRecordSchema>;
 
-export function isTaxonId(value: unknown): value is string {
-  return typeof value === "string" && /^(?=.*[1-9])\d+$/.test(value);
-}
+export { isTaxonId } from "./id";

@@ -573,7 +573,7 @@ function viewerContentOverride(
   contentType: string,
 ) {
   return {
-    url: new RegExp(`/api/workspace/view/.*${namePattern}`),
+    url: new RegExp(`/api/workspace/(?:view|preview)/.*${namePattern}`),
     method: "GET" as const,
     body,
     headers: { "Content-Type": contentType },

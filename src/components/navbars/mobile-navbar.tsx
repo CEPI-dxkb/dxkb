@@ -1,54 +1,60 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
-import { useQuery } from "@tanstack/react-query";
 import { NavbarThemeSwitcher } from "@/components/navbars/theme-switcher-navbar";
 import { Command as CommandIcon, Menu, Search, ChevronUp } from "lucide-react";
 
 import { workspaceUsername } from "@/lib/services/workspace/path-utils";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { SearchBar } from "@/components/search/search-bar";
 import { openCommandPalette } from "@/components/search/command-palette-events";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/lib/auth/provider";
 import Logo from "@/components/ui/logo";
-import { UserAvatarDropdown } from "@/components/navbars/user-avatar-dropdown";
-import { loadFavorites } from "@/lib/services/workspace/favorites";
-import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
-import { useRecentWorkspaceFolders } from "@/hooks/use-recent-workspace-folders";
 import { SuBanner } from "@/components/auth/su-banner";
 import { SessionUnverifiedBanner } from "@/components/auth/session-unverified-banner";
-import { JobStatusPill } from "@/components/jobs/job-status-pill";
-import { CopilotLauncher } from "@/components/copilot/copilot-launcher";
-import { Spinner } from "@/components/ui/spinner";
-import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 
-function SheetNavigationLoading() {
-  return (
-    <div className="flex justify-center py-8">
-      <Spinner />
-    </div>
-  );
+// The mobile sheet (Sheet primitive, favorites/recents queries, navigation sections)
+// loads on first tap, keeping it out of every route's initial bundle.
+const MobileNavSheet = dynamic(
+  () =>
+    import("@/components/navbars/mobile-nav-sheet").then(
+      (module) => module.MobileNavSheet,
+    ),
+  { ssr: false },
+);
+
+// Signed-in navbar widgets load only for authenticated sessions.
+const JobStatusPill = dynamic(
+  () =>
+    import("@/components/jobs/job-status-pill").then(
+      (module) => module.JobStatusPill,
+    ),
+  { ssr: false },
+);
+
+const CopilotLauncher = dynamic(
+  () =>
+    import("@/components/copilot/copilot-launcher").then(
+      (module) => module.CopilotLauncher,
+    ),
+  { ssr: false },
+);
+
+function AvatarPlaceholder() {
+  return <div className="size-9 shrink-0" aria-hidden="true" />;
 }
 
-// The sheet's sections load on first open (the sheet mounts its content only
-// while open), so they are not in the bundle of every route.
-const MobileSheetNavigation = dynamic(
+const UserAvatarDropdown = dynamic(
   () =>
-    import("@/components/navbars/mobile-sheet-navigation").then(
-      (module) => module.MobileSheetNavigation,
+    import("@/components/navbars/user-avatar-dropdown").then(
+      (module) => module.UserAvatarDropdown,
     ),
-  { ssr: false, loading: SheetNavigationLoading },
+  { ssr: false, loading: AvatarPlaceholder },
 );
 
 const useMobileNavbar = () => {
@@ -58,7 +64,9 @@ const useMobileNavbar = () => {
   const isHome = pathname === "/";
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [sheetMounted, setSheetMounted] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 63.999rem)");
@@ -72,62 +80,37 @@ const useMobileNavbar = () => {
     };
   }, []);
 
-  const favorites = useQuery({
-    queryKey: workspaceQueryKeys.favorites(wsUsername),
-    queryFn: () => loadFavorites(wsUsername),
-    // Only the open sheet shows favorites; the navbar is mounted on every
-    // signed-in page.
-    enabled: isAuthenticated && !!wsUsername && isSheetOpen,
-    staleTime: 2 * 60 * 1000,
-  });
-  const favoritesRetry = useRetryKeepingError(favorites, wsUsername);
-
-  const recentFolders = useRecentWorkspaceFolders(
-    isAuthenticated ? wsUsername : undefined,
-  );
-
   return (
     <header className="flex flex-col bg-primary lg:hidden">
       <div className="flex h-16 items-center justify-between px-3 text-primary-foreground sm:px-4">
         <div className="flex items-center gap-2 sm:gap-4">
-          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-            <SheetTrigger
-              render={(triggerProps) => (
-                <Button
-                  variant="ghost-inverse"
-                  aria-label="Open navigation menu"
-                  className="group"
-                  {...triggerProps}
-                >
-                  <Menu
-                    aria-hidden="true"
-                    className="scale-125 text-primary-foreground transition-transform duration-300 group-hover:scale-150"
-                    data-icon="inline-start"
-                  />
-                </Button>
-              )}
+          <Button
+            ref={menuTriggerRef}
+            variant="ghost-inverse"
+            aria-label="Open navigation menu"
+            aria-expanded={isSheetOpen}
+            aria-haspopup="dialog"
+            className="group"
+            onClick={() => {
+              setSheetMounted(true);
+              setIsSheetOpen(true);
+            }}
+          >
+            <Menu
+              aria-hidden="true"
+              className="scale-125 text-primary-foreground transition-transform duration-300 group-hover:scale-150"
+              data-icon="inline-start"
             />
-
-            <SheetContent
-              side="left"
-              className="w-[85vw] max-w-md overflow-y-auto"
-            >
-              <SheetTitle className="sr-only">
-                Mobile Navigation Menu
-              </SheetTitle>
-
-              <MobileSheetNavigation
-                favoritePaths={favorites.data ?? []}
-                favoritesLoading={favorites.isLoading}
-                favoritesError={favoritesRetry.error}
-                favoritesRetrying={favoritesRetry.retrying}
-                onRetryFavorites={favoritesRetry.retry}
-                isAuthenticated={isAuthenticated}
-                recentFolders={recentFolders}
-                wsUsername={wsUsername}
-              />
-            </SheetContent>
-          </Sheet>
+          </Button>
+          {sheetMounted && (
+            <MobileNavSheet
+              open={isSheetOpen}
+              onOpenChange={setIsSheetOpen}
+              isAuthenticated={isAuthenticated}
+              wsUsername={wsUsername}
+              finalFocus={menuTriggerRef}
+            />
+          )}
 
           <Link id="dxkb-logo-mobile" href="/">
             <Logo

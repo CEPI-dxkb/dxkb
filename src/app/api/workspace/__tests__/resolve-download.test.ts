@@ -427,4 +427,92 @@ describe("resolveWorkspaceDownload", () => {
     ).resolves.toBe("file content");
     expect(shockRequest?.signal.aborted).toBe(false);
   });
+
+  describe("rangeMaxBytes option", () => {
+    it("sends a Range header for 0..rangeMaxBytes and accepts 206 Partial Content", async () => {
+      let capturedRange: string | null = null;
+      server.use(
+        http.post(workspaceApiUrl, () =>
+          HttpResponse.json({ jsonrpc: "2.0", id: 1, result: [[shockUrl]] }),
+        ),
+        http.get(shockUrl, ({ request }) => {
+          capturedRange = request.headers.get("range");
+          return new HttpResponse("0123456789x", {
+            status: 206,
+            headers: {
+              "Content-Range": "bytes 0-10/100",
+              "Content-Length": "11",
+            },
+          });
+        }),
+      );
+
+      const result = await resolveWorkspaceDownload(
+        ["alice@bvbrc", "big.txt"],
+        { rangeMaxBytes: 10 },
+      );
+
+      expect(capturedRange).toBe("bytes=0-10");
+      expect(result).toHaveProperty("shockResponse");
+      const { shockResponse } = result as ResolvedDownload;
+      expect(shockResponse.status).toBe(206);
+      await expect(shockResponse.text()).resolves.toBe("0123456789x");
+    });
+
+    it("returns an empty 200 response when Shock answers 416 bytes */0 for a 0-byte file", async () => {
+      let calls = 0;
+      server.use(
+        http.post(workspaceApiUrl, () =>
+          HttpResponse.json({ jsonrpc: "2.0", id: 1, result: [[shockUrl]] }),
+        ),
+        http.get(shockUrl, () => {
+          calls += 1;
+          return new HttpResponse(null, {
+            status: 416,
+            headers: { "Content-Range": "bytes */0" },
+          });
+        }),
+      );
+
+      const result = await resolveWorkspaceDownload(
+        ["alice@bvbrc", "empty.txt"],
+        { rangeMaxBytes: 1024 },
+      );
+
+      expect(calls).toBe(1);
+      expect(result).toHaveProperty("shockResponse");
+      const { shockResponse } = result as ResolvedDownload;
+      expect(shockResponse.status).toBe(200);
+      expect(shockResponse.headers.get("Content-Length")).toBe("0");
+      await expect(shockResponse.text()).resolves.toBe("");
+    });
+
+    it("retries without Range when Shock answers 416 without bytes */0", async () => {
+      const seenRanges: (string | null)[] = [];
+      server.use(
+        http.post(workspaceApiUrl, () =>
+          HttpResponse.json({ jsonrpc: "2.0", id: 1, result: [[shockUrl]] }),
+        ),
+        http.get(shockUrl, ({ request }) => {
+          const range = request.headers.get("range");
+          seenRanges.push(range);
+          if (range) {
+            return new HttpResponse(null, { status: 416 });
+          }
+          return HttpResponse.text("fallback body");
+        }),
+      );
+
+      const result = await resolveWorkspaceDownload(
+        ["alice@bvbrc", "file.txt"],
+        { rangeMaxBytes: 1024 },
+      );
+
+      expect(seenRanges).toEqual(["bytes=0-1024", null]);
+      expect(result).toHaveProperty("shockResponse");
+      await expect(
+        (result as ResolvedDownload).shockResponse.text(),
+      ).resolves.toBe("fallback body");
+    });
+  });
 });

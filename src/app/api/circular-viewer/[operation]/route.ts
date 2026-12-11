@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readSession } from "@/lib/auth/server/session";
 import {
   isCircularViewerOperation,
   isSpecialtyPresetId,
@@ -98,7 +99,17 @@ async function answer(
   });
   if (blocked) return blocked;
   try {
-    return NextResponse.json(await readOperation(operation, request));
+    const data = await readOperation(operation, request);
+    const publicCache =
+      process.env.E2E_MOCK_ENABLED !== "1" && !(await readSession());
+    return NextResponse.json(data, {
+      headers: {
+        "Cache-Control": publicCache
+          ? "public, max-age=300, s-maxage=3600"
+          : "private, no-store",
+        Vary: "Cookie",
+      },
+    });
   } catch (error) {
     return dataApiErrorResponse(error);
   }
@@ -109,7 +120,9 @@ export async function GET(
   context: { params: Promise<{ operation: string }> },
 ): Promise<NextResponse> {
   const response = await answer(request, context);
-  response.headers.set("Cache-Control", "private, no-store");
-  response.headers.set("Vary", "Cookie");
+  if (!response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Vary", "Cookie");
+  }
   return response;
 }

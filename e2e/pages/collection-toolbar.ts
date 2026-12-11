@@ -190,6 +190,13 @@ export class CollectionToolbar {
     );
   }
 
+  /** The toolbar's height now, rounded as `recordRowHeightsFromLoad` rounds. */
+  async currentRowHeight(): Promise<number> {
+    return this.root().evaluate((bar) =>
+      Math.round(bar.getBoundingClientRect().height),
+    );
+  }
+
   /**
    * Whether the "+N" button lies wholly inside the pill track, which clips its content
    * (`overflow-hidden`). The track has no role, so it is the button's parent element.

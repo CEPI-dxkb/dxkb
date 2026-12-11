@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import ts from "typescript";
+import { parseSync, Visitor } from "oxc-parser";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
@@ -33,36 +33,29 @@ const shellFiles = listShellFiles();
 
 /** The `dynamic(...)` calls in `source`, each with whether its options say `ssr: false`, however they are laid out; a comment that mentions it is not an option. */
 function dynamicCalls(source: string): { ssrOff: boolean }[] {
-  const file = ts.createSourceFile(
-    "wrapper.tsx",
-    source,
-    ts.ScriptTarget.Latest,
-    false,
-    ts.ScriptKind.TSX,
-  );
+  const { program } = parseSync("wrapper.tsx", source, { lang: "tsx" });
   const calls: { ssrOff: boolean }[] = [];
-  const visit = (node: ts.Node) => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "dynamic"
-    ) {
+  new Visitor({
+    CallExpression(node) {
+      if (node.callee.type !== "Identifier" || node.callee.name !== "dynamic") {
+        return;
+      }
       const options = node.arguments.at(1);
       calls.push({
         ssrOff:
-          options !== undefined &&
-          ts.isObjectLiteralExpression(options) &&
+          options?.type === "ObjectExpression" &&
           options.properties.some(
             (property) =>
-              ts.isPropertyAssignment(property) &&
-              property.name.getText(file) === "ssr" &&
-              property.initializer.kind === ts.SyntaxKind.FalseKeyword,
+              property.type === "Property" &&
+              !property.computed &&
+              property.key.type === "Identifier" &&
+              property.key.name === "ssr" &&
+              property.value.type === "Literal" &&
+              property.value.value === false,
           ),
       });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+    },
+  }).visit(program);
   return calls;
 }
 

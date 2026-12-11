@@ -150,6 +150,57 @@ describe("useWorkspaceDirectory", () => {
     expect(result.current.items.map((i) => i.name)).toEqual(["public-one"]);
   });
 
+  it("skips listPermissions in jobResult mode on initial load and refetch", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: {
+        "/alice@bvbrc/home/.job_1": [
+          { name: "report.html", type: "html" },
+          { name: "contigs.fa", type: "contigs" },
+        ],
+      },
+      permissions: {
+        "/alice@bvbrc/home/.job_1/report.html": [["alice@bvbrc", "o"]],
+      },
+    });
+    const { result } = renderHook(
+      () =>
+        useWorkspaceDirectory({
+          kind: "jobResult",
+          fullPath: "/alice@bvbrc/home/.job_1",
+          visiblePath: "/alice@bvbrc/home/job_1",
+        }),
+      { wrapper: makeWrapper(repo) },
+    );
+
+    await waitFor(() => {
+      expect(result.current.hasLoaded).toBe(true);
+    });
+    await settleBackgroundWork();
+
+    expect(result.current.items.map((item) => item.name)).toEqual([
+      "report.html",
+      "contigs.fa",
+    ]);
+    expect(result.current.memberCountByPath).toBeUndefined();
+    expect(result.current.permissions).toBeUndefined();
+    expect(
+      repo.calls.filter((call) => call.method === "listPermissions"),
+    ).toEqual([]);
+
+    act(() => {
+      result.current.refetch();
+    });
+    await waitFor(() => {
+      expect(
+        repo.calls.filter((call) => call.method === "listDirectory"),
+      ).toHaveLength(2);
+    });
+    await settleBackgroundWork();
+    expect(
+      repo.calls.filter((call) => call.method === "listPermissions"),
+    ).toEqual([]);
+  });
+
   describe("refetch", () => {
     const methods = (repo: InMemoryWorkspaceRepository) =>
       repo.calls.map((call) => call.method);

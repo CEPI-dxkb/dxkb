@@ -28,8 +28,8 @@ function onPage(pageIds: readonly string[], id: string | null) {
  * What a grid key does to the cursor and the selection (plan §8.3). Arrows move
  * the cursor and select its row alone, Shift extends from the anchor,
  * Ctrl/⌘ moves the cursor only; Home/End do the same at the page's ends. Space
- * toggles the cursor row, Enter opens it (selecting it alone when it is not
- * selected), Esc clears the selection and Ctrl/⌘+A adds the page to it, as the
+ * toggles the cursor row, Enter opens it (selecting it alone, even when it is
+ * already part of a larger selection), Esc clears the selection and Ctrl/⌘+A adds the page to it, as the
  * header checkbox does, so picks on other pages stay. Null when the key has
  * nothing to act on, and for "/", which the card's `GridSearchInput` answers.
  */
@@ -83,8 +83,12 @@ export function applyGridKey(
         cursorId,
         anchorId,
         open: true,
+        // Enter selects the cursor row alone; a selection that is already exactly that row is
+        // left as it is.
         ...(cursorId !== null &&
-          !selectedIds.includes(cursorId) && { selection: [cursorId] }),
+          !(selectedIds.length === 1 && selectedIds[0] === cursorId) && {
+            selection: [cursorId],
+          }),
       };
     case "clear":
       return { cursorId, anchorId: null, selection: [] };

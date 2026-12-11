@@ -141,12 +141,9 @@ describe("ServiceOutputFields", () => {
       const { container } = render(
         <ServiceOutputFields {...bindings} />,
       );
-      expect(container.firstElementChild).toHaveClass(
-        "flex",
-        "flex-col",
-        "space-y-4",
-        { exact: true },
-      );
+      expect(container.firstElementChild).toHaveClass("flex flex-col space-y-4", {
+        exact: true,
+      });
       expect(container.querySelector(".service-card-row-item")).toBeNull();
       expect(container.querySelector("[data-required]")).toHaveAttribute(
         "data-required",

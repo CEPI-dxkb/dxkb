@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { useEffect, type ComponentProps } from "react";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 
@@ -7,6 +9,7 @@ import {
 import type { GNode } from "@/lib/interactions/types";
 import { childCollectionOptions } from "@/lib/views/child-collection-state";
 import { interactionCollectionOptions } from "@/lib/views/child-resources";
+import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 import type { InteractionsGraph } from "../interactions-graph";
 import { InteractionsSubviewShell } from "../interactions-subview-shell";
@@ -165,6 +168,11 @@ function graphProps(): GraphProps {
   return lastGraphProps;
 }
 
+async function openGraphTab() {
+  fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+  return screen.findByTestId("graph-panel");
+}
+
 /** A History API write re-renders the shell (it reads URL state), so it runs in `act`. */
 function replaceUrl(url: string) {
   act(() => {
@@ -187,7 +195,22 @@ afterEach(() => {
 });
 
 describe("InteractionsSubviewShell", () => {
-  it("forwards the table and graph data contracts and mounts the graph lazily", () => {
+  it("loads InteractionsGraph lazily without statically importing graph-only modules", () => {
+    const shellDir = resolve(__dirname, "..");
+    const source = readFileSync(
+      resolve(shellDir, "interactions-subview-shell.tsx"),
+      "utf8",
+    );
+    expect(
+      valueImportsMatching(
+        source,
+        shellDir,
+        /^(?:@\/components\/interactions\/interactions-graph|@\/lib\/interactions\/graph-selections|graphology(?:\/|$))/,
+      ),
+    ).toEqual([]);
+  });
+
+  it("forwards the table and graph data contracts and mounts the graph lazily", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
 
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-url-key", "interactions");
@@ -195,15 +218,14 @@ describe("InteractionsSubviewShell", () => {
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
     expect(screen.queryByTestId("graph-panel")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute("data-rql", scope);
+    expect(await openGraphTab()).toHaveAttribute("data-rql", scope);
   });
 
-  it("keeps the Table subview mounted across a switch to Graph and back (bug #3 root cause)", () => {
+  it("keeps the Table subview mounted across a switch to Graph and back (bug #3 root cause)", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
     expect(tableMountCount).toBe(1);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
     expect(screen.getByTestId("table-panel").parentElement).toHaveAttribute("inert");
 
     fireEvent.click(screen.getByRole("tab", { name: "Table" }));
@@ -212,20 +234,17 @@ describe("InteractionsSubviewShell", () => {
     expect(screen.getByTestId("table-panel").parentElement).not.toHaveAttribute("inert");
   });
 
-  it("scopes both views on one predicate, with the URL fragment stripped once", () => {
+  it("scopes both views on one predicate, with the URL fragment stripped once", async () => {
     render(
       <InteractionsSubviewShell rql={`${scope}#view_tab=interactions`} />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    const graphPanel = await openGraphTab();
 
     expect(screen.getByTestId("table-panel")).toHaveAttribute("data-rql", scope);
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-rql",
-      scope,
-    );
+    expect(graphPanel).toHaveAttribute("data-rql", scope);
   });
 
-  it("drops the Table's URL page when the keyword changes, from either view", () => {
+  it("drops the Table's URL page when the keyword changes, from either view", async () => {
     window.history.replaceState(
       null,
       "",
@@ -239,7 +258,7 @@ describe("InteractionsSubviewShell", () => {
     );
 
     replaceUrl("/genome/1.1?tab=interactions&interactions.page=3");
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
     fireEvent.click(screen.getByText("set-from-graph"));
     expect(window.location.search).toBe(
       "?tab=interactions&interactionsGraph.view=graph&interactionsGraph.q=fromGraph",
@@ -307,12 +326,12 @@ describe("InteractionsSubviewShell view switch", () => {
     );
   });
 
-  it("draws one Table|Graph tablist in the Graph view, the very one the Table view had", () => {
+  it("draws one Table|Graph tablist in the Graph view, the very one the Table view had", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
     const tablist = viewSwitch();
     const graphTab = screen.getByRole("tab", { name: "Graph" });
 
-    fireEvent.click(graphTab);
+    await openGraphTab();
 
     expect(screen.getAllByRole("tablist")).toHaveLength(1);
     // The pill is not rebuilt per subview, so a switch keeps it (and focus on it).
@@ -330,21 +349,19 @@ describe("InteractionsSubviewShell view switch", () => {
     expect(viewSwitch()).toHaveClass("absolute", "w-(--view-switch-width)");
   });
 
-  it("keeps the Table's panel mounted and inert in the Graph view, which is not kept", () => {
+  it("keeps the Table's panel mounted and inert in the Graph view, which is not kept", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
     expect(screen.queryByTestId("graph-panel")).not.toBeInTheDocument();
     expect(screen.getByTestId("table-panel").parentElement).not.toHaveAttribute(
       "inert",
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    const graphPanel = await openGraphTab();
 
     const tablePanel = screen.getByTestId("table-panel").parentElement;
     expect(tablePanel).toHaveAttribute("data-slot", "tabs-content");
     expect(tablePanel).toHaveAttribute("inert");
-    expect(screen.getByTestId("graph-panel").parentElement).not.toHaveAttribute(
-      "inert",
-    );
+    expect(graphPanel.parentElement).not.toHaveAttribute("inert");
 
     fireEvent.click(screen.getByRole("tab", { name: "Table" }));
 
@@ -354,18 +371,15 @@ describe("InteractionsSubviewShell view switch", () => {
     expect(screen.queryByTestId("graph-panel")).not.toBeInTheDocument();
   });
 
-  it("lays out both subviews' toolbars beside the view switch", () => {
+  it("lays out both subviews' toolbars beside the view switch", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    const graphPanel = await openGraphTab();
 
     expect(screen.getByTestId("table-panel")).toHaveAttribute(
       "data-beside-view-switch",
       "true",
     );
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-beside-view-switch",
-      "true",
-    );
+    expect(graphPanel).toHaveAttribute("data-beside-view-switch", "true");
   });
 });
 
@@ -374,7 +388,7 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     return screen.getByRole("tab", { name: "Graph" });
   }
 
-  it("opens the Graph subview when the URL names it", () => {
+  it("opens the Graph subview when the URL names it", async () => {
     window.history.replaceState(
       null,
       "",
@@ -383,10 +397,10 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
 
     expect(graphTab()).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("graph-panel")).toBeInTheDocument();
+    expect(await screen.findByTestId("graph-panel")).toBeInTheDocument();
   });
 
-  it("writes the subview with replaceState and omits the Table default", () => {
+  it("writes the subview with replaceState and omits the Table default", async () => {
     window.history.replaceState(null, "", "/genome/1.1?tab=interactions");
     const lengthBefore = window.history.length;
     const pushState = vi.spyOn(window.history, "pushState");
@@ -396,7 +410,7 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     expect(window.location.search).toBe(
       "?tab=interactions&interactionsGraph.view=graph",
     );
-    expect(screen.getByTestId("graph-panel")).toBeInTheDocument();
+    expect(await screen.findByTestId("graph-panel")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Table" }));
     expect(window.location.search).toBe("?tab=interactions");
@@ -404,7 +418,7 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     expect(pushState).not.toHaveBeenCalled();
   });
 
-  it("keeps the shared keyword in the URL and reads it back on both views", () => {
+  it("keeps the shared keyword in the URL and reads it back on both views", async () => {
     window.history.replaceState(
       null,
       "",
@@ -416,14 +430,10 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
       "data-keyword",
       "dnaK",
     );
-    fireEvent.click(graphTab());
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
-      "data-keyword",
-      "dnaK",
-    );
+    expect(await openGraphTab()).toHaveAttribute("data-keyword", "dnaK");
   });
 
-  it("passes the URL's selection to the Graph and writes a single selection back without a history entry", () => {
+  it("passes the URL's selection to the Graph and writes a single selection back without a history entry", async () => {
     window.history.replaceState(
       null,
       "",
@@ -431,7 +441,7 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     );
     const lengthBefore = window.history.length;
     render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
-    expect(screen.getByTestId("graph-panel")).toHaveAttribute(
+    expect(await screen.findByTestId("graph-panel")).toHaveAttribute(
       "data-selected",
       "edge:ppi-1",
     );
@@ -452,13 +462,14 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     expect(window.history.length).toBe(lengthBefore);
   });
 
-  it("clears the selection when the keyword changes, and keeps it when the same keyword is committed", () => {
+  it("clears the selection when the keyword changes, and keeps it when the same keyword is committed", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactionsGraph.view=graph&interactionsGraph.q=fromGraph&interactionsGraph.node=peg.1",
     );
     render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
+    await screen.findByTestId("graph-panel");
 
     fireEvent.click(screen.getByText("set-from-graph"));
     expect(screen.getByTestId("graph-panel")).toHaveAttribute(
@@ -476,7 +487,7 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     );
   });
 
-  it("reads the layout and camera from the URL and writes the Graph's camera reports", () => {
+  it("reads the layout and camera from the URL and writes the Graph's camera reports", async () => {
     window.history.replaceState(
       null,
       "",
@@ -484,6 +495,7 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     );
     const lengthBefore = window.history.length;
     render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
+    await screen.findByTestId("graph-panel");
 
     expect(screen.getByRole("combobox", { name: "Layout" })).toHaveValue(
       "circular",
@@ -500,13 +512,14 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     expect(window.history.length).toBe(lengthBefore);
   });
 
-  it("drops the camera with a layout pick, and omits the default layout", () => {
+  it("drops the camera with a layout pick, and omits the default layout", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactionsGraph.view=graph&interactionsGraph.cam=0.25,0.3,0.7",
     );
     render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
+    await screen.findByTestId("graph-panel");
 
     fireEvent.change(screen.getByRole("combobox", { name: "Layout" }), {
       target: { value: "circular" },
@@ -544,14 +557,14 @@ describe("InteractionsSubviewShell filters", () => {
     ).toEqual(interactionCollectionOptions);
   });
 
-  it("writes an evidence pick to the URL and drops the Table's page", () => {
+  it("writes an evidence pick to the URL and drops the Table's page", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?tab=interactions&interactions.page=3",
     );
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     act(() => {
       graphProps().onFilterChange({ filters: { evidence: ["computational"] } });
@@ -564,14 +577,14 @@ describe("InteractionsSubviewShell filters", () => {
     expect(graphProps().filters).toEqual({ evidence: ["computational"] });
   });
 
-  it("narrows only the Graph's rql by the filters in the URL", () => {
+  it("narrows only the Graph's rql by the filters in the URL", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactions.interaction_type=association",
     );
     render(<InteractionsSubviewShell rql={`${scope}#view_tab=interactions`} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     expect(screen.getByTestId("graph-panel")).toHaveAttribute(
       "data-rql",
@@ -581,14 +594,14 @@ describe("InteractionsSubviewShell filters", () => {
     expect(graphProps().filters).toEqual({ interaction_type: ["association"] });
   });
 
-  it("scopes each facet's counts with every filter but its own", () => {
+  it("scopes each facet's counts with every filter but its own", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactions.interaction_type=association&interactions.evidence=computational",
     );
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     expect(graphProps().facetRql("interaction_type")).toBe(
       `and(${scope},${computationalClause})`,
@@ -600,10 +613,10 @@ describe("InteractionsSubviewShell filters", () => {
     expect(graphProps().facetRql("evidence")).toBe(`and(${scope},${typeClause})`);
   });
 
-  it("sends a keyword in the update down the shared keyword path", () => {
+  it("sends a keyword in the update down the shared keyword path", async () => {
     window.history.replaceState(null, "", "/genome/1.1?interactions.page=3");
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     act(() => {
       graphProps().onFilterChange({
@@ -625,13 +638,14 @@ describe("InteractionsSubviewShell filters", () => {
     );
   });
 
-  it("drops the selection and the camera with a pick, in the pick's own history entry", () => {
+  it("drops the selection and the camera with a pick, in the pick's own history entry", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactionsGraph.view=graph&interactionsGraph.node=peg.1&interactionsGraph.cam=0.5,0.1,0.2",
     );
     render(<InteractionsSubviewShell rql={scope} />);
+    await screen.findByTestId("graph-panel");
     const pushState = vi.spyOn(window.history, "pushState");
     const lengthBefore = window.history.length;
 
@@ -656,9 +670,9 @@ describe("InteractionsSubviewShell filters", () => {
     );
   });
 
-  it("writes a pick and a keyword from one update into the same entry", () => {
+  it("writes a pick and a keyword from one update into the same entry", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
     const pushState = vi.spyOn(window.history, "pushState");
 
     act(() => {
@@ -689,14 +703,14 @@ describe("InteractionsSubviewShell protein focus", () => {
     });
   }
 
-  it("writes the focus to the URL, drops the Table's page, and leaves the Table alone", () => {
+  it("writes the focus to the URL, drops the Table's page, and leaves the Table alone", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?tab=interactions&interactions.page=3",
     );
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
     expect(tableMountCount).toBe(1);
 
     focusNode(protein);
@@ -708,9 +722,9 @@ describe("InteractionsSubviewShell protein focus", () => {
     expect(tableMountCount).toBe(1);
   });
 
-  it("narrows the Graph to the protein and hands its id back as focusId", () => {
+  it("narrows the Graph to the protein and hands its id back as focusId", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
     expect(graphProps().focusId).toBeUndefined();
 
     focusNode(protein);
@@ -723,14 +737,14 @@ describe("InteractionsSubviewShell protein focus", () => {
     );
   });
 
-  it("keeps the facet picks beside the focus, and the focus beside a pick's counts", () => {
+  it("keeps the facet picks beside the focus, and the focus beside a pick's counts", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactions.interaction_type=association",
     );
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     focusNode(protein);
 
@@ -748,13 +762,14 @@ describe("InteractionsSubviewShell protein focus", () => {
     );
   });
 
-  it("selects the protein and drops the camera in the focus's own history entry", () => {
+  it("selects the protein and drops the camera in the focus's own history entry", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactionsGraph.view=graph&interactionsGraph.node=peg.1&interactionsGraph.cam=0.5,0.1,0.2",
     );
     render(<InteractionsSubviewShell rql={scope} />);
+    await screen.findByTestId("graph-panel");
     const lengthBefore = window.history.length;
 
     focusNode(protein);
@@ -770,13 +785,14 @@ describe("InteractionsSubviewShell protein focus", () => {
     );
   });
 
-  it("selects the focused protein again with a new keyword or a new pick", () => {
+  it("selects the focused protein again with a new keyword or a new pick", async () => {
     window.history.replaceState(
       null,
       "",
       `/genome/1.1?interactionsGraph.view=graph&interactions.interactor=${encodedProtein}&interactionsGraph.edge=ppi-9`,
     );
     render(<InteractionsSubviewShell rql={scope} />);
+    await screen.findByTestId("graph-panel");
 
     fireEvent.click(screen.getByText("set-from-graph"));
     expect(screen.getByTestId("graph-panel")).toHaveAttribute(
@@ -799,10 +815,10 @@ describe("InteractionsSubviewShell protein focus", () => {
     );
   });
 
-  it("keeps the shared keyword when focusing", () => {
+  it("keeps the shared keyword when focusing", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
     fireEvent.click(screen.getByText("set-from-table"));
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     focusNode(protein);
 
@@ -813,14 +829,14 @@ describe("InteractionsSubviewShell protein focus", () => {
     expect(window.location.search).not.toContain("keyword");
   });
 
-  it("reads a focus already in the URL on load", () => {
+  it("reads a focus already in the URL on load", async () => {
     window.history.replaceState(
       null,
       "",
       `/genome/1.1?interactions.interactor=${encodedProtein}`,
     );
     render(<InteractionsSubviewShell rql={scope} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     expect(graphProps().focusId).toBe(protein.id);
     expect(screen.getByTestId("graph-panel")).toHaveAttribute(
@@ -832,12 +848,13 @@ describe("InteractionsSubviewShell protein focus", () => {
 });
 
 describe("InteractionsSubviewShell Show in Graph", () => {
-  function showInGraph(ids: string[]) {
+  async function showInGraph(ids: string[]) {
     tableSelectedIds = ids;
     fireEvent.click(screen.getByRole("button", { name: "show-in-graph" }));
+    return screen.findByTestId("graph-panel");
   }
 
-  it("writes the Graph subview and drops the selected id and camera, without a history entry", () => {
+  it("writes the Graph subview and drops the selected id and camera, without a history entry", async () => {
     window.history.replaceState(
       null,
       "",
@@ -846,13 +863,13 @@ describe("InteractionsSubviewShell Show in Graph", () => {
     render(<InteractionsSubviewShell rql={scope} />);
     const pushState = vi.spyOn(window.history, "pushState");
 
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
 
     expect(pushState).not.toHaveBeenCalled();
     expect(window.location.search).toBe("?interactionsGraph.view=graph");
   });
 
-  it("selects the focused protein over a Show in Graph selection and again on Show all", () => {
+  it("selects the focused protein over a Show in Graph selection and again on Show all", async () => {
     window.history.replaceState(
       null,
       "",
@@ -860,7 +877,7 @@ describe("InteractionsSubviewShell Show in Graph", () => {
     );
     render(<InteractionsSubviewShell rql={scope} />);
 
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
     expect(graphProps().selected).toEqual({ kind: "node", id: "peg.5" });
 
     act(() => {
@@ -872,9 +889,9 @@ describe("InteractionsSubviewShell Show in Graph", () => {
     expect(graphProps().selected).toEqual({ kind: "node", id: "peg.5" });
   });
 
-  it("keeps a selection picture's camera out of the URL, and writes it again after Show all", () => {
+  it("keeps a selection picture's camera out of the URL, and writes it again after Show all", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
 
     fireEvent.click(screen.getByText("move-camera"));
     // Back would apply that zoom to the full scope's picture.
@@ -889,33 +906,33 @@ describe("InteractionsSubviewShell Show in Graph", () => {
     );
   });
 
-  it("hands the Graph the unfiltered scope beside the narrowed rql", () => {
+  it("hands the Graph the unfiltered scope beside the narrowed rql", async () => {
     window.history.replaceState(
       null,
       "",
       "/genome/1.1?interactions.interaction_type=association",
     );
     render(<InteractionsSubviewShell rql={`${scope}#view_tab=interactions`} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+    await openGraphTab();
 
     expect(graphProps().scopeRql).toBe(scope);
     expect(graphProps().rql).not.toBe(scope);
   });
 
-  it("gives the same rows picked again a new version too", () => {
+  it("gives the same rows picked again a new version too", async () => {
     render(<InteractionsSubviewShell rql={scope} />);
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
     const first = graphProps().selection?.version;
 
     fireEvent.click(screen.getByRole("tab", { name: "Table" }));
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
 
     expect(graphProps().selection?.version).not.toBe(first);
   });
 
-  it("drops the selection when the scope changes", () => {
+  it("drops the selection when the scope changes", async () => {
     const { rerender } = render(<InteractionsSubviewShell rql={scope} />);
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
     expect(graphProps().selection).toBeDefined();
 
     rerender(<InteractionsSubviewShell rql="eq(genome_id_b,*)" />);
@@ -924,9 +941,9 @@ describe("InteractionsSubviewShell Show in Graph", () => {
     expect(graphProps().rql).toBe("eq(genome_id_b,*)");
   });
 
-  it("keeps the selection across a fragment-only change of the scope", () => {
+  it("keeps the selection across a fragment-only change of the scope", async () => {
     const { rerender } = render(<InteractionsSubviewShell rql={scope} />);
-    showInGraph(["ppi-1"]);
+    await showInGraph(["ppi-1"]);
 
     rerender(<InteractionsSubviewShell rql={`${scope}#view_tab=interactions`} />);
 
@@ -948,9 +965,9 @@ describe("InteractionsSubviewShell Show in Graph", () => {
       });
     }
 
-    it("leaves the selection, so the Graph draws the protein's interactions in scope", () => {
+    it("leaves the selection, so the Graph draws the protein's interactions in scope", async () => {
       render(<InteractionsSubviewShell rql={scope} />);
-      showInGraph(["ppi-1", "ppi-2"]);
+      await showInGraph(["ppi-1", "ppi-2"]);
       expect(graphProps().selection).toBeDefined();
       // The selection ignores the rql, which is not narrowed by anything yet.
       expect(graphProps().rql).toBe(scope);
@@ -968,7 +985,7 @@ describe("InteractionsSubviewShell Show in Graph", () => {
       expect(tableMountCount).toBe(1);
     });
 
-    it("hands the Graph the selection and the focus together when the Table was already narrowed to a protein", () => {
+    it("hands the Graph the selection and the focus together when the Table was already narrowed to a protein", async () => {
       window.history.replaceState(
         null,
         "",
@@ -976,7 +993,7 @@ describe("InteractionsSubviewShell Show in Graph", () => {
       );
       render(<InteractionsSubviewShell rql={scope} />);
 
-      showInGraph(["ppi-1"]);
+      await showInGraph(["ppi-1"]);
 
       expect(graphProps().selection).toEqual(
         expect.objectContaining({ ids: ["ppi-1"] }),

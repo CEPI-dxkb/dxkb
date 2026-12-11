@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { computeWeakEtag, maybeNotModified } from "@/lib/api/http-etag";
 import {
   fetchUpstream,
   upstreamResponseError,
@@ -10,7 +11,7 @@ import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 const structureOrigin = "https://www.bv-brc.org";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ path?: string[] }> },
 ) {
   const segments = (await params).path ?? [];
@@ -51,7 +52,7 @@ export async function GET(
       {
         service: upstreamServices.structureFiles,
         timeoutMs: upstreamTimeoutMs.structureFiles,
-        // The file is piped to the client, so the budget bounds only the wait for headers.
+        // The budget bounds only the wait for headers; the body is read to compute a weak ETag.
         streamBody: true,
       },
     );
@@ -69,15 +70,20 @@ export async function GET(
         { status: response.status },
       );
     }
+    const body = new Uint8Array(await response.arrayBuffer());
     const headers = new Headers();
     headers.set(
       "Content-Type",
       response.headers.get("Content-Type") ?? "application/octet-stream",
     );
     headers.set("Cache-Control", "public, max-age=300");
-    // Fetch decodes Content-Encoding, so the upstream Content-Length no longer
-    // matches the streamed body.
-    return new NextResponse(response.body, { status: 200, headers });
+    const vary = response.headers.get("Vary");
+    if (vary) headers.set("Vary", vary);
+    const etag = computeWeakEtag(body);
+    const notModified = maybeNotModified(request, headers, etag);
+    if (notModified) return notModified;
+    // Fetch decodes Content-Encoding, so omit any upstream Content-Length.
+    return new NextResponse(body, { status: 200, headers });
   } catch (error) {
     return upstreamFailureResponse(error, upstreamServices.structureFiles);
   }

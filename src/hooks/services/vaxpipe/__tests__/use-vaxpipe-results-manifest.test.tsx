@@ -8,7 +8,10 @@ import type { ResultsManifest } from "@/lib/vaxpipe/results/types";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
-import { useVaxpipeResultsManifest } from "../use-vaxpipe-results-manifest";
+import {
+  useVaxpipeResultsManifest,
+  vaxpipeResultsManifestKey,
+} from "../use-vaxpipe-results-manifest";
 
 const manifest: ResultsManifest = {
   submissionId: "sub_root",
@@ -102,7 +105,7 @@ describe("useVaxpipeResultsManifest", () => {
     });
   });
 
-  it("keeps a read for a minute and keys it by the submission", async () => {
+  it("keeps a read for 10 minutes and keys it by the submission", async () => {
     const requested: string[] = [];
     server.use(
       http.get("/api/vaxpipe/submissions/:id/results", ({ params }) => {
@@ -121,9 +124,14 @@ describe("useVaxpipeResultsManifest", () => {
     await waitFor(() => {
       expect(first.result.current.isSuccess).toBe(true);
     });
+    expect(
+      queryClient
+        .getQueryCache()
+        .find({ queryKey: vaxpipeResultsManifestKey("sub_root") })?.gcTime,
+    ).toBe(10 * 60_000);
     first.unmount();
 
-    vi.advanceTimersByTime(59_000);
+    vi.advanceTimersByTime(10 * 60_000 - 1_000);
     const remounted = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),
       { wrapper },

@@ -702,7 +702,9 @@ describe("ResourceCollection Bioset actions", () => {
     expect(open).toHaveBeenCalledOnce();
 
     rejectExport?.(new Error("lookup failed"));
-    await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled", "true"));
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute("aria-disabled", "true");
+    });
     expect(close).toHaveBeenCalledOnce();
 
     await user.click(button);

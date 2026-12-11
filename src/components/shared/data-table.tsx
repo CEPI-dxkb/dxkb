@@ -1116,7 +1116,7 @@ function useDataTableContent(
           </span>
         )}
 
-        {!hideFooter && (
+        {(!hideFooter || (Boolean(errorMessage) && data.length === 0)) && (
           <DataTableFooter
             table={table}
             resource={resource}

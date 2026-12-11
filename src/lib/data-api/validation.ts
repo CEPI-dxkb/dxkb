@@ -18,18 +18,26 @@ import {
   unselectableColumnsReason,
   type DownloadRequest,
 } from "./downloads";
+import { DataApiValidationError } from "./errors";
 import { safeFileNameBase } from "./file-name";
-import { DataApiValidationError, getResourceDefinition } from "./resources";
+import {
+  maxFields,
+  maxIdentifierLength,
+  maxSelectedRows,
+  pageSize,
+} from "./limits";
+import { getResourceDefinition } from "./resources";
 import { validateRql } from "./rql";
 import { maxExportRows, sortKeys } from "./types";
 import type { DataApiRequest, DataResource, DataSort } from "./types";
 
+export {
+  maxFields,
+  maxIdentifierLength,
+  maxSelectedRows,
+  pageSize,
+} from "./limits";
 export { maxExportRows, maxRequestBytes } from "./types";
-
-export const pageSize = 200;
-export const maxSelectedRows = 500;
-export const maxFields = 200;
-export const maxIdentifierLength = 1_000;
 
 const fieldListSchema = z.array(z.string().min(1).max(128)).max(maxFields);
 const sortKeySchema = z.object({

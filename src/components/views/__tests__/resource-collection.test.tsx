@@ -1,6 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ReactElement, type ReactNode } from "react";
+import {
+  useImperativeHandle,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { DataRepository } from "@/lib/data-api";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import { featureCollectionProfile } from "@/lib/feature-view/profile";
@@ -15,7 +20,16 @@ import {
 import { genomeCollectionOptions } from "@/lib/genome-view/query";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { DownloadNameScopeProvider } from "../download-name-scope";
-import { ResourceCollection } from "../resource-collection";
+import {
+  projectedCollectionFields,
+  ResourceCollection,
+} from "../resource-collection";
+import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
+import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view/profile";
+import { proteinFeatureCollectionProfile } from "@/lib/protein-feature-view/profile";
+import { serologyCollectionProfile } from "@/lib/serology-view/profile";
+import { surveillanceCollectionProfile } from "@/lib/surveillance-view/profile";
+import { interactionCollectionProfile } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
@@ -78,6 +92,22 @@ vi.mock("@/hooks/views/use-resource-collection", () => ({
 vi.mock("../resource-filter-bar", () => ({
   ResourceFilterBar: (props: Record<string, unknown>) => {
     filterBarProps = props;
+    // The real bar's Clear all, as the empty state's Clear filters runs it.
+    // (Its draft reset has its own test with the real bar.)
+    useImperativeHandle(
+      props.controlRef as React.Ref<{ clearAll: () => void }>,
+      () => ({
+        clearAll: () => {
+          (
+            props.onChange as (update: {
+              keyword?: string;
+              filters: CollectionState["filters"];
+              clearAll?: boolean;
+            }) => void
+          )({ keyword: undefined, filters: {}, clearAll: true });
+        },
+      }),
+    );
     return (
       <div
         data-testid="filter-bar"
@@ -224,8 +254,10 @@ function repository(
 }
 
 beforeEach(() => {
-  // Cleared so a test never reads the props of an earlier test's table.
+  // Cleared so a test never reads the props or saved column layout of an earlier test.
   dataTableProps = {};
+  vi.stubGlobal("localStorage", jsdomLocalStorage());
+  localStorage.clear();
   useResourceCollection.mockReturnValue(collectionResult());
   // A subclass rather than a spread, so `URL` stays constructible for jsdom's
   // cookie jar.
@@ -673,7 +705,7 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(dataTableProps.totalItems).toBe(0);
   });
 
-  it("prefetches the next page unless a caller opts out", () => {
+  it("does not prefetch the next page unless a caller opts in", () => {
     const { rerender } = render(
       <ResourceCollection
         profile={genomeCollectionProfile}
@@ -683,7 +715,7 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       />,
     );
     expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: true }),
+      expect.objectContaining({ prefetchNextPage: false }),
     );
 
     rerender(
@@ -692,11 +724,219 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
         repository={repository()}
         state={state}
         onStateChange={vi.fn()}
-        prefetchNextPage={false}
+        prefetchNextPage={true}
       />,
     );
     expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: false }),
+      expect.objectContaining({ prefetchNextPage: true }),
+    );
+  });
+
+  it("projects only visible columns plus the id field while keeping full detailFields, and updates when hidden columns are toggled", () => {
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    const initialCall = useResourceCollection.mock.calls.at(-1)?.[0];
+    const defaultVisibleIds = genomeCollectionProfile.columns
+      .filter((column) => column.visible !== false)
+      .map((column) => column.id);
+    expect(initialCall?.fields).toEqual([
+      genomeCollectionProfile.idField,
+      ...defaultVisibleIds,
+    ]);
+    expect(initialCall?.fields.length).toBeLessThan(
+      genomeCollectionProfile.columns.length,
+    );
+    expect(initialCall?.detailFields).toEqual(
+      genomeCollectionProfile.detailFields,
+    );
+
+    const fieldsBeforeReorder = initialCall?.fields;
+    callToolbar("setColumns", {
+      order: [
+        ...genomeCollectionProfile.columns.slice(1).map((column) => column.id),
+        genomeCollectionProfile.columns[0].id,
+      ],
+    });
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toEqual(
+      fieldsBeforeReorder,
+    );
+
+    callToolbar("setColumns", { visibility: { host_name: true } });
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toContain(
+      "host_name",
+    );
+  });
+
+  it("requests hidden column fields in loaded keyword mode while keeping visible-only projection in server and refine modes", async () => {
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      rows: [
+        { ...row, host_name: "Human" },
+        {
+          genome_id: "83332.13",
+          genome_name: "Other fixture",
+          host_name: "Avian",
+        },
+      ],
+      selection: {},
+      selectedIds: [],
+      total: 2,
+    });
+
+    const { rerender } = render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="server"
+      />,
+    );
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).not.toContain(
+      "host_name",
+    );
+
+    rerender(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="refine"
+      />,
+    );
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).not.toContain(
+      "host_name",
+    );
+
+    rerender(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="loaded"
+      />,
+    );
+    const loadedFields = useResourceCollection.mock.calls.at(-1)?.[0].fields;
+    expect(loadedFields).toContain("host_name");
+    expect(loadedFields).toEqual(
+      expect.arrayContaining(
+        genomeCollectionProfile.columns.map((column) => column.id),
+      ),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter array value" }),
+    );
+    await waitFor(() => {
+      expect(dataTableProps.data).toEqual([{ ...row, host_name: "Human" }]);
+    });
+  });
+
+  it("preserves all columns for detailFields when a profile does not specify detailFields", () => {
+    render(
+      <ResourceCollection
+        profile={interactionCollectionProfile}
+        repository={repository()}
+        state={{ filters: {}, page: 1, sort: "id:asc" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    const call = useResourceCollection.mock.calls.at(-1)?.[0];
+    expect(call?.fields.length).toBeLessThan(
+      interactionCollectionProfile.columns.length,
+    );
+    expect(call?.detailFields).toEqual(
+      interactionCollectionProfile.columns.map((column) => column.id),
+    );
+  });
+
+  it("includes hidden link placeholders, cell dependencies, rowHref fields, and selection action fields in projected fields", () => {
+    const amrFields = projectedCollectionFields(genomeAmrCollectionProfile, {
+      genome_name: true,
+    });
+    expect(amrFields).toEqual(expect.arrayContaining(["id", "genome_name", "genome_id"]));
+
+    const ppiFields = projectedCollectionFields(interactionCollectionProfile, {
+      interactor_a: true,
+      gene_b: true,
+    });
+    expect(ppiFields).toEqual(
+      expect.arrayContaining([
+        "id",
+        "interactor_a",
+        "feature_id_a",
+        "gene_b",
+        "feature_id_b",
+      ]),
+    );
+
+    const featureFields = projectedCollectionFields(featureCollectionProfile, {
+      product: true,
+    });
+    expect(featureFields).toEqual(
+      expect.arrayContaining(["feature_id", "product", "feature_type"]),
+    );
+
+    const proteinFeatureFields = projectedCollectionFields(
+      proteinFeatureCollectionProfile,
+      { patric_id: true },
+    );
+    expect(proteinFeatureFields).toEqual(
+      expect.arrayContaining(["id", "patric_id", "feature_id"]),
+    );
+
+    const biosetFields = projectedCollectionFields(biosetCollectionProfile, {
+      bioset_name: true,
+    });
+    expect(biosetFields).toEqual(
+      expect.arrayContaining(["bioset_id", "bioset_name", "exp_id"]),
+    );
+
+    const serologyFields = projectedCollectionFields(serologyCollectionProfile, {});
+    expect(serologyFields).toEqual(
+      expect.arrayContaining(["id", "sample_identifier", "test_type"]),
+    );
+
+    const surveillanceFields = projectedCollectionFields(
+      surveillanceCollectionProfile,
+      {},
+    );
+    expect(surveillanceFields).toEqual(
+      expect.arrayContaining(["id", "sample_identifier", "pathogen_test_type"]),
+    );
+
+    const structureFields = projectedCollectionFields(
+      {
+        resource: "protein_structure",
+        idField: "pdb_id",
+        columns: [{ id: "pdb_id", label: "PDB ID" }],
+      },
+      { pdb_id: true },
+    );
+    expect(structureFields).toEqual(
+      expect.arrayContaining(["pdb_id", "genome_id", "feature_id"]),
+    );
+
+    const strainFields = projectedCollectionFields(
+      {
+        resource: "strain",
+        idField: "id",
+        columns: [{ id: "strain", label: "Strain" }],
+      },
+      { strain: true },
+    );
+    expect(strainFields).toEqual(
+      expect.arrayContaining(["id", "strain", "genome_ids"]),
     );
   });
 
@@ -2458,6 +2698,38 @@ describe("ResourceCollection on the grid kit", () => {
     keyAction({ kind: "move", delta: 1, mode: "cursor" });
     keyAction({ kind: "open" });
     expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.13": true });
+  });
+
+  it("holds row-targeting keys while the next page loads, and keeps Escape and / available", () => {
+    const loading = collectionResult({
+      ...unselected,
+      rows: [row, rowB],
+      isPlaceholderData: true,
+      isPageLoading: true,
+    });
+    useResourceCollection.mockReturnValue(loading);
+    const { rerender } = render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "edge", to: "first", extend: false });
+    keyAction({ kind: "toggle" });
+    keyAction({ kind: "selectAll" });
+    keyAction({ kind: "open" });
+    expect(dataTableProps.cursorRowId).toBeNull();
+    expect(loading.setSelection).not.toHaveBeenCalled();
+    // Escape (which empties the selection) and the search shortcut still go
+    // through; neither selects a row.
+    keyAction({ kind: "focusSearch" });
+    expect(loading.setSelection).not.toHaveBeenCalled();
+    keyAction({ kind: "clear" });
+    expect(loading.setSelection).toHaveBeenLastCalledWith({});
+
+    // The page arrives: navigation resumes.
+    const loaded = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(loaded);
+    rerender(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    expect(loaded.setSelection).toHaveBeenLastCalledWith({ "83332.12": true });
   });
 
   it("leaves / to the card's search box (GridSearchInput answers it)", () => {

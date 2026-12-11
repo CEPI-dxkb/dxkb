@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
 import { QueryRetryButton } from "./query-retry-button";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
-import { ResourceFilterBar } from "./resource-filter-bar";
+import {
+  ResourceFilterBar,
+  type ResourceFilterBarControl,
+} from "./resource-filter-bar";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 import { ResourceWorkspace } from "./resource-workspace";
 import { useDownloadNameScope } from "./download-name-scope";
@@ -96,6 +99,82 @@ export interface ResourceCollectionProfile<Row extends DataTableRow> {
    * set does not change with scope.
    */
   layoutKey?: string;
+}
+
+const valueHrefPlaceholderPattern = /\{([^}]+)\}/g;
+
+/**
+ * Row fields read by `rowHref` or selection actions even when their own column
+ * is hidden. `valueHref` template placeholders (`{genome_id}`, `{feature_id_a}`,
+ * …) are extracted directly from each visible column.
+ */
+const rowHrefRequiredFields: Partial<Record<DataResource, readonly string[]>> =
+  {
+    protein_feature: ["feature_id", "patric_id"],
+    serology: ["sample_identifier", "test_type"],
+    surveillance: ["sample_identifier", "pathogen_test_type"],
+  };
+
+const selectionRequiredFields: Partial<
+  Record<DataResource, readonly string[]>
+> = {
+  bioset: ["exp_id"],
+  genome_amr: ["genome_id"],
+  genome_feature: ["genome_id"],
+  genome_sequence: ["genome_id"],
+  protein_feature: ["genome_id", "feature_id"],
+  protein_structure: ["genome_id", "feature_id"],
+  strain: ["genome_ids"],
+};
+
+const columnFieldDependencies: Partial<
+  Record<DataResource, Readonly<Record<string, readonly string[]>>>
+> = {
+  genome_feature: { product: ["feature_type"] },
+  protein_feature: { patric_id: ["feature_id"] },
+};
+
+/**
+ * Projects a collection read to the id field, currently visible columns, any
+ * `{field}` placeholders in visible column links, and any hidden fields read by
+ * cell renderers, row links, or selection actions.
+ */
+export function projectedCollectionFields<Row extends DataTableRow>(
+  profile: Pick<
+    ResourceCollectionProfile<Row>,
+    "resource" | "idField" | "columns" | "rowHref"
+  >,
+  columnVisibility: Readonly<Record<string, boolean>>,
+): string[] {
+  const fields = new Set<string>([profile.idField]);
+  const columnDeps = columnFieldDependencies[profile.resource];
+  for (const column of profile.columns) {
+    if (!columnVisibility[column.id]) continue;
+    fields.add(column.id);
+    if (column.valueHref) {
+      for (const match of column.valueHref.matchAll(
+        valueHrefPlaceholderPattern,
+      )) {
+        const placeholder = match[1];
+        if (placeholder && placeholder !== "value") fields.add(placeholder);
+      }
+    }
+    const deps = columnDeps?.[column.id];
+    if (deps) {
+      for (const dep of deps) fields.add(dep);
+    }
+  }
+  const selectionFields = selectionRequiredFields[profile.resource];
+  if (selectionFields) {
+    for (const field of selectionFields) fields.add(field);
+  }
+  if (profile.rowHref) {
+    const hrefFields = rowHrefRequiredFields[profile.resource];
+    if (hrefFields) {
+      for (const field of hrefFields) fields.add(field);
+    }
+  }
+  return [...fields];
 }
 
 function combinePredicates(...predicates: (string | undefined)[]) {
@@ -192,7 +271,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   loadedKeywordValue,
   onLoadedKeywordChange,
   keywordPlaceholder,
-  prefetchNextPage = true,
+  prefetchNextPage = false,
   onShowInGraph,
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
@@ -268,14 +347,25 @@ export function ResourceCollection<Row extends DataTableRow>({
       refinementRql,
     );
   };
+  const allColumnsVisible = Object.fromEntries(
+    profile.columns.map((column) => [column.id, true]),
+  );
+  // `keywordMode="loaded"` filters loaded row values client-side across every
+  // column (including hidden columns such as `host_name`), so only server- and
+  // refine-mode collections project down to currently visible columns.
+  const collectionFields = projectedCollectionFields(
+    profile,
+    keywordMode === "loaded" ? allColumnsVisible : columnVisibility,
+  );
   const requestState =
     keywordMode === "loaded" ? { ...state, keyword: undefined } : state;
   const collection = useResourceCollection({
     repository,
     resource: profile.resource,
     idField: profile.idField,
-    fields: profile.columns.map((column) => column.id),
-    detailFields: profile.detailFields,
+    fields: collectionFields,
+    detailFields:
+      profile.detailFields ?? profile.columns.map((column) => column.id),
     facetFields: shownFacetFields,
     prefetchNextPage,
     structuralRql,
@@ -482,6 +572,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   // Set by Enter to the element that had focus (the grid's region): the panel's
   // heading takes focus once drawn, only while focus is still there.
   const headingFocusFrom = useRef<Element | null>(null);
+  const filterBarControl = useRef<ResourceFilterBarControl>(null);
   const pageIds = displayedRows.map((row) => String(row[profile.idField]));
   const shownCursorId =
     cursorId !== null && pageIds.includes(cursorId) ? cursorId : null;
@@ -498,6 +589,16 @@ export function ResourceCollection<Row extends DataTableRow>({
     headingFocusFrom.current = null;
     // Every result is already selected; the page alone would narrow it.
     if (action.kind === "selectAll" && collection.isAllPagesSelected) return;
+    // While the next page loads, `pageIds` still lists the previous page's
+    // rows (drawn as skeletons): keys that target a row would act on a row
+    // nobody sees. Escape and the search shortcut do not target one.
+    if (
+      collection.isPageLoading &&
+      action.kind !== "clear" &&
+      action.kind !== "focusSearch"
+    ) {
+      return;
+    }
     const effect = applyGridKey(action, {
       pageIds,
       cursorId: keyCursorId,
@@ -674,6 +775,7 @@ export function ResourceCollection<Row extends DataTableRow>({
       filtersBesideRql={filtersBesideRql}
       keywordPlaceholder={keywordPlaceholder}
       onChange={applyToolbarChange}
+      controlRef={filterBarControl}
     />
   );
 
@@ -685,11 +787,8 @@ export function ResourceCollection<Row extends DataTableRow>({
         variant="link"
         size="text"
         onClick={() => {
-          applyToolbarChange({
-            keyword: undefined,
-            filters: {},
-            clearAll: true,
-          });
+          // The bar's own Clear all, which also drops its keyword draft.
+          filterBarControl.current?.clearAll();
         }}
       >
         Clear filters

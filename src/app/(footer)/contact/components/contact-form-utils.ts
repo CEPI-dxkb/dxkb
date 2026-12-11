@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 import {
   describeUpstreamFailure,
   describeUpstreamResponse,
@@ -21,17 +21,24 @@ const inquiryTypeValues = inquiryTypes.map((option) => option.value) as [
 
 export const contactFormSchema = z.object({
   inquiryType: z.enum(inquiryTypeValues),
-  name: z.string().trim().min(1, "Please enter your name."),
-  email: z
+  name: z
     .string()
-    .trim()
-    .min(1, "Please enter your email address.")
-    .pipe(z.email("Please enter a valid email address.")),
-  subject: z.string().trim().min(1, "Please enter a subject."),
+    .check(z.trim(), z.minLength(1, "Please enter your name.")),
+  email: z.pipe(
+    z
+      .string()
+      .check(z.trim(), z.minLength(1, "Please enter your email address.")),
+    z.email("Please enter a valid email address."),
+  ),
+  subject: z
+    .string()
+    .check(z.trim(), z.minLength(1, "Please enter a subject.")),
   message: z
     .string()
-    .trim()
-    .min(10, "Please provide a message of at least 10 characters."),
+    .check(
+      z.trim(),
+      z.minLength(10, "Please provide a message of at least 10 characters."),
+    ),
 });
 
 export type ContactFormData = z.infer<typeof contactFormSchema>;

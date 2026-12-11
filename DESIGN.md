@@ -152,12 +152,12 @@ When adding new UI, use the token system. Do not extend the hard-coded color lis
 
 ### Fonts
 
-Two variable fonts are loaded globally and set as CSS variables:
+DXKB uses Tailwind v4's built-in system font tokens (`--font-sans` and `--font-mono`) without loading custom Google Fonts globally:
 
-| Variable | Font | Usage |
+| Token | Utility | Usage |
 |---|---|---|
-| `--font-geist-sans` (Geist) | `font-sans` | All body text, UI labels, headings |
-| `--font-geist-mono` (Geist Mono) | `font-mono` | Code blocks, FASTA/sequence textareas |
+| `--font-sans` (system sans stack) | `font-sans` | All body text, UI labels, headings |
+| `--font-mono` (system monospace stack) | `font-mono` | Code blocks, FASTA/sequence textareas |
 
 The base font stack is applied in `globals.css`:
 

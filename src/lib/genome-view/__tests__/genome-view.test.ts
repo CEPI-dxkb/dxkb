@@ -7,6 +7,7 @@ import {
   taxonomyInteractionsRql,
   taxonomySequenceRql,
 } from "@/lib/views/child-resources";
+import { genomeViewRecordSchema } from "../schema";
 import {
   buildGenomeTabs,
   canonicalGenomeTab,
@@ -19,7 +20,6 @@ import {
   genomeSequenceRql,
   genomeStructuralRql,
   genomeTaxonScope,
-  genomeViewRecordSchema,
   isGenomeId,
   parseGenomeCollectionState,
   recentGenomeRql,

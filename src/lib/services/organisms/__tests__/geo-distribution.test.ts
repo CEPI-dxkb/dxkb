@@ -1,6 +1,12 @@
 import { http, HttpResponse } from "msw";
 
-import { fetchOrganismGeoDistribution } from "@/lib/services/organisms/geo-distribution";
+import {
+  compactGeoDistribution,
+  expandGeoDistribution,
+  fetchOrganismGeoDetails,
+  fetchOrganismGeoDistribution,
+  geoTooltipBreakdownLimit,
+} from "@/lib/services/organisms/geo-distribution";
 import { server } from "@/test-helpers/msw-server";
 
 const baseUrl = "https://bvbrc.test/api-for-website";
@@ -330,5 +336,186 @@ describe("fetchOrganismGeoDistribution", () => {
 
     const stateFacet = urls.find((url) => url.includes("(field,state_province)"));
     expect(stateFacet).toContain("(limit,1000)");
+  });
+
+  it("caps per-location genera and hosts to the top 3 breakdown items", async () => {
+    server.use(
+      http.get(`${baseUrl}/genome/`, ({ request }) => {
+        const query = new URL(request.url).search;
+        if (query.includes("(field,isolation_country)")) {
+          return HttpResponse.json(fieldFacet("isolation_country", ["USA", 500]));
+        }
+        if (query.includes("(field,state_province)")) {
+          return HttpResponse.json(fieldFacet("state_province", []));
+        }
+        if (query.includes("(pivot,(isolation_country,genus))")) {
+          return HttpResponse.json(
+            pivotFacet("isolation_country,genus", [
+              {
+                value: "USA",
+                count: 500,
+                pivot: [
+                  { value: "Escherichia", count: 10 },
+                  { value: "Salmonella", count: 200 },
+                  { value: "Klebsiella", count: 150 },
+                  { value: "Listeria", count: 50 },
+                  { value: "Brucella", count: 90 },
+                ],
+              },
+            ]),
+          );
+        }
+        if (query.includes("(pivot,(isolation_country,host_common_name))")) {
+          return HttpResponse.json(
+            pivotFacet("isolation_country,host_common_name", [
+              {
+                value: "USA",
+                count: 500,
+                pivot: [
+                  { value: "Human", count: 220 },
+                  { value: "Cattle", count: 110 },
+                  { value: "Pig", count: 80 },
+                  { value: "Chicken", count: 60 },
+                  { value: "Sheep", count: 30 },
+                ],
+              },
+            ]),
+          );
+        }
+        if (query.includes("(pivot,")) {
+          return HttpResponse.json({
+            response: { numFound: 0 },
+            facet_counts: { facet_pivot: { "state_province,county": [] } },
+          });
+        }
+        return HttpResponse.text("unknown", { status: 400 });
+      }),
+    );
+
+    const result = await fetchOrganismGeoDistribution(234);
+    expect(geoTooltipBreakdownLimit).toBe(3);
+    expect(result.countryMeta.USA.genera).toEqual({
+      Salmonella: 200,
+      Klebsiella: 150,
+      Brucella: 90,
+    });
+    expect(result.countryMeta.USA.hosts).toEqual({
+      Human: 220,
+      Cattle: 110,
+      Pig: 80,
+    });
+  });
+
+  it("skips the 3-level county genus pivot when no county rows exist", async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get(`${baseUrl}/genome/`, ({ request }) => {
+        urls.push(request.url);
+        const query = new URL(request.url).search;
+        if (query.includes("(field,isolation_country)")) {
+          return HttpResponse.json(fieldFacet("isolation_country", ["USA", 10]));
+        }
+        if (query.includes("(field,state_province)")) {
+          return HttpResponse.json(fieldFacet("state_province", ["Wyoming", 5]));
+        }
+        const pivot = /\(pivot,\(([a-z_,]+)\)\)/.exec(query)?.[1];
+        return HttpResponse.json({
+          response: { numFound: 0 },
+          facet_counts: { facet_pivot: pivot ? { [pivot]: [] } : {} },
+        });
+      }),
+    );
+
+    await fetchOrganismGeoDistribution(234);
+
+    expect(
+      urls.some((url) => url.includes("(pivot,(state_province,county,genus))")),
+    ).toBe(false);
+  });
+});
+
+describe("compactGeoDistribution / expandGeoDistribution", () => {
+  it("deduplicates counts, drops non-US provinces, omits empty metadata, and round-trips", () => {
+    const compact = compactGeoDistribution({
+      countryData: { USA: 260, Italy: 188 },
+      countryMeta: {
+        USA: {
+          count: 260,
+          genera: { Brucella: 200, Salmonella: 40, Klebsiella: 15, Listeria: 5 },
+          hosts: { Cattle: 120 },
+        },
+        Italy: { count: 188, genera: {}, hosts: {} },
+      },
+      stateData: { Wyoming: 48, Guangdong: 999 },
+      stateMeta: {
+        Wyoming: { count: 48, genera: { Brucella: 48 }, hosts: {} },
+        Guangdong: { count: 999, genera: { Escherichia: 999 }, hosts: {} },
+      },
+      countyData: { "Wyoming|Park": 30, "Guangdong|Shenzhen": 20 },
+      countyMeta: {
+        "Wyoming|Park": { count: 30, genera: { Brucella: 30 }, hosts: {} },
+        "Guangdong|Shenzhen": { count: 20, genera: {}, hosts: {} },
+      },
+    });
+
+    expect(compact).toEqual({
+      countries: {
+        USA: [260, { Brucella: 200, Salmonella: 40, Klebsiella: 15 }, { Cattle: 120 }],
+        Italy: [188],
+      },
+      states: {
+        Wyoming: [48, { Brucella: 48 }],
+      },
+      counties: {
+        "Wyoming|Park": [30, { Brucella: 30 }],
+      },
+    });
+
+    const expanded = expandGeoDistribution(compact);
+    expect(expanded.countryData).toEqual({ USA: 260, Italy: 188 });
+    expect(expanded.countryMeta.Italy).toEqual({ count: 188, genera: {}, hosts: {} });
+    expect(expanded.stateData).toEqual({ Wyoming: 48 });
+    expect(expanded.countyData).toEqual({ "Wyoming|Park": 30 });
+    expect(expanded.countyMeta["Wyoming|Park"]).toEqual({
+      count: 30,
+      genera: { Brucella: 30 },
+      hosts: {},
+    });
+  });
+});
+
+describe("fetchOrganismGeoDetails", () => {
+  it("fetches only the requested view's upstream facets", async () => {
+    const queries: string[] = [];
+    server.use(
+      http.get(`${baseUrl}/genome/`, ({ request }) => {
+        const query = new URL(request.url).search;
+        queries.push(query);
+        if (query.includes("(field,isolation_country)")) {
+          return HttpResponse.json(fieldFacet("isolation_country", ["USA", 260]));
+        }
+        if (query.includes("(pivot,(isolation_country,genus))")) {
+          return HttpResponse.json(
+            pivotFacet("isolation_country,genus", [
+              { value: "USA", count: 260, pivot: [{ value: "Brucella", count: 260 }] },
+            ]),
+          );
+        }
+        if (query.includes("(pivot,(isolation_country,host_common_name))")) {
+          return HttpResponse.json(
+            pivotFacet("isolation_country,host_common_name", []),
+          );
+        }
+        return HttpResponse.text("unexpected query", { status: 400 });
+      }),
+    );
+
+    const worldOnly = await fetchOrganismGeoDetails(234, "world");
+    expect(worldOnly).toEqual({
+      countries: { USA: [260, { Brucella: 260 }] },
+      states: {},
+      counties: {},
+    });
+    expect(queries).toHaveLength(3);
   });
 });

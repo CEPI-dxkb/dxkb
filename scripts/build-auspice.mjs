@@ -11,10 +11,6 @@ import {
 } from "node:fs";
 import { basename, resolve } from "node:path";
 
-// Auspice loads this through auspice/config.json, so keep a static reference
-// for React Doctor.
-if (process.env.REACT_DOCTOR_SCAN) void import("../auspice/navbar.js");
-
 const root = resolve(import.meta.dirname, "..");
 const scratch = resolve(root, ".auspice-build");
 const cli = resolve(root, "node_modules/auspice/auspice.js");

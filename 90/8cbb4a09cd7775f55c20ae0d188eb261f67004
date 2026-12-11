@@ -1,0 +1,29 @@
+docs/architecture.md
+  s_6aa82662c29d6b::t_f761de1e32ea44 331
+  s_6aa82662c29d6b::t_9e14f5fedeb073 334
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_6aa82662c29d6b::t_aa1de87d0178d3 237-273
+  s_6aa82662c29d6b::t_081c8c7f05e206 16
+src/test-helpers/resizable.ts
+  s_6aa82662c29d6b::t_f8b29bda184680 3-19,28-41,43-47,50,58-85
+.claude/rules/testing.md
+  s_6aa82662c29d6b::t_9a4b34b7cd1feb 86
+src/components/shared/grid/action-panel-shell.tsx
+  s_6aa82662c29d6b::t_df3ca0c3e47dd2 98-100,167-170,185-187,190-197,207,209-216,219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "908cbb4a09cd7775f55c20ae0d188eb261f67004",
+  "prompts": {},
+  "sessions": {
+    "s_6aa82662c29d6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92faba0e-3383-4a2f-aef5-8504f77f5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

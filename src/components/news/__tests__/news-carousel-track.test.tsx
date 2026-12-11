@@ -61,7 +61,7 @@ describe("NewsCarouselTrack", () => {
     const scrollByMock = vi.fn();
     track.scrollBy = scrollByMock;
 
-    setScrollMetrics(track, { scrollWidth: 900, clientWidth: 300, scrollLeft: 0 });
+    setScrollMetrics(track, { scrollWidth: 1200, clientWidth: 600, scrollLeft: 0 });
     act(() => {
       fireEvent.scroll(track);
     });
@@ -75,7 +75,7 @@ describe("NewsCarouselTrack", () => {
     expect(scrollByMock).toHaveBeenCalledWith({ left: 300, behavior: "smooth" });
 
     // Simulate scrolling to the middle: both buttons enabled.
-    setScrollMetrics(track, { scrollWidth: 900, clientWidth: 300, scrollLeft: 300 });
+    setScrollMetrics(track, { scrollWidth: 1200, clientWidth: 600, scrollLeft: 300 });
     act(() => {
       fireEvent.scroll(track);
     });
@@ -95,7 +95,7 @@ describe("NewsCarouselTrack", () => {
     });
 
     // Simulate reaching the right edge: next button disabled.
-    setScrollMetrics(track, { scrollWidth: 900, clientWidth: 300, scrollLeft: 600 });
+    setScrollMetrics(track, { scrollWidth: 1200, clientWidth: 600, scrollLeft: 600 });
     act(() => {
       fireEvent.scroll(track);
     });

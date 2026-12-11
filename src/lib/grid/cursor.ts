@@ -83,7 +83,12 @@ export function applyGridKey(
         cursorId,
         anchorId,
         open: true,
-        ...(cursorId !== null && { selection: [cursorId] }),
+        // Enter selects the cursor row alone; a selection that is already exactly that row is
+        // left as it is.
+        ...(cursorId !== null &&
+          !(selectedIds.length === 1 && selectedIds[0] === cursorId) && {
+            selection: [cursorId],
+          }),
       };
     case "clear":
       return { cursorId, anchorId: null, selection: [] };

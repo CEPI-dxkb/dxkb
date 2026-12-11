@@ -119,6 +119,12 @@ describe("applyGridKey", () => {
     });
   });
 
+  it("leaves a selection that is already the cursor row alone when Enter opens it", () => {
+    expect(
+      applyGridKey({ kind: "open" }, state({ cursorId: "c", selectedIds: ["c"] })),
+    ).toEqual({ cursorId: "c", anchorId: "c", open: true });
+  });
+
   it("clears with Esc, keeping the cursor", () => {
     expect(
       applyGridKey({ kind: "clear" }, state({ cursorId: "b", selectedIds: ["a", "b"] })),

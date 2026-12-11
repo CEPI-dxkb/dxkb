@@ -91,14 +91,14 @@ describe("HomePublications", () => {
     ).not.toBeInTheDocument();
   });
 
-  it(`scrolls more than ${String(publicationsPerRow)} publications as a carousel`, () => {
+  it(`scrolls more than ${String(publicationsPerRow)} publications as a carousel`, async () => {
     const items = Array.from({ length: publicationsPerRow + 1 }, (_, i) =>
       publication(i + 1),
     );
     render(<HomePublications items={items} />);
     const section = screen.getByRole("region", { name: "DXKB Publications" });
     expect(
-      within(section).getByRole("button", { name: /next slide/i }),
+      await within(section).findByRole("button", { name: /next slide/i }),
     ).toBeInTheDocument();
     for (const item of items) {
       expect(

@@ -1,7 +1,5 @@
 "use client";
 
-import { keepAdapters } from "@jbrowse/core/data_adapters/dataAdapterCache";
-import { useFinalUnmount } from "@jbrowse/core/util/hooks";
 import { observeSession } from "@jbrowse/product-core";
 import {
   createViewStateAsync,
@@ -118,15 +116,6 @@ function GenomeBrowserInstance({
       },
     });
   }, [viewState, hasDefaultHighlight]);
-
-  // Works around a JBrowse 5.0.0-beta.20 teardown bug: `destroyViewState`
-  // destroys the RPC manager first, so adapters stay in `dataAdapterCache`
-  // holding their dead engine; recheck on every beta bump.
-  // The other workaround is
-  // `patches/@jbrowse__product-core@5.0.0-beta.20.patch`.
-  useFinalUnmount(() => {
-    void keepAdapters(() => false);
-  });
 
   if (!viewState) return <GenomeBrowserSkeleton />;
   return <JBrowseLinearGenomeView viewState={viewState} />;

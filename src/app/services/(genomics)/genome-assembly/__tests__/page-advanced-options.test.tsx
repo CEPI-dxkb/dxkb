@@ -82,7 +82,9 @@ describe("GenomeAssembly page — advanced options", () => {
     await user.type(genomeSize, "7");
 
     const assembleButton = screen.getByRole("button", { name: /assemble/i });
-    await waitFor(() => expect(assembleButton).toBeEnabled());
+    await waitFor(() => {
+      expect(assembleButton).toBeEnabled();
+    });
     await user.click(assembleButton);
     await waitFor(() => {
       expect(submittedBody).not.toBeNull();

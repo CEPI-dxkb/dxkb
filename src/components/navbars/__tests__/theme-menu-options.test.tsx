@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { valueImportsMatching } from "@/test-helpers/static-imports";
 import { NavbarThemeSwitcher } from "../theme-switcher-navbar";
 
 function renderSwitcher() {
@@ -110,5 +113,37 @@ describe("NavbarThemeSwitcher / ThemeMenuOptions", () => {
       expect(localStorage.getItem("theme")).toBe("dxkb-dark");
     });
     expect(document.documentElement).toHaveAttribute("data-theme", "dxkb-dark");
+  });
+
+  it("renders a collapsed trigger before activation and opens on ArrowDown", async () => {
+    const user = userEvent.setup();
+    renderSwitcher();
+
+    const trigger = screen.getByRole("button", { name: "Open theme selector" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Open theme selector" }));
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+  });
+
+  it("keeps DropdownMenu and ThemeMenuOptions out of theme-switcher-navbar static imports", () => {
+    const file = resolve(__dirname, "../theme-switcher-navbar.tsx");
+    const offenders = valueImportsMatching(
+      readFileSync(file, "utf8"),
+      dirname(file),
+      /^@\/components\/(?:ui\/dropdown-menu|navbars\/(?:theme-menu-options|theme-switcher-menu))$/,
+    );
+    expect(offenders).toEqual([]);
   });
 });

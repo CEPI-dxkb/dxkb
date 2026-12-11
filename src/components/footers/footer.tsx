@@ -87,6 +87,7 @@ const Footer = () => {
                   {section.titleUrl ? (
                     <Link
                       href={section.titleUrl}
+                      prefetch={false}
                       {...(isExternalUrl(section.titleUrl) && {
                         target: "_blank",
                         rel: "noopener noreferrer",
@@ -103,6 +104,7 @@ const Footer = () => {
                     <li key={link.name}>
                       <Link
                         href={link.url}
+                        prefetch={false}
                         className="footer-link"
                         {...(isExternalUrl(link.url) && {
                           target: "_blank",

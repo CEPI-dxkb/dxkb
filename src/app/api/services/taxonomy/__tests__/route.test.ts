@@ -13,6 +13,7 @@ import { GET } from "../route";
 import { json, mockNextRequest } from "@/test-helpers/api-route-helpers";
 
 const originalWebsiteApiUrl = process.env.BVBRC_WEBSITE_API_URL;
+const originalE2eMockEnabled = process.env.E2E_MOCK_ENABLED;
 
 function searchRequest() {
   return mockNextRequest({
@@ -51,6 +52,8 @@ beforeEach(() => {
 afterEach(() => {
   if (originalWebsiteApiUrl === undefined) delete process.env.BVBRC_WEBSITE_API_URL;
   else process.env.BVBRC_WEBSITE_API_URL = originalWebsiteApiUrl;
+  if (originalE2eMockEnabled === undefined) delete process.env.E2E_MOCK_ENABLED;
+  else process.env.E2E_MOCK_ENABLED = originalE2eMockEnabled;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -93,6 +96,21 @@ describe("GET /api/services/taxonomy", () => {
     const res = await GET(req, {});
 
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=3600",
+    );
+    expect(await json(res)).toEqual(taxData);
+  });
+
+  it("sends private, no-store on success during E2E runs", async () => {
+    process.env.E2E_MOCK_ENABLED = "1";
+    const taxData = [{ taxon_id: 123, taxon_name: "E. coli" }];
+    serveSearches(() => HttpResponse.json(taxData));
+
+    const res = await GET(searchRequest(), {});
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await json(res)).toEqual(taxData);
   });
 

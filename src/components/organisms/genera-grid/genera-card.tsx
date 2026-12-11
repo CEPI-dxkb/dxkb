@@ -1,4 +1,3 @@
-import Avatar from "boring-avatars";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -8,6 +7,7 @@ import { numberFormatter } from "@/lib/services/organisms/utils";
 import { cn } from "@/lib/utils";
 
 import { organismAvatarColors } from "./avatar-colors";
+import { OrganismAvatar } from "./organism-avatar";
 
 interface GeneraCardProps {
   name: string;
@@ -41,10 +41,9 @@ export function GeneraCard({
           action && "min-w-0 flex-1 self-stretch",
         )}
       >
-        <Avatar
+        <OrganismAvatar
           size={28}
           name={displayName}
-          variant="beam"
           colors={organismAvatarColors}
         />
         <div className="min-w-0 flex-1 space-y-0.5">

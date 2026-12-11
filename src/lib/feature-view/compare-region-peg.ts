@@ -1,5 +1,6 @@
 import { escapeRqlValue } from "@/lib/views/rql";
-import { isPatricFeatureId, type FeatureViewRecord } from "./schema";
+import { isPatricFeatureId } from "./id";
+import type { FeatureViewRecord } from "./schema";
 
 export const compareRegionNoBrcIdReason =
   "This feature has no BRC ID (PATRIC annotation), which the Compare Region Viewer needs.";

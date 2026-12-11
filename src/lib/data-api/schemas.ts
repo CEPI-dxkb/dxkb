@@ -1,14 +1,19 @@
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 
-const identifier = z.string().min(1);
+const identifier = z.string().check(z.minLength(1));
 const stringOrNumber = z.union([z.string(), z.number()]);
 const stringList = z.union([z.string(), z.array(z.string())]);
 const scalarList = z.union([stringOrNumber, z.array(stringOrNumber)]);
+const optionalString = z.optional(z.string());
+const optionalStringOrNumber = z.optional(stringOrNumber);
+const optionalStringList = z.optional(stringList);
+const optionalScalarList = z.optional(scalarList);
+const optionalStringArray = z.optional(z.array(z.string()));
 const optionalTaxonomy = {
-  taxon_id: stringOrNumber.optional(),
-  taxon_lineage_ids: z
-    .union([z.array(stringOrNumber), stringOrNumber])
-    .optional(),
+  taxon_id: optionalStringOrNumber,
+  taxon_lineage_ids: z.optional(
+    z.union([z.array(stringOrNumber), stringOrNumber]),
+  ),
 };
 
 /**
@@ -17,35 +22,39 @@ const optionalTaxonomy = {
  * whole response.
  */
 const taxonIdentifier = z
-  .union([z.string(), z.number().int().positive()])
-  .transform(String)
-  .refine((value) => /^(?=.*[1-9])\d+$/.test(value), {
-    message: "taxon_id must be a positive integer",
-  });
+  .pipe(
+    z.union([z.string(), z.number().check(z.int(), z.positive())]),
+    z.transform(String),
+  )
+  .check(
+    z.refine((value) => /^(?=.*[1-9])\d+$/.test(value), {
+      error: "taxon_id must be a positive integer",
+    }),
+  );
 
 export const taxonomyRecordSchema = z.looseObject({
   taxon_id: taxonIdentifier,
-  taxon_name: z.string().optional(),
-  taxon_rank: z.string().optional(),
-  other_names: stringList.optional(),
-  genetic_code: stringOrNumber.optional(),
-  lineage_ids: scalarList.optional(),
-  lineage_names: stringList.optional(),
-  lineage_ranks: stringList.optional(),
-  parent_id: stringOrNumber.optional(),
-  division: z.string().optional(),
-  description: z.string().optional(),
-  genomes: stringOrNumber.optional(),
+  taxon_name: optionalString,
+  taxon_rank: optionalString,
+  other_names: optionalStringList,
+  genetic_code: optionalStringOrNumber,
+  lineage_ids: optionalScalarList,
+  lineage_names: optionalStringList,
+  lineage_ranks: optionalStringList,
+  parent_id: optionalStringOrNumber,
+  division: optionalString,
+  description: optionalString,
+  genomes: optionalStringOrNumber,
 });
 
 export const genomeRecordSchema = z.looseObject({
   genome_id: identifier,
-  genome_name: z.string().optional(),
-  strain: z.string().optional(),
+  genome_name: optionalString,
+  strain: optionalString,
   ...optionalTaxonomy,
-  genome_length: stringOrNumber.optional(),
-  contigs: stringOrNumber.optional(),
-  patric_cds: stringOrNumber.optional(),
+  genome_length: optionalStringOrNumber,
+  contigs: optionalStringOrNumber,
+  patric_cds: optionalStringOrNumber,
 });
 
 /**
@@ -60,141 +69,141 @@ export const genomeAmrRecordSchema = z.looseObject({
 
 export const genomeFeatureRecordSchema = z.looseObject({
   feature_id: identifier,
-  patric_id: z.string().optional(),
-  genome_id: z.string().optional(),
+  patric_id: optionalString,
+  genome_id: optionalString,
   ...optionalTaxonomy,
 });
 
 export const epitopeRecordSchema = z.looseObject({
   epitope_id: identifier,
-  epitope_type: z.string().optional(),
-  epitope_sequence: z.string().optional(),
-  organism: z.string().optional(),
+  epitope_type: optionalString,
+  epitope_sequence: optionalString,
+  organism: optionalString,
   ...optionalTaxonomy,
-  taxon_lineage_names: z.union([z.string(), z.array(z.string())]).optional(),
-  protein_name: z.string().optional(),
-  protein_id: z.string().optional(),
-  protein_accession: z.string().optional(),
-  start: stringOrNumber.optional(),
-  end: stringOrNumber.optional(),
-  host_name: z.union([z.string(), z.array(z.string())]).optional(),
-  total_assays: stringOrNumber.optional(),
-  assay_results: z.union([z.string(), z.array(z.string())]).optional(),
-  bcell_assays: stringOrNumber.optional(),
-  tcell_assays: stringOrNumber.optional(),
-  mhc_assays: stringOrNumber.optional(),
-  comments: z.union([z.string(), z.array(z.string())]).optional(),
-  date_inserted: z.string().optional(),
+  taxon_lineage_names: optionalStringList,
+  protein_name: optionalString,
+  protein_id: optionalString,
+  protein_accession: optionalString,
+  start: optionalStringOrNumber,
+  end: optionalStringOrNumber,
+  host_name: optionalStringList,
+  total_assays: optionalStringOrNumber,
+  assay_results: optionalStringList,
+  bcell_assays: optionalStringOrNumber,
+  tcell_assays: optionalStringOrNumber,
+  mhc_assays: optionalStringOrNumber,
+  comments: optionalStringList,
+  date_inserted: optionalString,
 });
 
 export const epitopeAssayRecordSchema = z.looseObject({
   assay_id: identifier,
-  epitope_id: z.string().optional(),
-  assay_type: z.string().optional(),
-  assay_method: z.string().optional(),
-  assay_group: z.string().optional(),
-  assay_result: z.string().optional(),
-  host_name: z.string().optional(),
-  pmid: stringOrNumber.optional(),
-  title: z.string().optional(),
-  protein_name: z.string().optional(),
-  epitope_type: z.string().optional(),
+  epitope_id: optionalString,
+  assay_type: optionalString,
+  assay_method: optionalString,
+  assay_group: optionalString,
+  assay_result: optionalString,
+  host_name: optionalString,
+  pmid: optionalStringOrNumber,
+  title: optionalString,
+  protein_name: optionalString,
+  epitope_type: optionalString,
 });
 
 export const surveillanceRecordSchema = z.looseObject({
   id: identifier,
   ...optionalTaxonomy,
-  sample_identifier: z.string().optional(),
-  pathogen_test_type: z.array(z.string()).optional(),
+  sample_identifier: optionalString,
+  pathogen_test_type: optionalStringArray,
 });
 
 export const serologyRecordSchema = z.looseObject({
   id: identifier,
   ...optionalTaxonomy,
-  sample_identifier: z.string().optional(),
-  test_type: z.string().optional(),
+  sample_identifier: optionalString,
+  test_type: optionalString,
 });
 
 const strainAccessions = {
-  genome_ids: z.array(z.string()).optional(),
-  genbank_accessions: z.array(z.string()).optional(),
-  "1_pb2": z.array(z.string()).optional(),
-  "2_pb1": z.array(z.string()).optional(),
-  "3_pa": z.array(z.string()).optional(),
-  "4_ha": z.array(z.string()).optional(),
-  "5_np": z.array(z.string()).optional(),
-  "6_na": z.array(z.string()).optional(),
-  "7_mp": z.array(z.string()).optional(),
-  "8_ns": z.array(z.string()).optional(),
-  s: z.array(z.string()).optional(),
-  m: z.array(z.string()).optional(),
-  l: z.array(z.string()).optional(),
-  other_segments: z.array(z.string()).optional(),
+  genome_ids: optionalStringArray,
+  genbank_accessions: optionalStringArray,
+  "1_pb2": optionalStringArray,
+  "2_pb1": optionalStringArray,
+  "3_pa": optionalStringArray,
+  "4_ha": optionalStringArray,
+  "5_np": optionalStringArray,
+  "6_na": optionalStringArray,
+  "7_mp": optionalStringArray,
+  "8_ns": optionalStringArray,
+  s: optionalStringArray,
+  m: optionalStringArray,
+  l: optionalStringArray,
+  other_segments: optionalStringArray,
 };
 
 export const strainRecordSchema = z.looseObject({
   id: identifier,
-  strain: z.string().optional(),
-  taxon_lineage_names: z.union([z.string(), z.array(z.string())]).optional(),
+  strain: optionalString,
+  taxon_lineage_names: optionalStringList,
   ...strainAccessions,
   ...optionalTaxonomy,
 });
 
 export const proteinFeatureRecordSchema = z.looseObject({
   id: identifier,
-  feature_id: z.string().optional(),
-  genome_id: z.string().optional(),
+  feature_id: optionalString,
+  genome_id: optionalString,
   ...optionalTaxonomy,
 });
 
 export const proteinStructureRecordSchema = z.looseObject({
   pdb_id: identifier,
-  title: z.string().optional(),
-  organism_name: stringList.optional(),
-  taxon_id: scalarList.optional(),
-  taxon_lineage_ids: scalarList.optional(),
-  taxon_lineage_names: stringList.optional(),
-  genome_id: z.string().optional(),
-  patric_id: z.string().optional(),
-  uniprotkb_accession: stringList.optional(),
-  gene: stringList.optional(),
-  product: stringList.optional(),
-  sequence_md5: stringList.optional(),
-  sequence: z.string().optional(),
-  alignments: z.unknown().optional(),
-  method: stringList.optional(),
-  resolution: stringOrNumber.optional(),
-  pmid: scalarList.optional(),
-  institution: stringList.optional(),
-  authors: stringList.optional(),
-  release_date: z.string().optional(),
-  file_path: z.string().optional(),
-  date_inserted: z.string().optional(),
+  title: optionalString,
+  organism_name: optionalStringList,
+  taxon_id: optionalScalarList,
+  taxon_lineage_ids: optionalScalarList,
+  taxon_lineage_names: optionalStringList,
+  genome_id: optionalString,
+  patric_id: optionalString,
+  uniprotkb_accession: optionalStringList,
+  gene: optionalStringList,
+  product: optionalStringList,
+  sequence_md5: optionalStringList,
+  sequence: optionalString,
+  alignments: z.optional(z.unknown()),
+  method: optionalStringList,
+  resolution: optionalStringOrNumber,
+  pmid: optionalScalarList,
+  institution: optionalStringList,
+  authors: optionalStringList,
+  release_date: optionalString,
+  file_path: optionalString,
+  date_inserted: optionalString,
 });
 
 export const experimentRecordSchema = z.looseObject({
-  exp_id: identifier.regex(/^(?=.*[1-9])\d+$/),
-  genome_id: stringList.optional(),
-  taxon_id: scalarList.optional(),
-  taxon_lineage_ids: scalarList.optional(),
+  exp_id: z.string().check(z.minLength(1), z.regex(/^(?=.*[1-9])\d+$/)),
+  genome_id: optionalStringList,
+  taxon_id: optionalScalarList,
+  taxon_lineage_ids: optionalScalarList,
 });
 
 export const biosetRecordSchema = z.looseObject({
   bioset_id: identifier,
-  exp_id: z.string().optional(),
+  exp_id: optionalString,
 });
 
 export const genomeSequenceRecordSchema = z.looseObject({
   sequence_id: identifier,
-  genome_id: z.string().optional(),
+  genome_id: optionalString,
   ...optionalTaxonomy,
 });
 
 export const sequenceFeatureRecordSchema = z.looseObject({
   id: identifier,
-  taxon_id: stringOrNumber.optional(),
-  sf_id: z.string().optional(),
-  sf_name: z.string().optional(),
+  taxon_id: optionalStringOrNumber,
+  sf_id: optionalString,
+  sf_name: optionalString,
 });
 
 export const ppiRecordSchema = z.looseObject({

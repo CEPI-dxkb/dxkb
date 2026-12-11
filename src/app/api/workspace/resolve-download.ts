@@ -61,6 +61,14 @@ export interface ResolvedDownload {
   contentType: string;
 }
 
+export interface ResolveWorkspaceDownloadOptions {
+  /**
+   * When set, sends `Range: bytes=0-<rangeMaxBytes>` (requesting `rangeMaxBytes + 1` bytes)
+   * so Shock bounds large files upstream instead of streaming the entire object.
+   */
+  rangeMaxBytes?: number;
+}
+
 /**
  * Catch-all route-handler segments arrive already decoded: do not decode again, or a literal `%2F` becomes a `/`.
  * Page params are the opposite; see `readRouteParam`.
@@ -129,8 +137,11 @@ async function readShockErrorBody(
   }
 }
 
+const emptyContentRangePattern = /^bytes\s+\*\/0$/i;
+
 export async function resolveWorkspaceDownload(
   segments: string[],
+  options?: ResolveWorkspaceDownloadOptions,
 ): Promise<ResolvedDownload | NextResponse> {
   const session = await readAuthSession();
   if (!session) {
@@ -216,18 +227,59 @@ export async function resolveWorkspaceDownload(
     );
   }
 
+  const rangeMaxBytes =
+    options?.rangeMaxBytes !== undefined &&
+    Number.isFinite(options.rangeMaxBytes) &&
+    options.rangeMaxBytes > 0
+      ? Math.floor(options.rangeMaxBytes)
+      : undefined;
+
   // Only the wait for Shock to start answering is bounded; the file streams unbounded.
   // `shockAbort` cuts off a failed answer's body (`readShockErrorBody`); it is never aborted on success.
-  const shockAbort = new AbortController();
-  const shockResponse = await fetchUpstream(
+  let shockAbort = new AbortController();
+  let shockResponse = await fetchUpstream(
     downloadUrl,
-    { signal: shockAbort.signal },
+    {
+      signal: shockAbort.signal,
+      ...(rangeMaxBytes !== undefined
+        ? { headers: { Range: `bytes=0-${String(rangeMaxBytes)}` } }
+        : {}),
+    },
     {
       service: upstreamServices.fileStorage,
       timeoutMs: upstreamTimeoutMs.fileStorage,
       streamBody: true,
     },
   );
+
+  // RFC 9110: a Range request on a 0-byte resource returns 416 with `Content-Range: bytes */0`.
+  // Some proxies also answer 416 when they cannot honor a Range header; retry once without Range.
+  if (rangeMaxBytes !== undefined && shockResponse.status === 416) {
+    const contentRange = shockResponse.headers.get("Content-Range");
+    shockResponse.body?.cancel().catch(() => undefined);
+    if (contentRange && emptyContentRangePattern.test(contentRange.trim())) {
+      const filename = segments[segments.length - 1] ?? "download";
+      const contentType = getMimeType(filename);
+      return {
+        shockResponse: new Response("", {
+          status: 200,
+          headers: { "Content-Length": "0" },
+        }),
+        filename,
+        contentType,
+      };
+    }
+    shockAbort = new AbortController();
+    shockResponse = await fetchUpstream(
+      downloadUrl,
+      { signal: shockAbort.signal },
+      {
+        service: upstreamServices.fileStorage,
+        timeoutMs: upstreamTimeoutMs.fileStorage,
+        streamBody: true,
+      },
+    );
+  }
 
   if (!shockResponse.ok) {
     const responseText = await readShockErrorBody(shockResponse, shockAbort);

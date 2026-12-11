@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { computeWeakEtag, maybeNotModified } from "@/lib/api/http-etag";
 import {
   fetchRemoteDataset,
   readDataset,
@@ -57,12 +58,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "dataset not found" }, { status: 404 });
     }
 
-    return new NextResponse(body, {
-      headers: {
-        "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
-        "Content-Type": "application/json",
-      },
+    const headers = new Headers({
+      "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+      "Content-Type": "application/json",
     });
+    const etag = computeWeakEtag(body);
+    const notModified = maybeNotModified(request, headers, etag);
+    if (notModified) return notModified;
+
+    return new NextResponse(body, { status: 200, headers });
   } catch (error) {
     console.error(
       "charon/getDataset: dataset sources unavailable for '%s'",

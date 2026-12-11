@@ -13,6 +13,7 @@ import { createUiPreferencesWrapper } from "@/test-helpers/react"
 import {
   panelShares,
   pressOnSeparator,
+  resizeResizableGroups,
   stubResizableGeometry,
 } from "@/test-helpers/resizable"
 
@@ -249,6 +250,43 @@ describe("ActionPanelShell", () => {
     expect(screen.getByText("detail body")).toBeInTheDocument()
   })
 
+  it("keeps an open panel open at its minimum when the container narrows past the snap point, and saves nothing", () => {
+    // At 1,600px a side the group is 3,200px: 15% is 480px, over the 340px minimum. At 600px a
+    // side it is 1,200px, where 15% (180px) is under the 206px midpoint between the 72px closed
+    // panel and the minimum, so the library snaps the panel to the rail without a user drag.
+    resizeResizableGroups(1600)
+    const onCommit = vi.fn()
+    const onOpenChange = vi.fn()
+    const wideOpen = { ...bounds, defaultSize: "15%" }
+    render(
+      <Shell
+        open
+        onOpenChange={onOpenChange}
+        panelBounds={wideOpen}
+        panelSize={{ onCommit }}
+      />,
+    )
+    expect(panelShares()).toStrictEqual(["85", "15"])
+    resizeResizableGroups(600)
+    expect(Number(panelShares()[1])).toBeCloseTo((340 / 1200) * 100, 2)
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it("keeps a closed panel closed when the container resizes", () => {
+    render(<Shell open={false} />)
+    resizeResizableGroups(600)
+    expect(Number(panelShares()[1])).toBeCloseTo((72 / 1200) * 100, 2)
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText("detail body")).toBeNull()
+  })
+
   it("puts the panel back when a controlled owner ignores a drag close", () => {
     const onOpenChange = vi.fn()
     render(<Shell open onOpenChange={onOpenChange} />)
@@ -418,9 +456,10 @@ describe("ActionPanelShell layout persistence (Workspace)", () => {
         <WorkspaceAdapter initiallyOpen={false} />
       </Wrapper>,
     )
-    // No defaultLayout while closed: the main panel paints with flex-grow 1 and the details
-    // panel at its 72px defaultSize (the rail and its card), never the saved 70%.
-    expect(panelShares(serverHtml)).toStrictEqual(["1", ""])
+    // No defaultLayout while closed: the main panel paints with flex-grow 1 (which
+    // `panelShares` reads back as 99.9%) and the details panel at its 72px defaultSize (the
+    // rail and its card), never the saved 70%.
+    expect(panelShares(serverHtml)).toStrictEqual(["99.9", ""])
     expect(
       serverHtml.querySelector<HTMLElement>("#workspace-details")?.style
         .flexBasis,

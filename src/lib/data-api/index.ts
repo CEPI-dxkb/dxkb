@@ -7,9 +7,13 @@ export {
 } from "./query-options";
 export {
   booleanFilterValues,
+  DataApiValidationError,
+  deriveResourceFields,
+  isDataResource,
+} from "./errors";
+export {
   resourceRegistry,
   getResourceDefinition,
-  isDataResource,
   resourceFieldLabel,
 } from "./resources";
 export {

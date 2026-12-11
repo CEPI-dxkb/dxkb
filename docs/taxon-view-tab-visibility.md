@@ -271,11 +271,14 @@ tooltip (for example "No experiments for this taxon.").
   but no rows for one of those tabs: the tab stays enabled and shows an empty
   table.
 - **The rail is streamed.** The taxon page does not await
-  `getSharedTabAvailability`. It passes a promise of the data-checked views to
-  `OrganismLandingShell` as `streamedViews`, and the rail shows the policy gates
-  immediately and then swaps to the data-checked tabs once the promise resolves.
-  The active tab is still chosen from the unchecked views, so a link to a tab that
-  turns out to be empty still opens it.
+  `getSharedTabAvailability`. It computes the availability delta with
+  `diffTabAvailability` and passes that promise
+  (`Promise<TabAvailabilityMap<OrganismViewKey>>`) to `OrganismLandingShell` as
+  `streamedAvailability`. The rail shows the policy gates immediately and merges
+  the resolved delta (`applyTabAvailabilityDelta`) onto the initial items once
+  the promise settles, without re-serializing tab labels or icons. The active
+  tab is still chosen from the unchecked views, so a link to a tab that turns
+  out to be empty still opens it.
 
 ---
 

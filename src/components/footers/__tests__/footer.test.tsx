@@ -1,6 +1,19 @@
 import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 
 import Footer from "../footer";
+
+vi.mock("next/link", () => ({
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a data-prefetch={String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 describe("Footer", () => {
   it("has no social media or GitHub links", () => {
@@ -23,5 +36,14 @@ describe("Footer", () => {
       "href",
       "/about",
     );
+  });
+
+  it("disables viewport prefetching on every footer link", () => {
+    render(<Footer />);
+    const links = screen.getAllByRole("link");
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute("data-prefetch", "false");
+    }
   });
 });

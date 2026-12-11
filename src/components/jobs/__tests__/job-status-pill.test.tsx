@@ -185,11 +185,11 @@ describe("JobStatusPill", () => {
     mockSummary({ completed: 4, running: 2, queued: 1 });
     mockJobsList([]);
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
     const counts = screen.getAllByText(/^\d+$/);
     expect(counts.map((el) => el.textContent)).toEqual(["1", "2", "4"]);
   });
@@ -198,11 +198,11 @@ describe("JobStatusPill", () => {
     mockSummary({ completed: 245 });
     mockJobsList([]);
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
     const counts = screen.getAllByText(/^\d+$/);
     expect(counts.map((el) => el.textContent)).toEqual(["0", "0", "245"]);
   });
@@ -211,11 +211,11 @@ describe("JobStatusPill", () => {
     mockSummary({ running: 1, cancelled: 2 });
     mockJobsList([]);
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
     const counts = screen.getAllByText(/^\d+$/);
     expect(counts.map((el) => el.textContent)).toEqual(["0", "1"]);
   });
@@ -255,11 +255,11 @@ describe("JobStatusPill", () => {
     );
 
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: /view job status/i }),
@@ -281,19 +281,19 @@ describe("JobStatusPill", () => {
     mockJobsList([job]);
 
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: /view job status/i }),
     );
 
-    await waitFor(() =>
-      expect(screen.getByText("Genome Assembly")).toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      expect(screen.getByText("Genome Assembly")).toBeInTheDocument();
+    });
     // The row is the service name alone: no run time ("1m 30s") inside it or beside it.
     expect(screen.getByText("Genome Assembly").parentElement).toHaveTextContent(
       /^Genome Assembly$/,
@@ -385,18 +385,18 @@ describe("JobStatusPill", () => {
     mockJobsList([]);
 
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: /view job status/i }),
     );
-    await waitFor(() =>
-      expect(screen.getByText("No recent jobs")).toBeInTheDocument(),
-    );
+    await waitFor(() => {
+      expect(screen.getByText("No recent jobs")).toBeInTheDocument();
+    });
   });
 
   it("popover has an accessible 'My Jobs' title", async () => {
@@ -404,11 +404,11 @@ describe("JobStatusPill", () => {
     mockJobsList([]);
 
     renderPill();
-    await waitFor(() =>
+    await waitFor(() => {
       expect(
         screen.getByRole("button", { name: /view job status/i }),
-      ).toBeInTheDocument(),
-    );
+      ).toBeInTheDocument();
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: /view job status/i }),

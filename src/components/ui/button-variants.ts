@@ -81,7 +81,7 @@ export const buttonVariants = cva(
         // Inherits the grid's font size and line height (text-xs compact,
         // text-sm comfortable) instead of the base `text-sm`.
         "grid-sort":
-          "h-5.5 gap-1 px-1.5 text-[length:inherit] leading-[inherit] [&_svg:not([class*='size-'])]:size-3.5",
+          "h-5.5 max-w-full gap-1 px-1.5 text-[length:inherit] leading-[inherit] [&_svg:not([class*='size-'])]:size-3.5",
         icon: "size-8",
         "icon-2xs":
           "size-5 rounded-[min(var(--radius-md),8px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

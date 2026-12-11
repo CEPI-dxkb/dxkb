@@ -1,6 +1,6 @@
 import { serializeRql } from "@/lib/data-api";
 import { featureListHref, genomeListHref } from "@/lib/views/hrefs";
-import { isTaxonId } from "./schema";
+import { isTaxonId } from "./id";
 
 export const maxTaxonomyActionIds = 500;
 

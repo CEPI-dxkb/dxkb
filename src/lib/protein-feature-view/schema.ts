@@ -1,9 +1,10 @@
 import { proteinFeatureRecordSchema } from "@/lib/data-api";
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 
-export const proteinFeatureViewRecordSchema = proteinFeatureRecordSchema.extend(
+export const proteinFeatureViewRecordSchema = z.extend(
+  proteinFeatureRecordSchema,
   {
-    patric_id: z.string().optional(),
+    patric_id: z.optional(z.string()),
   },
 );
 

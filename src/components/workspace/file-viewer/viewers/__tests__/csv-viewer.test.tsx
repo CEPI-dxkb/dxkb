@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
+import { trimTruncatedCsvToCompleteRecords } from "../csv-preview-utils";
 import { CsvViewer } from "../csv-viewer";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -30,11 +31,12 @@ function renderedNames(): string[] {
 }
 
 describe("CsvViewer", () => {
-  it("refreshes virtual rows for ascending and descending client sorting", async () => {
+  it("fetches via the bounded preview route and refreshes virtual rows for ascending and descending client sorting", async () => {
     const requested: string[] = [];
     server.use(
-      http.get("/api/workspace/view/*", ({ request }) => {
-        requested.push(new URL(request.url).pathname);
+      http.get("/api/workspace/preview/*", ({ request }) => {
+        const url = new URL(request.url);
+        requested.push(`${url.pathname}${url.search}`);
         return HttpResponse.text("name,value\nsample_12,2\nsample_2,1\nsample_1,3\n");
       }),
     );
@@ -46,7 +48,10 @@ describe("CsvViewer", () => {
       expect(renderedNames()).toEqual(["sample_12", "sample_2", "sample_1"]);
     });
 
-    expect(requested).toEqual(["/api/workspace/view/workspace/samples.csv"]);
+    expect(requested).toEqual([
+      `/api/workspace/preview/workspace/samples.csv?maxBytes=${String(5 * 1024 * 1024)}`,
+    ]);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Sort by name" }));
     expect(renderedNames()).toEqual(["sample_1", "sample_2", "sample_12"]);
@@ -54,15 +59,141 @@ describe("CsvViewer", () => {
     await user.click(screen.getByRole("button", { name: "Sort by name" }));
     expect(renderedNames()).toEqual(["sample_12", "sample_2", "sample_1"]);
   });
+
+  it("shows a truncation notice with Download full file when the preview response sets X-Truncated", async () => {
+    server.use(
+      http.get("/api/workspace/preview/*", () =>
+        new HttpResponse("name,value\nsample_1,1\n", {
+          headers: {
+            "Content-Type": "text/csv",
+            "X-Truncated": "true",
+          },
+        }),
+      ),
+    );
+
+    render(
+      <CsvViewer
+        filePath="/workspace/large.csv"
+        fileName="large.csv"
+        fileSize={8 * 1024 * 1024}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["sample_1"]);
+    });
+
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent(/Preview truncated to 5(\.0)? MB of 8(\.0)? MB/);
+    expect(
+      within(notice).getByRole("button", { name: "Download full file" }),
+    ).toBeInTheDocument();
+  });
+
+  it("drops an incomplete trailing multiline quoted record when the preview is truncated", async () => {
+    server.use(
+      http.get("/api/workspace/preview/*", () =>
+        new HttpResponse('name,value\nok,1\nq,"x\ny\n', {
+          headers: {
+            "Content-Type": "text/csv",
+            "X-Truncated": "true",
+          },
+        }),
+      ),
+    );
+
+    render(
+      <CsvViewer
+        filePath="/workspace/multiline.csv"
+        fileName="multiline.csv"
+        fileSize={8 * 1024 * 1024}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["ok"]);
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/Preview truncated/);
+  });
+
+  it("shows the truncation notice and Download full file when only the header fits in the truncated preview", async () => {
+    server.use(
+      http.get("/api/workspace/preview/*", () =>
+        new HttpResponse('name,value\nq,"unclosed huge first row\n', {
+          headers: {
+            "Content-Type": "text/csv",
+            "X-Truncated": "true",
+          },
+        }),
+      ),
+    );
+
+    render(
+      <CsvViewer
+        filePath="/workspace/huge-row.csv"
+        fileName="huge-row.csv"
+        fileSize={8 * 1024 * 1024}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        /No complete rows fit within the 5(\.0)? MB preview limit/,
+      ),
+    ).toBeInTheDocument();
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent(/Preview truncated to 5(\.0)? MB of 8(\.0)? MB/);
+    expect(
+      within(notice).getByRole("button", { name: "Download full file" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
-describe("CsvViewer when the view route fails", () => {
+describe("trimTruncatedCsvToCompleteRecords", () => {
+  it("preserves a normal truncated CSV ending with an outside-quote newline", () => {
+    expect(trimTruncatedCsvToCompleteRecords("name,value\nok,1\nb,2\n")).toBe(
+      "name,value\nok,1\nb,2\n",
+    );
+  });
+
+  it("preserves CRLF records and drops an incomplete trailing unquoted record", () => {
+    expect(
+      trimTruncatedCsvToCompleteRecords("name,value\r\nok,1\r\npartial,row"),
+    ).toBe("name,value\r\nok,1\r\n");
+  });
+
+  it("cuts back to the last outside-quote newline when truncated mid-multiline quoted field", () => {
+    expect(
+      trimTruncatedCsvToCompleteRecords('name,value\nok,1\nq,"x\ny\n'),
+    ).toBe("name,value\nok,1\n");
+  });
+
+  it("tracks escaped double quotes and empty quoted fields accurately", () => {
+    const complete = 'name,value\n"a""b","line1\nline2"\n"","""""""\nstill inside\n';
+    expect(trimTruncatedCsvToCompleteRecords(complete)).toBe(
+      'name,value\n"a""b","line1\nline2"\n',
+    );
+
+    const closedEscaped = 'name,value\n"","""x""\ny"\n';
+    expect(trimTruncatedCsvToCompleteRecords(closedEscaped)).toBe(closedEscaped);
+  });
+
+  it("returns empty string when no outside-quote newline exists", () => {
+    expect(trimTruncatedCsvToCompleteRecords('header,"unclosed\nline')).toBe("");
+  });
+});
+
+describe("CsvViewer when the preview route fails", () => {
   const timedOut =
     "The BV-BRC file storage service did not respond (timed out after 30 s).";
 
   it("shows the route's own message for a 504, with Retry", async () => {
     server.use(
-      http.get("/api/workspace/view/*", () =>
+      http.get("/api/workspace/preview/*", () =>
         HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 }),
       ),
     );
@@ -76,7 +207,7 @@ describe("CsvViewer when the view route fails", () => {
   it("falls back to the status line, with no markup, for a non-JSON body", async () => {
     server.use(
       http.get(
-        "/api/workspace/view/*",
+        "/api/workspace/preview/*",
         () =>
           new HttpResponse("<html>Maintenance</html>", {
             status: 503,
@@ -98,7 +229,7 @@ describe("CsvViewer when the view route fails", () => {
     // makes its message long. Relies on csv-parse echoing the column name in its
     // error message, which is why the header is 500 chars.
     server.use(
-      http.get("/api/workspace/view/*", () =>
+      http.get("/api/workspace/preview/*", () =>
         HttpResponse.text(`${"h".repeat(500)},value\nab"c,1\n`),
       ),
     );
@@ -114,7 +245,7 @@ describe("CsvViewer when the view route fails", () => {
   it("Retry refetches and renders the rows", async () => {
     let requests = 0;
     server.use(
-      http.get("/api/workspace/view/*", () => {
+      http.get("/api/workspace/preview/*", () => {
         requests += 1;
         return requests === 1
           ? HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 })

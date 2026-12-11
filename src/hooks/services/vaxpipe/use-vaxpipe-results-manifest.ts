@@ -19,5 +19,6 @@ export function useVaxpipeResultsManifest(id: string, enabled: boolean) {
     queryFn: ({ signal }) => fetchVaxpipeResultsManifest(id, signal),
     enabled,
     staleTime: manifestStaleTimeMs,
+    gcTime: manifestStaleTimeMs,
   });
 }

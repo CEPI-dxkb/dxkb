@@ -699,6 +699,64 @@ describe("GET /api/vaxpipe/submissions", () => {
       expect(after.runs.map((r) => r.id)).toEqual(["sub_2"]);
       expect(listCalls).toBe(2);
     });
+
+    it("does not repopulate the cache when an in-flight GET finishes after POST invalidation", async () => {
+      let listCalls = 0;
+      let releaseFirstList!: () => void;
+      const firstListStarted = new Promise<void>((resolve) => {
+        server.use(
+          http.get(listUrl, async () => {
+            listCalls += 1;
+            const callNumber = listCalls;
+            if (callNumber === 1) {
+              resolve();
+              await new Promise<void>((done) => {
+                releaseFirstList = done;
+              });
+              return page([row("sub_stale", "2026-12-01T00:00:00Z")], false);
+            }
+            return page([row("sub_fresh", "2026-12-02T00:00:00Z")], false);
+          }),
+          http.get(`${goweUrl}/workflows`, () =>
+            HttpResponse.json({
+              status: "ok",
+              data: [{ id: "wf_1", name: "vaxpipe" }],
+            }),
+          ),
+          http.post(`${goweUrl}/submissions`, () =>
+            HttpResponse.json({
+              status: "ok",
+              data: { id: "sub_new", workflow_id: "wf_1" },
+            }),
+          ),
+        );
+      });
+
+      const inFlightGet = invoke();
+      await firstListStarted;
+
+      const submitResponse = await POST(
+        mockNextRequest({
+          method: "POST",
+          url: "http://localhost:3019/api/vaxpipe/submissions",
+          body,
+        }),
+        {},
+      );
+      expect(submitResponse.status).toBe(200);
+
+      releaseFirstList();
+      const firstBody = (await (await inFlightGet).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(firstBody.runs.map((r) => r.id)).toEqual(["sub_stale"]);
+
+      const after = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(after.runs.map((r) => r.id)).toEqual(["sub_fresh"]);
+      expect(listCalls).toBe(2);
+    });
   });
 
   describeGoweFailures({ method: "get", urls: [listUrl], invoke });

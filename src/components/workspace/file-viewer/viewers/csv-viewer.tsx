@@ -27,6 +27,7 @@ import {
 import { formatUserFacingErrorMessage, triggerDownload } from "@/lib/utils";
 import { getProxyUrl, previewMaxBytes } from "../file-viewer-registry";
 import { CodeMirrorViewer } from "./codemirror-viewer";
+import { trimTruncatedCsvToCompleteRecords } from "./csv-preview-utils";
 
 const csvPreviewMaxBytes = 5 * 1024 * 1024;
 
@@ -130,7 +131,10 @@ function InteractiveCsvViewer({
 
         try {
           const delimiter = fileName.endsWith(".tsv") ? "\t" : ",";
-          const records: Record<string, string>[] = parse(text, {
+          const csvText = truncated
+            ? trimTruncatedCsvToCompleteRecords(text)
+            : text;
+          const records: Record<string, string>[] = parse(csvText, {
             delimiter,
             columns: true,
             skip_empty_lines: true,
@@ -213,7 +217,7 @@ function InteractiveCsvViewer({
     );
   }
 
-  if (records.length === 0) {
+  if (records.length === 0 && !truncated) {
     return (
       <div className="flex size-full items-center justify-center text-muted-foreground">
         No data found
@@ -243,95 +247,107 @@ function InteractiveCsvViewer({
           </Button>
         </div>
       )}
-      <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
-        {records.length} rows · {columnNames.length} columns
-      </div>
-      <div ref={scrollContainerRef} className="size-full overflow-auto">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    aria-sort={
-                      header.column.getIsSorted() === "asc"
-                        ? "ascending"
-                        : header.column.getIsSorted() === "desc"
-                          ? "descending"
-                          : "none"
-                    }
-                    className="border-b border-border p-0 text-left font-medium"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`Sort by ${header.column.id}`}
-                      className="w-full cursor-pointer px-3 py-2 text-left select-none"
-                      onClick={header.column.getToggleSortingHandler()}
-                    >
-                      <table.FlexRender header={header} />
-                      {header.column.getIsSorted() === "asc"
-                        ? " ↑"
-                        : header.column.getIsSorted() === "desc"
-                          ? " ↓"
-                          : ""}
-                    </button>
-                  </th>
+      {records.length === 0 ? (
+        <div className="flex size-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+          No complete rows fit within the {formatFileSize(csvPreviewMaxBytes)}{" "}
+          preview limit. Download the full file to view its contents.
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
+            {records.length} rows · {columnNames.length} columns
+          </div>
+          <div ref={scrollContainerRef} className="size-full overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-muted">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <th
+                        key={header.id}
+                        aria-sort={
+                          header.column.getIsSorted() === "asc"
+                            ? "ascending"
+                            : header.column.getIsSorted() === "desc"
+                              ? "descending"
+                              : "none"
+                        }
+                        className="border-b border-border p-0 text-left font-medium"
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Sort by ${header.column.id}`}
+                          className="w-full cursor-pointer px-3 py-2 text-left select-none"
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          <table.FlexRender header={header} />
+                          {header.column.getIsSorted() === "asc"
+                            ? " ↑"
+                            : header.column.getIsSorted() === "desc"
+                              ? " ↓"
+                              : ""}
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {virtualizer.getVirtualItems().length > 0 && (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="h-(--spacer-height) border-none p-0"
-                  style={
-                    {
-                      "--spacer-height": `${String(virtualizer.getVirtualItems()[0]?.start ?? 0)}px`,
-                    } as CSSProperties
-                  }
-                />
-              </tr>
-            )}
-            {virtualizer.getVirtualItems().map((virtualRow) => {
-              const row = rows.at(virtualRow.index);
-              if (!row) return null;
-              return (
-                <tr
-                  key={row.id}
-                  data-index={virtualRow.index}
-                  ref={virtualizer.measureElement}
-                  className="border-b border-border/50 hover:bg-muted/30"
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-3 py-1.5 whitespace-nowrap">
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-            {virtualizer.getVirtualItems().length > 0 && (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="h-(--spacer-height) border-none p-0"
-                  style={
-                    {
-                      "--spacer-height": `${String(
-                        virtualizer.getTotalSize() -
-                          (virtualizer.getVirtualItems().at(-1)?.end ?? 0),
-                      )}px`,
-                    } as CSSProperties
-                  }
-                />
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {virtualizer.getVirtualItems().length > 0 && (
+                  <tr>
+                    <td
+                      colSpan={columns.length}
+                      className="h-(--spacer-height) border-none p-0"
+                      style={
+                        {
+                          "--spacer-height": `${String(virtualizer.getVirtualItems()[0]?.start ?? 0)}px`,
+                        } as CSSProperties
+                      }
+                    />
+                  </tr>
+                )}
+                {virtualizer.getVirtualItems().map((virtualRow) => {
+                  const row = rows.at(virtualRow.index);
+                  if (!row) return null;
+                  return (
+                    <tr
+                      key={row.id}
+                      data-index={virtualRow.index}
+                      ref={virtualizer.measureElement}
+                      className="border-b border-border/50 hover:bg-muted/30"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <td
+                          key={cell.id}
+                          className="px-3 py-1.5 whitespace-nowrap"
+                        >
+                          <table.FlexRender cell={cell} />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+                {virtualizer.getVirtualItems().length > 0 && (
+                  <tr>
+                    <td
+                      colSpan={columns.length}
+                      className="h-(--spacer-height) border-none p-0"
+                      style={
+                        {
+                          "--spacer-height": `${String(
+                            virtualizer.getTotalSize() -
+                              (virtualizer.getVirtualItems().at(-1)?.end ?? 0),
+                          )}px`,
+                        } as CSSProperties
+                      }
+                    />
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

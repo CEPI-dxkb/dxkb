@@ -8,7 +8,10 @@ import type { ResultsManifest } from "@/lib/vaxpipe/results/types";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
-import { useVaxpipeResultsManifest } from "../use-vaxpipe-results-manifest";
+import {
+  useVaxpipeResultsManifest,
+  vaxpipeResultsManifestKey,
+} from "../use-vaxpipe-results-manifest";
 
 const manifest: ResultsManifest = {
   submissionId: "sub_root",
@@ -121,6 +124,11 @@ describe("useVaxpipeResultsManifest", () => {
     await waitFor(() => {
       expect(first.result.current.isSuccess).toBe(true);
     });
+    expect(
+      queryClient
+        .getQueryCache()
+        .find({ queryKey: vaxpipeResultsManifestKey("sub_root") })?.gcTime,
+    ).toBe(10 * 60_000);
     first.unmount();
 
     vi.advanceTimersByTime(10 * 60_000 - 1_000);

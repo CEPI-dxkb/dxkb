@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test-helpers/msw-server";
+import { trimTruncatedCsvToCompleteRecords } from "../csv-preview-utils";
 import { CsvViewer } from "../csv-viewer";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -88,6 +89,101 @@ describe("CsvViewer", () => {
     expect(
       within(notice).getByRole("button", { name: "Download full file" }),
     ).toBeInTheDocument();
+  });
+
+  it("drops an incomplete trailing multiline quoted record when the preview is truncated", async () => {
+    server.use(
+      http.get("/api/workspace/preview/*", () =>
+        new HttpResponse('name,value\nok,1\nq,"x\ny\n', {
+          headers: {
+            "Content-Type": "text/csv",
+            "X-Truncated": "true",
+          },
+        }),
+      ),
+    );
+
+    render(
+      <CsvViewer
+        filePath="/workspace/multiline.csv"
+        fileName="multiline.csv"
+        fileSize={8 * 1024 * 1024}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["ok"]);
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/Preview truncated/);
+  });
+
+  it("shows the truncation notice and Download full file when only the header fits in the truncated preview", async () => {
+    server.use(
+      http.get("/api/workspace/preview/*", () =>
+        new HttpResponse('name,value\nq,"unclosed huge first row\n', {
+          headers: {
+            "Content-Type": "text/csv",
+            "X-Truncated": "true",
+          },
+        }),
+      ),
+    );
+
+    render(
+      <CsvViewer
+        filePath="/workspace/huge-row.csv"
+        fileName="huge-row.csv"
+        fileSize={8 * 1024 * 1024}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        /No complete rows fit within the 5(\.0)? MB preview limit/,
+      ),
+    ).toBeInTheDocument();
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent(/Preview truncated to 5(\.0)? MB of 8(\.0)? MB/);
+    expect(
+      within(notice).getByRole("button", { name: "Download full file" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("trimTruncatedCsvToCompleteRecords", () => {
+  it("preserves a normal truncated CSV ending with an outside-quote newline", () => {
+    expect(trimTruncatedCsvToCompleteRecords("name,value\nok,1\nb,2\n")).toBe(
+      "name,value\nok,1\nb,2\n",
+    );
+  });
+
+  it("preserves CRLF records and drops an incomplete trailing unquoted record", () => {
+    expect(
+      trimTruncatedCsvToCompleteRecords("name,value\r\nok,1\r\npartial,row"),
+    ).toBe("name,value\r\nok,1\r\n");
+  });
+
+  it("cuts back to the last outside-quote newline when truncated mid-multiline quoted field", () => {
+    expect(
+      trimTruncatedCsvToCompleteRecords('name,value\nok,1\nq,"x\ny\n'),
+    ).toBe("name,value\nok,1\n");
+  });
+
+  it("tracks escaped double quotes and empty quoted fields accurately", () => {
+    const complete = 'name,value\n"a""b","line1\nline2"\n"","""""""\nstill inside\n';
+    expect(trimTruncatedCsvToCompleteRecords(complete)).toBe(
+      'name,value\n"a""b","line1\nline2"\n',
+    );
+
+    const closedEscaped = 'name,value\n"","""x""\ny"\n';
+    expect(trimTruncatedCsvToCompleteRecords(closedEscaped)).toBe(closedEscaped);
+  });
+
+  it("returns empty string when no outside-quote newline exists", () => {
+    expect(trimTruncatedCsvToCompleteRecords('header,"unclosed\nline')).toBe("");
   });
 });
 

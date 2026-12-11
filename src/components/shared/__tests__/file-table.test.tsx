@@ -561,4 +561,48 @@ describe("FileTable column reordering", () => {
     expect(headerLabels()).toEqual(["Name", "Size", "Owner"]);
     expect(localStorage.getItem(storageKey)).toBeNull();
   });
+
+  it("exposes screen-reader instructions via aria-describedby and announces keyboard reorders", () => {
+    renderReorderable();
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    expect(status).toHaveTextContent("");
+
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+    const sizeHandle = screen.getByRole("button", {
+      name: "Reorder Size column",
+    });
+    const instructionsId = nameHandle.getAttribute("aria-describedby");
+    expect(instructionsId).toBeTruthy();
+    expect(sizeHandle).toHaveAttribute("aria-describedby", instructionsId);
+    const instructions = document.getElementById(instructionsId ?? "");
+    expect(instructions).toHaveTextContent(
+      /use left and right arrow keys to reorder columns/i,
+    );
+
+    // No-op at edge leaves status empty.
+    fireEvent.keyDown(nameHandle, { key: "ArrowLeft" });
+    expect(status).toHaveTextContent("");
+
+    // Move right announces human-readable label, new position, and total count.
+    fireEvent.keyDown(nameHandle, { key: "ArrowRight" });
+    expect(status).toHaveTextContent("Moved Name column to position 2 of 3.");
+
+    // Move right again to the last position.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowRight" },
+    );
+    expect(status).toHaveTextContent("Moved Name column to position 3 of 3.");
+
+    // Move left announces the updated position.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowLeft" },
+    );
+    expect(status).toHaveTextContent("Moved Name column to position 2 of 3.");
+  });
 });

@@ -4,6 +4,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   forwardRef,
   useImperativeHandle,
@@ -109,6 +110,10 @@ function columnSizeValue(size: number | undefined) {
   return size === undefined ? undefined : `${String(size)}px`;
 }
 
+function getColumnLabel(header: unknown, fallbackId: string): string {
+  return typeof header === "string" && header.length > 0 ? header : fallbackId;
+}
+
 function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: number): T[] {
   const next = [...list];
   const [removed] = next.splice(fromIndex, 1);
@@ -164,6 +169,7 @@ function DraggableTableHeader<T extends RowData>({
   isResizing,
   isDragging,
   dropEdge,
+  reorderInstructionsId,
   onDragStart,
   onDragOver,
   onDragLeave,
@@ -180,6 +186,7 @@ function DraggableTableHeader<T extends RowData>({
   isResizing: boolean;
   isDragging: boolean;
   dropEdge: "left" | "right" | null;
+  reorderInstructionsId: string;
   onDragStart: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
   onDragOver: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
   onDragLeave: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
@@ -213,8 +220,7 @@ function DraggableTableHeader<T extends RowData>({
   const isLast = header.index === (header.headerGroup?.headers.length ?? 0) - 1;
 
   const sortField = meta?.sortField;
-  const rawHeader = header.column.columnDef.header;
-  const label = typeof rawHeader === "string" ? rawHeader : header.column.id;
+  const label = getColumnLabel(header.column.columnDef.header, header.column.id);
   const minSize = header.column.columnDef.minSize ?? 40;
   const maxSize = header.column.columnDef.maxSize ?? 1000;
   const resizeWithKeyboard = (delta: number) => {
@@ -261,6 +267,7 @@ function DraggableTableHeader<T extends RowData>({
           draggable
           aria-label={`Reorder ${label} column`}
           aria-roledescription="sortable"
+          aria-describedby={reorderInstructionsId}
           onDragStart={(event) => {
             onDragStart(header.column.id, event);
           }}
@@ -485,8 +492,20 @@ function DataTableInner<T extends RowData>(
     enableColumnResizing: true,
   });
 
+  const reorderInstructionsId = useId();
+  const [reorderAnnouncement, setReorderAnnouncement] = useState("");
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
+
+  const announceColumnMove = (columnId: string, newIndex: number) => {
+    const label = getColumnLabel(
+      table.getColumn(columnId)?.columnDef.header,
+      columnId,
+    );
+    setReorderAnnouncement(
+      `Moved ${label} column to position ${String(newIndex + 1)} of ${String(columnOrder.length)}.`,
+    );
+  };
 
   const handleColumnDragStart = (
     columnId: string,
@@ -537,6 +556,7 @@ function DataTableInner<T extends RowData>(
     const newIndex = columnOrder.indexOf(targetColumnId);
     if (oldIndex === -1 || newIndex === -1) return;
     setColumnOrder(moveItem(columnOrder, oldIndex, newIndex));
+    announceColumnMove(sourceColumnId, newIndex);
   };
 
   const handleColumnDragEnd = () => {
@@ -551,6 +571,7 @@ function DataTableInner<T extends RowData>(
       return;
     }
     setColumnOrder(moveItem(columnOrder, oldIndex, newIndex));
+    announceColumnMove(columnId, newIndex);
   };
 
   useEffect(() => {
@@ -688,6 +709,17 @@ function DataTableInner<T extends RowData>(
       )}
       onKeyDown={wrappedKeyDown}
     >
+      <p id={reorderInstructionsId} className="sr-only">
+        Use Left and Right arrow keys to reorder columns.
+      </p>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {reorderAnnouncement}
+      </div>
       {/* No min-w-max: Chrome gives a fixed-layout table with a percentage
           width a near-infinite max-content width. */}
       <div className="relative" data-dnd-id={dndId}>
@@ -727,6 +759,7 @@ function DataTableInner<T extends RowData>(
                       isResizing={pointerResize?.columnId === columnId}
                       isDragging={draggedColumn === columnId}
                       dropEdge={dropEdge}
+                      reorderInstructionsId={reorderInstructionsId}
                       onDragStart={handleColumnDragStart}
                       onDragOver={handleColumnDragOver}
                       onDragLeave={handleColumnDragLeave}

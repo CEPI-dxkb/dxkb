@@ -76,6 +76,47 @@ async function taxonGenomeCounts(
   }
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Strips Solr's `responseHeader` from every entry and clears discarded `docs`
+ * from `taxonGenomes:*` count entries while keeping the `{ result: { response: { numFound, docs } } }`
+ * shape expected by client parsers.
+ */
+function trimSearchEntry(key: string, entry: unknown): unknown {
+  if (!isPlainObject(entry) || !isPlainObject(entry.result)) return entry;
+  const { responseHeader: _responseHeader, ...restResult } = entry.result;
+  if (
+    key.startsWith(taxonGenomeCountKeyPrefix) &&
+    isPlainObject(restResult.response)
+  ) {
+    return {
+      ...entry,
+      result: {
+        ...restResult,
+        response: {
+          ...restResult.response,
+          docs: [],
+        },
+      },
+    };
+  }
+  return { ...entry, result: restResult };
+}
+
+function trimSearchPayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(payload).map(([key, entry]) => [
+      key,
+      trimSearchEntry(key, entry),
+    ]),
+  );
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const blocked = rateLimitedResponse(request, {
     scope: "data-search",
@@ -114,7 +155,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
     const counts = await taxonGenomeCounts(repository, matches, request.signal);
     return NextResponse.json(
-      { ...matches, ...counts },
+      trimSearchPayload({ ...matches, ...counts }),
       { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } },
     );
   } catch (error) {

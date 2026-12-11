@@ -7,6 +7,14 @@ import { activeJobStatuses } from "@/lib/jobs/constants";
 
 const livePollIntervalMs = 5_000;
 
+const terminalJobStatuses = new Set<string>([
+  "completed",
+  "failed",
+  "deleted",
+  "cancelled",
+  "error",
+]);
+
 /**
  * The job id comes from the page URL (decoded), so it is encoded to stay one path segment: unencoded, an id like
  * `../../workspace/view/x` would make the browser request another same-origin route with the user's cookies.
@@ -34,14 +42,17 @@ async function fetchJobOutputText(url: string): Promise<string> {
   }
 }
 
-/** The task as the job list shows it. Polls every 5 s while its status is active (`activeJobStatuses`), backs off after failed polls, and stops at a terminal status. */
+/** The task as the job list shows it. Polls every 5 s while its status is active (`activeJobStatuses`), backs off after failed polls, and stops polling and caches once terminal. */
 export function useJobDetail(jobId: string | null) {
   return useApiQuery<JobListItem>({
     queryKey: ["job-detail", jobId],
     queryFn: () =>
       apiGet<JobListItem>(jobApiUrl(jobId ?? "")),
     enabled: !!jobId,
-    staleTime: 0,
+    staleTime: (query) => {
+      const status = query.state.data?.status;
+      return status && terminalJobStatuses.has(status) ? Infinity : 0;
+    },
     refetchInterval: (query) =>
       errorBackoffPollInterval(query) ??
       (query.state.data && activeJobStatuses.includes(query.state.data.status)

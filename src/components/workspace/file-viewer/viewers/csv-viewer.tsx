@@ -15,12 +15,26 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { throwResponseError } from "@/lib/api/client";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatFileSize } from "@/lib/services/workspace/helpers";
+import {
+  buildEncodedSegmentPath,
+  parsePathSegments,
+} from "@/lib/services/workspace/path-utils";
+import { formatUserFacingErrorMessage, triggerDownload } from "@/lib/utils";
 import { getProxyUrl, previewMaxBytes } from "../file-viewer-registry";
 import { CodeMirrorViewer } from "./codemirror-viewer";
+import { trimTruncatedCsvToCompleteRecords } from "./csv-preview-utils";
+
+const csvPreviewMaxBytes = 5 * 1024 * 1024;
+
+function getCsvPreviewUrl(filePath: string): string {
+  const encoded = buildEncodedSegmentPath(parsePathSegments(filePath));
+  return `/api/workspace/preview/${encoded}?maxBytes=${String(csvPreviewMaxBytes)}`;
+}
 
 interface CsvViewerProps {
   filePath: string;
@@ -39,7 +53,13 @@ export function CsvViewer({ filePath, fileName, fileSize }: CsvViewerProps) {
     );
   }
 
-  return <InteractiveCsvViewer filePath={filePath} fileName={fileName} />;
+  return (
+    <InteractiveCsvViewer
+      filePath={filePath}
+      fileName={fileName}
+      fileSize={fileSize}
+    />
+  );
 }
 
 const rowHeight = 33;
@@ -61,25 +81,33 @@ interface CsvData {
   records: CsvRow[];
   columnNames: string[];
   columns: ColumnDef<CsvTableFeatures, CsvRow>[];
+  truncated: boolean;
 }
 
 const emptyCsvData: CsvData = {
   records: [],
   columnNames: [],
   columns: [],
+  truncated: false,
 };
 
-async function readCsvText(response: Response): Promise<string> {
+async function readCsvResponse(
+  response: Response,
+): Promise<{ text: string; truncated: boolean }> {
   if (!response.ok) await throwResponseError(response);
-  return response.text();
+  const truncated = response.headers.get("X-Truncated") === "true";
+  const text = await response.text();
+  return { text, truncated };
 }
 
 function InteractiveCsvViewer({
   filePath,
   fileName,
+  fileSize,
 }: {
   filePath: string;
   fileName: string;
+  fileSize?: number;
 }) {
   "use no memo";
   const [data, setData] = useState<CsvData>(emptyCsvData);
@@ -96,14 +124,17 @@ function InteractiveCsvViewer({
     setError(null);
     setData(emptyCsvData);
 
-    fetch(getProxyUrl(filePath), { signal: controller.signal })
-      .then(readCsvText)
-      .then((text) => {
+    fetch(getCsvPreviewUrl(filePath), { signal: controller.signal })
+      .then(readCsvResponse)
+      .then(({ text, truncated }) => {
         if (cancelled) return;
 
         try {
           const delimiter = fileName.endsWith(".tsv") ? "\t" : ",";
-          const records: Record<string, string>[] = parse(text, {
+          const csvText = truncated
+            ? trimTruncatedCsvToCompleteRecords(text)
+            : text;
+          const records: Record<string, string>[] = parse(csvText, {
             delimiter,
             columns: true,
             skip_empty_lines: true,
@@ -119,7 +150,7 @@ function InteractiveCsvViewer({
               sortFn: "auto",
             }),
           );
-          setData({ records, columnNames, columns });
+          setData({ records, columnNames, columns, truncated });
         } catch (err) {
           setError(formatUserFacingErrorMessage(err, "Failed to parse CSV/TSV"));
         }
@@ -142,7 +173,7 @@ function InteractiveCsvViewer({
     };
   }, [attempt, fileName, filePath]);
 
-  const { records, columnNames, columns } = data;
+  const { records, columnNames, columns, truncated } = data;
 
   const table = useTable({
     features: csvTableFeatures,
@@ -186,7 +217,7 @@ function InteractiveCsvViewer({
     );
   }
 
-  if (records.length === 0) {
+  if (records.length === 0 && !truncated) {
     return (
       <div className="flex size-full items-center justify-center text-muted-foreground">
         No data found
@@ -196,95 +227,127 @@ function InteractiveCsvViewer({
 
   return (
     <div className="flex size-full flex-col">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
-        {records.length} rows · {columnNames.length} columns
-      </div>
-      <div ref={scrollContainerRef} className="size-full overflow-auto">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    aria-sort={
-                      header.column.getIsSorted() === "asc"
-                        ? "ascending"
-                        : header.column.getIsSorted() === "desc"
-                          ? "descending"
-                          : "none"
-                    }
-                    className="border-b border-border p-0 text-left font-medium"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`Sort by ${header.column.id}`}
-                      className="w-full cursor-pointer px-3 py-2 text-left select-none"
-                      onClick={header.column.getToggleSortingHandler()}
-                    >
-                      <table.FlexRender header={header} />
-                      {header.column.getIsSorted() === "asc"
-                        ? " ↑"
-                        : header.column.getIsSorted() === "desc"
-                          ? " ↓"
-                          : ""}
-                    </button>
-                  </th>
+      {truncated && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 border-b bg-primary/90 px-3 py-1.5 text-xs font-medium text-primary-foreground"
+        >
+          <span>
+            Preview truncated to {formatFileSize(csvPreviewMaxBytes)} of{" "}
+            {fileSize ? formatFileSize(fileSize) : "full file"}.
+          </span>
+          <Button
+            variant="banner"
+            size="banner"
+            onClick={() => {
+              triggerDownload(getProxyUrl(filePath));
+            }}
+          >
+            Download full file
+          </Button>
+        </div>
+      )}
+      {records.length === 0 ? (
+        <div className="flex size-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+          No complete rows fit within the {formatFileSize(csvPreviewMaxBytes)}{" "}
+          preview limit. Download the full file to view its contents.
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
+            {records.length} rows · {columnNames.length} columns
+          </div>
+          <div ref={scrollContainerRef} className="size-full overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-muted">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <th
+                        key={header.id}
+                        aria-sort={
+                          header.column.getIsSorted() === "asc"
+                            ? "ascending"
+                            : header.column.getIsSorted() === "desc"
+                              ? "descending"
+                              : "none"
+                        }
+                        className="border-b border-border p-0 text-left font-medium"
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Sort by ${header.column.id}`}
+                          className="w-full cursor-pointer px-3 py-2 text-left select-none"
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          <table.FlexRender header={header} />
+                          {header.column.getIsSorted() === "asc"
+                            ? " ↑"
+                            : header.column.getIsSorted() === "desc"
+                              ? " ↓"
+                              : ""}
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {virtualizer.getVirtualItems().length > 0 && (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="h-(--spacer-height) border-none p-0"
-                  style={
-                    {
-                      "--spacer-height": `${String(virtualizer.getVirtualItems()[0]?.start ?? 0)}px`,
-                    } as CSSProperties
-                  }
-                />
-              </tr>
-            )}
-            {virtualizer.getVirtualItems().map((virtualRow) => {
-              const row = rows.at(virtualRow.index);
-              if (!row) return null;
-              return (
-                <tr
-                  key={row.id}
-                  data-index={virtualRow.index}
-                  ref={virtualizer.measureElement}
-                  className="border-b border-border/50 hover:bg-muted/30"
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-3 py-1.5 whitespace-nowrap">
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-            {virtualizer.getVirtualItems().length > 0 && (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="h-(--spacer-height) border-none p-0"
-                  style={
-                    {
-                      "--spacer-height": `${String(
-                        virtualizer.getTotalSize() -
-                          (virtualizer.getVirtualItems().at(-1)?.end ?? 0),
-                      )}px`,
-                    } as CSSProperties
-                  }
-                />
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {virtualizer.getVirtualItems().length > 0 && (
+                  <tr>
+                    <td
+                      colSpan={columns.length}
+                      className="h-(--spacer-height) border-none p-0"
+                      style={
+                        {
+                          "--spacer-height": `${String(virtualizer.getVirtualItems()[0]?.start ?? 0)}px`,
+                        } as CSSProperties
+                      }
+                    />
+                  </tr>
+                )}
+                {virtualizer.getVirtualItems().map((virtualRow) => {
+                  const row = rows.at(virtualRow.index);
+                  if (!row) return null;
+                  return (
+                    <tr
+                      key={row.id}
+                      data-index={virtualRow.index}
+                      ref={virtualizer.measureElement}
+                      className="border-b border-border/50 hover:bg-muted/30"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <td
+                          key={cell.id}
+                          className="px-3 py-1.5 whitespace-nowrap"
+                        >
+                          <table.FlexRender cell={cell} />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+                {virtualizer.getVirtualItems().length > 0 && (
+                  <tr>
+                    <td
+                      colSpan={columns.length}
+                      className="h-(--spacer-height) border-none p-0"
+                      style={
+                        {
+                          "--spacer-height": `${String(
+                            virtualizer.getTotalSize() -
+                              (virtualizer.getVirtualItems().at(-1)?.end ?? 0),
+                          )}px`,
+                        } as CSSProperties
+                      }
+                    />
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

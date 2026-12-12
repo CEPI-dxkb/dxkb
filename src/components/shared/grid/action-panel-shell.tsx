@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -44,6 +45,153 @@ const railHeight = "80px"
 
 export type PanelOpenChangeReason = "toggle" | "drag"
 
+/** Tailwind's `md`, so the stacked shell's `max-md:` classes flip at the same width. */
+const stackedLayoutQuery = "(max-width: 47.999rem)"
+
+/**
+ * Whether the window is below `md`, where ResourceWorkspace and the Workspace pass
+ * `narrowLayout="stack"`. False on the server and the first client render (the side-by-side
+ * layout), then the window's answer; false without `matchMedia`. The library computes its
+ * geometry in JS and writes it inline, so the orientation and the bounds cannot come from CSS.
+ */
+export function useStackedLayout(): boolean {
+  const [stacked, setStacked] = useState(false)
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return
+    const query = window.matchMedia(stackedLayoutQuery)
+    const update = () => {
+      setStacked(query.matches)
+    }
+    update()
+    query.addEventListener("change", update)
+    return () => {
+      query.removeEventListener("change", update)
+    }
+  }, [])
+  return stacked
+}
+
+/**
+ * Moves focus to the panel's heading (`PanelBand`'s `data-panel-heading` h3) for a toggle-open or
+ * an open request, now if it is drawn, or once it is. A panel still loading (an `aria-busy`
+ * placeholder: the cold Jobs chunk, a collection record being read) is waited for; one that
+ * settles with no heading (an empty or multi-row panel) drops the request, as do focus moving
+ * on from where it was, a key, a pointer press and the cleanup (the panel closing or a newer
+ * request). Calls `onSettled` once the request is kept or dropped; returns the cleanup.
+ *
+ * The listeners are added after the event that raised the request has been dispatched (an
+ * effect runs once React has handled it), so that event never drops its own request.
+ */
+function focusHeadingWhenDrawn(
+  body: HTMLElement,
+  onSettled: () => void,
+): () => void {
+  const from = document.activeElement
+  let settled = false
+  const observer = new MutationObserver(check)
+  function stop() {
+    observer.disconnect()
+    document.removeEventListener("keydown", settle, true)
+    document.removeEventListener("pointerdown", settle, true)
+  }
+  function settle() {
+    if (settled) return
+    settled = true
+    stop()
+    onSettled()
+  }
+  /** Settles the request if it can; true once it is settled. */
+  function check(): boolean {
+    if (document.activeElement !== from) {
+      settle()
+      return true
+    }
+    const heading = body.querySelector<HTMLElement>("[data-panel-heading]")
+    if (heading) {
+      // The heading tops the panel, so it is in view: no scrolling of the card or its ancestors.
+      heading.focus({ preventScroll: true })
+      settle()
+      return true
+    }
+    if (body.querySelector('[aria-busy="true"]')) return false
+    settle()
+    return true
+  }
+  if (!check()) {
+    observer.observe(body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-busy"],
+    })
+    document.addEventListener("keydown", settle, true)
+    document.addEventListener("pointerdown", settle, true)
+  }
+  return stop
+}
+
+type PanelSize = number | string
+
+/**
+ * A size as the library reads it, in pixels of a group `groupPx` wide: a number or "Npx" is pixels,
+ * "N%" or a bare "N" a percentage. `null` for another unit (rem, vh), which is not resolved here.
+ */
+function sizeInPx(size: PanelSize, groupPx: number): number | null {
+  if (typeof size === "number") return size
+  const match = /^(\d+(?:\.\d+)?)(px|%)?$/.exec(size.trim())
+  if (!match) return null
+  const value = Number(match[1])
+  return match[2] === "px" ? value : (value / 100) * groupPx
+}
+
+/**
+ * Whether a group `groupPx` wide holds the open panel beside the main panel at `mainMin`. The
+ * panel's smallest open size is its minimum capped by its maximum, as the library clamps a size
+ * to the minimum and then to the maximum: a 340px minimum in a group whose 60% maximum is 216px
+ * opens at 216px. An unmeasured group or an unresolved unit counts as room. Half a pixel of slack
+ * covers the library's rounding of shares.
+ */
+function holdsOpenPanel(
+  groupPx: number | null,
+  mainMin: PanelSize,
+  bounds: { minSize: PanelSize; maxSize: PanelSize },
+): boolean {
+  if (groupPx === null) return true
+  const min = sizeInPx(bounds.minSize, groupPx)
+  if (min === null) return true
+  const max = sizeInPx(bounds.maxSize, groupPx)
+  const smallest = max === null ? min : Math.min(min, max)
+  const main = sizeInPx(mainMin, groupPx)
+  return main === null || main + smallest <= groupPx + 0.5
+}
+
+/**
+ * The room the group shares out between its panels, measured as the library measures it (the
+ * panels' sizes along the axis, summed; the handle is not shared out). `null` without a detail
+ * panel or before anything is laid out (a test without geometry).
+ */
+function groupWidthOf(
+  main: HTMLElement | null,
+  detail: HTMLElement | null,
+  vertical: boolean,
+): number | null {
+  if (!main || !detail) return null
+  const size = vertical
+    ? main.offsetHeight + detail.offsetHeight
+    : main.offsetWidth + detail.offsetWidth
+  return size > 0 ? size : null
+}
+
+/** The new width, or the old one when they differ by less than a pixel (no re-render for noise). */
+function settledWidth(previous: number | null, next: number | null) {
+  if (previous !== null && next !== null && Math.abs(previous - next) < 1)
+    return previous
+  return next
+}
+
+/** The toggle's reason while the group cannot hold the open panel. */
+const tooNarrowReason = "The window is too narrow for the details panel"
+
 export interface ActionPanelShellProps {
   /** The table card or main content. */
   children: ReactNode
@@ -69,8 +217,9 @@ export interface ActionPanelShellProps {
   /** Uncontrolled: opens when `panelHasContent` turns true, closes when it turns false (today's ResourceWorkspace rule). */
   defaultOpen?: boolean
   /**
-   * Uncontrolled: every change of this number opens the panel (Enter on a grid row pins it, even
-   * after the toggle closed it). A controlled owner sets `open` itself.
+   * Every change of this number asks for the panel's heading to take focus once it is drawn (Enter
+   * on a grid row, the Workspace's Enter-opened preview), and, uncontrolled, opens the panel (even
+   * after the toggle closed it). A controlled owner sets `open` itself, in the same update.
    */
   openRequest?: number
   /** The open detail panel's size and limits; the rail is inside it, so they include the rail and the card around it. */
@@ -85,11 +234,19 @@ export interface ActionPanelShellProps {
   mainPanelId?: string
   /** The main panel's minimum size (default `"20%"`); Jobs keeps the table at half the row (`"50%"`). */
   mainMinSize?: number | string
+  /**
+   * The main panel's minimum while the group is too narrow to hold `mainMinSize` beside the open
+   * panel's minimum (the Workspace's 560px table beside its 340px panel, in a row the docked
+   * copilot chat has narrowed). Decided from the group's own width, never the viewport's. Omit
+   * to apply `mainMinSize` at every width.
+   */
+  mainMinFallback?: number | string
   /** Today's ids, unchanged: saved layouts and e2e locators key on them. */
   panelId: string
   /**
    * "stack": lay the shell out as a column (the rail as a row above the body, the group not
-   * resizable). The caller decides when: ResourceWorkspace below `md`; Jobs and Workspace never.
+   * resizable). The caller decides when: ResourceWorkspace and the Workspace below `md`
+   * (`useStackedLayout`); Jobs never.
    */
   narrowLayout?: "stack" | "none"
   panelLabel?: string
@@ -99,6 +256,15 @@ export interface ActionPanelShellProps {
  * The table beside one collapsible detail panel that holds the rail and the panel body. Closed,
  * the panel collapses to the rail's width, so the rail (and the focused toggle, popover state and
  * `finalFocus` refs in its tiles) stays mounted in the same element whether the body shows or not.
+ *
+ * Focus (plan §8.6): a toggle-open or an `openRequest` moves focus to the panel's heading once it
+ * is drawn (`focusHeadingWhenDrawn`); a selection-driven open leaves it in the grid, and Hide
+ * leaves it on the toggle, the same still-mounted button.
+ *
+ * A group too narrow for the open panel (its smallest open size, the minimum capped by the
+ * maximum, beside the main panel's minimum) shows it closed whatever `open` says, with the toggle
+ * disabled and saying why, so the toggle never reads "Hide" beside a panel at the rail's width;
+ * the panel opens once the group has room, as the owner asked.
  *
  * "Closed" is `isCollapsed()`, never a share of 0 (the collapsed share is the rail's). Open and
  * close go through the panel handle in a layout effect; a drag or key that collapses or expands
@@ -121,6 +287,7 @@ export function ActionPanelShell({
   panelSize,
   mainPanelId,
   mainMinSize = "20%",
+  mainMinFallback,
   panelId,
   narrowLayout = "none",
   panelLabel = "Details",
@@ -144,17 +311,79 @@ export function ActionPanelShell({
     // back; the toggle can still open the empty state.
     if (!controlled) setUncontrolledOpen(panelHasContent)
   }
+  // Bumped by each toggle-open and each open request: the panel's heading takes focus once it is
+  // drawn (plan §8.6). A selection-driven open bumps nothing, so focus stays in the grid.
+  const [headingRequest, setHeadingRequest] = useState(0)
   const [previousOpenRequest, setPreviousOpenRequest] = useState(openRequest)
   if (previousOpenRequest !== openRequest) {
     setPreviousOpenRequest(openRequest)
+    setHeadingRequest(headingRequest + 1)
     if (!controlled) setUncontrolledOpen(true)
   }
-  const open = !railHidden && (controlled ? controlledOpen : uncontrolledOpen)
+  // The group's width, measured when the library lays it out and when the group resizes: `null`
+  // until it has been, and where nothing is laid out (a test without geometry).
+  const [groupPx, setGroupPx] = useState<number | null>(null)
+  const groupElementRef = useRef<HTMLDivElement>(null)
+  const mainElementRef = useRef<HTMLDivElement>(null)
+  const panelElementRef = useRef<HTMLDivElement>(null)
+  const measureGroup = () => {
+    const measured = groupWidthOf(
+      mainElementRef.current,
+      panelElementRef.current,
+      stacked,
+    )
+    setGroupPx((previous) => settledWidth(previous, measured))
+  }
+  // A resize that leaves every share as it was (an open panel no bound holds) reaches no layout
+  // callback, so the group is watched too.
+  useEffect(() => {
+    const group = groupElementRef.current
+    if (!group || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => {
+      setGroupPx((previous) =>
+        settledWidth(
+          previous,
+          groupWidthOf(mainElementRef.current, panelElementRef.current, stacked),
+        ),
+      )
+    })
+    observer.observe(group)
+    return () => {
+      observer.disconnect()
+    }
+  }, [stacked])
+  const mainMin =
+    mainMinFallback !== undefined &&
+    !holdsOpenPanel(groupPx, mainMinSize, panelBounds)
+      ? mainMinFallback
+      : mainMinSize
+  const roomForPanel = holdsOpenPanel(groupPx, mainMin, panelBounds)
+  const open =
+    !railHidden &&
+    roomForPanel &&
+    (controlled ? controlledOpen : uncontrolledOpen)
 
   const setOpen = (next: boolean, reason: PanelOpenChangeReason) => {
     if (!controlled) setUncontrolledOpen(next)
     onOpenChange?.(next, reason)
   }
+
+  const bodyRef = useRef<HTMLElement>(null)
+  // The last request kept or dropped. A request the panel closes on is dropped, so a later
+  // selection-driven open never takes focus for it; Strict Mode's second run of the effect
+  // finds the request still open and watches again.
+  const settledHeadingRequest = useRef(0)
+  useEffect(() => {
+    if (!open) {
+      settledHeadingRequest.current = headingRequest
+      return
+    }
+    const body = bodyRef.current
+    if (settledHeadingRequest.current === headingRequest || !body) return
+    return focusHeadingWhenDrawn(body, () => {
+      settledHeadingRequest.current = headingRequest
+    })
+  }, [open, headingRequest])
 
   // The panel reads `defaultSize` when it registers (mount, a new id, the rail coming back), and a
   // changed `defaultSize` re-registers it, so it is snapshotted per registration: closed, it
@@ -215,22 +444,24 @@ export function ActionPanelShell({
   // its next commit. Bumped from here, the effect above runs in that commit, after the group's
   // own effects, so an open panel the old bound left collapsed opens under the new one. A
   // constant `mainMinSize` never bumps it.
-  const appliedMainMinRef = useRef(mainMinSize)
+  const appliedMainMinRef = useRef(mainMin)
   useLayoutEffect(() => {
-    if (appliedMainMinRef.current === mainMinSize) return
-    appliedMainMinRef.current = mainMinSize
+    if (appliedMainMinRef.current === mainMin) return
+    appliedMainMinRef.current = mainMin
     setLayoutMismatches((count) => count + 1)
-  }, [mainMinSize])
+  }, [mainMin])
 
   return (
     <ResizablePanelGroup
       orientation={stacked ? "vertical" : "horizontal"}
       disabled={stacked}
       className="size-full min-h-0"
+      elementRef={groupElementRef}
       onLayoutChanged={(layout, meta) => {
         const reported = panelId in layout ? panelId : null
         if (reported !== registeredPanelId) setRegisteredPanelId(reported)
         if (reported === null) return
+        measureGroup()
         const collapsed = panelRef.current?.isCollapsed() ?? false
         // Mount, a container resize or an imperative open or close is no user's choice: `open`
         // stays, nothing is saved, and a panel that no longer matches `open` (a narrower group
@@ -254,7 +485,8 @@ export function ActionPanelShell({
     >
       <ResizablePanel
         id={mainId}
-        minSize={mainMinSize}
+        elementRef={mainElementRef}
+        minSize={mainMin}
         className="flex min-h-0 min-w-0 flex-col overflow-hidden"
       >
         {children}
@@ -270,6 +502,7 @@ export function ActionPanelShell({
           />
           <ResizablePanel
             panelRef={panelRef}
+            elementRef={panelElementRef}
             id={panelId}
             collapsible
             collapsedSize={closedSize}
@@ -294,9 +527,11 @@ export function ActionPanelShell({
                 <ActionRail
                   open={open}
                   onToggle={() => {
+                    if (!open) setHeadingRequest(headingRequest + 1)
                     setOpen(!open, "toggle")
                   }}
                   panelBodyId={open ? bodyId : undefined}
+                  toggleDisabledReason={roomForPanel ? null : tooNarrowReason}
                   narrow={stacked}
                 >
                   {tiles}
@@ -304,7 +539,9 @@ export function ActionPanelShell({
               </div>
               {open && (
                 <aside
+                  ref={bodyRef}
                   id={bodyId}
+                  data-slot="action-panel-body"
                   aria-label={panelLabel}
                   // Stacked, the body is short, so it scrolls as a whole (as today's
                   // stacked panel did); side by side its content owns its scrolling.

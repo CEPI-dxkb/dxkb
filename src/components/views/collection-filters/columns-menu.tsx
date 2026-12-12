@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Columns3,
   GripVertical,
   Plus,
   Rows3,
@@ -22,14 +21,16 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent } from "@/components/ui/popover";
 import type { GridDensity } from "@/lib/grid/density";
 import { cn } from "@/lib/utils";
 
+import {
+  ColumnsMenuTrigger,
+  columnsCustomised,
+  useColumnsMenuState,
+  type ColumnsMenuState,
+} from "./columns-menu-trigger";
 import { CheckMark, EmptyState } from "./facet-value-list";
 import { navigationTarget } from "./facet-values";
 import type { CollectionColumnControls, CollectionColumnOption } from "./types";
@@ -44,37 +45,37 @@ function dropIndex(from: number, to: number) {
   return to > from ? to - 1 : to;
 }
 
-interface DragState {
-  id: string;
-  from: number;
-  to: number;
-  ghostY: number;
-  lineY: number;
+/** The Columns menu, drawn with the page: its state, its trigger and its popup. */
+export function ColumnsMenu(controls: CollectionColumnControls) {
+  const menu = useColumnsMenuState();
+  return (
+    <Popover open={menu.open} onOpenChange={menu.setOpen}>
+      <ColumnsMenuTrigger columns={controls.columns} />
+      <ColumnsMenuContent menu={menu} {...controls} />
+    </Popover>
+  );
 }
 
-export function ColumnsMenu({
+/**
+ * The Columns menu's popup: the column list (search, show and hide, reorder by drag or Alt+arrows),
+ * the footer actions and, with `onDensityChange`, the density switch. Drawn inside the menu's
+ * `Popover`, from the state its owner holds (`useColumnsMenuState`).
+ */
+export function ColumnsMenuContent({
+  menu,
   columns,
   setColumns,
   resetColumns,
   density,
   onDensityChange,
-}: CollectionColumnControls) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [activeId, setActiveId] = useState<string | null>(null);
+}: CollectionColumnControls & { menu: ColumnsMenuState }) {
+  const { query, setQuery, activeId, setActiveId, drag, setDrag, dragRef } =
+    menu;
   const [announcement, setAnnouncement] = useState("");
   const [movedId, setMovedId] = useState<string | null>(null);
-  const [drag, setDrag] = useState<DragState | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const movedTimer = useRef<number | undefined>(undefined);
-  const dragRef = useRef<{
-    id: string;
-    from: number;
-    grabOffset: number;
-    clientY: number;
-    frame: number;
-  } | null>(null);
   const listId = useId();
   const hintId = useId();
 
@@ -83,7 +84,7 @@ export function ColumnsMenu({
       window.clearTimeout(movedTimer.current);
       if (dragRef.current) cancelAnimationFrame(dragRef.current.frame);
     },
-    [],
+    [dragRef],
   );
 
   const shown = columns.filter((column) => column.visible);
@@ -108,10 +109,7 @@ export function ColumnsMenu({
     rows.findIndex((row) => row.id === activeId),
   );
   const activeRow = rows.at(activeIndex);
-  const customised = columns.some(
-    (column, index) =>
-      column.visible !== column.defaultVisible || column.defaultIndex !== index,
-  );
+  const customised = columnsCustomised(columns);
   const optionId = (id: string) => `${listId}-${id}`;
 
   const announce = (message: string) => {
@@ -422,259 +420,224 @@ export function ColumnsMenu({
   };
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) {
-          setQuery("");
-          setActiveId(null);
-          endDrag(false);
-        }
-      }}
+    <PopoverContent
+      align="end"
+      size="flush"
+      variant="raised"
+      className="w-90 overflow-hidden"
+      initialFocus={inputRef}
+      aria-label={
+        density && onDensityChange ? "Columns and density" : "Columns"
+      }
     >
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            // Starts with the visible text (WCAG 2.5.3).
-            aria-label={`Columns ${String(shown.length)}/${String(columns.length)} shown${customised ? ", customised" : ""}`}
-            className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-input bg-background pr-1.5 pl-2 text-xs font-medium text-foreground shadow-xs outline-none hover:bg-foreground/5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/5"
-          />
-        }
-      >
-        <Columns3 aria-hidden="true" className="size-3.5" />
-        {"Columns "}
-        <span className="border-l border-border pl-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
-          {shown.length}/{columns.length}
-        </span>
-        {customised && (
-          <span
-            aria-hidden="true"
-            title="Differs from the default columns"
-            className="absolute -top-0.5 -right-0.5 size-2 rounded-full border-2 border-background bg-primary"
-          />
+      <div className="flex h-105 flex-col">
+        {density && onDensityChange && (
+          <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border pr-1.5 pl-3">
+            <span className="text-xs font-medium">Density</span>
+            <div
+              role="group"
+              aria-label="Row density"
+              className="flex items-center gap-0.5"
+            >
+              <DensityButton
+                label="Compact"
+                value="compact"
+                current={density}
+                onChange={onDensityChange}
+                icon={<Rows4 data-icon="inline-start" />}
+              />
+              <DensityButton
+                label="Comfortable"
+                value="comfortable"
+                current={density}
+                onChange={onDensityChange}
+                icon={<Rows3 data-icon="inline-start" />}
+              />
+            </div>
+          </div>
         )}
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        size="flush"
-        variant="raised"
-        className="w-90 overflow-hidden"
-        initialFocus={inputRef}
-        aria-label={
-          density && onDensityChange ? "Columns and density" : "Columns"
-        }
-      >
-        <div className="flex h-105 flex-col">
-          {density && onDensityChange && (
-            <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border pr-1.5 pl-3">
-              <span className="text-xs font-medium">Density</span>
-              <div
-                role="group"
-                aria-label="Row density"
-                className="flex items-center gap-0.5"
-              >
-                <DensityButton
-                  label="Compact"
-                  value="compact"
-                  current={density}
-                  onChange={onDensityChange}
-                  icon={<Rows4 data-icon="inline-start" />}
-                />
-                <DensityButton
-                  label="Comfortable"
-                  value="comfortable"
-                  current={density}
-                  onChange={onDensityChange}
-                  icon={<Rows3 data-icon="inline-start" />}
-                />
-              </div>
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-3">
+          <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-label="Find a column"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={activeRow ? optionId(activeRow.id) : undefined}
+            aria-autocomplete="list"
+            aria-describedby={hintId}
+            autoComplete="off"
+            spellCheck={false}
+            value={query}
+            placeholder={`Find among ${String(columns.length)} columns…`}
+            onChange={(event) => {
+              const next = event.target.value;
+              setQuery(next);
+              setActiveId(null);
+              if (listRef.current) listRef.current.scrollTop = 0;
+            }}
+            onKeyDown={onSearchKeyDown}
+            className="h-full min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+              className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-3" />
+            </button>
+          )}
+        </div>
+        <p id={hintId} className="sr-only">
+          Up and down arrows move through the columns, Enter shows or hides
+          the highlighted one, and Alt with up or down moves a shown column.
+        </p>
+
+        <div
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label="Columns"
+          aria-multiselectable="true"
+          onMouseLeave={() => {
+            if (drag === null) setActiveId(null);
+          }}
+          className={cn(
+            "relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1",
+            drag && "cursor-grabbing select-none",
+          )}
+        >
+          {rows.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title={`No column matches “${query.trim()}”`}
+              detail={`Searched the names of all ${String(columns.length)} columns.`}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onClick={() => {
+                    setQuery("");
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Clear search
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              {shownRows.length > 0 && (
+                <RowGroup
+                  label="Shown"
+                  count={searching ? `${String(shownRows.length)} of ${String(shown.length)}` : String(shown.length)}
+                  hint={searching ? "Clear search to reorder" : "Drag or Alt+↑↓ to reorder"}
+                >
+                  {shownRows.map(renderRow)}
+                </RowGroup>
+              )}
+              {hiddenRows.length > 0 && (
+                <RowGroup
+                  label="Hidden"
+                  count={searching ? `${String(hiddenRows.length)} of ${String(hidden.length)}` : String(hidden.length)}
+                  hint="A–Z · click to show"
+                >
+                  {hiddenRows.map(renderRow)}
+                </RowGroup>
+              )}
+            </>
+          )}
+
+          {drag && dropLineVisible && (
+            <span
+              aria-hidden="true"
+              style={{ "--column-drop-y": `${String(drag.lineY)}px` } as CSSProperties}
+              className="pointer-events-none absolute inset-x-2 top-0 z-40 flex h-0.5 translate-y-(--column-drop-y) items-center rounded-full bg-primary"
+            >
+              <span className="-ml-1 size-2 rounded-full border-2 border-primary bg-popover" />
+            </span>
+          )}
+          {drag && dragged && (
+            <div
+              aria-hidden="true"
+              style={{ "--column-ghost-y": `${String(drag.ghostY)}px` } as CSSProperties}
+              className="pointer-events-none absolute top-0 right-1 left-4 z-30 flex h-8 translate-y-(--column-ghost-y) items-center gap-2 rounded-md border border-primary/40 bg-popover/95 pr-2.5 pl-0.5 text-xs font-medium shadow-lg"
+            >
+              <span className="flex h-7 w-5 items-center justify-center text-foreground">
+                <GripVertical className="size-3.5" />
+              </span>
+              <CheckMark checked />
+              <span className="min-w-0 flex-1 truncate">{dragged.label}</span>
+              <span className="text-3xs text-muted-foreground tabular-nums">
+                {String(dropIndex(drag.from, drag.to) + 1)}
+              </span>
             </div>
           )}
-          <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-3">
-            <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-            <input
-              ref={inputRef}
-              type="text"
-              role="combobox"
-              aria-label="Find a column"
-              aria-expanded="true"
-              aria-controls={listId}
-              aria-activedescendant={activeRow ? optionId(activeRow.id) : undefined}
-              aria-autocomplete="list"
-              aria-describedby={hintId}
-              autoComplete="off"
-              spellCheck={false}
-              value={query}
-              placeholder={`Find among ${String(columns.length)} columns…`}
-              onChange={(event) => {
-                const next = event.target.value;
-                setQuery(next);
-                setActiveId(null);
-                if (listRef.current) listRef.current.scrollTop = 0;
-              }}
-              onKeyDown={onSearchKeyDown}
-              className="h-full min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                }}
-                onClick={() => {
-                  setQuery("");
-                  inputRef.current?.focus();
-                }}
-                className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <X className="size-3" />
-              </button>
-            )}
-          </div>
-          <p id={hintId} className="sr-only">
-            Up and down arrows move through the columns, Enter shows or hides
-            the highlighted one, and Alt with up or down moves a shown column.
-          </p>
-
-          <div
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-label="Columns"
-            aria-multiselectable="true"
-            onMouseLeave={() => {
-              if (drag === null) setActiveId(null);
-            }}
-            className={cn(
-              "relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1",
-              drag && "cursor-grabbing select-none",
-            )}
-          >
-            {rows.length === 0 ? (
-              <EmptyState
-                icon={SearchX}
-                title={`No column matches “${query.trim()}”`}
-                detail={`Searched the names of all ${String(columns.length)} columns.`}
-                action={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                    }}
-                    onClick={() => {
-                      setQuery("");
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    Clear search
-                  </Button>
-                }
-              />
-            ) : (
-              <>
-                {shownRows.length > 0 && (
-                  <RowGroup
-                    label="Shown"
-                    count={searching ? `${String(shownRows.length)} of ${String(shown.length)}` : String(shown.length)}
-                    hint={searching ? "Clear search to reorder" : "Drag or Alt+↑↓ to reorder"}
-                  >
-                    {shownRows.map(renderRow)}
-                  </RowGroup>
-                )}
-                {hiddenRows.length > 0 && (
-                  <RowGroup
-                    label="Hidden"
-                    count={searching ? `${String(hiddenRows.length)} of ${String(hidden.length)}` : String(hidden.length)}
-                    hint="A–Z · click to show"
-                  >
-                    {hiddenRows.map(renderRow)}
-                  </RowGroup>
-                )}
-              </>
-            )}
-
-            {drag && dropLineVisible && (
-              <span
-                aria-hidden="true"
-                style={{ "--column-drop-y": `${String(drag.lineY)}px` } as CSSProperties}
-                className="pointer-events-none absolute inset-x-2 top-0 z-40 flex h-0.5 translate-y-(--column-drop-y) items-center rounded-full bg-primary"
-              >
-                <span className="-ml-1 size-2 rounded-full border-2 border-primary bg-popover" />
-              </span>
-            )}
-            {drag && dragged && (
-              <div
-                aria-hidden="true"
-                style={{ "--column-ghost-y": `${String(drag.ghostY)}px` } as CSSProperties}
-                className="pointer-events-none absolute top-0 right-1 left-4 z-30 flex h-8 translate-y-(--column-ghost-y) items-center gap-2 rounded-md border border-primary/40 bg-popover/95 pr-2.5 pl-0.5 text-xs font-medium shadow-lg"
-              >
-                <span className="flex h-7 w-5 items-center justify-center text-foreground">
-                  <GripVertical className="size-3.5" />
-                </span>
-                <CheckMark checked />
-                <span className="min-w-0 flex-1 truncate">{dragged.label}</span>
-                <span className="text-3xs text-muted-foreground tabular-nums">
-                  {String(dropIndex(drag.from, drag.to) + 1)}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="flex h-9 shrink-0 items-center gap-0.5 border-t border-border pr-3 pl-1.5">
-            <FooterAction
-              disabled={hidden.length === 0}
-              onClick={() => {
-                setColumns({
-                  visibility: Object.fromEntries(
-                    columns.map((column) => [column.id, true]),
-                  ),
-                });
-                announce(`All ${String(columns.length)} columns shown.`);
-              }}
-            >
-              Show all
-            </FooterAction>
-            <FooterAction
-              disabled={shown.length <= 1}
-              onClick={() => {
-                const first = shown.at(0);
-                if (!first) return;
-                setColumns({
-                  visibility: Object.fromEntries(
-                    columns.map((column) => [column.id, column.id === first.id]),
-                  ),
-                });
-                announce(`Only ${first.label} shown.`);
-              }}
-            >
-              Hide all but first
-            </FooterAction>
-            <FooterAction
-              disabled={!customised}
-              onClick={() => {
-                resetColumns();
-                setActiveId(null);
-                announce("Columns reset to the default set and order.");
-              }}
-            >
-              Reset to default
-            </FooterAction>
-            <span className="ml-auto text-3xs text-muted-foreground tabular-nums">
-              <span className="font-semibold text-foreground">{shown.length}</span>
-              /{columns.length} shown
-            </span>
-          </div>
-          <div role="status" aria-live="polite" className="sr-only">
-            {announcement}
-          </div>
         </div>
-      </PopoverContent>
-    </Popover>
+
+        <div className="flex h-9 shrink-0 items-center gap-0.5 border-t border-border pr-3 pl-1.5">
+          <FooterAction
+            disabled={hidden.length === 0}
+            onClick={() => {
+              setColumns({
+                visibility: Object.fromEntries(
+                  columns.map((column) => [column.id, true]),
+                ),
+              });
+              announce(`All ${String(columns.length)} columns shown.`);
+            }}
+          >
+            Show all
+          </FooterAction>
+          <FooterAction
+            disabled={shown.length <= 1}
+            onClick={() => {
+              const first = shown.at(0);
+              if (!first) return;
+              setColumns({
+                visibility: Object.fromEntries(
+                  columns.map((column) => [column.id, column.id === first.id]),
+                ),
+              });
+              announce(`Only ${first.label} shown.`);
+            }}
+          >
+            Hide all but first
+          </FooterAction>
+          <FooterAction
+            disabled={!customised}
+            onClick={() => {
+              resetColumns();
+              setActiveId(null);
+              announce("Columns reset to the default set and order.");
+            }}
+          >
+            Reset to default
+          </FooterAction>
+          <span className="ml-auto text-3xs text-muted-foreground tabular-nums">
+            <span className="font-semibold text-foreground">{shown.length}</span>
+            /{columns.length} shown
+          </span>
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">
+          {announcement}
+        </div>
+      </div>
+    </PopoverContent>
   );
 }
 

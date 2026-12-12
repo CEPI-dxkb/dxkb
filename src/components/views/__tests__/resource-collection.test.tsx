@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import {
   useImperativeHandle,
   useState,
-  type ReactElement,
   type ReactNode,
 } from "react";
 import type { DataRepository } from "@/lib/data-api";
@@ -2662,13 +2661,12 @@ describe("ResourceCollection on the grid kit", () => {
     expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.12": true });
   });
 
-  it("opens the panel on Enter and moves focus to its heading", () => {
+  // The shell moves focus to the panel's heading on each open request, waiting for a record
+  // still loading; `action-panel-shell.test.tsx` ("heading focus") covers that.
+  it("asks the shell to open the panel on Enter", () => {
     const result = collectionResult({ rows: [row, rowB] });
     useResourceCollection.mockReturnValue(result);
-    const { rerender } = render(<ResourceCollection {...props} />);
-    const heading = document.createElement("h3");
-    heading.tabIndex = -1;
-    screen.getByTestId("detail").append(heading);
+    render(<ResourceCollection {...props} />);
     expect(screen.getByTestId("workspace")).toHaveAttribute(
       "data-open-request",
       "0",
@@ -2680,14 +2678,8 @@ describe("ResourceCollection on the grid kit", () => {
       "data-open-request",
       "1",
     );
-    expect(heading).toHaveFocus();
     // The cursor row was already the selection, so Enter leaves it.
     expect(result.setSelection).not.toHaveBeenCalled();
-
-    // A later render does not pull focus back.
-    screen.getByTestId("data-table").focus();
-    rerender(<ResourceCollection {...props} />);
-    expect(screen.getByTestId("data-table")).toHaveFocus();
   });
 
   it("selects the cursor row alone when Enter opens a row that is not selected", () => {
@@ -2739,56 +2731,6 @@ describe("ResourceCollection on the grid kit", () => {
     keyAction({ kind: "focusSearch" });
     expect(dataTableProps.cursorRowId).toBeNull();
     expect(result.setSelection).not.toHaveBeenCalled();
-  });
-
-  describe("a heading focus still waiting for its record", () => {
-    function enterWhileLoading() {
-      const loading = collectionResult({
-        rows: [row, rowB],
-        detail: null,
-        isDetailLoading: true,
-      });
-      useResourceCollection.mockReturnValue(loading);
-      const view = render(<ResourceCollection {...props} />);
-      screen.getByTestId("data-table").focus();
-      keyAction({ kind: "move", delta: 1, mode: "cursor" });
-      keyAction({ kind: "open" });
-      return view;
-    }
-
-    function recordArrives(rerender: (ui: ReactElement) => void) {
-      const heading = document.createElement("h3");
-      heading.tabIndex = -1;
-      // Beside the mocked panel, not in it: drawing the record's name replaces
-      // the panel's children.
-      screen.getByTestId("detail").parentElement?.append(heading);
-      useResourceCollection.mockReturnValue(
-        collectionResult({ rows: [row, rowB] }),
-      );
-      rerender(<ResourceCollection {...props} />);
-      return heading;
-    }
-
-    it("takes focus once the record is drawn, while focus stays on the grid", () => {
-      const { rerender } = enterWhileLoading();
-      expect(recordArrives(rerender)).toHaveFocus();
-    });
-
-    it("is dropped once focus leaves the grid", () => {
-      const { rerender } = enterWhileLoading();
-      const search = screen.getByRole("searchbox", { name: "Search keywords" });
-      search.focus();
-      recordArrives(rerender);
-      expect(search).toHaveFocus();
-    });
-
-    it("is dropped by the next key", () => {
-      const { rerender } = enterWhileLoading();
-      keyAction({ kind: "move", delta: 1, mode: "cursor" });
-      const heading = recordArrives(rerender);
-      expect(heading).not.toHaveFocus();
-      expect(screen.getByTestId("data-table")).toHaveFocus();
-    });
   });
 
   it("resets the cursor with the selection when the loaded keyword changes", async () => {

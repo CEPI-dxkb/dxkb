@@ -280,7 +280,12 @@ function renderSearchInfoPanel(
   const { selectedIds, activeTab, selectedRow, isLoading } = props;
 
   if (selectedIds.length === 1 && isLoading) {
-    return <div className="p-4 text-sm">Loading...</div>;
+    // Busy, so a heading focus Enter asked for waits for the record (`ActionPanelShell`).
+    return (
+      <div aria-busy="true" className="p-4 text-sm">
+        Loading...
+      </div>
+    );
   }
 
   let order: string[] = [];

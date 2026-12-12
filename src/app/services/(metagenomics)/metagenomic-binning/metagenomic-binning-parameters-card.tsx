@@ -32,7 +32,6 @@ import {
   type MetagenomicBinningFormData,
 } from "@/lib/forms/(metagenomics)/metagenomic-binning/metagenomic-binning-form-schema";
 import { metagenomicBinningParameters } from "@/lib/services/info/metagenomic-binning";
-import { cn } from "@/lib/utils";
 
 export function BinningParametersCard({
   controller,
@@ -79,12 +78,7 @@ export function BinningParametersCard({
                               );
                           }}
                         >
-                          <div
-                            className={cn(
-                              "flex items-center gap-3",
-                              metaspadesDisabled && "text-muted-foreground",
-                            )}
-                          >
+                          <div className="flex items-center gap-3">
                             <RadioGroupItem
                               value="metaspades"
                               id="metaspades"

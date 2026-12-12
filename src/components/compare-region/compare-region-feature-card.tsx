@@ -110,7 +110,6 @@ function FeatureDetails({ chosen, id }: FeatureDetailsProps) {
         className="scrollbar-themed -mx-3 min-h-0 flex-1 overflow-y-auto border-y"
       >
         <InfoPanel
-          variant="search"
           activeTab="genome_feature"
           selectedIds={[feature.fid]}
           selectedRow={found ?? featureStandIn(feature, row)}

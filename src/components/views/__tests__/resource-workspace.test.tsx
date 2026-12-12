@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import {
   panelShares,
@@ -7,6 +7,7 @@ import {
   stubResizableGeometry,
 } from "@/test-helpers/resizable";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
+import { InfoPanel } from "@/components/detail-panel/info-panel";
 import { ResourceWorkspace } from "../resource-workspace";
 
 /**
@@ -558,5 +559,81 @@ describe("ResourceWorkspace slot mounting", () => {
     expect(
       [...container.querySelectorAll("[data-panel]")].map((panel) => panel.id),
     ).toHaveLength(4);
+  });
+});
+
+describe("ResourceWorkspace with a collection's InfoPanel (plan §8.6)", () => {
+  const genome = {
+    genome_id: "83332.12",
+    genome_name: "Mycobacterium tuberculosis H37Rv",
+  };
+
+  /** What a collection renders: Enter selects the cursor row and bumps `openRequest` together. */
+  function Collection({
+    selected,
+    loaded,
+    openRequest,
+  }: {
+    selected: boolean;
+    loaded: boolean;
+    openRequest: number;
+  }) {
+    return (
+      <ResourceWorkspace
+        hasSidePanel={selected}
+        openRequest={openRequest}
+        sidePanel={
+          <InfoPanel
+            selectedIds={selected ? [genome.genome_id] : []}
+            activeTab="genome"
+            isLoading={!loaded}
+            selectedRow={loaded ? genome : null}
+          />
+        }
+      >
+        <button type="button">grid</button>
+      </ResourceWorkspace>
+    );
+  }
+
+  it("moves focus from the grid to the record's heading once it has loaded, after Enter asked for it", async () => {
+    mockViewport(false);
+    const { rerender } = render(
+      <Collection selected={false} loaded={false} openRequest={0} />,
+      { wrapper: createUiPreferencesWrapper() },
+    );
+    const grid = screen.getByRole("button", { name: "grid" });
+    grid.focus();
+
+    rerender(<Collection selected loaded={false} openRequest={1} />);
+    // The record is still being read: the shell keeps the request and focus stays put.
+    expect(screen.getByText("Loading...")).toHaveAttribute("aria-busy", "true");
+    expect(grid).toHaveFocus();
+
+    rerender(<Collection selected loaded openRequest={1} />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: genome.genome_name }),
+      ).toHaveFocus();
+    });
+  });
+
+  it("leaves focus in the grid when a click selects the row (no open request)", async () => {
+    mockViewport(false);
+    const { rerender } = render(
+      <Collection selected={false} loaded={false} openRequest={0} />,
+      { wrapper: createUiPreferencesWrapper() },
+    );
+    const grid = screen.getByRole("button", { name: "grid" });
+    grid.focus();
+    rerender(<Collection selected loaded={false} openRequest={0} />);
+    rerender(<Collection selected loaded openRequest={0} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole("heading", { name: genome.genome_name }),
+    ).not.toHaveFocus();
+    expect(grid).toHaveFocus();
   });
 });

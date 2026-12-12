@@ -1482,6 +1482,30 @@ describe("JobsBrowser page layout", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps its toolbar on one line, the search flexing to share the row, so the open panel never moves the rows", async () => {
+    renderBrowser();
+    await screen.findByText("my assembly");
+    const search = screen.getByRole("searchbox", { name: "Search jobs" });
+    expect(search.closest("[class*='flex-nowrap']")).not.toBeNull();
+    expect(search.parentElement).toHaveClass(
+      "min-w-24",
+      "flex-1",
+      "max-w-64",
+      "@xs:min-w-36",
+      "@4xl:max-w-96",
+    );
+  });
+
+  it("folds Archived into More filters under 24rem (the menu itself: jobs-toolbar.test.tsx)", async () => {
+    renderBrowser();
+    await screen.findByText("my assembly");
+    const archived = screen.getByRole("switch", { name: "Archived" });
+    expect(archived.closest(".\\@sm\\:flex")).toHaveClass("hidden");
+    expect(screen.getByRole("button", { name: "More filters" })).toHaveClass(
+      "@sm:hidden",
+    );
+  });
+
   it("says how many jobs are selected, and the toggle closes and reopens the panel", async () => {
     const user = userEvent.setup();
     renderBrowser();

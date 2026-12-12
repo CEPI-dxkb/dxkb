@@ -18,6 +18,7 @@ import { FacetValueList, RefreshHairline } from "./facet-value-list";
 import {
   describeFilter,
   displayFacetValue,
+  facetOptionLabel,
   type FacetValueOption,
 } from "./facet-values";
 import type { FacetStatus } from "./types";
@@ -99,7 +100,12 @@ export function ActiveFilterPill({
   const inputRef = useRef<HTMLInputElement>(null);
   const { label, values } = view;
   const active = values.length > 0;
-  const description = describeFilter(label, values);
+  // A value shows as its list shows it (a display name), not as its raw id.
+  const shownValue = (value: string) =>
+    facetOptionLabel(
+      view.options.find((option) => option.value === value) ?? { value },
+    );
+  const description = describeFilter(label, values.map(shownValue));
 
   const trigger = active ? (
     <button
@@ -128,7 +134,7 @@ export function ActiveFilterPill({
           values[0] === "" && "italic",
         )}
       >
-        {displayFacetValue(values[0])}
+        {shownValue(values[0])}
       </span>
       {values.length > 1 && (
         <span className="shrink-0 text-2xs font-semibold text-primary tabular-nums dark:text-foreground">

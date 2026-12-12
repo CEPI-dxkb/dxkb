@@ -3,7 +3,9 @@ import { dirname, join, resolve } from "node:path";
 import { useRef, useState } from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ActionPanelShell } from "@/components/shared/grid/action-panel-shell";
 import { createQueryClientWrapper } from "@/test-helpers/react";
+import { stubResizableGeometry } from "@/test-helpers/resizable";
 import {
   aliasPath,
   valueImportsMatching,
@@ -152,6 +154,48 @@ describe("LazyJobDetailsPanel", () => {
 
     expect(screen.getByTestId("panel-band")).toHaveTextContent("my assembly");
     expect(loads.panel).toBe(2);
+  });
+});
+
+describe("LazyJobDetailsPanel in the details panel", () => {
+  stubResizableGeometry(800);
+
+  /** The Jobs page's shell around the lazy panel, opened from its toggle. */
+  function JobsPanelHarness() {
+    const { LazyJobDetailsPanel } = lazy;
+    const [open, setOpen] = useState(false);
+    return (
+      <ActionPanelShell
+        open={open}
+        onOpenChange={setOpen}
+        panel={<LazyJobDetailsPanel job={job} />}
+        emptyPanel={null}
+        panelHasContent
+        panelBounds={{ defaultSize: "30%", minSize: 190, maxSize: 680 }}
+        panelSize={{ onCommit: () => undefined }}
+        panelId="jobs-details"
+      >
+        <p>table</p>
+      </ActionPanelShell>
+    );
+  }
+
+  it("moves focus to the band's heading once a cold chunk lands after the toggle opened the panel", async () => {
+    render(<JobsPanelHarness />, { wrapper: createQueryClientWrapper() });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show details panel" }),
+    );
+    expect(screen.getByTestId("panel-band-placeholder")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toHaveFocus();
+
+    await act(async () => {
+      panelGate.open();
+      await lazy.preloadJobDetailsPanel();
+    });
+
+    expect(screen.getByRole("heading", { name: "my assembly" })).toHaveFocus();
   });
 });
 

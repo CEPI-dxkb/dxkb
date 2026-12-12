@@ -1285,7 +1285,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow({
                   ? "sticky-first"
                   : "grid"
             }
-            data-sorted={kind === "plain" && sorted ? true : undefined}
+            data-sorted={kind !== "select" && sorted ? true : undefined}
             className={clsx(
               // No ellipsis: text-overflow has no effect on a flex container,
               // so overflow-hidden is all `truncate` did.

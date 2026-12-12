@@ -2191,4 +2191,24 @@ describe("DataTable sorted column", () => {
       screen.getByRole("columnheader", { name: /Strain Name/ }),
     ).toHaveAttribute("aria-sort", "none");
   });
+
+  it("marks the sorted body cell, the sticky first column's included", () => {
+    render(
+      <DataTable
+        id="sorted-sticky"
+        data={[{ genome_id: "1", strain_name: "First" }]}
+        columns={sortColumns}
+        totalItems={1}
+        resource="genome"
+        stickyFirstColumn
+        sorting={[{ id: "strain_name", desc: false }]}
+      />,
+    );
+
+    const cells = screen.getAllByRole("row")[1].querySelectorAll("td");
+    expect(cells[1]).toHaveTextContent("First");
+    expect(cells[1]).toHaveAttribute("data-sorted", "true");
+    expect(cells[2]).not.toHaveAttribute("data-sorted");
+    expect(cells[0]).not.toHaveAttribute("data-sorted");
+  });
 });

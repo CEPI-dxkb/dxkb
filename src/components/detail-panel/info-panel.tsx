@@ -16,7 +16,22 @@ import { surveillanceFields } from "@/constants/datafields/surveillance";
 import { taxonomyFields } from "@/constants/datafields/taxonomy";
 import { ppiFields } from "@/constants/datafields/ppi";
 import type { DataFieldMap } from "@/constants/datafields/types";
-import { DetailPanel, type DetailField } from "./index";
+import type { ReactNode } from "react";
+import {
+  DetailPanel,
+  DetailRow,
+  DetailRows,
+  PanelBand,
+  PanelChip,
+  PanelSection,
+  detailFieldDisplay,
+  hasDetailFieldValue,
+  type DetailField,
+} from "./index";
+import { dataResources, type DataResource } from "@/lib/data-api/types";
+import { bandTone } from "@/lib/grid/band-tones";
+import { viewIcons } from "@/components/views/view-icons";
+import { resourceSingularLabels } from "@/lib/views/resource-singular-labels";
 import { isLinkValue, resolveLink } from "./metadata-link-policy";
 import { MetadataLink, MetadataLinkButton } from "./metadata-link";
 import { formatOwner, formatFileSize } from "@/lib/services/workspace/helpers";
@@ -161,8 +176,102 @@ function detailValue(
   return value;
 }
 
-function hasDetailValue({ value }: DetailField): boolean {
-  return value !== undefined && value !== null && value !== "";
+interface SearchDetailField extends DetailField {
+  id: string;
+}
+
+const dataResourceNames: ReadonlySet<string> = new Set(dataResources);
+
+function isPanelResource(value: string): value is DataResource {
+  return dataResourceNames.has(value);
+}
+
+/** A scalar shown as text: a string or number as is, anything else (an array, an object, nothing) as "". */
+function textValue(value: unknown): string {
+  return typeof value === "string" || typeof value === "number"
+    ? String(value)
+    : "";
+}
+
+/** IDs, accessions, checksums and sequences: set in monospace, with a copy button when the value is one string. */
+const codeLikeField =
+  /(^|_)(id|ids|identifier|accession|accessions|md5|locus_tag|sequence)(_[ab])?$/;
+
+/**
+ * The record's band: tinted by its driving field (plan §5.1, `bandTone`),
+ * with that value as the first chip, in its tone, and the record's other
+ * status-like values after it as neutral chips.
+ */
+function SearchPanelBand({
+  activeTab,
+  row,
+  kicker,
+  emblem,
+  title,
+  chipFields,
+}: {
+  activeTab: string;
+  row: Record<string, unknown> | null | undefined;
+  kicker: string;
+  emblem: ReactNode;
+  title: string;
+  chipFields: readonly string[];
+}) {
+  const { tone, value } = isPanelResource(activeTab)
+    ? bandTone(activeTab, row ?? null)
+    : { tone: "neutral" as const, value: null };
+  const otherChips = chipFields
+    .map((field) => ({ field, text: textValue(row?.[field]).trim() }))
+    .filter(({ text }) => text !== "" && text !== value);
+  const chips =
+    value !== null || otherChips.length > 0 ? (
+      <>
+        {value !== null && <PanelChip tone={tone}>{value}</PanelChip>}
+        {otherChips.map(({ field, text }) => (
+          <PanelChip key={field}>{text}</PanelChip>
+        ))}
+      </>
+    ) : undefined;
+  return (
+    <PanelBand
+      tone={tone}
+      emblem={emblem}
+      kicker={kicker}
+      title={title}
+      chips={chips}
+    />
+  );
+}
+
+/** A section's rows, or "None available" when none of its fields has a value. */
+function SearchDetailRows({ fields }: { fields: SearchDetailField[] }) {
+  if (fields.length === 0) {
+    return (
+      <p className="px-3 py-1.5 text-xs text-muted-foreground italic">
+        None available
+      </p>
+    );
+  }
+  return (
+    <DetailRows pairs>
+      {fields.map((field) => {
+        const codeLike = codeLikeField.test(field.id);
+        const copyable =
+          codeLike &&
+          (typeof field.value === "string" || typeof field.value === "number");
+        return (
+          <DetailRow
+            key={field.id}
+            label={field.label}
+            mono={codeLike}
+            copyValue={copyable ? String(field.value) : undefined}
+          >
+            {detailFieldDisplay(field)}
+          </DetailRow>
+        );
+      })}
+    </DetailRows>
+  );
 }
 
 function renderSearchInfoPanel(
@@ -178,10 +287,15 @@ function renderSearchInfoPanel(
   let fieldFile: DataFieldMap = {};
   let allowedFields: string[] = [];
   let panelTitleField = "";
+  let emblem: ReactNode = viewIcons.overview;
+  /** Status-like fields shown as neutral chips after the band's driving value. */
+  let chipFields: string[] = [];
 
   switch (activeTab) {
     case "genome":
       panelTitleField = "genome_name";
+      emblem = viewIcons.genomes;
+      chipFields = ["genome_quality"];
       fieldFile = genomeFields;
       allowedFields = [
         "genome_id",
@@ -289,6 +403,8 @@ function renderSearchInfoPanel(
       break;
     case "genome_sequence":
       panelTitleField = "sequence_id";
+      emblem = viewIcons.sequences;
+      chipFields = ["sequence_status"];
       fieldFile = genomeSequenceFields;
       allowedFields = [
         "genome_id",
@@ -315,6 +431,8 @@ function renderSearchInfoPanel(
       ];
       break;
     case "genome_amr":
+      panelTitleField = "antibiotic";
+      emblem = viewIcons.amrPhenotypes;
       fieldFile = genomeAmrFields;
       allowedFields = [
         "taxon_id",
@@ -346,6 +464,7 @@ function renderSearchInfoPanel(
       break;
     case "genome_feature":
       panelTitleField = "patric_id";
+      emblem = viewIcons.features;
       fieldFile = genomeFeatureFields;
       allowedFields = [
         "genome_id",
@@ -401,6 +520,8 @@ function renderSearchInfoPanel(
       break;
     case "strain":
       panelTitleField = "strain";
+      emblem = viewIcons.strains;
+      chipFields = ["status"];
       fieldFile = strainFields;
       allowedFields = [
         "taxon_id",
@@ -443,6 +564,7 @@ function renderSearchInfoPanel(
       break;
     case "protein_feature":
       panelTitleField = "genome_id";
+      emblem = viewIcons.domainsAndMotifs;
       fieldFile = proteinFeatureFields;
       allowedFields = [
         "genome_id",
@@ -480,6 +602,7 @@ function renderSearchInfoPanel(
       break;
     case "epitope":
       panelTitleField = "epitope_id";
+      emblem = viewIcons.epitopes;
       fieldFile = epitopeFields;
       allowedFields = [
         "epitope_id",
@@ -505,6 +628,7 @@ function renderSearchInfoPanel(
       break;
     case "protein_structure":
       panelTitleField = "pdb_id";
+      emblem = viewIcons.proteinStructures;
       fieldFile = proteinStructureFields;
       allowedFields = [
         "pdb_id",
@@ -529,6 +653,7 @@ function renderSearchInfoPanel(
       break;
     case "surveillance":
       panelTitleField = "sample_identifier";
+      emblem = viewIcons.surveillance;
       fieldFile = surveillanceFields;
       allowedFields = [
         "project_identifier",
@@ -637,6 +762,7 @@ function renderSearchInfoPanel(
       break;
     case "serology":
       panelTitleField = "sample_identifier";
+      emblem = viewIcons.serology;
       fieldFile = serologyFields;
       allowedFields = [
         "project_identifier",
@@ -672,6 +798,7 @@ function renderSearchInfoPanel(
       break;
     case "ppi":
       panelTitleField = "interactor_a";
+      emblem = viewIcons.interactions;
       fieldFile = ppiFields;
       allowedFields = [
         "genome_id_a",
@@ -708,6 +835,7 @@ function renderSearchInfoPanel(
       break;
     case "taxonomy":
       panelTitleField = "taxon_name";
+      emblem = viewIcons.taxonomy;
       fieldFile = taxonomyFields;
       allowedFields = [
         "taxon_id",
@@ -726,6 +854,7 @@ function renderSearchInfoPanel(
       break;
     case "experiment":
       panelTitleField = "exp_name";
+      emblem = viewIcons.experiments;
       fieldFile = experimentFields;
       allowedFields = [
         "exp_id",
@@ -758,6 +887,7 @@ function renderSearchInfoPanel(
       break;
     case "bioset":
       panelTitleField = "bioset_name";
+      emblem = viewIcons.biosets;
       fieldFile = biosetFields;
       allowedFields = [
         "exp_id",
@@ -791,6 +921,7 @@ function renderSearchInfoPanel(
       break;
     case "sequence_feature":
       panelTitleField = "sf_name";
+      emblem = viewIcons.sfvt;
       fieldFile = sequenceFeatureFields;
       allowedFields = [
         "sf_name",
@@ -851,10 +982,22 @@ function renderSearchInfoPanel(
       {selectedIds.length === 1 ? (
         <>
           {!props.hideHeader && (
-            <DetailPanel.Header
-              title={
-                (selectedRow?.[panelTitleField] as string | undefined) ?? ""
+            <SearchPanelBand
+              activeTab={activeTab}
+              row={selectedRow}
+              kicker={
+                isPanelResource(activeTab)
+                  ? resourceSingularLabels[activeTab]
+                  : "Record"
               }
+              emblem={emblem}
+              // Never an empty heading (Enter focuses it): a record missing its
+              // title field is named by its id.
+              title={
+                textValue(selectedRow?.[panelTitleField]).trim() ||
+                selectedIds[0]
+              }
+              chipFields={chipFields}
             />
           )}
           {order.map((group) => {
@@ -863,7 +1006,7 @@ function renderSearchInfoPanel(
             );
             if (items.length === 0) return null;
 
-            const fields: DetailField[] = items.map((item) => {
+            function detailField(item: DisplayColumn): DetailField {
               const fieldId = item.id;
               const rawValue = detailValue(activeTab, fieldId, selectedRow);
               // Separators, GC content or e-value (DXKBCORE-407); links still
@@ -947,20 +1090,21 @@ function renderSearchInfoPanel(
                   </MetadataLink>
                 ),
               };
-            });
+            }
+            const fields: SearchDetailField[] = items.map((item) => ({
+              id: item.id,
+              ...detailField(item),
+            }));
 
-            if (props.hideEmptySections && !fields.some(hasDetailValue)) {
+            const visibleFields = fields.filter(hasDetailFieldValue);
+            if (props.hideEmptySections && visibleFields.length === 0) {
               return null;
             }
 
             return (
-              <DetailPanel.CollapsibleSection
-                key={group}
-                label={group}
-                variant="primary"
-              >
-                <DetailPanel.KeyValueTable fields={fields} />
-              </DetailPanel.CollapsibleSection>
+              <PanelSection key={group} title={group}>
+                <SearchDetailRows fields={visibleFields} />
+              </PanelSection>
             );
           })}
         </>

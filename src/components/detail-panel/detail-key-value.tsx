@@ -10,11 +10,30 @@ export interface DetailField {
   render?: () => ReactNode;
 }
 
+/** Whether a field has a value to show (an empty string counts as none). */
+export function hasDetailFieldValue({ value }: DetailField): boolean {
+  return value !== undefined && value !== null && value !== "";
+}
+
+/** A field's value as shown: its `render`, a formatted date or number, or the value as text. */
+export function detailFieldDisplay({
+  value,
+  format,
+  render,
+}: DetailField): ReactNode {
+  if (render) return render();
+  if (format === "date" && typeof value === "string") return formatDate(value);
+  if (format && format !== "date" && !Array.isArray(value)) {
+    return formatNumber(format, value);
+  }
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    return formatDate(value);
+  }
+  return String(value);
+}
 
 export function DetailKeyValueTable({ fields }: { fields: DetailField[] }) {
-  const visibleFields = fields.filter(
-    (f) => f.value !== undefined && f.value !== null && f.value !== "",
-  );
+  const visibleFields = fields.filter(hasDetailFieldValue);
 
   if (visibleFields.length === 0) {
     return (
@@ -27,23 +46,9 @@ export function DetailKeyValueTable({ fields }: { fields: DetailField[] }) {
   return (
     <table className="w-full">
       <tbody>
-        {visibleFields.map(({ label, value, format, render }) => {
-          let display: ReactNode;
-          if (render) {
-            display = render();
-          } else if (format === "date" && typeof value === "string") {
-            display = formatDate(value);
-          } else if (format && format !== "date" && !Array.isArray(value)) {
-            display = formatNumber(format, value);
-          } else if (
-            typeof value === "string" &&
-            /^\d{4}-\d{2}-\d{2}T/.test(value)
-          ) {
-            display = formatDate(value);
-          } else {
-            display = String(value);
-          }
-
+        {visibleFields.map((field) => {
+          const { label } = field;
+          const display = detailFieldDisplay(field);
           return (
             <tr key={label} className="border-b last:border-b-0">
               <td className="w-2/5 px-3 py-1.5 align-top text-xs font-medium text-muted-foreground">

@@ -1,0 +1,55 @@
+src/__tests__/next-config.test.ts
+  s_9905a78fbcba28::t_6e9932da09b4f1 80-110
+src/hooks/services/workspace/__tests__/use-workspace-directory.test.tsx
+  s_9905a78fbcba28::t_6d5acf39bd0972 153-202
+src/lib/__tests__/rerun-utility.test.ts
+  s_9905a78fbcba28::t_547e526b8722b0 1-2,15,405-447
+src/lib/api/__tests__/client.test.ts
+  s_9905a78fbcba28::t_ba53dc6f8695be 21-48
+src/lib/api/__tests__/types.test.ts
+  s_9905a78fbcba28::t_edd86331ab5fc4 21-24
+src/lib/auth/server/__tests__/actions.test.ts
+  s_9905a78fbcba28::t_f47bcc13fa6aa5 298-319
+src/lib/auth/server/adapters/__tests__/bvbrc-identity.test.ts
+  s_9905a78fbcba28::t_64a61a1d1cbaea 337-348,370-380
+src/lib/copilot/__tests__/attachments.test.ts
+  s_9905a78fbcba28::t_107597f4f117a5 92-103
+src/lib/data-api/__tests__/client.test.ts
+  s_9905a78fbcba28::t_9ec932e6354ec7 171-199
+src/lib/data-api/__tests__/query-options.test.ts
+  s_9905a78fbcba28::t_58fe7109433ae3 127-156
+src/lib/data-api/__tests__/server-repository.test.ts
+  s_9905a78fbcba28::t_fe45581393a832 103-123
+src/lib/services/__tests__/minhash.test.ts
+  s_9905a78fbcba28::t_3d97dc63bcaee9 1-85
+src/lib/services/__tests__/sra-validation.test.ts
+  s_9905a78fbcba28::t_db5b41a6ed9f32 1-73
+src/lib/services/workspace/__tests__/helpers.test.ts
+  s_9905a78fbcba28::t_22937062f97e04 545-568
+src/lib/services/workspace/__tests__/path-utils.test.ts
+  s_9905a78fbcba28::t_69e32b3af6062c 464-504
+src/lib/services/workspace/__tests__/setup.test.ts
+  s_9905a78fbcba28::t_094c3c26dfc67c 267-283
+src/lib/services/workspace/adapters/__tests__/http-workspace-repository.test.ts
+  s_9905a78fbcba28::t_44501ec744280e 3-7,41,46,62,745-807
+src/lib/taxon-view/__tests__/predicates.test.ts
+  s_9905a78fbcba28::t_349fd4cc0db498 3,6,71-105
+src/lib/vaxpipe/__tests__/runs-list-cache.test.ts
+  s_9905a78fbcba28::t_5cf0cabd827546 70-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c686cacd8b2ef51bde6cc1450c9bea5d2807c64e",
+  "prompts": {},
+  "sessions": {
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

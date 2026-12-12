@@ -80,6 +80,27 @@ describe("createServerDataRepository", () => {
     expect(headers.get("Authorization")).toBeNull();
   });
 
+  it("forwards the signed-in visitor's token and skips the data cache without anonymous", async () => {
+    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
+    setTestSession({ token: "secret-token" });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
+
+    const repository = await createServerDataRepository({
+      readScope: "member",
+      fetch: fetchMock,
+    });
+    await repository.member("genome", { operation: "member", id: "1.1" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(URL),
+      expect.objectContaining({ cache: "no-store", next: undefined }),
+    );
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("Authorization")).toBe("secret-token");
+  });
+
   it("skips Next's data cache for a caller that caches the result itself", async () => {
     process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     const fetchMock = vi

@@ -18,6 +18,34 @@ describe("API client", () => {
     });
   });
 
+  it("resolves undefined for an OK answer with an empty body", async () => {
+    server.use(http.get("/api/test", () => new HttpResponse(null, { status: 204 })));
+
+    await expect(apiGet("/api/test")).resolves.toBeUndefined();
+  });
+
+  it("resolves the raw text for an OK answer that is not JSON", async () => {
+    server.use(
+      http.get("/api/test", () => new HttpResponse("plain words, not json")),
+    );
+
+    await expect(apiGet("/api/test")).resolves.toBe("plain words, not json");
+  });
+
+  it("falls back to the body's message field when it has no error field", async () => {
+    server.use(
+      http.get("/api/test", () =>
+        HttpResponse.json({ message: "Quota exceeded" }, { status: 429 }),
+      ),
+    );
+
+    await expect(apiGet("/api/test")).rejects.toMatchObject({
+      message: "Quota exceeded",
+      status: 429,
+      code: "validation",
+    });
+  });
+
   it("does not retry or reload for ordinary upstream 401 responses", async () => {
     let calls = 0;
     const reload = vi.fn();

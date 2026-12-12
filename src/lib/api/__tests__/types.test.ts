@@ -1,6 +1,10 @@
 import { statusToErrorCode } from "../types";
 
 describe("statusToErrorCode", () => {
+  it.each([0, 200, 302])("maps the non-error status %i to unknown", (status) => {
+    expect(statusToErrorCode(status)).toBe("unknown");
+  });
+
   it("maps 401 to unauthenticated", () => {
     expect(statusToErrorCode(401)).toBe("unauthenticated");
   });

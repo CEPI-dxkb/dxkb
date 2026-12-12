@@ -89,6 +89,18 @@ describe("copilotAttachmentFields", () => {
     });
     expect(copilotAttachmentFields([])).toEqual({});
   });
+
+  it("puts a PDF in pdfs with its size, apart from images and files", () => {
+    expect(
+      copilotAttachmentFields([
+        { id: "3", kind: "pdf", name: "paper.pdf", size: 4096, dataUrl: "data:application/pdf;base64,AA" },
+      ]),
+    ).toEqual({
+      pdfs: [
+        { name: "paper.pdf", dataUrl: "data:application/pdf;base64,AA", size: 4096 },
+      ],
+    });
+  });
 });
 
 describe("copilotModelFor", () => {

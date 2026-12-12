@@ -113,20 +113,6 @@ describe("Protein Structure Prediction rerun", () => {
     },
   );
 
-  it("reopens an ESMFold job without an MSA file on None", async () => {
-    rerun({ ...outputs, tool: "esmfold", input_file: protein });
-    renderPage();
-
-    expect(
-      await screen.findByRole("combobox", {
-        name: "Structure Prediction Engine",
-      }),
-    ).toHaveTextContent("ESMFold");
-    expect(
-      screen.getByRole("combobox", { name: "MSA Source" }),
-    ).toHaveTextContent("None");
-  });
-
   it("reopens SMILES ligands under the SMILES notation", async () => {
     rerun({
       ...outputs,

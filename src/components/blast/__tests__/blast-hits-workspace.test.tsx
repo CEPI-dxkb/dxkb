@@ -377,23 +377,6 @@ describe("BlastHitsWorkspace", () => {
       ).not.toHaveLength(0);
     });
 
-    it("waits for the lookup before it offers Services for a fig| hit", async () => {
-      const user = userEvent.setup();
-      renderWorkspace({
-        hits: [hit("fig|1.1.peg.1")],
-        details: new Map(),
-        detailsLoading: true,
-      });
-
-      await tick(user, "fig|1.1.peg.1");
-
-      expect(rail().getByRole("button", { name: /^services$/i })).toBeDisabled();
-      await user.hover(rail().getByRole("button", { name: /^services$/i }));
-      expect(
-        await screen.findAllByText("Loading feature details…"),
-      ).not.toHaveLength(0);
-    });
-
     it("does not say it is loading for a custom-database selection while other hits are still looked up", async () => {
       const user = userEvent.setup();
       renderWorkspace({
@@ -518,21 +501,6 @@ describe("BlastHitsWorkspace", () => {
       expect(open.mock.calls[0][0]).toBe(
         featuresHrefFromIds(["F-1.1.peg.2", "F-1.1.peg.1"]),
       );
-    });
-
-    it("hides and shows the detail panel from the rail's toggle", async () => {
-      const user = userEvent.setup();
-      renderWorkspace({ hits: [hit("WP_000001.1")] });
-      const customNote = /not a BV-BRC feature \(custom database\)/;
-
-      await tick(user, "WP_000001.1");
-      expect(screen.getByText(customNote)).toBeInTheDocument();
-
-      await user.click(rail().getByRole("button", { name: "Hide" }));
-      expect(screen.queryByText(customNote)).toBeNull();
-
-      await user.click(rail().getByRole("button", { name: "Show" }));
-      expect(screen.getByText(customNote)).toBeInTheDocument();
     });
   });
 

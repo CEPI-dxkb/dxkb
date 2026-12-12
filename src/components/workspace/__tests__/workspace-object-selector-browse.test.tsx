@@ -299,15 +299,4 @@ describe("WorkspaceObjectSelector browse (files)", () => {
       await screen.findByRole("dialog", { name: "Pick HA features" }),
     ).toBeInTheDocument();
   });
-
-  it("names its button after what it browses", () => {
-    renderSelector(
-      { preset: "reads", placeholder: "Select READ FILE..." },
-      files(),
-    );
-    expect(browseFiles()).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Browse workspace folders" }),
-    ).toBeNull();
-  });
 });

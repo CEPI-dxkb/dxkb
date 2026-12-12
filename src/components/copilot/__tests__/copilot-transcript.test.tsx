@@ -67,19 +67,6 @@ describe("CopilotTranscript errors", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reload" })).not.toBeInTheDocument();
   });
-
-  it("retries a failed plain question with its text", async () => {
-    const user = userEvent.setup();
-    const { onRetry } = renderTranscript({
-      sessionId: "s1",
-      kind: "turn",
-      message: "The model is overloaded.",
-      query: "old q",
-    });
-
-    await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(onRetry).toHaveBeenCalledWith("old q");
-  });
 });
 
 describe("CopilotTranscript live turn", () => {

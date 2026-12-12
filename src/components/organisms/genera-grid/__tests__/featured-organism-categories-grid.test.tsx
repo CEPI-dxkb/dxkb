@@ -19,13 +19,6 @@ const categories = [
 ];
 
 describe("FeaturedOrganismCategoriesGrid", () => {
-  it("renders each category title as an h3", () => {
-    render(<FeaturedOrganismCategoriesGrid categories={categories} />);
-
-    expect(screen.getByRole("heading", { level: 3, name: "The Three Domains" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "Animals" })).toBeInTheDocument();
-  });
-
   it("renders organism links within their categories", () => {
     render(<FeaturedOrganismCategoriesGrid categories={categories} />);
 

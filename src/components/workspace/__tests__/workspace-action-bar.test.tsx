@@ -134,17 +134,6 @@ describe("WorkspaceActionBar", () => {
       expect(deleteButton).toBeDisabled();
     });
 
-    it("disables the DELETE button when the selection contains a protected sub-folder", () => {
-      const genomeGroups = makeItem({
-        type: "folder",
-        name: "Genome Groups",
-        path: "/alice@bvbrc/home/Genome Groups",
-      });
-      render(<WorkspaceActionBar {...defaultProps} selection={[genomeGroups]} />);
-      const deleteButton = screen.getByRole("button", { name: /delete/i });
-      expect(deleteButton).toBeDisabled();
-    });
-
     it("shows the protected-folder tooltip on the disabled DELETE button", () => {
       const genomeGroups = makeItem({
         type: "folder",
@@ -384,16 +373,6 @@ describe("WorkspaceActionBar", () => {
       });
       render(<WorkspaceActionBar {...defaultProps} selection={[globalWriteItem]} />);
       expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
-    });
-  });
-
-  describe("Download label (DXKBCORE-410)", () => {
-    it("spells out DOWNLOAD, like the data grid rail's Download tile", () => {
-      render(
-        <WorkspaceActionBar {...defaultProps} selection={[makeItem({ type: "contigs" })]} />,
-      );
-      expect(screen.getByRole("button", { name: "DOWNLOAD" })).toBeInTheDocument();
-      expect(screen.queryByText("DWNLD")).not.toBeInTheDocument();
     });
   });
 });

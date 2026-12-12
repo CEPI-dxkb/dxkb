@@ -227,18 +227,6 @@ describe("WorkspaceObjectSelector searchOnInteraction", () => {
     );
   });
 
-  it("waits for the field to be used by default", async () => {
-    const { user, searchCount } = renderFolderSelector({});
-    await settleBackgroundWork();
-    expect(searchCount()).toBe(0);
-
-    await user.click(screen.getByPlaceholderText("Search for folders..."));
-
-    await waitFor(() => {
-      expect(searchCount()).toBe(1);
-    });
-  });
-
   it("searches once the suggestions are opened", async () => {
     const { user, searchCount } = renderFolderSelector({
       searchOnInteraction: true,

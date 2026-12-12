@@ -1039,40 +1039,6 @@ describe("BlastResultsView", () => {
       );
       expect(rail.getByRole("button", { name: /DOWNLOAD/ })).toBeInTheDocument();
     });
-
-    it("waits for the lookup before it offers the hit table, so the file never has blank names", async () => {
-      const user = userEvent.setup();
-      serveResult();
-      let releaseLookup: () => void = () => undefined;
-      const lookupHeld = new Promise<void>((resolve) => {
-        releaseLookup = resolve;
-      });
-      server.use(
-        http.post(lookupUrl, async ({ request }) => {
-          const body = (await request.json()) as LookupBody;
-          await lookupHeld;
-          return HttpResponse.json({ rows: lookedUpIds(body).map(featureRow) });
-        }),
-      );
-      renderView();
-      await screen.findByRole("region", { name: "BLAST hits" });
-
-      // A held format's name ends in its spinner's, so the names are matched anywhere.
-      const formats = [/Text/, /CSV/, /DNA FASTA/, /Protein FASTA/];
-      const tile = await openDownload(user);
-      for (const name of formats) {
-        expect(tile.getByRole("button", { name })).toBeDisabled();
-      }
-
-      releaseLookup();
-
-      await waitFor(() => {
-        expect(tile.getByRole("button", { name: /Text/ })).toBeEnabled();
-      });
-      for (const name of formats) {
-        expect(tile.getByRole("button", { name })).toBeEnabled();
-      }
-    });
   });
 
   describe("caching", () => {

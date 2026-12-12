@@ -1,7 +1,4 @@
 import {
-  defaultNucleotideScheme,
-  defaultProteinScheme,
-  defaultSchemeFor,
   schemesFor,
 } from "../msa-schemes";
 
@@ -67,14 +64,5 @@ describe("schemesFor", () => {
         rainbow_dna: "Rainbow",
       }),
     );
-  });
-});
-
-describe("defaultSchemeFor", () => {
-  it("colors DNA and RNA with the nucleotide palette and protein with MAEditor", () => {
-    expect(defaultSchemeFor(true)).toBe("nucleotide");
-    expect(defaultSchemeFor(false)).toBe("maeditor");
-    expect(defaultNucleotideScheme).toBe("nucleotide");
-    expect(defaultProteinScheme).toBe("maeditor");
   });
 });

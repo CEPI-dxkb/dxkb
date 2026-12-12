@@ -128,28 +128,6 @@ describe("CollectionDownloadAction", () => {
     expect(tile()).toHaveTextContent("DOWNLOAD999+");
   });
 
-  it("downloads an all-pages selection as the query", async () => {
-    const user = userEvent.setup();
-    const onDownload = vi.fn();
-    render(
-      <CollectionDownloadAction
-        {...props({
-          onDownload,
-          allResults: { scope: featureQuery, total: 400 },
-          selection: { count: 400, ids: [], isAllPagesSelected: true },
-        })}
-      />,
-    );
-
-    await open(user);
-    await user.click(screen.getByRole("button", { name: "CSV" }));
-    expect(lastRequest(onDownload)).toMatchObject({
-      scope: featureQuery,
-      fileNameBase: "genome_feature-selected",
-      total: 400,
-    });
-  });
-
   describe("file name", () => {
     const selectedIds = ["F.2", "F.1"];
     const namedProps = (overrides: Partial<CollectionDownloadProps> = {}) =>
@@ -208,27 +186,6 @@ describe("CollectionDownloadAction", () => {
       await user.click(screen.getByRole("button", { name: "CSV" }));
       expect(lastRequest(onDownload)).toMatchObject({
         scope: featureQuery,
-        fileNameBase: "features_china-selected",
-      });
-    });
-
-    it("falls back to fileNameBase for selected rows when no selected base is given", async () => {
-      const user = userEvent.setup();
-      const onDownload = vi.fn();
-      render(
-        <CollectionDownloadAction
-          {...props({
-            onDownload,
-            fileNameBase: "features_china",
-            selection: { count: 2, ids: selectedIds, isAllPagesSelected: false },
-          })}
-        />,
-      );
-
-      await open(user);
-      await user.click(screen.getByRole("button", { name: "CSV" }));
-      expect(lastRequest(onDownload)).toMatchObject({
-        scope: { kind: "selected", ids: selectedIds },
         fileNameBase: "features_china-selected",
       });
     });

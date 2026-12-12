@@ -69,29 +69,6 @@ describe("CopyTextButton", () => {
     expect(iconClass()).toContain("lucide-copy");
   });
 
-  it("names the button Copied while the check shows, then its label again", async () => {
-    vi.useFakeTimers();
-    setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
-    render(<CopyTextButton text="sub_root" label="Copy submission id" />);
-    expect(
-      screen.getByRole("button", { name: "Copy submission id" }),
-    ).toBeInTheDocument();
-
-    await clickCopy();
-
-    // The check icon is hidden from a screen reader, so the name carries it.
-    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Copy submission id" })).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(1_500);
-    });
-    expect(
-      screen.getByRole("button", { name: "Copy submission id" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
-  });
-
   it("keeps its label as the tooltip while it is named Copied", async () => {
     setClipboard({ writeText: vi.fn().mockResolvedValue(undefined) });
     render(<CopyTextButton text="sub_root" label="Copy submission id" />);

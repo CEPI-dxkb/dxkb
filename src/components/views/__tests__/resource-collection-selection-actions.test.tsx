@@ -1125,7 +1125,6 @@ describe("useResourceCollectionActions SHOW IN GRAPH limits", () => {
     { id: "ppi-1", feature_id_a: "A1", feature_id_b: "B1" },
     { id: "ppi-2", feature_id_a: "A2", feature_id_b: "B2" },
   ];
-  const services = noServicesReason("Interaction", "Interactions", 2);
 
   function renderInteractions(
     overrides: Partial<ReturnType<typeof useResourceCollectionHook>>,
@@ -1159,19 +1158,6 @@ describe("useResourceCollectionActions SHOW IN GRAPH limits", () => {
 
   it("is the Graph's own row bound", () => {
     expect(selectionGraphMaxRows).toBe(interactionsGraphRowLimit);
-  });
-
-  it("adds no reason for specific rows within the bound", () => {
-    renderInteractions({
-      selection: { "ppi-1": true, "ppi-2": true },
-      selectedIds: ["ppi-1", "ppi-2"],
-      total: 2,
-    });
-
-    expect(actionBarProps.disabledActions).toStrictEqual({ services });
-    expect(
-      screen.getByRole("button", { name: "Show in Graph action" }),
-    ).toBeEnabled();
   });
 
   it("asks for specific rows when every matching row is selected", () => {

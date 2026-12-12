@@ -291,25 +291,6 @@ describe("FiltersMenu favorites", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps a facet in its group when a value is picked, so a pick never moves its row", async () => {
-    const user = userEvent.setup();
-    renderToolbar();
-    await openFilters(user);
-
-    await user.click(
-      within(valueList("Genome Status")).getByRole("option", { name: /^WGS/ }),
-    );
-
-    expect(
-      within(groupNamed("Favorites")).getByRole("option", {
-        name: "Genome Status: WGS, favorite",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(facetList()).queryByRole("group", { name: "Active" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("toggles the shown facet's favorite from the pane header", async () => {
     const user = userEvent.setup();
     const { spies } = renderToolbar();

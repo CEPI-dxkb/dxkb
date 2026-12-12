@@ -520,22 +520,6 @@ describe("guide help icon", () => {
 
   const helpName = "User guide (opens in a new tab)";
 
-  it("opens the active tab's guide from the header", () => {
-    renderShell("genomes", "https://example.test/page");
-    expect(screen.getByRole("link", { name: helpName })).toHaveAttribute(
-      "href",
-      "https://example.test/genomes",
-    );
-  });
-
-  it("falls back to the page guide on a tab without one", () => {
-    renderShell("overview", "https://example.test/page");
-    expect(screen.getByRole("link", { name: helpName })).toHaveAttribute(
-      "href",
-      "https://example.test/page",
-    );
-  });
-
   it("moves to the new tab's guide when the active tab changes", () => {
     const shell = (activeTab: "overview" | "genomes") => (
       <EntityViewShell

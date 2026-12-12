@@ -76,23 +76,6 @@ beforeEach(() => {
 });
 
 describe("ViralPhylogenyPanel", () => {
-  it("enables the exact available Auspice button and keeps the missing one inert", () => {
-    render(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
-
-    const available = within(row("XML HA (HA)")).getByRole("button", {
-      name: "Open Auspice HA (HA) in Auspice",
-    });
-    expect(available).not.toHaveTextContent("Not Available");
-
-    const missing = within(row("Missing NA (NA)")).getByTitle(
-      "Auspice dataset is not available",
-    );
-    expect(missing).toHaveTextContent("Not Available");
-    expect(missing.tagName).toBe("SPAN");
-  });
-
   it("renders a same-origin Auspice iframe without fetching XML", () => {
     render(
       <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,

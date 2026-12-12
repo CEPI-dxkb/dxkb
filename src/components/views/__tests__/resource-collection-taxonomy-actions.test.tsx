@@ -614,6 +614,8 @@ describe("ResourceCollection Taxonomy actions", () => {
       const data = renderAllPagesTaxa({
         isRefreshing: true,
         isPlaceholderData: false,
+        // The on-screen total belongs to this query, so no recount is awaited.
+        currentTotal: () => new Promise<number>(() => undefined),
       });
       const exportAll = vi.spyOn(data, "exportAll");
 

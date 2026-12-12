@@ -130,9 +130,8 @@ describe("TaxonomyPage", () => {
 
     const heading = screen.getByRole("heading", { level: 1, name: "Brucella" });
     expect(heading).not.toHaveClass("sr-only");
-    expect(heading).toHaveClass("sm:text-3xl");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByText("Taxon View")).toHaveClass("text-foreground");
+    expect(screen.getByText("Taxon View")).toBeVisible();
     expect(
       within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
         "link",

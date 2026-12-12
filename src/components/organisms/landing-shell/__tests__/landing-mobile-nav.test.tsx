@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Blocks, Dna } from "lucide-react";
 
@@ -47,6 +47,9 @@ describe("LandingMobileNav", () => {
     const [genomesBtn] = screen.getAllByRole("button", { name: /Genomes/ });
     await userEvent.click(genomesBtn);
     expect(onChange).toHaveBeenCalledWith("genomes");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Views" })).toBeNull();
+    });
   });
 
   it("passes open state as forceShow to useHideOnScroll", async () => {

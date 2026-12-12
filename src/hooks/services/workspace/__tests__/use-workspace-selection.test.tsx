@@ -1,6 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
-import { useWorkspaceFilteredItems } from "@/hooks/services/workspace/use-workspace-filtered-items";
 import { useWorkspaceSelection } from "@/hooks/services/workspace/use-workspace-selection";
 
 const makeItem = (overrides: Partial<WorkspaceItem>): WorkspaceItem =>
@@ -33,19 +32,31 @@ describe("useWorkspaceSelection", () => {
   });
 
   it("settles when processed items are recreated on every render", () => {
-    const items = [makeItem({ name: "a.txt", path: "/a.txt" })];
+    let renders = 0;
+    const { result } = renderHook(() => {
+      // Bound a render loop so a regression fails instead of hanging.
+      renders += 1;
+      if (renders > 50) throw new Error("useWorkspaceSelection keeps re-rendering");
+      // A fresh array of fresh objects on every render, as a list that is
+      // refetched or re-derived each time would hand over.
+      const processedItems = [
+        makeItem({ name: "a.txt", path: "/a.txt" }),
+        makeItem({ name: "b.txt", path: "/b.txt" }),
+      ];
+      return useWorkspaceSelection({ ...defaultProps, processedItems });
+    });
 
-    expect(() =>
-      renderHook(() => {
-        const processedItems = useWorkspaceFilteredItems(items, {
-          showHiddenFiles: false,
-          typeFilter: "all",
-          searchQuery: "",
-          sort: { field: "name", direction: "asc" },
-        });
-        return useWorkspaceSelection({ ...defaultProps, processedItems });
-      }),
-    ).not.toThrow();
+    act(() => {
+      result.current.handleSelectItem(
+        makeItem({ name: "a.txt", path: "/a.txt" }),
+      );
+    });
+
+    expect(result.current.selectedPaths).toEqual(["a.txt"]);
+    // The selection follows the latest object for its path.
+    expect(result.current.primaryItem).toEqual(
+      expect.objectContaining({ name: "a.txt" }),
+    );
   });
 
   it("keeps clearSelection identity across a selection change", () => {

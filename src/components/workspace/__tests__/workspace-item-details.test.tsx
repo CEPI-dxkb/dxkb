@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WorkspaceItemDetails } from "../workspace-item-details";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
@@ -83,13 +84,27 @@ describe("WorkspaceItemDetails", () => {
     expect(screen.getByTestId("custom-detail")).toBeInTheDocument();
   });
 
-  it("includes current type in options even if not in editTypeOptions", () => {
+  it("includes current type in options even if not in editTypeOptions", async () => {
+    const user = userEvent.setup();
     renderWithQueryClient(
       <WorkspaceItemDetails item={makeItem({ type: "custom_rare_type" })} />,
     );
-    const section = screen.getByTestId("collapsible-section");
-    expect(section).toBeInTheDocument();
-    expect(screen.getByText("custom_rare_type")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "File type" }));
+    // The current type is offered beside the editable ones, in sorted order.
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent),
+    ).toEqual(["contigs", "csv", "custom_rare_type", "json", "reads", "txt"]);
+  });
+
+  it("does not repeat the current type when it is already an editable one", async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <WorkspaceItemDetails item={makeItem({ type: "csv" })} />,
+    );
+    await user.click(screen.getByRole("combobox", { name: "File type" }));
+    expect(
+      (await screen.findAllByRole("option")).map((option) => option.textContent),
+    ).toEqual(["contigs", "reads", "csv", "txt", "json"]);
   });
 
   describe("job_result type restrictions", () => {

@@ -753,7 +753,11 @@ export const routes: RouteEntry[] = [
     mobile: true,
     prepare: async (page) => {
       await page.waitForURL(/\/workspace\/[^/]+\/home/, { timeout: 10_000 });
-      await page.getByPlaceholder(/search files/i).waitFor({ timeout: 10_000 });
+      // The browser's header h1 replaces its loading skeleton, which has none.
+      await page
+        .getByRole("main")
+        .getByRole("heading", { level: 1 })
+        .waitFor({ timeout: 10_000 });
       // settle runs before prepare, so re-settle on the redirect destination:
       // the file listing renders skeleton rows, and the details panel
       // collapses from a client effect that leaves a role="separator" without

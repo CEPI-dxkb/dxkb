@@ -18,10 +18,12 @@ test.describe("workspace preferences survive a refresh (signed in)", () => {
     const workspace = new WorkspacePage(page);
     await workspace.goto();
     await workspace.showDetailsPanel();
+    // The panel holds the rail as well as the details, and the table keeps 560px beside it, so
+    // at 1280px the panel can widen by under 200px from where it opens.
     const before = await workspace.panels.detailsWidth();
-    await workspace.panels.dragSeparator(-300);
+    await workspace.panels.dragSeparator(-150);
     const dragged = await workspace.panels.detailsWidth();
-    expect(dragged).toBeGreaterThan(before + 200);
+    expect(dragged).toBeGreaterThan(before + 100);
 
     await page.reload();
     await workspace.showDetailsPanel();

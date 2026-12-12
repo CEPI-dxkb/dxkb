@@ -52,7 +52,9 @@ test.describe("jobs page", () => {
     await jobs.openWorkspaceHomeFromNavbar();
     const workspace = new WorkspacePage(page);
     await expect(page).toHaveURL(/\/workspace\/e2e-test-user@patricbrc\.org\/home$/);
-    await expect(workspace.breadcrumbs).toBeVisible();
+    // The home root's header carries no crumb trail; its title is the username.
+    await workspace.waitForBrowser();
+    await expect(workspace.title).toHaveText("e2e-test-user");
     await page.goBack();
     await expect(jobs.heading).toBeVisible();
     await expectFiltersRestored();

@@ -6,6 +6,7 @@ import {
   headerJobPillOverrides,
   journeyOverrides,
   workspaceRpcOverride,
+  workspaceSweepOverrides,
 } from "../fixtures/overrides";
 import { WorkspacePage } from "../pages";
 import { recordedTestUserId } from "../scripts/har-constants";
@@ -102,6 +103,69 @@ test.describe("workspace upload", () => {
   });
 });
 
+test.describe("workspace upload by drop", () => {
+  const droppedFile = {
+    name: "dropped.txt",
+    mimeType: "text/plain",
+    content: "dropped on the table",
+  };
+
+  test("files dropped on a writable folder's table open Upload listing them", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [...buildWorkspaceOverrides(), ...journeyOverrides],
+    });
+    const workspace = new WorkspacePage(page);
+    await workspace.goto();
+    await expect(workspace.rowByName("sample.fastq")).toBeVisible();
+
+    // A file drag over the card is accepted (the card cancels `dragover`) and shows where the files
+    // will go.
+    expect(await workspace.dragFilesOver([droppedFile])).toBe(true);
+    await expect(workspace.dropOverlay()).toBeVisible();
+    await expect(workspace.dropOverlay()).toHaveText(
+      /^Drop files to upload to \S+/,
+    );
+
+    // The drop hides the overlay and opens Upload (a lazy dialog) with the file listed once.
+    expect(await workspace.dropFiles([droppedFile])).toBe(true);
+    await expect(workspace.dropOverlay()).toHaveCount(0);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/^upload$/i)).toBeVisible();
+    await expect(dialog.getByText(droppedFile.name, { exact: true })).toHaveCount(1);
+    await expect(
+      dialog.getByRole("button", { name: /^start upload$/i }),
+    ).toBeEnabled();
+  });
+
+  test("a public folder is no drop target", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...workspaceSweepOverrides,
+        ...buildWorkspaceOverrides(),
+        ...journeyOverrides,
+      ],
+    });
+    await page.goto("/workspace/workshop");
+    await page.waitForURL(/\/workspace\/public\//);
+    const workspace = new WorkspacePage(page);
+    await workspace.waitForBrowser();
+    await expect(workspace.rowByName("Tutorial Data")).toBeVisible();
+
+    // The card does not accept the drag: nothing cancels `dragover`, so the browser would refuse the
+    // drop. That is settled when the events return; the overlay and the dialog are checked after two
+    // frames, by when a render the drag had started would have committed.
+    expect(await workspace.dragFilesOver([droppedFile])).toBe(false);
+    await workspace.nextFrames();
+    await expect(workspace.dropOverlay()).toHaveCount(0);
+    expect(await workspace.dropFiles([droppedFile])).toBe(false);
+    await workspace.nextFrames();
+    await expect(workspace.dropOverlay()).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
 // Replays workspace-upload.har; the two Workspace.ls entries are served in order via
 // callIndex, and the upload POST matches by URL and method only.
 test.describe("workspace upload via recorded HAR replay", () => {
@@ -121,6 +185,7 @@ test.describe("workspace upload via recorded HAR replay", () => {
     );
 
     const workspace = new WorkspacePage(page);
+    await workspace.waitForBrowser();
     await expect(workspace.breadcrumbs).toBeVisible();
     await workspace.openUpload();
 

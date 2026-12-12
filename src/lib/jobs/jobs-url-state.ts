@@ -1,5 +1,10 @@
-import type { DataTableSort } from "@/components/shared/file-table";
-import { defaultPageSize, pageSizeOptions, statusOptions } from "./constants";
+import type { FileTableSort } from "@/components/shared/file-table";
+import { defaultPageSize, pageSizeOptions } from "./constants";
+import {
+  canonicalStatusGroups,
+  isJobStatusGroup,
+  type JobStatusGroup,
+} from "./status-groups";
 
 /** Columns the jobs endpoint can sort by; jobs-url-state.test.ts fails when a sortable column is missing. */
 const jobsSortFields = [
@@ -11,19 +16,20 @@ const jobsSortFields = [
 ] as const;
 
 export interface JobsUrlState {
-  status: string;
+  /** The Status filter's groups, in canonical order; empty for every status. */
+  statuses: readonly JobStatusGroup[];
   service: string;
   search: string;
   includeArchived: boolean;
   dateFrom?: string;
   dateTo?: string;
-  sort: DataTableSort;
+  sort: FileTableSort;
   page: number;
   pageSize: number;
 }
 
 export const defaultJobsUrlState: JobsUrlState = {
-  status: "all",
+  statuses: [],
   service: "all",
   search: "",
   includeArchived: false,
@@ -34,7 +40,6 @@ export const defaultJobsUrlState: JobsUrlState = {
   pageSize: defaultPageSize,
 };
 
-const statusValues = new Set(statusOptions.map((option) => option.value));
 const localDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 export function toLocalDateParam(date: Date): string {
@@ -63,11 +68,12 @@ function positiveInteger(value: string | null): number | undefined {
 }
 
 export function parseJobsUrlState(params: URLSearchParams): JobsUrlState {
-  const status = params.get("status");
   const [sortField = "", sortDirection] = (params.get("sort") ?? "").split(":");
   const pageSize = positiveInteger(params.get("pageSize"));
   return {
-    status: status && statusValues.has(status) ? status : "all",
+    // A repeated key; an old single-value link (`?status=failed`) still reads, and the old
+    // `status=all` or an unknown value is dropped.
+    statuses: canonicalStatusGroups(params.getAll("status").filter(isJobStatusGroup)),
     service: params.get("service") || "all",
     search: params.get("q") ?? "",
     includeArchived: params.get("archived") === "true",
@@ -102,7 +108,9 @@ export const jobsUrlParamNames = [
 
 export function serializeJobsUrlState(state: JobsUrlState): URLSearchParams {
   const params = new URLSearchParams();
-  if (state.status !== "all") params.set("status", state.status);
+  for (const status of canonicalStatusGroups(state.statuses)) {
+    params.append("status", status);
+  }
   if (state.service !== "all") params.set("service", state.service);
   if (state.search) params.set("q", state.search);
   if (state.includeArchived) params.set("archived", "true");

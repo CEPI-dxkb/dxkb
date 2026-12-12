@@ -20,8 +20,14 @@ function sameQuery(left: string, right: string): boolean {
   return canonical(left) === canonical(right);
 }
 
+/** A change to the jobs list state: the fields to set, or a function of the live URL's state that returns them. */
+export type JobsUrlStatePatch =
+  | Partial<JobsUrlState>
+  | ((live: JobsUrlState) => Partial<JobsUrlState>);
+
 /**
  * Jobs list state owned by the URL, written with the native History API. `history: "coalesce"` writes share one entry: the first pushes, later ones replace it while it is current; any other write or Back/Forward ends the run.
+ * A patch that depends on the current value (a Status toggle) is a function: it is applied to the live URL, so two toggles made before the first renders both count.
  */
 export function useJobsUrlState() {
   const searchParams = useSearchParams();
@@ -40,15 +46,16 @@ export function useJobsUrlState() {
     };
   }, []);
   const setState = (
-    patch: Partial<JobsUrlState>,
+    patch: JobsUrlStatePatch,
     { history = "push" }: { history?: "push" | "coalesce" } = {},
   ) => {
     // Merge onto the live URL: a write not yet rendered (Next applies it in a transition) must survive.
     const { pathname, search, hash } = window.location;
     const params = new URLSearchParams(search);
+    const live = parseJobsUrlState(params);
     const next = serializeJobsUrlState({
-      ...parseJobsUrlState(params),
-      ...patch,
+      ...live,
+      ...(typeof patch === "function" ? patch(live) : patch),
     });
     for (const name of jobsUrlParamNames) params.delete(name);
     for (const [name, value] of next) params.append(name, value);

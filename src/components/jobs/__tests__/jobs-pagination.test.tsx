@@ -53,3 +53,47 @@ describe("JobsPagination on a later page", () => {
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 });
+
+describe("JobsPagination with a read cap", () => {
+  function renderCapped(offset: number, totalTasks: number) {
+    return render(
+      <JobsPagination
+        offset={offset}
+        limit={200}
+        totalOnPage={200}
+        totalTasks={totalTasks}
+        readCap={{
+          rows: 5000,
+          footerAdvice: "Narrow the dates to page further.",
+        }}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+        onPageSizeChange={vi.fn()}
+        onPageChange={vi.fn()}
+      />,
+    );
+  }
+
+  it("stops the pages at the cap and says why", () => {
+    renderCapped(4800, 12345);
+
+    expect(
+      screen.getByText(
+        "Showing the first 5,000 of 12,345 jobs. Narrow the dates to page further.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 25" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("button", { name: "Page 26" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
+  it("shows the usual range when the list fits under the cap", () => {
+    renderCapped(0, 4000);
+
+    expect(screen.getByText("Showing 1–200 of 4,000 jobs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 20" })).toBeInTheDocument();
+  });
+});

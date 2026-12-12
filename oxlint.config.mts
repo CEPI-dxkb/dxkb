@@ -496,6 +496,7 @@ export default defineConfig({
         "src/components/shared/data-table-header.tsx",
         "src/components/shared/data-table-controls.tsx",
         "src/components/shared/data-table-footer.tsx",
+        "src/components/shared/file-table-virtual-body.tsx",
         "src/components/workspace/file-viewer/viewers/csv-viewer.tsx",
         "src/components/organisms/reference-genomes/reference-genomes-client.tsx",
         "src/components/taxonomy/taxonomy-tree.tsx",

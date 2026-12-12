@@ -130,7 +130,7 @@ server's order with the runs, sorted by `compareJobsBy`, placed between them (a
 run after a job it ties with). Every page holds exactly the page size (the last
 fewer), the page count and the "Showing a-b of n" range come from BV-BRC's
 total plus the runs, and paging through every page shows each row once. For R
-runs (after the service and date filters), the page from merged row `s` reads
+runs (after the service, status and date filters), the page from merged row `s` reads
 BV-BRC's rows from `s - R` (no earlier than 0) to `s + pageSize` in one query
 (`jobsWindow`; over the route's cap of 1000 rows it is split into parallel
 requests, `maxJobsReadLimit`): the runs before row `s` are counted against the
@@ -154,7 +154,10 @@ rows the disagreement leaves over and no run, and a run can show on two pages
 every row before the page. A run without the sorted field (no start time) sorts
 last in both directions. GoWe's list is capped at 500 runs (`hasMore`); the Jobs
 page then says older runs are not listed. The archived toggle does not apply to
-runs, and the status and search filters run on the merged rows. The date filter
+runs, and the search filter runs on the merged rows. The status filter is the
+server's for BV-BRC's jobs (the list route reads one exact status per call and
+merges them, `AppService.enumerateTasksByStatuses`) and `filterExternalRuns`' for
+the runs, by the same statuses (`rawStatusesFor`). The date filter
 keeps a run by the local date it was submitted on, while BV-BRC applies the
 bare dates on its server (its time zone is unverified). Refresh reads the runs
 again along with the jobs, and only BV-BRC's own queued and running jobs make

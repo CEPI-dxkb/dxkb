@@ -28,65 +28,31 @@ import { toLocalDateParam } from "./jobs-url-state";
  * rows and no run, and a run can show on two pages (never on none).
  */
 
-export interface JobsSort {
-  field: string;
-  direction: "asc" | "desc";
-}
-
-type SortKey = string | number | null;
-
-function sortKey(job: JobListItem, field: string): SortKey {
-  switch (field) {
-    case "submit_time":
-    case "start_time":
-    case "completed_time": {
-      const value = job[field];
-      if (!value) return null;
-      const ms = Date.parse(value);
-      return Number.isFinite(ms) ? ms : null;
-    }
-    case "app":
-      return job.app.toLowerCase();
-    case "status":
-      return job.status;
-    default:
-      return null;
-  }
-}
-
-/**
- * How the Jobs list orders its rows. A row without the sorted field (a run has
- * no start time) sorts last in both directions; a field the list cannot sort by
- * ties every row.
- */
-export function compareJobsBy(sort: JobsSort): (a: JobListItem, b: JobListItem) => number {
-  const sign = sort.direction === "asc" ? 1 : -1;
-  return (a, b) => {
-    const keyA = sortKey(a, sort.field);
-    const keyB = sortKey(b, sort.field);
-    if (keyA === keyB) return 0;
-    if (keyA === null) return 1;
-    if (keyB === null) return -1;
-    return (keyA < keyB ? -1 : 1) * sign;
-  };
-}
+// Re-exported from the import-free `job-sort.ts`, which also holds the list route's multi-status comparator.
+export { compareJobsBy, type JobsSort } from "./job-sort";
 
 export interface ExternalRunFilters {
   /** The service filter: "all", or a service name. */
   service: string;
+  /** The Status filter's backend statuses (`rawStatusesFor`); none, or empty, lets every status through. */
+  statuses?: readonly string[];
   /** `YYYY-MM-DD`, inclusive: the date filter's start. */
   startTime?: string;
   /** `YYYY-MM-DD`, exclusive: the day after the date filter's end. */
   endTime?: string;
 }
 
-/** The runs the list's service and date filters let through. The status and search filters run on the merged rows. */
+/**
+ * The runs the list's service, status and date filters let through, as the server filters the
+ * BV-BRC jobs. The search filter runs on the merged rows.
+ */
 export function filterExternalRuns(
   runs: readonly JobListItem[],
-  { service, startTime, endTime }: ExternalRunFilters,
+  { service, statuses = [], startTime, endTime }: ExternalRunFilters,
 ): JobListItem[] {
   return runs.filter((run) => {
     if (service !== "all" && run.app !== service) return false;
+    if (statuses.length > 0 && !statuses.includes(run.status)) return false;
     if (startTime === undefined && endTime === undefined) return true;
     // A run with no date is in no date range.
     if (!run.submit_time) return false;

@@ -1,5 +1,10 @@
 import type { JsonOverride } from "../../mocks/backends";
 import type { JobStatus } from "@/types/workspace";
+import {
+  isJobStatusGroup,
+  rawStatusesFor,
+  type JobStatusGroup,
+} from "@/lib/jobs/status-groups";
 // The trimmed copy of a real BLAST run (2 queries x 3 hits) that the parser's unit tests read, so the e2e result
 // view renders the same real output rather than a hand-made one. `blastSample` and `blastSubjectDetails` below
 // hard-code ids and values from this file: change them together with it.
@@ -102,6 +107,27 @@ function appSummary(jobs: MockJob[]): Record<string, number> {
   return summary;
 }
 
+/** The Status filter's groups a list request sends; none when it sends none, or anything else. */
+function requestedStatuses(body: unknown): JobStatusGroup[] {
+  if (typeof body !== "object" || body === null) return [];
+  const { statuses } = body as { statuses?: unknown };
+  return Array.isArray(statuses)
+    ? statuses.filter(
+        (status): status is JobStatusGroup =>
+          typeof status === "string" && isJobStatusGroup(status),
+      )
+    : [];
+}
+
+function jobsWithStatuses(
+  jobs: MockJob[],
+  groups: readonly JobStatusGroup[],
+): MockJob[] {
+  if (groups.length === 0) return jobs;
+  const raw = rawStatusesFor(groups);
+  return jobs.filter((job) => raw.includes(job.status));
+}
+
 interface BuildJobsOverridesOptions {
   jobs?: MockJob[];
   stdoutById?: Record<string, string>;
@@ -133,10 +159,15 @@ export function buildJobsOverrides(
     body: { runs: options.vaxpipeRuns ?? [], hasMore: false },
   });
 
+  // The route answers the Status filter on the server, so the mock filters its rows by the request's
+  // `statuses` too, and counts only those.
   overrides.push({
     url: /\/api\/services\/app-service\/jobs\/enumerate-tasks-filtered$/,
     method: "POST",
-    body: { jobs, totalTasks: jobs.length },
+    body: ({ parsedBody }) => {
+      const listed = jobsWithStatuses(jobs, requestedStatuses(parsedBody));
+      return { jobs: listed, totalTasks: listed.length };
+    },
   });
 
   overrides.push({

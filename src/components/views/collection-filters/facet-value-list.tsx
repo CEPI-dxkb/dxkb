@@ -13,7 +13,7 @@ import { Check, Inbox, Search, SearchX, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  displayFacetValue,
+  facetOptionLabel,
   navigationTarget,
   type FacetValueOption,
 } from "./facet-values";
@@ -220,6 +220,8 @@ interface FacetValueListProps {
   onSearchFocus?: () => void;
   fill?: boolean;
   headerAction?: ReactNode;
+  /** False for a field that holds one value at a time; the list says so to assistive tech. */
+  multiple?: boolean;
 }
 
 export function FacetValueList({
@@ -240,6 +242,7 @@ export function FacetValueList({
   onSearchFocus,
   fill = false,
   headerAction,
+  multiple = true,
 }: FacetValueListProps) {
   const [ownQuery, setOwnQuery] = useState("");
   const query = controlledQuery ?? ownQuery;
@@ -248,7 +251,7 @@ export function FacetValueList({
   const needle = query.trim().toLowerCase();
   const shown = needle
     ? options.filter((option) =>
-        displayFacetValue(option.value).toLowerCase().includes(needle),
+        facetOptionLabel(option).toLowerCase().includes(needle),
       )
     : options;
   const listRef = useRef<HTMLDivElement>(null);
@@ -340,7 +343,7 @@ export function FacetValueList({
         id={listId}
         role="listbox"
         aria-label={`${label} values`}
-        aria-multiselectable="true"
+        aria-multiselectable={multiple}
         aria-busy={loading || status === "stale" || undefined}
         className={cn(
           "overflow-y-auto overscroll-contain py-1",
@@ -409,9 +412,9 @@ export function FacetValueList({
                   option.value === "" && "text-muted-foreground italic",
                   selected && "font-medium",
                 )}
-                title={displayFacetValue(option.value)}
+                title={facetOptionLabel(option)}
               >
-                {displayFacetValue(option.value)}
+                {facetOptionLabel(option)}
               </span>
               <CountBar share={share} selected={selected} />
               <span
@@ -440,7 +443,7 @@ export function FacetValueList({
           <kbd className="rounded-xs border border-border px-1 font-sans">
             ↵
           </kbd>
-          <span>select · any of</span>
+          <span>select · {multiple ? "any of" : "one of"}</span>
         </span>
       </div>
     </div>

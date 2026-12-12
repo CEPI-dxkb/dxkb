@@ -43,7 +43,8 @@ function createProviders() {
   };
 }
 
-const submissions: { app_params: Record<string, unknown> }[] = [];
+const submissions: { app_name?: string; app_params: Record<string, unknown> }[] =
+  [];
 
 /** Opens the form with the output location filled in, as a rerun does, so only the sequence is typed. */
 function openWithOutputs() {
@@ -93,7 +94,10 @@ describe("BLAST page View results", () => {
       }),
       http.post("*/api/services/app-service/submit", async ({ request }) => {
         submissions.push(
-          (await request.json()) as { app_params: Record<string, unknown> },
+          (await request.json()) as {
+            app_name?: string;
+            app_params: Record<string, unknown>;
+          },
         );
         return HttpResponse.json({ job: [{ id: "21474836" }] });
       }),
@@ -125,6 +129,19 @@ describe("BLAST page View results", () => {
     expect(Object.keys(submissions[0]?.app_params ?? {})).not.toContain(
       "viewResults",
     );
+    // The rerun's output location, the typed sequence and the page's default
+    // program and database reach the job.
+    expect(submissions[0]?.app_name).toBe("Homology");
+    expect(submissions[0]?.app_params).toMatchObject({
+      output_path: "/ws/testuser/out",
+      output_file: "blast-1",
+      input_source: "fasta_data",
+      input_fasta_data: ">seq1\nACGTACGTACGTACGTACGT",
+      blast_program: "blastn",
+      db_precomputed_database: "viral-reference",
+      db_source: "precomputed_database",
+      db_type: "fna",
+    });
   }, 15_000);
 
   it("stays on the form when unchecked, and the toast still offers the job page", async () => {

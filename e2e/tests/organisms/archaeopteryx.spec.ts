@@ -81,13 +81,7 @@ test.describe("Archaeopteryx phylogeny viewer", () => {
     }
     await expect(tree.themeToggle).toBeHidden();
     await tree.openDownloadMenu();
-    expect(
-      await tree.page
-        .locator(".aptx-node-menu button")
-        .evaluateAll((buttons) =>
-          buttons.map((button) => button.firstChild?.textContent),
-        ),
-    ).toEqual(
+    expect(await tree.downloadMenuItems()).toEqual(
       expect.arrayContaining(["PNG", "PDF", "SVG", "phyloXML", "Newick"]),
     );
     await tree.page.keyboard.press("Escape");

@@ -13,7 +13,7 @@ import { recordedTestUserId } from "../scripts/har-constants";
 import { harOverridesFor } from "../scripts/har-overrides";
 
 test.describe("workspace browse", () => {
-  test("home remains free of runtime errors across interactive rerenders", async ({
+  test("home lists every workspace item and stays free of runtime errors across interactive rerenders", async ({
     page,
   }) => {
     const assertNoRuntimeErrors = failOnRuntimeErrors(page);
@@ -23,6 +23,17 @@ test.describe("workspace browse", () => {
     });
     const workspace = new WorkspacePage(page);
     await workspace.goto();
+
+    // The populated listing renders a row for each workspace item.
+    for (const name of [
+      "Datasets",
+      "Analysis",
+      "sample.fastq",
+      "notes.json",
+      "logo.png",
+    ]) {
+      await expect(workspace.rowByName(name).first()).toBeVisible();
+    }
 
     const sampleRow = workspace.rowByName("sample.fastq").first();
     await expect(sampleRow).toBeVisible();
@@ -51,26 +62,6 @@ test.describe("workspace browse", () => {
     await expect(workspace.rowByName("sample.fastq").first()).toBeVisible();
 
     assertNoRuntimeErrors();
-  });
-
-  test("populated listing renders rows for each workspace item", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [...workspacePopulatedOverrides, ...journeyOverrides],
-    });
-    const workspace = new WorkspacePage(page);
-    await workspace.goto();
-
-    for (const name of [
-      "Datasets",
-      "Analysis",
-      "sample.fastq",
-      "notes.json",
-      "logo.png",
-    ]) {
-      await expect(workspace.rowByName(name).first()).toBeVisible();
-    }
   });
 
   test.describe("folder activation contract", () => {
@@ -111,7 +102,7 @@ test.describe("workspace browse", () => {
       await new WorkspacePage(page).goto();
     });
 
-    test("first click does not move or replace the folder target", async ({
+    test("first click opens the folder's details without moving or replacing the folder target", async ({
       page,
     }) => {
       const assertNoRuntimeErrors = failOnRuntimeErrors(page);
@@ -139,9 +130,13 @@ test.describe("workspace browse", () => {
       ).toBe(true);
       await expect(page).toHaveURL(/\/home$/);
 
-      // The click opens the details panel, narrowing the table; breadcrumbs and toolbar
-      // must keep their height or rows slide under the pointer mid-double-click.
-      await expect(page.getByTitle("Hide panel")).toBeVisible();
+      // The click opens the details panel within 1.5 s, with the folder in its header,
+      // narrowing the table; breadcrumbs and toolbar must keep their height or rows
+      // slide under the pointer mid-double-click.
+      await expect(page.getByTitle("Hide panel")).toBeVisible({
+        timeout: 1_500,
+      });
+      await expect(page.getByText("Datasets", { exact: true })).toHaveCount(2);
       await expect.poll(() => workspace.panels.detailsWidth()).toBeGreaterThan(0);
       expect((await row.boundingBox())?.y).toBe(before?.y);
       assertNoRuntimeErrors();
@@ -188,24 +183,6 @@ test.describe("workspace browse", () => {
 
       await expect(page).toHaveURL(/\/home\/Datasets$/);
       await expect(workspace.rowByName("report.txt").first()).toBeVisible();
-      assertNoRuntimeErrors();
-    });
-
-    test("single-click selects a folder without navigating and later opens details", async ({
-      page,
-    }) => {
-      const assertNoRuntimeErrors = failOnRuntimeErrors(page);
-      const workspace = new WorkspacePage(page);
-      const row = workspace.rowByName("Datasets").first();
-
-      await row.click();
-
-      await expect(row).toHaveAttribute("aria-selected", "true");
-      await expect(page).toHaveURL(/\/home$/);
-      await expect(page.getByTitle("Hide panel")).toBeVisible({
-        timeout: 1_500,
-      });
-      await expect(page.getByText("Datasets", { exact: true })).toHaveCount(2);
       assertNoRuntimeErrors();
     });
 

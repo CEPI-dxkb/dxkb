@@ -292,7 +292,7 @@ test.describe("a11y suppression keys", () => {
     ).toEqual([]);
   });
 
-  test("only a top-level literal in a live call counts as scanned", () => {
+  test("only a top-level, direct string literal in a live call counts as scanned", () => {
     const source = [
       '// legacy surface: "ghost-surface" was scanned here until DXKBCORE-000',
       '// assertNoBlocking(page, "commented-out-surface", theme);',
@@ -306,24 +306,18 @@ test.describe("a11y suppression keys", () => {
       'assertNoBlockingUnexpected(page, "unsupported-surface", theme);',
       "assertNoBlockingViolations(violations, target.name, theme);",
       'assertNoBlocking(\n  page,\n  "multiline-surface",\n  theme,\n);',
-    ].join("\n");
-
-    expect(extractScannedKeys(source)).toEqual([
-      "real//surface",
-      "real-surface",
-      "multiline-surface",
-    ]);
-  });
-
-  test("only direct string literal arguments are accepted", () => {
-    const source = [
       "assertNoBlocking(page, `template-surface`, theme);",
       "assertNoBlocking(page, 'single-quoted-surface', theme);",
       "assertNoBlocking(page, surfaceNameVariable, theme);",
       'assertNoBlocking(page, "pre" + "fix", theme);',
     ].join("\n");
 
-    expect(extractScannedKeys(source)).toEqual(["single-quoted-surface"]);
+    expect(extractScannedKeys(source)).toEqual([
+      "real//surface",
+      "real-surface",
+      "multiline-surface",
+      "single-quoted-surface",
+    ]);
   });
 });
 

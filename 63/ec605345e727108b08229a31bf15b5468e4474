@@ -1,0 +1,21 @@
+.claude/rules/testing.md
+  s_9905a78fbcba28::t_e5f8d04201854e 23-26
+vitest.config.mts
+  s_9905a78fbcba28::t_bc35ac77c8dcb2 60-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63ec605345e727108b08229a31bf15b5468e4474",
+  "prompts": {},
+  "sessions": {
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

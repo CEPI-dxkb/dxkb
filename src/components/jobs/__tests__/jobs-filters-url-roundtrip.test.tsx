@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useJobsUrlState } from "@/hooks/services/jobs/use-jobs-url-state";
 import { parseJobsUrlState } from "@/lib/jobs/jobs-url-state";
+import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import { JobsFilters } from "../jobs-filters";
 
@@ -13,14 +14,22 @@ vi.mock("next/navigation", async () =>
 
 stubMenuLayout();
 
-/** The Jobs page's own wiring: the filters read and write the URL through the jobs URL state hook. */
-function JobsFiltersHarness() {
+/**
+ * The Jobs page's own wiring: the filters read and write the URL through the jobs URL state hook.
+ * `heldStatuses` stands in for a render that has not caught up with the URL yet (Next applies a
+ * History API write in a transition), so the filter keeps showing that pick while the URL moves on.
+ */
+function JobsFiltersHarness({
+  heldStatuses,
+}: {
+  heldStatuses?: readonly JobStatusGroup[];
+}) {
   const [state, setState] = useJobsUrlState();
   return (
     <JobsFilters
-      statuses={state.statuses}
-      onStatusesChange={(statuses) => {
-        setState({ statuses, page: 1 });
+      statuses={heldStatuses ?? state.statuses}
+      onStatusesChange={(update) => {
+        setState((live) => ({ statuses: update(live.statuses), page: 1 }));
       }}
       service={state.service}
       onServiceChange={(service) => {
@@ -88,6 +97,23 @@ describe("JobsFilters URL round-trip", () => {
     // Picking the chosen service again clears it.
     await user.click(option("Service", /BLAST/));
     expect(urlState().service).toBe("all");
+  });
+
+  it("keeps both of two Status toggles made before the first URL write renders", async () => {
+    const user = userEvent.setup();
+    render(<JobsFiltersHarness heldStatuses={[]} />);
+
+    await user.click(screen.getByRole("button", { name: /^filters/i }));
+    await screen.findByRole("listbox", { name: "Status values" });
+    // Both clicks see the pick from before either write: Failed must survive the Running toggle.
+    await user.click(option("Status", /Failed/));
+    await user.click(option("Status", /Running/));
+
+    expect(window.location.search).toBe("?status=running&status=failed");
+
+    // A toggle off reads the live pick too: Failed leaves, Running stays.
+    await user.click(option("Status", /Failed/));
+    expect(urlState().statuses).toEqual(["running"]);
   });
 
   it("shows the picks from the address", async () => {

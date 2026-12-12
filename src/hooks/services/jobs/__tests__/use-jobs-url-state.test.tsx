@@ -174,4 +174,19 @@ describe("useJobsUrlState", () => {
       "/jobs?status=completed&q=ecoli&page=3",
     );
   });
+
+  it("applies a function patch to the live URL, so two made in one tick compose", () => {
+    window.history.replaceState(null, "", "/jobs");
+    // The render holds no status; neither write has rendered when the second runs.
+    const { result } = renderHook(() => useJobsUrlState());
+    const add = (group: "failed" | "running") => {
+      result.current[1]((live) => ({
+        statuses: [...live.statuses, group],
+        page: 1,
+      }));
+    };
+    add("failed");
+    add("running");
+    expect(window.location.search).toBe("?status=running&status=failed");
+  });
 });

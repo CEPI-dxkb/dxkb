@@ -16,7 +16,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function job(id: string, status: string, submitTime: string): JobListItem {
+function job(
+  id: string,
+  status: string,
+  submitTime: string,
+  overrides: Partial<JobListItem> = {},
+): JobListItem {
   return {
     id,
     app: "GenomeAssembly2",
@@ -24,8 +29,13 @@ function job(id: string, status: string, submitTime: string): JobListItem {
     submit_time: submitTime,
     owner: "alice",
     parameters: {},
+    ...overrides,
   } as JobListItem;
 }
+
+/** 2026-12-01 at `hour`:00 UTC. */
+const at = (hour: number) =>
+  `2026-12-01T${String(hour).padStart(2, "0")}:00:00.000Z`;
 
 /** `count` jobs of `status`, newest first, one minute apart from `startMinute` minutes after midnight. */
 function jobsOf(status: string, count: number, startMinute = 0): JobListItem[] {
@@ -321,5 +331,99 @@ describe("AppService.enumerateTasksByStatuses", () => {
         statuses: ["failed", "error"],
       }),
     ).rejects.toThrow("error status read failed");
+  });
+
+  it("lists a job that changed status between two reads once, from the later status, and counts it once", async () => {
+    answerByStatus({
+      queued: [job("moving", "queued", at(10)), job("q1", "queued", at(9))],
+      running: [job("r1", "running", at(12)), job("moving", "running", at(10))],
+    });
+
+    const result = await service.enumerateTasksByStatuses({
+      offset: 0,
+      limit: 10,
+      ...newestFirst,
+      statuses: ["queued", "running"],
+    });
+
+    expect(result.jobs.map((row) => [row.id, row.status])).toEqual([
+      ["r1", "running"],
+      ["moving", "running"],
+      ["q1", "queued"],
+    ]);
+    expect(result.totalTasks).toBe(3);
+  });
+
+  it("reads further into a status that lost a row to a repeat, so the page stays whole", async () => {
+    // Oldest start first: BV-BRC puts the queued jobs (no start time) first.
+    const notStarted = (id: string) => job(id, "queued", at(1));
+    const sent = answerByStatus({
+      queued: [notStarted("q1"), notStarted("moving"), notStarted("q2"), notStarted("q3")],
+      running: [
+        job("r1", "running", at(1), { start_time: at(2) }),
+        job("moving", "running", at(1), { start_time: at(5) }),
+      ],
+    });
+
+    const result = await service.enumerateTasksByStatuses({
+      offset: 0,
+      limit: 3,
+      sort_field: "start_time",
+      sort_order: "asc",
+      statuses: ["queued", "running"],
+    });
+
+    // Without the extra read, r1 would take the place of q3, which sorts before it.
+    expect(result.jobs.map((row) => row.id)).toEqual(["q1", "q2", "q3"]);
+    expect(result.totalTasks).toBe(5);
+    expect(
+      sent()
+        .filter((call) => call.opts.status === "queued")
+        .map(({ offset, limit }) => [offset, limit]),
+    ).toEqual([
+      [0, 3],
+      [3, 1],
+    ]);
+  });
+
+  it("names the backend's default order on every read when the request names none, and merges in it", async () => {
+    const sent = answerByStatus({
+      completed: [job("c30", "completed", at(23)), job("c10", "completed", at(3))],
+      failed: [job("f20", "failed", at(13))],
+    });
+
+    const result = await service.enumerateTasksByStatuses({
+      offset: 0,
+      limit: 2,
+      statuses: ["completed", "failed"],
+    });
+
+    expect(result.jobs.map((row) => row.id)).toEqual(["c30", "f20"]);
+    for (const call of sent()) {
+      expect(call.opts).toMatchObject({
+        sort_field: "submit_time",
+        sort_order: "desc",
+      });
+    }
+  });
+
+  it("merges a status without completed times first when sorting by completed time ascending, as BV-BRC orders them", async () => {
+    answerByStatus({
+      running: [job("r1", "running", at(1)), job("r2", "running", at(2))],
+      completed: [
+        job("c1", "completed", at(1), { completed_time: at(3) }),
+        job("c2", "completed", at(1), { completed_time: at(4) }),
+      ],
+    });
+
+    const result = await service.enumerateTasksByStatuses({
+      offset: 0,
+      limit: 3,
+      sort_field: "completed_time",
+      sort_order: "asc",
+      statuses: ["running", "completed"],
+    });
+
+    expect(result.jobs.map((row) => row.id)).toEqual(["r1", "r2", "c1"]);
   });
 });

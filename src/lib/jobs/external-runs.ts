@@ -28,7 +28,7 @@ import { toLocalDateParam } from "./jobs-url-state";
  * rows and no run, and a run can show on two pages (never on none).
  */
 
-// The comparator is import-free so the list route's multi-status merge can share it.
+// Re-exported from the import-free `job-sort.ts`, which also holds the list route's multi-status comparator.
 export { compareJobsBy, type JobsSort } from "./job-sort";
 
 export interface ExternalRunFilters {

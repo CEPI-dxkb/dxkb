@@ -1,6 +1,7 @@
 import {
   act,
   configure,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -381,6 +382,34 @@ function heldResponse() {
 describe("JobsBrowser footer", () => {
   beforeEach(() => {
     history.replaceState(null, "", "/jobs");
+  });
+
+  it("keeps both picks when two chips are pressed before the URL update renders", async () => {
+    history.replaceState(null, "", "/jobs");
+    server.use(
+      http.post(summaryUrl, () =>
+        HttpResponse.json({
+          taskSummary: { failed: 3, running: 2 },
+          appSummary: { GenomeAssembly2: 5 },
+        }),
+      ),
+      http.post(listUrl, () => HttpResponse.json({ jobs: [job], totalTasks: 1 })),
+    );
+
+    renderBrowser();
+
+    const running = await screen.findByRole("button", { name: "2 running" });
+    const failed = screen.getByRole("button", { name: "3 failed" });
+    // One act: the second click runs before the first pick re-renders the chips.
+    act(() => {
+      fireEvent.click(running);
+      fireEvent.click(failed);
+    });
+    await waitFor(() => {
+      expect(new URL(window.location.href).searchParams.getAll("status")).toEqual(
+        ["running", "failed"],
+      );
+    });
   });
 
   it("a chip adds its group to the Status set and a second click removes it", async () => {

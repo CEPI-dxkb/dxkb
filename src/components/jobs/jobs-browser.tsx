@@ -48,6 +48,7 @@ import {
 } from "@/lib/grid/selection";
 import { jobsSelectColumnId, useJobsColumns } from "./jobs-table-columns";
 import { renderJobCell } from "./jobs-table-cells";
+import { toggleStatusGroup, type JobStatusesUpdate } from "./jobs-filters";
 import { JobsToolbar } from "./jobs-toolbar";
 import { JobsActionBar, type JobsActionId } from "./jobs-action-bar";
 import { JobsFooter, noJobsText, type JobsListStatus } from "./jobs-footer";
@@ -76,7 +77,6 @@ import {
   activeJobStatuses,
 } from "@/lib/jobs/constants";
 import {
-  canonicalStatusGroups,
   rawStatusesFor,
   readCapFor,
   type JobStatusGroup,
@@ -777,17 +777,15 @@ function useJobsBrowser() {
     clearSelection();
   };
 
-  const handleStatusesChange = (next: JobStatusGroup[]) => {
-    setListState({ statuses: next, page: 1 });
+  const handleStatusesChange = (update: JobStatusesUpdate) => {
+    // Applied to the live URL, so a second toggle before the first renders keeps the first.
+    setListState((live) => ({ statuses: update(live.statuses), page: 1 }));
     clearSelection();
   };
 
   const handleToggleStatus = (group: JobStatusGroup) => {
-    handleStatusesChange(
-      statuses.includes(group)
-        ? statuses.filter((picked) => picked !== group)
-        : canonicalStatusGroups([...statuses, group]),
-    );
+    // Toggled against the live set, like the Filters menu, so two quick chip clicks both land.
+    handleStatusesChange((current) => toggleStatusGroup(current, group));
   };
 
   const handleRefresh = () => {

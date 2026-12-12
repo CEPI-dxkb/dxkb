@@ -9,13 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 import { JobsDateFilter } from "./jobs-date-filter";
-import { JobsFilters } from "./jobs-filters";
+import { JobsFilters, type JobStatusesUpdate } from "./jobs-filters";
 
 interface JobsToolbarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   statuses: readonly JobStatusGroup[];
-  onStatusesChange: (statuses: JobStatusGroup[]) => void;
+  onStatusesChange: (update: JobStatusesUpdate) => void;
   serviceFilter: string;
   onServiceFilterChange: (value: string) => void;
   availableServices: string[];

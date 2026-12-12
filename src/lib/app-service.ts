@@ -10,7 +10,11 @@ import {
 } from "@/lib/api/upstream-failure";
 import { getAppBaseUrl, getRequiredEnv } from "./env";
 import { elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
-import { compareJobsBy } from "@/lib/jobs/job-sort";
+import {
+  backendDefaultJobsSort,
+  compareJobsAsBackend,
+  type JobsSort,
+} from "@/lib/jobs/job-sort";
 import {
   mergeSortedLists,
   readCapFor,
@@ -70,6 +74,48 @@ function unwrapCounts(raw: unknown): Record<string, number> {
 
 /** The most rows one `enumerate_tasks_filtered` call of a multi-status read asks for: the list route's own cap. */
 const statusReadChunk = 1000;
+
+/**
+ * How many times a multi-status read tops up a status that lost rows to `dropRepeatedJobs`. One
+ * round covers the jobs that changed status during the read; a further round only finds more if
+ * jobs keep moving, and past the last the page may come up a row or two short.
+ */
+const refillRounds = 2;
+
+/**
+ * Each job once across the per-status reads of one multi-status read (in `statuses` order). The
+ * reads run apart, so a job that changes status between two of them can be in both, as queued and
+ * then as running. A job moves only forward through the groups `rawStatusesFor` lists in order
+ * (queued, running, then completed or failed), so the row kept is the one from the status listed
+ * last: the later state. A row repeated within one status (rows shifting between its chunk reads)
+ * is kept where it first appears. `overlap` is how many rows were dropped across statuses, which
+ * the statuses' totals each counted; a repeat within one status was counted once.
+ */
+function dropRepeatedJobs(lists: readonly (readonly JobListItem[])[]): {
+  lists: JobListItem[][];
+  overlap: number;
+} {
+  const statusesOf = new Map<string, Set<number>>();
+  lists.forEach((list, index) => {
+    for (const job of list) {
+      const seen = statusesOf.get(job.id) ?? new Set<number>();
+      seen.add(index);
+      statusesOf.set(job.id, seen);
+    }
+  });
+  let overlap = 0;
+  for (const seen of statusesOf.values()) overlap += seen.size - 1;
+  const placed = new Set<string>();
+  const kept = lists.map((list, index) =>
+    list.filter((job) => {
+      const owner = Math.max(...(statusesOf.get(job.id) ?? [index]));
+      if (owner !== index || placed.has(job.id)) return false;
+      placed.add(job.id);
+      return true;
+    }),
+  );
+  return { lists: kept, overlap };
+}
 
 export const submitTimeoutMessage = `The BV-BRC job service did not respond within ${String(upstreamTimeoutMs.jobService / 1000)} s. Your job may still have been queued: check Jobs before you submit it again.`;
 
@@ -183,11 +229,16 @@ export class AppService {
   /**
    * The jobs in any of `statuses`, paged as one list. The backend filters one exact status per
    * call, so one status is one call paged by the backend, as `enumerateTasksFiltered`. Several are
-   * read in parallel, each from its first row to the page's end (`readStatusPrefix`), merged with
-   * the list's comparator (each status keeps the backend's order, and a tie goes to the status
-   * listed first), and cut to the page; the total is the statuses' totals summed. Such a read past
-   * its cap (`readCapFor`) is refused with a validation error, and one failed call fails it with
-   * that call's error.
+   * read in parallel, each from its first row to the page's end (`readStatusPrefix`), in one order
+   * named on every call (the request's, else the backend's default, `backendDefaultJobsSort`),
+   * merged with the backend's own comparator (`compareJobsAsBackend`; each status keeps the
+   * backend's order, and a tie goes to the status listed first), and cut to the page.
+   *
+   * A job that changes status between two of those reads can be in both; it is listed once
+   * (`dropRepeatedJobs`), the total (the statuses' totals summed) counts it once, and a status that
+   * lost rows that way is read further so the page stays full. Such a read past its cap
+   * (`readCapFor`) is refused with a validation error, and one failed call fails it with that
+   * call's error.
    */
   async enumerateTasksByStatuses(
     params: EnumerateTasksByStatusesParams,
@@ -202,20 +253,47 @@ export class AppService {
       throw new JsonRpcError(refusal, jsonRpcErrorCodes.VALIDATION_ERROR);
     }
     const end = offset + limit;
+    // One order for the reads and the merge: a merge in another order than the pages arrive in misorders them.
+    const sort: JobsSort = {
+      field: rest.sort_field || backendDefaultJobsSort.field,
+      direction: rest.sort_order ?? backendDefaultJobsSort.direction,
+    };
+    const query = { ...rest, sort_field: sort.field, sort_order: sort.direction };
     const reads = await Promise.all(
-      statuses.map((status) => this.readStatusPrefix({ ...rest, status }, end)),
+      statuses.map((status) => this.readStatusPrefix({ ...query, status }, end)),
     );
-    const compare = compareJobsBy({
-      field: rest.sort_field ?? "",
-      direction: rest.sort_order ?? "asc",
-    });
-    const merged = mergeSortedLists(
-      reads.map((read) => read.jobs),
-      compare,
-    );
+    // Rows asked of each status so far; a status that answered fewer, or all its total, has no more.
+    const asked = reads.map(() => end);
+    let kept = dropRepeatedJobs(reads.map((read) => read.jobs));
+    for (let round = 0; round < refillRounds; round += 1) {
+      // A status needs `end` rows left after the drop, unless it has run out.
+      const missing = reads.map((read, index) =>
+        read.jobs.length < asked[index] || read.jobs.length >= read.totalTasks
+          ? 0
+          : end - kept.lists[index].length,
+      );
+      if (missing.every((count) => count <= 0)) break;
+      await Promise.all(
+        missing.map(async (count, index) => {
+          if (count <= 0) return;
+          const more = Math.min(count, statusReadChunk);
+          const next = await this.enumerateTasksRaw({
+            ...query,
+            status: statuses[index],
+            offset: reads[index].jobs.length,
+            limit: more,
+          });
+          asked[index] += more;
+          reads[index].jobs.push(...next.jobs);
+        }),
+      );
+      kept = dropRepeatedJobs(reads.map((read) => read.jobs));
+    }
+    const merged = mergeSortedLists(kept.lists, compareJobsAsBackend(sort));
+    const summed = reads.reduce((sum, read) => sum + read.totalTasks, 0);
     return {
       jobs: merged.slice(offset, end),
-      totalTasks: reads.reduce((sum, read) => sum + read.totalTasks, 0),
+      totalTasks: Math.max(0, summed - kept.overlap),
     };
   }
 

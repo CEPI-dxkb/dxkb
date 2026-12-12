@@ -55,4 +55,75 @@ describe("sarsCov2WastewaterAnalysisFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  describe("sample_level_date", () => {
+    const message = "Sample date must be a valid MM/DD/YYYY (year 2000–2099)";
+
+    function issues(overrides: Record<string, unknown>) {
+      const result = sarsCov2WastewaterAnalysisFormSchema.safeParse({
+        ...validPayload,
+        ...overrides,
+      });
+      return (result.error?.issues ?? []).map((issue) => ({
+        path: issue.path,
+        message: issue.message,
+      }));
+    }
+
+    const pairedWith = (date: string | undefined) => ({
+      paired_end_libs: [{ ...validPayload.paired_end_libs[0], sample_level_date: date }],
+    });
+
+    it("accepts real calendar dates, a blank date and no date", () => {
+      for (const good of ["01/31/2024", "02/29/2024", "02/29/2000", "12/31/2099", " 06/15/2024 ", "", undefined]) {
+        expect(issues(pairedWith(good))).toEqual([]);
+      }
+    });
+
+    it.each([
+      ["13/01/2024", "a month above 12"],
+      ["00/10/2024", "month zero"],
+      ["04/31/2024", "a day past the end of the month"],
+      ["02/29/2023", "Feb 29 in a non-leap year"],
+      ["01/00/2024", "day zero"],
+      ["01/15/1999", "a year before 2000"],
+      ["01/15/2100", "a year after 2099"],
+      ["1/5/2024", "unpadded parts"],
+      ["2024-01-15", "ISO format"],
+      ["01/15/2024 extra", "trailing text"],
+    ])("rejects %s (%s)", (date) => {
+      expect(issues(pairedWith(date))).toEqual([
+        { path: ["paired_end_libs", 0, "sample_level_date"], message },
+      ]);
+    });
+
+    it("reports the bad row index of single-end libraries", () => {
+      const single = (id: string, date: string) => ({
+        _id: id,
+        _type: "single" as const,
+        read: "/ws/r.fq",
+        sample_id: id,
+        sample_level_date: date,
+      });
+      expect(
+        issues({
+          paired_end_libs: [],
+          single_end_libs: [single("a", "01/01/2024"), single("b", "02/30/2024")],
+        }),
+      ).toEqual([
+        { path: ["single_end_libs", 1, "sample_level_date"], message },
+      ]);
+    });
+
+    it("reports the bad row index of SRA libraries", () => {
+      expect(
+        issues({
+          paired_end_libs: [],
+          srr_libs: [
+            { srr_accession: "SRR1", sample_id: "SRR1", sample_level_date: "01/01/2024" },
+            { srr_accession: "SRR2", sample_id: "SRR2", sample_level_date: "99/99/9999" },
+          ],
+        }),
+      ).toEqual([{ path: ["srr_libs", 1, "sample_level_date"], message }]);
+    });
+  });
 });

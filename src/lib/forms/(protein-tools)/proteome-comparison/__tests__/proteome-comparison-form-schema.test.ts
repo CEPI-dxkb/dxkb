@@ -99,4 +99,42 @@ describe("proteomeComparisonFormSchema", () => {
       }),
     );
   });
+  it("requires a feature group when the reference is a feature group", () => {
+    const result = proteomeComparisonFormSchema.safeParse({
+      ...validPayload,
+      ref_source_type: "feature_group",
+      ref_feature_group: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["ref_feature_group"],
+        message: "Please select a feature group",
+      }),
+    ]);
+  });
+
+  it.each(["abc", "1e", "-1", "1.e-5", "1e-5x"])(
+    "rejects the malformed E-value %s",
+    (value) => {
+      const result = proteomeComparisonFormSchema.safeParse({
+        ...validPayload,
+        max_e_val: value,
+      });
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({
+          path: ["max_e_val"],
+          message: "Invalid E-value format (e.g., 1e-5, 0.001)",
+        }),
+      ]);
+    },
+  );
+
+  it.each(["1e-5", "0.001", "10", "1E-10"])("accepts the E-value %s", (value) => {
+    expect(
+      proteomeComparisonFormSchema.safeParse({
+        ...validPayload,
+        max_e_val: value,
+      }).success,
+    ).toBe(true);
+  });
 });

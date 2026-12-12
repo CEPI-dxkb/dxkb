@@ -55,4 +55,36 @@ describe("genomeAssemblyFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  it("refuses Canu without a positive genome size, on genome_size", () => {
+    for (const genomeSize of [undefined, 0]) {
+      const result = genomeAssemblyFormSchema.safeParse({
+        ...validPayload,
+        recipe: "canu",
+        genome_size: genomeSize,
+      });
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({
+          path: ["genome_size"],
+          message: "Genome size is required when using Canu assembly strategy",
+        }),
+      ]);
+    }
+  });
+
+  it("accepts Canu with a genome size, and other recipes without one", () => {
+    expect(
+      genomeAssemblyFormSchema.safeParse({
+        ...validPayload,
+        recipe: "canu",
+        genome_size: 4_600_000,
+      }).success,
+    ).toBe(true);
+    expect(
+      genomeAssemblyFormSchema.safeParse({
+        ...validPayload,
+        recipe: "unicycler",
+        genome_size: undefined,
+      }).success,
+    ).toBe(true);
+  });
 });

@@ -36,4 +36,39 @@ describe("genomeAlignmentFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  it("rejects a repeated genome id", () => {
+    const result = genomeAlignmentFormSchema.safeParse({
+      ...validPayload,
+      genome_ids: ["83332.111", "83333.111", "83332.111"],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["genome_ids"],
+        message: "Duplicate genomes are not allowed",
+      }),
+    ]);
+  });
+
+  it("requires a seed weight once manual mode is on", () => {
+    const result = genomeAlignmentFormSchema.safeParse({
+      ...validPayload,
+      manual_seed_weight: true,
+      seed_weight: undefined,
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["seed_weight"],
+        message: "Seed weight is required when manual mode is enabled",
+      }),
+    ]);
+  });
+
+  it("lets the seed weight stay empty while manual mode is off", () => {
+    const result = genomeAlignmentFormSchema.safeParse({
+      ...validPayload,
+      manual_seed_weight: false,
+      seed_weight: undefined,
+    });
+    expect(result.success).toBe(true);
+  });
 });

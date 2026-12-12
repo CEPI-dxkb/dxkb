@@ -230,6 +230,80 @@ describe("useServiceRuntime", () => {
     );
   });
 
+  it("lets the call site's libraries, extras and sync win over the definition's", async () => {
+    const definitionSync = vi.fn();
+    const overrideSync = vi.fn();
+    const definition = createServiceDefinition<ExampleFormData>({
+      serviceName: "GenomeAssembly2",
+      defaultValues: { output_path: "", output_file: "", flag: false },
+      transformParams: (data) => exampleDefinition.transformParams(data),
+      rerun: {
+        defaultOutputPath: null,
+        libraries: ["paired"],
+        getLibraryExtra: () => ({ platform: "definition" }),
+        syncLibraries: definitionSync,
+      },
+    });
+    setRerunSession("rerun-libs", {
+      paired_end_libs: [{ read1: "/ws/a_1.fq", read2: "/ws/a_2.fq" }],
+      single_end_libs: [{ read: "/ws/s.fq" }],
+    });
+
+    renderHook(
+      () =>
+        useServiceRuntime({
+          definition,
+          form: makeForm(),
+          rerun: {
+            libraries: ["single"],
+            getLibraryExtra: () => ({ platform: "override" }),
+            syncLibraries: overrideSync,
+          },
+        }),
+      { wrapper: wrapper() },
+    );
+
+    await waitFor(() => {
+      expect(overrideSync).toHaveBeenCalledTimes(1);
+    });
+    expect(overrideSync).toHaveBeenCalledWith([
+      expect.objectContaining({
+        type: "single",
+        files: ["/ws/s.fq"],
+        platform: "override",
+      }),
+    ]);
+    expect(definitionSync).not.toHaveBeenCalled();
+  });
+
+  it("applies the definition's libraries when the call site declares none", async () => {
+    const definitionSync = vi.fn();
+    const definition = createServiceDefinition<ExampleFormData>({
+      serviceName: "GenomeAssembly2",
+      defaultValues: { output_path: "", output_file: "", flag: false },
+      transformParams: (data) => exampleDefinition.transformParams(data),
+      rerun: {
+        defaultOutputPath: null,
+        libraries: ["single"],
+        syncLibraries: definitionSync,
+      },
+    });
+    setRerunSession("rerun-libs-def", {
+      single_end_libs: [{ read: "/ws/s.fq" }],
+    });
+
+    renderHook(
+      () => useServiceRuntime({ definition, form: makeForm() }),
+      { wrapper: wrapper() },
+    );
+
+    await waitFor(() => {
+      expect(definitionSync).toHaveBeenCalledWith([
+        expect.objectContaining({ type: "single", files: ["/ws/s.fq"] }),
+      ]);
+    });
+  });
+
   const folderUser: AuthUser = {
     id: "u",
     username: "u",

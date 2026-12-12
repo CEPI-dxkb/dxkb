@@ -53,4 +53,27 @@ describe("subspeciesClassificationFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  it("requires a workspace FASTA path for the fasta_file input source", () => {
+    const result = subspeciesClassificationFormSchema.safeParse({
+      ...validPayload,
+      input_source: "fasta_file",
+      input_fasta_file: "  ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["input_fasta_file"],
+        message: "FASTA file is required when selecting a file",
+      }),
+    ]);
+  });
+
+  it("accepts a chosen FASTA file without pasted data", () => {
+    const result = subspeciesClassificationFormSchema.safeParse({
+      ...validPayload,
+      input_source: "fasta_file",
+      input_fasta_data: "",
+      input_fasta_file: "/ws/seq.fa",
+    });
+    expect(result.success).toBe(true);
+  });
 });

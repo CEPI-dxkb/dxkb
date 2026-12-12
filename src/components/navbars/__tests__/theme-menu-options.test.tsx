@@ -63,6 +63,25 @@ describe("NavbarThemeSwitcher / ThemeMenuOptions", () => {
     );
   });
 
+  it("checks Dark and the current theme when a dark theme is active", async () => {
+    localStorage.setItem("theme", "bvbrc-dark");
+    renderSwitcher();
+    await openMenu();
+
+    expect(screen.getByRole("menuitemradio", { name: "BV-BRC" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByRole("menuitemradio", { name: "Light" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
   it("switches the mode and keeps the theme", async () => {
     localStorage.setItem("theme", "violet-light");
     renderSwitcher();

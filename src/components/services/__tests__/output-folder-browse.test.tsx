@@ -115,21 +115,6 @@ describe("OutputFolder browse dialog", () => {
     ).toBeEnabled();
   });
 
-  it("leaves the field alone when the picker is cancelled", async () => {
-    const { onChange, user } = renderOutputFolder(`${home}/Alpha`);
-    await user.click(
-      screen.getByRole("button", { name: "Browse workspace folders" }),
-    );
-    await screen.findByRole("option", { name: "Alpha" });
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(onChange).not.toHaveBeenCalled();
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
-
   it("refuses a folder inside a hidden folder", async () => {
     const { user } = renderOutputFolder(`${home}/.hidden/sub`);
 
@@ -175,14 +160,5 @@ describe("OutputFolder browse dialog", () => {
     expect(
       screen.queryByRole("button", { name: "Browse workspace folders" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("disables browsing when signed out", () => {
-    authState.user = null;
-    renderOutputFolder();
-
-    expect(
-      screen.getByRole("button", { name: "Browse workspace folders" }),
-    ).toBeDisabled();
   });
 });

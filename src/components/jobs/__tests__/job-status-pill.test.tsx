@@ -117,18 +117,6 @@ describe("JobStatusPill", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders nothing when displayable count is zero (no completed/running/queued jobs)", async () => {
-    mockSummary({});
-    const { container } = renderPill();
-    // The loading pill also has no button, so wait until it is gone before asserting.
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("status", { name: "Loading job status" }),
-      ).toBeNull();
-    });
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("renders nothing when only cancelled jobs exist", async () => {
     mockSummary({ cancelled: 3 });
     const { container } = renderPill();

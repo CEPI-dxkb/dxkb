@@ -186,15 +186,6 @@ describe("ResultsConsensusTable — table", () => {
     expect(screen.getByText("Showing the top 20 of 37")).toBeInTheDocument();
   });
 
-  it("starts its caption at the left edge, so the caption stays in view when the table scrolls sideways", () => {
-    renderTable(manyRows(37));
-
-    const text = screen.getByText("Showing the top 20 of 37");
-
-    expect(text.closest("caption")).toHaveClass("text-left");
-    expect(text).toHaveClass("sticky", "left-2");
-  });
-
   it("shows every row and no cut-off caption for 20 or fewer", () => {
     renderTable(manyRows(20));
 

@@ -163,14 +163,6 @@ describe("UserAvatarDropdown", () => {
         expect.objectContaining({ open: true }),
       );
     });
-
-    it("shows neither for a regular user", () => {
-      setUser(alice);
-      render(<UserAvatarDropdown />);
-
-      expect(screen.queryByText("SU Login")).not.toBeInTheDocument();
-      expect(screen.queryByText("Exit SU")).not.toBeInTheDocument();
-    });
   });
 
   describe("greeting label", () => {

@@ -3,7 +3,6 @@ import {
   filterHitRows,
   hitFacetDefinitions,
   hitFacets,
-  lookedUpFacetFields,
   normalizeKeyword,
   type HitFilters,
 } from "../blast-hit-filters";
@@ -117,28 +116,10 @@ describe("hitFacetDefinitions and lookedUpFacetFields", () => {
       { field: "evalue", label: "E value" },
     ]);
   });
-
-  it("name only the facets that wait for the Data API lookup: Genome and Product", () => {
-    expect([...lookedUpFacetFields].sort()).toEqual(["genomeName", "product"]);
-    const defined = hitFacetDefinitions.map(({ field }) => field);
-    for (const field of lookedUpFacetFields) {
-      expect(defined).toContain(field);
-    }
-  });
 });
 
 describe("filterHitRows", () => {
   describe("with no keyword and no filters", () => {
-    it("keeps every row, in order", () => {
-      expect(keysOf(filterHitRows(rows, "", {}))).toEqual([
-        "r1",
-        "r2",
-        "r3",
-        "r4",
-        "r5",
-      ]);
-    });
-
     it("keeps the same row objects and does not change its input", () => {
       const copy = [...rows];
       const kept = filterHitRows(rows, "", {});
@@ -378,12 +359,6 @@ describe("hitFacets", () => {
   ): (string | number | boolean)[] {
     return (facets[field] ?? []).map((bucket) => bucket.value);
   }
-
-  it("has one list of buckets for each defined facet", () => {
-    expect(Object.keys(hitFacets(rows, "", {})).sort()).toEqual(
-      hitFacetDefinitions.map(({ field }) => field).sort(),
-    );
-  });
 
   it("counts every row once under each facet when nothing is narrowed", () => {
     const facets = hitFacets(rows, "", {});

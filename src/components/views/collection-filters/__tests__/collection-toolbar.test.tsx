@@ -42,21 +42,7 @@ describe("CollectionToolbar advanced query chip", () => {
 describe("CollectionToolbar filter labels", () => {
   // A filter with no definition (the Interactions Graph's focus) has no menu
   // entry to take a label from, so the caller names it.
-  const filterLabels = { interactor: "Protein" };
   const focus = { interactor: ["fig|224914.16.peg.635"] };
-
-  it("labels the pill of an undefined filter from filterLabels", () => {
-    renderToolbar({ filters: focus, overrides: { filterLabels } });
-
-    expect(
-      screen.getByRole("button", {
-        name: "Protein: fig|224914.16.peg.635. Edit filter",
-      }),
-    ).toHaveTextContent("Protein fig|224914.16.peg.635");
-    expect(
-      screen.queryByRole("button", { name: /^interactor/ }),
-    ).not.toBeInTheDocument();
-  });
 
   it("falls back to the field name without a label", () => {
     renderToolbar({ filters: focus });

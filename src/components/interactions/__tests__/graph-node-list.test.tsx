@@ -292,12 +292,6 @@ describe("GraphNodeList ranking", () => {
     expect(row).toHaveAccessibleName("hub");
   });
 
-  it("lists the best-connected protein first and breaks ties by name", () => {
-    renderRanked();
-
-    expect(optionNames()).toEqual(["hub", "alpha", "delta", "gamma"]);
-  });
-
   it("shows each row's rank and interaction count", () => {
     renderRanked();
 

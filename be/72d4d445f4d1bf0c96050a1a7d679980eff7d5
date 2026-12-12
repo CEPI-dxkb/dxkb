@@ -1,0 +1,31 @@
+src/app/(views)/__tests__/views-module-imports.test.ts
+  s_9905a78fbcba28::t_5f7360ccfe5a5d 1,30-32
+src/app/organisms/bacteria/__tests__/page.test.tsx
+  s_9905a78fbcba28::t_d48da18d410417 1
+src/app/services/(structure-prediction)/protein-structure-prediction/__tests__/page.test.tsx
+  s_9905a78fbcba28::t_c5f5a3f17756a6 1
+src/components/navbars/__tests__/theme-menu-options.test.tsx
+  s_9905a78fbcba28::t_e0d4fe1dfe0b35 66-84
+src/components/organisms/geo-distribution/__tests__/map-controls.test.tsx
+  s_9905a78fbcba28::t_a2516caa54f2fe 1
+src/components/views/__tests__/use-resource-collection-row-resolution.test.tsx
+  s_9905a78fbcba28::t_e4226801bdc103 186,188-191
+src/components/workspace/__tests__/workspace-job-action-bar.test.ts
+  s_9905a78fbcba28::t_21fd6063e3c41b 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "be72d4d445f4d1bf0c96050a1a7d679980eff7d5",
+  "prompts": {},
+  "sessions": {
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

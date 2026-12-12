@@ -28,10 +28,20 @@ type JobsFilterField = keyof typeof fieldLabels;
 
 const menuFields: readonly JobsFilterField[] = ["status", "service"];
 
+/**
+ * A Status filter change as a function of the live pick. The URL write it ends in renders later
+ * (Next applies a History API write in a transition), so a second toggle made before then must
+ * build on the first one's pick, not on the `statuses` this render holds.
+ */
+export type JobStatusesUpdate = (
+  current: readonly JobStatusGroup[],
+) => JobStatusGroup[];
+
 interface JobsFiltersProps {
   /** The Status filter's groups, in canonical order; empty for every status. */
   statuses: readonly JobStatusGroup[];
-  onStatusesChange: (statuses: JobStatusGroup[]) => void;
+  /** Apply `update` to the live pick (`useJobsUrlState`'s function patch), not to `statuses`. */
+  onStatusesChange: (update: JobStatusesUpdate) => void;
   /** "all", or the backend app id of the one service shown. */
   service: string;
   onServiceChange: (service: string) => void;
@@ -94,7 +104,8 @@ export function JobsFilters({
 
   const setFieldValues = (field: string, values: string[]) => {
     if (field === "status") {
-      onStatusesChange(canonicalStatusGroups(values.filter(isJobStatusGroup)));
+      const picked = canonicalStatusGroups(values.filter(isJobStatusGroup));
+      onStatusesChange(() => picked);
     } else if (field === "service") {
       onServiceChange(values.at(0) ?? "all");
     }
@@ -102,11 +113,7 @@ export function JobsFilters({
 
   const toggleValue = (field: string, value: string) => {
     if (field !== "status" || !isJobStatusGroup(value)) return;
-    onStatusesChange(
-      statuses.includes(value)
-        ? statuses.filter((group) => group !== value)
-        : canonicalStatusGroups([...statuses, value]),
-    );
+    onStatusesChange((current) => toggleStatusGroup(current, value));
   };
 
   return (
@@ -130,6 +137,15 @@ export function JobsFilters({
       onPrefetchFacets={() => undefined}
     />
   );
+}
+
+function toggleStatusGroup(
+  current: readonly JobStatusGroup[],
+  group: JobStatusGroup,
+): JobStatusGroup[] {
+  return current.includes(group)
+    ? current.filter((picked) => picked !== group)
+    : canonicalStatusGroups([...current, group]);
 }
 
 const noFavorites: ReadonlySet<string> = new Set();

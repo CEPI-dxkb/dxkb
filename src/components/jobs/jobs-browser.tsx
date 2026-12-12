@@ -36,6 +36,7 @@ import {
 import { orderedCells } from "@/components/shared/file-table-utils";
 import { useTableKeyboardNavigation } from "@/hooks/use-table-keyboard-navigation";
 import { useJobsColumns } from "./jobs-table-columns";
+import type { JobStatusesUpdate } from "./jobs-filters";
 import { JobsToolbar } from "./jobs-toolbar";
 import { JobsActionBar } from "./jobs-action-bar";
 import { JobsPagination, type JobsListStatus } from "./jobs-pagination";
@@ -525,8 +526,9 @@ function useJobsBrowser() {
     clearSelection();
   };
 
-  const handleStatusesChange = (next: JobStatusGroup[]) => {
-    setListState({ statuses: next, page: 1 });
+  const handleStatusesChange = (update: JobStatusesUpdate) => {
+    // Applied to the live URL, so a second toggle before the first renders keeps the first.
+    setListState((live) => ({ statuses: update(live.statuses), page: 1 }));
     clearSelection();
   };
 

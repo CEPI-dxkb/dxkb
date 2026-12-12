@@ -1,0 +1,43 @@
+docs/architecture.md
+  s_6aa82662c29d6b::t_11d8b2b5a41a38 86,495
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_6aa82662c29d6b::t_a916ccffc2108c 4,387-414
+src/components/jobs/__tests__/jobs-filters-url-roundtrip.test.tsx
+  s_6aa82662c29d6b::t_8173eb0ded0a82 5,17-26,30-32,102-118
+src/components/jobs/jobs-browser.tsx
+  s_6aa82662c29d6b::t_b17e2a71b12702 51,780-782,787-788
+src/components/jobs/jobs-filters.tsx
+  s_6aa82662c29d6b::t_3eb358effef768 37-45,49-50,117-118,126,165-174
+src/components/jobs/jobs-toolbar.tsx
+  s_6aa82662c29d6b::t_d962cc79b8671f 12,18
+src/hooks/services/jobs/__tests__/use-jobs-url-state.test.tsx
+  s_6aa82662c29d6b::t_18d68916e3c7ce 177-191
+src/hooks/services/jobs/use-jobs-url-state.ts
+  s_6aa82662c29d6b::t_291556f51731da 23-27,30,49,55,57-58
+src/lib/__tests__/app-service-statuses.test.ts
+  s_6aa82662c29d6b::t_05d549813fe7f0 19-24,32,36-39,335-428
+src/lib/app-service.ts
+  s_6aa82662c29d6b::t_24c32ad80d4d8b 13-17,78-119,232-241,256-261,263,265-293,296
+src/lib/jobs/__tests__/job-sort.test.ts
+  s_6aa82662c29d6b::t_9fc13f48dd00fb 1-50
+src/lib/jobs/external-runs.ts
+  s_6aa82662c29d6b::t_63527e72b18763 31
+src/lib/jobs/job-sort.ts
+  s_6aa82662c29d6b::t_13fc543af2e451 4-6,51-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1e989a59190593a230ce03030d7a2af871de3a5",
+  "prompts": {},
+  "sessions": {
+    "s_6aa82662c29d6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92faba0e-3383-4a2f-aef5-8504f77f5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

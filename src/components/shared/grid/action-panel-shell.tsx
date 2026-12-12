@@ -210,6 +210,18 @@ export function ActionPanelShell({
     layoutMismatches,
   ])
 
+  // A new `mainMinSize` (Jobs lowers its 50% once the screen turns out too narrow for it beside
+  // the panel's minimum) re-registers the main panel, and the group takes the new bound only on
+  // its next commit. Bumped from here, the effect above runs in that commit, after the group's
+  // own effects, so an open panel the old bound left collapsed opens under the new one. A
+  // constant `mainMinSize` never bumps it.
+  const appliedMainMinRef = useRef(mainMinSize)
+  useLayoutEffect(() => {
+    if (appliedMainMinRef.current === mainMinSize) return
+    appliedMainMinRef.current = mainMinSize
+    setLayoutMismatches((count) => count + 1)
+  }, [mainMinSize])
+
   return (
     <ResizablePanelGroup
       orientation={stacked ? "vertical" : "horizontal"}

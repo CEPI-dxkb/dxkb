@@ -309,6 +309,49 @@ describe("ActionPanelShell", () => {
     expect(Number(panelShares()[1])).toBeCloseTo((680 / 1600) * 100, 1)
   })
 
+  it("opens a panel a main minimum left collapsed once the owner lowers that minimum, and leaves a constant one alone", () => {
+    // A 360px group: half (180px) leaves the panel under its 190px minimum, so the open panel
+    // stays at the rail's 72px (20%).
+    resizeResizableGroups(180)
+    const narrow = { defaultSize: "30%", minSize: 190, maxSize: 680 }
+    const onOpenChange = vi.fn()
+    const onCommit = vi.fn()
+    const { rerender } = render(
+      <Shell
+        open
+        onOpenChange={onOpenChange}
+        panelBounds={narrow}
+        panelSize={{ onCommit }}
+        mainMinSize="50%"
+      />,
+    )
+    expect(Number(panelShares()[1])).toBeCloseTo(20, 1)
+    // The same bound again changes nothing.
+    rerender(
+      <Shell
+        open
+        onOpenChange={onOpenChange}
+        panelBounds={narrow}
+        panelSize={{ onCommit }}
+        mainMinSize="50%"
+      />,
+    )
+    expect(Number(panelShares()[1])).toBeCloseTo(20, 1)
+
+    rerender(
+      <Shell
+        open
+        onOpenChange={onOpenChange}
+        panelBounds={narrow}
+        panelSize={{ onCommit }}
+        mainMinSize="20%"
+      />,
+    )
+    expect(Number(panelShares()[1])).toBeCloseTo((190 / 360) * 100, 1)
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
   it("keeps the main panel at its minimum share, 20% unless mainMinSize says otherwise (Jobs: 50%)", () => {
     // A detail maximum wider than either minimum leaves the main panel's to stop the separator.
     const wide = { defaultSize: "30%", minSize: "340px", maxSize: "90%" }

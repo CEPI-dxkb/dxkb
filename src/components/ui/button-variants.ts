@@ -11,8 +11,11 @@ export const buttonVariants = cva(
         // 3.03:1 over the card.
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover [a]:hover:bg-primary/80",
+        // `data-disabled:` gives a `focusableWhenDisabled` button (no native `disabled`, so neither
+        // `disabled:opacity-50` nor the base `:disabled` cursor reach it) the disabled look; a natively
+        // disabled one already has it.
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

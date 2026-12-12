@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { server } from "@/test-helpers/msw-server";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -33,6 +34,12 @@ vi.mock("../jobs-table-cells", async (importOriginal) => {
 
 // The shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
+
+// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
+// jsdom lacks: these tests run wide.
+beforeEach(() => {
+  stubMatchMedia(true);
+});
 
 // The page waits on three requests before its rows draw; on a loaded CI runner
 // that can pass the 1 s default of `waitFor` and `findBy*`.

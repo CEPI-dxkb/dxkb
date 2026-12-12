@@ -40,6 +40,12 @@ interface JobsFooterProps {
   status: JobsListStatus;
   offset: number;
   limit: number;
+  /**
+   * Another read's rows stand in while this page loads (`isPlaceholderData`): they are not this
+   * page's, so the range says it is loading rather than add their count to this page's offset.
+   * The pager stays.
+   */
+  pending?: boolean;
   totalOnPage: number;
   /** The list's length, which the range and the page count come from (BV-BRC's jobs and the merged-in runs). */
   totalTasks: number;
@@ -55,6 +61,7 @@ interface JobsFooterProps {
   /** Already condensed: shown in place of the chips, or beside them when a later refresh failed. */
   summaryError?: string;
   updatedAt: number | undefined;
+  /** The list or the Vaxpipe runs are being read: the Updated button spins and refuses a second read. */
   refreshing: boolean;
   /** How often the list reads itself, for the Updated button's tooltip. */
   pollSeconds: number;
@@ -176,6 +183,7 @@ export function JobsFooter({
   status,
   offset,
   limit,
+  pending = false,
   totalOnPage,
   totalTasks,
   filtered,
@@ -196,9 +204,12 @@ export function JobsFooter({
   const pageable =
     readCap === undefined ? totalTasks : Math.min(totalTasks, readCap.rows);
   const pageCount = Math.max(1, Math.ceil(pageable / limit));
-  // A page that failed still offers the way back: the total is unknown, so only a later page shows it.
+  // The pager shows while a page can be reached: one before this, or more rows than a page holds
+  // (on a failed list, the Vaxpipe runs it still lists), whatever the range says. A loaded list
+  // keeps it on its one page too.
   const showPager =
-    status === "error" ? offset > 0 : status === "ready" && totalTasks > 0;
+    status !== "loading" &&
+    (offset > 0 || pageable > (status === "ready" ? 0 : limit));
   const chips =
     statusSummary || summaryError ? (
       <GridStatusChips
@@ -214,7 +225,7 @@ export function JobsFooter({
     <GridFooter
       summary={
         <JobsRange
-          status={status}
+          status={pending && status === "ready" ? "loading" : status}
           offset={offset}
           totalOnPage={totalOnPage}
           totalTasks={totalTasks}
@@ -229,6 +240,7 @@ export function JobsFooter({
           <GridUpdatedButton
             updatedAt={updatedAt}
             refreshing={refreshing}
+            disabled={refreshing}
             onRefresh={onRefresh}
             pollSeconds={pollSeconds}
           />

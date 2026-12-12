@@ -13,7 +13,7 @@ describe("lazyModule", () => {
     const load = vi.fn(() => Promise.resolve(fakeModule));
     const lazy = lazyModule(load);
     const { result } = renderHook(() => lazy.useLoad());
-    expect(result.current).toEqual({ module: null, error: undefined });
+    expect(result.current).toEqual({ module: null, error: undefined, retrying: false });
     expect(load).not.toHaveBeenCalled();
 
     const first = lazy.preload();
@@ -22,7 +22,7 @@ describe("lazyModule", () => {
       await first;
     });
 
-    expect(result.current).toEqual({ module: fakeModule, error: undefined });
+    expect(result.current).toEqual({ module: fakeModule, error: undefined, retrying: false });
     await lazy.preload();
     expect(load).toHaveBeenCalledTimes(1);
     // A reader that mounts after the load has the module from its first render.
@@ -42,14 +42,76 @@ describe("lazyModule", () => {
     await act(async () => {
       await expect(lazy.preload()).resolves.toBeUndefined();
     });
-    expect(result.current).toEqual({ module: null, error: chunkError });
+    expect(result.current).toEqual({ module: null, error: chunkError, retrying: false });
 
     await act(async () => {
       await lazy.preload();
     });
     expect(load).toHaveBeenCalledTimes(2);
     // The success replaces the error.
-    expect(result.current).toEqual({ module: fakeModule, error: undefined });
+    expect(result.current).toEqual({ module: fakeModule, error: undefined, retrying: false });
+  });
+
+  it("keeps a failed load's error while the next load runs, marked as retrying, until it settles", async () => {
+    const chunkError = new Error("Failed to load chunk 123");
+    const secondError = new Error("Failed to load chunk 124");
+    let finishRetry: (module: FakeModule) => void = () => undefined;
+    const load = vi
+      .fn<() => Promise<FakeModule>>()
+      .mockRejectedValueOnce(chunkError)
+      .mockRejectedValueOnce(secondError)
+      .mockImplementationOnce(
+        () =>
+          new Promise<FakeModule>((resolve) => {
+            finishRetry = resolve;
+          }),
+      );
+    const lazy = lazyModule(load);
+    const { result } = renderHook(() => lazy.useLoad());
+
+    await act(async () => {
+      await lazy.preload();
+    });
+    expect(result.current).toEqual({
+      module: null,
+      error: chunkError,
+      retrying: false,
+    });
+
+    // A retry that fails again swaps the error and drops the flag.
+    let retry: Promise<void> = Promise.resolve();
+    act(() => {
+      retry = lazy.preload();
+    });
+    expect(result.current).toEqual({
+      module: null,
+      error: chunkError,
+      retrying: true,
+    });
+    // A second press while it runs shares it.
+    expect(lazy.preload()).toBe(retry);
+    await act(async () => {
+      await retry;
+    });
+    expect(result.current).toEqual({
+      module: null,
+      error: secondError,
+      retrying: false,
+    });
+
+    act(() => {
+      retry = lazy.preload();
+    });
+    expect(result.current.retrying).toBe(true);
+    await act(async () => {
+      finishRetry(fakeModule);
+      await retry;
+    });
+    expect(result.current).toEqual({
+      module: fakeModule,
+      error: undefined,
+      retrying: false,
+    });
   });
 
   it("notifies every reader of each outcome, and none that has unmounted", async () => {

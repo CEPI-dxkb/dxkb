@@ -14,12 +14,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { getOutputFile } from "@/lib/jobs/formatting";
+import { stoppedJobsNote } from "@/lib/jobs/kill-recheck";
 import { formatInteger } from "@/lib/number-format";
 import type { JobListItem } from "@/types/workspace";
 
-interface KillJobsDialogProps {
+export interface KillJobsDialogProps {
   /** The jobs Kill was pressed on, kept while the dialog closes so its text does not change. */
   jobs: JobListItem[];
+  /**
+   * Jobs it asked about before that have stopped since (`recheckKillJobs`): the dialog says they
+   * are left out and asks again about `jobs`.
+   */
+  stopped?: JobListItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Kill was pressed; the owner sends the kill requests and closes the dialog. */
@@ -46,6 +52,7 @@ function killDescription(jobs: JobListItem[]): string {
 /** Asks before Kill stops the selected jobs: a kill cannot be undone. */
 export function KillJobsDialog({
   jobs,
+  stopped = [],
   open,
   onOpenChange,
   onConfirm,
@@ -64,7 +71,10 @@ export function KillJobsDialog({
             <Skull className="text-destructive" />
           </AlertDialogMedia>
           <AlertDialogTitle>{killTitle(jobs)}</AlertDialogTitle>
-          <AlertDialogDescription>{killDescription(jobs)}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {stopped.length > 0 ? `${stoppedJobsNote(stopped)} ` : ""}
+            {killDescription(jobs)}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

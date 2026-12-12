@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { useRef, useState } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import {
@@ -131,6 +131,20 @@ describe("LazyJobDetailsPanel", () => {
 
     panelGate.reset();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    // While the retry's import runs, the reason stays and the button says it is retrying.
+    await waitFor(
+      () => {
+        expect(loads.panel).toBe(2);
+      },
+      importWait,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Job details could not be loaded",
+    );
+    const retrying = screen.getByRole("button", { name: "Retrying…" });
+    expect(retrying).toBeDisabled();
+    expect(retrying).toHaveAttribute("aria-busy", "true");
+
     await act(async () => {
       panelGate.open();
       await lazy.preloadJobDetailsPanel();
@@ -153,7 +167,7 @@ function KillHarness() {
         ref={tileRef}
         type="button"
         onClick={() => {
-          preloadKillJobsDialog();
+          void preloadKillJobsDialog();
           setOpened(true);
           setOpen(true);
         }}
@@ -209,8 +223,88 @@ describe("LazyKillJobsDialog", () => {
     expect(kill).toHaveFocus();
   });
 
+  it("says why the dialog did not load without taking its owner down, and Retry loads it", async () => {
+    const user = userEvent.setup();
+    render(<KillHarness />);
+    const kill = screen.getByRole("button", { name: "Kill" });
+    await user.click(kill);
+    await waitFor(
+      () => {
+        expect(loads.kill).toBe(1);
+      },
+      importWait,
+    );
+    await act(async () => {
+      killGate.fail(new Error("Failed to load chunk 456"));
+      await lazy.preloadKillJobsDialog();
+    });
+
+    const failed = await screen.findByRole("alertdialog", {
+      name: "Kill could not be opened",
+    });
+    // The import's own message: vitest rejects a failed mock factory's import with this one.
+    expect(failed).toHaveTextContent("There was an error when mocking a module");
+    expect(failed).toHaveTextContent("Nothing was killed.");
+    // The owner is still drawn: the failure did not reach an error boundary.
+    expect(kill).toBeInTheDocument();
+
+    killGate.reset();
+    await user.click(within(failed).getByRole("button", { name: "Retry" }));
+    await waitFor(
+      () => {
+        expect(loads.kill).toBe(2);
+      },
+      importWait,
+    );
+    expect(
+      within(failed).getByRole("button", { name: "Retrying…" }),
+    ).toBeDisabled();
+    await act(async () => {
+      killGate.open();
+      await lazy.preloadKillJobsDialog();
+    });
+
+    expect(
+      await screen.findByRole("alertdialog", { name: "Kill this job?" }, importWait),
+    ).toBeInTheDocument();
+    expect(loads.kill).toBe(2);
+  });
+
+  it("loads the dialog again on the next open after a failed load was dismissed", async () => {
+    const user = userEvent.setup();
+    render(<KillHarness />);
+    await user.click(screen.getByRole("button", { name: "Kill" }));
+    await act(async () => {
+      killGate.fail(new Error("Failed to load chunk 456"));
+      await lazy.preloadKillJobsDialog();
+    });
+    const failed = await screen.findByRole("alertdialog", {
+      name: "Kill could not be opened",
+    });
+    await user.click(within(failed).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    killGate.reset();
+    await user.click(screen.getByRole("button", { name: "Kill" }));
+    await waitFor(
+      () => {
+        expect(loads.kill).toBe(2);
+      },
+      importWait,
+    );
+    await act(async () => {
+      killGate.open();
+      await lazy.preloadKillJobsDialog();
+    });
+    expect(
+      await screen.findByRole("alertdialog", { name: "Kill this job?" }, importWait),
+    ).toBeInTheDocument();
+  });
+
   it("starts the dialog's chunk on preload, before any open", async () => {
-    lazy.preloadKillJobsDialog();
+    void lazy.preloadKillJobsDialog();
 
     await waitFor(
       () => {

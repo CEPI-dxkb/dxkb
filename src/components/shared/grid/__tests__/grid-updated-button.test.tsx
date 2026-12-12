@@ -23,6 +23,42 @@ describe("GridUpdatedButton", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it("refuses a click only when disabled is passed, and keeps its focus then", async () => {
+    const onRefresh = vi.fn();
+    const { rerender } = render(
+      <GridUpdatedButton
+        updatedAt={updatedAt}
+        refreshing
+        onRefresh={onRefresh}
+        pollSeconds={10}
+      />,
+    );
+    // Without `disabled` (every grid but Jobs) it refreshes even while a read runs.
+    const button = screen.getByRole("button", { name: /^Updated/ });
+    expect(button).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(button);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <GridUpdatedButton
+        updatedAt={updatedAt}
+        refreshing
+        disabled
+        onRefresh={onRefresh}
+        pollSeconds={10}
+      />,
+    );
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("data-disabled");
+    // Focusable while disabled: a poll that disables it does not drop the focus.
+    expect(button).not.toBeDisabled();
+    button.focus();
+    await userEvent.click(button);
+    await userEvent.keyboard("{Enter}");
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+  });
+
   it("says it is refreshing, and still names the button before a first read", () => {
     const { rerender } = render(
       <GridUpdatedButton

@@ -12,6 +12,7 @@ import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import {
   createUiPreferencesWrapper,
   nextRefetchInterval,
@@ -36,6 +37,12 @@ vi.mock("@tanstack/react-virtual", async () =>
 );
 
 stubResizableGeometry(800);
+
+// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
+// jsdom lacks: these tests run wide.
+beforeEach(() => {
+  stubMatchMedia(true);
+});
 
 // The page waits on three requests, and its rows stay skeleton cells until all three
 // answer; on a loaded CI runner that can pass the 1 s default of `waitFor` and `findBy*`.

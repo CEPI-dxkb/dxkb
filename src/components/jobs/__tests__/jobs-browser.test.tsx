@@ -13,13 +13,20 @@ import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { Toaster } from "sonner";
 import { server } from "@/test-helpers/msw-server";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
-import { panelShares, stubResizableGeometry } from "@/test-helpers/resizable";
+import {
+  panelShares,
+  pressOnSeparator,
+  resizeResizableGroups,
+  stubResizableGeometry,
+} from "@/test-helpers/resizable";
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
 import { toLocalDateParam } from "@/lib/jobs/jobs-url-state";
 import { JobsBrowser } from "../jobs-browser";
 import { preloadFileTableBody } from "@/test-helpers/file-table-body";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const routerPush = vi.hoisted(() => vi.fn());
 
@@ -38,6 +45,12 @@ vi.mock("@tanstack/react-virtual", async () =>
 
 // The jobs shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
+
+// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
+// jsdom lacks: these tests run wide.
+beforeEach(() => {
+  stubMatchMedia(true);
+});
 
 // The page waits on three requests, and its rows stay skeleton cells until all three
 // answer; on a loaded CI runner that can pass the 1 s default of `waitFor` and `findBy*`.
@@ -490,6 +503,68 @@ describe("JobsBrowser footer", () => {
     await waitFor(() => {
       expect(hits.list).toBeGreaterThan(before.list);
       expect(hits.runs).toBeGreaterThan(before.runs);
+    });
+  });
+
+  it("refuses Refresh while the jobs or the runs are being read, so a press starts no second read", async () => {
+    const hits = { list: 0, runs: 0 };
+    const held = { list: false, runs: false };
+    const release = { list: () => undefined, runs: () => undefined } as Record<
+      "list" | "runs",
+      () => void
+    >;
+    const hold = (which: "list" | "runs") =>
+      held[which]
+        ? new Promise<void>((resolve) => {
+            release[which] = resolve;
+          })
+        : Promise.resolve();
+    server.use(
+      http.post(listUrl, async () => {
+        hits.list++;
+        await hold("list");
+        return HttpResponse.json({ jobs: [job], totalTasks: 1 });
+      }),
+      http.get(runsUrl, async () => {
+        hits.runs++;
+        await hold("runs");
+        return HttpResponse.json({ runs: [], hasMore: false });
+      }),
+      http.post(summaryUrl, okSummary),
+    );
+
+    renderBrowser();
+    await screen.findByText("my assembly");
+    const refresh = () => screen.getByRole("button", { name: /^Updated/ });
+    await waitFor(() => {
+      expect(refresh()).not.toHaveAttribute("aria-disabled", "true");
+    });
+
+    // Only the runs read is held: Refresh waits for it too.
+    held.runs = true;
+    await userEvent.click(refresh());
+    await waitFor(() => {
+      expect(refresh()).toHaveAttribute("aria-disabled", "true");
+    });
+    await waitFor(() => {
+      expect(hits.list).toBe(2);
+    });
+    const during = { ...hits };
+    await userEvent.click(refresh());
+    await settleBackgroundWork();
+    expect(hits).toEqual(during);
+
+    held.runs = false;
+    act(() => {
+      release.runs();
+    });
+    await waitFor(() => {
+      expect(refresh()).not.toHaveAttribute("aria-disabled", "true");
+    });
+    await userEvent.click(refresh());
+    await waitFor(() => {
+      expect(hits.list).toBe(3);
+      expect(hits.runs).toBe(3);
     });
   });
 });
@@ -1074,6 +1149,86 @@ describe("JobsBrowser selection and Kill", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves out a job a poll shows has stopped while the dialog was open, and asks again about the rest", async () => {
+    let rows = [firstRun, secondRun];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+    const kills = recordKills();
+    const user = userEvent.setup();
+    const { queryClient } = renderBrowser();
+
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select row 24069866" }),
+    );
+    await user.click(rowCheckbox("24068242"));
+    await user.click(screen.getByRole("button", { name: "Kill (2 selected)" }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Kill 2 jobs?",
+    });
+
+    // A poll while the dialog is open: the first run has completed.
+    rows = [{ ...firstRun, status: "completed" }, secondRun];
+    await act(async () => {
+      await queryClient.refetchQueries({ type: "active" });
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Kill" }));
+
+    // Nothing is sent yet: the dialog asks about the one job still running, saying why.
+    const revised = await screen.findByRole("alertdialog", {
+      name: "Kill this job?",
+    });
+    expect(revised).toHaveAccessibleDescription(
+      "first run has already stopped, so it is left out. second run will stop and cannot be resumed.",
+    );
+    expect(kills).toEqual([]);
+
+    await user.click(within(revised).getByRole("button", { name: "Kill" }));
+    await waitFor(() => {
+      expect(kills).toEqual(["24068242"]);
+    });
+  });
+
+  it("sends nothing and says why when every job the dialog asked about has stopped", async () => {
+    let rows = [firstRun];
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: rows, totalTasks: rows.length }),
+      ),
+    );
+    const kills = recordKills();
+    const user = userEvent.setup();
+    const { queryClient } = renderBrowser();
+
+    await screen.findByRole("checkbox", { name: "Select row 24069866" });
+    await user.click(jobRow("24069866"));
+    await user.click(screen.getByRole("button", { name: "Kill (1 selected)" }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Kill this job?",
+    });
+
+    rows = [{ ...firstRun, status: "failed" }];
+    await act(async () => {
+      await queryClient.refetchQueries({ type: "active" });
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Kill" }));
+
+    expect(
+      await screen.findByText(
+        "first run has already stopped, so nothing was killed.",
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    await settleBackgroundWork();
+    expect(kills).toEqual([]);
+  });
+
   it("sends nothing when the confirmation is cancelled", async () => {
     serveJobs([firstRun]);
     const kills = recordKills();
@@ -1373,6 +1528,71 @@ describe("JobsBrowser page layout", () => {
     expect(screen.getByText("Results unavailable")).toBeInTheDocument();
   });
 
+  it("keeps the details panel open on a narrow screen, where half the row and the panel's minimum do not both fit", async () => {
+    // A 375px phone: the row is 359px (8px gutters), and the stubbed group 2 × 180 = 360px. Half
+    // of it (180px) leaves the panel less than its 190px minimum.
+    stubMatchMedia(false);
+    resizeResizableGroups(180);
+    const user = userEvent.setup();
+    renderBrowser();
+    await screen.findByText("my assembly");
+    const detailShare = () => Number(panelShares()[1]);
+    const minimumShare = (190 / 360) * 100;
+    const closedShare = (72 / 360) * 100;
+
+    // The saved 30% (108px) is under the snap point, so it opens at its minimum.
+    expect(detailShare()).toBeCloseTo(minimumShare, 1);
+
+    await user.click(screen.getByRole("button", { name: "Hide details panel" }));
+    expect(detailShare()).toBeCloseTo(closedShare, 1);
+    await user.click(screen.getByRole("button", { name: "Show details panel" }));
+    expect(detailShare()).toBeCloseTo(minimumShare, 1);
+    expect(
+      screen.getByRole("complementary", { name: "Details" }),
+    ).toBeInTheDocument();
+  });
+
+  it("reopens the panel when a narrow screen's width is known only after the first render", async () => {
+    // The server and a hydrating client assume the wide row (`useMediaQuery(…, true)`); a phone
+    // then reports its width, and the table's minimum drops after the panel was laid out.
+    let wide = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        get matches() {
+          return wide;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => {
+          listeners.add(listener);
+        },
+        removeEventListener: (_type: string, listener: () => void) => {
+          listeners.delete(listener);
+        },
+      })),
+    );
+    resizeResizableGroups(180);
+    renderBrowser();
+    await screen.findByText("my assembly");
+
+    act(() => {
+      wide = false;
+      for (const listener of listeners) listener();
+    });
+    expect(Number(panelShares()[1])).toBeCloseTo((190 / 360) * 100, 1);
+  });
+
+  it("keeps half the row for the table where it fits beside the panel", async () => {
+    // A 1,200px group, where the panel's 680px maximum is over half: the main panel's 50%
+    // minimum, not the panel's maximum, stops a separator pressed to the start.
+    resizeResizableGroups(600);
+    renderBrowser();
+    await screen.findByText("my assembly");
+    pressOnSeparator("Home");
+    expect(panelShares()).toStrictEqual(["50", "50"]);
+  });
+
   it("opens at the split the user saved", async () => {
     renderBrowser({
       jobsPanelLayout: { [jobsPanelIds.main]: 70, [jobsPanelIds.details]: 30 },
@@ -1424,7 +1644,7 @@ describe("JobsBrowser for screen readers (plan §8.1, §8.5)", () => {
     expect(within(rows[0]).getByText("my assembly")).toBeInTheDocument();
   });
 
-  it("raises the count to the last row it indexes while another page's rows stand in", async () => {
+  it("gives the rows standing in for the next page no place in the list and the footer no range, until that page arrives", async () => {
     // Page 2 of 401 holds rows 201 and 202 of the list; page 3 holds only the 401st.
     history.replaceState(null, "", "/jobs?page=2");
     let release: () => void = () => undefined;
@@ -1445,18 +1665,37 @@ describe("JobsBrowser for screen readers (plan §8.1, §8.5)", () => {
     await screen.findByText("my assembly");
     expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "402");
 
-    // Page 3's read is held: page 2's two rows stand in at rows 402 and 403 of a 401-row list.
+    // Page 3's read is held: page 2's two rows stand in, but they are not rows 402 and 403, so
+    // they carry no place and the table no count, and the footer adds no page-3 range to them.
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => {
-      expect(screen.getByText("another assembly").closest("tr")).toHaveAttribute(
-        "aria-rowindex",
-        "403",
-      );
+      expect(liveRegion()).toHaveTextContent("Refreshing results…");
     });
-    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "403");
+    const table = screen.getByRole("table");
+    expect(table).not.toHaveAttribute("aria-rowcount");
+    expect(
+      within(table)
+        .getAllByRole("row")
+        .some((row) => row.hasAttribute("aria-rowindex")),
+    ).toBe(false);
+    expect(screen.getByText("another assembly")).toBeInTheDocument();
+    expect(screen.getByText("Loading jobs…")).toBeInTheDocument();
+    expect(screen.queryByText(/^Showing /)).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeInTheDocument();
+
+    // Page 3 arrives: its one row is the list's 401st, row 402 after the header.
     act(() => {
       release();
     });
+    await waitFor(() => {
+      expect(screen.getByText("my assembly").closest("tr")).toHaveAttribute(
+        "aria-rowindex",
+        "402",
+      );
+    });
+    expect(screen.queryByText("another assembly")).toBeNull();
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "402");
+    expect(screen.getByText("Showing 401-401 of 401 jobs")).toBeInTheDocument();
   });
 
   it("leaves the count and the indices out while the list loads and when it is empty, and keeps the hint", async () => {
@@ -1516,18 +1755,28 @@ describe("JobsBrowser for screen readers (plan §8.1, §8.5)", () => {
     const row = (await screen.findByText("my assembly")).closest("tr");
     expect(row).toHaveAttribute("aria-rowindex", "2");
 
-    // Page 2's read is held: page 1's rows (the same job objects, in the same places) stand in.
+    // Page 2's read is held: page 1's rows (the same job objects, in the same places) stand in,
+    // without a place in the list, since they are not at page 2's offset.
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => {
+      expect(screen.getByText("my assembly").closest("tr")).not.toHaveAttribute(
+        "aria-rowindex",
+      );
+    });
+    expect(screen.getByText("my assembly").closest("tr")).toBe(row);
+    expect(screen.getByText("Loading jobs…")).toBeInTheDocument();
+
+    // Page 2 arrives: its rows take their places.
+    act(() => {
+      release();
+    });
     await waitFor(() => {
       expect(screen.getByText("my assembly").closest("tr")).toHaveAttribute(
         "aria-rowindex",
         "202",
       );
     });
-    expect(screen.getByText("my assembly").closest("tr")).toBe(row);
-    act(() => {
-      release();
-    });
+    expect(screen.getByText("Showing 201-202 of 402 jobs")).toBeInTheDocument();
   });
 
   it("announces a new read and its count when a status chip or the page changes it, and nothing on a poll", async () => {
@@ -1601,6 +1850,39 @@ describe("JobsBrowser for screen readers (plan §8.1, §8.5)", () => {
       expect(liveRegion()).toHaveTextContent("450 results");
     });
     expect(bodies.at(-1)).toEqual(expect.objectContaining({ offset: 200 }));
+  });
+
+  it("announces the matches on this page while a search narrows it, and the list's count without one", async () => {
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: [job, second], totalTasks: 25 }),
+      ),
+    );
+
+    renderBrowser();
+    await screen.findByText("my assembly");
+    expect(liveRegion()).toHaveTextContent("25 results");
+
+    const search = screen.getByPlaceholderText(/search by name, id, or service/i);
+    act(() => {
+      search.focus();
+    });
+    await userEvent.keyboard("another");
+    await waitFor(() => {
+      expect(liveRegion()).toHaveTextContent("1 result on this page");
+    });
+    expect(screen.queryByText("my assembly")).toBeNull();
+
+    await userEvent.keyboard("xyz");
+    await waitFor(() => {
+      expect(liveRegion()).toHaveTextContent("0 results on this page");
+    });
+
+    await userEvent.clear(search);
+    await waitFor(() => {
+      expect(liveRegion()).toHaveTextContent("25 results");
+    });
   });
 
   it("leaves the outage to the alert, and says when it retries", async () => {

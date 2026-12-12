@@ -14,6 +14,11 @@ interface GridUpdatedButtonProps {
   onRefresh: () => void;
   /** How often the list reads itself, for the tooltip. */
   pollSeconds: number;
+  /**
+   * Refuses a click, as while a read is in flight (Jobs). It stays focusable, so a poll that
+   * disables it does not drop a keyboard user's focus. Off unless passed.
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -25,6 +30,7 @@ export function GridUpdatedButton({
   refreshing,
   onRefresh,
   pollSeconds,
+  disabled = false,
 }: GridUpdatedButtonProps) {
   const time = updatedAt ? new Date(updatedAt).toLocaleTimeString() : null;
   return (
@@ -39,6 +45,9 @@ export function GridUpdatedButton({
               time === null ? "Updated never. Refresh now" : `Updated ${time}. Refresh now`
             }
             aria-busy={refreshing}
+            disabled={disabled}
+            // Set only while disabled, so a grid that never passes `disabled` keeps its markup.
+            focusableWhenDisabled={disabled}
             onClick={onRefresh}
           />
         }

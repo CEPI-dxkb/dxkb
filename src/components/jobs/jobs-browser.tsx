@@ -25,6 +25,7 @@ import { useCancelVaxpipeRunById } from "@/hooks/services/vaxpipe/use-cancel-vax
 import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs";
 import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   FileTable,
   FileTableSpacer,
@@ -93,6 +94,7 @@ import {
   fromLocalDateParam,
   toLocalDateParam,
 } from "@/lib/jobs/jobs-url-state";
+import { nothingToKillText, recheckKillJobs } from "@/lib/jobs/kill-recheck";
 import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { clsx } from "cn";
@@ -102,6 +104,14 @@ const jobsErrorFallback = "The job list could not be loaded. Please try again.";
 const summaryErrorFallback = "The job summary could not be loaded.";
 
 const runsErrorFallback = "The Vaxpipe runs could not be loaded.";
+
+/**
+ * Where the table keeps half the row beside the open details panel. Below it the row (the
+ * viewport less its 8px gutters) can be under 380px, too narrow for half plus the panel's 190px
+ * minimum: the library would then leave a reopened panel collapsed, so the table's minimum falls
+ * to the shell's default 20%.
+ */
+const halfTableQuery = "(min-width: 30rem)";
 
 function JobsLoadError({
   error,
@@ -180,17 +190,24 @@ function JobsRunsNote({
  * Compiler treat the call as a possible change to the merged list, which drops the memoization of
  * everything the hook builds after it.
  */
+function resultCount(count: number, suffix: string): string {
+  return `${formatInteger(count)} ${count === 1 ? "result" : "results"}${suffix}`;
+}
+
 function JobsLiveRegion({
   status,
   retrying,
   refreshing,
   total,
+  searchMatches,
 }: {
   status: JobsListStatus;
   retrying: boolean;
   /** Another read's rows stand in while this one loads. */
   refreshing: boolean;
   total: number;
+  /** The rows a search leaves on this page (it reads only the loaded page); unset without a search. */
+  searchMatches: number | undefined;
 }) {
   const message =
     status === "error"
@@ -201,9 +218,9 @@ function JobsLiveRegion({
         ? "Loading results…"
         : refreshing
           ? "Refreshing results…"
-          : total === 1
-            ? "1 result"
-            : `${formatInteger(total)} results`;
+          : searchMatches === undefined
+            ? resultCount(total, "")
+            : resultCount(searchMatches, " on this page");
   return (
     <span className="sr-only" aria-live="polite">
       {message}
@@ -468,10 +485,12 @@ function useJobsBrowser() {
   const [panelLayout, setPanelLayout] = useUiPreference("jobsPanelLayout");
   const [showJobNotFound, setShowJobNotFound] = useState(false);
   // The jobs Kill asked about, kept while the dialog closes so its text does not change.
+  // `stopped`: jobs it asked about before that a later read shows have stopped (`confirmKill`).
   const [killDialog, setKillDialog] = useState<{
     open: boolean;
     jobs: JobListItem[];
-  }>({ open: false, jobs: [] });
+    stopped: JobListItem[];
+  }>({ open: false, jobs: [], stopped: [] });
   // The dialog mounts on the first Kill press and stays, so it keeps its close animation.
   const [hasOpenedKill, setHasOpenedKill] = useState(false);
   // Where the dialog hands focus back when it closes.
@@ -651,6 +670,10 @@ function useJobsBrowser() {
       : undefined;
 
   const killMutation = useKillJob();
+  // The server and a hydrating client assume the wide row; a narrow one switches right after.
+  const roomForHalfTable = useMediaQuery(halfTableQuery, true);
+  // Refresh waits while either list is being read: a second read would start beside the first.
+  const listsReading = isFetching || runsQuery.isFetching;
   const cancelRunMutation = useCancelVaxpipeRunById();
 
   // Keep the selected service in the list so the filter still names it when the summary failed.
@@ -689,11 +712,13 @@ function useJobsBrowser() {
     dateTo !== undefined;
 
   // Plan §8.1: the key hint the region names in `aria-describedby`, the table's row count and the
-  // first row's index, header first. Left out while the skeleton or an empty row stands in for
+  // first row's index, header first. Left out while the skeleton, an empty row or another read's
+  // rows (`isPlaceholderData`: placed for another page, not at this page's offset) stand in for
   // the rows; a total the page outruns (a list that grew since it was counted) is raised to the
   // rows drawn.
   const keyHintId = useId();
-  const indexesRows = listStatus !== "loading" && filteredJobs.length > 0;
+  const indexesRows =
+    listStatus !== "loading" && !isPlaceholderData && filteredJobs.length > 0;
   const ariaRowCount = indexesRows
     ? Math.max(merged.total, offset + filteredJobs.length) + 1
     : undefined;
@@ -861,9 +886,9 @@ function useJobsBrowser() {
         break;
       case "kill":
         // A kill cannot be undone, so Kill asks first (`KillJobsDialog`).
-        preloadKillJobsDialog();
+        void preloadKillJobsDialog();
         setHasOpenedKill(true);
-        setKillDialog({ open: true, jobs: selection });
+        setKillDialog({ open: true, jobs: selection, stopped: [] });
         break;
     }
   };
@@ -871,6 +896,22 @@ function useJobsBrowser() {
   const confirmKill = () => {
     // A second press while the dialog closes would send every kill again.
     if (!killDialog.open) return;
+    // A poll while the dialog was open may show a job has stopped: it is left out and the user
+    // asked again about the rest, or told nothing was sent. The service still refuses a job
+    // that stops after this check.
+    const { active, stopped } = recheckKillJobs(killDialog.jobs, [
+      ...externalRuns,
+      ...jobs,
+    ]);
+    if (stopped.length > 0) {
+      if (active.length > 0) {
+        setKillDialog({ open: true, jobs: active, stopped });
+      } else {
+        toast.info(nothingToKillText(stopped));
+        setKillDialog((current) => ({ ...current, open: false }));
+      }
+      return;
+    }
     for (const job of killDialog.jobs) {
       if (job.externalRun) cancelRunMutation.mutate(job.id);
       else killMutation.mutate(job.id);
@@ -966,6 +1007,7 @@ function useJobsBrowser() {
         retrying={listRetry.retrying}
         refreshing={isPlaceholderData}
         total={merged.total}
+        searchMatches={searchQuery ? filteredJobs.length : undefined}
       />
       <PageHeader entityType="Jobs" title="Jobs" />
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -989,7 +1031,7 @@ function useJobsBrowser() {
             },
           }}
           mainPanelId={jobsPanelIds.main}
-          mainMinSize="50%"
+          mainMinSize={roomForHalfTable ? "50%" : "20%"}
           panelId={jobsPanelIds.details}
           narrowLayout="none"
           tiles={
@@ -1002,7 +1044,7 @@ function useJobsBrowser() {
               }
               onAction={handleAction}
               onActionIntent={(actionId) => {
-                if (actionId === "kill") preloadKillJobsDialog();
+                if (actionId === "kill") void preloadKillJobsDialog();
               }}
               killTileRef={killTileRef}
             />
@@ -1043,6 +1085,7 @@ function useJobsBrowser() {
                 status={listStatus}
                 offset={offset}
                 limit={pageSize}
+                pending={isPlaceholderData}
                 totalOnPage={filteredJobs.length}
                 totalTasks={merged.total}
                 filtered={filtered}
@@ -1051,7 +1094,7 @@ function useJobsBrowser() {
                 statusSummary={statusSummary}
                 summaryError={footerSummaryError}
                 updatedAt={dataUpdatedAt}
-                refreshing={isFetching}
+                refreshing={listsReading}
                 pollSeconds={pollSeconds}
                 onToggleStatus={handleToggleStatus}
                 onRefresh={handleRefresh}
@@ -1119,6 +1162,7 @@ function useJobsBrowser() {
       {hasOpenedKill && (
         <LazyKillJobsDialog
           jobs={killDialog.jobs}
+          stopped={killDialog.stopped}
           open={killDialog.open}
           onOpenChange={(open) => {
             setKillDialog((current) => ({ ...current, open }));

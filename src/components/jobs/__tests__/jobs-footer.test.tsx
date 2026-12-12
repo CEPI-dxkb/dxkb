@@ -101,6 +101,45 @@ describe("JobsFooter", () => {
     expect(onPage).toHaveBeenCalledWith(1);
   });
 
+  it("keeps the pager on a failed list whose Vaxpipe runs fill more than a page, beside the unavailable range", async () => {
+    const { onPage } = renderFooter({
+      status: "error",
+      offset: 0,
+      totalTasks: 30,
+      totalOnPage: 25,
+    });
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(onPage).toHaveBeenCalledWith(2);
+  });
+
+  it("offers no pager on a failed list whose runs fit one page", () => {
+    renderFooter({ status: "error", offset: 0, totalTasks: 10, totalOnPage: 10 });
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("keeps the way back on a later page a successful read says is empty", async () => {
+    const { onPage } = renderFooter({ offset: 25, totalTasks: 0, totalOnPage: 0 });
+    expect(screen.getByText("No jobs found")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Prev page" }));
+    expect(onPage).toHaveBeenCalledWith(1);
+  });
+
+  it("says the page is loading while another read's rows stand in, and keeps the pager", () => {
+    renderFooter({ pending: true, offset: 50, totalTasks: 51, totalOnPage: 25 });
+    expect(screen.getByText("Loading jobs…")).toBeInTheDocument();
+    expect(screen.queryByText(/Showing/)).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toBeInTheDocument();
+  });
+
+  it("refuses Refresh while a read is in flight", async () => {
+    const { onRefresh } = renderFooter({ refreshing: true });
+    const refresh = screen.getByRole("button", { name: /^Updated/ });
+    expect(refresh).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(refresh);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
   it("says an empty list has no jobs, with no pager", () => {
     renderFooter({ totalTasks: 0, totalOnPage: 0 });
     expect(screen.getByText("No jobs found")).toBeInTheDocument();

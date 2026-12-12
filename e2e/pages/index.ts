@@ -43,7 +43,7 @@ export { PanelSplit } from "./panel-split";
 export { ErrorAlert } from "./error-alert";
 export { SearchResultsPage } from "./search-results-page";
 export { ViewNavRail } from "./view-nav-rail";
-export { ActionRail, railTileName } from "./action-rail";
+export { ActionRail, railTileName, type RailBox } from "./action-rail";
 export {
   FolderPickerDialog,
   browseButtonFor,

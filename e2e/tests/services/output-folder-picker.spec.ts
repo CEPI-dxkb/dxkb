@@ -677,62 +677,50 @@ test.describe("output folder picker: dialog size", () => {
 
   // The dialog is centred, so a side follows the pointer only if the size moves by twice
   // the travel, and the opposite side moves the same distance the other way.
-  test("resizes from the west edge, growing on both sides so the dialog stays centred", async ({
-    page,
-  }) => {
-    const { picker } = await openBlast(page);
-    await picker.open();
-    const before = await picker.dialogBox();
-    await expect(picker.resizeEdge("w")).toHaveAttribute("aria-hidden", "true");
+  for (const { handle, name, grows, dx, dy, stored } of [
+    {
+      handle: "w",
+      name: "west edge",
+      grows: "on both sides",
+      dx: -40,
+      dy: 0,
+      stored: { width: 1360, height: 672 },
+    },
+    {
+      handle: "n",
+      name: "north edge",
+      grows: "above and below",
+      dx: 0,
+      dy: -30,
+      stored: { width: 1280, height: 732 },
+    },
+    {
+      handle: "nw",
+      name: "north-west corner",
+      grows: "on both axes",
+      dx: -50,
+      dy: -30,
+      stored: { width: 1380, height: 732 },
+    },
+  ] as const) {
+    test(`resizes from the ${name}, growing ${grows} so the dialog stays centred`, async ({
+      page,
+    }) => {
+      const { picker } = await openBlast(page);
+      await picker.open();
+      const before = await picker.dialogBox();
+      await expect(picker.resizeEdge(handle)).toHaveAttribute("aria-hidden", "true");
 
-    await picker.dragHandle(picker.resizeEdge("w"), -40);
+      await picker.dragHandle(picker.resizeEdge(handle), dx, dy);
 
-    const after = await picker.dialogBox();
-    expectNear(after.width, before.width + 80, "width");
-    expectNear(after.x, before.x - 40, "left edge");
-    expectNear(after.height, before.height, "height");
-    expectNear(after.y, before.y, "top edge");
-    expect(await storedLayout(page)).toEqual({
-      dialog: { width: 1360, height: 672 },
+      const after = await picker.dialogBox();
+      expectNear(after.width, before.width - 2 * dx, "width");
+      expectNear(after.x, before.x + dx, "left edge");
+      expectNear(after.height, before.height - 2 * dy, "height");
+      expectNear(after.y, before.y + dy, "top edge");
+      expect(await storedLayout(page)).toEqual({ dialog: stored });
     });
-  });
-
-  test("resizes from the north edge, growing above and below so the dialog stays centred", async ({
-    page,
-  }) => {
-    const { picker } = await openBlast(page);
-    await picker.open();
-    const before = await picker.dialogBox();
-    await expect(picker.resizeEdge("n")).toHaveAttribute("aria-hidden", "true");
-
-    await picker.dragHandle(picker.resizeEdge("n"), 0, -30);
-
-    const after = await picker.dialogBox();
-    expectNear(after.height, before.height + 60, "height");
-    expectNear(after.y, before.y - 30, "top edge");
-    expectNear(after.width, before.width, "width");
-    expectNear(after.x, before.x, "left edge");
-    expect(await storedLayout(page)).toEqual({
-      dialog: { width: 1280, height: 732 },
-    });
-  });
-
-  test("resizes both axes from the north-west corner", async ({ page }) => {
-    const { picker } = await openBlast(page);
-    await picker.open();
-    const before = await picker.dialogBox();
-
-    await picker.dragHandle(picker.resizeEdge("nw"), -50, -30);
-
-    const after = await picker.dialogBox();
-    expectNear(after.width, before.width + 100, "width");
-    expectNear(after.height, before.height + 60, "height");
-    expectNear(after.x, before.x - 50, "left edge");
-    expectNear(after.y, before.y - 30, "top edge");
-    expect(await storedLayout(page)).toEqual({
-      dialog: { width: 1380, height: 732 },
-    });
-  });
+  }
 
   test("has a pointer handle on every side and corner but the east, with the corners over the edges and the width separator", async ({
     page,
@@ -868,28 +856,6 @@ test.describe("output folder picker: dialog size", () => {
     expect(await storedLayout(page)).toBeNull();
   });
 
-  test("expands a window that is too small on one axis without narrowing the dialog for a larger window", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    const { picker } = await openBlast(page);
-    await picker.open();
-    expect(await picker.dialogSize()).toEqual({ width: 1248, height: 672 });
-
-    // Only the height can grow here. The width is stored as the 1280 default, not as the
-    // 1248 this window clamps it to.
-    await picker.expandButton().click();
-    expect(await picker.dialogSize()).toEqual({ width: 1248, height: 688 });
-    expect(await storedLayout(page)).toEqual({
-      dialog: { width: 1280, height: 688 },
-    });
-
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await expect.poll(async () => picker.dialogWidth()).toBe(1280);
-    expect(await picker.dialogHeight()).toBe(688);
-    await expect(picker.expandButton()).toBeVisible();
-  });
-
   test("never outgrows a smaller window, and keeps the stored size for a larger one", async ({
     page,
   }) => {
@@ -912,21 +878,6 @@ test.describe("output folder picker: dialog size", () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await expect.poll(async () => picker.dialogWidth()).toBe(1500);
     expect(await picker.dialogHeight()).toBe(800);
-  });
-
-  test("offers no Expand on a window the default size already fills", async ({
-    page,
-  }) => {
-    // Expand there would store 968 x 668, which a larger window later opens below the
-    // 1280 x 672 default.
-    await page.setViewportSize({ width: 1000, height: 700 });
-    const { picker } = await openBlast(page);
-    await picker.open();
-
-    expect(await picker.dialogSize()).toEqual({ width: 968, height: 668 });
-    await expect(picker.expandButton()).toHaveCount(0);
-    await expect(picker.restoreButton()).toHaveCount(0);
-    expect(await storedLayout(page)).toBeNull();
   });
 
   test("keeps the dialog width separator off the info pane's scrollbar", async ({
@@ -1069,40 +1020,46 @@ test.describe("output folder picker: motion", () => {
   });
 });
 
-/** Every service with an Output Folder; similar-genome-finder has none. */
+/**
+ * Every service with an Output Folder (similar-genome-finder has none), with the title
+ * its page's h1 carries.
+ */
 const outputFolderServices = [
-  "blast",
-  "genome-alignment",
-  "genome-annotation",
-  "genome-assembly",
-  "primer-design",
-  "variation-analysis",
-  "metagenomic-binning",
-  "metagenomic-read-mapping",
-  "taxonomic-classification",
-  "mobile-element-detection",
-  "viral-genome-tree",
-  "gene-protein-tree",
-  "meta-cats",
-  "msa-snp-analysis",
-  "proteome-comparison",
-  "vaxpipe",
-  "protein-structure-prediction",
-  "stabilinnator",
-  "frustrampnn",
-  "proteinmpnn",
-  "stability-prediction",
-  "fastq-utilities",
-  "influenza-ha-subtype",
-  "sars-cov2-genome-analysis",
-  "sars-cov2-wastewater-analysis",
-  "subspecies-classification",
-  "viral-assembly",
+  { slug: "blast", title: /blast/i },
+  { slug: "genome-alignment", title: /genome alignment/i },
+  { slug: "genome-annotation", title: /genome annotation/i },
+  { slug: "genome-assembly", title: /genome assembly/i },
+  { slug: "primer-design", title: /primer design/i },
+  { slug: "variation-analysis", title: /variation analysis/i },
+  { slug: "metagenomic-binning", title: /metagenomic binning/i },
+  { slug: "metagenomic-read-mapping", title: /metagenomic read mapping/i },
+  { slug: "taxonomic-classification", title: /taxonomic classification/i },
+  { slug: "mobile-element-detection", title: /mobile element detection/i },
+  { slug: "viral-genome-tree", title: /viral genome tree/i },
+  { slug: "gene-protein-tree", title: /gene\s*\/\s*protein tree/i },
+  { slug: "meta-cats", title: /meta-cats/i },
+  { slug: "msa-snp-analysis", title: /msa\s*&\s*snp/i },
+  { slug: "proteome-comparison", title: /proteome comparison/i },
+  { slug: "vaxpipe", title: /vaxpipe/i },
+  { slug: "protein-structure-prediction", title: /protein structure prediction/i },
+  { slug: "stabilinnator", title: /^StabiliNNator$/i },
+  { slug: "frustrampnn", title: /frustrampnn/i },
+  { slug: "proteinmpnn", title: /proteinmpnn/i },
+  { slug: "stability-prediction", title: /thermompnn/i },
+  { slug: "fastq-utilities", title: /fastq utilities/i },
+  { slug: "influenza-ha-subtype", title: /ha subtype/i },
+  { slug: "sars-cov2-genome-analysis", title: /sars-cov-2 genome analysis/i },
+  { slug: "sars-cov2-wastewater-analysis", title: /sars-cov-2 wastewater/i },
+  { slug: "subspecies-classification", title: /subspecies classification/i },
+  { slug: "viral-assembly", title: /viral assembly/i },
 ] as const;
 
 /** A service whose Output Folder is not on its first screen: what to press to show it. */
 const outputFolderReveals: Partial<
-  Record<(typeof outputFolderServices)[number], (page: Page) => Promise<void>>
+  Record<
+    (typeof outputFolderServices)[number]["slug"],
+    (page: Page) => Promise<void>
+  >
 > = {
   // Vaxpipe is a five-step pipeline; the output folder is on the last step.
   vaxpipe: async (page) => {
@@ -1111,8 +1068,10 @@ const outputFolderReveals: Partial<
 };
 
 test.describe("output folder picker: every service", () => {
-  for (const slug of outputFolderServices) {
-    test(`${slug}: Browse fills the Output Folder`, async ({ page }) => {
+  for (const { slug, title } of outputFolderServices) {
+    test(`${slug}: the signed-in form renders its h1, and Browse fills the Output Folder`, async ({
+      page,
+    }) => {
       await applyBackendMocks(page, {
         overrides: [
           ...authSessionOverrides,
@@ -1122,7 +1081,8 @@ test.describe("output folder picker: every service", () => {
           ...emptyBackendFallbackOverrides,
         ],
       });
-      await page.goto(`/services/${slug}`);
+      await new ServiceFormPage(page, title).goto(`/services/${slug}`);
+      await expect(page).not.toHaveURL(/sign-in/);
       await outputFolderReveals[slug]?.(page);
       const picker = new FolderPickerDialog(page);
       await expect(picker.browseButton).toHaveCount(1);

@@ -7,6 +7,18 @@ import { ErrorAlert } from "./error-alert";
 import { expectHydrated } from "./hydration";
 import { ViewNavRail } from "./view-nav-rail";
 
+/** A table cell's computed padding (top, right, bottom, left) and horizontal overflow. */
+export interface CellStyles {
+  padding: string[];
+  overflowX: string;
+}
+
+/** The computed overflow of a linked-values cell's link strip. */
+export interface LinkStripStyles {
+  overflowX: string;
+  scrollbarWidth: string;
+}
+
 export class TaxonPage {
   readonly page: Page;
   readonly viewNav: ViewNavRail;
@@ -85,6 +97,23 @@ export class TaxonPage {
       .or(section.getByRole("img", { name }));
   }
 
+  /**
+   * The Geographic Distribution card: the card around the map's visible h2.
+   * Starting from the heading's role query skips React's hidden `S:n` staging
+   * copy, which a CSS or test-id locator for the card can also match, and the
+   * nearest card keeps out the layout sections that contain it.
+   */
+  get geoMapCard(): Locator {
+    return this.page
+      .getByRole("heading", { level: 2, name: "Geographic Distribution" })
+      .locator("xpath=ancestor::*[@data-slot='card'][1]");
+  }
+
+  /** The choropleth map inside the Geographic Distribution card. */
+  get geoMap(): Locator {
+    return this.geoMapCard.getByRole("img", { name: "Genome distribution map" });
+  }
+
   /** Sets one chart's checkbox in the Charts menu, then closes the menu. */
   async setChartShown(title: string, shown: boolean): Promise<void> {
     // A server-rendered button clicked before React attaches its handler loses the click.
@@ -115,6 +144,48 @@ export class TaxonPage {
 
   rowCell(text: string): Locator {
     return this.page.getByText(text);
+  }
+
+  /** A results table's body cell whose whole text is `text`, by role (which skips React's hidden `S:n` copy). */
+  bodyCell(text: string): Locator {
+    return this.page.getByRole("cell", { name: text, exact: true });
+  }
+
+  /** The table cell that holds `content` (a row's selection checkbox, a link in a linked-values cell). */
+  cellWith(content: Locator): Locator {
+    return this.page.getByRole("cell").filter({ has: content });
+  }
+
+  /** A cell's computed padding (top, right, bottom, left) and horizontal overflow. */
+  async cellStyles(cell: Locator): Promise<CellStyles> {
+    return cell.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        padding: [
+          style.paddingTop,
+          style.paddingRight,
+          style.paddingBottom,
+          style.paddingLeft,
+        ],
+        overflowX: style.overflowX,
+      };
+    });
+  }
+
+  /**
+   * The computed overflow of the strip that lays out a linked-values cell's links side by side: the link's parent,
+   * which has no role of its own.
+   */
+  async linkStripStyles(link: Locator): Promise<LinkStripStyles> {
+    return link.evaluate((element) => {
+      const strip = element.parentElement;
+      if (!strip) throw new Error("Expected the link to sit in a strip");
+      const style = getComputedStyle(strip);
+      return {
+        overflowX: style.overflowX,
+        scrollbarWidth: style.scrollbarWidth,
+      };
+    });
   }
 
   async selectAllRowsOnPage(): Promise<void> {

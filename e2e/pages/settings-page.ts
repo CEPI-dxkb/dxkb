@@ -6,6 +6,7 @@ import { type Page, type Locator } from "@playwright/test";
  */
 export class SettingsPage {
   readonly page: Page;
+  readonly heading: Locator;
   readonly firstNameInput: Locator;
   readonly affiliationInput: Locator;
   readonly saveButton: Locator;
@@ -14,6 +15,7 @@ export class SettingsPage {
 
   constructor(page: Page) {
     this.page = page;
+    this.heading = page.getByRole("heading", { level: 1, name: /user settings/i });
     this.firstNameInput = page.locator("input#first_name");
     this.affiliationInput = page.locator("input#affiliation");
     this.saveButton = page.getByRole("button", { name: /^save changes$/i });

@@ -1,5 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { expectHydrated } from "./hydration";
+import { Navbar } from "./navbar";
+
 /** react-msaview's default geometry: rows 16 px tall, columns 12 px wide. */
 const rowHeight = 16;
 const colWidth = 12;
@@ -63,6 +66,29 @@ export class MsaViewerPage {
   async waitForViewer(): Promise<void> {
     await expect(this.canvas).toBeVisible({ timeout: 30_000 });
     await expect(this.zoomIn).toBeEnabled();
+  }
+
+  /**
+   * Waits until the page has hydrated (the header's account menu trigger,
+   * which renders at every width, has its handler), then a frame and a task
+   * more, so any read the page's effects start on mount has been sent. A check that no read was sent goes after
+   * this, never after a network-idle wait, which also passes on a page that
+   * has not started its reads yet.
+   */
+  async waitForMountEffects(): Promise<void> {
+    await expectHydrated(
+      new Navbar(this.page).accountMenu(),
+      "onClick",
+      "the page has hydrated",
+    );
+    await this.page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            setTimeout(resolve, 0);
+          });
+        }),
+    );
   }
 
   /** The text beside the file name: "Protein alignment · 6 sequences × 40 columns". */

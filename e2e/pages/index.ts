@@ -55,3 +55,4 @@ export { VaxpipeRunPage, VaxpipeRunsPage } from "./vaxpipe-run-page";
 export { VaxpipePage } from "./vaxpipe-page";
 export { VaxpipeResults, minusSign } from "./vaxpipe-results";
 export { MsaViewerPage } from "./msa-viewer-page";
+export { StructureViewerPage } from "./structure-viewer-page";

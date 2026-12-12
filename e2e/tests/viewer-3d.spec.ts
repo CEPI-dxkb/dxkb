@@ -4,6 +4,7 @@ import {
   workspaceOverrides,
   emptyBackendFallbackOverrides,
 } from "../fixtures/overrides";
+import { StructureViewerPage } from "../pages";
 
 const minimalPdb = [
   "HEADER    TEST                                                                  ",
@@ -64,9 +65,9 @@ test.describe("3D viewer (Mol*)", () => {
     await applyViewerMocks(page);
     await page.goto(viewerUrl);
 
-    await expect(page.getByRole("button", { name: /go back/i })).toBeVisible();
-    // Scope to the truncate span; Mol*'s log panel can also contain the path.
-    await expect(page.locator("span.truncate", { hasText: "test.pdb" })).toBeVisible();
+    const viewer = new StructureViewerPage(page);
+    await expect(viewer.goBackButton()).toBeVisible();
+    await expect(viewer.fileName("test.pdb")).toBeVisible();
 
     const container = page.getByTestId("molstar-container");
     await expect(container).toBeVisible();

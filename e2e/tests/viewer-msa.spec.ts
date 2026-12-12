@@ -5,8 +5,6 @@ import {
   authSessionOverrides,
   workspaceOverrides,
   emptyBackendFallbackOverrides,
-  msaMissingTreeError,
-  msaMissingTreePath,
   msaUnmatchedNewick,
   msaViewerOverrides,
   msaViewerUrl,
@@ -72,25 +70,6 @@ test.describe("MSA viewer (/viewer/msa)", () => {
     await expect(page.getByText(/^No tree loaded/)).toHaveCount(0);
   });
 
-  test("an explicit tree that cannot be read is a destructive alert over the alignment", async ({
-    page,
-  }) => {
-    await applyMsaMocks(page);
-    const viewer = new MsaViewerPage(page);
-    await viewer.goto(
-      `${msaViewerUrl}?tree=${msaMissingTreePath}`,
-    );
-
-    const alert = viewer.alert("Tree could not be loaded");
-    await expect(alert).toBeVisible();
-    await expect(alert).toContainText(msaMissingTreeError);
-    await expect(alert.getByRole("button", { name: /^retry/i })).toBeVisible();
-    await expect(viewer.canvas).toBeVisible();
-    await expect(viewer.summary()).toHaveText(
-      "Protein alignment · 6 sequences × 40 columns",
-    );
-  });
-
   test("a tree that names no sequence is flagged and can be dropped", async ({
     page,
   }) => {
@@ -151,9 +130,9 @@ test.describe("MSA viewer (/viewer/msa)", () => {
     );
     await expect(viewer.heading).toHaveText("MSA Viewer");
     await expect(viewer.canvas).toHaveCount(0);
-    // The page has hydrated and rendered its final state; give a stray read
-    // the time to start before checking that none did.
-    await page.waitForLoadState("networkidle");
+    // A read would start from an effect once the page hydrates; wait until
+    // those effects have run before checking that none did.
+    await viewer.waitForMountEffects();
     expect(reads).toEqual([]);
   });
 

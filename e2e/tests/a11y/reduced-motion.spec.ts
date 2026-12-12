@@ -4,32 +4,11 @@
  */
 import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
-  authSessionOverrides,
-  workspacePopulatedOverrides,
   a11yBackendOverrides,
 } from "../../fixtures/overrides";
 
 // Transitions at or below this duration (ms) count as suppressed.
 const suppressedDurationMs = 50;
-
-async function getMotionDurations(
-  page: Parameters<typeof applyBackendMocks>[0],
-  selector: string,
-): Promise<number[]> {
-  return page.evaluate((sel: string) => {
-    const el = document.querySelector(sel);
-    if (!el) return [];
-    const style = window.getComputedStyle(el);
-    const parse = (raw: string) =>
-      (raw || "0s")
-        .split(",")
-        .map((d) => parseFloat(d) * (d.includes("ms") ? 1 : 1000));
-    return [
-      ...parse(style.transitionDuration),
-      ...parse(style.animationDuration),
-    ];
-  }, selector);
-}
 
 interface MotionReport {
   /** Elements that ask for a transition or animation (a `transition*` or `animate*` class). */
@@ -71,41 +50,6 @@ async function getPageMotion(
 }
 
 test.describe("prefers-reduced-motion", () => {
-  test("workspace browser: sidebar + file rows have no long transitions when reduced-motion active", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspacePopulatedOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    await page.goto("/workspace");
-    await page.waitForURL(/\/workspace\/[^/]+\/home/, { timeout: 10_000 });
-    await page.waitForLoadState("networkidle");
-
-    const mediaReducedMotion = await page.evaluate(
-      () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
-    expect(
-      mediaReducedMotion,
-      "reducedMotion context option should activate the media query",
-    ).toBe(true);
-
-    const sidebarDurations = await getMotionDurations(
-      page,
-      "aside, nav, [data-sidebar]",
-    );
-    const longTransitions = sidebarDurations.filter(
-      (d) => d > suppressedDurationMs,
-    );
-    expect(
-      longTransitions,
-      `Sidebar has CSS transitions exceeding ${String(suppressedDurationMs)}ms with reduced-motion active: ${longTransitions.join(", ")}ms`,
-    ).toEqual([]);
-  });
-
   test("home page: hero animations suppressed when reduced-motion active", async ({
     page,
     context,

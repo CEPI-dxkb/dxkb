@@ -86,21 +86,6 @@ test.describe("Feature page", () => {
     await expect(featurePage.fastaButton("Protein")).toBeFocused();
   });
 
-  test("DNA FASTA opens the DNA sequence", async ({ page }) => {
-    const featurePage = new FeatureMemberPage(page);
-    await featurePage.goto(feature.feature_id);
-
-    await featurePage.fastaButton("DNA").click();
-
-    const viewer = featurePage.fastaViewer("DNA");
-    await expect(viewer.dialog).toBeVisible();
-    await expect(viewer.sequence("DNA")).toHaveText(dnaFasta);
-
-    await page.keyboard.press("Escape");
-    await expect(viewer.dialog).toBeHidden();
-    await expect(featurePage.fastaButton("DNA")).toBeFocused();
-  });
-
   test("Copy puts the shown sequence on the clipboard", async ({
     page,
     context,

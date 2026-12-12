@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
-  goweCancel,
   goweRunIds,
   goweSubmission,
   goweSubmissionRows,
@@ -10,7 +9,6 @@ import {
 } from "@/lib/e2e-fixtures/gowe-runs";
 import {
   sampleOf,
-  type VaxpipeCancelResult,
   type VaxpipeRunListItem,
   type VaxpipeRunSnapshot,
   type VaxpipeRunSummary,
@@ -131,24 +129,6 @@ export function vaxpipeCompletedSnapshot(
   );
 }
 
-/** The running fixture after a cancel: what had not finished is skipped. */
-export function vaxpipeCancelledSnapshot(
-  snapshot = vaxpipeRunSnapshot(goweRunIds.running),
-): VaxpipeRunSnapshot {
-  return withSteps(
-    snapshot,
-    stepsAs(snapshot, (node) =>
-      node.state === "COMPLETED" ? "COMPLETED" : "SKIPPED",
-    ),
-    {
-      state: "CANCELLED",
-      normalizedState: "CANCELLED",
-      completedAt: "2026-12-02T08:07:30Z",
-      wallSeconds: 450,
-    },
-  );
-}
-
 /** A failed read as the route answers it: the status and GoWe's own words. */
 export interface VaxpipeReadFailure {
   status: number;
@@ -190,56 +170,6 @@ export function vaxpipeRunReadOverride(
         : answer;
     },
   };
-}
-
-/**
- * The cancel of a run and the read after it. GoWe's cancel does not change
- * what the loopback later says, so the read flips to `after` only once this
- * test's POST has been answered (a call count could flip it on a poll that
- * has nothing to do with the cancel).
- */
-export function vaxpipeCancelOverrides(
-  id: string,
-  before: VaxpipeRunSnapshot,
-  after: VaxpipeRunSnapshot,
-): JsonOverride[] {
-  // Decided here, so a run GoWe would refuse to cancel (not PENDING or
-  // RUNNING, or unknown) fails the spec's setup instead of answering a success
-  // production never gives. A spec for the 409 path declares its own override.
-  const outcome = goweCancel(id);
-  if (outcome.kind !== "cancelled") {
-    throw new Error(
-      `GoWe fixture run '${id}' cannot be cancelled: ${
-        outcome.kind === "conflict"
-          ? `it is ${outcome.state || "in no known state"} (conflict)`
-          : "it is unknown (missing)"
-      }`,
-    );
-  }
-  const counts = outcome.body;
-  let cancelled = false;
-  return [
-    {
-      url: new RegExp(
-        `${escapeRegExp(`${submissionsPath}/${id}/cancel`)}(?:\\?|$)`,
-      ),
-      method: "POST",
-      body: (): VaxpipeCancelResult => {
-        cancelled = true;
-        return {
-          id,
-          state: "CANCELLED",
-          stepsCancelled: Number(counts.steps_cancelled),
-          tasksCancelled: Number(counts.tasks_cancelled),
-        };
-      },
-    },
-    {
-      url: runReadUrl(id),
-      method: "GET",
-      body: () => (cancelled ? after : before),
-    },
-  ];
 }
 
 /** The runs list the app shows the e2e user, newest first. */

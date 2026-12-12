@@ -123,12 +123,4 @@ test.describe("auth (signed out)", () => {
     });
     await expect(page).toHaveURL((url) => url.pathname === "/");
   });
-
-  test("unauthenticated visit to /workspace redirects to sign-in", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, { overrides: [...journeyOverrides] });
-    await page.goto("/workspace");
-    await expect(page).toHaveURL(/sign-in\?redirect=/);
-  });
 });

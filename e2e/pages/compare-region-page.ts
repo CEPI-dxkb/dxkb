@@ -131,13 +131,6 @@ export class CompareRegionPage {
     return (await this.zoomLevel.textContent()) ?? "";
   }
 
-  async zoomInToLimit(): Promise<void> {
-    for (let presses = 0; await this.zoomIn.isEnabled(); presses += 1) {
-      if (presses === 20) throw new Error("Zoom in never disabled");
-      await this.zoomInBy(1);
-    }
-  }
-
   async openGenomesMenu(): Promise<Locator> {
     await this.genomesMenu.click();
     const menu = this.page.getByRole("menu");

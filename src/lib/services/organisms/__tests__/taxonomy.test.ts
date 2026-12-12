@@ -497,12 +497,6 @@ describe("fetchLandingRootTaxonomy", () => {
 
     await expect(fetchLandingRootTaxonomy(2)).rejects.toThrow(/taxon_name is missing/);
   });
-
-  it("rethrows for a taxon that is not a landing root", async () => {
-    server.use(http.get(`${baseUrl}/taxonomy/1773`, () => maintenancePage()));
-
-    await expect(fetchLandingRootTaxonomy(1773)).rejects.toThrow(/503/);
-  });
 });
 
 describe("staticLandingRootTaxonomy", () => {

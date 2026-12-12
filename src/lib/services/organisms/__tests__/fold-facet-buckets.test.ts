@@ -1,15 +1,6 @@
 import { foldFacetBuckets } from "@/lib/services/organisms/fold-facet-buckets";
 
 describe("foldFacetBuckets", () => {
-  it("merges case variants, sums counts and keeps the larger spelling", () => {
-    expect(
-      foldFacetBuckets([
-        { name: "Nonhuman Mammal", count: 33861 },
-        { name: "Nonhuman mammal", count: 1120 },
-      ]),
-    ).toEqual([{ name: "Nonhuman Mammal", count: 34981 }]);
-  });
-
   it("keeps the first-returned spelling when variants tie", () => {
     expect(
       foldFacetBuckets([

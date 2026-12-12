@@ -71,6 +71,7 @@ describe("genome size helpers", () => {
     expect(calculateGenomeSize(500, "K")).toBe(500_000);
     expect(genomeSizeDisplay(4_000_000)).toEqual({ count: 4, unit: "M" });
     expect(genomeSizeDisplay(4_641_652)).toEqual({ count: 4642, unit: "K" });
+    expect(genomeSizeDisplay(500_000)).toEqual({ count: 500, unit: "K" });
   });
 });
 

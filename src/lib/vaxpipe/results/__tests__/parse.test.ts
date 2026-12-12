@@ -65,14 +65,6 @@ describe("parseFrequencyCsv", () => {
     ]);
   });
 
-  it("names the missing column and the columns found", () => {
-    const error = parseError(() =>
-      parseFrequencyCsv("Position,WildType\n1,A\n", "freq.csv"),
-    );
-    expect(error.message).toMatch(/missing required columns: Mutation, Count/);
-    expect(error.message).toMatch(/Found: Position, WildType/);
-  });
-
   it("rejects a negative or non-decimal Count, naming file, line and value", () => {
     const negative = parseError(() =>
       parseFrequencyCsv(

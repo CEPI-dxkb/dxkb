@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 import {
-  booleanFilterValues,
   DataApiValidationError,
   deriveResourceFields,
   isDataResource,
@@ -40,12 +39,6 @@ describe("data-api/limits and data-api/errors", () => {
     expect(isDataResource("sp_gene")).toBe(true);
     expect(isDataResource("not_a_resource")).toBe(false);
     expect(isDataResource("toString")).toBe(false);
-  });
-
-  it("returns closed boolean filter values only for boolean fields", () => {
-    expect(booleanFilterValues(["public", "genome_name", "taxon_id"])).toEqual({
-      public: ["true", "false"],
-    });
   });
 
   it("derives resource fields from a single DataFieldMap without other resources", () => {

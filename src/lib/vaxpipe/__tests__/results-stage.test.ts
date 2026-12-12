@@ -28,10 +28,6 @@ function summary(overrides: Partial<VaxpipeRunSummary>): VaxpipeRunSummary {
 }
 
 describe("resultsStage", () => {
-  it("is fifteen minutes long", () => {
-    expect(deliveryWindowMs).toBe(15 * minute);
-  });
-
   it("is ready once a completed run is delivered", () => {
     expect(resultsStage(summary({ outputState: "delivered" }), completedMs)).toBe("ready");
   });

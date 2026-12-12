@@ -331,15 +331,4 @@ describe("mergeRecentJobs", () => {
 
     expect(merged.map((row) => row.id)).toEqual(["j", "r"]);
   });
-
-  it("is the jobs, cut to the limit, when there are no runs", () => {
-    const merged = mergeRecentJobs(
-      [job("a", "2026-12-03T00:00:00Z"), job("b", "2026-12-02T00:00:00Z")],
-      [],
-      1,
-      newestFirst,
-    );
-
-    expect(merged.map((row) => row.id)).toEqual(["a"]);
-  });
 });

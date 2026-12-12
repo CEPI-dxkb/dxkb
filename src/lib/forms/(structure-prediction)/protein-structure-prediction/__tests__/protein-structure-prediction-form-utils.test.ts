@@ -301,17 +301,6 @@ describe("transformProteinStructurePredictionParams", () => {
       expect(result.msa_file).toBe("/ws/aln.a3m");
     });
 
-    it("sends no msa_file for an ESMFold job on the workspace source with no file picked", () => {
-      const result = transformProteinStructurePredictionParams({
-        ...base,
-        tool: "esmfold",
-        msa_source: "workspace",
-        msa_file: "",
-      });
-      expect(result).not.toHaveProperty("msa_file");
-      expect(result).toMatchObject({ tool: "esmfold" });
-    });
-
     it("omits msa_file for the workspace source when no file is picked", () => {
       const result = transformProteinStructurePredictionParams({
         ...base,

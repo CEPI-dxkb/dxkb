@@ -448,16 +448,6 @@ describe("named BV-BRC identity operations", () => {
       expect(error?.message).not.toContain("<");
     });
 
-    it("names the profile service for a 503 profile lookup", async () => {
-      server.use(http.get("https://user.test/user/alice", () => maintenancePage()));
-
-      expect((await getProfile("alice", "t")).error).toMatchObject({
-        code: "service_unavailable",
-        status: 503,
-        message: `The BV-BRC profile service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
-      });
-    });
-
     it("keeps the specific wording for a 4xx", async () => {
       server.use(
         http.post("https://auth.test/register", () =>

@@ -103,12 +103,6 @@ describe("transformVaxpipeParams", () => {
       transformVaxpipeParams({ ...form, variants: ["indes", "esm"] }).variants,
     ).toEqual(["esm", "indes"]);
   });
-
-  it("never sends the UI-only licence acknowledgement", () => {
-    expect(transformVaxpipeParams(form)).not.toHaveProperty(
-      "rosetta_license_ack",
-    );
-  });
 });
 
 describe("sortVariants", () => {

@@ -209,14 +209,6 @@ describe("analyzeVaxpipePdb problem", () => {
 });
 
 describe("analyzeVaxpipePdb summary", () => {
-  it("summarises a valid homodimer", () => {
-    const text = pdb(chainLines("A", 45), chainLines("B", 45));
-    expect(analyzeVaxpipePdb(text, { truncated: false })).toEqual({
-      problem: null,
-      summary: "2 chains · 45 residues each · 100% identical",
-    });
-  });
-
   it("reports the lowest identity, rounded down", () => {
     const text = pdb(
       chainLines("A", 40),

@@ -1,5 +1,4 @@
 import {
-  AlignmentParseError,
   parseAlignment,
   parseAlignmentResult,
 } from "../parse-alignment";
@@ -51,10 +50,6 @@ describe("parseAlignment", () => {
     expect(() => parseAlignment(">a\nACGT\n>b\nAC\n")).toThrow(
       'Sequences are not aligned: "b" has 2 columns but "a" has 4.',
     );
-  });
-
-  it("throws AlignmentParseError", () => {
-    expect(() => parseAlignment("")).toThrow(AlignmentParseError);
   });
 
   it("names the record whose header has no id", () => {

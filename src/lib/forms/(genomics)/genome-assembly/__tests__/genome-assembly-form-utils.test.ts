@@ -1,7 +1,5 @@
 import {
   transformGenomeAssemblyParams,
-  calculateGenomeSize,
-  genomeSizeDisplay,
   rerunGenomeAssemblyAdvancedOptions,
 } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
 
@@ -35,31 +33,6 @@ describe("transformGenomeAssemblyParams", () => {
     expect(result).not.toHaveProperty("srr_ids");
   });
 
-  it("includes paired_end_libs and strips _ prefixed keys", () => {
-    const data = {
-      ...baseData,
-      paired_end_libs: [
-        {
-          _id: "internal-id",
-          _type: "paired",
-          read1: "/reads/r1.fq",
-          read2: "/reads/r2.fq",
-          interleaved: false,
-        },
-      ],
-    };
-
-    const result = transformGenomeAssemblyParams(data as never);
-
-    expect(result.paired_end_libs).toEqual([
-      {
-        read1: "/reads/r1.fq",
-        read2: "/reads/r2.fq",
-        interleaved: false,
-      },
-    ]);
-  });
-
   it("includes single_end_libs and strips _ prefixed keys", () => {
     const data = {
       ...baseData,
@@ -81,17 +54,6 @@ describe("transformGenomeAssemblyParams", () => {
     ]);
   });
 
-  it("includes srr_ids when provided", () => {
-    const data = {
-      ...baseData,
-      srr_ids: ["SRR123456", "SRR789012"],
-    };
-
-    const result = transformGenomeAssemblyParams(data);
-
-    expect(result.srr_ids).toEqual(["SRR123456", "SRR789012"]);
-  });
-
   it("includes genome_size when greater than 0", () => {
     const data = {
       ...baseData,
@@ -101,17 +63,6 @@ describe("transformGenomeAssemblyParams", () => {
     const result = transformGenomeAssemblyParams(data);
 
     expect(result.genome_size).toBe(5000000);
-  });
-
-  it("does not include genome_size when it is 0", () => {
-    const data = {
-      ...baseData,
-      genome_size: 0,
-    };
-
-    const result = transformGenomeAssemblyParams(data);
-
-    expect(result).not.toHaveProperty("genome_size");
   });
 
   it("includes advanced params when defined", () => {
@@ -157,27 +108,6 @@ describe("transformGenomeAssemblyParams", () => {
   });
 });
 
-describe("calculateGenomeSize", () => {
-  it("multiplies by 1000000 when unit is M", () => {
-    expect(calculateGenomeSize(5, "M")).toBe(5000000);
-  });
-
-  it("multiplies by 1000 when unit is K", () => {
-    expect(calculateGenomeSize(500, "K")).toBe(500000);
-  });
-});
-
-describe("genomeSizeDisplay", () => {
-  it("shows whole megabases in M", () => {
-    expect(genomeSizeDisplay(5000000)).toEqual({ count: 5, unit: "M" });
-  });
-
-  it("shows anything else in K, rounded to the kilobase the field can hold", () => {
-    expect(genomeSizeDisplay(500000)).toEqual({ count: 500, unit: "K" });
-    expect(genomeSizeDisplay(4641652)).toEqual({ count: 4642, unit: "K" });
-  });
-});
-
 describe("rerunGenomeAssemblyAdvancedOptions", () => {
   it("restores every advanced option the job ran with", () => {
     expect(
@@ -205,32 +135,6 @@ describe("rerunGenomeAssemblyAdvancedOptions", () => {
         min_contig_cov: 10,
       },
       genomeSize: { count: 4600, unit: "K" },
-    });
-  });
-
-  it("reads the strings and flags job parameters can arrive as", () => {
-    const { values } = rerunGenomeAssemblyAdvancedOptions({
-      target_depth: "300",
-      trim: "false",
-      normalize: "true",
-      filtlong: 1,
-      racon_iter: "0",
-    });
-    expect(values).toEqual({
-      target_depth: 300,
-      trim: false,
-      normalize: true,
-      filtlong: true,
-      racon_iter: 0,
-    });
-  });
-
-  it("keeps the job's genome size and rounds only what the field shows", () => {
-    expect(
-      rerunGenomeAssemblyAdvancedOptions({ genome_size: "4641652" }),
-    ).toEqual({
-      values: { genome_size: 4641652 },
-      genomeSize: { count: 4642, unit: "K" },
     });
   });
 

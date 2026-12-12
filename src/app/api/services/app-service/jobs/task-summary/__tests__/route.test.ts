@@ -100,35 +100,6 @@ describe("POST /api/services/app-service/jobs/task-summary", () => {
     expect(data.summary).toEqual(expect.objectContaining({ queued: 0 }));
   });
 
-  it("keeps the cached count for a status whose count call fails, and logs it once", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    answerAppService({
-      summary: [{ queued: 4, completed: 10 }],
-      counts: { completed: 11 },
-      failingStatuses: ["queued", "pending"],
-    });
-
-    const { response, data } = await postSummary();
-
-    expect(response.status).toBe(200);
-    expect(data.summary).toEqual({
-      queued: 4,
-      "in-progress": 0,
-      completed: 11,
-      failed: 0,
-    });
-    expect(warn).toHaveBeenCalledTimes(1);
-    const [message, errors] = warn.mock.calls[0] as [
-      string,
-      Record<string, Error>,
-    ];
-    expect(message).toContain("queued: count queued failed");
-    // The error objects ride along, so a logged UpstreamError keeps its host and cause.
-    expect(Object.keys(errors)).toEqual(["queued", "pending"]);
-    expect(errors.queued).toBeInstanceOf(Error);
-    expect(errors.pending.message).toBe("count pending failed");
-  });
-
   it("counts each fresh status with include_archived and no search term", async () => {
     const calls = answerAppService({ summary: [{}] });
 

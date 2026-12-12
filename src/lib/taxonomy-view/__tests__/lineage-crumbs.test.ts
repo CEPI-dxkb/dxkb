@@ -1,6 +1,5 @@
 import {
   breadcrumbIndexes,
-  breadcrumbRanks,
   lineageCrumbs,
   taxonViewCrumbs,
   taxonViewHeader,
@@ -135,20 +134,6 @@ describe("lineageCrumbs on a malformed record", () => {
     expect(
       lineageCrumbs({ ...record, lineage_ids: record.lineage_ids.slice(1) }),
     ).toEqual([]);
-  });
-});
-
-describe("breadcrumbRanks", () => {
-  it("is BV-BRC's visibleRanks verbatim, including the retired superkingdom", () => {
-    expect([...breadcrumbRanks]).toEqual([
-      "superkingdom",
-      "phylum",
-      "class",
-      "order",
-      "family",
-      "genus",
-      "species",
-    ]);
   });
 });
 

@@ -150,6 +150,56 @@ describe("useWorkspaceDirectory", () => {
     expect(result.current.items.map((i) => i.name)).toEqual(["public-one"]);
   });
 
+  describe("public modes read through the public repository", () => {
+    function repos() {
+      const directories = {
+        "/": [{ name: "public-one", type: "folder", globalPermission: "r" }],
+        "/bob@bvbrc": [{ name: "pub", type: "folder", globalPermission: "r" }],
+        "/bob@bvbrc/pub": [
+          { name: "doc.txt", type: "txt", globalPermission: "r" },
+        ],
+      };
+      return {
+        authenticated: new InMemoryWorkspaceRepository({ directories }),
+        publicRepo: new InMemoryWorkspaceRepository({ directories }),
+      };
+    }
+
+    it.each([
+      [{ kind: "publicRoot" }, ["/"]],
+      [{ kind: "publicUser", username: "bob" }, ["/bob@bvbrc"]],
+      [{ kind: "publicPath", fullPath: "/bob@bvbrc/pub" }, ["/bob@bvbrc/pub"]],
+    ] as const)("%j lists only through the public repository", async (mode, paths) => {
+      const { authenticated, publicRepo } = repos();
+      const { result } = renderHook(() => useWorkspaceDirectory(mode), {
+        wrapper: makeWrapper(authenticated, publicRepo),
+      });
+      await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+
+      expect(result.current.items.length).toBeGreaterThan(0);
+      expect(
+        publicRepo.calls
+          .flatMap((call) =>
+            call.method === "listDirectory" ? [call.input.path] : [],
+          ),
+      ).toEqual(paths);
+      expect(authenticated.calls).toEqual([]);
+    });
+
+    it("answers an empty public username with no items and no listing", async () => {
+      const { authenticated, publicRepo } = repos();
+      const { result } = renderHook(
+        () => useWorkspaceDirectory({ kind: "publicUser", username: "" }),
+        { wrapper: makeWrapper(authenticated, publicRepo) },
+      );
+      await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+
+      expect(result.current.items).toEqual([]);
+      expect(publicRepo.calls).toEqual([]);
+      expect(authenticated.calls).toEqual([]);
+    });
+  });
+
   it("skips listPermissions in jobResult mode on initial load and refetch", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {

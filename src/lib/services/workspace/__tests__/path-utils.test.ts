@@ -461,6 +461,47 @@ describe("buildWorkspaceBreadcrumbs", () => {
   });
 });
 
+describe("buildWorkspaceBreadcrumbs public and root modes", () => {
+  it("links each public ancestor under /workspace/public and leaves the last unlinked", () => {
+    expect(
+      buildWorkspaceBreadcrumbs({
+        mode: "public",
+        path: "bob@bvbrc/data/reads",
+        username: "bob@bvbrc",
+      }),
+    ).toEqual([
+      {
+        label: "Public Workspaces",
+        href: "/workspace/public",
+        icon: "public",
+        muted: true,
+      },
+      {
+        label: "bob@bvbrc",
+        href: "/workspace/public/bob@bvbrc",
+        muted: true,
+      },
+      {
+        label: "data",
+        href: "/workspace/public/bob@bvbrc/data",
+        muted: true,
+      },
+      { label: "reads", href: undefined, muted: false },
+    ]);
+  });
+
+  it("gives root mode one crumb that links to the username's workspace", () => {
+    expect(
+      buildWorkspaceBreadcrumbs({
+        mode: "root",
+        path: "",
+        username: "alice@bvbrc",
+        currentUsername: "alice",
+      }),
+    ).toEqual([{ label: "alice", href: "/workspace/alice@bvbrc" }]);
+  });
+});
+
 describe("workspaceUsername", () => {
   it("returns empty string for null user", () => {
     expect(workspaceUsername(null)).toBe("");

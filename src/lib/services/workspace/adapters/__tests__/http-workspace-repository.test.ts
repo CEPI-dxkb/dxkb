@@ -1,6 +1,10 @@
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
-import { HttpWorkspaceRepository } from "@/lib/services/workspace/adapters/http-workspace-repository";
+import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
+import {
+  HttpWorkspaceRepository,
+  publicHttpWorkspaceRepository,
+} from "@/lib/services/workspace/adapters/http-workspace-repository";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 
 function lsTuple(overrides: Partial<Record<number, unknown>> = {}) {
@@ -34,10 +38,12 @@ describe("HttpWorkspaceRepository", () => {
   it("sends a JSON-RPC envelope with credentials", async () => {
     let body: unknown;
     let capturedHeaders: Headers | undefined;
+    let capturedCredentials: RequestCredentials | undefined;
     server.use(
       http.post("/api/services/workspace", async ({ request }) => {
         body = await request.json();
         capturedHeaders = request.headers;
+        capturedCredentials = request.credentials;
         return HttpResponse.json({ result: [{ "/p": [] }] });
       }),
     );
@@ -53,6 +59,7 @@ describe("HttpWorkspaceRepository", () => {
       }),
     );
     expect(capturedHeaders?.get("content-type")).toBe("application/json");
+    expect(capturedCredentials).toBe("include");
   });
 
   it("lists canonical workspace items for a directory", async () => {
@@ -716,5 +723,68 @@ describe("HttpWorkspaceRepository", () => {
     await expect(read).rejects.toThrow(
       "Failed to fetch file content from storage",
     );
+  });
+
+  describe("write wire formats", () => {
+    it("createFolder sends the Workspace.create Directory tuple", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.create": [],
+      });
+      server.use(handler);
+
+      await repository.createFolder("/u@bvbrc/home/new");
+
+      expect(calls[0].method).toBe("Workspace.create");
+      expect(calls[0].params).toEqual([
+        { objects: [["/u@bvbrc/home/new", "Directory"]] },
+      ]);
+    });
+
+    it("delete defaults force and deleteDirectories to true", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.delete": [],
+      });
+      server.use(handler);
+
+      await repository.delete(["/u@bvbrc/home/a"]);
+      await repository.delete(["/u@bvbrc/home/b"], {
+        force: false,
+        deleteDirectories: false,
+      });
+
+      expect(calls[0].method).toBe("Workspace.delete");
+      expect(calls[0].params).toEqual([
+        { objects: ["/u@bvbrc/home/a"], force: true, deleteDirectories: true },
+      ]);
+      expect(calls[1].params).toEqual([
+        { objects: ["/u@bvbrc/home/b"], force: false, deleteDirectories: false },
+      ]);
+    });
+
+    it("updateObjectType sends Workspace.update_metadata with an empty meta", async () => {
+      const { handler, calls } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.update_metadata": [],
+      });
+      server.use(handler);
+
+      await repository.updateObjectType("/u@bvbrc/home/f", "reads");
+
+      expect(calls[0].method).toBe("Workspace.update_metadata");
+      expect(calls[0].params).toEqual([
+        { objects: [["/u@bvbrc/home/f", {}, "reads"]] },
+      ]);
+    });
+  });
+
+  it("publicHttpWorkspaceRepository posts to /api/workspace/public", async () => {
+    const { handler, calls } = jsonRpcHandler("/api/workspace/public", {
+      "Workspace.ls": [{ "/p": [] }],
+    });
+    server.use(handler);
+
+    await publicHttpWorkspaceRepository.listDirectory({ path: "/p" });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].method).toBe("Workspace.ls");
   });
 });

@@ -3,10 +3,11 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import type { MockInstance } from "vitest";
-import type {
-  CopilotChat,
-  CopilotSendOptions,
-  CopilotSendResult,
+import {
+  useCopilotChat,
+  type CopilotChat,
+  type CopilotSendOptions,
+  type CopilotSendResult,
 } from "@/hooks/copilot/use-copilot-chat";
 import { reloadCopilotSession } from "@/hooks/copilot/use-copilot-queries";
 import type { CopilotClarificationCard, CopilotExecutionCard } from "@/lib/copilot/cards";
@@ -613,4 +614,113 @@ describe("card actions", () => {
       expect(toastError).toHaveBeenCalledWith("That plan step is no longer in this chat.");
     },
   );
+});
+
+describe("the turn a card sends", () => {
+  let sentTurns: Record<string, unknown>[];
+
+  function useWiredActions() {
+    const copilot = {
+      chat: useCopilotChat("alice"),
+      model: "m",
+    } as unknown as ReturnType<typeof useCopilot>;
+    return {
+      queryClient: useQueryClient(),
+      actions: useCopilotActions({ copilot, sessionId, executionMode: "plan" }),
+    };
+  }
+
+  function renderWiredActions() {
+    const { result } = renderHook(useWiredActions, {
+      wrapper: createQueryClientWrapper(),
+    });
+    result.current.queryClient.setQueryData(
+      copilotQueryKeys.session(sessionId),
+      sessionDetail(),
+    );
+    return result;
+  }
+
+  beforeEach(() => {
+    sentTurns = [];
+    server.use(
+      http.post("*/api/copilot/chat", async ({ request }) => {
+        sentTurns.push((await request.json()) as Record<string, unknown>);
+        return new HttpResponse(
+          [
+            'event: started\ndata: {"job_id":"j1"}\n\n',
+            'event: final_response\ndata: {"chunk":"Done."}\n\n',
+            'event: done\ndata: {"job_id":"j1"}\n\n',
+          ].join(""),
+          { headers: { "Content-Type": "text/event-stream" } },
+        );
+      }),
+    );
+  });
+
+  it("sends a clarification's answers with the question they answer", async () => {
+    const result = renderWiredActions();
+    const answers = [
+      { question: "Which assembler?", answer: "SPAdes" },
+      { question: "Anything else?", answer: "Keep contigs over 500 bp" },
+    ];
+
+    let sent = false;
+    await act(async () => {
+      sent = await result.current.actions.cardActions.answerQuestions(
+        "e1",
+        { questions: [], agent: "planning", planStep: null },
+        answers,
+      );
+    });
+
+    expect(sent).toBe(true);
+    expect(sentTurns).toEqual([
+      expect.objectContaining({
+        sessionId,
+        query: "Assemble and annotate SRR123456",
+        targetAgent: "planning",
+        executionMode: "plan",
+        clarification: { originalQuery: "Assemble and annotate SRR123456", answers },
+      }),
+    ]);
+  });
+
+  it("replays a prepared job from its card, and does not send it for revision", async () => {
+    const result = renderWiredActions();
+
+    await act(async () => {
+      await result.current.actions.cardActions.runActions("e1", executionCard);
+    });
+
+    expect(sentTurns).toEqual([
+      expect.objectContaining({
+        query: expect.stringContaining("Submit the job exactly as you prepared it") as unknown,
+        replayActions: [preparedJob],
+        targetAgent: "service",
+      }),
+    ]);
+    expect(sentTurns[0]).not.toHaveProperty("preparedActions");
+  });
+
+  it("sends a declined job's change with the prepared job to revise, not to run", async () => {
+    const result = renderWiredActions();
+
+    await act(async () => {
+      await result.current.actions.cardActions.reviseActions(
+        "e1",
+        executionCard,
+        "use SPAdes instead",
+      );
+    });
+
+    expect(sentTurns).toEqual([
+      expect.objectContaining({
+        query: "use SPAdes instead",
+        preparedActions: [preparedJob],
+        targetAgent: "service",
+      }),
+    ]);
+    expect(sentTurns[0]).not.toHaveProperty("replayActions");
+  });
 });

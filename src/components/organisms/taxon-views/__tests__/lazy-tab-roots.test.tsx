@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import {
   LazyBacterialPhylogenyPanel,
   LazyEpitopeResourceCollection,
+  LazyExperimentBiosetCollection,
   LazyExperimentResourceCollection,
   LazyFeatureResourceCollection,
   LazyGenomeResourceCollection,
@@ -55,6 +56,19 @@ vi.mock("@/components/views/epitope-resource-collection", () => ({
 }));
 vi.mock("@/components/views/experiment-resource-collection", () => ({
   ExperimentResourceCollection: collectionStub("experiment-collection"),
+}));
+vi.mock("@/components/views/experiment-bioset-collection", () => ({
+  ExperimentBiosetCollection: ({
+    baseRql,
+    refineHref,
+  }: {
+    baseRql?: string;
+    refineHref?: string;
+  }) => (
+    <div data-testid="experiment-bioset-collection" data-refine-href={refineHref}>
+      {baseRql}
+    </div>
+  ),
 }));
 vi.mock("@/components/views/serology-resource-collection", () => ({
   SerologyResourceCollection: collectionStub("serology-collection"),
@@ -214,6 +228,22 @@ describe("lazy tab roots", () => {
     expect(collection).toHaveTextContent("eq(genome_id,*)");
     expect(collection).toHaveAttribute("data-url-key", "sequences");
     expect(collection).toHaveAttribute("data-resource", "genome_sequence");
+  });
+
+  it("loads the experiment bioset collection with its props", async () => {
+    render(
+      <LazyExperimentBiosetCollection
+        baseRql={baseRql}
+        refineHref="/taxonomy/1234?tab=experiments"
+      />,
+    );
+
+    const collection = await screen.findByTestId("experiment-bioset-collection");
+    expect(collection).toHaveTextContent(baseRql);
+    expect(collection).toHaveAttribute(
+      "data-refine-href",
+      "/taxonomy/1234?tab=experiments",
+    );
   });
 
   it("loads the interactions shell with its props", async () => {

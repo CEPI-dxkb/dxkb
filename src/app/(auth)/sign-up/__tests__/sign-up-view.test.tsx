@@ -158,6 +158,40 @@ describe("SignupView", () => {
       await user.click(screen.getByRole("button", { name: "Create account" }));
     }
 
+    it("sends the confirmed password as password_repeat with the account fields", async () => {
+      const bodies: unknown[] = [];
+      server.use(
+        http.post("*/api/auth/sign-up/email", async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({
+            user: {
+              id: "alice",
+              username: "alice",
+              email: "alice@example.org",
+              email_verified: false,
+            },
+            session: null,
+          });
+        }),
+      );
+
+      await signUpWithRedirect("/");
+
+      await waitFor(() => {
+        expect(hardNavigate).toHaveBeenCalledWith("/");
+      });
+      expect(bodies).toEqual([
+        expect.objectContaining({
+          first_name: "Alice",
+          last_name: "Example",
+          username: "alice",
+          email: "alice@example.org",
+          password: "correct-horse",
+          password_repeat: "correct-horse",
+        }),
+      ]);
+    });
+
     it("leaves for a same-site redirect with a full page load", async () => {
       await signUpWithRedirect("/workspace/home?tab=jobs");
 

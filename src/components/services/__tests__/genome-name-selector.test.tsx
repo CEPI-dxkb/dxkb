@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { GenomeNameSelector } from "@/components/services/genome-name-selector";
 import { server } from "@/test-helpers/msw-server";
@@ -216,5 +217,104 @@ describe("GenomeNameSelector failed search", () => {
       await screen.findByRole("button", { name: /Mycobacterium tuberculosis/ }),
     ).toBeInTheDocument();
     expect(attempts).toBe(2);
+  });
+});
+
+describe("GenomeNameSelector adding a typed name or ID", () => {
+  let lookups: unknown[];
+
+  function answerLookup(response: () => Response) {
+    server.use(
+      http.post("*/api/services/genome/by-ids", async ({ request }) => {
+        lookups.push(await request.json());
+        return response();
+      }),
+    );
+  }
+
+  async function addTyped(
+    text: string,
+    props: { selectedGenomeIds?: string[] } = {},
+  ) {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    render(<GenomeNameSelector onSelect={onSelect} {...props} />);
+    if (text) await user.type(screen.getByPlaceholderText("Genome..."), text);
+    await user.click(screen.getByRole("button", { name: "Add genome" }));
+    return onSelect;
+  }
+
+  beforeEach(() => {
+    lookups = [];
+    vi.spyOn(toast, "error");
+    server.use(
+      http.get("*/api/services/genome/search", () =>
+        HttpResponse.json({ results: [] }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("asks for a name or ID when nothing is typed, without a lookup", async () => {
+    answerLookup(() => HttpResponse.json({ results: genomes }));
+
+    const onSelect = await addTyped("");
+
+    expect(toast.error).toHaveBeenCalledWith("Enter a genome name or ID first");
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(lookups).toEqual([]);
+  });
+
+  it("says a typed ID is already in the list, without a lookup", async () => {
+    answerLookup(() => HttpResponse.json({ results: genomes }));
+
+    const onSelect = await addTyped(" 83332.12 ", {
+      selectedGenomeIds: ["83332.12"],
+    });
+
+    expect(toast.error).toHaveBeenCalledWith("Genome already added", {
+      description: "83332.12 is already in the list",
+    });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(lookups).toEqual([]);
+  });
+
+  it("says a typed ID that matches no genome was not found", async () => {
+    answerLookup(() => HttpResponse.json({ results: [] }));
+
+    const onSelect = await addTyped("1.1");
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Genome not found", {
+        description: "1.1 was not found in BV-BRC",
+      });
+    });
+    expect(lookups).toEqual([{ genome_ids: ["1.1"] }]);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("shows the lookup's own error message when it fails", async () => {
+    answerLookup(() =>
+      HttpResponse.json(
+        {
+          error: "The BV-BRC data service did not respond (timed out after 20 s).",
+          code: "upstream",
+        },
+        { status: 504 },
+      ),
+    );
+
+    const onSelect = await addTyped("83332.12");
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The BV-BRC data service did not respond (timed out after 20 s).",
+      );
+    });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Add genome" })).toBeEnabled();
   });
 });

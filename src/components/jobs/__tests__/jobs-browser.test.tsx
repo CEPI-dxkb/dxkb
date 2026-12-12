@@ -333,6 +333,36 @@ describe("JobsBrowser load states", () => {
   });
 });
 
+describe("JobsBrowser date range from the address", () => {
+  it.each([
+    ["within a month", "2026-09-01", "2026-09-10", "2026-09-11", "Between Sep 1, 2026 → Sep 10, 2026"],
+    ["ending on a month's last day", "2026-09-21", "2026-09-30", "2026-10-01", "Between Sep 21, 2026 → Sep 30, 2026"],
+  ])(
+    "reads only jobs in the range %s, counting its last day in full",
+    async (_name, from, to, endTime, label) => {
+      history.replaceState(null, "", `/jobs?from=${from}&to=${to}`);
+      const listBodies: Record<string, unknown>[] = [];
+      server.use(
+        http.post(summaryUrl, okSummary),
+        http.post(listUrl, async ({ request }) => {
+          listBodies.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json({ jobs: [job], totalTasks: 1 });
+        }),
+      );
+
+      renderBrowser();
+
+      expect(await screen.findByRole("button", { name: label })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(listBodies.length).toBeGreaterThan(0);
+      });
+      for (const body of listBodies) {
+        expect(body).toMatchObject({ start_time: from, end_time: endTime });
+      }
+    },
+  );
+});
+
 function heldResponse() {
   let release: (response: Response) => void = () => undefined;
   const response = new Promise<Response>((resolve) => {

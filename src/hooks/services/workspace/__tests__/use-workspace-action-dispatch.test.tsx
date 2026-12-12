@@ -333,6 +333,106 @@ describe("useWorkspaceActionDispatch", () => {
     });
   });
 
+  describe("a single file download", () => {
+    const fileItem = makeItem({
+      name: "reads.fastq",
+      path: "/user@bvbrc/home/reads.fastq",
+      type: "reads",
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /** The links the browser was asked to follow, as the user's downloads. */
+    function captureDownloads() {
+      const downloads: { href: string; download: string }[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+        function (this: HTMLAnchorElement) {
+          downloads.push({ href: this.href, download: this.download });
+        },
+      );
+      return downloads;
+    }
+
+    function renderDispatch(repo: InMemoryWorkspaceRepository) {
+      const options = createDefaultOptions();
+      options.items = [fileItem];
+      return renderHook(
+        () => useWorkspaceActionDispatch(options as never),
+        { wrapper: makeWrapper(repo) },
+      );
+    }
+
+    it("downloads the returned URL under the file's own name", async () => {
+      const downloads = captureDownloads();
+      const repo = new InMemoryWorkspaceRepository({
+        downloadUrls: {
+          [fileItem.path]: ["https://shock.test/node/abc?download"],
+        },
+      });
+      const { result } = renderDispatch(repo);
+
+      act(() => {
+        result.current.handleAction("download", [fileItem]);
+      });
+
+      await waitFor(() => {
+        expect(downloads).toEqual([
+          {
+            href: "https://shock.test/node/abc?download",
+            download: "reads.fastq",
+          },
+        ]);
+      });
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("starts no download when the backend returns no URL for the file", async () => {
+      const downloads = captureDownloads();
+      const repo = new InMemoryWorkspaceRepository({
+        downloadUrls: { [fileItem.path]: [] },
+      });
+      const { result } = renderDispatch(repo);
+
+      act(() => {
+        result.current.handleAction("download", [fileItem]);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isDownloading).toBe(false);
+        expect(repo.calls).toContainEqual({
+          method: "getDownloadUrls",
+          paths: [fileItem.path],
+        });
+      });
+      expect(downloads).toEqual([]);
+    });
+
+    it("shows the backend's own message when the download URL cannot be fetched", async () => {
+      const downloads = captureDownloads();
+      const repo = new InMemoryWorkspaceRepository({
+        errors: {
+          getDownloadUrls: new Error(
+            "Workspace service did not respond within 30 s",
+          ),
+        },
+      });
+      const { result } = renderDispatch(repo);
+
+      act(() => {
+        result.current.handleAction("download", [fileItem]);
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "Workspace service did not respond within 30 s",
+        );
+      });
+      expect(downloads).toEqual([]);
+    });
+  });
+
   it("opens 3D viewer in new tab for viewer3d action", () => {
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     const options = createDefaultOptions();

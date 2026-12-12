@@ -274,6 +274,30 @@ describe("JobMetadataCard report link", () => {
     );
   });
 
+  it("offers a disabled Report and says why when a Protein Structure Prediction job recorded no report", async () => {
+    const user = userEvent.setup();
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "PredictStructure", label: "Predict structure" },
+            output_files: [["/user/home/.TestJob/model_1.pdb", "pdb"]],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Report" })).toBeNull();
+    const report = screen.getByRole("button", { name: "Report" });
+    expect(report).toBeDisabled();
+
+    await user.hover(report);
+    expect(
+      await screen.findByText("Report file not found in job output"),
+    ).toBeInTheDocument();
+  });
+
   it("offers a FrustraMPNN job's plotly heatmap as its report without a registered app id", () => {
     // FrustraMPNN has no entry in `reportAppIds` or `reportFileMatchers`: the report button and
     // `findReportPath` both fall back to the first `.html` output, and the CSV and SVG are skipped.

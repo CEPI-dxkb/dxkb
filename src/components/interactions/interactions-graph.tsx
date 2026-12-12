@@ -5,6 +5,8 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GridCard } from "@/components/shared/grid/grid-card";
+import { GridToolbar } from "@/components/shared/grid/grid-toolbar";
 import { useCollectionToolbarLayout } from "@/components/views/collection-filters/toolbar-layout";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
@@ -29,7 +31,8 @@ import {
   buildIncidenceIndex,
 } from "@/lib/interactions/selection-focus";
 import { useGraphLayout } from "@/lib/interactions/use-graph-layout";
-import { cn, formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatInteger } from "@/lib/number-format";
 import { interactionFacets } from "@/lib/views/child-resources";
 import type { CollectionState } from "@/lib/views/collection-state";
 import type {
@@ -66,8 +69,8 @@ const genericFacetErrorMessage =
 
 /**
  * Stands in for the keyword box and Filters menu while the Graph shows a Table selection: the
- * selection is read by id, so neither would change what is drawn. It takes the toolbar's frame,
- * so it keeps the toolbar's place in the header row.
+ * selection is read by id, so neither would change what is drawn. It is the same kit row as the
+ * filter bar, so it keeps the toolbar's place in the header row.
  */
 function GraphSelectionBar({
   count,
@@ -78,16 +81,19 @@ function GraphSelectionBar({
 }) {
   const layout = useCollectionToolbarLayout();
   return (
-    <div className={layout.frame}>
-      <div className={cn("flex h-10 items-center gap-2 p-1", layout.rowInset)}>
-        <Badge variant="secondary">
-          {`Showing ${count.toLocaleString()} selected ${count === 1 ? "interaction" : "interactions"}`}
-        </Badge>
-        <Button variant="outline" size="xs" onClick={onClear}>
-          Show all
-        </Button>
-      </div>
-    </div>
+    <GridToolbar
+      besideViewSwitch={layout.besideViewSwitch}
+      extras={
+        <>
+          <Badge variant="secondary">
+            {`Showing ${formatInteger(count)} selected ${count === 1 ? "interaction" : "interactions"}`}
+          </Badge>
+          <Button variant="outline" size="xs" onClick={onClear}>
+            Show all
+          </Button>
+        </>
+      }
+    />
   );
 }
 
@@ -343,41 +349,43 @@ export function InteractionsGraph({
     />
   );
 
-  // The toolbar renders in every state, first in the same wrapper, so a keyword or filter matching
+  // The toolbar renders in every state, first in the same card, so a keyword or filter matching
   // nothing cannot strand the user without a way to clear it, and an open Filters menu survives the
   // pick's reload.
   if (loadRetry.error) {
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        {toolbar}
-        <Alert variant="destructive">
-          <AlertTitle>Could not load interactions</AlertTitle>
-          <AlertDescription>
-            <p>
-              {formatUserFacingErrorMessage(
-                loadRetry.error,
-                "Failed to load interactions.",
-              )}
-            </p>
-            <QueryRetryButton
-              retrying={loadRetry.retrying}
-              onRetry={loadRetry.retry}
-            />
-          </AlertDescription>
-        </Alert>
-      </div>
+      // The card holds the toolbar and the Alert under it, as the Table's does,
+      // and no empty frame below: there is no graph to fill it.
+      <GridCard toolbar={toolbar} fill={false}>
+        <div className="p-1.5">
+          <Alert variant="destructive">
+            <AlertTitle>Could not load interactions</AlertTitle>
+            <AlertDescription>
+              <p>
+                {formatUserFacingErrorMessage(
+                  loadRetry.error,
+                  "Failed to load interactions.",
+                )}
+              </p>
+              <QueryRetryButton
+                retrying={loadRetry.retrying}
+                onRetry={loadRetry.retry}
+              />
+            </AlertDescription>
+          </Alert>
+        </div>
+      </GridCard>
     );
   }
 
   if (data === undefined) {
     return (
-      <div className="flex h-full min-h-0 flex-col">
-        {toolbar}
+      <GridCard toolbar={toolbar}>
         <InteractionsGraphSkeleton
           layout={layout}
           onLayoutChange={handleLayoutChange}
         />
-      </div>
+      </GridCard>
     );
   }
 
@@ -441,8 +449,7 @@ export function InteractionsGraph({
   const showTruncation = data.isTruncated && !rowSelection;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {toolbar}
+    <GridCard toolbar={toolbar}>
       <GraphColumns
         list={
           <div className="flex h-full flex-col bg-card">
@@ -565,6 +572,6 @@ export function InteractionsGraph({
           </div>
         }
       />
-    </div>
+    </GridCard>
   );
 }

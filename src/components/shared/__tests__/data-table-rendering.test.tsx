@@ -985,6 +985,66 @@ describe("DataTable grid rows", () => {
     );
   });
 
+  describe("screen-reader support for the keyboard grid (plan §8.1)", () => {
+    const keyHint = "Arrow keys move, Space selects, Enter opens";
+    const tableAt = (
+      pageIndex: number,
+      extra: Partial<DataTableProps> = {},
+    ) => (
+      <DataTable
+        id="aria-rows"
+        data={selectionRows}
+        columns={columns}
+        totalItems={4435}
+        resource="genome"
+        pageIndex={pageIndex}
+        pageSize={200}
+        onKeyAction={vi.fn()}
+        {...extra}
+      />
+    );
+    const rowIndices = () =>
+      screen
+        .getAllByRole("row")
+        .map((row) => row.getAttribute("aria-rowindex"));
+
+    it("describes the keys on the scroll region only when the owner takes them", () => {
+      const { rerender } = render(tableAt(0));
+      expect(
+        screen.getByRole("region", { name: "genome results" }),
+      ).toHaveAccessibleDescription(keyHint);
+
+      rerender(tableAt(0, { onKeyAction: undefined }));
+      expect(
+        screen.getByRole("region", { name: "genome results" }),
+      ).not.toHaveAccessibleDescription();
+      expect(screen.queryByText(keyHint)).not.toBeInTheDocument();
+    });
+
+    it("counts the full result set, header included, and indexes rows by their place in it", () => {
+      const { rerender } = render(tableAt(0));
+      expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "4436");
+      expect(rowIndices()).toStrictEqual(["1", "2", "3", "4", "5"]);
+
+      // The same row objects on page 2: the memoized rows must still re-render.
+      rerender(tableAt(1));
+      expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "4436");
+      expect(rowIndices()).toStrictEqual(["1", "202", "203", "204", "205"]);
+    });
+
+    it("counts the rows held when the table holds them all", () => {
+      render(tableAt(0, { totalItems: selectionRows.length }));
+      expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "5");
+      expect(rowIndices()).toStrictEqual(["1", "2", "3", "4", "5"]);
+    });
+
+    it("leaves the count and indices out without keyboard actions", () => {
+      render(tableAt(1, { onKeyAction: undefined }));
+      expect(screen.getByRole("table")).not.toHaveAttribute("aria-rowcount");
+      expect(rowIndices()).toStrictEqual([null, null, null, null, null]);
+    });
+  });
+
   it("leaves other keys, and keys from a checkbox, alone", () => {
     const onKeyAction = vi.fn();
     render(<ControlledSelectionTable onKeyAction={onKeyAction} />);
@@ -1015,6 +1075,31 @@ describe("DataTable grid rows", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    "captions the header checkbox with every result selected only without the owner's banner (hideSelectionBanner %s)",
+    (hideSelectionBanner, captions) => {
+      render(
+        <DataTable
+          id="all-pages-caption"
+          data={selectionRows}
+          columns={columns}
+          totalItems={40}
+          resource="genome"
+          crossPageSelection
+          isAllPagesSelected
+          rowSelection={{}}
+          onRowSelectionChange={vi.fn()}
+          hideSelectionBanner={hideSelectionBanner}
+        />,
+      );
+
+      expect(screen.queryAllByText("All 40 selected")).toHaveLength(captions);
+    },
+  );
 });
 
 describe("DataTable Showing display during loading", () => {
@@ -1032,6 +1117,30 @@ describe("DataTable Showing display during loading", () => {
     const emptyState = screen.getByText("No results");
     expect(emptyState).toBeInTheDocument();
     expect(emptyState.closest("td")).toHaveClass("p-0.5");
+  });
+
+  it("draws the owner's empty action after the empty message, never under an error", () => {
+    const emptyTable = (errorMessage?: string) => (
+      <DataTable
+        id="empty-action"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        errorMessage={errorMessage}
+        emptyAction={<button type="button">Clear filters</button>}
+      />
+    );
+    const { rerender } = render(emptyTable());
+    const message = screen.getByText("No results");
+    const action = screen.getByRole("button", { name: "Clear filters" });
+    expect(message.closest("td")).toContainElement(action);
+
+    rerender(emptyTable("Results could not be loaded."));
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }),
+    ).not.toBeInTheDocument();
   });
 
   it("draws a selection cell and one skeleton cell per column while loading", () => {
@@ -2192,7 +2301,7 @@ describe("DataTable sorted column", () => {
     ).toHaveAttribute("aria-sort", "none");
   });
 
-  it("marks the sorted body cell, the sticky first column's included", () => {
+  it("tints a sorted sticky first column like any sorted column", () => {
     render(
       <DataTable
         id="sorted-sticky"
@@ -2206,9 +2315,41 @@ describe("DataTable sorted column", () => {
     );
 
     const cells = screen.getAllByRole("row")[1].querySelectorAll("td");
-    expect(cells[1]).toHaveTextContent("First");
+    expect(cells[1]).toHaveClass("sticky");
     expect(cells[1]).toHaveAttribute("data-sorted", "true");
     expect(cells[2]).not.toHaveAttribute("data-sorted");
     expect(cells[0]).not.toHaveAttribute("data-sorted");
+  });
+});
+
+describe("DataTable frame", () => {
+  const frameColumns = [{ id: "genome_id", label: "Genome ID", visible: true }];
+  const scrollFrame = () =>
+    screen.getByRole("region", { name: "genome results" }).parentElement;
+
+  it("draws its own frame unless an owner draws one", () => {
+    const { rerender } = render(
+      <DataTable
+        id="framed"
+        data={[{ genome_id: "1" }]}
+        columns={frameColumns}
+        totalItems={1}
+        resource="genome"
+      />,
+    );
+    expect(scrollFrame()).toHaveClass("rounded", "border");
+
+    rerender(
+      <DataTable
+        id="framed"
+        data={[{ genome_id: "1" }]}
+        columns={frameColumns}
+        totalItems={1}
+        resource="genome"
+        bare
+      />,
+    );
+    expect(scrollFrame()).not.toHaveClass("rounded");
+    expect(scrollFrame()).not.toHaveClass("border");
   });
 });

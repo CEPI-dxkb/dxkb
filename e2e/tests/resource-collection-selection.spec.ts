@@ -69,15 +69,16 @@ test("the header checkbox follows the page selection and the all-results selecti
   await expect(collection.rowCheckbox(firstRow.genome_id)).not.toBeChecked();
   await expect(collection.rowCheckbox(secondRow.genome_id)).not.toBeChecked();
 
+  // The whole page selected, the footer offers every result.
   await header.check();
   await collection.selectAllResults(401);
   await expect(header).toHaveAccessibleName("Deselect all results");
   await expect(header).toBeChecked();
-  await expect(collection.allResultsSelectedCount(401)).toBeVisible();
+  await expect(collection.selectAllResultsButton(401)).toHaveCount(0);
 
   await header.uncheck();
   await expect(header).toHaveAccessibleName("Select all rows on this page");
-  await expect(collection.allResultsSelectedNotice(401)).toHaveCount(0);
+  await expect(collection.allResultsSelectedCount(401)).toHaveCount(0);
   await expect(collection.rowCheckbox(firstRow.genome_id)).not.toBeChecked();
   await expect(collection.rowCheckbox(secondRow.genome_id)).not.toBeChecked();
 });

@@ -12,6 +12,7 @@ import {
   memberQueryOptions,
 } from "@/lib/data-api";
 import { noop } from "@/lib/utils";
+import { useSettledValue } from "@/hooks/use-settled-value";
 import { resourceCollectionPageSize } from "./collection-state";
 import { useFacetCounts } from "./use-facet-counts";
 export type { FacetStatus, ResourceFacets } from "./use-facet-counts";
@@ -139,13 +140,18 @@ export function useResourceCollection<Row extends ResourceRow>({
   const activeId =
     !isAllPagesSelected && selectedIds.length === 1 ? selectedIds[0] : null;
 
+  // The member read waits until the selection has rested for 200 ms, so arrowing
+  // through rows never fires a read per row. Until then the panel shows the
+  // row's page record, never the previous row's member record or its error.
+  const settledId = useSettledValue(activeId, 200);
+  const detailSettled = activeId !== null && settledId === activeId;
   const detailQuery = useQuery({
     ...memberQueryOptions<Row>(repository, resource, {
-      id: activeId ?? "",
+      id: settledId ?? "",
       idField,
       fields: [...detailFields],
     }),
-    enabled: activeId !== null,
+    enabled: detailSettled,
   });
   const pageRow =
     activeId === null
@@ -173,10 +179,12 @@ export function useResourceCollection<Row extends ResourceRow>({
           staleTime: "static",
         })
       ).total,
-    detail: detailQuery.data?.row ?? pageRow ?? null,
-    detailError: detailQuery.error,
+    detail: (detailSettled ? detailQuery.data?.row : undefined) ?? pageRow ?? null,
+    detailError: detailSettled ? detailQuery.error : null,
     isAllPagesSelected,
-    isDetailLoading: detailQuery.isLoading && !hasCompletePageRow,
+    isDetailLoading: detailSettled
+      ? detailQuery.isLoading && !hasCompletePageRow
+      : activeId !== null && pageRow === undefined,
     isInitialLoading: query.isLoading,
     isRefreshing: query.isFetching && !query.isLoading,
     isPlaceholderData: query.isPlaceholderData,

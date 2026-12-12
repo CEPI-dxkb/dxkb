@@ -349,6 +349,26 @@ describe("InteractionsGraph query inputs", () => {
   });
 });
 
+describe("InteractionsGraph load error", () => {
+  it("keeps the Alert under the toolbar in a card that does not fill the column", () => {
+    failed(new Error("Bad gateway"));
+    renderGraph(
+      <GraphHarness rql="" keywordValue="" onKeywordChange={vi.fn()} />,
+    );
+    const toolbar = screen.getByRole("toolbar", { name: "Filters" });
+    const card = toolbar.closest<HTMLElement>("[data-grid-card]");
+    if (!card) throw new Error("The toolbar has no card.");
+    const alert = screen.getByText("Could not load interactions");
+    expect(card).toContainElement(alert);
+    expect(
+      toolbar.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // No empty bordered box stretched under the Alert.
+    expect(card).toHaveClass("shrink-0");
+    expect(card).not.toHaveClass("flex-1");
+  });
+});
+
 describe("InteractionsGraph filters", () => {
   it("offers the Filters menu while loading, after a failure and once loaded", () => {
     pending();
@@ -1670,7 +1690,7 @@ describe("InteractionsGraph header layout", () => {
   const scope = "eq(evidence,experimental)";
   const selection = { ids: ["edge-1"], version: 1, onClear: vi.fn() };
 
-  /** The selection bar stands in for the toolbar, so it takes the toolbar's frame (its outer box). */
+  /** The selection bar stands in for the toolbar, so it is the same kit row (`GridToolbar`). */
   function selectionBarFrame() {
     const frame = screen.getByRole("button", { name: "Show all" }).parentElement
       ?.parentElement;
@@ -1698,8 +1718,9 @@ describe("InteractionsGraph header layout", () => {
   it("reserves the view switch's inset in the selection bar beside it", () => {
     renderBesideViewSwitch({ selection });
 
-    expect(selectionBarFrame()).toHaveClass("mb-2", "shrink-0");
-    expect(selectionBarFrame()).not.toHaveClass("mb-1");
+    // The top strip of the Graph's card, as the filter bar is.
+    expect(selectionBarFrame()).toHaveClass("@container", "shrink-0", "border-b");
+    expect(selectionBarFrame().parentElement).toHaveAttribute("data-grid-card");
     // Its chip row sits at the same inset as the filter bar's row.
     expect(
       screen.getByRole("button", { name: "Show all" }).parentElement,

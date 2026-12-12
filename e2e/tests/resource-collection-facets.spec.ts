@@ -380,11 +380,93 @@ test.describe("resource collection facet counts", () => {
     );
   });
 
+  test('keeps the whole "+N" button inside the pill track beside an advanced-query chip, at every width', async ({
+    page,
+  }) => {
+    const customRql = "and(in(taxon_lineage_ids,(3050294)),ne(genome_status,Deprecated))";
+    await page.setViewportSize({ width: 1500, height: 720 });
+    const collection = await openGenomeCollection(page);
+    const { toolbar } = collection;
+    await routeFacetReads(page);
+
+    await collection.gotoQuery(`rql=${customRql}`);
+    await toolbar.pickFacetValue("Genome Status", "Complete");
+    await toolbar.pickFacetValue("Segment", "4");
+    await toolbar.pickFacetValue("Culture Collection", "FDA:FDAARGOS_855");
+    await toolbar.closeFilters();
+    await expect(page).toHaveURL(
+      /(?=.*[?&]genome_status=Complete(?:&|$))(?=.*[?&]segment=4(?:&|$))(?=.*[?&]culture_collection=FDA:FDAARGOS_855(?:&|$))/,
+    );
+    await expect(toolbar.advancedQueryChip()).toBeVisible();
+
+    // From a wide card down past the width where the stacked layout puts the search box on
+    // its own line: wherever "+N" shows, none of it is cut off. At some widths the track
+    // holds "+N" alone, the case that was clipped.
+    let foldedAlone = 0;
+    for (let width = 1500; width >= 900; width -= 20) {
+      await page.setViewportSize({ width, height: 720 });
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+          }),
+      );
+      if ((await toolbar.moreFiltersButton().count()) === 0) continue;
+      await expect
+        .poll(() => toolbar.moreFiltersButtonFits(), {
+          message: `"+N" fits its track at a ${String(width)}px viewport`,
+        })
+        .toBe(true);
+      if ((await toolbar.activeFilterPills().count()) === 0) foldedAlone += 1;
+    }
+    expect(foldedAlone).toBeGreaterThan(0);
+  });
+
+  test("paints a crowded toolbar on its final lines from the first frame (no reflow when \"+N\" is measured)", async ({
+    page,
+  }) => {
+    const customRql = "and(in(taxon_lineage_ids,(3050294)),ne(genome_status,Deprecated))";
+    // A crowded row: three filters and a query chip at 1100px, where "+N" used to be clipped
+    // and the row wrapped once "+N" was measured.
+    await page.setViewportSize({ width: 1100, height: 720 });
+    const collection = await openGenomeCollection(page);
+    const { toolbar } = collection;
+    await routeFacetReads(page);
+    await toolbar.recordRowHeightsFromLoad();
+
+    // A shared link that already carries the query and three filters.
+    await collection.gotoQuery(
+      `rql=${customRql}&genome_status=Complete&segment=4&culture_collection=FDA:FDAARGOS_855`,
+    );
+    await expect(toolbar.filtersButton()).toHaveAccessibleName(
+      "Filters, 3 active",
+    );
+    await expect(toolbar.advancedQueryChip()).toBeVisible();
+    await expect(toolbar.moreFiltersButton()).toBeVisible();
+    await expect.poll(() => toolbar.moreFiltersButtonFits()).toBe(true);
+
+    // The row's height once "+N" is measured and the layout has settled. How many lines a
+    // crowded row takes depends on the platform's fonts (one on CI Linux, two on macOS), so
+    // the test pins that the first frame already painted that height, not what it is.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    const settled = await toolbar.currentRowHeight();
+    expect(settled).toBeGreaterThan(0);
+    // One height from the first frame the toolbar painted: a row that painted on one line and
+    // wrapped once "+N" was measured would record [44, 82].
+    expect(await toolbar.rowHeightsSinceLoad()).toEqual([settled]);
+  });
+
   test("keeps a pick on a facet the URL used to drop, on its (empty) bucket, and on a value with a colon", async ({
     page,
   }) => {
-    // Both pills need a 440px track: 1280 wide leaves 425 (the second folds into "+1"), 1312 leaves 457.
-    await page.setViewportSize({ width: 1312, height: 720 });
+    // Both pills need a 440px track. The card's toolbar gives the search box 384px (`@4xl:w-96`), so 1312 wide
+    // leaves 279 (the second pill folds into "+1"); 1500 leaves 467.
+    await page.setViewportSize({ width: 1500, height: 720 });
     const collection = await openGenomeCollection(page);
     const { toolbar } = collection;
     await routeFacetReads(page);

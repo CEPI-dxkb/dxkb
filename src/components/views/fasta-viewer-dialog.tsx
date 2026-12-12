@@ -17,6 +17,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFastaText } from "@/hooks/views/use-fasta-text";
 import {
+  fastaUnavailableMessage,
+  selectedNouns,
+  sequenceNouns,
+} from "@/lib/data-api/fasta-messages";
+import {
   fastaContentType,
   fastaFileName,
   fastaSequenceTypes,
@@ -67,25 +72,6 @@ type FastaViewerRequest = Omit<
   FastaViewerDialogProps,
   "open" | "onOpenChange" | "finalFocus"
 >;
-
-const selectedNouns: Record<FastaResource, { one: string; many: string }> = {
-  genome_feature: { one: "feature", many: "features" },
-  genome_sequence: { one: "sequence", many: "sequences" },
-};
-
-const sequenceNouns: Record<FastaSequenceType, string> = {
-  dna: "DNA",
-  protein: "protein",
-};
-
-/** Why a selection offers none of `types`: "None of the selected features has a protein sequence." */
-export function fastaUnavailableMessage(
-  resource: FastaResource,
-  types: readonly FastaSequenceType[],
-): string {
-  const kinds = types.map((type) => sequenceNouns[type]).join(" or ");
-  return `None of the selected ${selectedNouns[resource].many} has a ${kinds} sequence.`;
-}
 
 function isIdList(ids: FastaViewerIds): ids is readonly string[] {
   return Array.isArray(ids);

@@ -342,12 +342,12 @@ test.describe("BLAST job workspace: layout", () => {
       const edge = await job.pageRightEdge();
       expect(edge).toBe(viewportOf(page).width);
 
-      // With nothing selected the detail panel is closed to the action rail, the workspace's right-hand end, flush
-      // with the page's edge.
+      // With nothing selected the detail panel is closed to the action rail, the workspace's right-hand end: its
+      // card runs flush with the page's edge.
       const workspace = await job.box(job.hitsWorkspace());
       expect(workspace.x + workspace.width).toBeCloseTo(edge, 0);
-      const closedPanel = await job.box(job.railPanel());
-      expect(closedPanel.x + closedPanel.width).toBeCloseTo(edge, 0);
+      const closedCard = await job.box(job.railCard());
+      expect(closedCard.x + closedCard.width).toBeCloseTo(edge, 0);
 
       // The header card stops 16 px short of it, and the workspace starts where the header does.
       const header = await job.box(job.jobHeader());
@@ -358,8 +358,8 @@ test.describe("BLAST job workspace: layout", () => {
       await job.selectHit(topHit.queryId, topHit.subjectId);
       await expect(job.detailPanel()).toBeVisible();
       await new PanelSplit(page).settle();
-      const openPanel = await job.box(job.railPanel());
-      expect(openPanel.x + openPanel.width).toBeCloseTo(edge, 0);
+      const openCard = await job.box(job.railCard());
+      expect(openCard.x + openCard.width).toBeCloseTo(edge, 0);
       const rail = await job.box(job.rail());
       const body = await job.box(job.detailPanel());
       expect(body.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
@@ -845,13 +845,13 @@ test.describe("BLAST hits workspace: detail panel", () => {
 
     // Hide closes the panel and gives the table its width back; Show reopens it with the same hit.
     const regionWithPanel = await job.box(job.hitsRegion());
-    await job.railAction("Hide details panel").click();
+    await job.panelToggle(true).click();
     await expect(job.detailPanel()).toHaveCount(0);
-    await expect(job.railAction("Show details panel")).toBeVisible();
+    await expect(job.panelToggle(false)).toBeVisible();
     await expect
       .poll(async () => (await job.box(job.hitsRegion())).width)
       .toBeGreaterThan(regionWithPanel.width + 100);
-    await job.railAction("Show details panel").click();
+    await job.panelToggle(false).click();
     await expect(job.detailPanel()).toBeVisible();
     await expect(
       job.detailPanel().getByRole("button", { name: "Identifiers", exact: true }),

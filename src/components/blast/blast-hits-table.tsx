@@ -10,6 +10,7 @@ import {
   type DataTableRow,
 } from "@/components/shared/data-table";
 import { estimateHeaderWidth } from "@/components/shared/data-table-utils";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import type { CollectionColumnOption } from "@/components/views/collection-filters/types";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { BlastHitDetail } from "@/lib/blast/hit-details";
@@ -529,10 +530,12 @@ export function BlastHitsTable({
   // The table builds its cells from the first column array it gets: a new array would remount every cell.
   const [columns] = useState(() => createHitColumns(onOpenAlignment));
   const { layout, updateLayout, visibility, order } = tableLayout;
+  const [density] = useGridDensity();
 
   return (
     <DataTable
       id="blast-hits"
+      density={density}
       resource="blast-hits"
       idField="key"
       data={rows}
@@ -573,6 +576,8 @@ export function BlastHitsTable({
         narrowed ? "No hits match the keyword and filters." : undefined
       }
       scrollRegionLabel="BLAST hits"
+      // The workspace's `GridCard` draws the frame.
+      bare
     />
   );
 }

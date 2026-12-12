@@ -1,11 +1,23 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import {
+  useImperativeHandle,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { DataRepository } from "@/lib/data-api";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import { featureCollectionProfile } from "@/lib/feature-view/profile";
 import { genomeCollectionProfile } from "@/lib/genome-view/profile";
 import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
-import type { CollectionState } from "@/lib/views/collection-state";
+import {
+  parseCollectionState,
+  replaceCollectionSearchParams,
+  toSearchParamsRecord,
+  type CollectionState,
+} from "@/lib/views/collection-state";
+import { genomeCollectionOptions } from "@/lib/genome-view/query";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { DownloadNameScopeProvider } from "../download-name-scope";
 import {
@@ -21,6 +33,8 @@ import { interactionCollectionProfile } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
+import type { VirtualizerApi } from "@/components/shared/data-table";
+import type { GridKeyAction } from "@/lib/grid/keyboard";
 
 const { push, useResourceCollection, collectionDownload } = vi.hoisted(
   () => ({
@@ -78,6 +92,22 @@ vi.mock("@/hooks/views/use-resource-collection", () => ({
 vi.mock("../resource-filter-bar", () => ({
   ResourceFilterBar: (props: Record<string, unknown>) => {
     filterBarProps = props;
+    // The real bar's Clear all, as the empty state's Clear filters runs it.
+    // (Its draft reset has its own test with the real bar.)
+    useImperativeHandle(
+      props.controlRef as React.Ref<{ clearAll: () => void }>,
+      () => ({
+        clearAll: () => {
+          (
+            props.onChange as (update: {
+              keyword?: string;
+              filters: CollectionState["filters"];
+              clearAll?: boolean;
+            }) => void
+          )({ keyword: undefined, filters: {}, clearAll: true });
+        },
+      }),
+    );
     return (
       <div
         data-testid="filter-bar"
@@ -91,6 +121,7 @@ vi.mock("../resource-filter-bar", () => ({
         data-facets-retrying={String(Boolean(props.facetsRetrying))}
         data-filters-beside-rql={JSON.stringify(props.filtersBesideRql ?? [])}
       >
+        <input role="searchbox" aria-label="Search keywords" />
         <button
           onClick={() => {
             (props.onRetryFacets as () => void)();
@@ -171,13 +202,15 @@ vi.mock("@/components/shared/data-table", () => ({
     const rows = props.data as Record<string, unknown>[];
     const linkColumn = columns.find((column) => column.href);
     return (
-      <div data-testid="data-table">
+      <div data-testid="data-table" tabIndex={-1}>
         {linkColumn?.href && rows.length > 0 ? (
           <a href={linkColumn.href(rows[0])}>{String(rows[0].genome_name)}</a>
         ) : null}
         {typeof props.errorMessage === "string" ? (
           <p>{props.errorMessage}</p>
-        ) : null}
+        ) : (
+          rows.length === 0 && (props.emptyAction as ReactNode)
+        )}
       </div>
     );
   },
@@ -298,6 +331,22 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       unsortedOrder,
     });
     expect(dataTableProps.isRefreshing).toBe(false);
+  });
+
+  it("passes a density pick from the filter bar to the table", () => {
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+    expect(dataTableProps.density).toBe("compact");
+    expect(filterBarProps.density).toBe("compact");
+    callToolbar("onDensityChange", "comfortable");
+    expect(dataTableProps.density).toBe("comfortable");
+    expect(filterBarProps.density).toBe("comfortable");
   });
 
   it("shows full-detail errors instead of a partial row", () => {
@@ -2318,5 +2367,532 @@ describe("ResourceCollection loading and failure states", () => {
     rerender(view());
     expect(filterBar).toHaveAttribute("data-facets-error", "");
     expect(filterBar).toHaveAttribute("data-facets-retrying", "false");
+  });
+});
+
+describe("ResourceCollection on the grid kit", () => {
+  const props = {
+    profile: genomeCollectionProfile,
+    repository: repository(),
+    state: { filters: {}, page: 1, sort: "genome_length:desc" },
+    onStateChange: vi.fn(),
+  };
+  const rowB = { ...row, genome_id: "83332.13", genome_name: "Second" };
+
+  function keyAction(action: GridKeyAction) {
+    const onKeyAction = dataTableProps.onKeyAction as (
+      a: GridKeyAction,
+      id: string | null,
+    ) => void;
+    act(() => {
+      onKeyAction(action, dataTableProps.cursorRowId as string | null);
+    });
+  }
+
+  it("Ctrl+Arrow moves the cursor without changing the selection", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    const onKeyAction = dataTableProps.onKeyAction as (
+      a: GridKeyAction,
+      id: string | null,
+    ) => void;
+    act(() => {
+      onKeyAction({ kind: "move", delta: 1, mode: "cursor" }, null);
+    });
+    expect(dataTableProps.cursorRowId).toBe("83332.12");
+    act(() => {
+      onKeyAction({ kind: "move", delta: 1, mode: "cursor" }, "83332.12");
+    });
+    expect(dataTableProps.cursorRowId).toBe("83332.13");
+    expect(result.setSelection).not.toHaveBeenCalled();
+  });
+
+  it("keeps no rail and no panel while the read failed", () => {
+    const result = collectionResult({
+      error: new Error("Data API did not respond"),
+      rows: [],
+      total: 0,
+    });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    const workspace = screen.getByTestId("workspace");
+    expect(workspace).toHaveAttribute("data-action-rail", "false");
+    expect(workspace).toHaveAttribute("data-side-panel", "false");
+    expect(screen.queryByRole("button", { name: /^Download/ })).toBeNull();
+    expect(screen.queryByTestId("detail")).toBeNull();
+    // No rows held: the footer says so rather than "Showing 0-0 of 0".
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/^Showing /)).toBeNull();
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+  });
+
+  it("keeps the held rows' count under the Alert when a refetch fails", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({
+        ...unselected,
+        error: new Error("Data API did not respond"),
+        rows: [row, rowB],
+        total: 450,
+      }),
+    );
+    render(<ResourceCollection {...props} />);
+    expect(screen.getByText("Could not load genomes")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-2 of 450 results")).toBeInTheDocument();
+    expect(screen.queryByText("Results unavailable")).toBeNull();
+  });
+
+  it("names the scroll region as before", () => {
+    render(<ResourceCollection {...props} />);
+    expect(dataTableProps.scrollRegionLabel).toBe("Genomes results table");
+  });
+
+  it("puts the table in the card: toolbar strip, sticky column, its own footer", () => {
+    render(<ResourceCollection {...props} />);
+    expect(
+      screen.getByTestId("data-table").closest("[data-grid-card]"),
+    ).toContainElement(screen.getByTestId("filter-bar"));
+    expect(dataTableProps).toMatchObject({
+      stickyFirstColumn: true,
+      hideFooter: true,
+      hideSelectionBanner: true,
+      bare: true,
+    });
+    expect(
+      screen.getByRole("navigation", { name: "genome results pagination" }),
+    ).toBeInTheDocument();
+  });
+
+  it("counts the page in the footer", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({ ...unselected, rows: [row, rowB], total: 450 }),
+    );
+    render(<ResourceCollection {...props} state={{ ...props.state, page: 2 }} />);
+    expect(screen.getByText("Showing 201-202 of 450 results")).toBeInTheDocument();
+  });
+
+  it("says a first read is loading, not an empty result", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({ ...unselected, rows: [], total: 0, isInitialLoading: true }),
+    );
+    render(<ResourceCollection {...props} />);
+    const card = screen.getByTestId("data-table").closest<HTMLElement>(
+      "[data-grid-card]",
+    );
+    if (!card) throw new Error("The table has no card.");
+    // The live region outside the card says it too.
+    expect(within(card).getByText("Loading results…")).toBeInTheDocument();
+  });
+
+  it("offers every result once the whole page is selected, judged by the rows on the page", async () => {
+    const user = userEvent.setup();
+    const selection = { "83332.12": true as const, "83332.13": true as const };
+    const result = collectionResult({
+      rows: [row, rowB],
+      selection,
+      selectedIds: Object.keys(selection),
+      activeId: null,
+      total: 2,
+    });
+    useResourceCollection.mockReturnValue(result);
+    const { rerender } = render(<ResourceCollection {...props} />);
+    // Two rows on the page and two results: nothing more to select. (A page
+    // count of 1 would wrongly offer it.)
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Select all/ })).toBeNull();
+
+    const more = collectionResult({
+      rows: [row, rowB],
+      selection,
+      selectedIds: Object.keys(selection),
+      activeId: null,
+      total: 450,
+    });
+    useResourceCollection.mockReturnValue(more);
+    rerender(<ResourceCollection {...props} />);
+    await user.click(screen.getByRole("button", { name: "Select all 450 results" }));
+    expect(more.setIsAllPagesSelected).toHaveBeenCalledWith(true);
+    expect(more.setSelection).toHaveBeenCalledWith({});
+  });
+
+  it("does not offer every result while only part of the page is selected", () => {
+    useResourceCollection.mockReturnValue(
+      collectionResult({ rows: [row, rowB], total: 450 }),
+    );
+    render(<ResourceCollection {...props} />);
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Select all/ })).toBeNull();
+  });
+
+  it("says every result is selected and clears it", async () => {
+    const user = userEvent.setup();
+    const result = collectionResult({
+      ...unselected,
+      rows: [row, rowB],
+      isAllPagesSelected: true,
+      total: 450,
+    });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    expect(screen.getByText("All 450 selected")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(result.setIsAllPagesSelected).toHaveBeenCalledWith(false);
+    expect(result.setSelection).toHaveBeenCalledWith({});
+  });
+
+  it("selects the cursor row alone on an arrow, scrolling it into view", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    const scrollToIndex = vi.fn();
+    act(() => {
+      (dataTableProps.onVirtualizerReady as (api: VirtualizerApi) => void)({
+        scrollToIndex,
+      });
+    });
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    expect(dataTableProps.cursorRowId).toBe("83332.13");
+    expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.13": true });
+    expect(scrollToIndex).toHaveBeenLastCalledWith(1);
+  });
+
+  it("extends from the anchor on Shift+Arrow", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    keyAction({ kind: "move", delta: 1, mode: "extend" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({
+      "83332.12": true,
+      "83332.13": true,
+    });
+  });
+
+  it("starts the cursor and anchor at a clicked row", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    act(() => {
+      (dataTableProps.onAnchorChange as (id: string) => void)(
+        "83332.13",
+      );
+    });
+    expect(dataTableProps.cursorRowId).toBe("83332.13");
+    keyAction({ kind: "move", delta: -1, mode: "extend" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({
+      "83332.12": true,
+      "83332.13": true,
+    });
+  });
+
+  it("toggles and clears from the keyboard, replacing an all-results selection", () => {
+    const result = collectionResult({
+      rows: [row, rowB],
+      isAllPagesSelected: true,
+      selection: {},
+      selectedIds: [],
+      activeId: null,
+    });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "toggle" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.12": true });
+    // A keyboard pick replaces an all-results selection.
+    expect(result.setIsAllPagesSelected).toHaveBeenCalledWith(false);
+    keyAction({ kind: "clear" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({});
+  });
+
+  it("adds the page to the selection on Ctrl/Cmd+A, keeping other pages' picks", () => {
+    const result = collectionResult({
+      rows: [row, rowB],
+      selection: { "999.1": true },
+      selectedIds: ["999.1"],
+      activeId: null,
+    });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "selectAll" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({
+      "999.1": true,
+      "83332.12": true,
+      "83332.13": true,
+    });
+  });
+
+  it("leaves an all-results selection alone on Ctrl/Cmd+A", () => {
+    const result = collectionResult({
+      ...unselected,
+      rows: [row, rowB],
+      isAllPagesSelected: true,
+    });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "selectAll" });
+    expect(result.setSelection).not.toHaveBeenCalled();
+    expect(result.setIsAllPagesSelected).not.toHaveBeenCalled();
+  });
+
+  it("shares its anchor with the table, so a Shift-click ranges from where the arrows left it", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    expect(dataTableProps.anchorRowId).toBe("83332.13");
+  });
+
+  it("moves the cursor to a Shift-clicked row and keeps the anchor for Shift+Arrow", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    act(() => {
+      (dataTableProps.onAnchorChange as (id: string) => void)(
+        "83332.12",
+      );
+    });
+    act(() => {
+      (dataTableProps.onRangeSelect as (id: string) => void)("83332.13");
+    });
+    expect(dataTableProps.cursorRowId).toBe("83332.13");
+    expect(dataTableProps.anchorRowId).toBe("83332.12");
+    keyAction({ kind: "move", delta: -1, mode: "extend" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.12": true });
+  });
+
+  it("opens the panel on Enter and moves focus to its heading", () => {
+    const result = collectionResult({ rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    const { rerender } = render(<ResourceCollection {...props} />);
+    const heading = document.createElement("h3");
+    heading.tabIndex = -1;
+    screen.getByTestId("detail").append(heading);
+    expect(screen.getByTestId("workspace")).toHaveAttribute(
+      "data-open-request",
+      "0",
+    );
+
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "open" });
+    expect(screen.getByTestId("workspace")).toHaveAttribute(
+      "data-open-request",
+      "1",
+    );
+    expect(heading).toHaveFocus();
+    // The cursor row was already the selection, so Enter leaves it.
+    expect(result.setSelection).not.toHaveBeenCalled();
+
+    // A later render does not pull focus back.
+    screen.getByTestId("data-table").focus();
+    rerender(<ResourceCollection {...props} />);
+    expect(screen.getByTestId("data-table")).toHaveFocus();
+  });
+
+  it("selects the cursor row alone when Enter opens a row that is not selected", () => {
+    const result = collectionResult({ rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "open" });
+    expect(result.setSelection).toHaveBeenLastCalledWith({ "83332.13": true });
+  });
+
+  it("holds row-targeting keys while the next page loads, and keeps Escape and / available", () => {
+    const loading = collectionResult({
+      ...unselected,
+      rows: [row, rowB],
+      isPlaceholderData: true,
+      isPageLoading: true,
+    });
+    useResourceCollection.mockReturnValue(loading);
+    const { rerender } = render(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    keyAction({ kind: "edge", to: "first", extend: false });
+    keyAction({ kind: "toggle" });
+    keyAction({ kind: "selectAll" });
+    keyAction({ kind: "open" });
+    expect(dataTableProps.cursorRowId).toBeNull();
+    expect(loading.setSelection).not.toHaveBeenCalled();
+    // Escape (which empties the selection) and the search shortcut still go
+    // through; neither selects a row.
+    keyAction({ kind: "focusSearch" });
+    expect(loading.setSelection).not.toHaveBeenCalled();
+    keyAction({ kind: "clear" });
+    expect(loading.setSelection).toHaveBeenLastCalledWith({});
+
+    // The page arrives: navigation resumes.
+    const loaded = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(loaded);
+    rerender(<ResourceCollection {...props} />);
+    keyAction({ kind: "move", delta: 1, mode: "select" });
+    expect(loaded.setSelection).toHaveBeenLastCalledWith({ "83332.12": true });
+  });
+
+  it("leaves / to the card's search box (GridSearchInput answers it)", () => {
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} />);
+    keyAction({ kind: "focusSearch" });
+    expect(dataTableProps.cursorRowId).toBeNull();
+    expect(result.setSelection).not.toHaveBeenCalled();
+  });
+
+  describe("a heading focus still waiting for its record", () => {
+    function enterWhileLoading() {
+      const loading = collectionResult({
+        rows: [row, rowB],
+        detail: null,
+        isDetailLoading: true,
+      });
+      useResourceCollection.mockReturnValue(loading);
+      const view = render(<ResourceCollection {...props} />);
+      screen.getByTestId("data-table").focus();
+      keyAction({ kind: "move", delta: 1, mode: "cursor" });
+      keyAction({ kind: "open" });
+      return view;
+    }
+
+    function recordArrives(rerender: (ui: ReactElement) => void) {
+      const heading = document.createElement("h3");
+      heading.tabIndex = -1;
+      // Beside the mocked panel, not in it: drawing the record's name replaces
+      // the panel's children.
+      screen.getByTestId("detail").parentElement?.append(heading);
+      useResourceCollection.mockReturnValue(
+        collectionResult({ rows: [row, rowB] }),
+      );
+      rerender(<ResourceCollection {...props} />);
+      return heading;
+    }
+
+    it("takes focus once the record is drawn, while focus stays on the grid", () => {
+      const { rerender } = enterWhileLoading();
+      expect(recordArrives(rerender)).toHaveFocus();
+    });
+
+    it("is dropped once focus leaves the grid", () => {
+      const { rerender } = enterWhileLoading();
+      const search = screen.getByRole("searchbox", { name: "Search keywords" });
+      search.focus();
+      recordArrives(rerender);
+      expect(search).toHaveFocus();
+    });
+
+    it("is dropped by the next key", () => {
+      const { rerender } = enterWhileLoading();
+      keyAction({ kind: "move", delta: 1, mode: "cursor" });
+      const heading = recordArrives(rerender);
+      expect(heading).not.toHaveFocus();
+      expect(screen.getByTestId("data-table")).toHaveFocus();
+    });
+  });
+
+  it("resets the cursor with the selection when the loaded keyword changes", async () => {
+    const user = userEvent.setup();
+    const result = collectionResult({ ...unselected, rows: [row, rowB] });
+    useResourceCollection.mockReturnValue(result);
+    render(<ResourceCollection {...props} keywordMode="loaded" />);
+    keyAction({ kind: "move", delta: 1, mode: "cursor" });
+    expect(dataTableProps.cursorRowId).toBe("83332.12");
+    await user.click(screen.getByRole("button", { name: "Filter loaded rows" }));
+    expect(result.setSelection).toHaveBeenCalledWith({});
+    expect(dataTableProps.cursorRowId).toBeNull();
+  });
+});
+
+describe("ResourceCollection empty state", () => {
+  const empty = { ...unselected, rows: [], total: 0 };
+
+  /**
+   * The collection over a Genome address, as `useCollectionUrlState` keeps it;
+   * like every wrapper, it lists every filter beside an rql.
+   */
+  function AddressedCollection({
+    initial,
+    onStateChange,
+  }: {
+    initial: string;
+    onStateChange: (
+      next: CollectionState,
+      change?: { clearAll?: boolean },
+    ) => void;
+  }) {
+    const [search, setSearch] = useState(initial);
+    const params = toSearchParamsRecord(new URLSearchParams(search));
+    return (
+      <>
+        <ResourceCollection
+          profile={genomeCollectionProfile}
+          repository={repository()}
+          state={parseCollectionState(params, genomeCollectionOptions)}
+          filtersBesideRql={genomeCollectionOptions.friendlyFilters}
+          onStateChange={(next, change) => {
+            onStateChange(next, change);
+            setSearch(
+              replaceCollectionSearchParams(
+                params,
+                next,
+                genomeCollectionOptions,
+              ).toString(),
+            );
+          }}
+        />
+        <output aria-label="Address">{search}</output>
+      </>
+    );
+  }
+
+  it("offers Clear filters under no results and clears the keyword and filters through the URL, as Clear all does", async () => {
+    const user = userEvent.setup();
+    useResourceCollection.mockReturnValue(collectionResult(empty));
+    const onStateChange = vi.fn();
+    render(
+      <AddressedCollection
+        initial="keyword=coli&genome_status=Complete&rql=eq(genus,Escherichia)"
+        onStateChange={onStateChange}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(onStateChange).toHaveBeenCalledTimes(1);
+    expect(onStateChange).toHaveBeenCalledWith(
+      expect.objectContaining({ keyword: undefined, filters: {}, page: 1 }),
+      { clearAll: true },
+    );
+    // The hand-written query keeps its own control (the chip), as with Clear all.
+    expect(
+      parseCollectionState(
+        toSearchParamsRecord(
+          new URLSearchParams(
+            screen.getByRole("status", { name: "Address" }).textContent,
+          ),
+        ),
+        genomeCollectionOptions,
+      ),
+    ).toMatchObject({
+      keyword: undefined,
+      filters: {},
+      rql: "eq(genus,Escherichia)",
+    });
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["no keyword or filter", ""],
+    ["a hand-written query alone", "rql=eq(genus,Escherichia)"],
+  ])("offers no Clear filters with %s", (_case, initial) => {
+    useResourceCollection.mockReturnValue(collectionResult(empty));
+    render(<AddressedCollection initial={initial} onStateChange={vi.fn()} />);
+    expect(dataTableProps.emptyAction).toBeUndefined();
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,72 @@
+src/app/advanced-search/[type]/__tests__/genome-search.test.tsx
+  s_9905a78fbcba28::t_c3674024313caf 1-91
+  s_9905a78fbcba28::t_962f7424b34416 92-95
+src/components/workspace/__tests__/job-metadata-card.test.tsx
+  s_9905a78fbcba28::t_daeb86ff46eb2a 277-300
+src/app/(views)/taxonomy/[taxonId]/views/__tests__/view-factories.test.tsx
+  s_9905a78fbcba28::t_6dee000b8cae46 536-559
+src/components/phylogeny/__tests__/viral-phylogeny-panel.test.tsx
+  s_9905a78fbcba28::t_5f51e855f57806 169-206
+src/components/detail-panel/__tests__/info-panel-workspace.test.tsx
+  s_9905a78fbcba28::t_c252669145b2fa 1-124
+src/app/(auth)/forgot-password/__tests__/forgot-password-view.test.tsx
+  s_9905a78fbcba28::t_dfe66ce12b645b 25-47
+src/app/(auth)/sign-up/__tests__/sign-up-view.test.tsx
+  s_9905a78fbcba28::t_edd07486b3ad8b 161-194
+src/components/copilot/__tests__/copilot-panel.test.tsx
+  s_9905a78fbcba28::t_029cd2ba0682cd 6,230-283
+src/components/copilot/__tests__/use-copilot-actions.test.tsx
+  s_9905a78fbcba28::t_9c940cb6ac46c1 6-10,618-726
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_9905a78fbcba28::t_4ae8dfbcb16f4c 336-365
+src/components/organisms/geo-distribution/__tests__/color-scale.test.ts
+  s_9905a78fbcba28::t_076e19a9dc0c86 237-249
+src/components/organisms/taxon-views/__tests__/lazy-tab-roots.test.tsx
+  s_9905a78fbcba28::t_964bff8ac2518d 7,60-72,233-248
+src/components/services/__tests__/genome-name-selector.test.tsx
+  s_9905a78fbcba28::t_7c49399048cafa 4,222-320
+src/components/services/__tests__/single-genome-selector.test.tsx
+  s_9905a78fbcba28::t_0ce53901cddb2c 4,169-264
+src/components/settings/__tests__/settings-error-toasts.test.tsx
+  s_9905a78fbcba28::t_1a789a442b0b83 58-93
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_9905a78fbcba28::t_68e81713c8d583 1251-1322,1509-1580
+src/components/taxonomy/__tests__/taxonomy-tree-panel.test.tsx
+  s_9905a78fbcba28::t_f64225eceaf95e 146-156
+src/components/views/__tests__/resource-child-collection-paging.test.tsx
+  s_9905a78fbcba28::t_98675dbca57d33 147-188
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_9905a78fbcba28::t_0ae5c6a28e5c95 1,5,1585-1678
+src/components/workspace/__tests__/workspace-job-action-bar.test.ts
+  s_9905a78fbcba28::t_d772a8a29b40de 1,27-130
+src/components/workspace/__tests__/workspace-mini-browser.test.tsx
+  s_9905a78fbcba28::t_8e5845895e1956 442-544
+src/components/workspace/file-viewer/__tests__/file-viewer-registry.test.ts
+  s_9905a78fbcba28::t_f4d015dce96b05 16-19
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-viewer.test.tsx
+  s_9905a78fbcba28::t_a39dddc92dee59 7,252-379
+src/components/workspace/file-viewer/viewers/__tests__/csv-viewer.test.tsx
+  s_9905a78fbcba28::t_dffe097ebd7234 154-199
+src/hooks/copilot/__tests__/use-copilot-queries.test.ts
+  s_9905a78fbcba28::t_b9f375f45a7a19 2,6-7,134-196
+src/hooks/services/workspace/__tests__/use-workspace-action-dispatch.test.tsx
+  s_9905a78fbcba28::t_4daa0144b1defd 336-435
+src/hooks/services/workspace/__tests__/use-workspace-dialog-handlers.test.tsx
+  s_9905a78fbcba28::t_8baaa95a7a2070 270-312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "19e0f46df10250b6681371c2ebfb088c719dfd7a",
+  "prompts": {},
+  "sessions": {
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+src/lib/api/__tests__/types.test.ts
+  s_9905a78fbcba28::t_eec64701da7788 1
+src/lib/data-api/__tests__/validation.test.ts
+  s_9905a78fbcba28::t_2a473a49b730ea 4
+src/lib/forms/__tests__/assembly-params.test.ts
+  s_9905a78fbcba28::t_3533c49cf0e3f5 74
+src/lib/jobs/__tests__/formatting.test.ts
+  s_9905a78fbcba28::t_2884aa8a251bad 153-154
+src/lib/services/organisms/__tests__/structure-count.test.ts
+  s_9905a78fbcba28::t_7f32ab77c05f14 38-39
+src/lib/vaxpipe/results/__tests__/types.test.ts
+  s_9905a78fbcba28::t_07e81c847698a7 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3cd9e7ddad3230164c6d0fea3b787cffa8288c3d",
+  "prompts": {},
+  "sessions": {
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

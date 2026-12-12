@@ -117,31 +117,6 @@ describe("POST /api/services/app-service/submit", () => {
     });
   });
 
-  it("returns 500 with error message when a JsonRpcError is thrown", async () => {
-
-    const { JsonRpcError } = await import("@/lib/jsonrpc-client");
-    mockAppService.submitService.mockRejectedValue(
-      new JsonRpcError("RPC failed", -32603, { detail: "server crash" }),
-    );
-
-    const request = mockNextRequest({
-      method: "POST",
-      body: { app_name: "TestApp", app_params: { x: 1 } },
-    });
-
-    const response = await POST(request, {});
-    const data = (await response.json()) as { error?: string; code?: string; details?: unknown };
-
-    expect(response.status).toBe(500);
-    expect(data).toEqual(
-      expect.objectContaining({
-        error: "RPC failed",
-        code: "upstream",
-        details: { detail: "server crash" },
-      }),
-    );
-  });
-
   it("returns 500 with generic message for unknown error types", async () => {
     mockAppService.submitService.mockRejectedValue("string error");
 

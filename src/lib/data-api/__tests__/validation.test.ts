@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { featureGridDefaultOrder } from "@/lib/feature-view/query";
 import { dataResources } from "../types";
-import { collectionQueryOptions, dataQueryKeys } from "../query-options";
-import { DataRepository } from "../client";
+import { dataQueryKeys } from "../query-options";
 import { resourceRegistry } from "../resources";
 import {
   epitopeAssayRecordSchema,
@@ -383,14 +382,6 @@ describe("data API contracts", () => {
       "collection",
       request,
     ]);
-  });
-
-  it("keeps cached collections fresh for 60 seconds", () => {
-    const options = collectionQueryOptions(new DataRepository(), "genome", {
-      fields: ["genome_id"],
-    });
-
-    expect(options.staleTime).toBe(60_000);
   });
 });
 

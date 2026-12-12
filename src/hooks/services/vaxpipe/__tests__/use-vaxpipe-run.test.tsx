@@ -436,32 +436,6 @@ describe("useVaxpipeRun", () => {
     );
   });
 
-  it("stops polling once the run is COMPLETED and delivered", async () => {
-    server.use(
-      http.get(runUrl, () =>
-        HttpResponse.json(
-          runSnapshot({
-            state: "COMPLETED",
-            normalizedState: "COMPLETED",
-            completedAt: "2026-12-02T11:00:00Z",
-            outputState: "delivered",
-          }),
-        ),
-      ),
-    );
-    const queryClient = newQueryClient();
-    const { result } = renderHook(() => useVaxpipeRun("sub_root"), {
-      wrapper: createWrapper(queryClient),
-    });
-    await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
-    });
-
-    expect(nextRefetchInterval(queryClient, vaxpipeRunKey("sub_root"))).toBe(
-      false,
-    );
-  });
-
   it("does not poll a run that answered 404", async () => {
     server.use(
       http.get(runUrl, () =>

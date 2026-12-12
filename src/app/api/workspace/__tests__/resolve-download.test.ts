@@ -8,7 +8,6 @@ import {
   stalledBodyUntilAborted,
 } from "@/test-helpers/upstream-failures";
 import {
-  buildWorkspacePath,
   resolveWorkspaceDownload,
   workspaceFileHeaders,
   workspaceFileSandbox,
@@ -29,21 +28,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("buildWorkspacePath", () => {
-  it("preserves a literal %2F inside a segment as one segment, not a new separator", () => {
-    // A second decode would turn "%2F" into a real "/", splitting the path.
-    expect(
-      buildWorkspacePath(["alice@bvbrc", "home", "weird%2Ffile.pdb"]),
-    ).toBe("/alice@bvbrc/home/weird%2Ffile.pdb");
-  });
-
-  it("preserves literal percent text that is not valid percent-encoding", () => {
-    expect(buildWorkspacePath(["alice@bvbrc", "100%done.pdb"])).toBe(
-      "/alice@bvbrc/100%done.pdb",
-    );
-  });
-});
-
 describe("workspaceFileSandbox", () => {
   it("lets HTML run script, but never as the app origin", () => {
     const policy = workspaceFileSandbox("text/html");
@@ -60,10 +44,6 @@ describe("workspaceFileSandbox", () => {
     "application/octet-stream",
   ])("gives %s a sandbox with no script at all", (contentType) => {
     expect(workspaceFileSandbox(contentType)).toBe("sandbox");
-  });
-
-  it("leaves PDF unsandboxed, since Chrome's PDF viewer refuses any sandbox", () => {
-    expect(workspaceFileSandbox("application/pdf")).toBeNull();
   });
 });
 

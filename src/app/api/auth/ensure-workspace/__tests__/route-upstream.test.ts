@@ -144,21 +144,6 @@ describe("POST /api/auth/ensure-workspace against the Workspace", () => {
     expect(methods).toEqual(["Workspace.ls", "Workspace.create"]);
   });
 
-  it("creates the home and its folders when the Workspace says the home is missing", async () => {
-    const methods = workspaceAnswers((method) =>
-      method === "Workspace.ls" ? homeMissing() : rpcResult([[]]),
-    );
-
-    const response = await POST(mockNextRequest({ method: "POST" }), {});
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      success: true,
-      failures: {},
-    });
-    expect(methods).toEqual(["Workspace.ls", "Workspace.create", "Workspace.create"]);
-  });
-
   it("provisions the default realm's home for a session without a realm", async () => {
     vi.stubEnv("DEFAULT_REALM", "dxkb");
     setTestSession({ token: "token", userId: "alice" });

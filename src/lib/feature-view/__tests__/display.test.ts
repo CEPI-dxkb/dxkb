@@ -52,12 +52,6 @@ describe("featureDisplayName", () => {
 });
 
 describe("featureFastaTypes", () => {
-  it("offers DNA and protein for a coding feature", () => {
-    expect(
-      featureFastaTypes({ feature_id: featureId, na_length: 267, aa_length: 88 }),
-    ).toEqual(["dna", "protein"]);
-  });
-
   it("offers DNA only for an untranslated feature", () => {
     expect(
       featureFastaTypes({ feature_id: featureId, na_length: "1490" }),

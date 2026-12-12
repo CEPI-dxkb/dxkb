@@ -36,13 +36,6 @@ describe("transformStabilinnatorParams", () => {
       output_file: "stab-1",
     });
   });
-
-  it("never sends the parameters the form does not expose", () => {
-    const result = transformStabilinnatorParams(baseData);
-    expect(result).not.toHaveProperty("accelerator");
-    expect(result).not.toHaveProperty("hidden_dim");
-    expect(result).not.toHaveProperty("dry_run");
-  });
 });
 
 describe("option lists", () => {

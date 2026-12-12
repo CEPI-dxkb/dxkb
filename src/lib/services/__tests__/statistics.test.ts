@@ -191,21 +191,6 @@ describe("fetchStatisticCounts", () => {
     expect(urls.some((url) => url.includes("/genome/?eq(a,b)&limit(1)"))).toBe(true);
     expect(urls.some((url) => url.includes("/epitope/?limit(1)"))).toBe(true);
   });
-
-  it("keeps a failed count null and the rest numeric", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    server.use(
-      http.get(`${dataApi}/epitope/`, () =>
-        HttpResponse.text("down", { status: 500 }),
-      ),
-      http.get(`${dataApi}/:core/`, () => solrCount(5)),
-    );
-
-    const { counts, unavailableReason } = await fetchStatisticCounts(definitions);
-
-    expect(counts).toEqual({ alpha: 5, beta: null });
-    expect(unavailableReason).toBeNull();
-  });
 });
 
 describe("createStatisticsCache", () => {

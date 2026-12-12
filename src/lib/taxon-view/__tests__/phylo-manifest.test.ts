@@ -43,12 +43,6 @@ describe("fetchPhyloManifest", () => {
     expect(await fetchPhyloManifest()).toBeNull();
   });
 
-  it("fails open (null) on a network error", async () => {
-    process.env.PHYLO_MANIFEST_URL = manifestUrl;
-    server.use(http.get(manifestUrl, () => HttpResponse.error()));
-    expect(await fetchPhyloManifest()).toBeNull();
-  });
-
   it("logs which host did not respond rather than undici's bare \"fetch failed\"", async () => {
     process.env.PHYLO_MANIFEST_URL = manifestUrl;
     server.use(

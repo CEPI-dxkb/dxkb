@@ -4,6 +4,7 @@ import { workspacePanelIds } from "@/constants/workspace-panels";
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import { workspaceSortFields } from "@/constants/workspace-sort";
 import { compareRegionDensities } from "@/lib/compare-region/density-options";
+import { gridDensities } from "@/lib/grid/density";
 import { graphColumnLimits } from "@/lib/interactions/graph-columns";
 import { overviewHiddenChartsLimit } from "@/lib/overview-charts";
 import { tabTopMax, tabTopMin } from "@/lib/copilot/edge-tab";
@@ -53,6 +54,7 @@ export const uiPreferenceSchemas: {
     direction: z.enum(["asc", "desc"]),
   }),
   compareRegionDensity: z.enum(compareRegionDensities),
+  gridDensity: z.enum(gridDensities),
   overviewHiddenCharts: z.object({
     genome: hiddenChartIds,
     bacteria: hiddenChartIds,

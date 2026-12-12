@@ -22,6 +22,9 @@ const tableHeaderVariants = cva("[&_tr]:border-b", {
     variant: {
       default: "",
       muted: "bg-muted",
+      // Grid header cells draw their own bottom rule, so the row draws none
+      // (the scroll frame draws the top).
+      grid: "bg-muted [&_tr]:border-0",
       "sticky-surface": "bg-background shadow-sm [&_tr]:bg-background",
     },
   },
@@ -38,6 +41,11 @@ const tableRowVariants = cva(
         default: "",
         "muted-header": "border-y bg-muted",
         tint: "hover:bg-muted data-[state=selected]:bg-primary/15 data-[state=selected]:hover:bg-muted/50 dark:data-[state=selected]:bg-primary/30",
+        // Grid rows: stripe, hover and selection fills resolve through the
+        // compound `data-[parity=odd]:hover:` forms, because a plain `hover:`
+        // compiles before (and loses to) `data-[parity=odd]:bg-*` at equal
+        // specificity.
+        grid: "group/row border-b-0 bg-card hover:bg-grid-hover data-[parity=odd]:bg-grid-stripe data-[parity=odd]:hover:bg-grid-hover data-[selected=true]:bg-grid-selected data-[selected=true]:hover:bg-grid-selected-stripe data-[selected=true]:data-[parity=odd]:bg-grid-selected-stripe",
         striped: "bg-muted/20",
         static: "hover:bg-transparent",
         "static-striped":
@@ -86,7 +94,7 @@ const tableHeadVariants = cva(
         // `info`, not `primary`: dark themes keep a dark primary that the tint
         // would swallow.
         "divider-strong-muted":
-          "border-r border-foreground/20 bg-muted aria-[sort=ascending]:bg-info/15 aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-info/15 aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)]",
+          "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-info/12 aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-info/12 aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-info/18 dark:aria-[sort=descending]:bg-info/18",
         surface: "bg-background",
       },
       size: {
@@ -101,6 +109,9 @@ const tableHeadVariants = cva(
   }
 )
 
+const stickyFills =
+  "border-r border-b bg-card group-hover/row:bg-grid-hover group-data-[parity=odd]/row:bg-grid-stripe group-data-[parity=odd]/row:group-hover/row:bg-grid-hover group-data-[selected=true]/row:bg-grid-selected group-data-[selected=true]/row:group-hover/row:bg-grid-selected-stripe group-data-[selected=true]/row:group-data-[parity=odd]/row:bg-grid-selected-stripe group-data-[selected=true]/row:border-grid-selected-divider";
+
 const tableCellVariants = cva(
   "p-2 align-middle whitespace-nowrap has-[[role=checkbox]]:pr-0",
   {
@@ -108,9 +119,14 @@ const tableCellVariants = cva(
       variant: {
         default: "",
         ...tableDividerVariants,
-        grid: "border",
-        "sticky-select":
-          "border bg-background group-hover:bg-muted group-data-[state=selected]:bg-[color-mix(in_srgb,var(--color-primary)_15%,var(--color-background))] group-data-[state=selected]:group-hover:bg-[color-mix(in_srgb,var(--color-muted)_50%,var(--color-background))] dark:group-data-[state=selected]:bg-[color-mix(in_srgb,var(--color-primary)_30%,var(--color-background))] dark:group-data-[state=selected]:group-hover:bg-[color-mix(in_srgb,var(--color-primary)_30%,var(--color-background))]",
+        // Colour and border only: geometry (height, padding, sticky offset)
+        // stays at the call site, and no variant carries `relative`, since
+        // `cn` would drop a call-site `sticky` for it.
+        grid: "border-r border-b group-data-[selected=true]/row:border-grid-selected-divider data-[sorted=true]:bg-info/6 dark:data-[sorted=true]:bg-info/8 [&_a]:text-grid-link **:data-[variant=link]:text-grid-link",
+        // Every call site adds `sticky left-0 z-1`: the `after:absolute`
+        // active marker anchors to the nearest positioned ancestor.
+        "sticky-select": `${stickyFills} after:absolute after:inset-y-0 after:left-0 after:w-0.5 group-data-[active=true]/row:after:bg-grid-active`,
+        "sticky-first": `${stickyFills} font-medium [&_a]:text-grid-link **:data-[variant=link]:text-grid-link`,
         code: "font-mono text-xs",
         wrap: "break-all whitespace-normal",
       },

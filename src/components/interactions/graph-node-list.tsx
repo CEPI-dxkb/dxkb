@@ -14,7 +14,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
-import { computeShiftRangeIds } from "@/components/shared/data-table-utils";
+import { rangeIds } from "@/lib/grid/selection";
 import {
   InputGroup,
   InputGroupAddon,
@@ -149,8 +149,8 @@ export function GraphNodeList({
     const anchor = rangeAnchor();
     if (range && anchor !== null) {
       // The range runs through the rows the list holds, in order, drawn or not.
-      const listed = matches.map((row) => ({ id: row.node.id }));
-      const inRange = computeShiftRangeIds(listed, anchor, node.id)
+      const listed = matches.map((row) => row.node.id);
+      const inRange = rangeIds(listed, anchor, node.id)
         .map((id) => nodesById.get(id))
         .filter((member) => member !== undefined);
       // An anchor that is not listed (filtered out by the search) gives no range, and the click

@@ -201,6 +201,17 @@
   /* A literal per theme, not a color-mix(): see --color-primary-hover. */
   --color-disabled: var(--disabled);
   --color-ring: var(--ring);
+  --color-grid-stripe: var(--grid-stripe);
+  --color-grid-selected: var(--grid-selected);
+  --color-grid-selected-stripe: var(--grid-selected-stripe);
+  --color-grid-selected-divider: var(--grid-selected-divider);
+  --color-grid-active: var(--grid-active);
+  --color-grid-link: var(--grid-link);
+  --color-grid-muted-foreground: var(--grid-muted-foreground);
+  --color-grid-hover: var(--grid-hover);
+  --color-rail-destructive: var(--rail-destructive);
+  --color-rail-destructive-hover: var(--rail-destructive-hover);
+  --color-rail-destructive-foreground: var(--rail-destructive-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -297,6 +308,17 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --secondary-hover: oklch(0.758 0.155 37.18);
+  --grid-stripe: oklch(0.952 0 0);
+  --grid-selected: oklch(0.937 0.014 270.9);
+  --grid-selected-stripe: oklch(0.9 0.022 270.8);
+  --grid-selected-divider: oklch(0.802 0.019 270.9);
+  --grid-active: oklch(45.57% 0.137 266.75);
+  --grid-link: oklch(0.484 0.21 262.9);
+  --grid-muted-foreground: oklch(0.471 0 0);
+  --grid-hover: oklch(0.92 0 0);
+  --rail-destructive: oklch(0.577 0.245 27.325);
+  --rail-destructive-hover: oklch(0.52 0.215 27.3);
+  --rail-destructive-foreground: oklch(1 0 0);
   /* Keep last: see --color-primary-hover; theme-token-order.test.ts fails if
      anything follows it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
@@ -357,6 +379,17 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --secondary-hover: oklch(0.758 0.155 37.18);
+  --grid-stripe: oklch(0.244 0 0);
+  --grid-selected: oklch(0.272 0.041 269.2);
+  --grid-selected-stripe: oklch(0.297 0.056 268.6);
+  --grid-selected-divider: oklch(0.414 0.044 269.8);
+  --grid-active: oklch(0.707 0.165 254.624);
+  --grid-link: oklch(0.71 0.14 254.6);
+  --grid-muted-foreground: oklch(0.78 0 0);
+  --grid-hover: oklch(0.269 0 0);
+  --rail-destructive: oklch(0.584 0.191 22.2);
+  --rail-destructive-hover: oklch(0.53 0.17 22.2);
+  --rail-destructive-foreground: oklch(1 0 0);
   /* Keep last: see --color-primary-hover; theme-token-order.test.ts fails if
      anything follows it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--background));
@@ -710,12 +743,29 @@
   --warning: var(--service-warning);
   --success: var(--service-success);
   --page-title: var(--service-page-title);
+  --grid-stripe: color-mix(in oklab, var(--muted) 60%, var(--service-card));
+  --grid-selected: color-mix(in oklab, var(--primary) 12%, var(--service-card));
+  --grid-selected-stripe: color-mix(in oklab, var(--primary) 19%, var(--service-card));
+  --grid-link: var(--service-link);
+  --grid-muted-foreground: var(--service-muted-foreground);
+  --grid-hover: color-mix(in oklab, var(--foreground) 6%, var(--service-card));
 }
 
 /* bvbrc-light's --background is gray, so the fields' tier is set to white here,
-   as in the other light themes. */
+   as in the other light themes. Its grid overrides: a fainter stripe than the
+   shared mix (which vanished), and grid text mixed toward the foreground so
+   links and muted text keep 4.5:1 on the stripe, selected and hover fills. */
 [data-theme="bvbrc-light"] .service-surface {
   --background: oklch(1 0 0);
+  --grid-stripe: color-mix(in oklab, var(--foreground) 3%, var(--service-card));
+  --grid-link: color-mix(in oklab, var(--service-link) 80%, var(--foreground));
+  --grid-muted-foreground: color-mix(in oklab, var(--service-muted-foreground) 80%, var(--foreground));
+}
+
+/* violet-light's --muted is as light as its service card, so the shared stripe
+   mix vanishes there. */
+[data-theme="violet-light"] .service-surface {
+  --grid-stripe: color-mix(in oklab, var(--foreground) 3%, var(--service-card));
 }
 
 [data-theme$="-dark"] .service-surface {
@@ -726,6 +776,11 @@
    foreground tint as the light themes' cards. */
 [data-theme="bvbrc-dark"] .service-surface {
   --card: var(--service-card);
+  --grid-stripe: color-mix(in oklab, var(--muted) 75%, var(--service-card));
+  --grid-link: oklch(0.78 0.11 254.6);
+  --grid-hover: color-mix(in oklab, var(--foreground) 10%, var(--service-card));
+  --grid-selected: color-mix(in oklab, var(--primary) 26%, var(--service-card));
+  --grid-selected-stripe: color-mix(in oklab, var(--primary) 36%, var(--service-card));
 }
 
 .service-container {

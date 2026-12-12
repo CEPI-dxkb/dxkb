@@ -1,5 +1,22 @@
 import { act, fireEvent } from "@testing-library/react";
 
+interface StubbedObserver {
+  callback: ResizeObserverCallback;
+  observer: ResizeObserver;
+  targets: Set<Element>;
+}
+
+const observers = new Set<StubbedObserver>();
+
+function stubElementSize(size: number) {
+  for (const property of ["offsetWidth", "offsetHeight"] as const) {
+    Object.defineProperty(HTMLElement.prototype, property, {
+      configurable: true,
+      value: size,
+    });
+  }
+}
+
 /** jsdom has no layout: stub ResizeObserver and element sizes so the real panel arithmetic runs; a group is 2 × `size`, so pick one no minSize/maxSize clamps. */
 export function stubResizableGeometry(size = 500) {
   const original = {
@@ -8,22 +25,61 @@ export function stubResizableGeometry(size = 500) {
   };
   beforeAll(() => {
     globalThis.ResizeObserver = class {
-      observe = () => undefined;
-      unobserve = () => undefined;
-      disconnect = () => undefined;
+      private readonly entry: StubbedObserver;
+      constructor(callback: ResizeObserverCallback) {
+        this.entry = { callback, observer: this, targets: new Set() };
+        observers.add(this.entry);
+      }
+      observe = (target: Element) => {
+        this.entry.targets.add(target);
+      };
+      unobserve = (target: Element) => {
+        this.entry.targets.delete(target);
+      };
+      disconnect = () => {
+        observers.delete(this.entry);
+      };
     };
-    for (const property of ["offsetWidth", "offsetHeight"] as const) {
-      Object.defineProperty(HTMLElement.prototype, property, {
-        configurable: true,
-        value: size,
-      });
-    }
+    stubElementSize(size);
+  });
+  // `resizeResizableGroups` changes the size for one test only.
+  afterEach(() => {
+    stubElementSize(size);
   });
   afterAll(() => {
+    observers.clear();
     if (original.width)
       Object.defineProperty(HTMLElement.prototype, "offsetWidth", original.width);
     if (original.height)
       Object.defineProperty(HTMLElement.prototype, "offsetHeight", original.height);
+  });
+}
+
+/**
+ * Stubs every element at `size` and reports a resize of each mounted panel group to the library,
+ * as a container resize does (no pointer or key, so `onLayoutChanged` gets
+ * `isUserInteraction: false`). Call it before `render` to start a test at another size. Needs
+ * `stubResizableGeometry` in the file; the size goes back after the test.
+ */
+export function resizeResizableGroups(size: number) {
+  stubElementSize(size);
+  act(() => {
+    for (const { callback, observer, targets } of observers) {
+      const groups = [...targets].filter((target) =>
+        target.hasAttribute("data-group"),
+      );
+      if (groups.length === 0) continue;
+      const entries = groups.map(
+        (target): ResizeObserverEntry => ({
+          target,
+          borderBoxSize: [{ inlineSize: size, blockSize: size }],
+          contentBoxSize: [{ inlineSize: size, blockSize: size }],
+          devicePixelContentBoxSize: [],
+          contentRect: target.getBoundingClientRect(),
+        }),
+      );
+      callback(entries, observer);
+    }
   });
 }
 

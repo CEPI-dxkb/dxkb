@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { ActionRail } from "./action-rail";
 
 /** react-msaview's default geometry: rows 16 px tall, columns 12 px wide. */
 const rowHeight = 16;
@@ -49,9 +50,7 @@ export class MsaViewerPage {
     this.clearSelection = page.getByRole("button", {
       name: "Clear selection",
     });
-    this.panelToggle = page.getByRole("button", {
-      name: /^(Show|Hide)$/,
-    });
+    this.panelToggle = new ActionRail(page).toggle();
   }
 
   async goto(url: string): Promise<void> {

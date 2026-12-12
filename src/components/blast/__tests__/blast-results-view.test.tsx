@@ -299,8 +299,8 @@ describe("BlastResultsView", () => {
       expect(workspace?.parentElement).toBe(hits);
       expect(workspace).toHaveClass("flex-1", "min-h-0");
       expect(hits).toHaveClass("flex", "min-h-0", "flex-1", "flex-col");
-      // The table column is the rail's sibling; the DataTable's root is its direct child.
-      const column = within(hits).getByRole("complementary").previousElementSibling;
+      // The table column is the main panel's content; the DataTable's root is its direct child.
+      const column = hits.querySelector("[data-slot='resource-workspace-main']");
       const tableRoot = [...(column?.children ?? [])].find((child) =>
         child.contains(table),
       );
@@ -514,11 +514,13 @@ describe("BlastResultsView", () => {
 
       // A fig| hit with no feature id because the lookup failed, not because it names no BV-BRC feature.
       await user.click(within(firstRow).getByRole("checkbox"));
-      const services = within(screen.getByRole("complementary")).getByRole(
+      const services = within(
+        screen.getByRole("group", { name: "Actions" }),
+      ).getByRole(
         "button",
         { name: /^services$/i },
       );
-      expect(services).toBeDisabled();
+      expect(services).toHaveAttribute("aria-disabled", "true");
       await user.hover(services);
       expect(
         await screen.findAllByText(
@@ -905,7 +907,7 @@ describe("BlastResultsView", () => {
 
     /** The rail's one Download tile, opened; its trigger's name starts with a spinner's while a format is held. */
     async function openDownload(user: ReturnType<typeof userEvent.setup>) {
-      await user.click(screen.getByRole("button", { name: /DOWNLOAD/ }));
+      await user.click(screen.getByRole("button", { name: /Download/ }));
       return within(screen.getByRole("dialog", { name: "Download BLAST hits" }));
     }
 
@@ -1031,13 +1033,13 @@ describe("BlastResultsView", () => {
       expect(
         screen.queryByRole("button", { name: "Download hit table" }),
       ).toBeNull();
-      expect(screen.getAllByRole("button", { name: /DOWNLOAD/ })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: /Download/ })).toHaveLength(1);
       const rail = within(
-        within(table.closest("section") ?? document.body).getByRole(
-          "complementary",
-        ),
+        within(table.closest("section") ?? document.body).getByRole("group", {
+          name: "Actions",
+        }),
       );
-      expect(rail.getByRole("button", { name: /DOWNLOAD/ })).toBeInTheDocument();
+      expect(rail.getByRole("button", { name: /Download/ })).toBeInTheDocument();
     });
 
     it("waits for the lookup before it offers the hit table, so the file never has blank names", async () => {

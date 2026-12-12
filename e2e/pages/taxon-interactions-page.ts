@@ -373,10 +373,10 @@ export class TaxonInteractionsPage {
     }
   }
 
-  /** The Table's selection-bar tile; its label is the two lines "SHOW IN" and "GRAPH". */
+  /** The Table's rail tile "Show in graph". */
   async showSelectedRowsInGraph(): Promise<void> {
     await this.tablePanel()
-      .getByRole("button", { name: /^SHOW IN\s+GRAPH$/ })
+      .getByRole("button", { name: "Show in graph", exact: true })
       .click();
     await expect(
       this.page.getByRole("tab", { name: "Graph" }),

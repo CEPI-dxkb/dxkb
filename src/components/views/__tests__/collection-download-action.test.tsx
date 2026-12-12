@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   resolveCollectionDownloadSpec,
@@ -34,7 +34,7 @@ function props(
   };
 }
 
-const tile = () => screen.getByRole("button", { name: /^DOWNLOAD/ });
+const tile = () => screen.getByRole("button", { name: /^Download/ });
 
 async function open(user: ReturnType<typeof userEvent.setup>) {
   await user.click(tile());
@@ -51,7 +51,7 @@ describe("CollectionDownloadAction", () => {
     const onDownload = vi.fn();
     render(<CollectionDownloadAction {...props({ onDownload })} />);
 
-    expect(tile()).toHaveTextContent(/^DOWNLOAD$/);
+    expect(tile()).toHaveTextContent(/^Download$/);
     await open(user);
     expect(
       screen.getByRole("dialog", { name: "Download Features" }),
@@ -94,7 +94,8 @@ describe("CollectionDownloadAction", () => {
       />,
     );
 
-    expect(tile()).toHaveTextContent("DOWNLOAD2");
+    expect(tile()).toHaveAccessibleName("Download (2 selected)");
+    expect(within(tile()).getByText("2")).toBeInTheDocument();
     await open(user);
     expect(screen.getByRole("radio", { name: /^Selected/ })).toBeChecked();
 
@@ -117,6 +118,20 @@ describe("CollectionDownloadAction", () => {
   });
 
   it("caps the badge at 999+", () => {
+    const ids = Array.from({ length: 1_200 }, (_, index) => `F.${String(index)}`);
+    render(
+      <CollectionDownloadAction
+        {...props({
+          selection: { count: 1_200, ids, isAllPagesSelected: false },
+        })}
+      />,
+    );
+
+    expect(tile()).toHaveAccessibleName("Download (1,200 selected)");
+    expect(within(tile()).getByText("999+")).toBeInTheDocument();
+  });
+
+  it("badges an all-pages selection All, keeping its count in the name", () => {
     render(
       <CollectionDownloadAction
         {...props({
@@ -125,7 +140,9 @@ describe("CollectionDownloadAction", () => {
       />,
     );
 
-    expect(tile()).toHaveTextContent("DOWNLOAD999+");
+    expect(tile()).toHaveAccessibleName("Download (4,434,422 selected)");
+    expect(within(tile()).getByText("All")).toBeInTheDocument();
+    expect(within(tile()).queryByText("999+")).not.toBeInTheDocument();
   });
 
   it("downloads an all-pages selection as the query", async () => {

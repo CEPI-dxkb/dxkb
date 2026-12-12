@@ -236,7 +236,7 @@ function serveFeatureDownload() {
 
 async function openDownload(user: ReturnType<typeof userEvent.setup>) {
   // The trigger's name starts with its spinner's while a format is held.
-  await user.click(screen.getByRole("button", { name: /DOWNLOAD/ }));
+  await user.click(screen.getByRole("button", { name: /Download/ }));
   return within(screen.getByRole("dialog", { name: "Download BLAST hits" }));
 }
 
@@ -260,15 +260,17 @@ describe("BlastHitsRail", () => {
       lookupFailed: true,
     });
 
-    expect(screen.getByRole("button", { name: /^services$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /group$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^ffeatures$/i })).toBeDisabled();
-    await user.hover(screen.getByRole("button", { name: /^services$/i }));
-    expect(
-      await screen.findAllByText(
-        "Feature details could not be loaded; see the message above.",
-      ),
-    ).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: /^services$/i })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /group$/i })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /^features$/i })).toHaveAttribute("aria-disabled", "true");
+    const tile = screen.getByRole("button", { name: /^services$/i });
+    await user.hover(tile);
+    expect(tile).toHaveAccessibleDescription("Feature details could not be loaded; see the message above.");
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("Feature details could not be loaded; see the message above.");
+    });
   });
 
   it("blocks the id actions for a selection the failed lookup resolved only in part, pointing at its alert", async () => {
@@ -282,15 +284,17 @@ describe("BlastHitsRail", () => {
       lookupFailed: true,
     });
 
-    expect(screen.getByRole("button", { name: /^services$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /group$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^ffeatures$/i })).toBeDisabled();
-    await user.hover(screen.getByRole("button", { name: /^ffeatures$/i }));
-    expect(
-      await screen.findAllByText(
-        "Feature details could not be loaded; see the message above.",
-      ),
-    ).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: /^services$/i })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /group$/i })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /^features$/i })).toHaveAttribute("aria-disabled", "true");
+    const tile = screen.getByRole("button", { name: /^features$/i });
+    await user.hover(tile);
+    expect(tile).toHaveAccessibleDescription("Feature details could not be loaded; see the message above.");
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("Feature details could not be loaded; see the message above.");
+    });
   });
 
   it("enables the id actions once every selected hit is resolved, though a chunk for unselected hits failed", () => {
@@ -299,9 +303,9 @@ describe("BlastHitsRail", () => {
       lookupFailed: true,
     });
 
-    expect(screen.getByRole("button", { name: /^services$/i })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /group$/i })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /^ffeatures$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^services$/i })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /group$/i })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /^features$/i })).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("refuses to open FEATURES for more features than a list link takes, naming the limit", async () => {
@@ -312,7 +316,7 @@ describe("BlastHitsRail", () => {
     );
     const { onError } = renderRail({ selectedRows });
 
-    await user.click(screen.getByRole("button", { name: /^ffeatures$/i }));
+    await user.click(screen.getByRole("button", { name: /^features$/i }));
 
     expect(onError).toHaveBeenLastCalledWith(
       "This selection resolves to 501 feature IDs; Features supports at most 500. Narrow the selection or create a Feature Group.",
@@ -330,7 +334,7 @@ describe("BlastHitsRail", () => {
       ),
     });
 
-    await user.click(screen.getByRole("button", { name: /^ffeatures$/i }));
+    await user.click(screen.getByRole("button", { name: /^features$/i }));
 
     expect(open).toHaveBeenCalledExactlyOnceWith(
       `/feature?rql=in(feature_id,(${ids.join(",")}))`,
@@ -349,7 +353,7 @@ describe("BlastHitsRail", () => {
       featureIds: ["F-1.1.peg.1"],
     });
 
-    await user.click(screen.getByRole("button", { name: /^ffeatures$/i }));
+    await user.click(screen.getByRole("button", { name: /^features$/i }));
 
     expect(onError).toHaveBeenLastCalledWith(
       "No features are associated with this selection.",
@@ -359,18 +363,18 @@ describe("BlastHitsRail", () => {
 
   it.each([
     {
-      action: /^ffeature$/i,
+      action: /^feature$/i,
       selected: row("fig|1.1.peg.1"),
       href: "/feature/F-1.1.peg.1",
     },
     {
       // The feature page resolves a `fig|` id until the lookup has found the feature_id.
-      action: /^ffeature$/i,
+      action: /^feature$/i,
       selected: row("fig|1.1.peg.1", { featureId: null }),
       href: "/feature/fig%7C1.1.peg.1",
     },
     {
-      action: /^ggenome$/i,
+      action: /^genome$/i,
       selected: row("fig|1.1.peg.1", { genomeId: "9.9" }),
       href: "/genome/9.9",
     },
@@ -390,7 +394,7 @@ describe("BlastHitsRail", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
     const { onError } = renderRail({ selectedRows: [row("fig|1.1.peg.1")] });
 
-    await user.click(screen.getByRole("button", { name: /^ggenome$/i }));
+    await user.click(screen.getByRole("button", { name: /^genome$/i }));
 
     expect(onError).toHaveBeenLastCalledWith(
       "Allow pop-ups to open the selected Genome.",
@@ -401,12 +405,16 @@ describe("BlastHitsRail", () => {
     const user = userEvent.setup();
     renderRail({ selectedRows: [row("WP_000001.1")] });
 
-    expect(screen.getByRole("button", { name: /^ffeature$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^ggenome$/i })).toBeDisabled();
-    await user.hover(screen.getByRole("button", { name: /^ggenome$/i }));
-    expect(
-      await screen.findAllByText("This subject is not a BV-BRC feature"),
-    ).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: /^feature$/i })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /^genome$/i })).toHaveAttribute("aria-disabled", "true");
+    const tile = screen.getByRole("button", { name: /^genome$/i });
+    await user.hover(tile);
+    expect(tile).toHaveAccessibleDescription("This subject is not a BV-BRC feature");
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("This subject is not a BV-BRC feature");
+    });
   });
 
   it("copies the selected hit rows under the table's column names, without the Alignment button column, with the new columns' values", async () => {
@@ -486,11 +494,15 @@ describe("BlastHitsRail", () => {
     });
 
     const copy = screen.getByRole("button", { name: /^copy$/i });
-    expect(copy).toBeDisabled();
-    await user.hover(copy);
-    expect(
-      await screen.findAllByText("Loading feature details…"),
-    ).not.toHaveLength(0);
+    expect(copy).toHaveAttribute("aria-disabled", "true");
+    const tile = copy;
+    await user.hover(tile);
+    expect(tile).toHaveAccessibleDescription("Loading feature details…");
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("Loading feature details…");
+    });
   });
 
   it("offers COPY once the lookup is over, even when it failed and the id actions are blocked", () => {
@@ -500,8 +512,8 @@ describe("BlastHitsRail", () => {
       lookupFailed: true,
     });
 
-    expect(screen.getByRole("button", { name: /^services$/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^copy$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^services$/i })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: /^copy$/i })).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("copies only the columns the table shows, from COPY's Selected Columns", async () => {
@@ -563,9 +575,9 @@ describe("BlastHitsRail", () => {
       const user = userEvent.setup();
       renderTile({ selected: table.rows.slice(0, 2) });
 
-      expect(screen.getAllByRole("button", { name: /^DOWNLOAD/ })).toHaveLength(1);
-      expect(screen.getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-        "DOWNLOAD2",
+      expect(screen.getAllByRole("button", { name: /^Download/ })).toHaveLength(1);
+      expect(screen.getByRole("button", { name: /^Download/ })).toHaveAccessibleName(
+        "Download (2 selected)",
       );
       const tile = await openDownload(user);
       expect(tile.getByRole("radio", { name: /^Selected/ })).toBeChecked();

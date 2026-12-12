@@ -162,7 +162,7 @@ describe("CollectionSelectionActions", () => {
     await user.click(screen.getByRole("button", { name: /^services$/i }));
 
     const groupButton = screen.getByRole("button", { name: /^group$/i });
-    expect(groupButton).toBeDisabled();
+    expect(groupButton).toHaveAttribute("aria-disabled", "true");
     await user.click(groupButton);
     expect(resolveActionRows).toHaveBeenCalledTimes(1);
     expect(resolveActionRows).toHaveBeenCalledWith(
@@ -313,7 +313,7 @@ describe("CollectionSelectionActions", () => {
       ),
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(
@@ -336,7 +336,7 @@ describe("CollectionSelectionActions", () => {
       onError,
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
@@ -344,7 +344,7 @@ describe("CollectionSelectionActions", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /^services$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^services$/i })).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it.each(["services", "group"])(
@@ -363,7 +363,7 @@ describe("CollectionSelectionActions", () => {
       await user.click(button);
 
       await waitFor(() => {
-        expect(button).toBeEnabled();
+        expect(button).not.toHaveAttribute("aria-disabled", "true");
       });
       expect(onError).not.toHaveBeenCalledWith(expect.any(String));
       expect(screen.queryByTestId("selection-services")).not.toBeInTheDocument();
@@ -399,7 +399,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
     );
     renderFeatureActions({ resolveActionRows });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(
@@ -431,7 +431,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       onError,
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
@@ -457,7 +457,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       onError,
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
@@ -513,7 +513,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(

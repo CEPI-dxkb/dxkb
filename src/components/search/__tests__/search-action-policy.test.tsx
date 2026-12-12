@@ -3,8 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createSearchActionBarFake } from "@/components/views/__tests__/fixtures/search-action-bar-fake";
 import { SearchActionBar } from "../search-action-bar";
 import {
-  isSearchActionDisabled,
   notReady,
+  searchActionBlockedReason,
+  searchActionDisabledReason,
   searchActionConfig,
   visibleSearchActions,
   type SearchActionConfig,
@@ -24,21 +25,25 @@ function byId(id: SearchActionConfig["id"]) {
 }
 
 describe("visibleSearchActions", () => {
-  it("offers legacy's AMR Phenotypes selection actions", () => {
-    const ids = (selectedCount: number) =>
-      visibleSearchActions({
-        searchType: "genome_amr",
-        selectedCount,
-      }).map((action) => action.id);
-    expect(ids(0)).toEqual([]);
-    expect(ids(1)).toEqual(["copyRows", "services", "genome", "group"]);
-    expect(ids(2)).toEqual(["copyRows", "services", "group"]);
+  it("offers legacy's AMR Phenotypes selection actions, and keeps them listed whatever the selection", () => {
+    const ids = visibleSearchActions({ searchType: "genome_amr" }).map(
+      (action) => action.id,
+    );
+    expect(ids).toEqual(["copyRows", "services", "genome", "group"]);
+    const blocked = (selectedCount: number) =>
+      visibleSearchActions({ searchType: "genome_amr" })
+        .filter(
+          (action) => searchActionBlockedReason(action, selectedCount) !== null,
+        )
+        .map((action) => action.id);
+    expect(blocked(0)).toEqual(ids);
+    expect(blocked(1)).toEqual([]);
+    expect(blocked(2)).toEqual(["genome"]);
   });
 
   it("drops actions outside the search type", () => {
     const visible = visibleSearchActions({
       searchType: "taxonomy",
-      selectedCount: 1,
     });
 
     expect(visible.map((action) => action.id)).toStrictEqual([
@@ -51,10 +56,7 @@ describe("visibleSearchActions", () => {
 
   it("keeps wildcard actions for every search type", () => {
     for (const searchType of searchTypes) {
-      const visible = visibleSearchActions({
-        searchType,
-        selectedCount: 1,
-      });
+      const visible = visibleSearchActions({ searchType });
       expect(visible.filter(byId("services"))).toHaveLength(1);
     }
   });
@@ -68,56 +70,68 @@ describe("visibleSearchActions", () => {
     );
   });
 
-  it("offers nothing until a row is selected, for every search type", () => {
-    for (const searchType of searchTypes) {
-      expect(
-        visibleSearchActions({ searchType, selectedCount: 0 }),
-      ).toStrictEqual([]);
+  it("draws each hyphenation hint as its label with soft hyphens added", () => {
+    const hinted = searchActionConfig.filter((action) => action.labelBreak);
+    expect(hinted.length).toBeGreaterThan(0);
+    for (const action of hinted) {
+      expect(action.labelBreak?.replaceAll("­", "")).toBe(action.label);
+      expect(action.labelBreak).toContain("­");
     }
   });
 
-  it("drops single-select-only actions once the selection grows", () => {
-    const single = visibleSearchActions({
-      searchType: "genome_feature",
-      selectedCount: 1,
-    });
-    const multiple = visibleSearchActions({
-      searchType: "genome_feature",
-      selectedCount: 2,
-    });
+  it("keeps selection actions listed with nothing selected, for every search type", () => {
+    for (const searchType of searchTypes) {
+      const listed = visibleSearchActions({ searchType });
+      expect(listed.length).toBeGreaterThan(0);
+      for (const action of listed.filter((a) => a.requiresSelection)) {
+        expect(searchActionBlockedReason(action, 0)).toBe("Select rows first");
+      }
+    }
+  });
 
-    expect(single.filter(byId("feature"))).toHaveLength(1);
-    expect(single.filter(byId("genome"))).toHaveLength(1);
-    expect(multiple.filter(byId("feature"))).toHaveLength(0);
-    expect(multiple.filter(byId("genome"))).toHaveLength(0);
-    expect(multiple.filter(byId("group"))).toHaveLength(1);
+  it("says why a selection action cannot run", () => {
+    const action = searchActionConfig.find(
+      (x) => x.requiresSelection && x.validSearchTypes !== "*",
+    ) as SearchActionConfig;
+    expect(searchActionBlockedReason(action, 0)).toBe("Select rows first");
+    const single = searchActionConfig.find(byId("feature")) as SearchActionConfig;
+    expect(searchActionBlockedReason(single, 1)).toBeNull();
+    expect(searchActionBlockedReason(single, 2)).toBe("Select at most 1 row");
+    const genomes = searchActionConfig.find(
+      (x) => x.configKey === "genomes:rows",
+    ) as SearchActionConfig;
+    expect(searchActionBlockedReason(genomes, 1)).toBe("Select at least 2 rows");
+    expect(searchActionBlockedReason(genomes, 2)).toBeNull();
+  });
+
+  it("blocks single-select-only actions once the selection grows, and leaves the rest", () => {
+    const listed = visibleSearchActions({ searchType: "genome_feature" });
+    const blocked = (selectedCount: number) =>
+      listed
+        .filter(
+          (action) => searchActionBlockedReason(action, selectedCount) !== null,
+        )
+        .map((action) => action.id);
+
+    expect(blocked(1)).toEqual([]);
+    expect(blocked(2)).toEqual(["feature", "genome"]);
   });
 
   it.each([
-    ["epitope", "epitope", ["copyRows", "services"]],
-    ["surveillance", "surveillance", undefined],
-    ["experiment", "experiment", undefined],
+    ["epitope", "epitope"],
+    ["surveillance", "surveillance"],
+    ["experiment", "experiment"],
   ] as const)(
-    "drops the single-row %s action for multiple selections",
-    (searchType, actionId, enabledActions) => {
-      const ids = (selectedCount: number) =>
-        visibleSearchActions({
-          searchType,
-          selectedCount,
-          enabledActions,
-        }).map((action) => action.id);
+    "keeps the single-row %s action listed, blocked for multiple selections",
+    (searchType, actionId) => {
+      const action = visibleSearchActions({ searchType }).find(
+        byId(actionId),
+      ) as SearchActionConfig;
 
-      expect(ids(1)).toContain(actionId);
-      expect(ids(2)).not.toContain(actionId);
-      if (enabledActions) {
-        expect(ids(2)).toContain("services");
-        expect(
-          isSearchActionDisabled(
-            searchActionConfig.find(byId("services")) as SearchActionConfig,
-            { enabledActions },
-          ),
-        ).toBe(false);
-      }
+      expect(searchActionBlockedReason(action, 1)).toBeNull();
+      expect(searchActionBlockedReason(action, 2)).toBe(
+        "Select at most 1 row",
+      );
     },
   );
 
@@ -128,7 +142,6 @@ describe("visibleSearchActions", () => {
     ) =>
       visibleSearchActions({
         searchType,
-        selectedCount: 2,
         enabledActions,
       }).map((action) => action.id);
 
@@ -152,25 +165,23 @@ describe("visibleSearchActions", () => {
   describe("the opt-in FEATURES entry for genome_feature", () => {
     const ids = (
       searchType: string,
-      selectedCount: number,
       enabledActions?: readonly SearchActionId[],
     ) =>
-      visibleSearchActions({
-        searchType,
-        selectedCount,
-        enabledActions,
-      }).map((action) => action.id);
+      visibleSearchActions({ searchType, enabledActions }).map(
+        (action) => action.id,
+      );
 
     it("is hidden from a genome_feature consumer that does not list it", () => {
-      expect(ids("genome_feature", 2)).not.toContain("features");
-      expect(ids("genome_feature", 1)).not.toContain("features");
+      expect(ids("genome_feature")).not.toContain("features");
       // What the Features collection's rail passes.
       expect(
-        ids("genome_feature", 2, ["copyRows", "services", "group"]),
+        ids("genome_feature", ["copyRows", "services", "group"]),
       ).not.toContain("features");
-      expect(ids("genome_feature", 2)).toStrictEqual([
+      expect(ids("genome_feature")).toStrictEqual([
         "copyRows",
         "services",
+        "feature",
+        "genome",
         "fasta",
         "idMap",
         "group",
@@ -178,7 +189,7 @@ describe("visibleSearchActions", () => {
     });
 
     it("shows after FEATURE, before GENOME, once a consumer lists it", () => {
-      expect(ids("genome_feature", 1, ["features"])).toStrictEqual([
+      expect(ids("genome_feature", ["features"])).toStrictEqual([
         "copyRows",
         "services",
         "feature",
@@ -188,33 +199,25 @@ describe("visibleSearchActions", () => {
         "idMap",
         "group",
       ]);
-      expect(ids("genome_feature", 2, ["features"])).toStrictEqual([
-        "copyRows",
-        "services",
-        "features",
-        "fasta",
-        "idMap",
-        "group",
-      ]);
     });
 
-    it("needs a selection, and runs enabled for a multiple selection where a consumer lists it", () => {
-      expect(ids("genome_feature", 0, ["features"])).toStrictEqual([]);
-
+    it("runs enabled for a multiple selection where a consumer lists it", () => {
       const entry = visibleSearchActions({
         searchType: "genome_feature",
-        selectedCount: 2,
         enabledActions: ["features"],
-      }).find(byId("features"));
+      }).find(byId("features")) as SearchActionConfig;
 
       // Not "coming soon", and not capped to one row.
-      expect(entry?.disabledWithTooltip).toBeUndefined();
-      expect(entry?.maxSelection).toBeUndefined();
+      expect(entry.disabledWithTooltip).toBeUndefined();
+      expect(entry.maxSelection).toBeUndefined();
+      expect(searchActionBlockedReason(entry, 0)).toBe("Select rows first");
+      expect(searchActionBlockedReason(entry, 2)).toBeNull();
       expect(
-        isSearchActionDisabled(entry as SearchActionConfig, {
+        searchActionDisabledReason(entry, {
+          selectedCount: 2,
           enabledActions: ["features"],
         }),
-      ).toBe(false);
+      ).toBeNull();
     });
 
     it("keys each of the three FEATURES entries apart from every other action's, for the bar's React keys", () => {
@@ -226,75 +229,65 @@ describe("visibleSearchActions", () => {
     });
 
     it("leaves FEATURES on genome_sequence and taxonomy as they were", () => {
-      const featuresEntry = (searchType: string, selectedCount: number) =>
-        visibleSearchActions({
-          searchType,
-          selectedCount,
-        }).filter(byId("features"));
+      const featuresEntry = (searchType: string) =>
+        visibleSearchActions({ searchType }).filter(byId("features"));
 
-      expect(featuresEntry("genome_sequence", 1)).toStrictEqual([
+      expect(featuresEntry("genome_sequence")).toStrictEqual([
         expect.objectContaining({
           configKey: "features:genome_sequence",
           maxSelection: 1,
           disabledWithTooltip: notReady,
         }),
       ]);
-      expect(featuresEntry("genome_sequence", 2)).toStrictEqual([]);
-      expect(featuresEntry("taxonomy", 1)).toStrictEqual([
+      expect(featuresEntry("taxonomy")).toStrictEqual([
         expect.objectContaining({
           maxSelection: 1,
           disabledWithTooltip: notReady,
         }),
       ]);
-      expect(featuresEntry("taxonomy", 2)).toStrictEqual([]);
       for (const searchType of ["genome_sequence", "taxonomy"]) {
-        expect(featuresEntry(searchType, 1)[0]?.optIn).toBeUndefined();
+        expect(featuresEntry(searchType)[0]?.optIn).toBeUndefined();
         // Listing it beside a genome_sequence / taxonomy table changes nothing.
-        expect(ids(searchType, 1, ["features"])).toStrictEqual(
-          ids(searchType, 1),
-        );
+        expect(ids(searchType, ["features"])).toStrictEqual(ids(searchType));
       }
     });
   });
 
-  it("offers GENOMES on Genome, Sequence and Feature tables from two selected rows where a consumer lists it", () => {
+  it("offers GENOMES on Genome, Sequence and Feature tables where a consumer lists it, blocked below two rows", () => {
     for (const searchType of ["genome", "genome_sequence", "genome_feature"]) {
-      const ids = (selectedCount: number) =>
-        visibleSearchActions({
-          searchType,
-          selectedCount,
-          enabledActions: ["genomes"],
-        }).map((action) => action.id);
-      expect(ids(1)).not.toContain("genomes");
-      expect(ids(2)).toContain("genomes");
+      const action = visibleSearchActions({
+        searchType,
+        enabledActions: ["genomes"],
+      }).find(byId("genomes")) as SearchActionConfig;
+      expect(searchActionBlockedReason(action, 1)).toBe(
+        "Select at least 2 rows",
+      );
+      expect(searchActionBlockedReason(action, 2)).toBeNull();
     }
   });
 
   it("keeps GENOMES off a Genome, Sequence or Feature table that does not list it, such as the BLAST hits rail", () => {
     for (const searchType of ["genome", "genome_sequence", "genome_feature"]) {
       const ids = (enabledActions?: readonly SearchActionId[]) =>
-        visibleSearchActions({
-          searchType,
-          selectedCount: 2,
-          enabledActions,
-        }).map((action) => action.id);
+        visibleSearchActions({ searchType, enabledActions }).map(
+          (action) => action.id,
+        );
       expect(ids()).not.toContain("genomes");
       // What a rail that lists other actions passes.
       expect(ids(["copyRows", "services", "group"])).not.toContain("genomes");
     }
   });
 
-  it("keeps GENOMES off AMR phenotypes and on from one Strain", () => {
+  it("keeps GENOMES off AMR phenotypes and on for Strain", () => {
     const ids = (
       searchType: string,
-      selectedCount: number,
       enabledActions?: readonly SearchActionId[],
     ) =>
-      visibleSearchActions({ searchType, selectedCount, enabledActions }).map(
+      visibleSearchActions({ searchType, enabledActions }).map(
         (action) => action.id,
       );
-    expect(ids("genome_amr", 2, ["genomes"])).not.toContain("genomes");
-    expect(ids("strain", 1)).toContain("genomes");
+    expect(ids("genome_amr", ["genomes"])).not.toContain("genomes");
+    expect(ids("strain")).toContain("genomes");
   });
 
   it("gives every action entry a unique React key", () => {
@@ -304,14 +297,12 @@ describe("visibleSearchActions", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("drops SHOW IN GRAPH until a row is selected, even when enabled", () => {
-    expect(
-      visibleSearchActions({
-        searchType: "ppi",
-        selectedCount: 0,
-        enabledActions: ["showInGraph"],
-      }),
-    ).toStrictEqual([]);
+  it("lists SHOW IN GRAPH with nothing selected once enabled, blocked", () => {
+    const listed = visibleSearchActions({
+      searchType: "ppi",
+      enabledActions: ["showInGraph"],
+    }).find(byId("showInGraph")) as SearchActionConfig;
+    expect(searchActionBlockedReason(listed, 0)).toBe("Select rows first");
   });
 
   it("has no DWNLD entry: every collection downloads from its own Download tile", () => {
@@ -321,37 +312,64 @@ describe("visibleSearchActions", () => {
   });
 });
 
-describe("isSearchActionDisabled", () => {
-  const services = searchActionConfig.find(byId("services"));
-  const genome = searchActionConfig.find(byId("genome"));
+describe("searchActionDisabledReason", () => {
+  const services = searchActionConfig.find(
+    byId("services"),
+  ) as SearchActionConfig;
+  const genome = searchActionConfig.find(byId("genome")) as SearchActionConfig;
 
-  it("disables an action the consumer gave a reason for", () => {
+  it("blocks an action the consumer gave a reason for", () => {
     expect(
-      isSearchActionDisabled(services as SearchActionConfig, {
+      searchActionDisabledReason(services, {
+        selectedCount: 1,
+        enabledActions: ["services"],
         disabledActions: { services: "No genomes are associated with this" },
       }),
-    ).toBe(true);
+    ).toBe("No genomes are associated with this");
   });
 
-  it("disables a disabledWithTooltip action the consumer did not opt in", () => {
-    expect(isSearchActionDisabled(services as SearchActionConfig, {})).toBe(
-      true,
-    );
+  it("puts the selection's reason ahead of the consumer's", () => {
     expect(
-      isSearchActionDisabled(services as SearchActionConfig, {
+      searchActionDisabledReason(services, {
+        selectedCount: 0,
         enabledActions: ["services"],
+        disabledActions: { services: "Not here" },
       }),
-    ).toBe(false);
+    ).toBe("Select rows first");
+  });
+
+  it("keeps a coming-soon action blocked whatever the selection until a consumer opts it in", () => {
     expect(services).toEqual(
       expect.objectContaining({ disabledWithTooltip: notReady }),
     );
+    for (const selectedCount of [0, 1, 2]) {
+      expect(searchActionDisabledReason(services, { selectedCount })).toBe(
+        notReady,
+      );
+    }
+    expect(
+      searchActionDisabledReason(services, {
+        selectedCount: 1,
+        enabledActions: ["services"],
+      }),
+    ).toBeNull();
   });
 
-  it("leaves an action with no disabledWithTooltip enabled without opting in", () => {
-    expect(isSearchActionDisabled(genome as SearchActionConfig, {})).toBe(
-      false,
+  it("names the consumer's reason, not coming soon, for a coming-soon action the consumer also blocks", () => {
+    expect(
+      searchActionDisabledReason(services, {
+        selectedCount: 0,
+        disabledActions: { services: "Not here" },
+      }),
+    ).toBe("Not here");
+  });
+
+  it("leaves an action with no disabledWithTooltip runnable without opting in", () => {
+    expect(genome.disabledWithTooltip).toBeUndefined();
+    expect(searchActionDisabledReason(genome, { selectedCount: 1 })).toBeNull();
+    expect(searchActionDisabledReason(genome, { selectedCount: 2 })).toBe(
+      "Select at most 1 row",
     );
-    expect(genome?.disabledWithTooltip).toBeUndefined();
   });
 });
 
@@ -362,7 +380,7 @@ describe("SearchActionBar / test-fake parity", () => {
   function buttonStates() {
     return screen
       .queryAllByRole("button", { hidden: true })
-      .map((button) => button.hasAttribute("disabled"));
+      .map((button) => button.getAttribute("aria-disabled") === "true");
   }
 
   const cases = searchTypes.flatMap((searchType) =>
@@ -404,7 +422,6 @@ describe("SearchActionBar / test-fake parity", () => {
       };
       const expected = visibleSearchActions({
         searchType,
-        selectedCount,
         enabledActions: (props as { enabledActions?: SearchActionId[] })
           .enabledActions,
       });
@@ -421,16 +438,16 @@ describe("SearchActionBar / test-fake parity", () => {
 
       expect(realStates).toHaveLength(expected.length);
       expect(fakeStates).toStrictEqual(realStates);
-      // The real bar prints the letter glyph ahead of the label and splits a
-      // two-line label into adjacent spans; a mid-flight action shows a spinner
-      // svg instead of its glyph.
+      // The real bar prints the letter glyph ahead of the label; a mid-flight
+      // action shows a spinner svg instead of its glyph. A label with a break
+      // hint draws it, then the plain label for the accessible name.
       const loading = new Set<string>(
         (props as { loadingActionIds?: string[] }).loadingActionIds ?? [],
       );
       expect(realNames).toStrictEqual(
         expected.map(
           (action) =>
-            `${loading.has(action.id) ? "" : (action.letter ?? "")}${action.label.replaceAll("\n", "")}`,
+            `${loading.has(action.id) ? "" : (action.letter ?? "")}${action.labelBreak ?? ""}${action.label}`,
         ),
       );
     },

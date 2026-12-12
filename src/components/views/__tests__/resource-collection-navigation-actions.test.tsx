@@ -355,7 +355,7 @@ describe("ResourceCollection resource-navigation actions", () => {
       "/feature?rql=in(feature_id,(feature-a1,feature-b1,feature-a2))",
     );
 
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "services" })).toHaveAttribute("aria-disabled", "true");
   });
 
   describe("Interaction SHOW IN GRAPH", () => {

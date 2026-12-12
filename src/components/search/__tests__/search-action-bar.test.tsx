@@ -1,7 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { SearchActionBar, notReady } from "../search-action-bar";
+
+/** A blocked tile stays focusable, so it is `aria-disabled`, never `disabled`. */
+const isBlocked = (button: HTMLElement) =>
+  button.getAttribute("aria-disabled") === "true";
 
 interface ExpectedAction {
   name: RegExp;
@@ -14,42 +18,92 @@ function expectActionButtons(expected: readonly ExpectedAction[]) {
   expected.forEach((action, index) => {
     const button = buttons[index];
     expect(button).toHaveAccessibleName(action.name);
-    expect(button).toHaveProperty("disabled", !action.enabled);
+    expect(isBlocked(button)).toBe(!action.enabled);
   });
 }
 
 describe("SearchActionBar (taxonomy)", () => {
-  it("uses a horizontal fixed-width action row below md", () => {
+  it("uses a horizontal action row below md, with the rail's fixed-size tiles", () => {
     const { container } = render(
       <SearchActionBar selectedCount={1} searchType="taxonomy" />,
     );
 
     expect(container.firstElementChild).toHaveClass("max-md:flex-row");
     expect(
-      screen.getByRole("button", { name: /taxon\s*overview/i }),
-    ).toHaveClass("max-md:w-16", "max-md:shrink-0");
+      screen.getByRole("button", { name: "Taxon overview" }),
+    ).toHaveClass("size-15");
   });
 
-  it("renders nothing while no action is visible", () => {
-    const { container } = render(
-      <SearchActionBar selectedCount={0} searchType="taxonomy" />,
-    );
+  it("lists only the wildcard action for a search type with none of its own", () => {
+    render(<SearchActionBar selectedCount={0} searchType="unknown" />);
 
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByRole("button")).toHaveAccessibleName("Services");
   });
 
-  describe("maxSelection", () => {
-    it("hides single-select-only actions when more than one row is selected", () => {
+  describe("selection limits", () => {
+    it("lists every action with nothing selected, blocked: 'Select rows first', or 'coming soon' where nothing runs yet", () => {
+      render(<SearchActionBar selectedCount={0} searchType="taxonomy" />);
+      const reasons = {
+        "Taxon overview": "Select rows first",
+        Services: notReady,
+        Genomes: notReady,
+        Features: notReady,
+      };
+      for (const [name, reason] of Object.entries(reasons)) {
+        const tile = screen.getByRole("button", { name });
+        expect(isBlocked(tile)).toBe(true);
+        expect(tile).toHaveAccessibleDescription(reason);
+      }
+    });
+
+    it("keeps single-select-only actions listed, blocked, when more than one row is selected", () => {
       render(<SearchActionBar selectedCount={2} searchType="taxonomy" />);
+      const overview = screen.getByRole("button", { name: "Taxon overview" });
+      expect(isBlocked(overview)).toBe(true);
+      expect(overview).toHaveAccessibleDescription("Select at most 1 row");
       expect(
-        screen.queryByRole("button", { name: /taxon\s*overview/i }),
-      ).not.toBeInTheDocument();
+        isBlocked(screen.getByRole("button", { name: "Features" })),
+      ).toBe(true);
       expect(
-        screen.queryByRole("button", { name: /features/i }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: /genomes/i }),
+        screen.getByRole("button", { name: "Genomes" }),
       ).toBeInTheDocument();
+    });
+
+    it("says 'coming soon' on a permanently unavailable tile, even with nothing selected", () => {
+      for (const selectedCount of [0, 1]) {
+        const { unmount } = render(
+          <SearchActionBar
+            selectedCount={selectedCount}
+            searchType="genome_sequence"
+          />,
+        );
+        const fasta = screen.getByRole("button", { name: "FASTA" });
+        expect(isBlocked(fasta)).toBe(true);
+        expect(fasta).toHaveAccessibleDescription(notReady);
+        unmount();
+      }
+    });
+
+    it("does not fire a blocked tile", async () => {
+      const onAction = vi.fn();
+      render(
+        <SearchActionBar
+          selectedCount={0}
+          searchType="taxonomy"
+          onAction={onAction}
+        />,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Taxon overview" }),
+      );
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    it("names a letter tile by its label alone", () => {
+      render(<SearchActionBar selectedCount={1} searchType="genome" />);
+      expect(screen.getByRole("button", { name: "Genome" })).toHaveTextContent(
+        "GGenome",
+      );
     });
   });
 
@@ -67,8 +121,8 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /copy/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^ggenome$/i, enabled: true },
-        { name: /^ffeatures$/i, enabled: true },
+        { name: /^genome$/i, enabled: true },
+        { name: /^features$/i, enabled: true },
         { name: /group/i, enabled: true },
         { name: /fasta/i, enabled: false },
         { name: /browser/i, enabled: false },
@@ -76,11 +130,17 @@ describe("SearchActionBar (taxonomy)", () => {
 
       for (const action of expectedActions) {
         const button = screen.getByRole("button", { name: action.name });
-        expect(button).toHaveProperty("disabled", !action.enabled);
+        expect(isBlocked(button)).toBe(!action.enabled);
       }
 
-      await user.hover(screen.getByRole("button", { name: /browser/i }));
-      expect(await screen.findAllByText(notReady)).not.toHaveLength(0);
+      const tile = screen.getByRole("button", { name: /browser/i });
+      await user.hover(tile);
+      expect(tile).toHaveAccessibleDescription(notReady);
+      await waitFor(() => {
+        expect(
+          document.querySelector('[data-slot="tooltip-content"]'),
+        ).toHaveTextContent(notReady);
+      });
     });
 
     it("keeps the sequence actions disabled where the consumer has no handler", () => {
@@ -91,8 +151,8 @@ describe("SearchActionBar (taxonomy)", () => {
         />,
       );
 
-      for (const name of [/copy/i, /services/i, /^ffeatures$/i, /group/i]) {
-        expect(screen.getByRole("button", { name })).toBeDisabled();
+      for (const name of [/copy/i, /services/i, /^features$/i, /group/i]) {
+        expect(isBlocked(screen.getByRole("button", { name }))).toBe(true);
       }
     });
   });
@@ -110,8 +170,8 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^ffeature$/i, enabled: true },
-        { name: /^ggenome$/i, enabled: true },
+        { name: /^feature$/i, enabled: true },
+        { name: /^genome$/i, enabled: true },
         { name: /fasta/i, enabled: false },
         { name: /id map/i, enabled: false },
         { name: /group/i, enabled: true },
@@ -154,7 +214,7 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^eepitope$/i, enabled: true },
+        { name: /^epitope$/i, enabled: true },
       ];
 
       expectActionButtons(expectedActions);
@@ -175,7 +235,7 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^ffeatures$/i, enabled: true },
+        { name: /^features$/i, enabled: true },
         { name: /fasta/i, enabled: false },
         { name: /group/i, enabled: true },
       ];
@@ -197,7 +257,7 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^sserology$/i, enabled: true },
+        { name: /^serology$/i, enabled: true },
       ];
 
       expectActionButtons(expectedActions);
@@ -217,7 +277,7 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^ssrvlnce$/i, enabled: true },
+        { name: /^surveillance$/i, enabled: true },
         { name: /^map$/i, enabled: false },
       ];
 
@@ -237,7 +297,7 @@ describe("SearchActionBar (taxonomy)", () => {
 
       const expectedActions = [
         { name: /services/i, enabled: true },
-        { name: /^eexprmnt$/i, enabled: true },
+        { name: /^experiment$/i, enabled: true },
         { name: /biosets/i, enabled: false },
       ];
 
@@ -275,15 +335,15 @@ describe("SearchActionBar (taxonomy)", () => {
       const expectedActions = [
         { name: /^copy$/i, enabled: true },
         { name: /services/i, enabled: true },
-        { name: /^ggenome$/i, enabled: true },
-        { name: /^ffeature$/i, enabled: true },
-        { name: /^sstructure$/i, enabled: true },
+        { name: /^genome$/i, enabled: true },
+        { name: /^feature$/i, enabled: true },
+        { name: /^structure$/i, enabled: true },
       ];
 
       for (const action of expectedActions) {
         expect(
-          screen.getByRole("button", { name: action.name }),
-        ).toHaveProperty("disabled", !action.enabled);
+          isBlocked(screen.getByRole("button", { name: action.name })),
+        ).toBe(!action.enabled);
       }
     });
   });
@@ -298,7 +358,7 @@ describe("SearchActionBar (taxonomy)", () => {
         /fasta/i,
         /group/i,
       ]) {
-        expect(screen.getByRole("button", { name })).toBeDisabled();
+        expect(isBlocked(screen.getByRole("button", { name }))).toBe(true);
       }
     });
   });
@@ -330,18 +390,9 @@ describe("SearchActionBar (taxonomy)", () => {
         />,
       );
 
-      expect(
-        screen.getByRole("button", { name: /^copy$/i }),
-      ).not.toBeDisabled();
-      expect(
-        screen.getByRole("button", { name: /^services$/i }),
-      ).not.toBeDisabled();
-      expect(
-        screen.getByRole("button", { name: /^ggenomes$/i }),
-      ).not.toBeDisabled();
-      expect(
-        screen.getByRole("button", { name: /^group$/i }),
-      ).not.toBeDisabled();
+      for (const name of [/^copy$/i, /^services$/i, /^genomes$/i, /^group$/i]) {
+        expect(isBlocked(screen.getByRole("button", { name }))).toBe(false);
+      }
     });
 
     it("opens action-specific popover content without firing the action", async () => {
@@ -389,9 +440,11 @@ describe("SearchActionBar (taxonomy)", () => {
         />,
       );
 
-      expect(
-        screen.getByRole("button", { name: /^ggenomes$/i }),
-      ).toBeDisabled();
+      const genomes = screen.getByRole("button", { name: /^genomes$/i });
+      expect(isBlocked(genomes)).toBe(true);
+      expect(genomes).toHaveAccessibleDescription(
+        "No genomes are associated with this strain",
+      );
     });
 
   });

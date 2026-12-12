@@ -60,6 +60,11 @@ export const buttonVariants = cva(
         // tint while its column is sorted (`data-sorted`).
         "grid-sort":
           "rounded-full text-foreground hover:bg-foreground/10 data-sorted:border-info/50 data-sorted:bg-info/15 data-sorted:font-semibold data-sorted:shadow-xs data-sorted:hover:bg-info/15 dark:data-sorted:bg-info/25 dark:data-sorted:hover:bg-info/25",
+        // The action rail's tiles; the disabled look is Base UI's `data-disabled`
+        // (a blocked tile stays focusable, so `:disabled` never matches).
+        rail: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
+        "rail-destructive":
+          "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:ring-destructive/40 data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
         banner:
           "hover:bg-accent/90 hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-primary-foreground",
       },
@@ -93,7 +98,11 @@ export const buttonVariants = cva(
         // data-label>`, which turns `sr-only` so it stays the accessible name.
         foldable:
           "size-8 gap-1.5 *:data-label:sr-only @3xl:w-auto @3xl:px-2.5 @3xl:has-data-[icon=inline-start]:pl-2 @3xl:*:data-label:not-sr-only",
-        tile: "h-15 flex-col gap-1 px-2.5 font-normal has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        // The rail tile: a 60 px square. `relative` anchors the count bubble.
+        // `px-0.5` leaves a 54 px text area inside the 1 px border, which holds
+        // the widest one-word label ("Download", 53 px in the macOS system
+        // font); a longer word needs a `labelBreak` (see `RailTile`).
+        tile: "relative size-15 flex-col gap-1 rounded-lg px-0.5 text-2xs leading-tight font-medium whitespace-normal [&_svg:not([class*='size-'])]:size-5",
         "panel-toggle":
           "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] font-normal in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         rail: "h-auto gap-0 rounded-[min(var(--radius-md),12px)] px-1 py-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",

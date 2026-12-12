@@ -144,8 +144,11 @@ test.describe("Feature table", () => {
       feature.product,
     );
     await collection.goto("replicase");
-    // With nothing selected the rail offers only its toggle and Download.
-    await expect(collection.fastaTile()).toHaveCount(0);
+    // With nothing selected FASTA is listed but blocked, and says why.
+    await expect(collection.fastaTile()).toBeDisabled();
+    await expect(collection.fastaTile()).toHaveAccessibleDescription(
+      "Select rows first",
+    );
 
     await collection.selectRow();
     await expect(collection.fastaTile()).toBeEnabled();

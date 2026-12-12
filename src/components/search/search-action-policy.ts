@@ -10,8 +10,9 @@ import {
   List,
   Network,
   PanelsTopLeft,
-  type LucideIcon,
 } from "lucide-react";
+
+import type { RailTileGlyph } from "@/components/shared/grid/action-rail";
 
 /**
  * Pure policy and config table shared by `SearchActionBar` and its test fake,
@@ -41,7 +42,7 @@ export type SearchActionId =
   | "biosets"
   | "browser";
 
-export interface SearchActionConfig {
+interface SearchActionBase {
   /**
    * Four ids appear more than once with disjoint validSearchTypes (`copyRows`,
    * `group` and `genomes` twice, `features` three times); React keys come from
@@ -50,12 +51,15 @@ export interface SearchActionConfig {
   id: SearchActionId;
   configKey?: string;
   label: string;
-  labelClassName?: string;
-  icon?: LucideIcon;
-  letter?: string;
+  /**
+   * The label with a soft hyphen (U+00AD) where it may break, for a single word
+   * wider than the 60 px tile; see `RailTile`. The rail e2e check fails on a
+   * label that does not fit.
+   */
+  labelBreak?: string;
   validSearchTypes: string[] | "*";
   requiresSelection?: boolean;
-  /** Hidden below this many selected rows. */
+  /** Blocked below this many selected rows. */
   minSelection?: number;
   maxSelection?: number;
   disabledWithTooltip?: string;
@@ -66,6 +70,9 @@ export interface SearchActionConfig {
    */
   optIn?: boolean;
 }
+
+/** An entry draws an icon or a letter, so a tile always has a glyph. */
+export type SearchActionConfig = SearchActionBase & RailTileGlyph;
 
 export const notReady = "Coming soon, still under construction";
 
@@ -86,8 +93,7 @@ export function noServicesReason(
 export const searchActionConfig: SearchActionConfig[] = [
   {
     id: "taxonOverview",
-    label: "TAXON\nOVERVIEW",
-    labelClassName: "text-[9px]",
+    label: "Taxon overview",
     icon: Eye,
     validSearchTypes: ["taxonomy"],
     requiresSelection: true,
@@ -96,8 +102,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   {
     id: "copyRows",
     configKey: "copyRows:rows",
-    label: "COPY ROWS",
-    labelClassName: "text-[9px]",
+    label: "Copy rows",
     icon: Copy,
     validSearchTypes: ["genome_sequence", "sequence_feature"],
     requiresSelection: true,
@@ -105,7 +110,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "copyRows",
-    label: "COPY",
+    label: "Copy",
     icon: Copy,
     validSearchTypes: [
       "genome",
@@ -124,7 +129,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "services",
-    label: "SERVICES",
+    label: "Services",
     icon: Settings,
     validSearchTypes: "*",
     requiresSelection: true,
@@ -132,7 +137,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "feature",
-    label: "FEATURE",
+    label: "Feature",
     letter: "F",
     validSearchTypes: [
       "genome_feature",
@@ -145,7 +150,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   {
     id: "features",
     configKey: "features:genome_feature",
-    label: "FEATURES",
+    label: "Features",
     letter: "F",
     validSearchTypes: ["genome_feature"],
     requiresSelection: true,
@@ -156,7 +161,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "variantTypes",
-    label: "VARIANT\nTYPES",
+    label: "Variant types",
     icon: AlignJustify,
     validSearchTypes: ["sequence_feature"],
     requiresSelection: true,
@@ -165,7 +170,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "genome",
-    label: "GENOME",
+    label: "Genome",
     letter: "G",
     validSearchTypes: [
       "genome",
@@ -180,8 +185,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "genomes",
-    label: "GENOMES",
-    labelClassName: "text-[10px]",
+    label: "Genomes",
     letter: "G",
     validSearchTypes: ["strain", "taxonomy"],
     requiresSelection: true,
@@ -190,8 +194,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   {
     id: "genomes",
     configKey: "genomes:rows",
-    label: "GENOMES",
-    labelClassName: "text-[10px]",
+    label: "Genomes",
     letter: "G",
     validSearchTypes: ["genome", "genome_sequence", "genome_feature"],
     requiresSelection: true,
@@ -207,7 +210,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   {
     id: "features",
     configKey: "features:genome_sequence",
-    label: "FEATURES",
+    label: "Features",
     letter: "F",
     validSearchTypes: ["genome_sequence"],
     requiresSelection: true,
@@ -218,7 +221,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "ppiFeatures",
-    label: "FEATURES",
+    label: "Features",
     letter: "F",
     validSearchTypes: ["ppi"],
     requiresSelection: true,
@@ -226,7 +229,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "showInGraph",
-    label: "SHOW IN\nGRAPH",
+    label: "Show in graph",
     icon: Network,
     validSearchTypes: ["ppi"],
     requiresSelection: true,
@@ -243,7 +246,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   {
     id: "group",
     configKey: "group:genome_sequence",
-    label: "GROUP",
+    label: "Group",
     icon: Group,
     validSearchTypes: ["genome_sequence"],
     requiresSelection: true,
@@ -251,7 +254,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "idMap",
-    label: "ID MAP",
+    label: "ID map",
     icon: ArrowRightLeft,
     validSearchTypes: ["genome_feature"],
     requiresSelection: true,
@@ -259,7 +262,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "group",
-    label: "GROUP",
+    label: "Group",
     icon: Group,
     validSearchTypes: ["genome", "strain", "genome_feature", "genome_amr", "ppi"],
     requiresSelection: true,
@@ -267,7 +270,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "epitope",
-    label: "EPITOPE",
+    label: "Epitope",
     letter: "E",
     validSearchTypes: ["epitope"],
     requiresSelection: true,
@@ -275,8 +278,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "structure",
-    label: "STRUCTURE",
-    labelClassName: "text-[10px]",
+    label: "Structure",
     letter: "S",
     validSearchTypes: ["protein_structure"],
     requiresSelection: true,
@@ -284,7 +286,8 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "surveillance",
-    label: "SRVLNCE",
+    label: "Surveillance",
+    labelBreak: "Surveil\u00ADlance",
     letter: "S",
     validSearchTypes: ["surveillance"],
     requiresSelection: true,
@@ -292,7 +295,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "map",
-    label: "MAP",
+    label: "Map",
     icon: Map,
     validSearchTypes: ["surveillance"],
     requiresSelection: true,
@@ -300,8 +303,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "serology",
-    label: "SEROLOGY",
-    labelClassName: "text-[10px]",
+    label: "Serology",
     letter: "S",
     validSearchTypes: ["serology"],
     requiresSelection: true,
@@ -309,7 +311,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "features",
-    label: "FEATURES",
+    label: "Features",
     letter: "F",
     validSearchTypes: ["taxonomy"],
     requiresSelection: true,
@@ -318,8 +320,8 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "experiment",
-    label: "EXPRMNT",
-    labelClassName: "text-[10px]",
+    label: "Experiment",
+    labelBreak: "Experi\u00ADment",
     letter: "E",
     validSearchTypes: ["experiment"],
     requiresSelection: true,
@@ -327,7 +329,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "biosets",
-    label: "BIOSETS",
+    label: "Biosets",
     icon: List,
     validSearchTypes: ["experiment", "bioset"],
     requiresSelection: true,
@@ -335,7 +337,7 @@ export const searchActionConfig: SearchActionConfig[] = [
   },
   {
     id: "browser",
-    label: "BROWSER",
+    label: "Browser",
     icon: PanelsTopLeft,
     validSearchTypes: ["genome_sequence"],
     requiresSelection: true,
@@ -345,15 +347,17 @@ export const searchActionConfig: SearchActionConfig[] = [
 
 export interface SearchActionVisibility {
   searchType: string;
-  selectedCount: number;
   /** Admits the `optIn` actions it lists; nothing else here reads it. */
   enabledActions?: readonly SearchActionId[];
 }
 
-/** An action outside this list is absent from the DOM, not present-and-disabled. */
+/**
+ * An action outside this list is absent from the DOM (wrong search type, or an
+ * opt-in nobody enabled). One that only needs a different selection stays
+ * listed; `searchActionBlockedReason` says why it cannot run.
+ */
 export function visibleSearchActions({
   searchType,
-  selectedCount,
   enabledActions,
 }: SearchActionVisibility): SearchActionConfig[] {
   return searchActionConfig.filter((action) => {
@@ -363,46 +367,58 @@ export function visibleSearchActions({
     ) {
       return false;
     }
-    if (action.optIn && !enabledActions?.includes(action.id)) {
-      return false;
-    }
-    if (action.requiresSelection && selectedCount === 0) {
-      return false;
-    }
-    if (
-      action.minSelection !== undefined &&
-      selectedCount < action.minSelection
-    ) {
-      return false;
-    }
-    if (
-      action.maxSelection !== undefined &&
-      selectedCount > action.maxSelection
-    ) {
-      return false;
-    }
-    return true;
+    return !action.optIn || (enabledActions?.includes(action.id) ?? false);
   });
 }
 
+/** Why the selection keeps an action from running, or `null` when it fits. */
+export function searchActionBlockedReason(
+  action: SearchActionConfig,
+  selectedCount: number,
+): string | null {
+  if (action.requiresSelection && selectedCount === 0) {
+    return "Select rows first";
+  }
+  if (
+    action.minSelection !== undefined &&
+    selectedCount < action.minSelection
+  ) {
+    return `Select at least ${String(action.minSelection)} rows`;
+  }
+  if (
+    action.maxSelection !== undefined &&
+    selectedCount > action.maxSelection
+  ) {
+    return `Select at most ${String(action.maxSelection)} ${action.maxSelection === 1 ? "row" : "rows"}`;
+  }
+  return null;
+}
+
 export interface SearchActionEnablement {
+  selectedCount: number;
+  /** A consumer's reason an action cannot run here. */
   disabledActions?: Partial<Record<SearchActionId, string>>;
+  /** Opts in the `optIn` and "coming soon" actions it lists. */
   enabledActions?: readonly SearchActionId[];
-  loadingActionIds?: readonly SearchActionId[];
 }
 
 /**
- * A disabled action stays in the DOM, unlike one outside
- * `visibleSearchActions`.
+ * Why a listed tile cannot run, or `null` when it can. A "coming soon" tile
+ * nobody has enabled is blocked whatever the selection, with the consumer's
+ * own reason first. Otherwise the selection (which the user can fix) comes
+ * before the consumer's reason. A mid-flight action is not blocked here; the
+ * tile shows it as `loading`.
  */
-export function isSearchActionDisabled(
+export function searchActionDisabledReason(
   action: SearchActionConfig,
-  { disabledActions, enabledActions, loadingActionIds }: SearchActionEnablement,
-): boolean {
+  { selectedCount, disabledActions, enabledActions }: SearchActionEnablement,
+): string | null {
+  if (action.disabledWithTooltip && !enabledActions?.includes(action.id)) {
+    return disabledActions?.[action.id] ?? action.disabledWithTooltip;
+  }
   return (
-    Boolean(disabledActions?.[action.id]) ||
-    (!enabledActions?.includes(action.id) &&
-      Boolean(action.disabledWithTooltip)) ||
-    (loadingActionIds?.includes(action.id) ?? false)
+    searchActionBlockedReason(action, selectedCount) ??
+    disabledActions?.[action.id] ??
+    null
   );
 }

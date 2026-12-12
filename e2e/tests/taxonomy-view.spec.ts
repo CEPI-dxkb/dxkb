@@ -54,7 +54,7 @@ test.describe("Taxonomy collection", () => {
     await taxonomyPage.filterCollection("virus");
     await expect.poll(() => narrowedRequested).toBe(true);
     await taxonomyPage.selectAllResults();
-    await page.getByRole("button", { name: "SERVICES", exact: true }).click();
+    await taxonomyPage.servicesTile().click();
 
     await taxonomyPage.expectRefreshing(true);
     await taxonomyPage.expectStaleRows(true);

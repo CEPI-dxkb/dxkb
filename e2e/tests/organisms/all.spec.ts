@@ -65,7 +65,8 @@ test.describe("all organisms landing page", () => {
     await expect(page.getByRole("link", { name: "cellular organisms", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Viruses", exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: /Genomes/ }).click();
+    // In the view rail: the Genomes table's action rail has a "Genomes" tile.
+    await landing.viewNav.tab("Genomes").click();
     await expect(page).toHaveURL(/\/organisms\/all\?tab=genomes/);
     await expect(page.getByRole("table")).toBeVisible();
     await expect(page.getByText("This view is coming soon")).toHaveCount(0);

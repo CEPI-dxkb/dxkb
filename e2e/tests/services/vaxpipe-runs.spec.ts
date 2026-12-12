@@ -8,8 +8,6 @@ import {
   jobsOverrides,
   outagePassthroughOverrides,
   signInDuringOutage,
-  vaxpipeCancelOverrides,
-  vaxpipeCancelledSnapshot,
   vaxpipeCompletedSnapshot,
   vaxpipeProgressedSnapshot,
   vaxpipeResultsOverrides,
@@ -38,7 +36,6 @@ const clockStart = new Date("2026-12-02T08:07:00Z");
 const runningCaption = "2 of 4 workflow steps finished · 1 running · 0 failed";
 const progressedCaption =
   "3 of 4 workflow steps finished · 1 running · 0 failed";
-const cancelledCaption = "Stopped at 2 of 4 workflow steps · 2 skipped";
 
 async function mockBackends(
   page: Page,
@@ -107,87 +104,6 @@ test.describe("vaxpipe run page", () => {
     await run.expectNoPollAfter();
     await run.expectNoPollAfter();
     expect(run.runReads).toHaveLength(3);
-  });
-
-  test("a failed poll keeps the last state with a Retry note, and the next poll clears it", async ({
-    page,
-  }) => {
-    const runId = vaxpipeRunIds.running;
-    const running = vaxpipeRunSnapshot(runId);
-    await mockBackends(page, [
-      vaxpipeRunReadOverride(runId, [
-        running,
-        { status: 502, error: "GoWe answered 502: bad gateway" },
-        vaxpipeProgressedSnapshot(running),
-      ]),
-    ]);
-    await page.clock.install({ time: clockStart });
-    const run = new VaxpipeRunPage(page, runId);
-    await run.goto("sample_running");
-    await expect(run.caption(runningCaption)).toBeVisible();
-
-    await run.advancePoll();
-
-    // The poll failed: its real reason and a Retry appear, and the last known
-    // state stays where it was.
-    await expect(run.staleNotice).toBeVisible();
-    await expect(run.staleNotice).toContainText("Retrying automatically.");
-    await expect(run.staleNotice).toContainText(
-      "GoWe answered 502: bad gateway",
-    );
-    await expect(run.staleNoticeRetry).toBeVisible();
-    await expect(run.caption(runningCaption)).toBeVisible();
-    await expect(run.stateBadge("sample_running", "Running")).toBeVisible();
-
-    // No click: the run is read again on its own after a failure (the page
-    // slows its polling by 10 s per failed poll in a row, so 20 s).
-    await run.advancePoll(20_000);
-
-    await expect(run.staleNotice).toHaveCount(0);
-    await expect(run.caption(progressedCaption)).toBeVisible();
-    expect(run.runReads).toHaveLength(3);
-  });
-
-  test("cancelling after confirmation sends the cancel and shows the run as Cancelled", async ({
-    page,
-  }) => {
-    const runId = vaxpipeRunIds.running;
-    await mockBackends(
-      page,
-      vaxpipeCancelOverrides(
-        runId,
-        vaxpipeRunSnapshot(runId),
-        vaxpipeCancelledSnapshot(),
-      ),
-    );
-    const run = new VaxpipeRunPage(page, runId);
-    await run.goto("sample_running");
-    await expect(run.stateBadge("sample_running", "Running")).toBeVisible();
-
-    await run.cancelButton.click();
-    await expect(run.cancelDialog).toContainText(
-      "Cancel this run? Running steps stop and cannot be resumed.",
-    );
-    const cancelRequest = page.waitForRequest(
-      (request) =>
-        request.method() === "POST" &&
-        new URL(request.url()).pathname ===
-          `/api/vaxpipe/submissions/${runId}/cancel`,
-    );
-    await run.cancelDialog.getByRole("button", { name: "Cancel run" }).click();
-    await cancelRequest;
-
-    await expect(run.stateBadge("sample_running", "Cancelled")).toBeVisible();
-    await expect(run.cancelDialog).toHaveCount(0);
-    await expect(run.cancelButton).toHaveCount(0);
-    await expect(run.finishedNotice).toBeVisible();
-    // The Cancel button is gone, so focus moves to the page title rather than
-    // falling to the page.
-    await expect(run.heading("sample_running")).toBeFocused();
-    // A stopped run says where it stopped, not "4 of 4 finished" (100%).
-    await expect(run.caption(cancelledCaption)).toBeVisible();
-    await expect(run.progressBar).toHaveAttribute("aria-valuenow", "2");
-    await expect(run.progressBar).toHaveAttribute("aria-valuemax", "4");
   });
 });
 

@@ -31,12 +31,6 @@ const msaNewick =
 /** A tree whose leaf names share nothing with `msaSequenceIds`. */
 export const msaUnmatchedNewick = "((leafA:0.1,leafB:0.2):0.05,leafC:0.3);\n";
 
-/** A tree path the preview route answers with a 404. */
-export const msaMissingTreePath =
-  "/e2e-test-user@patricbrc.org/home/missing.nwk";
-
-export const msaMissingTreeError = "Object not found: missing.nwk";
-
 /** `/api/workspace/preview/` reads of a path ending in `suffix` (no query string). */
 function previewOf(suffix: string): RegExp {
   const escaped = suffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -44,20 +38,14 @@ function previewOf(suffix: string): RegExp {
 }
 
 /**
- * The preview reads of the alignment, its derived tree and the missing tree.
- * List them before `workspaceOverrides`, whose generic preview answer is JSON
- * and would win otherwise (first match wins).
+ * The preview reads of the alignment and its derived tree. List them before
+ * `workspaceOverrides`, whose generic preview answer is JSON and would win
+ * otherwise (first match wins).
  */
 export function msaViewerOverrides(
   options: { tree?: string } = {},
 ): JsonOverride[] {
   return [
-    {
-      url: previewOf("/missing.nwk"),
-      method: "GET",
-      status: 404,
-      body: { error: msaMissingTreeError },
-    },
     {
       url: previewOf("/test.afa"),
       method: "GET",

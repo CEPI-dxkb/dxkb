@@ -59,9 +59,7 @@ test.describe("global search (keyboard journey)", () => {
 
   test("Tab moves focus from search input without dismissing it", async ({ page }) => {
     await page.goto("/jobs");
-    const searchInput = page
-      .getByPlaceholder(/search by virus name|protein|gene|taxonomy/i)
-      .first();
+    const searchInput = new Navbar(page).searchField();
     await searchInput.click();
     await expect(searchInput).toBeFocused();
 
@@ -109,9 +107,23 @@ test.describe("command palette (Cmd+K)", () => {
 
   test("ArrowDown then Enter routes to a navigation item", async ({ page }) => {
     await page.goto("/jobs");
-    await openCommandPalette(page);
+    const dialog = await openCommandPalette(page);
 
+    // The first ArrowDown gives the list an active option (the input's active
+    // descendant); a second one must move it to a different option, and ArrowUp
+    // brings it back for Enter.
+    const input = dialog.getByRole("combobox");
     await page.keyboard.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
+    const first = await input.getAttribute("aria-activedescendant");
+    await page.keyboard.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
+    await expect(input).not.toHaveAttribute(
+      "aria-activedescendant",
+      first ?? "",
+    );
+    await page.keyboard.press("ArrowUp");
+    await expect(input).toHaveAttribute("aria-activedescendant", first ?? "");
     await page.keyboard.press("Enter");
 
     await page.waitForURL(/\/workspace\//, { timeout: 10_000 });

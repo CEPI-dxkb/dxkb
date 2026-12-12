@@ -23,7 +23,7 @@ const fakeProfile = {
 };
 
 test.describe("settings — profile update", () => {
-  test("submitting the profile form POSTs JSON-PATCH ops for changed fields and shows success toast", async ({
+  test("the signed-in page shows its User Settings heading, and submitting the profile form POSTs JSON-PATCH ops for changed fields and shows success toast", async ({
     page,
   }) => {
     await applyBackendMocks(page, {
@@ -44,6 +44,8 @@ test.describe("settings — profile update", () => {
     });
     const settings = new SettingsPage(page);
     await settings.goto();
+    await expect(page).not.toHaveURL(/sign-in/);
+    await expect(settings.heading).toBeVisible();
 
     await expect(settings.firstNameInput).toHaveValue("Original");
 

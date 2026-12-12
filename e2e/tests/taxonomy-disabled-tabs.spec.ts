@@ -34,7 +34,7 @@ test.describe("taxonomy rail: tabs with no data", () => {
     });
   });
 
-  test("a data-disabled tab explains why on hover and on keyboard focus", async ({
+  test("a data-disabled tab explains why on hover and on keyboard focus, and a tab with data stays enabled", async ({
     page,
   }) => {
     const taxon = new TaxonPage(page);
@@ -46,6 +46,12 @@ test.describe("taxonomy rail: tabs with no data", () => {
     // once it resolves; its tooltip handlers need the streamed rail hydrated.
     await gotoWithDataCheck(taxon, experiments);
     await taxon.viewNav.waitForHydration();
+
+    // A tab with data stays enabled once the data check has run.
+    await expect(taxon.viewNav.tab("Epitopes")).toBeVisible();
+    await expect(taxon.viewNav.tab("Epitopes")).not.toHaveAttribute(
+      "aria-disabled",
+    );
 
     await experiments.hover();
     await expect(tooltip).toHaveText(reason);
@@ -60,19 +66,5 @@ test.describe("taxonomy rail: tabs with no data", () => {
     await page.keyboard.press("Tab");
     await expect(experiments).toBeFocused();
     await expect(tooltip).toHaveText(reason);
-  });
-
-  test("a tab with data stays enabled", async ({ page }) => {
-    const taxon = new TaxonPage(page);
-    // Epitopes is only meaningfully enabled once the data check has run, so
-    // wait for the Experiments tab it disables.
-    await gotoWithDataCheck(
-      taxon,
-      taxon.viewNav.disabledTab("Experiments", "No experiments for this taxon."),
-    );
-    await expect(taxon.viewNav.tab("Epitopes")).toBeVisible();
-    await expect(taxon.viewNav.tab("Epitopes")).not.toHaveAttribute(
-      "aria-disabled",
-    );
   });
 });

@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import {
   test,
   expect,
@@ -50,88 +49,36 @@ test.describe("taxon strains actions", () => {
   test("keeps compact body-cell padding and only one visible horizontal scroller", async ({
     page,
   }) => {
+    const taxon = new TaxonPage(page);
     const tableRegion = page.getByRole("region", {
       name: "Strains results table",
     });
     const rowCheckbox = page.getByRole("checkbox", {
       name: "Select row strain-backend-901",
     });
-    const scalarCell = page
-      .locator('td[data-slot="table-cell"]')
-      .filter({ hasText: "A/California/04/2009" })
-      .first();
+    const scalarCell = taxon.bodyCell("A/California/04/2009").first();
 
     await expect(tableRegion).toBeVisible();
     await expect(rowCheckbox).toBeVisible();
     await expect(scalarCell).toBeVisible();
 
-    const baseStyles = await page.evaluate(() => {
-      const checkbox = document.querySelector<HTMLInputElement>(
-        'input[aria-label="Select row strain-backend-901"]',
-      );
-      const scalar = [...document.querySelectorAll("td")].find(
-        (cell) => cell.textContent.trim() === "A/California/04/2009",
-      );
-      if (!checkbox?.parentElement?.parentElement || !scalar) {
-        throw new Error("Expected strain row cells were not rendered");
-      }
-      const selectionStyle = getComputedStyle(checkbox.parentElement.parentElement);
-      const scalarStyle = getComputedStyle(scalar);
-      return {
-        selectionPadding: [
-          selectionStyle.paddingTop,
-          selectionStyle.paddingRight,
-          selectionStyle.paddingBottom,
-          selectionStyle.paddingLeft,
-        ],
-        scalarPadding: [
-          scalarStyle.paddingTop,
-          scalarStyle.paddingRight,
-          scalarStyle.paddingBottom,
-          scalarStyle.paddingLeft,
-        ],
-        scalarOverflowX: scalarStyle.overflowX,
-      };
-    });
+    const selectionStyles = await taxon.cellStyles(taxon.cellWith(rowCheckbox));
+    const scalarStyles = await taxon.cellStyles(scalarCell);
+    expect(selectionStyles.padding).toEqual(["0px", "0px", "0px", "0px"]);
+    expect(scalarStyles.padding).toEqual(["2px", "2px", "2px", "2px"]);
+    expect(scalarStyles.overflowX).not.toBe("auto");
 
-    expect(baseStyles.selectionPadding).toEqual(["0px", "0px", "0px", "0px"]);
-    expect(baseStyles.scalarPadding).toEqual(["2px", "2px", "2px", "2px"]);
-    expect(baseStyles.scalarOverflowX).not.toBe("auto");
-
-    const { toolbar } = new TaxonPage(page);
-    await toolbar.toggleColumn("Genome IDs");
-    await toolbar.closeColumns();
+    await taxon.toolbar.toggleColumn("Genome IDs");
+    await taxon.toolbar.closeColumns();
     const firstGenomeLink = page.getByRole("link", { name: "641501.3" });
     await expect(firstGenomeLink).toBeVisible();
 
-    const overflowStyles = await firstGenomeLink.evaluate((link) => {
-      const strip = link.parentElement;
-      const cell = link.closest("td");
-      const region = link.closest<HTMLElement>('[role="region"]');
-      if (!strip || !cell || !region) {
-        throw new Error("Expected linked cell and table scroll region");
-      }
-      const stripStyle = getComputedStyle(strip);
-      const cellStyle = getComputedStyle(cell);
-      const regionStyle = getComputedStyle(region);
-      return {
-        cellPadding: [
-          cellStyle.paddingTop,
-          cellStyle.paddingRight,
-          cellStyle.paddingBottom,
-          cellStyle.paddingLeft,
-        ],
-        stripOverflowX: stripStyle.overflowX,
-        stripScrollbarWidth: stripStyle.scrollbarWidth,
-        regionOverflowX: regionStyle.overflowX,
-        regionCanScroll: region.scrollWidth > region.clientWidth,
-      };
-    });
-
-    expect(overflowStyles.cellPadding).toEqual(["2px", "2px", "2px", "2px"]);
-    expect(overflowStyles.stripOverflowX).toBe("auto");
-    expect(overflowStyles.stripScrollbarWidth).toBe("none");
-    expect(overflowStyles.regionOverflowX).toBe("auto");
+    const linkCellStyles = await taxon.cellStyles(taxon.cellWith(firstGenomeLink));
+    const stripStyles = await taxon.linkStripStyles(firstGenomeLink);
+    expect(linkCellStyles.padding).toEqual(["2px", "2px", "2px", "2px"]);
+    expect(stripStyles.overflowX).toBe("auto");
+    expect(stripStyles.scrollbarWidth).toBe("none");
+    await expect(tableRegion).toHaveCSS("overflow-x", "auto");
 
     await page.setViewportSize({ width: 640, height: 720 });
     await expect
@@ -367,64 +314,6 @@ test.describe("taxon data table: checkbox-column selection", () => {
   });
 });
 
-// Selected ids go in the POST body, never a URL: 200 ids as GET params failed with
-// net::ERR_FAILED. The file is the gateway's (collection-download.spec.ts), so it is a
-// stub here.
-const pfDownload = /\/api\/data\/protein_feature\/download(?:\?|$)/;
-
-async function downloadSelectedCsv(page: Page) {
-  await page
-    .getByRole("checkbox", { name: /select all rows on this page/i })
-    .click();
-  await page.getByRole("button", { name: /^DOWNLOAD/ }).click();
-  await expect(
-    page.getByRole("radio", { name: /^Selected/ }),
-  ).toBeChecked();
-  await page.getByRole("button", { name: "CSV", exact: true }).click();
-}
-
-test.describe("taxon domains-and-motifs: Download sends the selection by POST", () => {
-  for (const count of [200]) {
-    test(`sends ${String(count)} selected IDs in a JSON body, not in the URL`, async ({
-      page,
-    }) => {
-      const rows = buildProteinFeatureRows(count);
-
-      await applyBackendMocks(page, {
-        overrides: [
-          { url: pfGateway, method: "GET", body: proteinFeatureCollection(rows) },
-          {
-            url: pfDownload,
-            method: "POST",
-            contentType: "text/csv",
-            body: "id\n",
-          },
-          ...taxonListDataOverrides,
-        ],
-      });
-
-      const postReqPromise = page.waitForRequest(
-        (req) => pfDownload.test(req.url()) && req.method() === "POST",
-      );
-
-      await page.goto(`/taxonomy/${domainsTaxonId}?tab=domains-and-motifs`);
-      await expect(page.getByText("mock-product-0")).toBeVisible({
-        timeout: 10_000,
-      });
-      await downloadSelectedCsv(page);
-
-      const postReq = await postReqPromise;
-      const body = postReq.postDataJSON() as {
-        format: string;
-        scope: { kind: string; ids: string[] };
-      };
-      expect(body).toMatchObject({ format: "csv", scope: { kind: "selected" } });
-      expect(body.scope.ids).toEqual(rows.map((row) => row.id));
-      expect(postReq.url()).not.toContain("mock-pf-");
-    });
-  }
-});
-
 // Solr splits an unquoted multi-word value into ANDed terms, so a multi-word facet
 // value must be quoted (`serializeValue` in src/lib/data-api/rql.ts).
 const epitopeGateway = /\/api\/data\/epitope(?:\?|$)/;
@@ -473,6 +362,12 @@ test.describe("taxon collection tabs: local keyword filtering", () => {
         },
       ],
     },
+    {
+      tab: "epitopes",
+      keyword: "hemag",
+      rowText: "Hemagglutinin",
+      requestPattern: epitopeGateway,
+    },
   ]) {
     test(`filters loaded ${tab} rows without changing navbar, URL, or requests`, async ({
       page,
@@ -520,37 +415,6 @@ test.describe("taxon collection tabs: local keyword filtering", () => {
 });
 
 test.describe("taxon epitopes tab: local filtering and facets", () => {
-  test("filters loaded rows without changing the navbar search or URL", async ({
-    page,
-  }) => {
-    await applyBackendMocks(page, {
-      overrides: [...taxonListDataOverrides],
-    });
-    const collectionRequests: string[] = [];
-    page.on("request", (request) => {
-      if (epitopeGateway.test(request.url()))
-        collectionRequests.push(request.url());
-    });
-
-    await page.goto(`/taxonomy/${influenzaTaxonId}?tab=epitopes`);
-    await expect(page.getByText("Hemagglutinin").first()).toBeVisible({
-      timeout: 10_000,
-    });
-    const requestCount = collectionRequests.length;
-
-    await new TaxonPage(page).toolbar.fillKeyword("hemag");
-    await expect(page.getByText(/Showing 1-1 of 1 results/)).toBeVisible();
-    await expect(
-      page.getByRole("textbox", {
-        name: "Search by virus name, protein, gene, or taxonomy...",
-      }),
-    ).toHaveValue("");
-    await expect(page).toHaveURL(
-      `/taxonomy/${influenzaTaxonId}?tab=epitopes`,
-    );
-    expect(collectionRequests).toHaveLength(requestCount);
-  });
-
   test("clicking a multi-word Epitope Type facet value returns matching rows, not an empty table", async ({
     page,
   }) => {

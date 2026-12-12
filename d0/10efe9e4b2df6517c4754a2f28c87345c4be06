@@ -1,0 +1,98 @@
+e2e/tests/search-keyboard.spec.ts
+  s_9905a78fbcba28::t_eb3b26759020c4 112-118,120-126
+  s_5c48a06e7db1e5::t_fb9822d198e8dd 62,110
+src/lib/feature-view/__tests__/feature-row-identity.test.tsx
+  s_9905a78fbcba28::t_b1f88d30032055 1-148
+src/app/services/(protein-tools)/proteome-comparison/__tests__/page-rerun.test.tsx
+  s_9905a78fbcba28::t_e2512c8ef47e1d 1-116
+docs/architecture.md
+  s_9905a78fbcba28::t_f37e4071151354 452
+e2e/README.md
+  s_9905a78fbcba28::t_95adba99909a29 48-49,91,96,332
+e2e/fixtures/overrides/msa.ts
+  s_9905a78fbcba28::t_65600dd880e5a3 41-43
+e2e/pages/archaeopteryx-page.ts
+  s_9905a78fbcba28::t_67ac199dbe0fea 81-92
+e2e/pages/index.ts
+  s_9905a78fbcba28::t_0093bc3260db03 58
+e2e/pages/job-page.ts
+  s_9905a78fbcba28::t_5cbe783f681f5e 326-335
+e2e/pages/msa-viewer-page.ts
+  s_9905a78fbcba28::t_c6075a99d3d7ea 3-5,71-93
+e2e/pages/navbar.ts
+  s_9905a78fbcba28::t_aa0f830129782a 54-61
+e2e/pages/settings-page.ts
+  s_9905a78fbcba28::t_a4e8d1c992e014 9,18
+e2e/pages/structure-viewer-page.ts
+  s_9905a78fbcba28::t_e9de2aae1d833e 1-20
+e2e/pages/taxon-page.ts
+  s_9905a78fbcba28::t_1eb79e1ffe325e 10-21,100-116,149-190
+e2e/pages/workspace-page.ts
+  s_9905a78fbcba28::t_69057620d0b6e4 24-28
+e2e/tests/a11y/coverage.meta.spec.ts
+  s_9905a78fbcba28::t_f8e088e42b6a52 295,309-312,319
+e2e/tests/a11y/deep-tier.spec.ts
+  s_9905a78fbcba28::t_a6363cc9000d15 247-248,450-458
+e2e/tests/account.spec.ts
+  s_9905a78fbcba28::t_cdd36567f955fb 26,47-48
+e2e/tests/blast-live-view.spec.ts
+  s_9905a78fbcba28::t_e73992079bf86f 647,650-651,655,879,902-903
+e2e/tests/compare-region.spec.ts
+  s_9905a78fbcba28::t_d72329a99b790c 7,49-50,378-380
+e2e/tests/header-height.spec.ts
+  s_9905a78fbcba28::t_4b0695e7e11de8 19-21,69,74-87
+e2e/tests/header-overflow.spec.ts
+  s_9905a78fbcba28::t_5b3adcb4d2e42b 14-16,51,61,106
+e2e/tests/organisms/archaeopteryx.spec.ts
+  s_9905a78fbcba28::t_28f4ef4f4d3668 84
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_9905a78fbcba28::t_3fcec5c680bb7d 52,59,65-69,71-72,76-81,365-370
+e2e/tests/public.spec.ts
+  s_9905a78fbcba28::t_c016778efb8c6e 21
+e2e/tests/services/output-folder-picker.spec.ts
+  s_9905a78fbcba28::t_62539e44f822b4 680-712,714,716-721,723,1023-1026,1028-1054,1059-1062,1071-1074,1084-1085
+e2e/tests/services/services-smoke.spec.ts
+  s_9905a78fbcba28::t_7960862adb0572 28-30
+e2e/tests/taxonomy-disabled-tabs.spec.ts
+  s_9905a78fbcba28::t_2e15cb0f93bf6f 37,50-55
+e2e/tests/taxonomy-map.spec.ts
+  s_9905a78fbcba28::t_b580cb9fb269e6 9,81-83,105-106,111,286-288,308-309,317
+e2e/tests/viewer-3d.spec.ts
+  s_9905a78fbcba28::t_0bcd81cc404e3a 7,68-70
+e2e/tests/viewer-msa.spec.ts
+  s_9905a78fbcba28::t_eddc1afa31b1ec 133-135
+e2e/tests/workspace-browse.spec.ts
+  s_9905a78fbcba28::t_ae4f4768571f95 16,27-37,105,133-139
+src/app/services/(genomics)/blast/__tests__/page-view-results.test.tsx
+  s_9905a78fbcba28::t_065f14ffaa24c6 46-47,97-100,132-144
+src/app/services/(metagenomics)/metagenomic-binning/__tests__/page-rerun.test.tsx
+  s_9905a78fbcba28::t_95be43d0a381f9 1-4,6-11,13-25,27-36,38,40-57,59-61,63-95,99,103-104,106
+src/components/workspace/__tests__/upload-dialog.test.tsx
+  s_9905a78fbcba28::t_5c0637a36b4fa7 210-212
+src/lib/epitope-view/__tests__/epitope-row-identity.test.tsx
+  s_9905a78fbcba28::t_d775ce599fa51d 1-53,56-89,92-97,99-122,126-131,133-134,136-137,139-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d010efe9e4b2df6517c4754a2f28c87345c4be06",
+  "prompts": {},
+  "sessions": {
+    "s_5c48a06e7db1e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a02e3c14692e39513",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

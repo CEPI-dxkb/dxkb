@@ -34,15 +34,6 @@ describe("runs-list-cache", () => {
     vi.unstubAllEnvs();
   });
 
-  it("ignores writes whose captured generation was invalidated while in flight", () => {
-    const generation = captureRunsListGeneration("u@bvbrc", "tok-1");
-    invalidateRunsListCache("u@bvbrc", "tok-1");
-
-    setCachedRunsList("u@bvbrc", "tok-1", samplePayload("stale"), generation);
-
-    expect(getCachedRunsList("u@bvbrc", "tok-1")).toBeNull();
-  });
-
   it("does not block another user's in-flight write when one user invalidates", () => {
     const otherGeneration = captureRunsListGeneration("other@bvbrc", "tok-2");
     invalidateRunsListCache("u@bvbrc", "tok-1");

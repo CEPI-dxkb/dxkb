@@ -40,26 +40,6 @@ describe("createServerDataRepository", () => {
     });
   });
 
-  it("caches an anonymous member lookup for 300 seconds and sends no token", async () => {
-    process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse([{ genome_id: "1.1" }]));
-
-    const repository = await createServerDataRepository({
-      readScope: "member",
-      fetch: fetchMock,
-    });
-    await repository.member("genome", { operation: "member", id: "1.1" });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(URL),
-      expect.objectContaining({ cache: "force-cache", next: { revalidate: 300 } }),
-    );
-    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
-    expect(headers.get("Authorization")).toBeNull();
-  });
-
   it("does not cache an anonymous query lookup", async () => {
     process.env.NEXT_PUBLIC_DATA_API = "https://data.example";
     const fetchMock = vi

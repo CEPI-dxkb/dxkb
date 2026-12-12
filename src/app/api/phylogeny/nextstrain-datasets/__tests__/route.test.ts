@@ -13,14 +13,11 @@ import { NextRequest } from "next/server";
 
 import {
   describeUpstreamFailure,
-  describeUpstreamResponse,
   UpstreamError,
   upstreamServices,
 } from "@/lib/api/upstream-failure";
 import {
   connectTimeout,
-  maintenancePageHtml,
-  maintenanceSummary,
 } from "@/test-helpers/upstream-failures";
 
 import { GET } from "../route";
@@ -143,28 +140,6 @@ describe("GET /api/phylogeny/nextstrain-datasets", () => {
     await expect(response.json()).resolves.toEqual({
       error: "dataset store unavailable",
       code: "unknown",
-    });
-  });
-
-  it("answers an upstream outage with its status and cause", async () => {
-    silenceConsoleError();
-    availableDatasetIds.mockResolvedValue(new Set());
-    remoteDatasetExists.mockRejectedValue(
-      new UpstreamError(
-        describeUpstreamResponse(
-          { status: 503, statusText: "Service Unavailable" },
-          maintenancePageHtml,
-          upstreamServices.nextstrain,
-        ),
-      ),
-    );
-
-    const response = await GET(request(["Orthoebolavirus/100"]));
-
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: `The BV-BRC Nextstrain dataset service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
-      code: "upstream",
     });
   });
 

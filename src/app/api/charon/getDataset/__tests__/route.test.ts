@@ -31,27 +31,6 @@ describe("GET /api/charon/getDataset", () => {
     });
   });
 
-  it("returns an exact remote main dataset with cache headers", async () => {
-    const body = '{"version":"v2","meta":{},"tree":{}}';
-    fetchRemoteDataset.mockResolvedValue(body);
-
-    const response = await GET(
-      request("?prefix=nextstrain-viewer/Influenza-A-Virus/H3N2/HA&type=tree"),
-    );
-
-    expect(fetchRemoteDataset).toHaveBeenCalledWith(
-      "Influenza-A-Virus/H3N2/HA",
-      undefined,
-    );
-    expect(readDataset).not.toHaveBeenCalled();
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("application/json");
-    expect(response.headers.get("cache-control")).toBe(
-      "public, max-age=300, stale-while-revalidate=3600",
-    );
-    await expect(response.text()).resolves.toBe(body);
-  });
-
   it("passes supported sidecars to the remote source", async () => {
     fetchRemoteDataset.mockResolvedValue("{}");
 

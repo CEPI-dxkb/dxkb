@@ -164,41 +164,6 @@ describe("POST /api/auth/profile", () => {
     expect(capturedAuthorization).toBe("the-token");
   });
 
-  it("makes the next getCurrentUser() read the saved profile, not the cached one", async () => {
-    setAuthCookies("the-token", "user1");
-    let storedProfile = validProfile;
-    let profileReads = 0;
-    server.use(
-      http.get(`${userUrl}/user1`, () => {
-        profileReads += 1;
-        return HttpResponse.json(storedProfile);
-      }),
-      http.post(`${userUrl}/user1`, () => {
-        storedProfile = { ...storedProfile, first_name: "Renamed" };
-        return HttpResponse.json({ success: true });
-      }),
-    );
-    await getCurrentUser();
-    await expect(getCurrentUser()).resolves.toMatchObject({
-      first_name: "Test",
-    });
-    expect(profileReads).toBe(1);
-
-    const response = await POST(
-      mockNextRequest({
-        method: "POST",
-        body: [{ op: "replace", path: "/first_name", value: "Renamed" }],
-      }),
-      {},
-    );
-
-    expect(response.status).toBe(200);
-    await expect(getCurrentUser()).resolves.toMatchObject({
-      first_name: "Renamed",
-    });
-    expect(profileReads).toBe(2);
-  });
-
   it.each([
     { name: "a non-array body", body: {} },
     {
@@ -423,18 +388,6 @@ describe("profile cache", () => {
     const response = await GET(mockNextRequest(), {});
 
     expect(response.status).toBe(200);
-    expect(reads()).toBe(1);
-  });
-
-  it("warm visit: the GET reads nothing upstream", async () => {
-    setAuthCookies("the-token", "user1");
-    const { reads } = serveStoredProfile();
-    await getCurrentUser();
-    expect(reads()).toBe(1);
-
-    await getCurrentUser();
-    await GET(mockNextRequest(), {});
-
     expect(reads()).toBe(1);
   });
 

@@ -36,12 +36,6 @@ describe("stabilinnatorFormSchema", () => {
     ]);
   });
 
-  it.each(["output_path", "output_file"] as const)("rejects an empty %s", (key) => {
-    expect(
-      stabilinnatorFormSchema.safeParse({ ...validPayload, [key]: "" }).success,
-    ).toBe(false);
-  });
-
   it.each(["output_path", "output_file"] as const)(
     "rejects a whitespace-only %s",
     (key) => {

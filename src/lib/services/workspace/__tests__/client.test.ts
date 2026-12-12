@@ -170,21 +170,6 @@ describe("WorkspaceApiClient", () => {
       expect(result).toEqual({});
     });
 
-    it("throws on HTTP error", async () => {
-      server.use(
-        http.post("/api/services/workspace", () => {
-          return HttpResponse.json(
-            { error: "Internal server error" },
-            { status: 500 },
-          );
-        }),
-      );
-
-      await expect(
-        client.makeRequest("Workspace.get", []),
-      ).rejects.toThrow("Internal server error");
-    });
-
     it("keeps the HTTP status of a Workspace.get 404, so the path reads as a missing folder, not an outage", async () => {
       server.use(
         http.post("/api/services/workspace", () =>

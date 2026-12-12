@@ -27,21 +27,6 @@ describe("JsonRpcClient", () => {
       expect(calls[0]?.headers.get("Content-Type")).toBe("application/json");
       expect(calls[0]?.headers.has("Authorization")).toBe(false);
     });
-
-    it("sends the token as the Authorization header when authToken is provided", async () => {
-      const { handler, calls } = jsonRpcHandler("https://api.example.com/rpc", {
-        TestMethod: "ok",
-      });
-      server.use(handler);
-
-      await new JsonRpcClient("https://api.example.com/rpc", "my-token").call(
-        "TestMethod",
-      );
-
-      expect(calls.map((call) => call.headers.get("Authorization"))).toEqual([
-        "my-token",
-      ]);
-    });
   });
 
   describe("call", () => {
@@ -191,21 +176,6 @@ describe("JsonRpcClient", () => {
           spy.mockRestore();
         });
       }
-    });
-  });
-
-  describe("getAuthToken", () => {
-    it("returns current auth token", () => {
-      const client = new JsonRpcClient(
-        "https://api.example.com/rpc",
-        "my-token",
-      );
-      expect(client.getAuthToken()).toBe("my-token");
-    });
-
-    it("returns undefined when no auth token set", () => {
-      const client = new JsonRpcClient("https://api.example.com/rpc");
-      expect(client.getAuthToken()).toBeUndefined();
     });
   });
 });

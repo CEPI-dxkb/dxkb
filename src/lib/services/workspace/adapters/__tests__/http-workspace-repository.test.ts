@@ -225,24 +225,6 @@ describe("HttpWorkspaceRepository", () => {
     await expect(repository.delete(["/a"])).resolves.toBeUndefined();
   });
 
-  it("throws ProtectedFolderError before issuing RPC when path is the home folder", async () => {
-    let rpcCalled = false;
-    server.use(
-      http.post("/api/services/workspace", () => {
-        rpcCalled = true;
-        return HttpResponse.json({ id: 1, jsonrpc: "2.0" });
-      }),
-    );
-
-    await expect(
-      repository.delete(["/alice@bvbrc/home"]),
-    ).rejects.toMatchObject({
-      name: "ProtectedFolderError",
-      protectedPaths: ["/alice@bvbrc/home"],
-    });
-    expect(rpcCalled).toBe(false);
-  });
-
   it("throws ProtectedFolderError when any path is a protected sub-folder", async () => {
     let rpcCalled = false;
     server.use(

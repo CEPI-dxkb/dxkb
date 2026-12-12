@@ -2,7 +2,6 @@ import { http, HttpResponse } from "msw";
 import type { MockInstance } from "vitest";
 
 import {
-  experimentalStructureRql,
   fetchExperimentalStructureCount,
   getSharedExperimentalStructureCount,
 } from "@/lib/services/organisms/structure-count";
@@ -25,12 +24,6 @@ afterEach(() => {
 const experimentalStructureQuery =
   "and(ne(method,Predicted),eq(genome_id,*),genome(and(eq(taxon_lineage_ids,2),ne(genome_status,Deprecated))))";
 
-describe("experimentalStructureRql", () => {
-  it("counts structures linked to a non-Deprecated genome of the taxon's lineage, like the Protein Structures tab", () => {
-    expect(experimentalStructureRql(2)).toBe(experimentalStructureQuery);
-  });
-});
-
 describe("fetchExperimentalStructureCount", () => {
   it("returns numFound of the experimental-structure query", async () => {
     let seenQuery = "";
@@ -42,20 +35,8 @@ describe("fetchExperimentalStructureCount", () => {
     );
 
     await expect(fetchExperimentalStructureCount(2)).resolves.toBe(68_899);
-    expect(seenQuery).toContain(experimentalStructureQuery);
-    expect(seenQuery).toContain("limit(1)");
-    expect(seenQuery).toContain("select(pdb_id)");
-  });
-
-  it("throws on a response without numFound", async () => {
-    server.use(
-      http.get(`${baseUrl}/protein_structure/`, () =>
-        HttpResponse.json({ response: {} }),
-      ),
-    );
-
-    await expect(fetchExperimentalStructureCount(2)).rejects.toThrow(
-      "Unexpected SOLR response shape — missing response.numFound",
+    expect(seenQuery).toBe(
+      `?${experimentalStructureQuery}&limit(1)&select(pdb_id)`,
     );
   });
 

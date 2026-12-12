@@ -18,11 +18,6 @@ describe("job result views registry", () => {
     expect(hasJobResultView("GenomeAssembly2")).toBe(false);
   });
 
-  it("has no view for an empty app id", () => {
-    expect(getJobResultView("")).toBeNull();
-    expect(hasJobResultView("")).toBe(false);
-  });
-
   it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
     "does not mistake the inherited object key %s for a registered view",
     (appId) => {

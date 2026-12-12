@@ -90,6 +90,136 @@ function storedLayout(): unknown {
   return JSON.parse(localStorage.getItem(storageKey) ?? "null");
 }
 
+describe("FileTable look", () => {
+  const sortableColumns: ColumnDef<FileTableFeatures, Row>[] = [
+    {
+      id: "name",
+      header: "Name",
+      accessorKey: "name",
+      meta: { sortField: "name" },
+    },
+    { id: "size", header: "Size", accessorKey: "size" },
+  ];
+
+  function renderLook(look?: FileTableProps<Row>["look"]) {
+    return render(
+      <FileTable<Row>
+        data={rows}
+        columns={sortableColumns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+        look={look}
+      >
+        <Body />
+      </FileTable>,
+    );
+  }
+
+  const resizeMark = (name: RegExp) =>
+    screen.getByRole("separator", { name }).querySelector("span");
+
+  it("draws the grid header by default: a muted fill, column rules and the filled sort pill", () => {
+    renderLook();
+
+    const head = screen.getByRole("columnheader", { name: /Name/ });
+    expect(head.className).toContain("bg-muted");
+    expect(head.className).toContain("border-r");
+    expect(head.parentElement?.parentElement?.className).toContain("bg-muted");
+    expect(
+      screen.getByRole("button", { name: "Sort by Name" }),
+    ).toHaveAttribute("data-variant", "grid-sort");
+    const mark = resizeMark(/resize name column/i);
+    expect(mark?.className).toContain("bg-border");
+    expect(mark?.className).not.toContain("opacity-0");
+  });
+
+  it("draws the files header quiet: on the card, no column rules, a quiet sort pill and a resize mark shown on hover or focus", () => {
+    renderLook("files");
+
+    const head = screen.getByRole("columnheader", { name: /Name/ });
+    expect(head.className).toContain("bg-card");
+    expect(head.className).not.toContain("bg-muted");
+    expect(head.className).not.toContain("border-r");
+    expect(head.parentElement?.parentElement?.className).toContain("bg-card");
+    expect(
+      screen.getByRole("button", { name: "Sort by Name" }),
+    ).toHaveAttribute("data-variant", "grid-sort-quiet");
+    expect(resizeMark(/resize name column/i)?.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "opacity-0",
+        "group-hover/th:opacity-100",
+        "group-hover/resize:bg-info/50",
+        "group-focus-visible/resize:opacity-100",
+      ]),
+    );
+  });
+});
+
+describe("FileTable body colSpan", () => {
+  function ColSpanProbe() {
+    const { colSpan } = useFileTableBody<Row>();
+    return (
+      <tr>
+        <td colSpan={colSpan}>spanning</td>
+      </tr>
+    );
+  }
+
+  it("spans the columns the page lays out, leaving out one a breakpoint class hides", () => {
+    // jsdom has no Tailwind: this stands in for `hidden` below a breakpoint
+    // (`hidden md:table-cell`).
+    const style = document.createElement("style");
+    style.textContent = ".css-hidden { display: none; }";
+    document.head.append(style);
+    try {
+      render(
+        <FileTable<Row>
+          data={rows}
+          columns={[
+            columns[0],
+            { ...columns[1], meta: { className: "css-hidden" } },
+          ]}
+          defaultColumnOrder={["name", "size"]}
+          isLoading={false}
+          getRowId={(row) => row.id}
+          sort={{ field: "name", direction: "asc" }}
+          onSort={vi.fn()}
+          layoutKey="test-files"
+        >
+          <ColSpanProbe />
+        </FileTable>,
+      );
+
+      expect(screen.getByText("spanning")).toHaveAttribute("colspan", "1");
+    } finally {
+      style.remove();
+    }
+  });
+
+  it("spans every visible column when CSS hides none", () => {
+    render(
+      <FileTable<Row>
+        data={rows}
+        columns={columns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+      >
+        <ColSpanProbe />
+      </FileTable>,
+    );
+
+    expect(screen.getByText("spanning")).toHaveAttribute("colspan", "2");
+  });
+});
+
 describe("FileTable remembered layout", () => {
   it("restores the saved column order", () => {
     localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
@@ -679,6 +809,40 @@ describe("FileTable selectColumn", () => {
       expect(widths.at(-1)).toBe(`${String((300 * 1160) / 760)}px`);
     });
 
+    it("stretches only the columns the page lays out, leaving one CSS hides out (Workspace's breakpoints)", () => {
+      // Owner is hidden by a breakpoint class: 40 + 500 of settings shown in the 1,200px box.
+      const style = document.createElement("style");
+      style.textContent = ".css-hidden { display: none; }";
+      document.head.append(style);
+      try {
+        render(
+          <FileTable<Row>
+            data={rows}
+            columns={wideColumns.map((column) =>
+              column.id === "owner"
+                ? { ...column, meta: { className: "css-hidden" } }
+                : column,
+            )}
+            defaultColumnOrder={["name", "size", "owner", "kind"]}
+            isLoading={false}
+            getRowId={(row) => row.id}
+            sort={{ field: "name", direction: "asc" }}
+            onSort={vi.fn()}
+            layoutKey="test-files"
+            selectColumn={{ id: "select", header: null }}
+          >
+            <Body />
+          </FileTable>,
+        );
+
+        const widths = drawnWidths();
+        expect(widths[0]).toBe("40px");
+        expect(widths.at(-1)).toBe(`${String((300 * 1160) / 500)}px`);
+      } finally {
+        style.remove();
+      }
+    });
+
     it("never stretches the select column in a drag, so nothing moves on release", () => {
       renderWide();
       const handle = screen.getByRole("separator", {
@@ -810,7 +974,7 @@ describe("FileTable screen-reader position and key hint (plan §8.1)", () => {
     ).toEqual(["202", "203", "204"]);
   });
 
-  it("adds no description, count or header index for an owner that asks for none (the Workspace table)", () => {
+  it("adds no description, count or header index for an owner that asks for none", () => {
     renderIndexed();
 
     expect(region()).not.toHaveAttribute("aria-describedby");

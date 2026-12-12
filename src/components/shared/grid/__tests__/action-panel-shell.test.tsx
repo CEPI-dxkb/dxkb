@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Copy } from "lucide-react"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 import { renderToString } from "react-dom/server"
 
+import { PanelBand } from "@/components/detail-panel/panel-band"
 import { ResourceWorkspace } from "@/components/views/resource-workspace"
 import { jobsPanelIds } from "@/constants/jobs-panels"
-import { workspacePanelIds } from "@/constants/workspace-panels"
 import { useUiPreference } from "@/lib/ui-preferences/provider"
 import { stubMatchMedia } from "@/test-helpers/match-media"
 import { createUiPreferencesWrapper } from "@/test-helpers/react"
@@ -326,6 +326,12 @@ describe("ActionPanelShell", () => {
       />,
     )
     expect(Number(panelShares()[1])).toBeCloseTo(20, 1)
+    // A bound that holds the panel shut shows it closed: the toggle never says Hide beside a
+    // panel at the rail's width.
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).toHaveAttribute("aria-disabled", "true")
+    expect(screen.queryByText("detail body")).toBeNull()
     // The same bound again changes nothing.
     rerender(
       <Shell
@@ -348,6 +354,7 @@ describe("ActionPanelShell", () => {
       />,
     )
     expect(Number(panelShares()[1])).toBeCloseTo((190 / 360) * 100, 1)
+    expect(screen.getByText("detail body")).toBeInTheDocument()
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(onCommit).not.toHaveBeenCalled()
   })
@@ -364,6 +371,69 @@ describe("ActionPanelShell", () => {
     render(<Shell open panelBounds={wide} mainMinSize="50%" />)
     pressOnSeparator("Home")
     expect(panelShares()).toStrictEqual(["50", "50"])
+  })
+
+  it("applies mainMinSize only while the group holds it beside the panel's minimum, else mainMinFallback", () => {
+    const wide = { defaultSize: "30%", minSize: "340px", maxSize: "70%" }
+    // 1,600px: 560 + 340 fits.
+    const { unmount } = render(
+      <Shell open panelBounds={wide} mainMinSize="560px" mainMinFallback="30%" />,
+    )
+    pressOnSeparator("Home")
+    expect(panelShares()).toStrictEqual(["35", "65"])
+    unmount()
+
+    // 800px: it does not, so the main panel keeps 30%, and the panel opens.
+    resizeResizableGroups(400)
+    render(
+      <Shell open panelBounds={wide} mainMinSize="560px" mainMinFallback="30%" />,
+    )
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument()
+    expect(Number(panelShares()[1])).toBeCloseTo(42.5, 1)
+    pressOnSeparator("Home")
+    expect(panelShares()).toStrictEqual(["30", "70"])
+  })
+
+  it("opens a panel whose minimum is over its maximum at that maximum, as the library does (the collections in a 360px group)", () => {
+    // 360px: the 340px minimum is over the 60% maximum (216px), and the library clamps to the
+    // maximum last.
+    resizeResizableGroups(180)
+    render(<Shell open />)
+    expect(panelShares()).toStrictEqual(["40", "60"])
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).not.toHaveAttribute("aria-disabled", "true")
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+  })
+
+  it("shows a panel no layout can hold as closed, with the toggle disabled and saying why, and opens it once the group has room", async () => {
+    // 360px: half for the main panel (180px) leaves less than the panel's 190px minimum.
+    resizeResizableGroups(180)
+    const onOpenChange = vi.fn()
+    render(
+      <Shell
+        open
+        onOpenChange={onOpenChange}
+        panelBounds={{ defaultSize: "30%", minSize: 190, maxSize: 680 }}
+        mainMinSize="50%"
+      />,
+    )
+    const toggle = screen.getByRole("button", { name: "Show details panel" })
+    expect(toggle).toHaveAttribute("aria-disabled", "true")
+    expect(toggle).toHaveAccessibleDescription(
+      "The window is too narrow for the details panel",
+    )
+    expect(screen.queryByText("detail body")).toBeNull()
+    await userEvent.click(toggle)
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    resizeResizableGroups(800)
+    expect(screen.getByText("detail body")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).not.toHaveAttribute("aria-disabled", "true")
   })
 
   describe("uncontrolled", () => {
@@ -440,144 +510,11 @@ describe("ActionPanelShell", () => {
   })
 })
 
-/** The Workspace's adapter as Task 5.4 wires it: controlled by its context, the cookie keyed by its panel ids. */
-let openWorkspacePanel: () => void = () => undefined
-function WorkspaceAdapter({ initiallyOpen }: { initiallyOpen: boolean }) {
-  const [open, setOpen] = useState(initiallyOpen)
-  const [savedLayout, setSavedLayout] = useUiPreference("workspacePanelLayout")
-  useEffect(() => {
-    openWorkspacePanel = () => {
-      setOpen(true)
-    }
-  }, [])
-  return (
-    <ActionPanelShell
-      open={open}
-      onOpenChange={setOpen}
-      panel={<p>Workspace details</p>}
-      emptyPanel={null}
-      panelHasContent
-      panelBounds={{
-        defaultSize: `${String(savedLayout[workspacePanelIds.details])}%`,
-        minSize: "340px",
-        maxSize: "70%",
-      }}
-      panelSize={{
-        onCommit: ({ main, detail }) => {
-          setSavedLayout({
-            [workspacePanelIds.main]: main,
-            [workspacePanelIds.details]: detail,
-          })
-        },
-      }}
-      mainPanelId={workspacePanelIds.main}
-      panelId={workspacePanelIds.details}
-      narrowLayout="none"
-    >
-      <span>Files</span>
-    </ActionPanelShell>
-  )
-}
-
-function workspaceWrapper(savedLayout?: Record<string, number>) {
-  const PreferencesWrapper = createUiPreferencesWrapper(
-    savedLayout
-      ? {
-          workspacePanelLayout: {
-            "workspace-main": savedLayout["workspace-main"],
-            "workspace-details": savedLayout["workspace-details"],
-          },
-        }
-      : {},
-  )
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return <PreferencesWrapper>{children}</PreferencesWrapper>
-  }
-}
-
 function layoutWrites(cookieSpy: { mock: { calls: string[][] } }, name: string) {
   return cookieSpy.mock.calls
     .map(([value]) => value.split(";")[0])
     .filter((pair) => pair.startsWith(`${name}=`))
 }
-
-describe("ActionPanelShell layout persistence (Workspace)", () => {
-  it("paints the details panel closed before hydration", () => {
-    const Wrapper = workspaceWrapper({
-      "workspace-main": 30,
-      "workspace-details": 70,
-    })
-    const serverHtml = document.createElement("div")
-    serverHtml.innerHTML = renderToString(
-      <Wrapper>
-        <WorkspaceAdapter initiallyOpen={false} />
-      </Wrapper>,
-    )
-    // No defaultLayout while closed: the main panel paints with flex-grow 1 (which
-    // `panelShares` reads back as 99.9%) and the details panel at its 72px defaultSize (the
-    // rail and its card), never the saved 70%.
-    expect(panelShares(serverHtml)).toStrictEqual(["99.9", ""])
-    expect(
-      serverHtml.querySelector<HTMLElement>("#workspace-details")?.style
-        .flexBasis,
-    ).toBe("72px")
-  })
-
-  it("opens the details panel at the saved width", () => {
-    render(<WorkspaceAdapter initiallyOpen={false} />, {
-      wrapper: workspaceWrapper({ "workspace-main": 30, "workspace-details": 70 }),
-    })
-    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
-    act(() => {
-      openWorkspacePanel()
-    })
-    expect(panelShares()).toStrictEqual(["30", "70"])
-  })
-
-  it("saves a user resize, not the mount-time layout", () => {
-    const cookieSpy = vi.spyOn(document, "cookie", "set")
-    render(<WorkspaceAdapter initiallyOpen={false} />, {
-      wrapper: workspaceWrapper(),
-    })
-    act(() => {
-      openWorkspacePanel()
-    })
-    expect(panelShares()).toStrictEqual(["60", "40"])
-    expect(layoutWrites(cookieSpy, "dxkb-workspace-panel-layout")).toStrictEqual(
-      [],
-    )
-
-    pressOnSeparator("ArrowLeft")
-    expect(panelShares()).toStrictEqual(["55", "45"])
-    expect(cookieSpy).toHaveBeenCalledWith(
-      expect.stringContaining(
-        `dxkb-workspace-panel-layout=${encodeURIComponent('{"workspace-main":55,"workspace-details":45}')}`,
-      ),
-    )
-  })
-
-  it("reopens at the saved width after the user drags the panel shut", () => {
-    const cookieSpy = vi.spyOn(document, "cookie", "set")
-    render(<WorkspaceAdapter initiallyOpen={false} />, {
-      wrapper: workspaceWrapper(),
-    })
-    act(() => {
-      openWorkspacePanel()
-    })
-    pressOnSeparator("ArrowLeft")
-    pressOnSeparator("End")
-    expect(panelShares()).toStrictEqual(["95.5", "4.5"])
-    expect(screen.queryByText("Workspace details")).toBeNull()
-    expect(layoutWrites(cookieSpy, "dxkb-workspace-panel-layout")).toStrictEqual(
-      [
-        `dxkb-workspace-panel-layout=${encodeURIComponent('{"workspace-main":55,"workspace-details":45}')}`,
-      ],
-    )
-
-    fireEvent.click(screen.getByRole("button", { name: "Show details panel" }))
-    expect(panelShares()).toStrictEqual(["55", "45"])
-  })
-})
 
 /** The Jobs adapter as Task 4.6 wires it: controlled, open by default, px bounds. */
 function JobsAdapter() {
@@ -653,5 +590,169 @@ describe("ActionPanelShell layout persistence (Jobs)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show details panel" }))
     expect(panelShares()).toStrictEqual(["65", "35"])
+  })
+})
+
+describe("ActionPanelShell heading focus (plan §8.6)", () => {
+  const band = (
+    <PanelBand tone="neutral" emblem={<Copy />} kicker="Record" title="Genome A" />
+  )
+  const heading = () => screen.getByRole("heading", { name: "Genome A" })
+
+  /** The shell beside a stand-in for the grid region that keeps focus during a selection. */
+  function FocusShell(props: Partial<ActionPanelShellProps>) {
+    return (
+      <>
+        <button type="button">grid</button>
+        <button type="button">elsewhere</button>
+        <Shell panel={band} {...props} />
+      </>
+    )
+  }
+  const grid = () => screen.getByRole("button", { name: "grid" })
+
+  /** Lets a waiting request's observer see the last commit. */
+  async function flushObservers() {
+    await act(async () => {
+      await Promise.resolve()
+    })
+  }
+
+  it("moves focus to the panel heading when the toggle opens the panel", async () => {
+    render(<FocusShell defaultOpen={false} />)
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show details panel" }),
+    )
+    expect(heading()).toHaveFocus()
+  })
+
+  it("moves focus to the heading when the toggle opens a controlled panel", async () => {
+    function Controlled() {
+      const [open, setOpen] = useState(false)
+      return <FocusShell open={open} onOpenChange={setOpen} />
+    }
+    render(<Controlled />)
+    screen.getByRole("button", { name: "Show details panel" }).focus()
+    await userEvent.keyboard("{Enter}")
+    expect(heading()).toHaveFocus()
+  })
+
+  it("keeps focus on the toggle when it hides the panel", async () => {
+    render(<FocusShell />)
+    screen.getByRole("button", { name: "Hide details panel" }).focus()
+    await userEvent.keyboard("{Enter}")
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).toHaveFocus()
+  })
+
+  it("leaves focus in the grid when a selection opens the panel", async () => {
+    const { rerender } = render(<FocusShell panelHasContent={false} />)
+    grid().focus()
+    rerender(<FocusShell panelHasContent />)
+    await flushObservers()
+    expect(heading()).toBeInTheDocument()
+    expect(grid()).toHaveFocus()
+    // Controlled (the Workspace context opening it on a selection): the same.
+    rerender(<FocusShell open={false} />)
+    rerender(<FocusShell open />)
+    await flushObservers()
+    expect(grid()).toHaveFocus()
+  })
+
+  it("moves focus to the heading on an open request (Enter on a row)", () => {
+    const { rerender } = render(<FocusShell openRequest={0} />)
+    grid().focus()
+    rerender(<FocusShell openRequest={1} />)
+    expect(heading()).toHaveFocus()
+  })
+
+  it("moves focus to the heading on an open request a controlled owner opens with (Enter preview)", () => {
+    const { rerender } = render(<FocusShell open={false} openRequest={0} />)
+    grid().focus()
+    rerender(<FocusShell open openRequest={1} />)
+    expect(heading()).toHaveFocus()
+  })
+
+  it("waits for a heading that is still loading, then focuses it once", async () => {
+    const loading = <div aria-busy="true">Loading…</div>
+    const { rerender } = render(<FocusShell panel={loading} openRequest={0} />)
+    grid().focus()
+    rerender(<FocusShell panel={loading} openRequest={1} />)
+    await flushObservers()
+    expect(grid()).toHaveFocus()
+    rerender(<FocusShell openRequest={1} />)
+    await waitFor(() => {
+      expect(heading()).toHaveFocus()
+    })
+    // Kept once: a later redraw of the panel leaves focus where the user takes it.
+    grid().focus()
+    rerender(<FocusShell panel={<p>other</p>} openRequest={1} />)
+    rerender(<FocusShell openRequest={1} />)
+    await flushObservers()
+    expect(grid()).toHaveFocus()
+  })
+
+  it("drops a waiting request once the panel settles without a heading", async () => {
+    const loading = <div aria-busy="true">Loading…</div>
+    const { rerender } = render(<FocusShell panel={loading} openRequest={0} />)
+    grid().focus()
+    rerender(<FocusShell panel={loading} openRequest={1} />)
+    rerender(<FocusShell panel={<p>2 rows selected</p>} openRequest={1} />)
+    await flushObservers()
+    rerender(<FocusShell openRequest={1} />)
+    await flushObservers()
+    expect(grid()).toHaveFocus()
+  })
+
+  it.each([
+    [
+      "focus moves on",
+      () => {
+        screen.getByRole("button", { name: "elsewhere" }).focus()
+      },
+      "elsewhere",
+    ],
+    [
+      "a key is pressed",
+      () => {
+        fireEvent.keyDown(grid(), { key: "ArrowDown" })
+      },
+      "grid",
+    ],
+    [
+      "the pointer presses",
+      () => {
+        // Far from the separator, whose own press handler (it hit-tests jsdom's empty rects)
+        // would otherwise take it.
+        fireEvent.pointerDown(grid(), { clientX: 5000, clientY: 5000 })
+      },
+      "grid",
+    ],
+  ])("drops a waiting request when %s", async (_case, act_, focused) => {
+    const loading = <div aria-busy="true">Loading…</div>
+    const { rerender } = render(<FocusShell panel={loading} openRequest={0} />)
+    grid().focus()
+    rerender(<FocusShell panel={loading} openRequest={1} />)
+    await flushObservers()
+    act_()
+    rerender(<FocusShell openRequest={1} />)
+    await flushObservers()
+    expect(screen.getByRole("button", { name: focused })).toHaveFocus()
+  })
+
+  it("drops a waiting request when the panel closes", async () => {
+    const loading = <div aria-busy="true">Loading…</div>
+    const { rerender } = render(
+      <FocusShell open={false} panel={loading} openRequest={0} />,
+    )
+    grid().focus()
+    rerender(<FocusShell open panel={loading} openRequest={1} />)
+    await flushObservers()
+    rerender(<FocusShell open={false} panel={loading} openRequest={1} />)
+    // A later selection-driven open with the record drawn is not the old request.
+    rerender(<FocusShell open openRequest={1} />)
+    await flushObservers()
+    expect(grid()).toHaveFocus()
   })
 })

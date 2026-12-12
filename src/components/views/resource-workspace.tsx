@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { DetailEmptyState } from "@/components/detail-panel/detail-empty-state";
-import { ActionPanelShell } from "@/components/shared/grid/action-panel-shell";
+import {
+  ActionPanelShell,
+  useStackedLayout,
+} from "@/components/shared/grid/action-panel-shell";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 
 interface ResourceWorkspaceProps {
@@ -17,12 +20,6 @@ interface ResourceWorkspaceProps {
   /** Each change opens the panel (`ActionPanelShell`'s `openRequest`). */
   openRequest?: number;
 }
-
-/**
- * Matches Tailwind's `md` breakpoint so the `max-md:` utilities flip in the
- * same place.
- */
-const narrowWorkspaceQuery = "(max-width: 47.999rem)";
 
 /**
  * `panelId` is load-bearing: `ResizablePanelGroup` restores a layout cached per
@@ -45,7 +42,7 @@ const detailPanelSizes = {
 } as const;
 
 /**
- * One element tree in both layouts: crossing `narrowWorkspaceQuery` only
+ * One element tree in both layouts: crossing `md` (`useStackedLayout`) only
  * changes props and `max-md:` classes, because React cannot reconcile a subtree
  * across different ancestor types and a separate narrow tree would discard
  * table and dialog state on every resize.
@@ -65,20 +62,7 @@ export function ResourceWorkspace({
   const [savedDetailSize, setSavedDetailSize] = useUiPreference(
     "resourceDetailPanelSize",
   );
-  const [isNarrow, setIsNarrow] = useState(false);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const mediaQuery = window.matchMedia(narrowWorkspaceQuery);
-    const update = () => {
-      setIsNarrow(mediaQuery.matches);
-    };
-    update();
-    mediaQuery.addEventListener("change", update);
-    return () => {
-      mediaQuery.removeEventListener("change", update);
-    };
-  }, []);
+  const isNarrow = useStackedLayout();
 
   const detailSizes = isNarrow
     ? detailPanelSizes.stacked

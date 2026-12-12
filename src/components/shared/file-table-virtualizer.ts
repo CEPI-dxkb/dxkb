@@ -6,7 +6,6 @@ import {
   observeElementRect,
   type Rect,
 } from "@tanstack/react-virtual";
-import { gridRowHeightPx, type GridDensity } from "@/lib/grid/density";
 import type {
   FileTableWindow,
   FileTableWindowEngine,
@@ -34,7 +33,7 @@ export function createFileTableWindowEngine(
   // first rows until then, maybe scrolled, so the first window is the one in view.
   let initialOffset = 0;
   let initialRect: Rect | undefined;
-  let measuredDensity: GridDensity | null = null;
+  let measuredRowHeight: number | null = null;
   // virtual-core rebuilds its measurements, and so the window, whenever
   // `getItemKey` changes, so a new one is made only for new rows.
   let keyedRows: FileTableWindowEngineProps["rows"] | null = null;
@@ -45,10 +44,9 @@ export function createFileTableWindowEngine(
     rows,
     scrollElement,
     headerHeight,
-    density,
+    rowHeight,
     leadingRowCount,
   }: FileTableWindowEngineProps) {
-    const rowHeight = gridRowHeightPx[density];
     if (rows !== keyedRows) {
       keyedRows = rows;
       getItemKey = (index) => rows[index]?.id ?? index;
@@ -113,18 +111,19 @@ export function createFileTableWindowEngine(
     mount() {
       return virtualizer?._didMount();
     },
-    update({ density }) {
+    update({ rowHeight }) {
       if (!virtualizer) return undefined;
       // Typed as returning `unknown` (virtual-core declares `void`) so the
       // result can be passed on below.
       const willUpdate: () => unknown = virtualizer._willUpdate;
       const cleanup = willUpdate();
       // `estimateSize` is not among the options virtual-core memoizes its
-      // measurements on, so a density change has to drop them itself.
-      if (measuredDensity !== null && measuredDensity !== density) {
+      // measurements on, so a row height change (a density or look switch)
+      // has to drop them itself.
+      if (measuredRowHeight !== null && measuredRowHeight !== rowHeight) {
         virtualizer.measure();
       }
-      measuredDensity = density;
+      measuredRowHeight = rowHeight;
       // virtual-core 3.19.11's `_willUpdate` returns nothing, but
       // `useVirtualizerBase` hands its result to React as the effect's
       // cleanup, so a version that returns one is cleaned up here too.

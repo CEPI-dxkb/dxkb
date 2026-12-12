@@ -219,6 +219,15 @@
   --color-tone-success: var(--tone-success);
   --color-tone-teal: var(--tone-teal);
   --color-tone-violet: var(--tone-violet);
+  /* Workspace file-type chips (plan Task 5.2b): the icon holds 3:1 on its
+     own 12% tint over every files row fill; theme-contrast.test.ts checks
+     them. */
+  --color-file-folder: var(--file-folder);
+  --color-file-job: var(--file-job);
+  --color-file-group: var(--file-group);
+  --color-file-sequence: var(--file-sequence);
+  --color-file-alignment: var(--file-alignment);
+  --color-file-structure: var(--file-structure);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -331,6 +340,15 @@
   --tone-success: oklch(0.54 0.15 149.2);
   --tone-teal: oklch(0.54 0.09 195);
   --tone-violet: oklch(0.57 0.16 310);
+  /* Workspace file-type chips (plan Task 5.2b): one colour per type kind;
+     the icon holds 3:1 on its own 12% tint over every files row fill, which
+     theme-contrast.test.ts checks. */
+  --file-folder: oklch(0.51 0.105 75);
+  --file-job: oklch(0.495 0.08 195);
+  --file-group: oklch(0.51 0.15 258);
+  --file-sequence: oklch(0.49 0.135 150);
+  --file-alignment: oklch(0.52 0.16 308);
+  --file-structure: oklch(0.52 0.16 350);
   /* Keep last: see --color-primary-hover; theme-token-order.test.ts fails if
      anything follows it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
@@ -408,6 +426,15 @@
   --tone-success: oklch(0.792 0.209 151.711);
   --tone-teal: oklch(0.72 0.12 195);
   --tone-violet: oklch(0.68 0.17 310);
+  /* Workspace file-type chips (plan Task 5.2b): one colour per type kind;
+     the icon holds 3:1 on its own 12% tint over every files row fill, which
+     theme-contrast.test.ts checks. */
+  --file-folder: oklch(0.8 0.14 80);
+  --file-job: oklch(0.72 0.1 195);
+  --file-group: oklch(0.72 0.14 258);
+  --file-sequence: oklch(0.74 0.15 150);
+  --file-alignment: oklch(0.72 0.15 308);
+  --file-structure: oklch(0.72 0.15 350);
   /* Keep last: see --color-primary-hover; theme-token-order.test.ts fails if
      anything follows it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--background));

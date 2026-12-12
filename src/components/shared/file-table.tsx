@@ -27,7 +27,11 @@ import {
   type RowData,
 } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
-import { gridRowHeightPx, type GridDensity } from "@/lib/grid/density";
+import {
+  fileTableRowHeightPx,
+  type FileTableLook,
+  type GridDensity,
+} from "@/lib/grid/density";
 import { gridKeyAction } from "@/lib/grid/keyboard";
 import {
   applyBooleanOverrides,
@@ -112,6 +116,14 @@ export interface FileTableProps<T extends RowData> {
   /** Row height; the owner reads the preference (`useGridDensity`). Default compact. */
   density?: GridDensity;
   /**
+   * `grid` (the default): the data grid, with stripes, column rules, a muted
+   * header and the density's row height. `files`: the Workspace file list,
+   * with hairline rows, a quiet header on the card and 36 px rows whatever
+   * `density` says (`fileTableRowHeightPx`); the owner draws its rows with
+   * `TableRow`/`TableCell variant="files"`.
+   */
+  look?: FileTableLook;
+  /**
    * Pins the first visible column's header; the owner pins that column's
    * cells. Ignored with a `selectColumn`, which is always pinned instead.
    */
@@ -138,7 +150,7 @@ export interface FileTableProps<T extends RowData> {
    * Plan §8.1, for an owner whose `onKeyDown` runs the grid keys (`gridKeyAction`): the id of the
    * visually hidden `gridKeyHint` the owner draws beside the table, set as the region's
    * `aria-describedby`. The owner draws the hint, not FileTable, so a table without the grid keys
-   * (the Workspace's, until PR 5) carries none of its code in its first load.
+   * carries none of its code in its first load.
    */
   ariaDescribedBy?: string;
   /**
@@ -184,6 +196,12 @@ type FileTableColumnSizes = Record<string, number>;
 interface FileTableBodyContextValue<T extends RowData> {
   rows: Row<FileTableFeatures, T>[];
   columnOrder: string[];
+  /**
+   * A spanning cell's `colSpan`: the visible columns the page lays out.
+   * Spanning one a breakpoint class hides (`hidden md:table-cell`) adds an
+   * empty column to the fixed layout, which pushes the cell's content off the
+   * table's middle.
+   */
   colSpan: number;
 }
 
@@ -303,13 +321,25 @@ function setDropEffect(dataTransfer: DataTransfer | undefined) {
   dataTransfer.dropEffect = "move";
 }
 
-function TableSkeleton({ columns }: { columns?: TableSkeletonColumn[] }) {
+function TableSkeleton({
+  columns,
+  look,
+}: {
+  columns?: TableSkeletonColumn[];
+  look: FileTableLook;
+}) {
+  // The file list's loading rows are hairline rows, as its data rows are.
+  const rowVariant = look === "files" ? "files" : "default";
+  const cellVariant = look === "files" ? "files" : "default";
   if (!columns || columns.length === 0) {
     return (
       <>
         {Array.from({ length: skeletonRowCount }).map((_, i) => (
-          <TableRow key={i}>
-            <TableCell className="h-(--grid-row-h) py-0 pl-6 text-left">
+          <TableRow key={i} variant={rowVariant}>
+            <TableCell
+              variant={cellVariant}
+              className="h-(--grid-row-h) py-0 pl-6 text-left"
+            >
               <Skeleton className="h-4 w-full max-w-48" />
             </TableCell>
           </TableRow>
@@ -321,13 +351,18 @@ function TableSkeleton({ columns }: { columns?: TableSkeletonColumn[] }) {
   return (
     <>
       {Array.from({ length: skeletonRowCount }).map((_, i) => (
-        <TableRow key={i}>
+        <TableRow key={i} variant={rowVariant}>
           {columns.map((col) =>
             col.blank ? (
-              <TableCell key={col.id} className="h-(--grid-row-h) p-0" />
+              <TableCell
+                key={col.id}
+                variant={cellVariant}
+                className="h-(--grid-row-h) p-0"
+              />
             ) : (
               <TableCell
                 key={col.id}
+                variant={cellVariant}
                 className={clsx(
                   col.isFirst ? "pl-6" : "pl-2",
                   "h-(--grid-row-h) overflow-hidden py-0",
@@ -343,13 +378,46 @@ function TableSkeleton({ columns }: { columns?: TableSkeletonColumn[] }) {
   );
 }
 
-/** The element's `clientWidth`, followed while it resizes; 0 without one. */
-function useClientWidth(element: HTMLElement | null): number {
-  const [width, setWidth] = useState(0);
+/** The ids of the header cells CSS hides (a breakpoint class such as `hidden md:table-cell`), space-joined. */
+function cssHiddenColumnIds(element: HTMLElement): string {
+  return [...element.querySelectorAll<HTMLElement>("th[data-column-id]")]
+    .filter((cell) => getComputedStyle(cell).display === "none")
+    .map((cell) => cell.dataset.columnId)
+    .join(" ");
+}
+
+interface LaidOutBox {
+  /** 0 unless asked for (`measureWidth`). */
+  width: number;
+  /** `cssHiddenColumnIds`: the columns the browser does not lay out. */
+  cssHidden: string;
+}
+
+const unmeasuredBox: LaidOutBox = { width: 0, cssHidden: "" };
+
+/**
+ * The header columns CSS hides and, with `measureWidth`, the element's
+ * `clientWidth`, followed while it resizes (a breakpoint is crossed only by a
+ * resize) and read again when `columnsKey` (the visible columns) changes;
+ * zero and none without an element. Without `measureWidth` a resize redraws
+ * the table only when it changes the hidden columns.
+ */
+function useLaidOutBox(
+  element: HTMLElement | null,
+  columnsKey: string,
+  measureWidth: boolean,
+): LaidOutBox {
+  const [box, setBox] = useState<LaidOutBox>(unmeasuredBox);
   useLayoutEffect(() => {
     if (!element) return;
     const measure = () => {
-      setWidth(element.clientWidth);
+      const width = measureWidth ? element.clientWidth : 0;
+      const cssHidden = cssHiddenColumnIds(element);
+      setBox((current) =>
+        current.width === width && current.cssHidden === cssHidden
+          ? current
+          : { width, cssHidden },
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -358,17 +426,16 @@ function useClientWidth(element: HTMLElement | null): number {
     return () => {
       observer.disconnect();
     };
-  }, [element]);
-  return element ? width : 0;
+  }, [element, columnsKey, measureWidth]);
+  return element ? box : unmeasuredBox;
 }
 
 /**
  * Each visible column's width at rest when one of them cannot be resized:
  * that one at its size, the rest scaled to fill `containerWidth`
  * (`stretchedColumnWidths`, which a drag's preview also draws). Undefined
- * when none is fixed or the box is unmeasured (0). It counts every visible
- * column, so it assumes no CSS hides one: only Workspace's table hides
- * columns by breakpoint, and it has no fixed column.
+ * when none is fixed or the box is unmeasured (0). The caller passes only the
+ * columns the browser lays out: Workspace's table hides some by breakpoint.
  */
 function restingColumnWidths(
   columns: { id: string; getSize: () => number; getCanResize: () => boolean }[],
@@ -394,16 +461,18 @@ function restingColumnWidths(
 function SelectColumnHead({
   columnId,
   size,
+  look,
   children,
 }: {
   columnId: string;
   size: number | undefined;
+  look: FileTableLook;
   children: ReactNode;
 }) {
   return (
     <TableHead
       data-column-id={columnId}
-      variant="divider-strong-muted"
+      variant={look === "files" ? "files" : "divider-strong-muted"}
       className="sticky left-0 z-20 w-(--col-size) max-w-(--col-size) min-w-(--col-size) p-0"
       style={
         {
@@ -433,6 +502,7 @@ function FileTableInner<T extends RowData>(
     ariaLabel = "Data table",
     tabIndex,
     density = "compact",
+    look = "grid",
     stickyFirstColumn = false,
     leadingRowCount = 0,
     cursorIndex,
@@ -700,6 +770,10 @@ function FileTableInner<T extends RowData>(
     updateTableLayout,
   ]);
 
+  // One row height for every reader: the root's `--grid-row-h` (the rows,
+  // the skeleton and the owner's cells) and the window's placement.
+  const rowHeight = fileTableRowHeightPx(look, density);
+
   // The cursor as of the last commit, for the frame after an arrow key.
   const cursorIndexRef = useRef(cursorIndex);
   useLayoutEffect(() => {
@@ -708,11 +782,17 @@ function FileTableInner<T extends RowData>(
 
   // A column that cannot be resized (the select column) keeps its width while
   // the others stretch to fill the box, which the browser's fixed layout would
-  // not do, so the box is measured while one shows.
+  // not do, so the box's width is measured while one shows. The columns CSS
+  // hides are always read: the resting widths and the body's `colSpan` leave
+  // them out.
   const hasFixedColumn = table
     .getVisibleLeafColumns()
     .some((column) => !column.getCanResize());
-  const containerWidth = useClientWidth(hasFixedColumn ? scrollElement : null);
+  const laidOutBox = useLaidOutBox(
+    scrollElement,
+    columnOrder.join(" "),
+    hasFixedColumn,
+  );
 
   // Computed after the hooks above: the React Compiler does not cache a value
   // whose computation spans a hook call.
@@ -723,9 +803,12 @@ function FileTableInner<T extends RowData>(
   // fixed columns at their size, as a drag's preview draws them
   // (`resizeColumns`), so nothing moves on release. Without a fixed column
   // (or before the box is measured) the browser stretches the settings itself.
+  const cssHiddenIds = new Set(laidOutBox.cssHidden.split(" "));
   const restingWidths = restingColumnWidths(
-    table.getVisibleLeafColumns(),
-    hasFixedColumn ? containerWidth : 0,
+    table
+      .getVisibleLeafColumns()
+      .filter((column) => !cssHiddenIds.has(column.id)),
+    laidOutBox.width,
   );
 
   // Only columns the browser lays out take part: `hidden md:table-cell` hides
@@ -791,7 +874,9 @@ function FileTableInner<T extends RowData>(
   // Separate values so the body context keeps its identity through a resize
   // (`table` changes on every state update).
   const rows = table.getRowModel().rows;
-  const colSpan = columnOrder.length;
+  const colSpan =
+    columnOrder.filter((id) => !cssHiddenIds.has(id)).length ||
+    columnOrder.length;
   const bodyContext = useMemo(
     () => ({ rows, columnOrder, colSpan }),
     [rows, columnOrder, colSpan],
@@ -839,7 +924,7 @@ function FileTableInner<T extends RowData>(
       )}
       style={
         {
-          "--grid-row-h": `${String(gridRowHeightPx[density])}px`,
+          "--grid-row-h": `${String(rowHeight)}px`,
         } as CSSProperties
       }
       onKeyDown={wrappedKeyDown}
@@ -865,7 +950,7 @@ function FileTableInner<T extends RowData>(
         >
           <TableHeader
             ref={headerRef}
-            variant="grid"
+            variant={look === "files" ? "files" : "grid"}
             className="sticky top-0 z-20"
           >
             {table.getHeaderGroups().map((headerGroup) => (
@@ -885,6 +970,7 @@ function FileTableInner<T extends RowData>(
                           restingWidths?.[columnId] ??
                           columnSizes[columnId]
                         }
+                        look={look}
                       >
                         {selectColumn?.header}
                       </SelectColumnHead>
@@ -920,6 +1006,7 @@ function FileTableInner<T extends RowData>(
                       }
                       isResizing={pointerResize?.columnId === columnId}
                       sticky={columnId === stickyColumnId}
+                      look={look}
                       isDragging={draggedColumn === columnId}
                       dropEdge={dropEdge}
                       reorderInstructionsId={reorderInstructionsId}
@@ -940,7 +1027,9 @@ function FileTableInner<T extends RowData>(
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              (skeleton ?? <TableSkeleton columns={skeletonColumns} />)
+              (skeleton ?? (
+                <TableSkeleton columns={skeletonColumns} look={look} />
+              ))
             ) : (
               <FileTableBodyContext.Provider
                 value={
@@ -953,7 +1042,7 @@ function FileTableInner<T extends RowData>(
                   rows={rows}
                   scrollElement={scrollElement}
                   headerRef={headerRef}
-                  density={density}
+                  rowHeight={rowHeight}
                   leadingRowCount={leadingRowCount}
                   scrollToRowRef={scrollToRowRef}
                 >

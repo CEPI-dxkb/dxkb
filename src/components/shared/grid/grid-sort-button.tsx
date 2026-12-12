@@ -12,6 +12,11 @@ interface GridSortButtonProps {
   onToggle: (event: React.MouseEvent<HTMLButtonElement>) => void
   /** `end` puts the icon before the label, for numeric columns. */
   align?: "start" | "end"
+  /**
+   * The file list's quiet header (`FileTable look="files"`): a muted label, and the sorted column
+   * marked by weight and a foreground arrow rather than the info fill.
+   */
+  quiet?: boolean
 }
 
 /** The sort pill in a grid header: the column label, filled while sorted. */
@@ -20,6 +25,7 @@ export function GridSortButton({
   direction,
   onToggle,
   align = "start",
+  quiet = false,
 }: GridSortButtonProps) {
   const SortIcon =
     direction === "asc"
@@ -30,7 +36,7 @@ export function GridSortButton({
   return (
     <Button
       type="button"
-      variant="grid-sort"
+      variant={quiet ? "grid-sort-quiet" : "grid-sort"}
       size="grid-sort"
       aria-label={`Sort by ${label}`}
       data-sorted={direction === false ? undefined : ""}
@@ -43,7 +49,9 @@ export function GridSortButton({
         className={
           direction === false
             ? "text-muted-foreground opacity-0 group-focus-within/th:opacity-100 group-hover/th:opacity-100"
-            : "text-info"
+            : quiet
+              ? "text-foreground"
+              : "text-info"
         }
       />
     </Button>

@@ -618,3 +618,135 @@ describe("theme contrast: status chips", () => {
     },
   );
 });
+
+/**
+ * The Workspace file list (plan Task 5.2b): a type chip paints its kind's `--file-*` token at 12% over the row fill and
+ * draws the icon in the token itself; the neutral chip paints `--foreground` at 6% and draws the icon in
+ * `--grid-muted-foreground`. An owner avatar paints a tone tint (or `--foreground` at 5%) and draws its initial in
+ * `--foreground`. A row is `--card` at rest, `--grid-hover` hovered, `--grid-selected` selected and
+ * `--grid-selected-stripe` selected and hovered (the list has no stripes). The shares are read from the source files.
+ */
+const fileKinds = [
+  "folder",
+  "job",
+  "group",
+  "sequence",
+  "alignment",
+  "structure",
+] as const;
+const filesFills = [
+  "--card",
+  "--grid-hover",
+  "--grid-selected",
+  "--grid-selected-stripe",
+] as const;
+const readSource = (file: string) =>
+  readFileSync(join(repoRoot, file), "utf8");
+const fileChipSource = () =>
+  readSource("src/components/workspace/workspace-type-chip.tsx");
+const avatarSource = () => readSource("src/components/ui/avatar.tsx");
+
+/** The chip tints `workspace-type-chip.tsx` paints, by kind. */
+function chipTints() {
+  return [
+    ...fileChipSource().matchAll(/data-\[kind=(\w+)\]:bg-file-(\w+)\/(\d+)/g),
+  ].map(([, kind, token, share]) => ({ kind, token, share }));
+}
+
+/** The owner avatar tints `avatar.tsx` paints, by tone. */
+function avatarTints() {
+  return [
+    ...avatarSource().matchAll(/data-\[tone=(\w+)\]:bg-([\w-]+)\/(\d+)/g),
+  ].map(([, tone, color, share]) => ({
+    tone,
+    color: `--${color}`,
+    share: Number(share) / 100,
+  }));
+}
+
+describe("theme contrast: file list", () => {
+
+  it("paints every kind's chip in its own token at 12%, and the neutral chip in the foreground at 6%", () => {
+    const source = fileChipSource();
+    const tints = chipTints();
+    expect(tints.map((tint) => tint.kind).sort()).toEqual(
+      [...fileKinds].sort(),
+    );
+    for (const tint of tints) {
+      expect(tint.token, tint.kind).toBe(tint.kind);
+      expect(tint.share, tint.kind).toBe("12");
+      expect(source).toContain(
+        `data-[kind=${tint.kind}]:text-file-${tint.kind}`,
+      );
+    }
+    expect(source).toContain("bg-foreground/6");
+    expect(source).toContain("text-grid-muted-foreground");
+  });
+
+  it("paints the owner avatars with the tones the owner column picks", () => {
+    expect(
+      avatarTints()
+        .map((tint) => tint.tone)
+        .sort(),
+    ).toEqual(["info", "success", "teal", "violet"]);
+    expect(avatarSource()).toContain("bg-foreground/5");
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the chip icons at 3:1 and the avatar initials at 4.5:1 on every row fill",
+    (theme, block) => {
+      const avatars = [
+        ...avatarTints(),
+        { tone: "neutral", color: "--foreground", share: 0.05 },
+      ];
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        const srgbOf = (name: string) =>
+          oklabToSrgb(resolveVariable(name, scope));
+        const foreground = srgbOf("--foreground");
+        for (const fill of filesFills) {
+          const row = srgbOf(fill);
+          for (const kind of fileKinds) {
+            const color = srgbOf(`--file-${kind}`);
+            expect(
+              srgbContrast(color, paintOver(color, 0.12, row)),
+              `${String(theme)} ${where} ${kind} icon on its tint over ${fill}`,
+            ).toBeGreaterThanOrEqual(nonTextContrast);
+          }
+          expect(
+            srgbContrast(
+              srgbOf("--grid-muted-foreground"),
+              paintOver(foreground, 0.06, row),
+            ),
+            `${String(theme)} ${where} neutral icon over ${fill}`,
+          ).toBeGreaterThanOrEqual(nonTextContrast);
+          for (const tint of avatars) {
+            expect(
+              srgbContrast(
+                foreground,
+                paintOver(srgbOf(tint.color), tint.share, row),
+              ),
+              `${String(theme)} ${where} initial on the ${tint.tone} avatar over ${fill}`,
+            ).toBeGreaterThanOrEqual(minimumContrast);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s declares the --file-* tokens as literals inside the sRGB gamut",
+    (theme, block) => {
+      for (const kind of fileKinds) {
+        const name = `--file-${kind}`;
+        const value = block.values.get(name) ?? "";
+        expect(value, `${String(theme)} ${name}`).toMatch(/^oklch\(/);
+        expect(isOklchInSrgbGamut(value), `${String(theme)} ${name}`).toBe(
+          true,
+        );
+      }
+    },
+  );
+});

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { CalendarIcon, ChevronDown, X } from "lucide-react";
+import { useGridToolbarFolds } from "@/components/shared/grid/grid-toolbar";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toLocalDateParam } from "@/lib/jobs/jobs-url-state";
+import { cn } from "@/lib/utils";
 
 const LazyCalendar = dynamic(
   () => import("@/components/ui/calendar").then((module) => module.Calendar),
@@ -169,6 +171,10 @@ export function JobsDateFilter({
   onFilterChange,
 }: JobsDateFilterProps) {
   const [open, setOpen] = useState(false);
+  // In a one-line toolbar the label truncates to share the row, and under @xl the trigger shows its
+  // icon alone (the label stays its name; the active fill shows a range is set, and the popup's
+  // Clear clears it).
+  const folds = useGridToolbarFolds();
   const [choice, setChoice] = useState(() =>
     choiceFromDates(dateFrom, dateTo, "is_in_between"),
   );
@@ -227,15 +233,25 @@ export function JobsDateFilter({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <div className="flex items-center gap-1">
+      <div className={cn("flex items-center gap-1", folds && "min-w-0")}>
         <PopoverTrigger
           render={
-            <Button variant={hasActiveFilter ? "field-active" : "field"}>
+            <Button
+              variant={hasActiveFilter ? "field-active" : "field"}
+              className={cn(folds && "min-w-0 shrink @max-xl:w-8")}
+            >
               <CalendarIcon className="size-3.5" />
-              <span className="max-w-60 truncate">
+              <span
+                className={cn(
+                  "max-w-60 truncate",
+                  folds && "min-w-0 @max-xl:sr-only",
+                )}
+              >
                 {activeLabel ?? "All dates"}
               </span>
-              <ChevronDown className="size-3 opacity-50" />
+              <ChevronDown
+                className={cn("size-3 opacity-50", folds && "@max-xl:hidden")}
+              />
             </Button>
           }
         />
@@ -243,6 +259,7 @@ export function JobsDateFilter({
           <Button
             variant="ghost"
             size="icon"
+            className={cn(folds && "@max-xl:hidden")}
             aria-label="Clear date filter"
             onClick={(e) => {
               e.stopPropagation();

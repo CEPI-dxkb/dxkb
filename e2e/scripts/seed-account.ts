@@ -47,14 +47,18 @@ async function ensureFolder(
   folderName: string,
 ): Promise<void> {
   await page.goto(homeUrl);
+  // The page header's h1 (the folder name, or the username at a root,
+  // where the header shows no crumb trail).
   await page
-    .getByRole("navigation", { name: /workspace path/i })
+    .getByRole("main")
+    .getByRole("heading", { level: 1 })
     .waitFor({ state: "visible", timeout: 30_000 });
 
   // Show hidden files so dot-prefix folders are visible to the existence
-  // check; the toolbar button toggles, so click it only in the "Show" state.
-  const showHidden = page.getByRole("button", { name: /^show hidden$/i });
-  if (await showHidden.isVisible().catch(() => false)) {
+  // check; the toolbar's "Hidden files" switch keeps its last state, so turn
+  // it on only when it is off.
+  const showHidden = page.getByRole("switch", { name: /^hidden files$/i });
+  if ((await showHidden.getAttribute("aria-checked")) !== "true") {
     await showHidden.click();
   }
 
@@ -83,8 +87,11 @@ async function ensureReadmeInFixtures(
 ): Promise<void> {
   const fixturesUrl = `${baseURL}/workspace/${encodeURIComponent(userId)}/home/e2e-fixtures`;
   await page.goto(fixturesUrl);
+  // The page header's h1 (the folder name, or the username at a root,
+  // where the header shows no crumb trail).
   await page
-    .getByRole("navigation", { name: /workspace path/i })
+    .getByRole("main")
+    .getByRole("heading", { level: 1 })
     .waitFor({ state: "visible", timeout: 30_000 });
 
   const existingRow = page

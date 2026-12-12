@@ -300,6 +300,37 @@ test.describe("a11y deep tier: workspace", () => {
     });
   });
 
+  test("workspace: MSA viewer tile disabled reason", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...workspacePopulatedOverrides,
+        ...a11yBackendOverrides,
+      ],
+    });
+    const wp = new WorkspacePage(page);
+    await wp.goto();
+    await awaitSettled(page);
+
+    // A reads file is not an aligned FASTA: the MSA viewer tile stays listed, focusable and disabled in
+    // place, with its reason as its description and in its tooltip.
+    await wp.selectFile("sample.fastq");
+    await expect(wp.detailsPanel).toBeVisible();
+    await awaitPanelLayoutCommitted(page);
+    const tile = wp.tile("MSA viewer");
+    await tile.focus();
+    await expect(tile).toBeFocused();
+    await expect(tile).toHaveAttribute("aria-disabled", "true");
+    await expect(tile).toHaveAccessibleDescription(
+      "Select one aligned FASTA file",
+    );
+    await expect(wp.rail.tooltip("Select one aligned FASTA file")).toBeVisible();
+
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "workspace/msa-viewer-tile-disabled", theme);
+    });
+  });
+
   test("workspace: new-folder dialog open", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [

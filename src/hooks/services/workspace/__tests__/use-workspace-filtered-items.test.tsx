@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { sortItems } from "@/lib/services/workspace/helpers";
 import { useWorkspaceFilteredItems } from "@/hooks/services/workspace/use-workspace-filtered-items";
 
 vi.mock("@/lib/services/workspace/helpers", () => ({
@@ -112,6 +113,33 @@ describe("useWorkspaceFilteredItems", () => {
     expect(result.current).toHaveLength(1);
     expect(result.current[0]).toEqual(
       expect.objectContaining({ name: "Report.contigs", type: "contigs" }),
+    );
+  });
+
+  it("sorts with the signed-in owner id, so Owner sorts their items as the \"me\" the column shows", () => {
+    const items = [makeItem({ name: "a.txt", path: "/a.txt" })];
+    const sort = { field: "ownerId" as const, direction: "asc" as const };
+
+    const { rerender } = renderHook(
+      ({ currentOwnerId }) =>
+        useWorkspaceFilteredItems(items, {
+          ...defaultOptions,
+          sort,
+          currentOwnerId,
+        }),
+      { initialProps: { currentOwnerId: "zack@bvbrc" } },
+    );
+    expect(vi.mocked(sortItems)).toHaveBeenLastCalledWith(
+      items,
+      sort,
+      "zack@bvbrc",
+    );
+
+    rerender({ currentOwnerId: "nina@bvbrc" });
+    expect(vi.mocked(sortItems)).toHaveBeenLastCalledWith(
+      items,
+      sort,
+      "nina@bvbrc",
     );
   });
 

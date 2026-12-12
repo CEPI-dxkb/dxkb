@@ -488,6 +488,113 @@ test.describe("keyboard: jobs list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
   });
 });
 
+test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
+  test("Tab reaches the file list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the folder, Escape clears, and Delete asks first (the lazy dialog's first mount) with focus back on its tile", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...workspacePopulatedOverrides,
+        ...a11yBackendOverrides,
+      ],
+    });
+    const deleteRequests: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        request.url().endsWith("/api/services/workspace") &&
+        (request.postData() ?? "").includes('"Workspace.delete"')
+      ) {
+        deleteRequests.push(request.url());
+      }
+    });
+    const wp = new WorkspacePage(page);
+    await wp.goto();
+    // Folders first, then files, each by name.
+    const names = ["Analysis", "Datasets", "logo.png", "notes.json", "sample.fastq"];
+    await expect(wp.rowByName("sample.fastq")).toBeVisible();
+    const region = wp.listRegion();
+    const expectSelected = async (selected: readonly string[]) => {
+      for (const name of names) {
+        await expect(wp.rowByName(name)).toHaveAttribute(
+          "aria-selected",
+          String(selected.includes(name)),
+        );
+      }
+    };
+
+    // A folder that has loaded gives its list the focus (100 ms after the path resolves); a Tab pressed
+    // across that moment would be redirected from wherever it was, so the walk starts after it.
+    await expect(region).toBeFocused();
+
+    // The toolbar comes first; the scroll region itself is the table's first Tab stop after the toolbar's last
+    // control, and its keys drive the cursor and the selection.
+    await wp.newFolderButton.focus();
+    await tabInto(page, "the workspace list", region);
+    await expect(region).toBeFocused();
+    await assertFocusVisible(page);
+    await expectSelected([]);
+
+    // The home folder's leading row ("View All Workspaces") comes first: it holds the cursor, never the selection.
+    // The next ArrowDown selects the first item alone, the one after moves on; focus stays on the region.
+    await page.keyboard.press("ArrowDown");
+    await expectSelected([]);
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["Analysis"]);
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["Datasets"]);
+    await expect(region).toBeFocused();
+
+    // Shift+ArrowUp extends the selection from the anchor (Datasets) to the row above.
+    await page.keyboard.press("Shift+ArrowUp");
+    await expectSelected(["Analysis", "Datasets"]);
+
+    // Space toggles the cursor's row (Analysis, which Shift moved the cursor to) out, and keeps the other.
+    await page.keyboard.press("Space");
+    await expectSelected(["Datasets"]);
+
+    // Ctrl/Cmd+A adds the whole folder; Escape clears the selection and keeps the cursor.
+    await page.keyboard.press("ControlOrMeta+a");
+    await expectSelected(names);
+    await page.keyboard.press("Escape");
+    await expectSelected([]);
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["Datasets"]);
+
+    // Tab walks on to the rail. The tile before Delete (Share) is blocked for every item, and stays a Tab stop
+    // that says why.
+    const deleteTile = wp.tile("Delete");
+    await pressUntilFocused(page, "Tab", "the Delete tile", deleteTile);
+    await expect(deleteTile).toHaveAttribute("aria-disabled", "false");
+    await page.keyboard.press("Shift+Tab");
+    const shareTile = wp.tile("Share");
+    await expect(shareTile).toBeFocused();
+    await expect(shareTile).toHaveAttribute("aria-disabled", "true");
+    await expect(shareTile).toHaveAccessibleDescription(
+      "Feature to be implemented later",
+    );
+    await page.keyboard.press("Tab");
+    await expect(deleteTile).toBeFocused();
+
+    // Enter opens the dialog that asks first: its first mount on this page (the tile preloaded its code when it
+    // took focus, so this is not a cold chunk load), with focus inside it. Escape closes it without a delete and
+    // returns focus to the tile.
+    await page.keyboard.press("Enter");
+    const dialog = wp.deleteDialog();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Datasets");
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(deleteTile).toBeFocused();
+    expect(deleteRequests).toEqual([]);
+    await expectSelected(["Datasets"]);
+  });
+});
+
 test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
   test("Tab reaches a row checkbox, Space selects it, Hide details panel toggles the panel and Services is reachable", async ({
     page,

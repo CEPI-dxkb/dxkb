@@ -31,6 +31,8 @@ export interface UseWorkspaceDirectoryReturn {
   isLoading: boolean;
   isFetching: boolean;
   hasLoaded: boolean;
+  /** When the listing last loaded (`dataUpdatedAt`); 0 before it has. */
+  dataUpdatedAt: number;
   error: Error | null;
   refetch: () => void;
   memberCountByPath: Record<string, number> | undefined;
@@ -252,6 +254,7 @@ export function useWorkspaceDirectory(
     isLoading: listingQuery.isLoading,
     isFetching: listingQuery.isFetching,
     hasLoaded: listingQuery.data !== undefined,
+    dataUpdatedAt: listingQuery.dataUpdatedAt,
     error: listingQuery.error ?? null,
     refetch,
     memberCountByPath,

@@ -5,16 +5,26 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
-import type { ListPermissionsResult } from "@/lib/services/workspace/domain";
+import type {
+  ListPermissionsResult,
+  WorkspaceItem,
+} from "@/lib/services/workspace/domain";
+import { normalizePath } from "@/lib/workspace/table-selection";
 import { useAuth } from "@/lib/auth/provider";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { useWorkspacePanel } from "@/contexts/workspace-panel-context";
-import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
+import {
+  useWorkspaceDialog,
+  WorkspaceDialogProvider,
+} from "@/contexts/workspace-dialog-context";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useWorkspacePathResolve } from "@/hooks/services/workspace/use-workspace-path-resolve";
 import { useWorkspaceDirectory } from "@/hooks/services/workspace/use-workspace-directory";
 import { useEnsureUserWorkspace } from "@/hooks/services/workspace/use-ensure-user-workspace";
-import { useWorkspaceFilteredItems } from "@/hooks/services/workspace/use-workspace-filtered-items";
+import {
+  isHiddenWorkspaceItem,
+  useWorkspaceFilteredItems,
+} from "@/hooks/services/workspace/use-workspace-filtered-items";
 import { useWorkspaceSelection } from "@/hooks/services/workspace/use-workspace-selection";
 import { useWorkspaceNavigation } from "@/hooks/services/workspace/use-workspace-navigation";
 import { useWorkspaceActionDispatch } from "@/hooks/services/workspace/use-workspace-action-dispatch";
@@ -36,14 +46,22 @@ import {
   type WorkspaceActionId,
 } from "./workspace-action-bar";
 import { extractAnnotationGenomeId } from "./workspace-job-action-bar";
-import { WorkspaceDialogs } from "./workspace-dialogs";
+import {
+  preloadTileDialog,
+  WorkspaceDialogs,
+  type WorkspaceDialogTiles,
+} from "./workspace-dialogs";
 import { WorkspaceNotFoundDialog } from "./workspace-not-found-dialog";
+import { countItemTypes } from "./workspace-filters";
 import { loadFavorites } from "@/lib/services/workspace/favorites";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import { addRecentFolder } from "@/lib/recent-workspace-folders";
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { isWorkspaceObjectMissing } from "@/lib/services/workspace/workspace-errors";
-import { type WorkspaceViewMode } from "@/types/workspace-browser";
+import {
+  type WorkspaceOpenSource,
+  type WorkspaceViewMode,
+} from "@/types/workspace-browser";
 import { noop } from "@/lib/utils";
 import {
   encodeWorkspaceSegment,
@@ -52,6 +70,12 @@ import {
 import { pickDirectoryMode } from "./workspace-directory-mode";
 
 type PublicWorkspaceLevel = "root" | "user" | "path";
+
+/** Focuses the table, unless focus is in the details panel (`ActionPanelShell`'s body). */
+function focusTableUnlessInPanel(table: WorkspaceDataTableHandle | null) {
+  if (document.activeElement?.closest('[data-slot="action-panel-body"]')) return;
+  table?.focus();
+}
 
 interface WorkspaceBrowserProps {
   mode: WorkspaceViewMode;
@@ -94,7 +118,8 @@ function useWorkspaceBrowser({
   const notFoundDismissed = dismissedPath === path;
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
-  const { panelManuallyHidden, setPanelExpanded } = useWorkspacePanel();
+  const { panelManuallyHidden, setPanelManuallyHidden, setPanelExpanded } =
+    useWorkspacePanel();
   const { state: dialogState, dispatch: dialogDispatch } = useWorkspaceDialog();
 
   const queryClient = useQueryClient();
@@ -112,6 +137,12 @@ function useWorkspaceBrowser({
     "workspaceShowHiddenFiles",
   );
   const tableRef = useRef<WorkspaceDataTableHandle>(null);
+  // The rail tiles that open a dialog, which hands focus back to them on close.
+  const downloadTileRef = useRef<HTMLButtonElement>(null);
+  const copyTileRef = useRef<HTMLButtonElement>(null);
+  const moveTileRef = useRef<HTMLButtonElement>(null);
+  const editTypeTileRef = useRef<HTMLButtonElement>(null);
+  const deleteTileRef = useRef<HTMLButtonElement>(null);
 
   const isHome = mode === "home";
   const isPublic = mode === "public";
@@ -173,6 +204,7 @@ function useWorkspaceBrowser({
     isLoading,
     isFetching,
     hasLoaded,
+    dataUpdatedAt,
     error,
     refetch,
     memberCountByPath,
@@ -203,6 +235,7 @@ function useWorkspaceBrowser({
     typeFilter: isJobResultView ? "all" : typeFilter,
     searchQuery: isJobResultView ? "" : deferredSearchQuery,
     sort,
+    currentOwnerId: fullWorkspaceUsername,
   });
 
   const {
@@ -211,11 +244,29 @@ function useWorkspaceBrowser({
     primaryItem,
     handleSelectItem,
     clearSelection,
+    selectAll,
   } = useWorkspaceSelection({
     processedItems,
     panelManuallyHidden,
     setPanelExpanded,
   });
+
+  // Bumped by an Enter-opened preview: the shell moves focus to the panel's heading.
+  const [panelOpenRequest, setPanelOpenRequest] = useState(0);
+
+  // A file a viewer reads, opened (a double-click, or Enter on the cursor row): the details panel
+  // opens at its Preview (`WorkspacePanel` previews a single viewable file), shown again if it was
+  // hidden by hand. Enter also moves focus to the panel's heading; a double-click leaves it in
+  // the table.
+  const previewItem = (item: WorkspaceItem, source: WorkspaceOpenSource) => {
+    const alreadyAlone =
+      selectedPaths.length === 1 &&
+      selectedPaths[0] === normalizePath(item.path);
+    if (!alreadyAlone) handleSelectItem(item);
+    setPanelManuallyHidden(false);
+    setPanelExpanded(true);
+    if (source === "keyboard") setPanelOpenRequest((count) => count + 1);
+  };
 
   const jobResultBasePath =
     isJobResultView && resolveQuery.data
@@ -229,6 +280,7 @@ function useWorkspaceBrowser({
     router,
     clearSelection,
     basePath: jobResultBasePath,
+    onPreview: previewItem,
   });
 
   const {
@@ -305,9 +357,14 @@ function useWorkspaceBrowser({
     ? () => { favoriteMutate(homeFolderPath); }
     : undefined;
 
+  // The table takes focus back after a selection change and after navigation, but never from
+  // the details panel: the toggle or an Enter-opened preview moves focus to its heading, and an
+  // Enter that also changed the selection would otherwise lose it 50 ms later.
   useEffect(() => {
     if (selectedItems.length === 0) return;
-    const id = setTimeout(() => tableRef.current?.focus(), 50);
+    const id = setTimeout(() => {
+      focusTableUnlessInPanel(tableRef.current);
+    }, 50);
     return () => {
       clearTimeout(id);
     };
@@ -315,7 +372,9 @@ function useWorkspaceBrowser({
 
   useEffect(() => {
     if (resolveQuery.isLoading) return;
-    const id = setTimeout(() => tableRef.current?.focus(), 100);
+    const id = setTimeout(() => {
+      focusTableUnlessInPanel(tableRef.current);
+    }, 100);
     return () => {
       clearTimeout(id);
     };
@@ -415,7 +474,7 @@ function useWorkspaceBrowser({
   }
 
   const { activeDialog } = dialogState;
-  const disabledAndLoading: WorkspaceActionId[] = [
+  const loadingActionIds: WorkspaceActionId[] = [
     ...(isDownloading ? (["download"] as const) : []),
     ...(isViewingGroup ? (["view"] as const) : []),
     ...(isDialogLoading && activeDialog?.type === "delete"
@@ -430,8 +489,24 @@ function useWorkspaceBrowser({
     ...(isFavoriting ? (["favorite"] as const) : []),
   ];
 
+  // What the table can show before the type filter and search: hidden files only when they are on.
+  const shownItems =
+    isJobResultView || showHiddenFiles
+      ? items
+      : items.filter((item) => !isHiddenWorkspaceItem(item));
+
   const canCreateItems =
     !isPublic && !isJobResultView && (isHome || canWriteToCurrentDir);
+
+  const canUpload = canCreateItems && !isAtSharedRoot;
+
+  const tileRefs: WorkspaceDialogTiles = {
+    download: downloadTileRef,
+    copy: copyTileRef,
+    move: moveTileRef,
+    editType: editTypeTileRef,
+    delete: deleteTileRef,
+  };
 
   return (
     <WorkspaceBrowserPresentation
@@ -439,30 +514,31 @@ function useWorkspaceBrowser({
       actionBar={
         <WorkspaceActionBar
           selection={selectedItems}
-          workspaceGuideUrl={workspaceGuideUrl}
           isCurrentSelectionFavorite={
             isJobResultView ? false : isCurrentSelectionFavorite
           }
-          disabledActionIds={isJobResultView ? [] : disabledAndLoading}
-          loadingActionIds={isJobResultView ? [] : disabledAndLoading}
+          loadingActionIds={loadingActionIds}
           readOnly={isPublic}
           onAction={handleAction}
+          onActionIntent={preloadTileDialog}
+          actionRefs={tileRefs}
         />
       }
+      // Drawn on every page a dialog tile can run on (a public folder's Download, a job's own
+      // outputs); each dialog loads on its first open, so this adds nothing to the first load.
       dialogs={
-        !isPublic && !isJobResultView ? (
-          <WorkspaceDialogs
-            currentUserWorkspaceRoot={currentUserWorkspaceRoot}
-            currentDirectoryPath={currentDirectoryPath}
-            isDialogLoading={isDialogLoading}
-            onConfirmDelete={handleConfirmDelete}
-            onCopyConfirm={handleCopyConfirm}
-            onCreateFolder={handleCreateFolder}
-            onCreateWorkspace={handleCreateWorkspace}
-            onEditTypeConfirm={handleEditTypeConfirm}
-            onRefetch={refetch}
-          />
-        ) : null
+        <WorkspaceDialogs
+          currentUserWorkspaceRoot={currentUserWorkspaceRoot}
+          currentDirectoryPath={currentDirectoryPath}
+          isDialogLoading={isDialogLoading}
+          onConfirmDelete={handleConfirmDelete}
+          onCopyConfirm={handleCopyConfirm}
+          onCreateFolder={handleCreateFolder}
+          onCreateWorkspace={handleCreateWorkspace}
+          onEditTypeConfirm={handleEditTypeConfirm}
+          onRefetch={refetch}
+          tileRefs={tileRefs}
+        />
       }
       notFoundDialog={
         <WorkspaceNotFoundDialog
@@ -478,27 +554,37 @@ function useWorkspaceBrowser({
       itemCount={
         isLoading || (shownError && items.length === 0)
           ? undefined
-          : items.length
+          : shownItems.length
       }
       currentUsername={currentUser}
+      currentOwnerId={fullWorkspaceUsername}
       workspaceRootUsername={isHome ? undefined : myWorkspaceRoot}
+      workspaceGuideUrl={workspaceGuideUrl}
       toolbar={{
         searchQuery: isJobResultView ? "" : searchQuery,
         onSearchChange: isJobResultView ? noop : setSearchQuery,
         typeFilter: isJobResultView ? "all" : typeFilter,
         onTypeFilterChange: isJobResultView ? noop : setTypeFilter,
-        onRefresh: retry.retry,
-        isRefreshing: isFetching,
+        // What the table can show before the type filter: hidden files only when they are on.
+        typeCounts: countItemTypes(shownItems),
         showHiddenFiles: isJobResultView ? true : showHiddenFiles,
-        onShowHiddenFilesChange: isJobResultView ? undefined : setShowHiddenFiles,
+        onShowHiddenFilesChange: isJobResultView ? noop : setShowHiddenFiles,
         onNewFolder: canCreateItems
           ? () => {
               dialogDispatch({ type: "OPEN_CREATE_FOLDER" });
             }
           : undefined,
-        onUpload: canCreateItems
+        // One condition for the Upload action and the table card's drop target; the shared
+        // workspace list takes a new workspace, not a file.
+        onUpload: canUpload
           ? () => {
               dialogDispatch({ type: "OPEN_UPLOAD" });
+            }
+          : undefined,
+        // `GridCard` hands over only a drop that holds files.
+        onFilesDropped: canUpload
+          ? (files: File[]) => {
+              dialogDispatch({ type: "OPEN_UPLOAD", files });
             }
           : undefined,
         onNewWorkspace:
@@ -507,6 +593,19 @@ function useWorkspaceBrowser({
                 dialogDispatch({ type: "OPEN_CREATE_WORKSPACE" });
               }
             : undefined,
+      }}
+      filtered={
+        !isJobResultView && (deferredSearchQuery !== "" || typeFilter !== "all")
+      }
+      onClearFilters={() => {
+        setSearchQuery("");
+        setTypeFilter("all");
+      }}
+      footer={{
+        total: shownItems.length,
+        updatedAt: dataUpdatedAt,
+        refreshing: isFetching,
+        onRefresh: retry.retry,
       }}
       error={shownError}
       hasLoadedItems={items.length > 0}
@@ -517,6 +616,7 @@ function useWorkspaceBrowser({
           ? {
               kind: "jobResult",
               source: isHome ? "home" : "shared",
+              basePath: jobResultBasePath,
               resolvedJobMeta: resolveQuery.data ?? null,
               annotationGenomeId: resolveQuery.data
                 ? extractAnnotationGenomeId(resolveQuery.data, processedItems)
@@ -543,10 +643,24 @@ function useWorkspaceBrowser({
       onSelect={handleSelectItem}
       onItemDoubleClick={handleItemDoubleClick}
       onClearSelection={clearSelection}
+      onSelectAll={selectAll}
+      panelOpenRequest={panelOpenRequest}
     />
   );
 }
 
-export function WorkspaceBrowser(props: WorkspaceBrowserProps) {
+function WorkspaceBrowserContent(props: WorkspaceBrowserProps) {
   return useWorkspaceBrowser(props);
+}
+
+/**
+ * One folder of the Workspace. Its dialogs' state is its own: the pages key the browser by its
+ * path, so a dialog open in one folder (left by the back button, say) never opens in the next.
+ */
+export function WorkspaceBrowser(props: WorkspaceBrowserProps) {
+  return (
+    <WorkspaceDialogProvider>
+      <WorkspaceBrowserContent {...props} />
+    </WorkspaceDialogProvider>
+  );
 }

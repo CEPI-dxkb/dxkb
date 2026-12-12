@@ -106,6 +106,50 @@ describe("useWorkspaceSelection", () => {
     expect(result.current.selectedPaths).toEqual(["a.txt", "c.txt"]);
   });
 
+  it("selectAll selects every listed item, keeps its identity and opens the details", () => {
+    const setPanelExpanded = vi.fn();
+    const items = [
+      makeItem({ name: "a.txt", path: "/a.txt" }),
+      makeItem({ name: "docs", path: "/docs", type: "folder" }),
+      makeItem({ name: "c.txt", path: "/c.txt" }),
+    ];
+    const { result } = renderHook(() =>
+      useWorkspaceSelection({
+        ...defaultProps,
+        processedItems: items,
+        setPanelExpanded,
+      }),
+    );
+    const selectAll = result.current.selectAll;
+
+    act(() => {
+      result.current.selectAll();
+    });
+
+    expect(result.current.selectedPaths).toEqual(["a.txt", "docs", "c.txt"]);
+    expect(setPanelExpanded).toHaveBeenCalledWith(true);
+    expect(result.current.selectAll).toBe(selectAll);
+  });
+
+  it("selectAll leaves a manually hidden panel closed", () => {
+    const setPanelExpanded = vi.fn();
+    const items = [makeItem({ name: "a.txt", path: "/a.txt" })];
+    const { result } = renderHook(() =>
+      useWorkspaceSelection({
+        processedItems: items,
+        panelManuallyHidden: true,
+        setPanelExpanded,
+      }),
+    );
+
+    act(() => {
+      result.current.selectAll();
+    });
+
+    expect(result.current.selectedPaths).toEqual(["a.txt"]);
+    expect(setPanelExpanded).not.toHaveBeenCalled();
+  });
+
   it("updates selection immediately and defers panel expansion", () => {
     vi.useFakeTimers();
     const item = makeItem({

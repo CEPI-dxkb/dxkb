@@ -190,4 +190,61 @@ describe("WorkspaceDialogContext", () => {
       }),
     );
   });
+
+  it("opened starts empty and keeps each dialog's last content through CLOSE", () => {
+    const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
+    expect(result.current.state.opened).toEqual({});
+
+    const items = [
+      { id: "1", name: "folder", path: "/test/folder", type: "folder", size: 0 },
+    ] as WorkspaceItem[];
+
+    act(() => {
+      result.current.dispatch({ type: "OPEN_COPY", items, mode: "move" });
+    });
+    act(() => {
+      result.current.dispatch({ type: "CLOSE" });
+    });
+    act(() => {
+      result.current.dispatch({ type: "OPEN_DELETE", items });
+    });
+    act(() => {
+      result.current.dispatch({
+        type: "SET_DELETE_NON_EMPTY_PATHS",
+        paths: ["/test/folder"],
+      });
+    });
+    act(() => {
+      result.current.dispatch({ type: "CLOSE" });
+    });
+
+    expect(result.current.state.activeDialog).toBeNull();
+    expect(result.current.state.opened).toEqual({
+      copy: { type: "copy", items, mode: "move" },
+      delete: { type: "delete", items, nonEmptyPaths: ["/test/folder"] },
+    });
+  });
+
+  it("opened follows the latest open of a dialog", () => {
+    const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
+    const items = [
+      { id: "1", name: "file.txt", path: "/test/file.txt", type: "contigs", size: 0 },
+    ] as WorkspaceItem[];
+
+    act(() => {
+      result.current.dispatch({ type: "OPEN_COPY", items, mode: "move" });
+    });
+    act(() => {
+      result.current.dispatch({ type: "OPEN_COPY", items, mode: "copy" });
+    });
+
+    expect(result.current.state.opened.copy).toEqual({
+      type: "copy",
+      items,
+      mode: "copy",
+    });
+    expect(result.current.state.opened.copy).toBe(
+      result.current.state.activeDialog,
+    );
+  });
 });

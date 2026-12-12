@@ -6,6 +6,8 @@ import {
   formatOwner,
   getDotPathRelative,
   hasWriteAccess,
+  canEditWorkspaceItem,
+  formatMemberCount,
   sortItems,
   dedupeKeepOrder,
   getJobResultDotPath,
@@ -17,6 +19,8 @@ import {
   getNonEmptyFolderPaths,
   ensureDestinationWriteAccess,
   namedObjectConfirmation,
+  ownerAvatarTone,
+  ownerDisplayName,
 } from "@/lib/services/workspace/helpers";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
@@ -119,6 +123,30 @@ describe("hasWriteAccess", () => {
   });
 });
 
+describe("canEditWorkspaceItem", () => {
+  it.each(["o", "a", "w"])("lets the user edit with their own %s permission", (user) => {
+    expect(canEditWorkspaceItem(makeItem({ permissions: { user } }))).toBe(true);
+  });
+
+  it("ignores a global write permission and refuses a read-only user", () => {
+    expect(
+      canEditWorkspaceItem(makeItem({ permissions: { user: "r", global: "w" } })),
+    ).toBe(false);
+    expect(canEditWorkspaceItem(makeItem({ permissions: undefined }))).toBe(false);
+  });
+});
+
+describe("formatMemberCount", () => {
+  it.each([
+    [0, "—"],
+    [1, "Only me"],
+    [3, "3 members"],
+    [1234, "1,234 members"],
+  ])("formats %d as %s", (count, text) => {
+    expect(formatMemberCount(count)).toBe(text);
+  });
+});
+
 describe("sortItems", () => {
   const folder = makeItem({ name: "zFolder", type: "folder", size: 0, timestamp: 100 });
   const jobResult = makeItem({ name: "aJob", type: "job_result", size: 0, timestamp: 200 });
@@ -165,6 +193,32 @@ describe("sortItems", () => {
     const sorted = sortItems([fileA, fileB], { field: "createdAt", direction: "asc" });
     expect(sorted[0].name).toBe("beta.txt");
     expect(sorted[1].name).toBe("alpha.txt");
+  });
+
+  it("sorts by the Type column's plain names, not the backend ids", () => {
+    const items = [
+      makeItem({ name: "hits.afa", type: "aligned_protein_fasta" }),
+      makeItem({ name: "draft.fasta", type: "contigs" }),
+      makeItem({ name: "table.csv", type: "csv" }),
+      makeItem({ name: "report.docx", type: "docx" }),
+      makeItem({ name: "report.doc", type: "doc" }),
+    ];
+
+    const ascending = sortItems(items, { field: "type", direction: "asc" });
+    // "Contigs", "CSV table", "Protein alignment", "Word document" (doc, then docx: the id
+    // breaks the tie). By id, aligned_protein_fasta would come first.
+    expect(ascending.map((item) => item.type)).toEqual([
+      "contigs",
+      "csv",
+      "aligned_protein_fasta",
+      "doc",
+      "docx",
+    ]);
+    expect(
+      sortItems(items, { field: "type", direction: "desc" }).map(
+        (item) => item.type,
+      ),
+    ).toEqual(["docx", "doc", "aligned_protein_fasta", "csv", "contigs"]);
   });
 
   it("reverses text-before-digit order when direction is desc", () => {
@@ -487,6 +541,54 @@ describe("sortItems - additional fields", () => {
   });
 });
 
+describe("sortItems by Owner", () => {
+  const items = [
+    makeItem({ id: "zack", ownerId: "zack@bvbrc" }),
+    makeItem({ id: "nina", ownerId: "nina@bvbrc" }),
+    makeItem({ id: "bob", ownerId: "bob@other.com" }),
+    makeItem({ id: "alice", ownerId: "alice@bvbrc" }),
+    makeItem({ id: "nobody", ownerId: undefined }),
+  ];
+  const ids = (sorted: WorkspaceItem[]) => sorted.map((item) => item.id);
+
+  it("sorts by the text the Owner cell shows: the signed-in user's own items read \"me\"", () => {
+    expect(
+      ids(sortItems(items, { field: "ownerId", direction: "asc" }, "zack@bvbrc")),
+    ).toEqual(["nobody", "alice", "bob", "zack", "nina"]);
+    expect(
+      ids(sortItems(items, { field: "ownerId", direction: "desc" }, "zack@bvbrc")),
+    ).toEqual(["nina", "zack", "bob", "alice", "nobody"]);
+  });
+
+  it("sorts by the shown name, without the @bvbrc realm, when no one is signed in", () => {
+    expect(
+      ids(sortItems(items, { field: "ownerId", direction: "asc" })),
+    ).toEqual(["nobody", "alice", "bob", "nina", "zack"]);
+  });
+
+  it("breaks a tie between two owners shown alike on the raw id", () => {
+    const realm = makeItem({ id: "realm", ownerId: "alice@bvbrc" });
+    const bare = makeItem({ id: "bare", ownerId: "alice" });
+    expect(
+      ids(sortItems([realm, bare], { field: "ownerId", direction: "asc" })),
+    ).toEqual(["bare", "realm"]);
+    expect(
+      ids(sortItems([bare, realm], { field: "ownerId", direction: "desc" })),
+    ).toEqual(["realm", "bare"]);
+  });
+});
+
+describe("ownerDisplayName", () => {
+  it("reads \"me\" for the signed-in user's own items, the name without its realm otherwise", () => {
+    expect(ownerDisplayName("zack@bvbrc", "zack@bvbrc")).toBe("me");
+    expect(ownerDisplayName("alice@bvbrc", "zack@bvbrc")).toBe("alice");
+    expect(ownerDisplayName("alice@bvbrc", undefined)).toBe("alice");
+    expect(ownerDisplayName("", "zack@bvbrc")).toBe("—");
+    // An empty signed-in id is no one: an item with no owner is not "me".
+    expect(ownerDisplayName("", "")).toBe("—");
+  });
+});
+
 describe("getFolderPathsFromItems", () => {
   it("returns paths for folder-type items", () => {
     const items = [
@@ -561,6 +663,17 @@ describe("formatOwner", () => {
 
   it("returns em-dash for empty string", () => {
     expect(formatOwner("")).toBe("—");
+  });
+});
+
+describe("ownerAvatarTone", () => {
+  it.each([
+    ["demo@bvbrc", "info"],
+    ["alice@bvbrc", "teal"],
+    ["bob@bvbrc", "violet"],
+    ["bob@patricbrc.org", "success"],
+  ])("%s gets the %s avatar tone", (owner, tone) => {
+    expect(ownerAvatarTone(owner)).toBe(tone);
   });
 });
 

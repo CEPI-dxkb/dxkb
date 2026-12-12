@@ -1,267 +1,255 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  TooltipProvider,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip";
+import { forwardRef, type RefObject } from "react";
 import {
   Box,
-  Download,
-  Trash2,
-  Pencil,
   Copy,
-  Move,
-  Star,
-  BookOpen,
-  Type,
-  Share2,
+  Download,
   Eye,
+  Move,
+  Pencil,
   Rows3,
+  Share2,
+  Star,
+  Trash2,
+  Type,
   type LucideIcon,
+  type LucideProps,
 } from "lucide-react";
-
+import { RailTile, railBadge } from "@/components/shared/grid/action-rail";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { formatInteger } from "@/lib/number-format";
+import { cn } from "@/lib/utils";
 import { findProtectedFolders } from "@/lib/services/workspace/protected-folders";
+import { canEditWorkspaceItem } from "@/lib/services/workspace/helpers";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
-const writePermissions = new Set(["o", "a", "w"]);
-
 export type WorkspaceActionId =
-  | "guide"
   | "view"
-  | "download"
-  | "delete"
-  | "rename"
-  | "copy"
-  | "move"
-  | "editType"
   | "viewer3d"
   | "msaViewer"
+  | "download"
+  | "copy"
+  | "move"
+  | "rename"
+  | "editType"
   | "favorite"
-  | "share";
+  | "share"
+  | "delete";
 
-interface ActionConfig {
+type Selection = readonly WorkspaceItem[];
+
+export interface WorkspaceActionConfig {
   id: WorkspaceActionId;
   label: string;
   icon: LucideIcon;
-  validTypes: string[] | "*";
-  requireWrite?: boolean;
-  singleOnly?: boolean;
-  disabledWithTooltip?: string;
+  /** Why the action cannot run on `selection`; `null` when it can. */
+  disabledReason: (selection: Selection) => string | null;
+  /** Runs in a public (read-only) workspace: it only reads what is selected. */
+  readOnlyAllowed?: boolean;
+  destructive?: boolean;
+  /** The tile counts the items it acts on (its bubble and "(N selected)"). */
+  counts?: boolean;
 }
 
-const actionConfig: ActionConfig[] = [
-  { id: "guide", label: "GUIDE", icon: BookOpen, validTypes: "*" },
+const editReason = "Select items you can edit";
+const readOnlyReason = "Public workspaces are read-only";
+
+function canEditAll(selection: Selection): boolean {
+  return selection.length > 0 && selection.every(canEditWorkspaceItem);
+}
+
+/** A viewer opens one item of its types: more than one asks for one, ahead of the type. */
+function oneOf(types: readonly string[], typeReason: string) {
+  return (selection: Selection): string | null => {
+    if (selection.length > 1) return "Select one item";
+    return selection.length === 1 && types.includes(selection[0].type)
+      ? null
+      : typeReason;
+  };
+}
+
+/** Every tile is always listed; one the selection blocks is disabled in place with its reason. */
+export const workspaceActions: readonly WorkspaceActionConfig[] = [
   {
     id: "view",
-    label: "VIEW",
+    label: "View",
     icon: Eye,
-    validTypes: ["genome_group"],
-    singleOnly: true,
-  },
-  { id: "download", label: "DOWNLOAD", icon: Download, validTypes: "*" },
-  {
-    id: "delete",
-    label: "DELETE",
-    icon: Trash2,
-    validTypes: "*",
-    requireWrite: true,
-  },
-  {
-    id: "rename",
-    label: "RENAME",
-    icon: Pencil,
-    validTypes: "*",
-    requireWrite: true,
-    disabledWithTooltip:
-      "Rename has been temporarily disabled while we address a technical issue.",
-  },
-  { id: "copy", label: "COPY", icon: Copy, validTypes: "*" },
-  {
-    id: "move",
-    label: "MOVE",
-    icon: Move,
-    validTypes: "*",
-    requireWrite: true,
-  },
-  {
-    id: "editType",
-    label: "EDIT TYPE",
-    icon: Type,
-    validTypes: "*",
-    requireWrite: true,
+    readOnlyAllowed: true,
+    disabledReason: oneOf(["genome_group"], "Select one genome group"),
   },
   {
     id: "viewer3d",
-    label: "3D VIEWER",
+    label: "3D viewer",
     icon: Box,
-    validTypes: ["pdb"],
-    singleOnly: true,
+    disabledReason: oneOf(["pdb"], "Select one PDB file"),
   },
   {
     id: "msaViewer",
-    label: "MSA VIEWER",
+    label: "MSA viewer",
     icon: Rows3,
-    validTypes: ["aligned_protein_fasta", "aligned_dna_fasta"],
-    singleOnly: true,
+    readOnlyAllowed: true,
+    disabledReason: oneOf(
+      ["aligned_protein_fasta", "aligned_dna_fasta"],
+      "Select one aligned FASTA file",
+    ),
   },
-  { id: "favorite", label: "FAVORITE", icon: Star, validTypes: ["folder"] },
+  {
+    id: "download",
+    label: "Download",
+    icon: Download,
+    readOnlyAllowed: true,
+    counts: true,
+    disabledReason: (selection) =>
+      selection.length > 0 ? null : "Select items to download",
+  },
+  {
+    id: "copy",
+    label: "Copy",
+    icon: Copy,
+    disabledReason: (selection) =>
+      selection.length > 0 ? null : "Select items to copy",
+  },
+  {
+    id: "move",
+    label: "Move",
+    icon: Move,
+    disabledReason: (selection) => (canEditAll(selection) ? null : editReason),
+  },
+  {
+    id: "rename",
+    label: "Rename",
+    icon: Pencil,
+    disabledReason: () =>
+      "Rename has been temporarily disabled while we address a technical issue.",
+  },
+  {
+    id: "editType",
+    label: "Edit type",
+    icon: Type,
+    disabledReason: (selection) => {
+      if (selection.some((item) => item.type === "job_result")) {
+        return 'Cannot change "job_result" type';
+      }
+      return canEditAll(selection) ? null : editReason;
+    },
+  },
+  {
+    id: "favorite",
+    label: "Favorite",
+    icon: Star,
+    disabledReason: (selection) =>
+      selection.length > 0 && selection.every((item) => item.type === "folder")
+        ? null
+        : "Only folders can be favorites",
+  },
   {
     id: "share",
-    label: "SHARE",
+    label: "Share",
     icon: Share2,
-    validTypes: ["folder"],
-    requireWrite: true,
-    disabledWithTooltip: "Feature to be implemented later",
+    disabledReason: () => "Feature to be implemented later",
+  },
+  {
+    id: "delete",
+    label: "Delete",
+    icon: Trash2,
+    destructive: true,
+    disabledReason: (selection) => {
+      const paths = selection.map((item) => item.path).filter(Boolean);
+      if (findProtectedFolders(paths).length > 0) {
+        return "This folder is essential to your workspace and cannot be deleted.";
+      }
+      return canEditAll(selection) ? null : editReason;
+    },
   },
 ];
 
-function getSelectionDisabledTooltip(
-  action: ActionConfig,
-  selection: WorkspaceItem[],
-): string | undefined {
-  if (
-    action.id === "editType" &&
-    selection.some((s) => s.type === "job_result")
-  ) {
-    return 'Cannot change "job_result" type';
-  }
-  if (action.id === "delete") {
-    const paths = selection
-      .map((s) => s.path)
-      .filter((p): p is string => Boolean(p));
-    if (findProtectedFolders(paths).length > 0) {
-      return "This folder is essential to your workspace and cannot be deleted.";
-    }
-  }
-  return undefined;
+/** Why `action` cannot run on `selection` here; `null` when it can. A public workspace allows only reading. */
+export function workspaceActionBlockedReason(
+  action: WorkspaceActionConfig,
+  selection: Selection,
+  { readOnly }: { readOnly: boolean },
+): string | null {
+  if (readOnly && action.readOnlyAllowed !== true) return readOnlyReason;
+  return action.disabledReason(selection);
 }
 
-function isActionValidForSelection(
-  action: ActionConfig,
-  selection: WorkspaceItem[],
-): boolean {
-  if (action.id === "guide") return true;
-  if (selection.length === 0) return false;
-
-  const validTypes =
-    action.validTypes === "*" ? null : new Set(action.validTypes);
-  const typesMatch =
-    validTypes === null || selection.every((s) => validTypes.has(s.type));
-  if (!typesMatch) return false;
-
-  if (action.singleOnly && selection.length > 1) return false;
-
-  if (action.requireWrite) {
-    const hasWrite = selection.every((s) =>
-      writePermissions.has(s.permissions?.user ?? ""),
+/** The Favorite tile's star while the selected folder is a favorite. */
+const FilledStar = forwardRef<SVGSVGElement, LucideProps>(
+  function FilledStar(props, ref) {
+    return (
+      <Star ref={ref} {...props} className={cn(props.className, "fill-current")} />
     );
-    if (!hasWrite) return false;
-  }
-
-  return true;
-}
+  },
+);
 
 export interface WorkspaceActionBarProps {
   selection: WorkspaceItem[];
-  workspaceGuideUrl: string;
-  currentPath?: string;
-  disabledActionIds?: WorkspaceActionId[];
-  loadingActionIds?: WorkspaceActionId[];
+  loadingActionIds?: readonly WorkspaceActionId[];
   isCurrentSelectionFavorite?: boolean;
   readOnly?: boolean;
   onAction?: (actionId: WorkspaceActionId, selection: WorkspaceItem[]) => void;
+  /** The pointer entered, or focus reached, a tile that can run: what it opens can start loading. */
+  onActionIntent?: (actionId: WorkspaceActionId) => void;
+  /** The tiles a dialog hands focus back to when it closes (`finalFocus`). */
+  actionRefs?: Partial<
+    Record<WorkspaceActionId, RefObject<HTMLButtonElement | null>>
+  >;
 }
-
-// The MSA viewer only reads the file, so a read-only (public) workspace keeps it.
-const readOnlyAllowedActions = new Set([
-  "guide",
-  "view",
-  "download",
-  "msaViewer",
-]);
 
 export function WorkspaceActionBar({
   selection,
-  workspaceGuideUrl,
-  disabledActionIds,
   loadingActionIds,
   isCurrentSelectionFavorite = false,
   readOnly = false,
   onAction,
+  onActionIntent,
+  actionRefs,
 }: WorkspaceActionBarProps) {
-  const visibleActions = actionConfig.filter((action) => {
-    if (readOnly && !readOnlyAllowedActions.has(action.id)) return false;
-    return isActionValidForSelection(action, selection);
-  });
-  const isDisabled = (actionId: WorkspaceActionId) =>
-    disabledActionIds?.includes(actionId) ?? false;
-  const isLoading = (actionId: WorkspaceActionId) =>
-    loadingActionIds?.includes(actionId) ?? false;
-  const isPermanentlyDisabled = (action: ActionConfig) =>
-    !!action.disabledWithTooltip;
-
   return (
     <TooltipProvider>
-      <div className="flex flex-col gap-1">
-        {visibleActions.map((action) => {
-          const Icon = action.icon;
-          const showSpinner = isLoading(action.id);
-          const isFavoriteAction = action.id === "favorite";
-          const showFilledStar =
-            isFavoriteAction && isCurrentSelectionFavorite && !showSpinner;
-          const dynamicTooltip = getSelectionDisabledTooltip(action, selection);
-          const tooltipText = action.disabledWithTooltip ?? dynamicTooltip;
-          const disabled =
-            isDisabled(action.id) ||
-            isPermanentlyDisabled(action) ||
-            !!dynamicTooltip;
-          const buttonEl = (
-            <Button
-              key={action.id}
-              variant="rail"
-              size="tile"
-              disabled={disabled}
-              onClick={() =>
-                action.id === "guide"
-                  ? window.open(
-                      workspaceGuideUrl,
-                      "_blank",
-                      "noopener,noreferrer",
-                    )
-                  : onAction?.(action.id, selection)
-              }
-            >
-              {showSpinner ? (
-                <Spinner className="size-4 shrink-0" />
-              ) : showFilledStar ? (
-                <Star className="size-4 shrink-0 fill-current" />
-              ) : (
-                <Icon className="size-4 shrink-0" />
-              )}
-              <span className="text-[9px] leading-tight font-medium">
-                {action.label}
-              </span>
-            </Button>
+      {/* The rail that holds the tiles (`ActionRail`) makes them its "Actions" group. A row below
+         `md`, where the shell stacks and the rail is a row under the table (as `SearchActionBar`). */}
+      <div className="flex flex-col items-center gap-1 max-md:flex-row">
+        {workspaceActions.map((action) => {
+          const disabledReason = workspaceActionBlockedReason(
+            action,
+            selection,
+            { readOnly },
           );
-          return tooltipText && disabled ? (
-            <Tooltip key={action.id}>
-              <TooltipTrigger
-                render={
-                  <span className="inline-flex w-full cursor-not-allowed">
-                    {buttonEl}
-                  </span>
+          const counted = action.counts === true && disabledReason === null;
+          // A blocked tile cannot open what its action loads, so hovering or focusing it starts nothing.
+          const intent =
+            disabledReason === null
+              ? () => {
+                  onActionIntent?.(action.id);
                 }
-              />
-              <TooltipContent side="left">
-                <p>{tooltipText}</p>
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            buttonEl
+              : undefined;
+          return (
+            <RailTile
+              key={action.id}
+              ref={actionRefs?.[action.id]}
+              onPointerEnter={intent}
+              onFocus={intent}
+              label={action.label}
+              icon={
+                action.id === "favorite" && isCurrentSelectionFavorite
+                  ? FilledStar
+                  : action.icon
+              }
+              disabledReason={disabledReason}
+              destructive={action.destructive}
+              badge={counted ? railBadge(selection.length, false) : null}
+              selectedNote={
+                counted
+                  ? `${formatInteger(selection.length)} selected`
+                  : undefined
+              }
+              loading={loadingActionIds?.includes(action.id) ?? false}
+              onClick={() => {
+                onAction?.(action.id, selection);
+              }}
+            />
           );
         })}
       </div>

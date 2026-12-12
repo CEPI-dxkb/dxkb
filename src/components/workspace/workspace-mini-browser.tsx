@@ -17,8 +17,10 @@ import {
 import { isFolderType } from "@/lib/services/workspace/utils";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
-import type { WorkspaceTableLoadError } from "./workspace-file-table";
-import { WorkspaceMiniBrowserTable } from "./workspace-mini-browser-table";
+import {
+  WorkspaceMiniBrowserTable,
+  type WorkspaceTableLoadError,
+} from "./workspace-mini-browser-table";
 
 export interface WorkspaceMiniBrowserProps {
   initialPath: string;

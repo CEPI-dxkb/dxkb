@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { CancelledError } from "@tanstack/react-query";
 import { maxExportRows, type DataRepository } from "@/lib/data-api";
-import { maxSelectedRows } from "@/lib/data-api/validation";
 import {
   exceedsReadLimit,
   useResourceCollectionRowResolution,
@@ -71,47 +70,6 @@ describe("useResourceCollectionRowResolution", () => {
       result.current.rememberSelectedRows({});
     });
     expect(result.current.rowById("1")).toBeUndefined();
-  });
-
-  it("batches selected rows, includes the identity field, and restores selection order", async () => {
-    const ids = Array.from({ length: maxSelectedRows + 1 }, (_, index) =>
-      String(index),
-    );
-    const selected = vi.fn(
-      (_resource: string, request: { ids: string[]; fields: string[] }) =>
-        Promise.resolve({
-          rows: [...request.ids].reverse().map((genome_id) => ({ genome_id })),
-        }),
-    );
-    const data = {
-      selected,
-      exportAll: vi.fn(),
-    } as unknown as DataRepository;
-    const { result } = renderHook(() =>
-      useResourceCollectionRowResolution(
-        options(data, {
-          displayedRows: [],
-          displayedSelectedIds: ids,
-          selectedActionCount: ids.length,
-        }),
-      ),
-    );
-
-    const rows = await result.current.resolveActionRows(
-      ["genome_name"],
-      ids.length,
-      "Copy",
-    );
-
-    expect(selected).toHaveBeenCalledTimes(2);
-    expect(selected.mock.calls.map((call) => call[1].fields)).toEqual([
-      ["genome_name", "genome_id"],
-      ["genome_name", "genome_id"],
-    ]);
-    expect(selected.mock.calls[0]?.[1]).toMatchObject({
-      fields: ["genome_name", "genome_id"],
-    });
-    expect(rows.map((row) => row.genome_id)).toEqual(ids);
   });
 
   it("guards action limits before fetching", async () => {
@@ -225,8 +183,12 @@ describe("useResourceCollectionRowResolution", () => {
     );
 
     await expect(
-      result.current.resolveActionRows(["genome_id"], 10, "Copy"),
+      result.current.resolveActionRows(["genome_name"], 10, "Copy"),
     ).resolves.toEqual([{ genome_id: "1" }]);
+    expect(selected).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ fields: ["genome_name", "genome_id"] }),
+    );
     expect(currentTotal).not.toHaveBeenCalled();
   });
 

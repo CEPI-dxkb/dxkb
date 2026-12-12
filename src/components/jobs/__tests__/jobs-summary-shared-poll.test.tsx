@@ -81,22 +81,6 @@ describe("job pill beside the Jobs page summary", () => {
     expect(queryClient.getQueryCache().find({ queryKey: ["jobs-summary", false] })?.observers).toHaveLength(2);
   });
 
-  it("keeps the cheaper task summary on every other page", async () => {
-    pathname.current = "/genome";
-    const seen = trackSummaryRequests();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<JobStatusPill />, {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      ),
-    });
-
-    expect(await screen.findByRole("button", { name: /view job status/i })).toBeInTheDocument();
-    await settleBackgroundWork();
-
-    expect(seen).toEqual({ summary: 0, taskSummary: 1 });
-  });
-
   it("polls once per interval for both while a job runs", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     try {

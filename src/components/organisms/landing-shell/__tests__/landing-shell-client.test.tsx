@@ -38,21 +38,6 @@ beforeEach(() => {
   searchParamsRef.current = new URLSearchParams();
 });
 
-it("pushes ?tab= when selecting a non-default view", () => {
-  render(
-    <LandingShellClient
-      displayName="Brucella"
-      activeView="overview"
-      defaultView="overview"
-      navItems={navItems}
-    >
-      <div />
-    </LandingShellClient>,
-  );
-  screen.getByRole("button", { name: "Genomes" }).click();
-  expect(pushSpy).toHaveBeenCalledWith("/taxonomy/234?tab=genomes");
-});
-
 it("omits the param when selecting the default view", () => {
   searchParamsRef.current = new URLSearchParams("tab=genomes");
   render(

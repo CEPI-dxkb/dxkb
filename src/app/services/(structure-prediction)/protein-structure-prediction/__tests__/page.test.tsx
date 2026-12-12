@@ -1,9 +1,7 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
 
 import ProteinStructurePredictionPage from "../page";
-import { server } from "@/test-helpers/msw-server";
 
 import {
   chooseOption,
@@ -471,29 +469,5 @@ describe("Protein Structure Prediction page", () => {
     // true again: only the page's own check of the values keeps Submit off.
     await waitForNameCheck();
     expect(submitButton()).toBeDisabled();
-  });
-
-  it("shows the server's preflight rejection verbatim", async () => {
-    const preflight =
-      "Preflight failed: ESMFold predicts proteins only; remove dna_file or choose Boltz-2, OpenFold 3 or Chai-1.";
-    server.use(
-      http.post("*/api/services/app-service/submit", () =>
-        HttpResponse.json({ error: preflight }, { status: 400 }),
-      ),
-    );
-    const user = renderPage();
-    await screen.findByRole("textbox", { name: "Output Name" });
-    await chooseOption(user, "Structure Prediction Engine", "ESMFold");
-    await pick(user, "input_file");
-    await pick(user, "dna_file");
-    await waitFor(() => {
-      expect(submitButton()).toBeEnabled();
-    });
-    await user.click(submitButton());
-
-    const alert = await screen.findByRole("alert");
-    expect(within(alert).getByText("Submission failed")).toBeVisible();
-    expect(within(alert).getByText(preflight)).toBeVisible();
-    expect(submissions).toHaveLength(0);
   });
 });

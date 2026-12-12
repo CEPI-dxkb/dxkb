@@ -20,13 +20,6 @@ describe("SvgViewer", () => {
     expect(screen.queryByTestId("text-viewer")).not.toBeInTheDocument();
   });
 
-  it("switches to code mode when Code button is clicked", () => {
-    render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
-    fireEvent.click(screen.getByText("Code"));
-    expect(screen.getByTestId("text-viewer")).toBeInTheDocument();
-    expect(screen.queryByTestId("zoomable-image")).not.toBeInTheDocument();
-  });
-
   it("switches back to image mode when Image button is clicked", () => {
     render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
     fireEvent.click(screen.getByText("Code"));

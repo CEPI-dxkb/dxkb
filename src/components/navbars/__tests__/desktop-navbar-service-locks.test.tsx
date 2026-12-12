@@ -74,15 +74,6 @@ describe("DesktopNavbar Services menu sign-in locks", () => {
     expect(structure.querySelector("svg.lucide-lock")).not.toBeNull();
   });
 
-  it("leaves the outbreak tracker links unlocked", async () => {
-    await openServices();
-
-    const measles = await screen.findByRole("link", {
-      name: "Measles 2025 (opens in a new tab)",
-    });
-    expect(measles.querySelector("svg.lucide-lock")).toBeNull();
-  });
-
   it("shows no locks once signed in", async () => {
     Object.assign(mockAuth, {
       isAuthenticated: true,

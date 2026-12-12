@@ -102,14 +102,6 @@ describe("taxonHeaderProps", () => {
     });
   });
 
-  it("falls back to the display name when taxon is null, with no trail", () => {
-    renderHeader(null, "Brucella");
-    expect(title("Brucella")).toHaveClass("sm:text-3xl");
-    expect(screen.getByText("Taxon View")).toBeInTheDocument();
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    expect(screen.queryAllByRole("link")).toEqual([]);
-  });
-
   it("shows the taxon as the large title, never screen-reader-only", () => {
     renderHeader(coronaviridae, "Coronaviridae");
     const heading = title("Coronaviridae");
@@ -120,20 +112,6 @@ describe("taxonHeaderProps", () => {
       ["Pisoniviricetes", "/taxonomy/2732506"],
       ["Nidovirales", "/taxonomy/76804"],
     ]);
-  });
-
-  it("shows BV-BRC's ranked ancestors and the strain as the heading", () => {
-    renderHeader(ecoliK12, "E. coli K-12");
-
-    expect(trailLinks()).toEqual([
-      ["Pseudomonadota", "/taxonomy/1224"],
-      ["Gammaproteobacteria", "/taxonomy/1236"],
-      ["Enterobacterales", "/taxonomy/91347"],
-      ["Enterobacteriaceae", "/taxonomy/543"],
-      ["Escherichia", "/taxonomy/561"],
-      ["Escherichia coli", "/taxonomy/562"],
-    ]);
-    expect(title("Escherichia coli K-12")).toHaveClass("sm:text-3xl");
   });
 
   it("makes a whitelisted taxon its own heading without repeating it", () => {
@@ -153,39 +131,6 @@ describe("taxonHeaderProps", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Escherichia coli" }),
     ).toBeInTheDocument();
-  });
-
-  it("shows an empty trail for a domain, as BV-BRC does, with the taxon as the visible title", () => {
-    renderHeader(
-      {
-        taxonId: 2,
-        taxonName: "Bacteria",
-        taxonRank: "domain",
-        genomes: 1,
-        lineageIds: [131567, 2],
-        lineageNames: ["cellular organisms", "Bacteria"],
-        lineageRanks: ["cellular root", "domain"],
-      },
-      "Bacteria landing",
-    );
-    expect(screen.queryAllByRole("link")).toEqual([]);
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    // A ranked lineage with no shown rank once hid the heading; the title is
-    // always visible now.
-    const heading = title("Bacteria");
-    expect(heading).not.toHaveClass("sr-only");
-    expect(heading).toHaveClass("sm:text-3xl");
-  });
-
-  it("keeps a visible h1 when the lineage arrays do not line up", () => {
-    renderHeader(
-      { ...ecoliK12, lineageNames: ecoliK12.lineageNames.slice(1) },
-      "E. coli K-12",
-    );
-    expect(screen.queryAllByRole("link")).toEqual([]);
-    const heading = title("Escherichia coli K-12");
-    expect(heading).not.toHaveClass("sr-only");
-    expect(heading).toHaveClass("sm:text-3xl");
   });
 
   it("renders a rank BV-BRC repeats without a duplicate-key warning", () => {

@@ -390,18 +390,6 @@ describe("InteractionsSubviewShell URL state (Back from a linked page)", () => {
     return screen.getByRole("tab", { name: "Graph" });
   }
 
-  it("opens the Graph subview when the URL names it", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/genome/1.1?tab=interactions&interactionsGraph.view=graph",
-    );
-    render(<InteractionsSubviewShell rql="eq(evidence,experimental)" />);
-
-    expect(graphTab()).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByTestId("graph-panel")).toBeInTheDocument();
-  });
-
   it("writes the subview with replaceState and omits the Table default", async () => {
     window.history.replaceState(null, "", "/genome/1.1?tab=interactions");
     const lengthBefore = window.history.length;

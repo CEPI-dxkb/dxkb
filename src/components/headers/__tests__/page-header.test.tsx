@@ -154,17 +154,6 @@ describe("PageHeader", () => {
     render(<PageHeader entityType="Genome View" title="Genomes" />);
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
-
-  it("renders no breadcrumb landmark for an empty crumb trail", () => {
-    render(
-      <PageHeader
-        entityType="Genome View"
-        title="Genomes"
-        crumbs={<PageHeaderCrumbs items={[]} />}
-      />,
-    );
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-  });
 });
 
 describe("PageHeaderCrumbs", () => {

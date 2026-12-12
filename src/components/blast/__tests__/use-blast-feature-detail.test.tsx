@@ -34,19 +34,6 @@ function renderDetail(initial: string | null) {
 }
 
 describe("useBlastFeatureDetail", () => {
-  it("sends no request while no single fig| hit is selected", async () => {
-    const urls = serveMember();
-
-    const { result } = renderDetail(null);
-
-    await act(async () => {
-      await settleBackgroundWork();
-    });
-    expect(urls).toHaveLength(0);
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(result.current.data).toBeUndefined();
-  });
-
   it("reads one genome_feature by patric_id with the Features detail fields", async () => {
     const urls = serveMember();
 

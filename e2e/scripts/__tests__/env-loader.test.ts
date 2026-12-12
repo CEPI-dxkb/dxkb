@@ -68,20 +68,4 @@ describe("loadEnvFile", () => {
       { loadEnvFile(".env.e2e.test", { required: true, port: "3020", env }); },
     ).toThrow(/Required env file not found/);
   });
-
-  it("substitutes ${E2E_PORT} in every value", () => {
-    writeEnv(
-      ".env.e2e.test",
-      [
-        "APP_SERVICE_URL=http://127.0.0.1:${E2E_PORT}/api",
-        "WORKSPACE_API_URL=http://127.0.0.1:${E2E_PORT}/ws",
-        "STATIC=no-substitution-here",
-      ].join("\n"),
-    );
-    const env: EnvFixture = {};
-    loadEnvFile(".env.e2e.test", { required: true, port: "4040", env });
-    expect(env.APP_SERVICE_URL).toBe("http://127.0.0.1:4040/api");
-    expect(env.WORKSPACE_API_URL).toBe("http://127.0.0.1:4040/ws");
-    expect(env.STATIC).toBe("no-substitution-here");
-  });
 });

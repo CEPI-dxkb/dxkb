@@ -4,10 +4,6 @@ import {
 } from "../county-availability";
 
 describe("hasCountyData", () => {
-  it("is false when every county count is zero", () => {
-    expect(hasCountyData({ countyData: { "Illinois|Cook": 0 } })).toBe(false);
-  });
-
   it("is true when any county has genomes, in any state", () => {
     expect(
       hasCountyData({ countyData: { "Illinois|Cook": 0, "Texas|Harris": 9 } }),

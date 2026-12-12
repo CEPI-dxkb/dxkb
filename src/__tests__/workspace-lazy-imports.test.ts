@@ -15,6 +15,9 @@ const zoomPan =
 // through `import()`, so a static import of it from a viewer pulls CodeMirror into the page's first load too.
 const codeMirror =
   /^@\/components\/workspace\/file-viewer\/viewers\/codemirror-(?:loader|output)$|^@codemirror\/|^@lezer\//;
+// The details panel's Preview: its viewers load with the first preview, not with the browser.
+const filePreview =
+  /^@\/components\/workspace\/file-viewer\/(?:workspace-file-preview|file-viewer-content)$/;
 const chatMarkdown =
   /^@\/components\/copilot\/copilot-markdown$|^react-markdown$|^remark-gfm$/;
 const chatSurfaces =
@@ -29,6 +32,8 @@ const lazyImporters: [file: string, heavy: RegExp][] = [
   ["components/copilot/copilot-composer.tsx", folderPicker],
   ["components/views/collection-selection-actions.tsx", groupDialog],
   ["components/workspace/file-viewer/file-viewer-content.tsx", csvViewer],
+  ["components/workspace/workspace-panel.tsx", filePreview],
+  ["components/workspace/workspace-shell.tsx", filePreview],
   ["components/workspace/file-viewer/viewers/zoomable-image.tsx", zoomPan],
   // The file viewer's CodeMirror, and the job logs that show their text in it, load it with their first text.
   ["components/workspace/file-viewer/viewers/codemirror-viewer.tsx", codeMirror],
@@ -45,7 +50,7 @@ const lazyImporters: [file: string, heavy: RegExp][] = [
 ];
 
 describe("workspace lazy imports", () => {
-  it("keep the folder picker, group dialog, CSV viewer, zoom, CodeMirror, chat markdown and chat surfaces out of the static graph", () => {
+  it("keep the folder picker, group dialog, CSV viewer, file preview, zoom, CodeMirror, chat markdown and chat surfaces out of the static graph", () => {
     const offenders = lazyImporters.flatMap(([file, heavy]) => {
       const path = resolve(srcDir, file);
       return valueImportsMatching(
@@ -84,6 +89,16 @@ describe("workspace lazy imports", () => {
         csvViewer,
       ),
     ).toEqual(["./viewers/csv-viewer", "csv-parse/sync"]);
+    expect(
+      imports(
+        'import { WorkspaceFilePreview } from "./file-viewer/workspace-file-preview";\nimport { FileViewerContent } from "@/components/workspace/file-viewer/file-viewer-content";',
+        resolve(srcDir, "components/workspace"),
+        filePreview,
+      ),
+    ).toEqual([
+      "./file-viewer/workspace-file-preview",
+      "@/components/workspace/file-viewer/file-viewer-content",
+    ]);
     expect(
       imports(
         'import { TransformWrapper } from "react-zoom-pan-pinch";\nimport { ZoomPanFrame } from "./zoom-pan-frame";',

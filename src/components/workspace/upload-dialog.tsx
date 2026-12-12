@@ -8,6 +8,8 @@ export interface UploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   targetPath: string;
+  /** Files already chosen when the dialog opens (dropped on the table card). */
+  initialFiles?: File[];
   onUploadComplete: () => void;
 }
 
@@ -15,6 +17,7 @@ export function UploadDialog({
   open,
   onOpenChange,
   targetPath,
+  initialFiles,
   onUploadComplete,
 }: UploadDialogProps) {
   const [isUploading, setIsUploading] = React.useState(false);
@@ -36,6 +39,7 @@ export function UploadDialog({
         <DialogTitle>Upload</DialogTitle>
         <WorkspaceUploadPanel
           targetPath={targetPath}
+          initialFiles={initialFiles}
           onCancel={() => {
             onOpenChange(false);
           }}

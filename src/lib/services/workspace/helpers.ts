@@ -1,3 +1,4 @@
+import { formatInteger } from "@/lib/number-format";
 import { sanitizePathSegment } from "./path-utils";
 import {
   ValidWorkspaceObjectTypes,
@@ -11,6 +12,7 @@ import type {
   JobResultTaskData,
 } from "./types";
 import { isFolder, isFolderType } from "./utils";
+import { workspaceTypeName } from "./type-names";
 import type { WorkspaceItem } from "./domain";
 import type { WorkspaceSortConfig } from "@/types/workspace-browser";
 import { hasWorkspaceWritePermission } from "./path-utils";
@@ -127,6 +129,24 @@ export function hasWriteAccess(item: WorkspaceItem): boolean {
   );
 }
 
+const editPermissions = new Set(["o", "a", "w"]);
+
+/**
+ * Whether the user can change an item (move it, edit its type, delete it): their own permission
+ * decides, not the global one (unlike `hasWriteAccess`). The Workspace rail's edit tiles and the
+ * details panel's Type select follow it.
+ */
+export function canEditWorkspaceItem(item: WorkspaceItem): boolean {
+  return editPermissions.has(item.permissions?.user ?? "");
+}
+
+/** An item's member count as the details panel shows it: "Only me", "3 members", "—" for none. */
+export function formatMemberCount(count: number): string {
+  if (count <= 0) return "—";
+  if (count === 1) return "Only me";
+  return `${formatInteger(count)} members`;
+}
+
 // Hoisted collators: options passed to localeCompare build an ICU collator per
 // call.
 const nameBaseCollator = new Intl.Collator(undefined, {
@@ -138,9 +158,14 @@ const nameCaseCollator = new Intl.Collator(undefined, {
   numeric: true,
 });
 
+/**
+ * Sorts a folder's items, folders first. Owner sorts by the text the Owner column shows
+ * (`ownerDisplayName`: "me" for `currentOwnerId`'s items), then by the raw id.
+ */
 export function sortItems(
   items: WorkspaceItem[],
   sort: WorkspaceSortConfig,
+  currentOwnerId?: string,
 ): WorkspaceItem[] {
   return [...items].sort((a, b) => {
     const aIsFolder = isFolderType(a.type);
@@ -169,14 +194,24 @@ export function sortItems(
       case "size":
         comparison = a.size - b.size;
         break;
-      case "ownerId":
-        comparison = (a.ownerId ?? "").localeCompare(b.ownerId ?? "");
+      case "ownerId": {
+        const aOwner = a.ownerId ?? "";
+        const bOwner = b.ownerId ?? "";
+        comparison =
+          ownerDisplayName(aOwner, currentOwnerId).localeCompare(
+            ownerDisplayName(bOwner, currentOwnerId),
+          ) || aOwner.localeCompare(bOwner);
         break;
+      }
       case "createdAt":
         comparison = (a.timestamp ?? 0) - (b.timestamp ?? 0);
         break;
       case "type":
-        comparison = a.type.localeCompare(b.type);
+        // By the name the Type column shows (and the Type filter lists), not the backend id;
+        // two ids with one name ("doc", "docx") fall back to the id, so the order is stable.
+        comparison =
+          workspaceTypeName(a.type).localeCompare(workspaceTypeName(b.type)) ||
+          a.type.localeCompare(b.type);
         break;
       default:
         comparison = 0;
@@ -189,6 +224,31 @@ export function sortItems(
 export function formatOwner(ownerId: string): string {
   if (!ownerId) return "—";
   return ownerId.replace(/@bvbrc$/, "");
+}
+
+/** What the Owner column shows: "me" for the signed-in user's own items, else `formatOwner`. */
+export function ownerDisplayName(
+  ownerId: string,
+  currentOwnerId: string | undefined,
+): string {
+  if (currentOwnerId && ownerId === currentOwnerId) return "me";
+  return formatOwner(ownerId);
+}
+
+const ownerAvatarTones = ["info", "teal", "violet", "success"] as const;
+
+/**
+ * The tone of an owner's initial avatar in the Workspace list: the same owner always gets the
+ * same one (the sum of the id's character codes, modulo the four tones).
+ */
+export function ownerAvatarTone(
+  ownerId: string,
+): (typeof ownerAvatarTones)[number] {
+  let sum = 0;
+  for (let index = 0; index < ownerId.length; index += 1) {
+    sum += ownerId.charCodeAt(index);
+  }
+  return ownerAvatarTones[sum % ownerAvatarTones.length];
 }
 
 // Hoisted: building an Intl object per call costs far more than formatting.

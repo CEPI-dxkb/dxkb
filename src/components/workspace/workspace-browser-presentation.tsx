@@ -1,19 +1,31 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Star } from "lucide-react";
+import { PageHeader } from "@/components/headers/page-header";
+import { GridCard } from "@/components/shared/grid/grid-card";
+import {
+  GridFooter,
+  GridFooterSummary,
+} from "@/components/shared/grid/grid-footer";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { PageHelpButton } from "@/components/views/page-help-button";
+import { formatInteger } from "@/lib/number-format";
+import { cn } from "@/lib/utils";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import type {
+  WorkspaceOpenSource,
   WorkspaceSortConfig,
   WorkspaceViewMode,
 } from "@/types/workspace-browser";
 import { JobMetadataCard } from "./job-metadata-card";
-import { WorkspaceBreadcrumbs } from "./workspace-breadcrumbs";
+import { WorkspaceFooter } from "./workspace-footer";
+import { WorkspaceCrumbs, workspaceTitle } from "./workspace-breadcrumbs";
 import {
   WorkspaceDataTable,
   type WorkspaceDataTableHandle,
@@ -21,6 +33,16 @@ import {
 import { WorkspaceShell } from "./workspace-shell";
 import { WorkspaceToolbar } from "./workspace-toolbar";
 
+const loadingNoun = { one: "item", many: "items" };
+
+/**
+ * The page while a folder resolves, laid out as the loaded page is (below), so nothing moves when
+ * it arrives: the header card's height, then the row with the table card (a toolbar strip, the
+ * table's skeleton rows and the footer, as tall as the loaded ones) beside the closed rail card of
+ * `ActionPanelShell`. Side by side the shell's closed panel is its 1px separator and a 70px card
+ * 2px from it; stacked (below `md`) it is an 80px row under the table. An open panel (the user
+ * opened it in an earlier folder) still arrives with the page.
+ */
 export function WorkspaceBrowserLoading({
   path,
   username,
@@ -33,21 +55,53 @@ export function WorkspaceBrowserLoading({
   sort: WorkspaceSortConfig;
 }) {
   return (
-    <div className="flex min-h-[calc(100vh-12rem)] w-full flex-col overflow-hidden">
-      <div className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3">
-        <Skeleton className="h-5 w-64" />
-        <Skeleton className="h-8 w-full" />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-w-0 shrink-0 px-gutter pt-flow">
+        {/* The PageHeader card's height, so the page does not move when it arrives. */}
+        <Skeleton className="h-17.5 w-full rounded-lg sm:h-19.5" />
       </div>
-      <div className="min-h-0 flex-1">
-        <WorkspaceDataTable
-          items={[]}
-          isLoading={true}
-          path={path}
-          sort={sort}
-          onSortChange={() => undefined}
-          viewMode={viewMode}
-          username={username}
-        />
+      <div className="flex min-h-0 flex-1 overflow-hidden px-gutter py-flow">
+        <div className="flex min-h-0 w-full flex-1 max-md:flex-col">
+          <GridCard
+            toolbar={
+              // The one-line toolbar's strip: 44px and its border.
+              <div className="shrink-0 border-b">
+                <div className="flex min-h-11 items-center p-1.5">
+                  <Skeleton className="h-8 w-full max-w-sm rounded" />
+                </div>
+              </div>
+            }
+            footer={
+              <GridFooter
+                summary={
+                  <GridFooterSummary
+                    state="loading"
+                    from={0}
+                    to={0}
+                    total={0}
+                    noun={loadingNoun}
+                  />
+                }
+              />
+            }
+          >
+            <div className="min-h-0 flex-1">
+              <WorkspaceDataTable
+                items={[]}
+                isLoading={true}
+                path={path}
+                sort={sort}
+                onSortChange={() => undefined}
+                viewMode={viewMode}
+                username={username}
+                bare
+              />
+            </div>
+          </GridCard>
+          {/* The closed rail card (`ActionPanelShell`): its separator, then the card. */}
+          <div className="w-px shrink-0 bg-border max-md:hidden" />
+          <Skeleton className="shrink-0 rounded-lg max-md:h-20 md:ml-0.5 md:w-17.5" />
+        </div>
       </div>
     </div>
   );
@@ -75,19 +129,37 @@ interface WorkspaceBrowserPresentationProps {
   username: string;
   itemCount: number | undefined;
   currentUsername: string;
+  /**
+   * The signed-in user's workspace username (`workspaceUsername()`, with its realm): the table's
+   * Owner column reads "me" for the items it owns.
+   */
+  currentOwnerId: string;
   workspaceRootUsername?: string;
+  workspaceGuideUrl: string;
   toolbar: {
     searchQuery: string;
     onSearchChange: (query: string) => void;
     typeFilter: string;
     onTypeFilterChange: (type: string) => void;
-    onRefresh: () => void;
-    isRefreshing: boolean;
+    typeCounts: Readonly<Record<string, number>>;
     showHiddenFiles: boolean;
-    onShowHiddenFilesChange?: (show: boolean) => void;
+    onShowHiddenFilesChange: (show: boolean) => void;
     onNewFolder?: () => void;
     onUpload?: () => void;
+    /** Files dropped on the table card; present exactly where `onUpload` is. */
+    onFilesDropped?: (files: File[]) => void;
     onNewWorkspace?: () => void;
+  };
+  /** A search or the Type filter hides items; the table's empty row offers to clear them. */
+  filtered: boolean;
+  onClearFilters: () => void;
+  footer: {
+    /** Items the table can show before the search and the Type filter. */
+    total: number;
+    /** `dataUpdatedAt` of the listing; 0 before the first read. */
+    updatedAt: number;
+    refreshing: boolean;
+    onRefresh: () => void;
   };
   error: Error | null;
   hasLoadedItems: boolean;
@@ -100,6 +172,8 @@ interface WorkspaceBrowserPresentationProps {
     | {
         kind: "jobResult";
         source: "home" | "shared";
+        /** The job's dot folder, where its items live (the table's links go into it). */
+        basePath: string | undefined;
         resolvedJobMeta: ResolvedPathObject | null;
         annotationGenomeId: string | null;
       };
@@ -119,8 +193,11 @@ interface WorkspaceBrowserPresentationProps {
     item: WorkspaceItem,
     modifiers?: { ctrlOrMeta: boolean; shift: boolean },
   ) => void;
-  onItemDoubleClick: (item: WorkspaceItem) => void;
+  onItemDoubleClick: (item: WorkspaceItem, source: WorkspaceOpenSource) => void;
   onClearSelection: () => void;
+  onSelectAll: () => void;
+  /** Bumped by an Enter-opened preview: the details panel's heading takes focus. */
+  panelOpenRequest: number;
 }
 
 export function WorkspaceBrowserPresentation({
@@ -132,8 +209,13 @@ export function WorkspaceBrowserPresentation({
   username,
   itemCount,
   currentUsername,
+  currentOwnerId,
   workspaceRootUsername,
+  workspaceGuideUrl,
   toolbar,
+  filtered,
+  onClearFilters,
+  footer,
   error,
   hasLoadedItems,
   retrying,
@@ -154,6 +236,8 @@ export function WorkspaceBrowserPresentation({
   onSelect,
   onItemDoubleClick,
   onClearSelection,
+  onSelectAll,
+  panelOpenRequest,
 }: WorkspaceBrowserPresentationProps) {
   const isJobResultView = view.kind === "jobResult";
   const breadcrumbMode =
@@ -165,14 +249,14 @@ export function WorkspaceBrowserPresentation({
   const tableViewMode: WorkspaceViewMode =
     view.kind === "jobResult" ? view.source : view.kind;
 
+  const isSharedRoot = view.kind === "shared" && view.atRoot;
   const errorTitle = loadErrorTitle(view, path);
   const errorMessage = error
     ? workspaceErrorMessage(error, "The workspace service returned an error.")
     : "";
-  const tableLoadError =
-    error && !hasLoadedItems
-      ? { title: errorTitle, message: errorMessage, retrying, onRetry }
-      : null;
+  // A failed read holding no items: the table's one row and the footer say so, and the message
+  // is the card Alert's alone. Items a failed refresh left stay drawn, with their count.
+  const loadFailed = error !== null && !hasLoadedItems;
 
   const table = (
     <WorkspaceDataTable
@@ -185,73 +269,147 @@ export function WorkspaceBrowserPresentation({
       viewMode={tableViewMode}
       username={username}
       sharedRootUsername={sharedRootUsername}
+      basePath={view.kind === "jobResult" ? view.basePath : undefined}
       memberCountByPath={isJobResultView ? undefined : memberCountByPath}
       favoritePaths={isJobResultView ? undefined : favoritePaths}
       selectedPaths={selectedPaths}
       onSelect={onSelect}
       onItemDoubleClick={onItemDoubleClick}
       onClearSelection={onClearSelection}
-      loadError={tableLoadError}
+      onSelectAll={onSelectAll}
+      loadFailed={loadFailed}
+      onClearFilters={filtered ? onClearFilters : undefined}
+      onUpload={toolbar.onUpload}
+      // The Created column reads relative to the listing's fetch (0 before the first read).
+      listedAt={footer.updatedAt > 0 ? footer.updatedAt : undefined}
+      currentOwnerId={currentOwnerId || undefined}
+      bare
     />
   );
 
-  return (
-    <WorkspaceShell selectedItems={selectedItems} actionBar={actionBar}>
-      {dialogs}
-      <div className="@container min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3">
-        <WorkspaceBreadcrumbs
-          path={path}
-          username={username}
-          itemCount={itemCount}
-          viewMode={breadcrumbMode}
-          currentUsername={currentUsername}
-          workspaceRootUsername={workspaceRootUsername}
-          isFavorite={isCurrentFolderFavorite}
-          isFavoritePending={isFavoritingCurrentFolder}
-          onToggleFavorite={onToggleCurrentFolderFavorite}
-        />
-        <WorkspaceToolbar
-          searchQuery={toolbar.searchQuery}
-          onSearchChange={toolbar.onSearchChange}
-          typeFilter={toolbar.typeFilter}
-          onTypeFilterChange={toolbar.onTypeFilterChange}
-          onRefresh={toolbar.onRefresh}
-          isRefreshing={toolbar.isRefreshing}
-          showHiddenFiles={toolbar.showHiddenFiles}
-          onShowHiddenFilesChange={toolbar.onShowHiddenFilesChange}
-          onNewFolder={toolbar.onNewFolder}
-          onUpload={toolbar.onUpload}
-          isAtRoot={view.kind === "shared" && view.atRoot}
-          onNewWorkspace={toolbar.onNewWorkspace}
-        />
-        {error && hasLoadedItems && (
-          <Alert variant="destructive">
-            <AlertCircle className="size-4" />
-            <AlertTitle>{errorTitle}</AlertTitle>
-            <AlertDescription>
-              <p>{errorMessage}</p>
-              <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-            </AlertDescription>
-          </Alert>
-        )}
+  const headerInput = {
+    mode: breadcrumbMode,
+    path,
+    username,
+    currentUsername,
+    workspaceRootUsername,
+  } as const;
+
+  const loadAlert =
+    error ? (
+      <div className="shrink-0 border-b p-1.5">
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>{errorTitle}</AlertTitle>
+          <AlertDescription>
+            <p>{errorMessage}</p>
+            <QueryRetryButton retrying={retrying} onRetry={onRetry} />
+          </AlertDescription>
+        </Alert>
       </div>
-      {isJobResultView ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden border-border pb-4">
-          <div className="px-gutter">
-            {view.resolvedJobMeta && (
-              <JobMetadataCard
-                resolvedJobMeta={view.resolvedJobMeta}
-                annotationGenomeId={view.annotationGenomeId}
-                className="px-4"
-              />
-            )}
-          </div>
-          <div className="min-h-0 flex-1">{table}</div>
+    ) : undefined;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-w-0 shrink-0 px-gutter pt-flow">
+        <PageHeader
+          entityType="Workspace"
+          title={workspaceTitle(headerInput)}
+          crumbs={<WorkspaceCrumbs {...headerInput} />}
+          meta={
+            itemCount === undefined ? undefined : (
+              <span className="text-sm whitespace-nowrap text-muted-foreground">
+                {formatInteger(itemCount)} {itemCount === 1 ? "item" : "items"}
+              </span>
+            )
+          }
+          actions={
+            onToggleCurrentFolderFavorite ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={onToggleCurrentFolderFavorite}
+                disabled={isFavoritingCurrentFolder}
+                aria-label={
+                  isCurrentFolderFavorite
+                    ? "Remove from favorites"
+                    : "Add to favorites"
+                }
+              >
+                <Star
+                  className={cn(
+                    "size-4",
+                    isCurrentFolderFavorite
+                      ? "fill-highlight text-highlight"
+                      : "text-muted-foreground",
+                  )}
+                />
+              </Button>
+            ) : undefined
+          }
+          help={<PageHelpButton guideUrl={workspaceGuideUrl} compact />}
+        />
+      </div>
+      {isJobResultView && view.resolvedJobMeta && (
+        <div className="shrink-0 px-gutter pt-flow">
+          <JobMetadataCard
+            resolvedJobMeta={view.resolvedJobMeta}
+            annotationGenomeId={view.annotationGenomeId}
+            className="px-4"
+          />
         </div>
-      ) : (
-        <div className="min-h-0 flex-1">{table}</div>
       )}
+      {/* The table card and the rail-and-panel card: on the gutter both sides (the rail card
+          ends where the header card does) and one flow above and below, as the Jobs row is. */}
+      <div className="flex min-h-0 flex-1 overflow-hidden px-gutter py-flow">
+        <WorkspaceShell
+          selectedItems={selectedItems}
+          tiles={actionBar}
+          memberCountByPath={isJobResultView ? undefined : memberCountByPath}
+          favoritePaths={isJobResultView ? undefined : favoritePaths}
+          readOnly={view.kind === "public"}
+          openRequest={panelOpenRequest}
+        >
+          <GridCard
+            toolbar={
+              <WorkspaceToolbar
+                searchQuery={toolbar.searchQuery}
+                onSearchChange={toolbar.onSearchChange}
+                typeFilter={toolbar.typeFilter}
+                onTypeFilterChange={toolbar.onTypeFilterChange}
+                typeCounts={toolbar.typeCounts}
+                showHiddenFiles={toolbar.showHiddenFiles}
+                onShowHiddenFilesChange={toolbar.onShowHiddenFilesChange}
+                onNewFolder={toolbar.onNewFolder}
+                onUpload={toolbar.onUpload}
+                isAtRoot={isSharedRoot}
+                onNewWorkspace={toolbar.onNewWorkspace}
+                isJobResult={isJobResultView}
+              />
+            }
+            alert={loadAlert}
+            onFilesDropped={toolbar.onFilesDropped}
+            dropLabel={`Drop files to upload to ${workspaceTitle(headerInput)}`}
+            footer={
+              <WorkspaceFooter
+                status={isLoading ? "loading" : loadFailed ? "error" : "ready"}
+                shown={items.length}
+                total={footer.total}
+                filtered={filtered}
+                selectedCount={selectedPaths.length}
+                onClearSelection={onClearSelection}
+                updatedAt={footer.updatedAt}
+                refreshing={footer.refreshing}
+                onRefresh={footer.onRefresh}
+              />
+            }
+          >
+            <div className="min-h-0 flex-1">{table}</div>
+          </GridCard>
+        </WorkspaceShell>
+      </div>
+      {dialogs}
       {notFoundDialog}
-    </WorkspaceShell>
+    </div>
   );
 }

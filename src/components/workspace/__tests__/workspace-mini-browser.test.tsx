@@ -80,18 +80,21 @@ interface RenderOptions {
   initialPath?: string;
   selectedPath?: string | null;
   repository?: InMemoryWorkspaceRepository;
+  mode?: "folders-only" | "all";
 }
 
 async function renderMiniBrowser({
   initialPath = homePath,
   selectedPath = null,
   repository = makeRepository(),
+  mode,
 }: RenderOptions = {}) {
   const onSelectPath = vi.fn();
   render(
     <WorkspaceMiniBrowser
       initialPath={initialPath}
       selectedPath={selectedPath}
+      mode={mode}
       onSelectPath={onSelectPath}
     />,
     { wrapper: makeWrapper(repository) },
@@ -437,5 +440,63 @@ describe("when the folder listing fails", () => {
     fireEvent.keyDown(retryButton, { key: "Enter" });
 
     expect(onSelectPath).not.toHaveBeenCalled();
+  });
+});
+
+describe("WorkspaceMiniBrowser bare grid look", () => {
+  it("stripes the rows, marks the one selected and draws no action rail", async () => {
+    await renderMiniBrowser({ selectedPath: betaPath });
+    const alpha = await screen.findByRole("row", { name: /alpha/ });
+    const beta = screen.getByRole("row", { name: /beta/ });
+    const gamma = screen.getByRole("row", { name: /gamma/ });
+
+    for (const row of [alpha, beta, gamma]) {
+      expect(row).toHaveAttribute("data-parity");
+    }
+    expect(alpha.getAttribute("data-parity")).not.toBe(
+      beta.getAttribute("data-parity"),
+    );
+    expect(beta).toHaveAttribute("data-selected", "true");
+    expect(alpha).not.toHaveAttribute("data-selected");
+    expect(gamma).not.toHaveAttribute("data-selected");
+    expect(
+      screen.queryByRole("group", { name: "Actions" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("continues the stripe past the parent row and marks only the selected folder", async () => {
+    await renderMiniBrowser({ selectedPath: betaPath });
+    const rows = (await screen.findAllByRole("row")).slice(1);
+    const parity = rows.map((row) => row.getAttribute("data-parity"));
+    // Header row first; the parent row is index 0 (even), so the first folder is odd.
+    expect(parity.slice(0, 3)).toEqual(["even", "odd", "even"]);
+
+    const beta = screen.getByRole("row", { name: /beta/ });
+    expect(beta).toHaveAttribute("data-active", "true");
+    expect(screen.getByRole("row", { name: /alpha/ })).not.toHaveAttribute(
+      "data-active",
+    );
+  });
+
+  it("never marks a file row and keeps the stripe across folders and files in all mode", async () => {
+    await renderMiniBrowser({
+      mode: "all",
+      selectedPath: `${homePath}/notes.txt`,
+    });
+    const notes = await screen.findByRole("row", { name: /notes\.txt/ });
+    fireEvent.click(notes);
+
+    expect(notes).not.toHaveAttribute("data-selected");
+    expect(notes).not.toHaveAttribute("data-active");
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(5);
+    rows.forEach((row, position) => {
+      expect(row.getAttribute("data-parity")).toBe(
+        position % 2 === 0 ? "even" : "odd",
+      );
+      expect(row).not.toHaveAttribute("data-active");
+    });
   });
 });

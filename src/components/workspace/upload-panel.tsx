@@ -31,6 +31,15 @@ const uploadTypeOptions = Object.entries(knownUploadTypes).map(
   }),
 );
 
+/** The files of a selection with the new ones added; a name already chosen takes the newer file. */
+function mergeFiles(previous: File[], added: FileList | File[]): File[] {
+  const byName = new Map(previous.map((f) => [f.name, f]));
+  Array.from(added)
+    .filter((f) => f.name)
+    .forEach((f) => byName.set(f.name, f));
+  return Array.from(byName.values());
+}
+
 export interface UploadedFile {
   path: string;
   type: string;
@@ -125,6 +134,8 @@ async function uploadFilesToWorkspace({
 
 export interface WorkspaceUploadPanelProps {
   targetPath: string;
+  /** Files in the selection when the panel mounts. */
+  initialFiles?: File[];
   initialUploadType?: string;
   onCancel: () => void;
   onUploadComplete: (uploaded: UploadedFile[]) => void;
@@ -134,6 +145,7 @@ export interface WorkspaceUploadPanelProps {
 
 export function WorkspaceUploadPanel({
   targetPath,
+  initialFiles,
   initialUploadType,
   onCancel,
   onUploadComplete,
@@ -143,7 +155,9 @@ export function WorkspaceUploadPanel({
   const [uploadType, setUploadType] = React.useState<string>(
     initialUploadType ?? "unspecified",
   );
-  const [files, setFiles] = React.useState<File[]>([]);
+  const [files, setFiles] = React.useState<File[]>(() =>
+    mergeFiles([], initialFiles ?? []),
+  );
   const [isUploading, setIsUploadingState] = React.useState(false);
   const setIsUploading = (value: boolean) => {
     setIsUploadingState(value);
@@ -156,12 +170,7 @@ export function WorkspaceUploadPanel({
   const queryClient = useQueryClient();
 
   const addFiles = (newFiles: FileList | File[]) => {
-    const list = Array.from(newFiles).filter((f) => f.name);
-    setFiles((prev) => {
-      const byName = new Map(prev.map((f) => [f.name, f]));
-      list.forEach((f) => byName.set(f.name, f));
-      return Array.from(byName.values());
-    });
+    setFiles((prev) => mergeFiles(prev, newFiles));
   };
 
   const removeFile = (name: string) => {

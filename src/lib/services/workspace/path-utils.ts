@@ -13,7 +13,7 @@ export interface WorkspaceBreadcrumbDescriptor {
   muted?: boolean;
 }
 
-interface WorkspaceNavigationInput {
+export interface WorkspaceNavigationInput {
   mode: WorkspaceViewMode;
   path: string;
   username: string;
@@ -267,7 +267,7 @@ export function buildWorkspaceBreadcrumbs({
   if (mode === "public") {
     return [
       {
-        label: "Public Workspaces",
+        label: "Public workspaces",
         href: segments.length === 0 ? undefined : "/workspace/public",
         icon: "public",
         muted: segments.length > 0,

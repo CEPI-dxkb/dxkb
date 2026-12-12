@@ -108,17 +108,15 @@ export const buttonVariants = cva(
         pile: "h-8 gap-1.5 rounded-full pr-2 pl-1.5 [&_svg:not([class*='size-'])]:size-4",
         toolbar:
           "h-8 gap-1.5 rounded px-2 py-1 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        // Folds to a square icon button below @3xl; the label goes in `<span
-        // data-label>`, which turns `sr-only` so it stays the accessible name.
+        // The Workspace's folder actions: `toolbar` from @3xl, a square icon button below it; the
+        // label goes in `<span data-label>`, which turns `sr-only` so it stays the accessible name.
         foldable:
-          "size-8 gap-1.5 *:data-label:sr-only @3xl:w-auto @3xl:px-2.5 @3xl:has-data-[icon=inline-start]:pl-2 @3xl:*:data-label:not-sr-only",
+          "size-8 gap-1.5 rounded text-xs *:data-label:sr-only @3xl:w-auto @3xl:px-2 @3xl:*:data-label:not-sr-only",
         // The rail tile: a 60 px square. `relative` anchors the count bubble.
         // `px-0.5` leaves a 54 px text area inside the 1 px border, which holds
         // the widest one-word label ("Download", 53 px in the macOS system
         // font); a longer word needs a `labelBreak` (see `RailTile`).
         tile: "relative size-15 flex-col gap-1 rounded-lg px-0.5 text-2xs leading-tight font-medium whitespace-normal [&_svg:not([class*='size-'])]:size-5",
-        "panel-toggle":
-          "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] font-normal in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         rail: "h-auto gap-0 rounded-[min(var(--radius-md),12px)] px-1 py-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         nav: "h-8 gap-1.5 px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-disabled:text-muted-foreground aria-[current=page]:font-semibold",
         xl: "h-12.5 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",

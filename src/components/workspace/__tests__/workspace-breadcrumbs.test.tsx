@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { WorkspaceBreadcrumbs } from "../workspace-breadcrumbs";
+import { WorkspaceCrumbs } from "../workspace-breadcrumbs";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -14,13 +14,13 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-describe("WorkspaceBreadcrumbs", () => {
+describe("WorkspaceCrumbs", () => {
   it("disables viewport prefetching on breadcrumb ancestor links", () => {
     render(
-      <WorkspaceBreadcrumbs
+      <WorkspaceCrumbs
         username="alice"
         path="project/results/run1"
-        viewMode="home"
+        mode="home"
         currentUsername="alice"
       />,
     );

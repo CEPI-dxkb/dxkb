@@ -44,6 +44,20 @@ describe("useWorkspaceDirectory", () => {
     expect(result.current.items.map((i) => i.name)).toEqual(["file.fa", "sub"]);
   });
 
+  it("reports when the listing last loaded, and 0 before it has", async () => {
+    const repo = new InMemoryWorkspaceRepository({
+      directories: { "/alice@bvbrc/home": [{ name: "file.fa", type: "contigs" }] },
+    });
+    const before = Date.now();
+    const { result } = renderHook(
+      () => useWorkspaceDirectory({ kind: "home", username: "alice", path: "" }),
+      { wrapper: makeWrapper(repo) },
+    );
+    expect(result.current.dataUpdatedAt).toBe(0);
+    await waitFor(() => { expect(result.current.hasLoaded).toBe(true); });
+    expect(result.current.dataUpdatedAt).toBeGreaterThanOrEqual(before);
+  });
+
   it("merges user workspaces and shared root", async () => {
     const repo = new InMemoryWorkspaceRepository({
       directories: {

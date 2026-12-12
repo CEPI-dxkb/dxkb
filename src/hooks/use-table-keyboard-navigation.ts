@@ -6,8 +6,9 @@ import { gridKeyAction } from "@/lib/grid/keyboard";
 
 export interface UseTableKeyboardNavigationOptions<T> {
   items: T[];
-  /** The keyboard cursor's index in `items`; negative for none. */
-  getFocusedIndex: () => number;
+  /** The keyboard cursor's index in `items`; negative while it is on a special row or nowhere. */
+  cursorIndex: number;
+  /** The arrows and Home/End select the row they reach alone. */
   onSelect: (
     item: T,
     modifiers: { ctrlOrMeta: boolean; shift: boolean },
@@ -18,34 +19,37 @@ export interface UseTableKeyboardNavigationOptions<T> {
   parentOffset?: number;
   onLeadingEnter?: () => void;
   onParentEnter?: () => void;
-  /** Called when the cursor moves onto a leading or parent row, and (grid model) for Esc. */
+  /** Esc. The cursor reaching a leading or parent row leaves the selection alone. */
   onClearSelection?: () => void;
   /**
-   * Turns on the grid model (plan §8.3): the arrows and Home/End select the
-   * row they reach alone (`onSelect`), Shift extends the selection from the
-   * anchor to it (this callback), Ctrl/⌘ moves the cursor alone
-   * (`setCursorIndex`), Space toggles the cursor row, Esc clears the selection
-   * and Ctrl/⌘+A selects every item. A key from a checkbox, button, link or
-   * field inside the table is left to it (`gridKeyAction`). Without it,
-   * Shift+↑/↓ jump to the first or last row, as Workspace still expects.
+   * The grid model (plan §8.3): the arrows and Home/End select the row they
+   * reach alone (`onSelect`), Shift extends the selection from the anchor to
+   * it (this callback), Ctrl/⌘ moves the cursor alone (`setCursorIndex`),
+   * Space toggles the cursor row, Esc clears the selection and Ctrl/⌘+A
+   * selects every item. A key from a checkbox, button, link or field inside
+   * the table is left to it (`gridKeyAction`).
    */
-  onExtend?: (fromAnchorTo: T) => void;
-  /** Grid model: Ctrl/⌘+↑/↓ move the cursor to this index without changing the selection. */
+  onExtend: (fromAnchorTo: T) => void;
+  /**
+   * Moves the cursor to this index without changing the selection (Ctrl/⌘+↑/↓),
+   * and to -1 when it reaches a leading or parent row.
+   */
   setCursorIndex?: (index: number) => void;
-  /** Grid model: Space on the cursor row. */
+  /** Space on the cursor row. */
   onToggle?: (item: T) => void;
-  /** Grid model: Ctrl/⌘+A. */
+  /** Ctrl/⌘+A. */
   onSelectAll?: () => void;
   /**
-   * Grid model: Home or End moved the cursor to this index. The table scrolls
-   * the cursor into view after the arrows only, so the owner scrolls this row.
+   * Home or End moved the cursor to this index, or to -1 when Home lands on a
+   * leading or parent row (scroll to the top). The table scrolls the cursor
+   * into view after the arrows only, so the owner scrolls this row.
    */
   onEdge?: (index: number) => void;
 }
 
 export function useTableKeyboardNavigation<T>({
   items,
-  getFocusedIndex,
+  cursorIndex,
   onSelect,
   onEnter,
   enabled = true,
@@ -67,18 +71,16 @@ export function useTableKeyboardNavigation<T>({
   const hasSpecialRows = leadingOffset > 0 || parentOffset > 0;
 
   const focusedSpecialRow =
-    hasSpecialRows && getFocusedIndex() < 0 ? rawFocusedSpecialRow : null;
+    hasSpecialRows && cursorIndex < 0 ? rawFocusedSpecialRow : null;
 
-  const virtualRowCount = leadingOffset + parentOffset + items.length;
+  const firstItemRow = leadingOffset + parentOffset;
+  const virtualRowCount = firstItemRow + items.length;
 
   /** The cursor's place among the special rows and the items; -1 for none. */
   const currentVirtualRow = () => {
-    const currentItemIndex = getFocusedIndex();
     if (focusedSpecialRow === "leading") return 0;
     if (focusedSpecialRow === "parent") return leadingOffset;
-    if (currentItemIndex >= 0) {
-      return leadingOffset + parentOffset + currentItemIndex;
-    }
+    if (cursorIndex >= 0) return firstItemRow + cursorIndex;
     return -1;
   };
 
@@ -94,8 +96,7 @@ export function useTableKeyboardNavigation<T>({
       onParentEnter();
       return;
     }
-    const currentItemIndex = getFocusedIndex();
-    const focusedItem = currentItemIndex >= 0 ? items[currentItemIndex] : null;
+    const focusedItem = cursorIndex >= 0 ? items[cursorIndex] : null;
     if (focusedItem) {
       e.preventDefault();
       onEnter(focusedItem);
@@ -103,23 +104,21 @@ export function useTableKeyboardNavigation<T>({
   };
 
   /**
-   * Moves the cursor onto a special row, which clears the selection unless
-   * only the cursor moves. False when `nextVirtual` is an item.
+   * Moves the cursor onto a special row, off the items. A special row holds
+   * the cursor, never the selection, so the selection stays as it is (Esc
+   * clears it). False when `nextVirtual` is an item.
    */
-  const focusSpecialRow = (nextVirtual: number, clearsSelection: boolean) => {
-    if (!hasSpecialRows || nextVirtual >= leadingOffset + parentOffset) {
-      return false;
-    }
+  const focusSpecialRow = (nextVirtual: number) => {
+    if (!hasSpecialRows || nextVirtual >= firstItemRow) return false;
     setFocusedSpecialRow(nextVirtual < leadingOffset ? "leading" : "parent");
-    if (clearsSelection) onClearSelection?.();
+    setCursorIndex?.(-1);
     return true;
   };
 
   const handleGridKey = (e: React.KeyboardEvent) => {
     const action = gridKeyAction(e);
     if (!action) return;
-    const currentItemIndex = getFocusedIndex();
-    const cursorItem = currentItemIndex >= 0 ? items[currentItemIndex] : null;
+    const cursorItem = cursorIndex >= 0 ? items[cursorIndex] : null;
     switch (action.kind) {
       case "open":
         handleEnter(e);
@@ -160,12 +159,24 @@ export function useTableKeyboardNavigation<T>({
                 );
           mode = action.mode;
         }
-        if (focusSpecialRow(nextVirtual, mode !== "cursor")) return;
-        const nextItemIndex = nextVirtual - leadingOffset - parentOffset;
+        // Shift extends over the items only: it stops at the first one
+        // rather than step onto a special row. From a special row, every item
+        // is below, so Shift+↑ and Shift+Home do nothing there.
+        if (mode === "extend" && items.length > 0) {
+          if (focusedSpecialRow !== null && nextVirtual <= currentVirtual) {
+            return;
+          }
+          nextVirtual = Math.max(nextVirtual, firstItemRow);
+        }
+        if (focusSpecialRow(nextVirtual)) {
+          if (action.kind === "edge") onEdge?.(-1);
+          return;
+        }
+        const nextItemIndex = nextVirtual - firstItemRow;
         const nextItem = items[nextItemIndex];
         if (nextItem == null) return;
         if (hasSpecialRows) setFocusedSpecialRow(null);
-        if (mode === "extend") onExtend?.(nextItem);
+        if (mode === "extend") onExtend(nextItem);
         else if (mode === "cursor" && setCursorIndex) {
           setCursorIndex(nextItemIndex);
         } else onSelect(nextItem, { ctrlOrMeta: false, shift: false });
@@ -178,53 +189,13 @@ export function useTableKeyboardNavigation<T>({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!enabled) return;
     if (virtualRowCount === 0) return;
-
-    if (onExtend) {
-      handleGridKey(e);
-      return;
-    }
-
-    if (e.key === "Enter") {
-      handleEnter(e);
-      return;
-    }
-
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-
-    e.preventDefault();
-
-    const currentVirtual = currentVirtualRow();
-    let nextVirtual: number;
-    let isJump = false;
-    // Without `onExtend`, Shift+↑/↓ jump to an end (Workspace, until it takes
-    // the grid model).
-    if (e.shiftKey) {
-      nextVirtual = e.key === "ArrowDown" ? virtualRowCount - 1 : 0;
-      isJump = true;
-    } else if (e.key === "ArrowDown") {
-      nextVirtual =
-        currentVirtual < 0
-          ? 0
-          : Math.min(currentVirtual + 1, virtualRowCount - 1);
-    } else {
-      nextVirtual = currentVirtual <= 0 ? 0 : currentVirtual - 1;
-    }
-
-    if (focusSpecialRow(nextVirtual, true)) return;
-
-    const nextItemIndex = nextVirtual - leadingOffset - parentOffset;
-    const nextItem = items[nextItemIndex];
-    if (nextItem != null) {
-      if (hasSpecialRows) setFocusedSpecialRow(null);
-      onSelect(nextItem, {
-        ctrlOrMeta: isJump ? false : e.metaKey || e.ctrlKey,
-        shift: false,
-      });
-    }
+    handleGridKey(e);
   };
 
   return {
     focusedSpecialRow,
     handleKeyDown,
+    /** Puts the cursor on a special row (a click on it); the owner moves its item cursor off. */
+    setFocusedSpecialRow,
   };
 }

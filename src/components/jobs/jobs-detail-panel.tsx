@@ -22,7 +22,6 @@ import {
   formatDuration,
   getOutputFile,
   getOutputPath,
-  jobPageHref,
   runSeconds,
 } from "@/lib/jobs/formatting";
 import { humanizeKey, isScalar } from "@/lib/jobs/job-details";
@@ -54,7 +53,7 @@ function JobOutputSection({
       title={title}
       open={open}
       onOpenChange={setOpen}
-      fullLogHref={jobPageHref(job.id)}
+      downloadName={`job-${job.id}-${outputType}.txt`}
       state={{
         status: failed ? "error" : output.isLoading ? "pending" : "success",
         text: output.data,

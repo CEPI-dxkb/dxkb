@@ -33,6 +33,21 @@ describe("logLines", () => {
   it("does not count the empty line a trailing newline leaves", () => {
     expect(logLines("a\nb\n", 2000).lines).toHaveLength(2);
   });
+
+  it("ends lines at CRLF and a lone CR too, so a CRLF line's stamp still matches", () => {
+    const crlf = logLines("[2026-12-09 09:52:11] start\r\nnext\r\n", 2000);
+    expect(crlf.lines).toHaveLength(2);
+    expect(crlf.lines[0]).toMatchObject({ n: 1, time: "09:52:11", text: "start" });
+    expect(crlf.lines[1]).toMatchObject({ n: 2, text: "next" });
+
+    const loneCr = logLines("10%\r50%\r100%\ndone", 2000);
+    expect(loneCr.lines.map((line) => [line.n, line.text])).toStrictEqual([
+      [1, "10%"],
+      [2, "50%"],
+      [3, "100%"],
+      [4, "done"],
+    ]);
+  });
 });
 
 function renderLog(
@@ -48,7 +63,7 @@ function renderLog(
       open
       onOpenChange={() => undefined}
       state={{ status: "success", text, retry: () => undefined }}
-      fullLogHref="/jobs/42"
+      downloadName="job-42-stdout.txt"
       {...rest}
     />,
   );
@@ -73,21 +88,39 @@ describe("LogSection", () => {
     expect(onOpenChange).toHaveBeenCalledWith(true, expect.anything());
   });
 
-  it("past 2,000 lines draws the last 2,000 and links to the full log", () => {
-    renderLog({ text: numbered(2500) });
+  it("past 2,000 lines draws the last 2,000 and downloads the whole log, not another tail", async () => {
+    const text = `${numbered(2500)}\r\n`;
+    const createObjectURL = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:log");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toBe("job-42-stdout.txt");
+      });
+    renderLog({ text });
     expect(screen.getAllByRole("listitem")).toHaveLength(2000);
     expect(screen.queryByText("row 500")).toBeNull();
     expect(screen.getByText("row 2500")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open full log" })).toHaveAttribute(
-      "href",
-      "/jobs/42",
-    );
     expect(screen.getByText(/500 earlier lines/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /full log/ })).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Download full log" }),
+    );
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const saved = createObjectURL.mock.calls[0][0] as Blob;
+    // The original text, line endings and all.
+    expect(await saved.text()).toBe(text);
   });
 
-  it("offers no full-log link for a log within the cap", () => {
+  it("offers no full-log download for a log within the cap", () => {
     renderLog();
-    expect(screen.queryByRole("link", { name: "Open full log" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Download full log" }),
+    ).toBeNull();
   });
 
   it("keeps the service's message on a failure and retries", async () => {
@@ -160,7 +193,7 @@ describe("LogSection", () => {
         text: numbered(10),
         retry: () => undefined,
       },
-      fullLogHref: "/jobs/42",
+      downloadName: "job-42-stdout.txt",
     };
     const { rerender } = render(<LogSection {...props} open={false} />);
     rerender(<LogSection {...props} open />);
@@ -171,7 +204,9 @@ describe("LogSection", () => {
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
     renderLog({ text: numbered(2500) });
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getByRole("link", { name: "Open full log" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Download full log" }),
+    ).toBeInTheDocument();
     const expand = screen.getByRole("button", { name: "Show all 2,000 lines" });
     expect(expand).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(expand);

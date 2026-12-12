@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState, type CSSProperties } from "react";
-import Link from "next/link";
 import {
   ChevronsUpDown,
   Copy,
@@ -14,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { copyText } from "@/lib/clipboard";
 import { formatInteger } from "@/lib/number-format";
-import { cn } from "@/lib/utils";
+import { cn, downloadBlob } from "@/lib/utils";
 import { PanelSection } from "./panel-section";
 
 /** The lines a compacted log keeps, at its end. */
@@ -26,9 +25,12 @@ const maxDrawnLines = 2000;
 const stamp = /^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\]\s?(.*)$/;
 const exceptionLine = /^\w*(Error|Exception)\b.*:/;
 
-/** The text's lines; a final line break leaves an empty last element that is not a line. */
+/**
+ * The text's lines, ended by `\n`, `\r\n` or a lone `\r` (as the job page's CodeMirror counts them), so a CRLF
+ * line's stamp still matches; a final line break leaves an empty last element that is not a line.
+ */
 function splitLines(text: string): string[] {
-  const all = text.split("\n");
+  const all = text.split(/\r\n?|\n/);
   if (all.length > 1 && all[all.length - 1] === "") all.pop();
   return all;
 }
@@ -123,7 +125,7 @@ function LogBody({
   title,
   text,
   parsed,
-  fullLogHref,
+  downloadName,
   all,
   onAll,
   measured,
@@ -132,7 +134,7 @@ function LogBody({
   title: string;
   text: string;
   parsed: { lines: LogLine[]; omitted: number };
-  fullLogHref: string;
+  downloadName: string;
   all: boolean;
   onAll: () => void;
   measured: Measured | null;
@@ -164,12 +166,20 @@ function LogBody({
           <span>
             {formatInteger(omitted)} earlier {omitted === 1 ? "line" : "lines"}{" "}
             are not shown.{" "}
-            <Link
-              href={fullLogHref}
-              className="text-link underline-offset-2 hover:underline dark:hover:text-foreground"
+            {/* The section holds the whole text (Copy copies it); the job page shows only its last 64 KB, so
+                the earlier lines are saved from here. */}
+            <Button
+              variant="link"
+              size="text"
+              onClick={() => {
+                downloadBlob(
+                  new Blob([text], { type: "text/plain;charset=utf-8" }),
+                  downloadName,
+                );
+              }}
             >
-              Open full log
-            </Link>
+              Download full log
+            </Button>
           </span>
         </p>
       )}
@@ -206,20 +216,21 @@ function LogBody({
  * right end, and the lines under it, each with a quiet number and a shortened timestamp. The caller owns whether
  * the section is open and reads the log only while it is, so this stays presentational. A log that fits in 320 px
  * is shown whole; a taller one is compacted to its last four lines (a button shows the rest). Past 2,000 lines
- * only the last 2,000 are drawn, with a link to the full log.
+ * only the last 2,000 are drawn, with a button that saves the whole log as a text file.
  */
 export function LogSection({
   title,
   open,
   onOpenChange,
   state,
-  fullLogHref,
+  downloadName,
 }: {
   title: "Standard output" | "Error output";
   open: boolean;
   onOpenChange: (open: boolean) => void;
   state: LogState;
-  fullLogHref: string;
+  /** The file name "Download full log" saves the whole text under. */
+  downloadName: string;
 }) {
   const [all, setAll] = useState(false);
   const [measured, setMeasured] = useState<Measured | null>(null);
@@ -228,7 +239,7 @@ export function LogSection({
   const parsed = hasText ? logLines(text, maxDrawnLines) : undefined;
   const tall = hasText && measured?.text === text && measured.tall;
   const total = parsed ? parsed.lines.length + parsed.omitted : 0;
-  // "All" is the drawn lines: past the cap the rest is on the job page.
+  // "All" is the drawn lines: past the cap the rest is in the downloaded log.
   const expandLabel = all
     ? `Show the last ${String(tailLines)} lines`
     : `Show all ${formatInteger(parsed?.lines.length ?? 0)} lines`;
@@ -301,7 +312,7 @@ export function LogSection({
           title={title}
           text={text ?? ""}
           parsed={parsed}
-          fullLogHref={fullLogHref}
+          downloadName={downloadName}
           all={all}
           onAll={() => {
             setAll(true);

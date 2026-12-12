@@ -22,6 +22,29 @@ async function submitResetRequest() {
 }
 
 describe("ForgotPasswordView", () => {
+  it("sends the typed name and swaps the form for the check-your-email card", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("*/api/auth/forget-password", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ success: true });
+      }),
+    );
+
+    await submitResetRequest();
+
+    expect(
+      await screen.findByText("Check your email"),
+    ).toBeInTheDocument();
+    expect(bodies).toEqual([{ usernameOrEmail: "someone@example.org" }]);
+    expect(
+      screen.getByRole("link", { name: "Back to sign in" }),
+    ).toHaveAttribute("href", "/sign-in");
+    expect(
+      screen.queryByRole("button", { name: "Send reset link" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the route's error message instead of a generic one", async () => {
     server.use(
       http.post("*/api/auth/forget-password", () =>

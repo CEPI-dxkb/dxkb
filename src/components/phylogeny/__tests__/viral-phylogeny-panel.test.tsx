@@ -166,6 +166,44 @@ describe("ViralPhylogenyPanel", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["an off-origin", "https://example.org/tree.xml"],
+    ["a plain-http", "http://www.bv-brc.org/tree.xml"],
+  ])(
+    "says the tree reference is invalid, without fetching it, for %s XML URL",
+    (_name, path) => {
+      useViralFamily.mockReturnValue({
+        data: {
+          groups: [
+            {
+              key: "h3n2",
+              title: "H3N2",
+              archaeopteryx: [{ name: "Foreign HA (HA)", path }],
+            },
+          ],
+        },
+        isPending: false,
+        isError: false,
+      });
+
+      render(
+        <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
+      );
+
+      fireEvent.click(
+        within(row("Foreign HA (HA)")).getByRole("button", {
+          name: "Open Foreign HA (HA) in Archaeopteryx",
+        }),
+      );
+
+      expect(
+        screen.getByText("The tree reference contains an invalid URL."),
+      ).toBeInTheDocument();
+      expect(useViralTreeXml).toHaveBeenLastCalledWith(null);
+      expect(screen.queryByText(/^Archaeopteryx:/)).toBeNull();
+    },
+  );
+
   it("renders family loading, error, and empty states", () => {
     useViralFamily.mockReturnValue({ isPending: true, isError: false });
     const { rerender } = render(

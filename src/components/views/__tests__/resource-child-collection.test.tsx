@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
+import type { MockInstance } from "vitest";
 import type { DataRepository, DataResource } from "@/lib/data-api";
 import type { DownloadRequest } from "@/lib/data-api/downloads";
 import type { FeatureViewRecord } from "@/lib/feature-view";
@@ -1580,5 +1581,99 @@ describe("ResourceChildCollection canonical profile lifecycle", () => {
       screen.queryByRole("status", { name: "Loading table" }),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId("collection-state")).toBeInTheDocument();
+  });
+
+  describe("when the profile chunk fails to load", () => {
+    class RetryBoundary extends Component<
+      { children: ReactNode },
+      { error: Error | null; attempt: number }
+    > {
+      state = { error: null as Error | null, attempt: 0 };
+
+      static getDerivedStateFromError(error: Error) {
+        return { error };
+      }
+
+      render() {
+        if (this.state.error) {
+          return (
+            <div role="alert">
+              {this.state.error.message}
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState((current) => ({
+                    error: null,
+                    attempt: current.attempt + 1,
+                  }));
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          );
+        }
+        return <div key={this.state.attempt}>{this.props.children}</div>;
+      }
+    }
+
+    // React reports the error it hands to the boundary.
+    let consoleError: MockInstance<typeof console.error>;
+    beforeEach(() => {
+      consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      consoleError.mockRestore();
+      vi.doUnmock("@/lib/feature-view/profile");
+    });
+
+    it("surfaces the failure to the error boundary, and loads the profile again on Retry", async () => {
+      // The first load of the profile fails as a stale chunk does after a deploy.
+      let profileLoads = 0;
+      vi.resetModules();
+      vi.doMock("@/lib/feature-view/profile", async (importOriginal) => {
+        const actual =
+          await importOriginal<typeof import("@/lib/feature-view/profile")>();
+        return {
+          ...actual,
+          get featureCollectionProfile() {
+            profileLoads += 1;
+            if (profileLoads === 1) {
+              throw new Error(
+                "Failed to fetch dynamically imported module: /_next/static/chunks/feature-profile.js",
+              );
+            }
+            return actual.featureCollectionProfile;
+          },
+        };
+      });
+      const { ResourceChildCollection: FreshResourceChildCollection } =
+        await import("../resource-child-collection");
+
+      render(
+        <RetryBoundary>
+          <FreshResourceChildCollection
+            urlKey="features"
+            resource="genome_feature"
+            label="Features"
+            idField="feature_id"
+            rql="eq(genome_id,1.1)"
+            defaultSort="unsorted"
+          />
+        </RetryBoundary>,
+      );
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Failed to fetch dynamically imported module",
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+      expect(await screen.findByTestId("collection-state")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(profileLoads).toBe(2);
+    });
   });
 });

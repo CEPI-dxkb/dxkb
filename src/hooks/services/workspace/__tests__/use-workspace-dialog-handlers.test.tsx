@@ -42,10 +42,6 @@ vi.mock("@/lib/services/workspace/helpers", async () => {
   };
 });
 
-vi.mock("@/lib/services/workspace/path-utils", () => ({
-  sanitizePathSegment: vi.fn((s: string) => s),
-}));
-
 const makeItem = (
   overrides: Partial<WorkspaceItem>,
 ): WorkspaceItem =>
@@ -270,6 +266,49 @@ describe("useWorkspaceDialogHandlers", () => {
 
     expect(repo.calls.some((c) => c.method === "createFolder")).toBe(false);
   });
+
+  it.each([
+    {
+      handler: "handleCreateFolder" as const,
+      path: "/testuser/home/Reads 2024",
+    },
+    {
+      handler: "handleCreateWorkspace" as const,
+      path: "/testuser/Reads 2024/",
+    },
+  ])("$handler strips control characters from the name it creates", async ({ handler, path }) => {
+    const repo = new InMemoryWorkspaceRepository();
+
+    const { result } = renderHook(
+      () => useWorkspaceDialogHandlers(defaultOptions()),
+      { wrapper: makeWrapper(repo) },
+    );
+    await act(async () => {
+      await result.current[handler]("Reads\u0007 2024\u0000");
+    });
+
+    expect(repo.calls.filter((c) => c.method === "createFolder")).toEqual([
+      { method: "createFolder", path },
+    ]);
+  });
+
+  it.each(["handleCreateFolder", "handleCreateWorkspace"] as const)(
+    "%s creates nothing for a name made only of control characters",
+    async (handler) => {
+      const repo = new InMemoryWorkspaceRepository();
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current[handler]("\u0000\u0007");
+      });
+
+      expect(repo.calls.some((c) => c.method === "createFolder")).toBe(false);
+      expect(toast.success).not.toHaveBeenCalled();
+    },
+  );
 
   it("handleCreateWorkspace creates path with username", async () => {
     const repo = new InMemoryWorkspaceRepository();

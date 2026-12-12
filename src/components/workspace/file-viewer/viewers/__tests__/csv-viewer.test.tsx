@@ -151,6 +151,52 @@ describe("CsvViewer", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("splits a .tsv file's columns on tabs", async () => {
+    server.use(
+      http.get("/api/workspace/preview/*", () =>
+        HttpResponse.text("name\tvalue\nsample_1\t1,5\nsample_2\t2\n"),
+      ),
+    );
+
+    render(<CsvViewer filePath="/workspace/samples.tsv" fileName="samples.tsv" />);
+
+    await waitFor(() => {
+      expect(renderedNames()).toEqual(["sample_1", "sample_2"]);
+    });
+    expect(screen.getByRole("button", { name: "Sort by value" })).toBeInTheDocument();
+    // A comma inside a TSV cell is data, not a column break.
+    expect(screen.getByRole("cell", { name: "1,5" })).toBeInTheDocument();
+  });
+
+  it("opens a file over the preview limit in the text viewer instead of parsing it", async () => {
+    const previewRequests: string[] = [];
+    const viewRequests: string[] = [];
+    server.use(
+      http.get("/api/workspace/preview/*", ({ request }) => {
+        previewRequests.push(new URL(request.url).pathname);
+        return HttpResponse.text("name,value\nsample_1,1\n");
+      }),
+      http.get("/api/workspace/view/*", ({ request }) => {
+        viewRequests.push(new URL(request.url).pathname);
+        return HttpResponse.text("name,value\nsample_1,1\n");
+      }),
+    );
+
+    render(
+      <CsvViewer
+        filePath="/workspace/huge.csv"
+        fileName="huge.csv"
+        fileSize={10 * 1024 * 1024 + 1}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(viewRequests).toEqual(["/api/workspace/view/workspace/huge.csv"]);
+    });
+    expect(previewRequests).toEqual([]);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
 });
 
 describe("trimTruncatedCsvToCompleteRecords", () => {

@@ -439,3 +439,106 @@ describe("when the folder listing fails", () => {
     expect(onSelectPath).not.toHaveBeenCalled();
   });
 });
+
+describe("WorkspaceMiniBrowser at the workspace root", () => {
+  const workspaceRoot = "/alice@bvbrc";
+  const sharedProject = "/bob@bvbrc/project";
+
+  function makeRootRepository() {
+    return new InMemoryWorkspaceRepository({
+      directories: {
+        [workspaceRoot]: [
+          { name: "home", type: "folder" },
+          { name: "scratch", type: "folder" },
+        ],
+        // Workspaces shared with Alice; only one lets her write.
+        "/": [
+          { name: "team-project", type: "folder", userPermission: "w" },
+          { name: "read-only", type: "folder", userPermission: "r" },
+        ],
+        [sharedProject]: [{ name: "data", type: "folder" }],
+        [`${sharedProject}/data`]: [],
+      },
+    });
+  }
+
+  function renderAt(
+    initialPath: string,
+    repository = makeRootRepository(),
+  ) {
+    const onSelectPath = vi.fn();
+    render(
+      <WorkspaceMiniBrowser
+        initialPath={initialPath}
+        workspaceRoot={workspaceRoot}
+        onSelectPath={onSelectPath}
+      />,
+      { wrapper: makeWrapper(repository) },
+    );
+    return { onSelectPath, repository };
+  }
+
+  it("lists your own workspaces and the shared ones you can write to, with no parent row", async () => {
+    renderAt(workspaceRoot);
+
+    expect(await screen.findByText("team-project")).toBeInTheDocument();
+    expect(screen.getByText("home")).toBeInTheDocument();
+    expect(screen.getByText("scratch")).toBeInTheDocument();
+    expect(screen.queryByText("read-only")).not.toBeInTheDocument();
+    expect(screen.queryByText("Parent folder")).not.toBeInTheDocument();
+    expect(screen.queryByText("Back to my workspaces")).not.toBeInTheDocument();
+  });
+
+  it("goes back to your workspaces from the top of a shared workspace", async () => {
+    const { onSelectPath } = renderAt(sharedProject);
+
+    fireEvent.click(await screen.findByText("Back to my workspaces"));
+
+    expect(onSelectPath).toHaveBeenLastCalledWith(workspaceRoot);
+    expect(await screen.findByText("scratch")).toBeInTheDocument();
+    expect(screen.getByText("team-project")).toBeInTheDocument();
+  });
+
+  it("goes up one folder from deeper inside a shared workspace", async () => {
+    const { onSelectPath } = renderAt(`${sharedProject}/data`);
+
+    fireEvent.click(await screen.findByText("Parent folder"));
+
+    expect(onSelectPath).toHaveBeenLastCalledWith(sharedProject);
+    expect(await screen.findByText("data")).toBeInTheDocument();
+    expect(screen.getByText("Back to my workspaces")).toBeInTheDocument();
+  });
+
+  it("retries only the root listing that failed", async () => {
+    const repository = makeRootRepository();
+    const listDirectory = repository.listDirectory.bind(repository);
+    let sharedFailures = 0;
+    vi.spyOn(repository, "listDirectory").mockImplementation((input) => {
+      if (input.path === "/" && sharedFailures === 0) {
+        sharedFailures += 1;
+        repository.calls.push({ method: "listDirectory", input });
+        return Promise.reject(
+          new Error("The BV-BRC workspace service did not respond."),
+        );
+      }
+      return listDirectory(input);
+    });
+    renderAt(workspaceRoot, repository);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load your workspaces");
+    expect(alert).toHaveTextContent(
+      "The BV-BRC workspace service did not respond.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("team-project")).toBeInTheDocument();
+    // Your own workspaces loaded and are not asked for again.
+    expect(listDirectoryPaths(repository).sort()).toEqual([
+      "/",
+      "/",
+      workspaceRoot,
+    ]);
+  });
+});

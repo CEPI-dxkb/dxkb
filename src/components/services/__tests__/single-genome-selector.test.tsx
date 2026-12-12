@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { useState } from "react";
 
 import { SingleGenomeSelector } from "@/components/services/single-genome-selector";
@@ -162,6 +163,102 @@ describe("SingleGenomeSelector failed search", () => {
       await screen.findByRole("button", { name: /Mycobacterium tuberculosis/ }),
     ).toBeInTheDocument();
     expect(attempts).toBe(2);
+  });
+});
+
+describe("SingleGenomeSelector pressing Enter on a typed name or ID", () => {
+  let lookups: unknown[];
+
+  function answerLookup(response: () => Response) {
+    server.use(
+      http.post("*/api/services/genome/by-ids", async ({ request }) => {
+        lookups.push(await request.json());
+        return response();
+      }),
+    );
+  }
+
+  async function enterTyped(text: string) {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<SingleGenomeSelector value="" onChange={onChange} />);
+    await user.click(screen.getByRole("textbox"));
+    if (text) await user.keyboard(text);
+    await user.keyboard("{Enter}");
+    return onChange;
+  }
+
+  beforeEach(() => {
+    lookups = [];
+    vi.spyOn(toast, "error");
+    server.use(
+      http.get("*/api/services/genome/search", () =>
+        HttpResponse.json({ results: [] }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("asks for a name or ID when nothing is typed, without a lookup", async () => {
+    answerLookup(() => HttpResponse.json({ results: genomes }));
+
+    const onChange = await enterTyped("");
+
+    expect(toast.error).toHaveBeenCalledWith("Enter a genome name or ID first");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(lookups).toEqual([]);
+  });
+
+  it("says a typed ID that matches no genome was not found", async () => {
+    answerLookup(() => HttpResponse.json({ results: [] }));
+
+    const onChange = await enterTyped("1.1");
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Genome not found", {
+        description: "1.1 was not found in BV-BRC",
+      });
+    });
+    expect(lookups).toEqual([{ genome_ids: ["1.1"] }]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("shows the lookup's own error message when it fails", async () => {
+    answerLookup(() =>
+      HttpResponse.json(
+        {
+          error: "The BV-BRC data service did not respond (timed out after 20 s).",
+          code: "upstream",
+        },
+        { status: 504 },
+      ),
+    );
+
+    const onChange = await enterTyped("83332.12");
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The BV-BRC data service did not respond (timed out after 20 s).",
+      );
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("selects the genome a typed ID resolves to", async () => {
+    answerLookup(() => HttpResponse.json({ results: genomes }));
+
+    const onChange = await enterTyped("83332.12");
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith("83332.12");
+    });
+    expect(screen.getByRole("textbox")).toHaveValue(
+      "Mycobacterium tuberculosis H37Rv",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

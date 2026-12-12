@@ -1,0 +1,95 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { GenomeSearch } from "../genome-search";
+
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
+/** The list page and the query the search sent the user to. */
+function pushedSearch() {
+  expect(mockPush).toHaveBeenCalledTimes(1);
+  const href = mockPush.mock.calls[0]?.[0] as string;
+  const url = new URL(href, "http://localhost");
+  return {
+    pathname: url.pathname,
+    rql: url.searchParams.get("rql"),
+    keyword: url.searchParams.get("keyword"),
+  };
+}
+
+beforeEach(() => {
+  mockPush.mockClear();
+});
+
+describe("GenomeSearch", () => {
+  it("sends every filled field to the genome list as one RQL query, with the keyword beside it", async () => {
+    const user = userEvent.setup();
+    render(<GenomeSearch />);
+
+    await user.type(screen.getByLabelText("Keyword"), " H7N9 ");
+    await user.type(screen.getByLabelText("Taxon Name"), "Influenza A virus");
+    await user.type(screen.getByLabelText("Genome ID"), "1332244.20");
+    await user.type(screen.getByLabelText("Host Name"), "Homo sapiens");
+    await user.type(screen.getByLabelText("Isolation Country"), "China");
+    await user.type(screen.getByLabelText("From"), "2013-01");
+    await user.type(screen.getByLabelText("To"), "2013-12");
+    await user.type(screen.getByLabelText("From (bp)"), "10000");
+    await user.click(
+      screen.getByRole("checkbox", { name: "Complete genomes only" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(pushedSearch()).toEqual({
+      pathname: "/genome",
+      rql:
+        "and(eq(genome_id,1332244.20),eq(taxon_lineage_names,Influenza A virus)," +
+        "eq(host_name,Homo sapiens),eq(isolation_country,China),eq(genome_status,Complete)," +
+        "and(ge(collection_date,2013-01),le(collection_date,2013-12)),ge(genome_length,10000))",
+      keyword: "H7N9",
+    });
+  });
+
+  it("escapes RQL punctuation in a typed value", async () => {
+    const user = userEvent.setup();
+    render(<GenomeSearch />);
+
+    await user.type(
+      screen.getByLabelText("Genome Name"),
+      "Influenza A virus (A/Shanghai/02/2013(H7N9)), segment 4",
+    );
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(pushedSearch()).toEqual({
+      pathname: "/genome",
+      rql: "eq(genome_name,Influenza A virus %28A/Shanghai/02/2013%28H7N9%29%29%2C segment 4)",
+      keyword: null,
+    });
+  });
+
+  it("bounds a range from one side when only its upper end is given", async () => {
+    const user = userEvent.setup();
+    render(<GenomeSearch />);
+
+    await user.type(screen.getByLabelText("To (bp)"), "50000");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(pushedSearch().rql).toBe("le(genome_length,50000)");
+  });
+
+  it("opens the whole genome list for an empty search, and after Reset", async () => {
+    const user = userEvent.setup();
+    render(<GenomeSearch />);
+
+    await user.type(screen.getByLabelText("Host Name"), "Homo sapiens");
+    await user.click(
+      screen.getByRole("checkbox", { name: "Complete genomes only" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith("/genome");
+  });
+});

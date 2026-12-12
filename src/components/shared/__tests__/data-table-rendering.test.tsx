@@ -1248,6 +1248,78 @@ describe("DataTable download all: local fallback when onDownloadAll is not suppl
   );
 });
 
+describe("DataTable Download Displayed Columns Only", () => {
+  const exportColumns = [
+    { id: "strain_name", label: "Strain Name", visible: true },
+    { id: "public_id", label: "Public ID", visible: true },
+    { id: "host_name", label: "Host Name", visible: true },
+  ];
+
+  // Public ID is hidden through the Columns menu's state, as a user hides it.
+  function renderExportTable() {
+    const onDownloadAll = vi.fn(() => Promise.resolve());
+    const onDownloadSelected = vi.fn(() => Promise.resolve());
+    render(
+      <DataTable
+        id="displayed-columns-export"
+        data={[
+          {
+            genome_id: "100.1",
+            strain_name: "A",
+            public_id: "B",
+            host_name: "Human",
+          },
+        ]}
+        columns={exportColumns}
+        columnVisibility={{ public_id: false }}
+        totalItems={1}
+        resource="genome"
+        selectedIds={["100.1"]}
+        onDownloadAll={onDownloadAll}
+        onDownloadSelected={onDownloadSelected}
+      />,
+    );
+    return { onDownloadAll, onDownloadSelected };
+  }
+
+  it("exports every column until the toggle is on", async () => {
+    const user = userEvent.setup();
+    const { onDownloadAll } = renderExportTable();
+
+    await user.click(screen.getByRole("button", { name: /^Download \(CSV\)$/i }));
+
+    expect(onDownloadAll).toHaveBeenCalledWith("csv", null);
+  });
+
+  it("passes only the displayed columns, in table order, to both download paths", async () => {
+    const user = userEvent.setup();
+    const { onDownloadAll, onDownloadSelected } = renderExportTable();
+
+    await user.click(
+      screen.getByRole("checkbox", { name: "Download Displayed Columns Only" }),
+    );
+    await user.click(screen.getByRole("button", { name: /^Download \(TXT\)$/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Download Selected \(CSV\)/i }),
+      ).toBeEnabled();
+    });
+    await user.click(
+      screen.getByRole("button", { name: /Download Selected \(CSV\)/i }),
+    );
+
+    expect(onDownloadAll).toHaveBeenCalledWith("txt", [
+      "strain_name",
+      "host_name",
+    ]);
+    expect(onDownloadSelected).toHaveBeenCalledWith(
+      "csv",
+      ["100.1"],
+      ["strain_name", "host_name"],
+    );
+  });
+});
+
 describe("DataTable 'Downloading...' indicator via onDownloadAll", () => {
   it.each([
     { format: "csv", label: "CSV" },
@@ -1432,6 +1504,78 @@ describe("DataTable column drag affordance", () => {
     const wrapper = dragWrapperFor(/Strain Name/);
     expect(wrapper).toHaveAttribute("draggable", "false");
     expect(wrapper).not.toHaveClass("cursor-move");
+  });
+
+  describe("dropping one header on another", () => {
+    const threeColumns = [
+      { id: "strain_name", label: "Strain Name", visible: true },
+      { id: "public_id", label: "Public ID", visible: true },
+      { id: "host_name", label: "Host Name", visible: true },
+    ];
+
+    function renderThreeColumns() {
+      const onColumnOrderChange = vi.fn();
+      render(
+        <DataTable
+          id="reorder-drop"
+          data={[
+            {
+              genome_id: "100.1",
+              strain_name: "A",
+              public_id: "B",
+              host_name: "Human",
+            },
+          ]}
+          columns={threeColumns}
+          totalItems={1}
+          resource="genome"
+          onColumnOrderChange={onColumnOrderChange}
+        />,
+      );
+      return onColumnOrderChange;
+    }
+
+    function dragOnto(source: RegExp, target: RegExp) {
+      fireEvent.dragStart(dragWrapperFor(source), {
+        dataTransfer: { effectAllowed: "" },
+      });
+      fireEvent.drop(dragWrapperFor(target));
+    }
+
+    it("moves a later column to the position of the header it is dropped on", () => {
+      const onColumnOrderChange = renderThreeColumns();
+
+      dragOnto(/Host Name/, /Strain Name/);
+
+      expect(onColumnOrderChange).toHaveBeenCalledExactlyOnceWith([
+        "__select__",
+        "host_name",
+        "strain_name",
+        "public_id",
+      ]);
+    });
+
+    it("moves an earlier column to the position of the header it is dropped on", () => {
+      const onColumnOrderChange = renderThreeColumns();
+
+      dragOnto(/Strain Name/, /Host Name/);
+
+      expect(onColumnOrderChange).toHaveBeenCalledExactlyOnceWith([
+        "__select__",
+        "public_id",
+        "host_name",
+        "strain_name",
+      ]);
+    });
+
+    it("changes nothing when a header is dropped on itself or no drag started", () => {
+      const onColumnOrderChange = renderThreeColumns();
+
+      dragOnto(/Public ID/, /Public ID/);
+      fireEvent.drop(dragWrapperFor(/Host Name/));
+
+      expect(onColumnOrderChange).not.toHaveBeenCalled();
+    });
   });
 
   describe("a drag that starts near a header's edge", () => {

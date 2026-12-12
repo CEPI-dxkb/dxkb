@@ -143,5 +143,16 @@ describe("TaxonomyTreePanel", () => {
     expect(screen.getByRole("button", { name: /^ggenomes$/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /services/i })).toBeDisabled();
   });
+
+  it("opens the genomes of every selected taxon when Genomes is clicked with several rows", async () => {
+    render(<TaxonomyTreePanel taxa={[taxon]} phylogenyTaxonIds={[]} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "select-two" }));
+    await userEvent.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+
+    expect(mockPush).toHaveBeenCalledExactlyOnceWith(
+      "/genome?rql=and(in(taxon_lineage_ids,(234,10239)),ne(genome_status,Deprecated))",
+    );
+  });
 });
 

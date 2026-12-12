@@ -55,6 +55,42 @@ function failWith(path: string, error: string, status = 503) {
   );
 }
 
+describe("settings profile save", () => {
+  beforeEach(() => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
+  it("sends a JSON-PATCH replace for each changed field only, and confirms the save", async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post("*/api/auth/profile", async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    render(<ProfileForm profile={profile} />, { wrapper: wrapper() });
+    const user = userEvent.setup();
+
+    const firstName = screen.getByLabelText(/First Name/);
+    await user.clear(firstName);
+    await user.type(firstName, "Updated");
+    await user.type(screen.getByLabelText("Organization"), "DXKB E2E");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await vi.waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Profile updated successfully.");
+    });
+    expect(posted).toEqual([
+      [
+        { op: "replace", path: "/first_name", value: "Updated" },
+        { op: "replace", path: "/affiliation", value: "DXKB E2E" },
+      ],
+    ]);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
 describe("settings save failures", () => {
   beforeEach(() => {
     vi.mocked(toast.error).mockClear();

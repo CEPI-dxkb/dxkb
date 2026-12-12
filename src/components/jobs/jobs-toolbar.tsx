@@ -1,38 +1,15 @@
 "use client";
 
+import { Archive } from "lucide-react";
 import {
-  Search,
-  RefreshCw,
-  Archive,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  CirclePlay,
-  TriangleAlert,
-} from "lucide-react";
-import { CirclePlaySpinner } from "@/lib/jobs/icons";
-import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { Checkbox } from "@/components/ui/checkbox";
+  GridSearchInput,
+  GridToolbar,
+} from "@/components/shared/grid/grid-toolbar";
 import { Label } from "@/components/ui/label";
-import {
-  failedJobStatuses,
-  queuedJobStatuses,
-  runningJobStatuses,
-  sumStatusCounts,
-} from "@/lib/jobs/constants";
+import { Switch } from "@/components/ui/switch";
 import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 import { JobsDateFilter } from "./jobs-date-filter";
 import { JobsFilters, type JobStatusesUpdate } from "./jobs-filters";
-
-function formatTimestamp(ts: number | undefined): string | null {
-  if (!ts) return null;
-  return new Date(ts).toLocaleTimeString();
-}
 
 interface JobsToolbarProps {
   searchQuery: string;
@@ -45,20 +22,12 @@ interface JobsToolbarProps {
   appSummary?: Record<string, number>;
   includeArchived: boolean;
   onIncludeArchivedChange: (value: boolean) => void;
-  onRefresh: () => void;
-  isRefreshing: boolean;
   statusSummary?: Record<string, number | undefined>;
-  /**
-   * Already condensed for display; shown in place of the counts, or as a stale-counts note when a
-   * later refresh failed.
-   */
-  summaryError?: string;
   /**
    * The summary's failure for the Filters menu, condensed: kept even when the list's alert gives the
    * same reason, since the open menu covers that alert.
    */
   filtersSummaryError?: string;
-  dataUpdatedAt?: number;
   dateFrom: Date | undefined;
   dateTo: Date | undefined;
   onDateFilterChange: (from: Date | undefined, to: Date | undefined) => void;
@@ -75,36 +44,24 @@ export function JobsToolbar({
   appSummary,
   includeArchived,
   onIncludeArchivedChange,
-  onRefresh,
-  isRefreshing,
   statusSummary,
-  summaryError,
   filtersSummaryError,
-  dataUpdatedAt,
   dateFrom,
   dateTo,
   onDateFilterChange,
 }: JobsToolbarProps) {
-
-  const lastUpdatedText = formatTimestamp(dataUpdatedAt);
-  const runningCount = sumStatusCounts(statusSummary, runningJobStatuses);
-  const queuedCount = sumStatusCounts(statusSummary, queuedJobStatuses);
-  const failedCount = sumStatusCounts(statusSummary, failedJobStatuses);
-  const RunningIcon = runningCount > 0 ? CirclePlaySpinner : CirclePlay;
+  // The grid card's top strip: the search, Filters, then the date range and Archived.
   return (
-    <div className="space-y-3">
-      <InputGroup>
-        <InputGroupAddon align="inline-start">
-          <Search />
-        </InputGroupAddon>
-        <InputGroupInput
-          placeholder="Search by name, ID, or service..."
+    <GridToolbar
+      search={
+        <GridSearchInput
           value={searchQuery}
-          onChange={(e) => { onSearchChange(e.target.value); }}
+          onChange={onSearchChange}
+          placeholder="Search by name, ID, or service..."
+          label="Search jobs"
         />
-      </InputGroup>
-
-      <div className="flex flex-wrap items-center gap-3">
+      }
+      filters={
         <JobsFilters
           statuses={statuses}
           onStatusesChange={onStatusesChange}
@@ -115,111 +72,38 @@ export function JobsToolbar({
           appSummary={appSummary}
           summaryError={filtersSummaryError}
         />
-
-        <JobsDateFilter
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          onFilterChange={onDateFilterChange}
-        />
-
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="include-archived"
-            checked={includeArchived}
-            onCheckedChange={(checked) =>
-              { onIncludeArchivedChange(checked); }
-            }
+      }
+      extras={
+        <>
+          <JobsDateFilter
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onFilterChange={onDateFilterChange}
           />
-          <Label
-            htmlFor="include-archived"
-            variant="option"
-            leading="normal"
-            className="cursor-pointer"
-          >
-            {/* The inner span sets the icon gap (the label's own gap is wider). */}
-            <span className="flex items-center gap-1">
-              <Archive className="size-3.5" />
-              Archived
-            </span>
-          </Label>
-        </div>
-
-      </div>
-
-      <div className="flex min-w-0 flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        {!statusSummary && summaryError && (
-          <span role="status" className="flex min-w-0 items-center gap-1">
-            <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-            Job counts and the service list are unavailable: {summaryError}
-          </span>
-        )}
-        {statusSummary && (
-          <>
-            <span className="flex items-center gap-1">
-              <Clock className="size-3.5 text-muted-foreground" />
-              queued:{" "}
-              <span className="font-medium text-foreground">
-                {queuedCount}
-              </span>
-            </span>
-            <span>&middot;</span>
-            <span className="flex items-center gap-1">
-              <RunningIcon className="size-3.5 text-accent" />
-              running:{" "}
-              <span className="font-medium text-foreground">
-                {runningCount}
-              </span>
-            </span>
-            <span>&middot;</span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="size-3.5 text-success" />
-              completed:{" "}
-              <span className="font-medium text-foreground">
-                {statusSummary.completed ?? 0}
-              </span>
-            </span>
-            <span>&middot;</span>
-            <span className="flex items-center gap-1">
-              <XCircle className="size-3.5 text-destructive" />
-              failed:{" "}
-              <span className="font-medium text-foreground">
-                {failedCount}
-              </span>
-            </span>
-            {summaryError && (
-              <>
-                <span>&middot;</span>
-                <span role="status" className="flex min-w-0 items-center gap-1">
-                  <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-                  Counts may be out of date: {summaryError}
-                </span>
-              </>
-            )}
-          </>
-        )}
-
-        <div className="ml-auto flex items-center gap-2">
-          {lastUpdatedText && (
-            <span
-              data-testid="jobs-last-updated"
-              className="inline-block w-44 text-right text-xs whitespace-nowrap text-muted-foreground"
-            >
-              Last updated: {lastUpdatedText}
-            </span>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label="Refresh jobs"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-          >
-            <RefreshCw
-              className={`size-4 ${isRefreshing ? "animate-spin" : ""}`}
+          <div className="flex items-center gap-2">
+            <Switch
+              id="include-archived"
+              size="sm"
+              checked={includeArchived}
+              onCheckedChange={(checked) => {
+                onIncludeArchivedChange(checked);
+              }}
             />
-          </Button>
-        </div>
-      </div>
-    </div>
+            <Label
+              htmlFor="include-archived"
+              variant="option"
+              leading="normal"
+              className="cursor-pointer"
+            >
+              {/* The inner span sets the icon gap (the label's own gap is wider). */}
+              <span className="flex items-center gap-1">
+                <Archive className="size-3.5" />
+                Archived
+              </span>
+            </Label>
+          </div>
+        </>
+      }
+    />
   );
 }

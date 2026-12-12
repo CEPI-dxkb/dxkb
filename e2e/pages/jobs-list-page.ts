@@ -32,6 +32,20 @@ export class JobsListPage {
     await expect(this.heading).toBeVisible();
   }
 
+  /** The label above the title in the page header (`PageHeader`'s `entityType`). */
+  headerLabel(): Locator {
+    return this.page
+      .getByRole("main")
+      .locator("header")
+      .filter({ has: this.heading })
+      .getByRole("paragraph");
+  }
+
+  /** The table's scroll region: a Tab stop whose keys move the cursor and the selection. */
+  listRegion(): Locator {
+    return this.page.getByRole("region", { name: "Jobs list", exact: true });
+  }
+
   rowById(jobId: string): Locator {
     return this.page.getByRole("row").filter({
       has: this.page.getByRole("cell", { name: jobId, exact: true }),
@@ -105,6 +119,52 @@ export class JobsListPage {
     await this.openStatusFilter();
     await this.statusOption(label).click();
     await this.closeFilters();
+  }
+
+  /**
+   * A footer status chip, by its group ("Running"). It is named by its count and group ("1 running"), and
+   * `aria-pressed` says whether the group is in the filter.
+   */
+  statusChip(label: string): Locator {
+    return this.page
+      .getByRole("group", { name: "Job status", exact: true })
+      .getByRole("button", { name: new RegExp(`^[\\d,]+ ${label}$`, "i") });
+  }
+
+  /** The footer's Updated button ("Updated <time>. Refresh now"): a press re-reads the list and the Vaxpipe runs. */
+  updatedButton(): Locator {
+    return this.page.getByRole("button", { name: /^Updated .*Refresh now$/ });
+  }
+
+  /** The toolbar's Archived switch, which adds archived jobs to the list (`archived=true`). */
+  archivedSwitch(): Locator {
+    return this.page.getByRole("switch", { name: "Archived", exact: true });
+  }
+
+  /**
+   * Polls until the address's whole query string is `search` ("?status=running&status=failed"): the
+   * Status filter writes one `status` key per group, in a fixed order, which a single-value read misses.
+   */
+  async expectQuery(search: string): Promise<void> {
+    await expect.poll(() => new URL(this.page.url()).search).toBe(search);
+  }
+
+  /**
+   * Records the body of every list read (`enumerate-tasks-filtered`) from now on, in order, so a spec can
+   * check what the filters sent the server: `statuses` holds the Status groups, absent for every status.
+   */
+  recordListReads(): { statuses?: string[] }[] {
+    const bodies: { statuses?: string[] }[] = [];
+    this.page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname ===
+          "/api/services/app-service/jobs/enumerate-tasks-filtered"
+      ) {
+        bodies.push(request.postDataJSON() as { statuses?: string[] });
+      }
+    });
+    return bodies;
   }
 
   async search(term: string): Promise<void> {
@@ -189,13 +249,39 @@ export class JobsListPage {
       .click();
   }
 
-  /** A button of the action bar for the selected row, such as "VIEW" or "KILL". */
+  /**
+   * A rail tile, by its sentence-case label ("View", "Show folder"). Kill,
+   * which counts the jobs it would stop, is named "Kill (2 selected)" while it
+   * can run.
+   */
   actionButton(name: string): Locator {
     return this.page.getByRole("button", { name, exact: true });
   }
 
+  /** The row's checkbox, which toggles the job (Shift adds the range from the last one picked). */
+  rowCheckbox(jobId: string): Locator {
+    return this.page.getByRole("checkbox", {
+      name: `Select row ${jobId}`,
+      exact: true,
+    });
+  }
+
+  /** The rail's Kill tile while it can run, named by the jobs it would stop ("Kill (2 selected)"). */
+  killTile(): Locator {
+    return this.page.getByRole("button", { name: /^Kill \([\d,]+ selected\)$/ });
+  }
+
+  /** The dialog Kill opens, which asks before any job is stopped ("Kill this job?"). */
+  killDialog(): Locator {
+    return this.page.getByRole("alertdialog");
+  }
+
+  /** Presses Kill on the rail, then confirms it in the dialog that asks first. */
   async killSelected(): Promise<void> {
-    await this.page.getByRole("button", { name: /^kill$/i }).click();
+    await this.killTile().click();
+    await this.killDialog()
+      .getByRole("button", { name: "Kill", exact: true })
+      .click();
   }
 
   /**

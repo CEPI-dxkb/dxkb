@@ -9,12 +9,15 @@ import {
 import { useLayoutEffect } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
+import { gridKeyHint } from "@/lib/grid/key-hint";
 import {
   FileTable,
   type FileTableFeatures,
+  type FileTableProps,
   useFileTableBody,
   useFileTableColumnControls,
 } from "../file-table";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 interface Row {
   id: string;
@@ -58,6 +61,8 @@ function Body() {
     </tr>
   ));
 }
+
+preloadFileTableBody();
 
 beforeEach(() => {
   vi.stubGlobal("localStorage", jsdomLocalStorage());
@@ -573,6 +578,246 @@ describe("FileTable stickyFirstColumn", () => {
   it("pins nothing by default", () => {
     renderTable();
     expect(stickyHeaders()).toEqual([]);
+  });
+});
+
+describe("FileTable selectColumn", () => {
+  const selectColumns: ColumnDef<FileTableFeatures, Row>[] = [
+    { id: "select", header: "Select", size: 40, enableResizing: false },
+    ...columns,
+  ];
+  const seenOrders: string[][] = [];
+  function OrderProbe() {
+    seenOrders.push(useFileTableBody<Row>().columnOrder);
+    return null;
+  }
+
+  function renderWithSelect() {
+    return render(
+      <FileTable<Row>
+        data={rows}
+        columns={selectColumns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+        selectColumn={{
+          id: "select",
+          header: <span role="checkbox" aria-checked="false" aria-label="Select all" />,
+        }}
+      >
+        <OrderProbe />
+      </FileTable>,
+    );
+  }
+
+  it("keeps the select column first, whatever order the layout saved", () => {
+    localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
+    renderWithSelect();
+
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.map((cell) => cell.textContent)).toStrictEqual([
+      "",
+      expect.stringContaining("Size"),
+      expect.stringContaining("Name"),
+    ]);
+    expect(headers[0]).toContainElement(
+      screen.getByRole("checkbox", { name: "Select all" }),
+    );
+    expect(seenOrders.at(-1)).toStrictEqual(["select", "size", "name"]);
+  });
+
+  describe("in a box wider than the columns", () => {
+    // 40 + 760 of settings in a 1,200px box: the data columns stretch by
+    // 1,160 / 760 and the select column keeps its 40px.
+    const wideColumns: ColumnDef<FileTableFeatures, Row>[] = [
+      { id: "select", header: "Select", size: 40, enableResizing: false },
+      { id: "name", header: "Name", accessorKey: "name", size: 100 },
+      { id: "size", header: "Size", accessorKey: "size", size: 100 },
+      { id: "owner", header: "Owner", accessorFn: () => "me", size: 260 },
+      { id: "kind", header: "Kind", accessorFn: () => "file", size: 300 },
+    ];
+
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1200);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function renderWide() {
+      render(
+        <FileTable<Row>
+          data={rows}
+          columns={wideColumns}
+          defaultColumnOrder={["name", "size", "owner", "kind"]}
+          isLoading={false}
+          getRowId={(row) => row.id}
+          sort={{ field: "name", direction: "asc" }}
+          onSort={vi.fn()}
+          layoutKey="test-files"
+          selectColumn={{ id: "select", header: null }}
+        >
+          <Body />
+        </FileTable>,
+      );
+    }
+
+    function drawnWidths() {
+      return screen
+        .getAllByRole("columnheader")
+        .map((cell) => cell.style.getPropertyValue("--col-size"));
+    }
+
+    it("keeps the select column at its size and stretches the others to fill the box", () => {
+      renderWide();
+
+      const widths = drawnWidths();
+      expect(widths[0]).toBe("40px");
+      expect(widths.at(-1)).toBe(`${String((300 * 1160) / 760)}px`);
+    });
+
+    it("never stretches the select column in a drag, so nothing moves on release", () => {
+      renderWide();
+      const handle = screen.getByRole("separator", {
+        name: "Resize Kind column",
+      });
+
+      fireEvent.pointerDown(handle, {
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        pointerType: "mouse",
+        clientX: 1150,
+      });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 1200 });
+      const preview = drawnWidths();
+      fireEvent.pointerUp(handle, { pointerId: 1, clientX: 1200 });
+
+      expect(preview[0]).toBe("40px");
+      expect(drawnWidths()).toStrictEqual(preview);
+      const saved = storedLayout() as { widths?: Record<string, number> };
+      expect(saved.widths).toHaveProperty("kind");
+      expect(saved.widths).not.toHaveProperty("select");
+    });
+  });
+
+  it("never offers to move or resize the select column, and saves nothing for it", () => {
+    renderWithSelect();
+
+    expect(screen.queryByRole("button", { name: /Reorder select column/i })).toBeNull();
+    expect(
+      screen.queryByRole("separator", { name: /Resize select column/i }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("moves a data column by keyboard among the data columns only", () => {
+    renderWithSelect();
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+
+    fireEvent.keyDown(nameHandle, { key: "ArrowLeft" });
+    expect(seenOrders.at(-1)).toStrictEqual(["select", "name", "size"]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+
+    fireEvent.keyDown(nameHandle, { key: "ArrowRight" });
+    expect(seenOrders.at(-1)).toStrictEqual(["select", "size", "name"]);
+    expect(storedLayout()).toStrictEqual({ order: ["size", "name"] });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Moved Name column to position 2 of 2.",
+    );
+  });
+});
+
+describe("FileTable screen-reader position and key hint (plan §8.1)", () => {
+  const page: Row[] = [
+    { id: "1", name: "alpha", size: 1 },
+    { id: "2", name: "beta", size: 2 },
+    { id: "3", name: "gamma", size: 3 },
+  ];
+
+  /** A body that indexes its rows as the Jobs rows do: the page's first index plus each row's. */
+  function IndexedBody({ firstRowIndex }: { firstRowIndex?: number }) {
+    const { rows: tableRows } = useFileTableBody<Row>();
+    return tableRows.map((row, index) => (
+      <tr
+        key={row.id}
+        aria-rowindex={
+          firstRowIndex === undefined ? undefined : firstRowIndex + index
+        }
+      >
+        <td>{row.original.name}</td>
+      </tr>
+    ));
+  }
+
+  function renderIndexed(
+    props: Partial<FileTableProps<Row>> = {},
+    firstRowIndex?: number,
+  ) {
+    return render(
+      <>
+        <FileTable<Row>
+          data={page}
+          columns={columns}
+          defaultColumnOrder={["name", "size"]}
+          isLoading={false}
+          getRowId={(row) => row.id}
+          sort={{ field: "name", direction: "asc" }}
+          onSort={vi.fn()}
+          layoutKey="test-files"
+          tabIndex={0}
+          {...props}
+        >
+          <IndexedBody firstRowIndex={firstRowIndex} />
+        </FileTable>
+        <span id="grid-key-hint" className="sr-only">
+          {gridKeyHint}
+        </span>
+      </>,
+    );
+  }
+
+  const region = () => screen.getByRole("region", { name: "Data table" });
+  const bodyRows = () =>
+    screen.getAllByRole("row").filter((row) => row.closest("tbody"));
+
+  it("describes the region with the hint its owner draws", () => {
+    renderIndexed({ ariaDescribedBy: "grid-key-hint" });
+
+    expect(region()).toHaveAttribute("aria-describedby", "grid-key-hint");
+    expect(region()).toHaveAccessibleDescription(
+      "Arrow keys move, Space selects, Enter opens",
+    );
+  });
+
+  it("sets the whole list's row count on the table and makes the header row 1", () => {
+    renderIndexed({ ariaRowCount: 251 }, 202);
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "251");
+    const [header] = screen.getAllByRole("row");
+    expect(header.closest("thead")).not.toBeNull();
+    expect(header).toHaveAttribute("aria-rowindex", "1");
+    expect(
+      bodyRows().map((row) => row.getAttribute("aria-rowindex")),
+    ).toEqual(["202", "203", "204"]);
+  });
+
+  it("adds no description, count or header index for an owner that asks for none (the Workspace table)", () => {
+    renderIndexed();
+
+    expect(region()).not.toHaveAttribute("aria-describedby");
+    expect(screen.getByRole("table")).not.toHaveAttribute("aria-rowcount");
+    expect(
+      screen.getAllByRole("row").some((row) => row.hasAttribute("aria-rowindex")),
+    ).toBe(false);
   });
 });
 

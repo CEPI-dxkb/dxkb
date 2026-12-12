@@ -2,8 +2,8 @@ import { renderHook } from "@testing-library/react";
 import { useJobsColumns } from "../jobs-table-columns";
 
 describe("useJobsColumns", () => {
-  // TanStack's `flexRender` mounts each `cell` as a component, so new columns on a render remount every cell; the
-  // first click of a double-click (which selects the row and re-renders) would then swallow the second.
+  // New column definitions make TanStack rebuild its column model and every row's cells; the same array lets a sort
+  // change or a row click (each re-renders the page) reuse them.
   it("returns the same column definitions on every render, whatever the sort", () => {
     const onSortChange = vi.fn();
     const { result, rerender } = renderHook(
@@ -16,7 +16,6 @@ describe("useJobsColumns", () => {
     rerender({ direction: "asc" });
 
     expect(result.current.columns).toBe(first);
-    expect(result.current.columns[0].cell).toBe(first[0].cell);
   });
 
   it("flips the direction of the sorted field and sorts a new field ascending", () => {

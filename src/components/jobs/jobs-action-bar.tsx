@@ -1,123 +1,140 @@
 "use client";
 
-import { Eye, FolderOpen, StopCircle, RotateCcw, Bug, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import type { Ref } from "react";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import type { JobListItem } from "@/types/workspace";
+  Bug,
+  Eye,
+  FolderOpen,
+  OctagonX,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react";
+import { RailTile, railBadge } from "@/components/shared/grid/action-rail";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { activeJobStatuses } from "@/lib/jobs/constants";
+import { formatInteger } from "@/lib/number-format";
+import type { JobListItem } from "@/types/workspace";
+
+export type JobsActionId = "view" | "rerun" | "show" | "report" | "kill";
 
 interface ActionConfig {
-  id: string;
+  id: JobsActionId;
   label: string;
   icon: LucideIcon;
-  isVisible: (jobs: JobListItem[]) => boolean;
-  isDisabled?: (jobs: JobListItem[]) => boolean;
-  tooltip?: string;
+  /** Why the action cannot run on `jobs`; `null` when it can. */
+  disabledReason: (jobs: JobListItem[]) => string | null;
+  /** What the tile does when its label does not say. */
+  hint?: (jobs: JobListItem[]) => string | undefined;
+  destructive?: boolean;
+  /** The tile counts the jobs it acts on (its bubble and "(N selected)"). */
+  counts?: boolean;
 }
 
+function oneJob(jobs: JobListItem[]): string | null {
+  return jobs.length === 1 ? null : "Select one job";
+}
+
+/** Every tile is always listed; one the selection blocks is disabled in place with its reason. */
 const actionConfig: ActionConfig[] = [
   {
     id: "view",
-    label: "VIEW",
+    label: "View",
     icon: Eye,
-    isVisible: (jobs) => jobs.length === 1,
+    disabledReason: oneJob,
+    hint: (jobs) =>
+      jobs.length === 1 && jobs[0].externalRun
+        ? "Open the Vaxpipe run page"
+        : undefined,
   },
   {
     id: "rerun",
-    label: "RERUN",
+    label: "Rerun",
     icon: RotateCcw,
     // A run's parameters are not in the runs list, so there is nothing to refill the form from.
-    isVisible: (jobs) => jobs.length === 1 && !jobs[0].externalRun,
+    disabledReason: (jobs) =>
+      oneJob(jobs) ??
+      (jobs[0].externalRun ? "Vaxpipe runs cannot be rerun here" : null),
   },
   {
     id: "show",
-    label: "SHOW",
+    label: "Show folder",
     icon: FolderOpen,
-    isVisible: (jobs) =>
-      jobs.length === 1 && !!jobs[0].output_path,
+    disabledReason: (jobs) =>
+      oneJob(jobs) ??
+      (jobs[0].output_path ? null : "This job has no output folder yet"),
   },
   {
     id: "report",
-    label: "REPORT ISSUE",
+    label: "Report issue",
     icon: Bug,
-    isVisible: (jobs) => jobs.length === 1,
-    isDisabled: () => true,
-    tooltip: "Coming soon",
+    disabledReason: () => "Coming soon",
   },
   {
     id: "kill",
-    label: "KILL",
-    icon: StopCircle,
-    isVisible: (jobs) =>
-      jobs.length >= 1 &&
-      jobs.every((j) => activeJobStatuses.includes(j.status)),
+    label: "Kill",
+    icon: OctagonX,
+    destructive: true,
+    counts: true,
+    disabledReason: (jobs) =>
+      jobs.length > 0 && jobs.every((job) => activeJobStatuses.includes(job.status))
+        ? null
+        : "Only queued or running jobs can be killed",
   },
 ];
 
 interface JobsActionBarProps {
   selection: JobListItem[];
-  loadingActionIds?: string[];
-  onAction: (actionId: string, selection: JobListItem[]) => void;
+  loadingActionIds?: JobsActionId[];
+  onAction: (actionId: JobsActionId, selection: JobListItem[]) => void;
+  /** The pointer entered, or focus reached, a tile that can run: what it opens can start loading. */
+  onActionIntent?: (actionId: JobsActionId) => void;
+  /** The Kill tile, where its dialog hands focus back. */
+  killTileRef?: Ref<HTMLButtonElement>;
 }
 
 export function JobsActionBar({
   selection,
   loadingActionIds,
   onAction,
+  onActionIntent,
+  killTileRef,
 }: JobsActionBarProps) {
-  const visibleActions = actionConfig.filter((action) =>
-    action.isVisible(selection),
-  );
-  const isLoading = (id: string) => loadingActionIds?.includes(id) ?? false;
-
   return (
     <TooltipProvider>
-      <div className="flex flex-col gap-1">
-        {visibleActions.map((action) => {
-          const Icon = action.icon;
-          const loading = isLoading(action.id);
-          const disabled =
-            loading || (action.isDisabled?.(selection) ?? false);
-
-          const button = (
-            <Button
+      <div className="flex flex-col items-center gap-1">
+        {actionConfig.map((action) => {
+          const disabledReason = action.disabledReason(selection);
+          const counted = action.counts === true && disabledReason === null;
+          // A blocked tile cannot open what its action loads, so hovering or focusing it starts nothing.
+          const intent =
+            disabledReason === null
+              ? () => {
+                  onActionIntent?.(action.id);
+                }
+              : undefined;
+          return (
+            <RailTile
               key={action.id}
-              variant="rail"
-              size="tile"
-              disabled={disabled}
-              onClick={() => { onAction(action.id, selection); }}
-            >
-              {loading ? (
-                <Spinner className="size-4 shrink-0" />
-              ) : (
-                <Icon className="size-4 shrink-0" />
-              )}
-              <span className="text-center text-2xs leading-none font-medium text-wrap">
-                {action.label}
-              </span>
-            </Button>
+              ref={action.id === "kill" ? killTileRef : undefined}
+              onPointerEnter={intent}
+              onFocus={intent}
+              label={action.label}
+              icon={action.icon}
+              disabledReason={disabledReason}
+              hint={action.hint?.(selection)}
+              destructive={action.destructive}
+              badge={counted ? railBadge(selection.length, false) : null}
+              selectedNote={
+                counted
+                  ? `${formatInteger(selection.length)} selected`
+                  : undefined
+              }
+              loading={loadingActionIds?.includes(action.id) ?? false}
+              onClick={() => {
+                onAction(action.id, selection);
+              }}
+            />
           );
-
-          if (action.tooltip) {
-            return (
-              <Tooltip key={action.id}>
-                <TooltipTrigger render={<div />}>
-                  {button}
-                </TooltipTrigger>
-                <TooltipContent side="left">
-                  {action.tooltip}
-                </TooltipContent>
-              </Tooltip>
-            );
-          }
-
-          return button;
         })}
       </div>
     </TooltipProvider>

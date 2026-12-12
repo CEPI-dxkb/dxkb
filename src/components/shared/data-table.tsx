@@ -46,6 +46,7 @@ import {
 import { formatNumber, type NumberFormat } from "@/lib/number-format";
 import { gridRowHeightPx, type GridDensity } from "@/lib/grid/density";
 import { gridKeyAction, type GridKeyAction } from "@/lib/grid/keyboard";
+import { gridKeyHint } from "@/lib/grid/key-hint";
 import { gridRowAttributes } from "@/lib/grid/row-attributes";
 import { rangeIds } from "@/lib/grid/selection";
 
@@ -98,9 +99,6 @@ function DataTableReset({
 const skeletonWidthPcts = [60, 80, 50, 75, 90, 45, 70];
 
 const selectColumnId = "__select__";
-
-/** The scroll region's description while the owner takes the grid keys (plan §8.1). */
-const gridKeyHint = "Arrow keys move, Space selects, Enter opens";
 
 function columnSizeVariable(index: number) {
   return `--col-size-${String(index)}`;

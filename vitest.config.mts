@@ -57,10 +57,10 @@ export default defineConfig({
       // lower them. They cover only the server/library subset `include`
       // names; widening to components needs its own baselined change.
       thresholds: {
-        lines: 87,
-        statements: 86,
-        functions: 90,
-        branches: 77,
+        lines: 96,
+        statements: 94,
+        functions: 96,
+        branches: 88,
       },
     },
   },

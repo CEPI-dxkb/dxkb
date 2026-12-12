@@ -20,10 +20,10 @@ V8 coverage with floor thresholds enforced by `pnpm test:coverage`. **`vitest.co
 
 | Metric     | Floor |
 | ---------- | ----- |
-| lines      | 87    |
-| statements | 86    |
-| functions  | 90    |
-| branches   | 77    |
+| lines      | 96    |
+| statements | 94    |
+| functions  | 96    |
+| branches   | 88    |
 
 - Floors sit 1–2 points below the measured baseline so unrelated PRs don't trip on rounding drift. Bump them upward when new tests raise the measured numbers; **never lower them** — and never lower the config to match a stale figure here.
 - Scope: `src/lib/**`, `src/hooks/**`, `src/contexts/**`, `src/app/api/**`, `src/app/services/page.tsx`. Excludes `src/components/ui/**`, `*.d.ts`, `types.ts` / `types/**`, `src/**/__tests__/fixtures/**`, and `src/lib/e2e-fixtures/**` (fixture data, not product code — its near-total coverage inflated every metric).

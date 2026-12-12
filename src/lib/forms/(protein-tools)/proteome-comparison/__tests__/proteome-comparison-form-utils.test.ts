@@ -18,12 +18,12 @@ describe("getProteomeComparisonDisplayName", () => {
     expect(getProteomeComparisonDisplayName(name)).toBe(name);
   });
 
-  it("preserves start and end of truncated names", () => {
-    const name = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEF";
+  it("keeps the exact start and end of a truncated name, joined by an ellipsis, within maxLength", () => {
+    // Every character differs, so an off-by-one at either end shows.
+    const name = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghij";
     const result = getProteomeComparisonDisplayName(name);
-    expect(result.startsWith("ABCDEF")).toBe(true);
-    expect(result.endsWith("ABCDEF")).toBe(true);
-    expect(result).toContain("...");
+    expect(result).toBe("ABCDEFGHIJKLMNOP...456789abcdefghij");
+    expect(result.length).toBeLessThanOrEqual(36);
   });
 });
 

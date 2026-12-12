@@ -1,4 +1,35 @@
+import { render, screen } from "@testing-library/react";
+
+// One stub per lazy root, each rendering its own export name, so a tab is
+// checked against the root it must mount and a swapped override fails.
+vi.mock("@/components/organisms/taxon-views/lazy-tab-roots", () => {
+  const stub = (name: string) =>
+    function Stub(props: { resource?: string }) {
+      return <div data-testid={name} data-resource={props.resource} />;
+    };
+  return Object.fromEntries(
+    [
+      "LazyGenomeResourceCollection",
+      "LazyFeatureResourceCollection",
+      "LazyStrainResourceCollection",
+      "LazyEpitopeResourceCollection",
+      "LazyExperimentResourceCollection",
+      "LazyExperimentBiosetCollection",
+      "LazySerologyResourceCollection",
+      "LazySurveillanceResourceCollection",
+      "LazyProteinStructureResourceCollection",
+      "LazyProteinFeatureResourceCollection",
+      "LazyResourceChildCollection",
+      "LazyInteractionsSubviewShell",
+      "LazyBacterialPhylogenyPanel",
+      "LazyViralPhylogenyPanel",
+      "LazyTaxonomyTreePanel",
+    ].map((name) => [name, stub(name)]),
+  );
+});
+
 import { buildTaxonViews } from "@/components/organisms/taxon-views";
+import { getCuratedLists } from "@/lib/taxon-view/curated-lists";
 import { buildTaxonomyConfig } from "../_config";
 import type { OrganismTaxonomy } from "@/lib/services/organisms/types";
 
@@ -68,22 +99,31 @@ describe("buildTaxonomyNavItems", () => {
     expect(overview?.Component.name).toBe("OverviewView");
   });
 
-  it("injects the real data views (not placeholders)", () => {
-    // Catches a dropped override silently falling back to makePlaceholderView.
-    const taxon = tax({ lineageNames: ["Bacteria"] });
+  it("mounts each data tab's own lazy root", () => {
+    const sfvtId = [...getCuratedLists().sfvtTaxonIds][0];
+    const taxon = tax({ taxonId: sfvtId, lineageNames: ["Bacteria"], lineageIds: [sfvtId] });
     const items = buildItems(taxon);
-    const name = (k: string) => items.find((i) => i.key === k)?.Component.name;
-    expect(name("phylogeny")).toBe("PhylogenyView");
-    expect(name("genomes")).toBe("GenomesView");
-    expect(name("features")).toBe("FeaturesView");
-    expect(name("domains-and-motifs")).toBe("DomainsAndMotifsView");
-    expect(name("experiments")).toBe("ExperimentsView");
-    expect(name("strains")).toBe("StrainsView");
-    expect(name("surveillance")).toBe("SurveillanceView");
-    expect(name("serology")).toBe("SerologyView");
-    expect(name("sfvt")).toBe("SfvtView");
-    expect(name("epitopes")).toBe("EpitopesView");
-    expect(name("interactions")).toBe("InteractionsView");
+    const roots: Record<string, string> = {
+      phylogeny: "LazyBacterialPhylogenyPanel",
+      genomes: "LazyGenomeResourceCollection",
+      features: "LazyFeatureResourceCollection",
+      "domains-and-motifs": "LazyProteinFeatureResourceCollection",
+      experiments: "LazyExperimentResourceCollection",
+      strains: "LazyStrainResourceCollection",
+      surveillance: "LazySurveillanceResourceCollection",
+      serology: "LazySerologyResourceCollection",
+      sfvt: "LazyResourceChildCollection",
+      epitopes: "LazyEpitopeResourceCollection",
+      interactions: "LazyInteractionsSubviewShell",
+    };
+    for (const [key, root] of Object.entries(roots)) {
+      const item = items.find((i) => i.key === key);
+      expect(item, key).toBeDefined();
+      if (!item) continue;
+      const { unmount } = render(<item.Component />);
+      expect(screen.getByTestId(root), key).toBeInTheDocument();
+      unmount();
+    }
 
     expect(items.find((item) => item.key === "overview")?.layout).toBeUndefined();
     expect(items.filter((item) => item.key !== "overview")).toEqual(

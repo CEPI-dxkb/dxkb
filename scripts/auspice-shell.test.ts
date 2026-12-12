@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 
 // Guards the token list the bridge in `scripts/build-auspice.mjs` copies into
 // the iframe against what `public/auspice-dark.css` consumes. Reads both as
@@ -25,11 +26,32 @@ describe("Auspice theme bridge", () => {
     expect(outputCheck[1]).toContain('"auspice-favicon.png"');
   });
 
+  // Runs the build script's own shell-injection statement against a sample
+  // index.html, so the test sees what lands in the shell, not how it is spelled.
+  function injectIntoShell(html: string): string {
+    const statement = /const shell = ([\s\S]*?);\s+if \(!shell\.includes/.exec(buildScript);
+    if (!statement) throw new Error("shell injection not found in build-auspice.mjs");
+    return runInNewContext(statement[1], {
+      readFileSync: () => html,
+      resolve: () => "",
+      scratch: "",
+      darkCssHref: "/dist/auspice-dark.abc123.css",
+      themeBridge: "BRIDGE();",
+    }) as string;
+  }
+
   it("injects the stylesheet and an inline bridge into the built shell", () => {
-    expect(buildScript).toContain('<link rel="stylesheet" href="${darkCssHref}">');
-    expect(buildScript).toContain("<script>${themeBridge}</script>");
-    // The injection anchors on </head>; a shell without one must fail loudly.
-    expect(buildScript).toMatch(/if \(!shell\.includes\(darkCssHref\)\)/);
+    const shell = injectIntoShell("<html><head><title>t</title></head><body></body></html>");
+    const head = shell.slice(0, shell.indexOf("<body>"));
+    expect(head).toContain('<link rel="stylesheet" href="/dist/auspice-dark.abc123.css">');
+    expect(head).toContain("<script>BRIDGE();</script>");
+  });
+
+  it("leaves the stylesheet out of a shell without </head>, which the build then rejects", () => {
+    const shell = injectIntoShell("<html><body></body></html>");
+    expect(shell).not.toContain("/dist/auspice-dark.abc123.css");
+    // The guard that turns that into a failed build.
+    expect(buildScript).toMatch(/if \(!shell\.includes\(darkCssHref\)\) \{\s*throw new Error/);
   });
 
   it("hashes public/auspice-dark.css in buildInputs so stylesheet edits trigger a rebuild", () => {
@@ -38,9 +60,32 @@ describe("Auspice theme bridge", () => {
     expect(inputsBlock[1]).toContain('"public/auspice-dark.css"');
   });
 
-  it("skips legacy .woff copies only when .woff2 pairs are present", () => {
-    expect(buildScript).toContain('globSync("*.woff2"');
-    expect(buildScript).toContain('if (hasWoff2 && name.endsWith(".woff")) return false;');
+  describe("copying the built dist", () => {
+    // Runs the build script's own cpSync filter over sample file names.
+    function copyFilter(hasWoff2: boolean): (src: string) => boolean {
+      const filter = /filter\(src\) \{([\s\S]*?)\},\s*\}\);/.exec(buildScript);
+      if (!filter) throw new Error("cpSync filter not found in build-auspice.mjs");
+      return runInNewContext(`(function (src) {${filter[1]}})`, {
+        basename: (path: string) => path.split("/").pop(),
+        hasWoff2,
+      }) as (src: string) => boolean;
+    }
+
+    it("skips legacy .woff copies when .woff2 pairs are present", () => {
+      const keep = copyFilter(true);
+      expect(keep("/dist/font.woff")).toBe(false);
+      expect(keep("/dist/font.woff2")).toBe(true);
+      expect(keep("/dist/font.LICENSE.txt")).toBe(true);
+      expect(keep("/dist/main.js")).toBe(true);
+    });
+
+    it("keeps .woff copies when no .woff2 exists", () => {
+      expect(copyFilter(false)("/dist/font.woff")).toBe(true);
+    });
+
+    it("never copies the generated index.html", () => {
+      expect(copyFilter(true)("/dist/index.html")).toBe(false);
+    });
   });
 
   it("points the shell's favicon links at the copied favicon, quoted or not", () => {

@@ -70,19 +70,32 @@ describe("the Data API contract the lookup relies on", () => {
 });
 
 describe("the gateway's limits", () => {
-  it("refuses 500 real-looking ids in one clause, because the RQL is past 8,000 characters", () => {
-    const ids = figHits(maxRqlInValues).map((entry) => entry.subjectId);
-    const rql = serializeInClause("genome_feature", "patric_id", ids);
+  it("splits 500 real-looking ids, which no single clause may carry, into requests the gateway accepts", () => {
+    const hits = figHits(maxRqlInValues);
+    const request = (ids: string[]) => ({
+      operation: "export" as const,
+      rql: serializeInClause("genome_feature", "patric_id", ids),
+      fields: ["patric_id"],
+      limit: maxRqlInValues,
+    });
 
-    expect(rql.length).toBeGreaterThan(maxRqlLength);
+    // All 500 in one clause is refused by the gateway...
     expect(() =>
-      validateDataApiRequest("genome_feature", {
-        operation: "export",
-        rql,
-        fields: ["patric_id"],
-        limit: maxRqlInValues,
-      }),
-    ).toThrow(`expected string to have <=${String(maxRqlLength)} characters`);
+      validateDataApiRequest(
+        "genome_feature",
+        request(hits.map((entry) => entry.subjectId)),
+      ),
+    ).toThrow();
+
+    // ...so the lookup sends several, each of which passes.
+    const chunks = hitDetailIdChunks(hits);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.flat()).toEqual(hits.map((entry) => entry.subjectId));
+    for (const chunk of chunks) {
+      expect(() =>
+        validateDataApiRequest("genome_feature", request(chunk)),
+      ).not.toThrow();
+    }
   });
 });
 

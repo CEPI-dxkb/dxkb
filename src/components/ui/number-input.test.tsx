@@ -296,20 +296,30 @@ describe("NumberInput", () => {
       expect(input).toHaveValue("");
     });
 
-    it("renders separators, prefix, suffix, and fixed decimals", () => {
+    it("shows whole numbers by default, cutting off typed decimals", () => {
+      render(<NumberInput aria-label="Quantity" />);
+      const input = getInput("Quantity");
+
+      fireEvent.change(input, { target: { value: "12.7" } });
+
+      expect(input).toHaveValue("12");
+    });
+
+    it("keeps as many decimals as decimalScale allows, and no more", () => {
+      const onValueChange = vi.fn();
       render(
         <NumberInput
-          aria-label="Price"
-          value={1234.5}
-          thousandSeparator=","
-          prefix="$"
-          suffix=" USD"
+          aria-label="Ratio"
           decimalScale={2}
-          fixedDecimalScale
+          onValueChange={onValueChange}
         />,
       );
+      const input = getInput("Ratio");
 
-      expect(getInput("Price")).toHaveValue("$1,234.50 USD");
+      fireEvent.change(input, { target: { value: "1.234" } });
+
+      expect(input).toHaveValue("1.23");
+      expect(onValueChange).toHaveBeenLastCalledWith(1.23);
     });
   });
 });

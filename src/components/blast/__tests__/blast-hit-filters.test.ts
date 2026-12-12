@@ -168,7 +168,9 @@ describe("filterHitRows", () => {
     });
 
     it("matches part of a word", () => {
-      expect(keysOf(filterHitRows(rows, "polymerase", {}))).toEqual([
+      // Neither fragment is a whole word of "DNA polymerase III subunit beta".
+      expect(keysOf(filterHitRows(rows, "olymer", {}))).toEqual(["r1", "r3"]);
+      expect(keysOf(filterHitRows(rows, "se iii sub", {}))).toEqual([
         "r1",
         "r3",
       ]);

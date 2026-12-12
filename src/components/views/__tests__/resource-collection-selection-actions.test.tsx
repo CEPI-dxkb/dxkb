@@ -530,6 +530,9 @@ describe("ResourceCollection selection actions", () => {
         isRefreshing: true,
         isPlaceholderData: false,
         total: 2,
+        // A refresh of the same query already shows its own total, so the
+        // action must not wait for a recount.
+        currentTotal: () => new Promise<number>(() => undefined),
       }),
     );
 

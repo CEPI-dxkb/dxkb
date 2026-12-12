@@ -281,6 +281,17 @@ describe("useRerunForm", () => {
     );
   });
 
+  it("keeps an output folder the form already holds instead of the default job folder", async () => {
+    const form = makeForm();
+    form._values.output_path = "/ws/page/default";
+    renderHook(() => useRerunForm({ form }), {
+      wrapper: makeWrapper(userWithFolder("/ws/user/default")),
+    });
+    await settleBackgroundWork();
+    expect(form.setFieldValue).not.toHaveBeenCalled();
+    expect(form._values.output_path).toBe("/ws/page/default");
+  });
+
   it("opts out of default-output-path when defaultOutputPath is null", async () => {
     const form = makeForm();
     renderHook(() => useRerunForm({ form, defaultOutputPath: null }), {

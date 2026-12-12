@@ -54,4 +54,41 @@ describe("influenzaHaSubtypeFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  it("requires a workspace path for the fasta_file input source", () => {
+    const result = influenzaHaSubtypeFormSchema.safeParse({
+      ...validPayload,
+      input_source: "fasta_file",
+      input_fasta_file: " ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["input_fasta_file"],
+        message: "Select a FASTA file from your workspace",
+      }),
+    ]);
+  });
+
+  it("requires a workspace path for the feature_group input source", () => {
+    const result = influenzaHaSubtypeFormSchema.safeParse({
+      ...validPayload,
+      input_source: "feature_group",
+      input_feature_group: "",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["input_feature_group"],
+        message: "Select a feature group from your workspace",
+      }),
+    ]);
+  });
+
+  it("accepts a chosen FASTA file without pasted data", () => {
+    const result = influenzaHaSubtypeFormSchema.safeParse({
+      ...validPayload,
+      input_source: "fasta_file",
+      input_fasta_data: "",
+      input_fasta_file: "/ws/ha.fa",
+    });
+    expect(result.success).toBe(true);
+  });
 });

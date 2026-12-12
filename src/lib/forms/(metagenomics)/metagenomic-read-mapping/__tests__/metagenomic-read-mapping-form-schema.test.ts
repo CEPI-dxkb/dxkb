@@ -63,4 +63,40 @@ describe("metagenomicReadMappingFormSchema", () => {
       expect(fastaIssue?.message).toMatch(/fasta/i);
     }
   });
+  it("rejects the predefined list with no gene set name", () => {
+    const result = metagenomicReadMappingFormSchema.safeParse({
+      ...validPayload,
+      gene_set_type: "predefined_list",
+      gene_set_name: undefined,
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["gene_set_name"],
+        message: "Gene Set Name is required",
+      }),
+    ]);
+  });
+
+  it("rejects a feature group gene set with no group path", () => {
+    const result = metagenomicReadMappingFormSchema.safeParse({
+      ...validPayload,
+      gene_set_type: "feature_group",
+      gene_set_feature_group: "  ",
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["gene_set_feature_group"],
+        message: "Gene Set Feature Group is required",
+      }),
+    ]);
+  });
+
+  it("accepts a feature group gene set once a group is chosen", () => {
+    const result = metagenomicReadMappingFormSchema.safeParse({
+      ...validPayload,
+      gene_set_type: "feature_group",
+      gene_set_feature_group: "/ws/Feature Groups/fg",
+    });
+    expect(result.success).toBe(true);
+  });
 });

@@ -57,4 +57,57 @@ describe("sarsCov2GenomeAnalysisFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  describe("contigs, label and platform rules", () => {
+    function issues(overrides: Record<string, unknown>) {
+      const result = sarsCov2GenomeAnalysisFormSchema.safeParse({
+        ...validPayload,
+        ...overrides,
+      });
+      return (result.error?.issues ?? []).map((issue) => ({
+        path: issue.path,
+        message: issue.message,
+      }));
+    }
+
+    it("requires a contigs path when starting with assembled contigs", () => {
+      expect(
+        issues({ input_type: "contigs", paired_end_libs: [], contigs: "  " }),
+      ).toEqual([
+        {
+          path: ["contigs"],
+          message: "Contigs file is required when starting with Assembled Contigs",
+        },
+      ]);
+      expect(
+        issues({
+          input_type: "contigs",
+          paired_end_libs: [],
+          contigs: "/ws/c.fa",
+        }),
+      ).toEqual([]);
+    });
+
+    it.each(["a/b", "a\\b"])("rejects a slash in My Label %s", (label) => {
+      expect(issues({ my_label: label })).toEqual([
+        { path: ["my_label"], message: "Slashes are not allowed in My Label" },
+      ]);
+    });
+
+    it.each([
+      ["paired_end_libs", "paired"],
+      ["single_end_libs", "single"],
+    ] as const)("requires a platform on a %s library", (list, type) => {
+      const lib = {
+        _id: "lib-x",
+        _type: type,
+        read1: "/ws/r1.fq",
+        read2: "/ws/r2.fq",
+        read: "/ws/r.fq",
+      };
+      expect(issues({ paired_end_libs: [], [list]: [lib] })).toContainEqual({
+        path: [list, 0, "platform"],
+        message: "Platform is required for paired and single library types",
+      });
+    });
+  });
 });

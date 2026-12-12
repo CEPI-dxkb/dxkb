@@ -49,4 +49,86 @@ describe("taxonomicClassificationFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  describe("sequence type cross checks", () => {
+    function issues(overrides: Record<string, unknown>) {
+      const result = taxonomicClassificationFormSchema.safeParse({
+        ...validPayload,
+        ...overrides,
+      });
+      return (result.error?.issues ?? []).map((issue) => ({
+        path: issue.path,
+        message: issue.message,
+      }));
+    }
+
+    it("accepts a 16S job with the Default analysis and a 16S database", () => {
+      expect(
+        issues({
+          sequence_type: "16s",
+          analysis_type: "default",
+          database: "SILVA",
+        }),
+      ).toEqual([]);
+    });
+
+    it("rejects a 16S job with a non-default analysis type", () => {
+      expect(
+        issues({
+          sequence_type: "16s",
+          analysis_type: "microbiome",
+          database: "SILVA",
+        }),
+      ).toEqual([
+        {
+          path: ["analysis_type"],
+          message: "16S sequencing only supports Default analysis type",
+        },
+      ]);
+    });
+
+    it("rejects a WGS job with the Default analysis type", () => {
+      expect(
+        issues({
+          sequence_type: "wgs",
+          analysis_type: "default",
+          database: "bvbrc",
+        }),
+      ).toEqual([
+        {
+          path: ["analysis_type"],
+          message: "WGS sequencing does not support Default analysis type",
+        },
+      ]);
+    });
+
+    it("rejects a WGS job with a 16S database", () => {
+      expect(
+        issues({
+          sequence_type: "wgs",
+          analysis_type: "microbiome",
+          database: "SILVA",
+        }),
+      ).toEqual([
+        {
+          path: ["database"],
+          message: "WGS sequencing requires BV-BRC or Kraken2 Standard database",
+        },
+      ]);
+    });
+
+    it("rejects a 16S job with the Kraken2 standard database", () => {
+      expect(
+        issues({
+          sequence_type: "16s",
+          analysis_type: "default",
+          database: "standard",
+        }),
+      ).toEqual([
+        {
+          path: ["database"],
+          message: "16S sequencing requires SILVA or Greengenes database",
+        },
+      ]);
+    });
+  });
 });

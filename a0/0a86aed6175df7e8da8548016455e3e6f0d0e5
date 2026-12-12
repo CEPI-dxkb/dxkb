@@ -1,0 +1,65 @@
+src/app/services/(phylogenomics)/viral-genome-tree/__tests__/page-rerun-metadata.test.tsx
+  s_9905a78fbcba28::t_12b51965ca04a4 1-88
+src/hooks/services/__tests__/use-rerun-form.test.tsx
+  s_9905a78fbcba28::t_580510e28b25d3 284-294
+src/hooks/services/__tests__/use-service-runtime.test.tsx
+  s_9905a78fbcba28::t_24c2a076026bc2 233-306
+src/lib/forms/(genomics)/blast/__tests__/blast-form-schema.test.ts
+  s_9905a78fbcba28::t_c3364cf0c3831d 54-89
+src/lib/forms/(genomics)/genome-alignment/__tests__/genome-alignment-form-schema.test.ts
+  s_9905a78fbcba28::t_350515779dafa0 39-73
+src/lib/forms/(genomics)/genome-assembly/__tests__/genome-assembly-form-schema.test.ts
+  s_9905a78fbcba28::t_5dd30e0ed8a5d1 58-89
+src/lib/forms/(genomics)/primer-design/__tests__/primer-design-form-schema.test.ts
+  s_9905a78fbcba28::t_f76d4696f0d98f 76-87
+src/lib/forms/(genomics)/similar-genome-finder/__tests__/similar-genome-finder-form-schema.test.ts
+  s_9905a78fbcba28::t_d2ef30fb99c71b 25-47
+src/lib/forms/(genomics)/similar-genome-finder/__tests__/similar-genome-finder-service.test.ts
+  s_9905a78fbcba28::t_7a271b49ecbaf3 1-52
+src/lib/forms/(metagenomics)/metagenomic-binning/__tests__/metagenomic-binning-service.test.ts
+  s_9905a78fbcba28::t_21b5fd1177c9fb 1-29
+src/lib/forms/(metagenomics)/metagenomic-read-mapping/__tests__/metagenomic-read-mapping-form-schema.test.ts
+  s_9905a78fbcba28::t_8fde505fd6e8a5 66-101
+src/lib/forms/(metagenomics)/taxonomic-classification/__tests__/taxonomic-classification-form-schema.test.ts
+  s_9905a78fbcba28::t_e41aa4d8ba24ce 52-133
+src/lib/forms/(phylogenomics)/viral-genome-tree/__tests__/viral-genome-tree-form-schema.test.ts
+  s_9905a78fbcba28::t_2734c7f5970d7d 44-88
+src/lib/forms/(protein-tools)/gene-protein-tree/__tests__/gene-protein-tree-form-schema.test.ts
+  s_9905a78fbcba28::t_630a364292f68a 49-124
+src/lib/forms/(protein-tools)/meta-cats/__tests__/meta-cats-form-schema.test.ts
+  s_9905a78fbcba28::t_bbec4bb427c389 63-139
+src/lib/forms/(protein-tools)/msa-snp-analysis/__tests__/msa-snp-analysis-form-schema.test.ts
+  s_9905a78fbcba28::t_bc31508954c261 49-177
+src/lib/forms/(protein-tools)/proteome-comparison/__tests__/proteome-comparison-form-schema.test.ts
+  s_9905a78fbcba28::t_105d35bea17388 102-139
+src/lib/forms/(protein-tools)/proteome-comparison/__tests__/proteome-comparison-service.test.ts
+  s_9905a78fbcba28::t_72acca92841173 1-88
+src/lib/forms/(viral-tools)/influenza-ha-subtype/__tests__/influenza-ha-subtype-form-schema.test.ts
+  s_9905a78fbcba28::t_98727613175c65 57-93
+src/lib/forms/(viral-tools)/influenza-ha-subtype/__tests__/influenza-ha-subtype-service.test.ts
+  s_9905a78fbcba28::t_5972f7801b07a6 1-36
+src/lib/forms/(viral-tools)/sars-cov2-genome-analysis/__tests__/sars-cov2-genome-analysis-form-schema.test.ts
+  s_9905a78fbcba28::t_f0b9f3cd161ac7 60-112
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/__tests__/sars-cov2-wastewater-analysis-form-schema.test.ts
+  s_9905a78fbcba28::t_287e48f1a15dbb 58-128
+src/lib/forms/(viral-tools)/subspecies-classification/__tests__/subspecies-classification-form-schema.test.ts
+  s_9905a78fbcba28::t_6a8169f7afc1a8 56-78
+src/lib/forms/(viral-tools)/viral-assembly/__tests__/viral-assembly-form-schema.test.ts
+  s_9905a78fbcba28::t_4b1de67ac65906 43-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a00a86aed6175df7e8da8548016455e3e6f0d0e5",
+  "prompts": {},
+  "sessions": {
+    "s_9905a78fbcba28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9abc3b2a-7f6b-410c-8473-b0a12d630f13",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

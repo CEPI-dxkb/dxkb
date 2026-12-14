@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LogSection, logLines } from "../log-section";
 
@@ -100,6 +100,10 @@ describe("LogSection", () => {
         expect(this.download).toBe("job-42-stdout.txt");
       });
     renderLog({ text });
+    // Compacted to its tail (past 16 lines a log is tall); "all" is the 2,000 drawn lines.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show all 2,000 lines" }),
+    );
     expect(screen.getAllByRole("listitem")).toHaveLength(2000);
     expect(screen.queryByText("row 500")).toBeNull();
     expect(screen.getByText("row 2500")).toBeInTheDocument();
@@ -198,6 +202,120 @@ describe("LogSection", () => {
     const { rerender } = render(<LogSection {...props} open={false} />);
     rerender(<LogSection {...props} open />);
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("draws no list for a section never opened in this mount, even with its text cached", () => {
+    const { container } = renderLog({ open: false, text: numbered(60) });
+    expect(container.querySelector("ol")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Standard output.*60 lines/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens a log of more than 16 lines already compacted, so the panel never measures the whole list", () => {
+    // Every row is at least one 20 px line: past 16 lines a log is taller than 320 px whatever
+    // wraps, so it is compacted from its first draw rather than after a measure.
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.closest("[hidden]")
+          ? 0
+          : this.querySelectorAll("li").length * 20;
+      },
+    );
+    const props = {
+      title: "Standard output" as const,
+      onOpenChange: () => undefined,
+      state: {
+        status: "success" as const,
+        text: numbered(60),
+        retry: () => undefined,
+      },
+      downloadName: "job-42-stdout.txt",
+    };
+    const { container, rerender } = render(
+      <LogSection {...props} open={false} />,
+    );
+    const drawn = new MutationObserver(() => undefined);
+    drawn.observe(container, { childList: true, subtree: true });
+
+    rerender(<LogSection {...props} open />);
+
+    const added = drawn
+      .takeRecords()
+      .flatMap((record) => Array.from(record.addedNodes))
+      .flatMap((node) =>
+        node instanceof Element
+          ? [...(node.matches("li") ? [node] : []), ...node.querySelectorAll("li")]
+          : [],
+      );
+    drawn.disconnect();
+    expect(added).toHaveLength(4);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(
+      screen.getByRole("button", { name: "56 earlier lines" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show all 60 lines" }),
+    ).toBeInTheDocument();
+  });
+
+  describe("closing", () => {
+    // The collapsible's height transition (`globals.css`), which jsdom does not load: with it the
+    // panel plays an exit (`data-ending-style`) before it hides, as in a browser.
+    let style: HTMLStyleElement;
+    beforeEach(() => {
+      style = document.createElement("style");
+      style.textContent =
+        '[data-slot="collapsible-content"] { transition-duration: 0.1s; }';
+      document.head.append(style);
+    });
+    afterEach(() => {
+      style.remove();
+    });
+
+    it("keeps the lines in the panel while it plays its exit", async () => {
+      // The panel measures its height to start the exit from; jsdom lays nothing out, and a
+      // panel that measures 0 skips the exit.
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.closest("[hidden]") ? 0 : 100;
+        },
+      );
+      const props = {
+        title: "Standard output" as const,
+        onOpenChange: () => undefined,
+        state: {
+          status: "success" as const,
+          text: numbered(3),
+          retry: () => undefined,
+        },
+        downloadName: "job-42-stdout.txt",
+      };
+      // Mounted closed, as a job's sections are: the first open draws the list.
+      const { container, rerender } = render(
+        <LogSection {...props} open={false} />,
+      );
+      rerender(<LogSection {...props} open />);
+      const panel = container.querySelector<HTMLElement>(
+        '[data-slot="collapsible-content"]',
+      );
+      expect(screen.getByRole("list", { name: "Standard output" })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(panel).not.toHaveAttribute("data-starting-style");
+      });
+
+      rerender(<LogSection {...props} open={false} />);
+      // The lines stay while the panel closes, so it does not empty before its height eases.
+      expect(panel?.querySelector("ol")).not.toBeNull();
+      await waitFor(() => {
+        expect(panel).toHaveAttribute("data-ending-style");
+      });
+      expect(panel?.querySelector("ol")).not.toBeNull();
+      await waitFor(() => {
+        expect(panel).toHaveAttribute("hidden");
+      });
+      expect(panel).not.toHaveAttribute("data-ending-style");
+    });
   });
 
   it("combines the 2,000-line cap with the 4-line compaction and the expand toggle", async () => {

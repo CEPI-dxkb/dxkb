@@ -34,6 +34,17 @@ function renderToolbar(overrides: Partial<ComponentProps<typeof JobsToolbar>> = 
   return props;
 }
 
+describe("JobsToolbar search", () => {
+  it("shows its name as the placeholder and says what it matches as the description", () => {
+    renderToolbar();
+    const search = screen.getByRole("searchbox", { name: "Search jobs" });
+    expect(search).toHaveAttribute("placeholder", "Search jobs");
+    expect(search).toHaveAccessibleDescription(
+      "Matches a job's name, ID or service on this page",
+    );
+  });
+});
+
 describe("JobsToolbar overflow", () => {
   it("offers the same Archived switch in More filters, toggling it as the inline one does", async () => {
     const user = userEvent.setup();

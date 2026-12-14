@@ -220,6 +220,8 @@ export function ActionRail({
             render={
               <Button
                 type="button"
+                // Escape from the panel focuses the toggle when the main panel has no grid.
+                data-slot="action-rail-toggle"
                 variant="ghost-row"
                 size="rail"
                 aria-label={label}

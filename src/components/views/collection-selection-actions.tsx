@@ -42,6 +42,7 @@ import {
   LazySelectionServiceChooser,
   LazySelectionToGroupDialog,
   preloadCollectionDialog,
+  useCollectionDialogPending,
 } from "./lazy-collection-dialogs";
 import type { SelectionServiceKind } from "./selection-service-chooser";
 
@@ -110,6 +111,11 @@ interface CollectionSelectionActionsProps {
    */
   externalLoadingActionIds?: readonly SearchActionId[];
   /**
+   * Actions the owner resolves itself whose dialog is open and still loading its chunk (FASTA):
+   * their tiles spin and stay usable, and nothing else waits.
+   */
+  externalBusyActionIds?: readonly SearchActionId[];
+  /**
    * Buttons of the actions dispatched through `onOtherAction` whose dialogs
    * the caller owns (FASTA), so those dialogs can hand focus back on close.
    */
@@ -145,6 +151,7 @@ export function CollectionSelectionActions({
   hasNoAssociatedGenomes = false,
   disabledActions,
   externalLoadingActionIds = [],
+  externalBusyActionIds = [],
   actionRefs,
   hasSelectableServices = true,
   columns,
@@ -171,6 +178,11 @@ export function CollectionSelectionActions({
   const [hasOpenedServices, setHasOpenedServices] = useState(false);
   const [isGroupOpen, setIsGroupOpen] = useState(false);
   const [hasOpenedGroup, setHasOpenedGroup] = useState(false);
+  // A dialog opened before its chunk is in: its tile spins until the dialog mounts. Not a loading
+  // id, so the other tiles stay usable meanwhile.
+  const copyPending = useCollectionDialogPending("copy", isCopyOpen);
+  const servicesPending = useCollectionDialogPending("services", isServiceOpen);
+  const groupPending = useCollectionDialogPending("group", isGroupOpen);
   const [loadingActionIds, setLoadingActionIds] = useState<SearchActionId[]>(
     [],
   );
@@ -222,6 +234,14 @@ export function CollectionSelectionActions({
   const runAction = async (actionId: SearchActionId) => {
     if (!actionIds.includes(actionId)) {
       onOtherAction?.(actionId);
+      return;
+    }
+    // A press on a tile whose dialog is already open (its code still on its way) is a no-op: the
+    // tile spins, and reading the selection again would hold every other tile.
+    if (
+      (actionId === "services" && isServiceOpen) ||
+      (actionId === "group" && isGroupOpen)
+    ) {
       return;
     }
     onError(null);
@@ -372,6 +392,12 @@ export function CollectionSelectionActions({
         searchType={searchType}
         enabledActions={[...actionIds, ...(extraEnabledActionIds ?? [])]}
         loadingActionIds={[...loadingActionIds, ...externalLoadingActionIds]}
+        busyActionIds={[
+          ...(copyPending ? (["copyRows"] as const) : []),
+          ...(servicesPending ? (["services"] as const) : []),
+          ...(groupPending ? (["group"] as const) : []),
+          ...externalBusyActionIds,
+        ]}
         actionPopovers={
           isAuthenticated
             ? undefined

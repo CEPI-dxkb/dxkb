@@ -13,7 +13,7 @@ import {
 import { rerunJob } from "@/lib/rerun-utility";
 import { taxonomyBlastPrefill } from "@/lib/taxonomy-view";
 
-interface TaxonomyServiceChooserProps {
+export interface TaxonomyServiceChooserProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   taxonIds: readonly string[];

@@ -16,6 +16,7 @@ import { useWorkspacePanel } from "@/contexts/workspace-panel-context";
 import {
   useWorkspaceDialog,
   WorkspaceDialogProvider,
+  type ActiveDialog,
 } from "@/contexts/workspace-dialog-context";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useWorkspacePathResolve } from "@/hooks/services/workspace/use-workspace-path-resolve";
@@ -68,13 +69,62 @@ import {
   workspaceUsername,
 } from "@/lib/services/workspace/path-utils";
 import { pickDirectoryMode } from "./workspace-directory-mode";
+import {
+  useWorkspaceDialogPending,
+  type WorkspaceDialogKind,
+} from "./lazy-workspace-dialogs";
 
 type PublicWorkspaceLevel = "root" | "user" | "path";
 
-/** Focuses the table, unless focus is in the details panel (`ActionPanelShell`'s body). */
-function focusTableUnlessInPanel(table: WorkspaceDataTableHandle | null) {
-  if (document.activeElement?.closest('[data-slot="action-panel-body"]')) return;
+/**
+ * Focuses the table, unless focus is in the details panel (`ActionPanelShell`'s body). Given what
+ * had the focus when the folder started resolving or the selection changed (`focusBefore`), also
+ * unless focus has moved since onto anything but the page body: an early Tab or click is the user's.
+ */
+function focusTableUnlessInPanel(
+  table: WorkspaceDataTableHandle | null,
+  focusBefore?: Element | null,
+) {
+  const active = document.activeElement;
+  if (active?.closest('[data-slot="action-panel-body"]')) return;
+  if (
+    focusBefore !== undefined &&
+    active !== null &&
+    active !== focusBefore &&
+    active !== document.body
+  ) {
+    return;
+  }
   table?.focus();
+}
+
+/** The rail tile that opened `dialog`, which spins while the dialog's chunk loads. */
+function dialogTile(dialog: ActiveDialog): WorkspaceActionId | undefined {
+  switch (dialog?.type) {
+    case "delete":
+      return "delete";
+    case "editType":
+      return "editType";
+    case "downloadOptions":
+      return "download";
+    case "copy":
+      return dialog.mode;
+    default:
+      return undefined;
+  }
+}
+
+/** The toolbar dialog that spins while its chunk loads; an upload a file drop opened has no control. */
+function toolbarDialog(dialog: ActiveDialog): WorkspaceDialogKind | undefined {
+  switch (dialog?.type) {
+    case "createFolder":
+    case "createWorkspace":
+      return dialog.type;
+    case "upload":
+      return dialog.files === undefined ? "upload" : undefined;
+    default:
+      return undefined;
+  }
 }
 
 interface WorkspaceBrowserProps {
@@ -121,6 +171,10 @@ function useWorkspaceBrowser({
   const { panelManuallyHidden, setPanelManuallyHidden, setPanelExpanded } =
     useWorkspacePanel();
   const { state: dialogState, dispatch: dialogDispatch } = useWorkspaceDialog();
+  // A dialog opened before its chunk is in: the control that opened it spins until it mounts.
+  const dialogPending = useWorkspaceDialogPending(
+    dialogState.activeDialog?.type,
+  );
 
   const queryClient = useQueryClient();
   const { data: favoritePaths = [] } = useQuery({
@@ -359,21 +413,29 @@ function useWorkspaceBrowser({
 
   // The table takes focus back after a selection change and after navigation, but never from
   // the details panel: the toggle or an Enter-opened preview moves focus to its heading, and an
-  // Enter that also changed the selection would otherwise lose it 50 ms later.
+  // Enter that also changed the selection would otherwise lose it 50 ms later. Nor from a control
+  // the user moved to within those 50 ms (a Tab to the toolbar).
   useEffect(() => {
     if (selectedItems.length === 0) return;
+    const focusAtSelection = document.activeElement;
     const id = setTimeout(() => {
-      focusTableUnlessInPanel(tableRef.current);
+      focusTableUnlessInPanel(tableRef.current, focusAtSelection);
     }, 50);
     return () => {
       clearTimeout(id);
     };
   }, [selectedItems]);
 
+  // What had the focus when this folder started resolving; read by the timer below.
+  const focusAtFolderStart = useRef<Element | null>(null);
+  useEffect(() => {
+    focusAtFolderStart.current = document.activeElement;
+  }, [path, mode]);
+
   useEffect(() => {
     if (resolveQuery.isLoading) return;
     const id = setTimeout(() => {
-      focusTableUnlessInPanel(tableRef.current);
+      focusTableUnlessInPanel(tableRef.current, focusAtFolderStart.current);
     }, 100);
     return () => {
       clearTimeout(id);
@@ -488,6 +550,7 @@ function useWorkspaceBrowser({
       : []),
     ...(isFavoriting ? (["favorite"] as const) : []),
   ];
+  const busyTile = dialogPending ? dialogTile(activeDialog) : undefined;
 
   // What the table can show before the type filter and search: hidden files only when they are on.
   const shownItems =
@@ -518,6 +581,7 @@ function useWorkspaceBrowser({
             isJobResultView ? false : isCurrentSelectionFavorite
           }
           loadingActionIds={loadingActionIds}
+          busyActionIds={busyTile ? [busyTile] : []}
           readOnly={isPublic}
           onAction={handleAction}
           onActionIntent={preloadTileDialog}
@@ -593,6 +657,7 @@ function useWorkspaceBrowser({
                 dialogDispatch({ type: "OPEN_CREATE_WORKSPACE" });
               }
             : undefined,
+        busyDialog: dialogPending ? toolbarDialog(activeDialog) : undefined,
       }}
       filtered={
         !isJobResultView && (deferredSearchQuery !== "" || typeFilter !== "all")

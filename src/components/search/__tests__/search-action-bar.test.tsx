@@ -381,6 +381,28 @@ describe("SearchActionBar (taxonomy)", () => {
       expect(onAction).toHaveBeenCalledWith("taxonOverview");
     });
 
+    it("shows a tile whose dialog is still loading as busy, still enabled, and a press still runs", async () => {
+      const onAction = vi.fn();
+      render(
+        <SearchActionBar
+          selectedCount={2}
+          searchType="strain"
+          enabledActions={["copyRows", "services", "genomes", "group"]}
+          busyActionIds={["copyRows"]}
+          onAction={onAction}
+        />,
+      );
+      const copy = screen.getByRole("button", { name: /^copy$/i });
+      expect(copy).toHaveAttribute("aria-busy", "true");
+      expect(isBlocked(copy)).toBe(false);
+      expect(copy).not.toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: /^services$/i }),
+      ).not.toHaveAttribute("aria-busy");
+      await userEvent.click(copy);
+      expect(onAction).toHaveBeenCalledWith("copyRows");
+    });
+
     it("enables the Strain actions for multiple selections", () => {
       render(
         <SearchActionBar

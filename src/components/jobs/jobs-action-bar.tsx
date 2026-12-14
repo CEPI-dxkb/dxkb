@@ -85,6 +85,8 @@ const actionConfig: ActionConfig[] = [
 interface JobsActionBarProps {
   selection: JobListItem[];
   loadingActionIds?: JobsActionId[];
+  /** Tiles whose dialog is still loading its chunk: a spinner, and still usable. */
+  busyActionIds?: readonly JobsActionId[];
   onAction: (actionId: JobsActionId, selection: JobListItem[]) => void;
   /** The pointer entered, or focus reached, a tile that can run: what it opens can start loading. */
   onActionIntent?: (actionId: JobsActionId) => void;
@@ -95,6 +97,7 @@ interface JobsActionBarProps {
 export function JobsActionBar({
   selection,
   loadingActionIds,
+  busyActionIds,
   onAction,
   onActionIntent,
   killTileRef,
@@ -130,6 +133,7 @@ export function JobsActionBar({
                   : undefined
               }
               loading={loadingActionIds?.includes(action.id) ?? false}
+              busy={busyActionIds?.includes(action.id) ?? false}
               onClick={() => {
                 onAction(action.id, selection);
               }}

@@ -912,6 +912,9 @@ function FileTableInner<T extends RowData>(
     <div
       ref={setScrollElement}
       role="region"
+      // Where Escape from the details panel returns focus (`ActionPanelShell`), when it can take
+      // focus; without a tabIndex the shell's toggle takes it.
+      data-grid-region={tabIndex === undefined ? undefined : ""}
       tabIndex={tabIndex}
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}

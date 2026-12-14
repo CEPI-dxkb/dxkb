@@ -1049,6 +1049,8 @@ function useDataTableContent(
           )}
           ref={setScrollElement}
           role="region"
+          // Where Escape from the details panel returns focus (`ActionPanelShell`).
+          data-grid-region=""
           aria-label={scrollRegionLabel ?? `${resource} results`}
           aria-describedby={onKeyAction ? keyHintId : undefined}
           aria-busy={isLoading || undefined}

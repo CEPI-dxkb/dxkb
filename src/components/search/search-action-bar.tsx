@@ -24,6 +24,11 @@ export interface SearchActionBarProps {
   disabledActions?: Partial<Record<SearchActionId, string>>;
   enabledActions?: readonly SearchActionId[];
   loadingActionIds?: SearchActionId[];
+  /**
+   * Tiles whose dialog is still loading its chunk: they show a spinner and stay
+   * usable (`aria-busy`), so a cold first open is not a dead press.
+   */
+  busyActionIds?: readonly SearchActionId[];
   actionPopovers?: Partial<Record<SearchActionId, ReactNode>>;
   /**
    * Refs to the buttons that dispatch `onAction`, so a dialog an action opens can
@@ -50,6 +55,7 @@ export function SearchActionBar({
   disabledActions,
   enabledActions,
   loadingActionIds,
+  busyActionIds,
   actionPopovers,
   actionRefs,
   onAction,
@@ -86,6 +92,7 @@ export function SearchActionBar({
             label: action.label,
             labelBreak: action.labelBreak,
             loading,
+            busy: busyActionIds?.includes(action.id) ?? false,
             ...(action.letter === undefined
               ? { icon: action.icon }
               : { letter: action.letter }),

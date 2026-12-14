@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Eye, FolderPlus, HardDrive, Upload } from "lucide-react";
 import {
   GridSearchInput,
@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -66,6 +67,11 @@ interface WorkspaceToolbarProps {
    * output, and Upload and New folder (absent there) say the folder is read-only.
    */
   isJobResult?: boolean;
+  /**
+   * The open dialog whose chunk is still loading: the control that opened it (its button, or
+   * More actions when a menu item did) shows a spinner and stays usable.
+   */
+  busyDialog?: WorkspaceDialogKind;
 }
 
 /**
@@ -82,6 +88,7 @@ function ToolbarButton({
   unavailableReason,
   variant = "outline",
   dialog,
+  busy = false,
 }: {
   icon: ReactNode;
   label: string;
@@ -92,6 +99,8 @@ function ToolbarButton({
   variant?: "default" | "outline";
   /** The dialog it opens, which starts loading when the pointer or the focus reaches it. */
   dialog?: WorkspaceDialogKind;
+  /** The dialog it opened is still loading: a spinner for its icon. */
+  busy?: boolean;
 }) {
   const hintId = useId();
   const preload =
@@ -109,8 +118,13 @@ function ToolbarButton({
       onPointerEnter={preload}
       onFocus={preload}
       aria-describedby={title && !unavailableReason ? hintId : undefined}
+      aria-busy={busy || undefined}
     >
-      {icon}
+      {busy ? (
+        <Spinner aria-hidden className="size-4" data-icon="inline-start" />
+      ) : (
+        icon
+      )}
       <span data-label>{label}</span>
     </Button>
   );
@@ -195,6 +209,7 @@ export function WorkspaceToolbar({
   isAtRoot = false,
   onNewWorkspace,
   isJobResult = false,
+  busyDialog,
 }: WorkspaceToolbarProps) {
   const columnControls = useFileTableColumnControls(
     workspaceLayoutKey,
@@ -206,16 +221,37 @@ export function WorkspaceToolbar({
   const reason = isJobResult ? jobResultReason : undefined;
   // A job's output folder is read-only whoever owns it, so it does not give the ownership reason.
   const writeReason = isJobResult ? jobResultWriteReason : noWriteAccess;
+  // Which dialog a More actions item opened last (a button press clears it), so a dialog still
+  // loading shows busy on the control the user pressed.
+  const [menuOpened, setMenuOpened] = useState<WorkspaceDialogKind | null>(
+    null,
+  );
+  const menuBusy = busyDialog !== undefined && busyDialog === menuOpened;
+  const buttonBusy = (kind: WorkspaceDialogKind) =>
+    busyDialog === kind && !menuBusy;
+  const fromButton = (action?: () => void) =>
+    action &&
+    (() => {
+      setMenuOpened(null);
+      action();
+    });
+  const fromMenu = (kind: WorkspaceDialogKind, action?: () => void) =>
+    action &&
+    (() => {
+      setMenuOpened(kind);
+      action();
+    });
 
   const folderActions = isAtRoot ? (
     <ToolbarButton
       icon={<HardDrive className="size-4" data-icon="inline-start" />}
       label="New workspace"
       title="Create a new workspace directory"
-      onClick={onNewWorkspace}
+      onClick={fromButton(onNewWorkspace)}
       disabled={!onNewWorkspace}
       variant="default"
       dialog="createWorkspace"
+      busy={buttonBusy("createWorkspace")}
     />
   ) : (
     <>
@@ -223,20 +259,22 @@ export function WorkspaceToolbar({
         icon={<Upload className="size-4" data-icon="inline-start" />}
         label="Upload"
         title={onUpload ? "Upload a file to the workspace" : undefined}
-        onClick={onUpload}
+        onClick={fromButton(onUpload)}
         disabled={!onUpload}
         unavailableReason={onUpload ? undefined : writeReason}
         variant="default"
         dialog="upload"
+        busy={buttonBusy("upload")}
       />
       <ToolbarButton
         icon={<FolderPlus className="size-4" data-icon="inline-start" />}
         label="New folder"
         title={onNewFolder ? "Create a new folder" : undefined}
-        onClick={onNewFolder}
+        onClick={fromButton(onNewFolder)}
         disabled={!onNewFolder}
         unavailableReason={onNewFolder ? undefined : writeReason}
         dialog="createFolder"
+        busy={buttonBusy("createFolder")}
       />
     </>
   );
@@ -255,7 +293,10 @@ export function WorkspaceToolbar({
   };
 
   const menuItems = isAtRoot ? (
-    <DropdownMenuItem onClick={onNewWorkspace} disabled={!onNewWorkspace}>
+    <DropdownMenuItem
+      onClick={fromMenu("createWorkspace", onNewWorkspace)}
+      disabled={!onNewWorkspace}
+    >
       <HardDrive />
       New workspace
     </DropdownMenuItem>
@@ -266,11 +307,17 @@ export function WorkspaceToolbar({
           {(!onNewFolder || !onUpload) && (
             <DropdownMenuLabel>{writeReason}</DropdownMenuLabel>
           )}
-          <DropdownMenuItem onClick={onUpload} disabled={!onUpload}>
+          <DropdownMenuItem
+            onClick={fromMenu("upload", onUpload)}
+            disabled={!onUpload}
+          >
             <Upload />
             Upload
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={onNewFolder} disabled={!onNewFolder}>
+          <DropdownMenuItem
+            onClick={fromMenu("createFolder", onNewFolder)}
+            disabled={!onNewFolder}
+          >
             <FolderPlus />
             New folder
           </DropdownMenuItem>
@@ -373,6 +420,7 @@ export function WorkspaceToolbar({
             // A job's output folder always shows hidden files, its switch disabled: not a filter.
             activeCount={!isAtRoot && !isJobResult && showHiddenFiles ? 1 : 0}
             onIntent={preloadMenuDialogs}
+            busy={menuBusy}
           >
             {menuItems}
           </GridToolbarOverflowMenu>

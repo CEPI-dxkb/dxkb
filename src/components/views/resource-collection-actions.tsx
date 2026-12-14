@@ -71,6 +71,7 @@ import {
   LazyFastaViewerDialog,
   LazyTaxonomyServiceChooser,
   preloadCollectionDialog,
+  useCollectionDialogPending,
 } from "./lazy-collection-dialogs";
 import { openMemberTab } from "./open-member-tab";
 import type { SelectionServiceKind } from "./selection-service-chooser";
@@ -608,6 +609,12 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
   const [loadingActionIds, setLoadingActionIds] = useState<SearchActionId[]>(
     [],
   );
+  // A dialog opened before its chunk is in: its tile spins until the dialog mounts.
+  const fastaPending = useCollectionDialogPending("fasta", isFastaOpen);
+  const taxonomyServicesPending = useCollectionDialogPending(
+    "taxonomyServices",
+    isTaxonomyServiceOpen,
+  );
 
   const targets = resolveActionTargets({
     profile,
@@ -657,6 +664,8 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
   };
 
   const runTaxonomyAction = async (actionId: SearchActionId) => {
+    // SERVICES while its chooser is open (its code still on its way) is a no-op: the tile spins.
+    if (actionId === "services" && isTaxonomyServiceOpen) return;
     onError(null);
     if (pendingTaxonomyActionRef.current) return;
     if (actionId === "services") {
@@ -768,6 +777,8 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
   };
 
   const openFastaViewer = async () => {
+    // FASTA while its dialog is open (its code still on its way) is a no-op: the tile spins.
+    if (isFastaOpen) return;
     onError(null);
     if (pendingFastaActionRef.current) return;
     pendingFastaActionRef.current = true;
@@ -901,6 +912,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       hasNoAssociatedGenomes={targets.knownSingleStrainHasNoGenomes}
       disabledActions={disabledActions}
       externalLoadingActionIds={loadingActionIds}
+      externalBusyActionIds={fastaPending ? ["fasta"] : []}
       actionRefs={{ fasta: fastaButtonRef }}
       hasSelectableServices={selectionActionsConfig.hasSelectableServices}
       columns={profile.columns}
@@ -922,6 +934,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       searchType={profile.resource}
       enabledActions={enabledActionsByResource[profile.resource]}
       loadingActionIds={loadingActionIds}
+      busyActionIds={taxonomyServicesPending ? ["services"] : []}
       actionRefs={{ services: taxonomyServicesButtonRef }}
       onAction={dispatchAction}
       onActionIntent={(actionId) => {

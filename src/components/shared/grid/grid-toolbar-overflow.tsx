@@ -51,6 +51,7 @@ export function GridToolbarOverflowItems({
 export function GridToolbarOverflowMenu({
   label,
   activeCount,
+  busy,
   onIntent,
   children,
 }: {
@@ -58,6 +59,8 @@ export function GridToolbarOverflowMenu({
   label: string
   /** How many of the folded controls are on; marks the trigger. */
   activeCount?: number
+  /** What one of its items opened is still loading: the trigger spins (`GridToolbarOverflowButton`). */
+  busy?: boolean
   /** Pointer enter or focus on the trigger, before a press (to preload what an item opens). */
   onIntent?: () => void
   /** The folded controls' items. */
@@ -77,6 +80,7 @@ export function GridToolbarOverflowMenu({
           <GridToolbarOverflowButton
             label={label}
             activeCount={activeCount}
+            busy={busy}
             onPointerEnter={onIntent}
             onFocus={onIntent}
           />

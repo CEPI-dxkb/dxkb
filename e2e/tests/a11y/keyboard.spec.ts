@@ -328,7 +328,7 @@ async function pressUntilFocused(
 }
 
 test.describe("keyboard: collection grid cursor (WCAG 2.1.1, 2.4.3)", () => {
-  test("Tab reaches the epitope results, the arrows move the cursor, Space toggles its row, Enter opens it with focus on the panel heading, and Escape clears the selection", async ({
+  test("Tab reaches the epitope results, the arrows move the cursor, Space toggles its row, Enter opens it with focus on the panel heading, Escape returns focus to the table with the panel open, and a second Escape clears the selection", async ({
     page,
   }) => {
     await applyBackendMocks(page, {
@@ -380,13 +380,14 @@ test.describe("keyboard: collection grid cursor (WCAG 2.1.1, 2.4.3)", () => {
     await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
     await expect(collection.panelHeading(second.epitope_id)).toBeFocused();
 
+    // Escape from the panel moves focus back to the region, one level up: the panel stays open and the row
+    // selected.
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expect(collection.panelHeading(second.epitope_id)).toBeVisible();
+    await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
+
     // Back on the region, Escape clears the selection and keeps the cursor where it was.
-    await pressUntilFocused(
-      page,
-      "Shift+Tab",
-      "the epitope results table",
-      region,
-    );
     await page.keyboard.press("Escape");
     await expect(collection.rowCheckbox(second.epitope_id)).not.toBeChecked();
     await expect(collection.selectionCount(1)).toHaveCount(0);
@@ -397,7 +398,7 @@ test.describe("keyboard: collection grid cursor (WCAG 2.1.1, 2.4.3)", () => {
 });
 
 test.describe("keyboard: jobs list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
-  test("Tab reaches the jobs list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the page, Escape clears, and Kill asks first with focus back on its tile", async ({
+  test("Tab reaches the jobs list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the page, Escape clears, Show focuses the panel's heading and Escape returns to the list, and Kill asks first with focus back on its tile", async ({
     page,
   }) => {
     await applyBackendMocks(page, {
@@ -457,6 +458,21 @@ test.describe("keyboard: jobs list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
     await page.keyboard.press("ArrowDown");
     await expectChecked([running]);
 
+    // The panel toggle tops the rail. Hide keeps focus on it; Show moves focus to the panel's heading, and Escape
+    // from there returns it to the list with the panel still open and the selection kept.
+    await pressUntilFocused(page, "Tab", "the panel toggle", jobs.rail.toggle());
+    await expect(jobs.rail.toggle()).toHaveAccessibleName("Hide details panel");
+    await page.keyboard.press("Enter");
+    await expect(jobs.rail.body()).toBeHidden();
+    await expect(jobs.rail.toggle()).toBeFocused();
+    await expect(jobs.rail.toggle()).toHaveAccessibleName("Show details panel");
+    await page.keyboard.press("Enter");
+    await expect(jobs.panelHeading()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expect(jobs.rail.body()).toBeVisible();
+    await expectChecked([running]);
+
     // Tab walks on to the rail. The tile before Kill is blocked for every job, and stays a Tab stop that says why.
     await pressUntilFocused(page, "Tab", "the Kill tile", jobs.killTile());
     await expect(jobs.killTile()).toHaveAccessibleName("Kill (1 selected)");
@@ -489,7 +505,7 @@ test.describe("keyboard: jobs list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
 });
 
 test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
-  test("Tab reaches the file list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the folder, Escape clears, and Delete asks first (the lazy dialog's first mount) with focus back on its tile", async ({
+  test("Tab reaches the file list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the folder, Escape clears, Delete asks first (the lazy dialog's first mount) with focus back on its tile, and Escape from the tile or from an Enter-opened preview returns to the list", async ({
     page,
   }) => {
     await applyBackendMocks(page, {
@@ -523,10 +539,6 @@ test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
         );
       }
     };
-
-    // A folder that has loaded gives its list the focus (100 ms after the path resolves); a Tab pressed
-    // across that moment would be redirected from wherever it was, so the walk starts after it.
-    await expect(region).toBeFocused();
 
     // The toolbar comes first; the scroll region itself is the table's first Tab stop after the toolbar's last
     // control, and its keys drive the cursor and the selection.
@@ -592,6 +604,27 @@ test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
     await expect(deleteTile).toBeFocused();
     expect(deleteRequests).toEqual([]);
     await expectSelected(["Datasets"]);
+
+    // Escape on a tile returns focus to the list, where the cursor is where it was.
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expectSelected(["Datasets"]);
+
+    // Enter on a file a viewer reads opens its preview with focus on the panel's heading, once the panel's chunk
+    // lands; Escape from there returns focus to the list with the panel still open and the file still selected.
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["notes.json"]);
+    await page.keyboard.press("Enter");
+    const heading = wp.detailsPanel.getByRole("heading", {
+      level: 2,
+      name: "notes.json",
+    });
+    await expect(heading).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expect(heading).toBeVisible();
+    await expectSelected(["notes.json"]);
   });
 });
 

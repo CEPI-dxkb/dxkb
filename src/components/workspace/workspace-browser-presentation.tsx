@@ -33,16 +33,31 @@ import {
 import { preloadWorkspacePanel } from "./lazy-workspace-panel";
 import { WorkspaceShell } from "./workspace-shell";
 import { WorkspaceToolbar } from "./workspace-toolbar";
+import { workspaceActions } from "./workspace-action-bar";
+import type { WorkspaceDialogKind } from "./lazy-workspace-dialogs";
 
 const loadingNoun = { one: "item", many: "items" };
 
 /**
+ * Which header the skeleton stands in for, since below `sm` the loaded card's height depends on
+ * it: the crumbs row shows in a folder, the favorite star takes a row of its own in the home
+ * folder, and the shared list has neither.
+ */
+function headerSkeletonPlace(
+  viewMode: "home" | "shared",
+  path: string,
+): "homeRoot" | "homeFolder" | "sharedRoot" | "sharedFolder" {
+  const inFolder = path.split("/").some(Boolean);
+  if (viewMode === "home") return inFolder ? "homeFolder" : "homeRoot";
+  return inFolder ? "sharedFolder" : "sharedRoot";
+}
+
+/**
  * The page while a folder resolves, laid out as the loaded page is (below), so nothing moves when
  * it arrives: the header card's height, then the row with the table card (a toolbar strip, the
- * table's skeleton rows and the footer, as tall as the loaded ones) beside the closed rail card of
- * `ActionPanelShell`. Side by side the shell's closed panel is its 1px separator and a 70px card
- * 2px from it; stacked (below `md`) it is an 80px row under the table. An open panel (the user
- * opened it in an earlier folder) still arrives with the page.
+ * table's skeleton rows and the footer, as tall as the loaded ones) in the real `WorkspaceShell`,
+ * open or closed as the user left it (an open panel shows its empty state, at the saved split),
+ * with a placeholder per rail tile.
  */
 export function WorkspaceBrowserLoading({
   path,
@@ -55,14 +70,38 @@ export function WorkspaceBrowserLoading({
   viewMode: "home" | "shared";
   sort: WorkspaceSortConfig;
 }) {
+  const place = headerSkeletonPlace(viewMode, path);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-w-0 shrink-0 px-gutter pt-flow">
-        {/* The PageHeader card's height, so the page does not move when it arrives. */}
-        <Skeleton className="h-17.5 w-full rounded-lg sm:h-19.5" />
+        {/* The PageHeader card's height, so the page does not move when it arrives: below `sm`
+            by place, with the title as one line (a long folder name that wraps still grows the
+            loaded card); from `sm` the title-only 78px. */}
+        <Skeleton
+          className={cn(
+            "w-full rounded-lg sm:h-19.5",
+            place === "homeRoot" && "h-26.5",
+            place === "homeFolder" && "h-30.5",
+            place === "sharedRoot" && "h-17.5",
+            place === "sharedFolder" && "h-21.5",
+          )}
+        />
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden px-gutter py-flow">
-        <div className="flex min-h-0 w-full flex-1 max-md:flex-col">
+        <WorkspaceShell
+          selectedItems={[]}
+          tiles={
+            // As `WorkspaceActionBar` lays its tiles out: one 60px square each.
+            <div className="flex flex-col items-center gap-1 max-md:flex-row">
+              {workspaceActions.map((action) => (
+                <Skeleton
+                  key={action.id}
+                  className="size-15 shrink-0 rounded-lg"
+                />
+              ))}
+            </div>
+          }
+        >
           <GridCard
             toolbar={
               // The one-line toolbar's strip: 44px and its border.
@@ -99,10 +138,7 @@ export function WorkspaceBrowserLoading({
               />
             </div>
           </GridCard>
-          {/* The closed rail card (`ActionPanelShell`): its separator, then the card. */}
-          <div className="w-px shrink-0 bg-border max-md:hidden" />
-          <Skeleton className="shrink-0 rounded-lg max-md:h-20 md:ml-0.5 md:w-17.5" />
-        </div>
+        </WorkspaceShell>
       </div>
     </div>
   );
@@ -150,6 +186,8 @@ interface WorkspaceBrowserPresentationProps {
     /** Files dropped on the table card; present exactly where `onUpload` is. */
     onFilesDropped?: (files: File[]) => void;
     onNewWorkspace?: () => void;
+    /** A dialog a toolbar control opened that is still loading its chunk. */
+    busyDialog?: WorkspaceDialogKind;
   };
   /** A search or the Type filter hides items; the table's empty row offers to clear them. */
   filtered: boolean;
@@ -386,6 +424,7 @@ export function WorkspaceBrowserPresentation({
                 isAtRoot={isSharedRoot}
                 onNewWorkspace={toolbar.onNewWorkspace}
                 isJobResult={isJobResultView}
+                busyDialog={toolbar.busyDialog}
               />
             }
             alert={loadAlert}

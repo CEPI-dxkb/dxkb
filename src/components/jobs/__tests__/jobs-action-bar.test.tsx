@@ -134,6 +134,25 @@ describe("JobsActionBar kill", () => {
     expect(tile("Kill (2 selected)")).not.toHaveAttribute("aria-disabled", "true");
   });
 
+  it("shows the Kill tile as busy while its dialog loads, still enabled, and a press still runs", async () => {
+    const onAction = vi.fn();
+    const job = jobWith("running");
+    render(
+      <JobsActionBar
+        selection={[job]}
+        busyActionIds={["kill"]}
+        onAction={onAction}
+      />,
+    );
+
+    const kill = tile(/^Kill/);
+    expect(kill).toHaveAttribute("aria-busy", "true");
+    expect(kill).not.toHaveAttribute("aria-disabled", "true");
+    expect(kill).not.toBeDisabled();
+    await userEvent.click(kill);
+    expect(onAction).toHaveBeenCalledWith("kill", [job]);
+  });
+
   it("shows a spinner and blocks the tile while a kill is in flight", () => {
     render(
       <JobsActionBar

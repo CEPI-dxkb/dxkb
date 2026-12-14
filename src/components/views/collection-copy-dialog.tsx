@@ -13,7 +13,7 @@ import {
 
 export type CopyColumnMode = "all" | "visible";
 
-interface CollectionCopyDialogProps {
+export interface CollectionCopyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   label: string;

@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react"
 import type { PanelImperativeHandle } from "react-resizable-panels"
@@ -49,7 +50,7 @@ export type PanelOpenChangeReason = "toggle" | "drag"
 const stackedLayoutQuery = "(max-width: 47.999rem)"
 
 /**
- * Whether the window is below `md`, where ResourceWorkspace and the Workspace pass
+ * Whether the window is below `md`, where ResourceWorkspace, the Workspace and Jobs pass
  * `narrowLayout="stack"`. False on the server and the first client render (the side-by-side
  * layout), then the window's answer; false without `matchMedia`. The library computes its
  * geometry in JS and writes it inline, so the orientation and the bounds cannot come from CSS.
@@ -192,6 +193,42 @@ function settledWidth(previous: number | null, next: number | null) {
 /** The toggle's reason while the group cannot hold the open panel. */
 const tooNarrowReason = "The window is too narrow for the details panel"
 
+/** A field keeps its own Escape (the grid search's clears it). */
+const editableSelector =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+
+/**
+ * Escape with focus in the panel's card (its rail or its body) moves focus back to the grid, one
+ * level up (plan §8): to the region that holds the cursor row (`data-grid-region`), or to the
+ * panel toggle when the main panel has none (the Interactions Graph) or its region cannot take
+ * focus. An Escape that moves focus nowhere is left alone. The panel stays as it is and
+ * so does the selection; a second Escape, in the grid, clears the selection. Left alone: an Escape
+ * a control inside already handled (`defaultPrevented`: a tile's open tooltip), one with a modifier,
+ * one in a field, and one from a popup portaled out of the card, which React still bubbles here.
+ */
+function returnFocusToGrid(
+  event: ReactKeyboardEvent<HTMLElement>,
+  main: HTMLElement | null,
+) {
+  if (event.key !== "Escape" || event.defaultPrevented) return
+  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
+  const { target, currentTarget } = event
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return
+  if (target.closest(editableSelector)) return
+  const candidates = [
+    main?.querySelector<HTMLElement>("[data-grid-region]"),
+    currentTarget.querySelector<HTMLElement>('[data-slot="action-rail-toggle"]'),
+  ]
+  for (const next of candidates) {
+    if (!next) continue
+    next.focus()
+    if (next.ownerDocument.activeElement === next) {
+      event.preventDefault()
+      return
+    }
+  }
+}
+
 export interface ActionPanelShellProps {
   /** The table card or main content. */
   children: ReactNode
@@ -204,7 +241,7 @@ export interface ActionPanelShellProps {
   /** The body when open with nothing selected. */
   emptyPanel: ReactNode
   panelHasContent: boolean
-  /** Controlled open state (Jobs, Workspace). Omit for the uncontrolled rule below. */
+  /** Controlled open state (Jobs side by side, Workspace). Omit for the uncontrolled rule below. */
   open?: boolean
   /**
    * Toggle presses and drags that collapse or expand the panel. A controlled owner that keeps
@@ -245,8 +282,8 @@ export interface ActionPanelShellProps {
   panelId: string
   /**
    * "stack": lay the shell out as a column (the rail as a row above the body, the group not
-   * resizable). The caller decides when: ResourceWorkspace and the Workspace below `md`
-   * (`useStackedLayout`); Jobs never.
+   * resizable). The caller decides when: ResourceWorkspace, the Workspace and Jobs below `md`
+   * (`useStackedLayout`).
    */
   narrowLayout?: "stack" | "none"
   panelLabel?: string
@@ -259,7 +296,8 @@ export interface ActionPanelShellProps {
  *
  * Focus (plan §8.6): a toggle-open or an `openRequest` moves focus to the panel's heading once it
  * is drawn (`focusHeadingWhenDrawn`); a selection-driven open leaves it in the grid, and Hide
- * leaves it on the toggle, the same still-mounted button.
+ * leaves it on the toggle, the same still-mounted button. Escape in the card moves it back to the
+ * grid (`returnFocusToGrid`), leaving the panel open.
  *
  * A group too narrow for the open panel (its smallest open size, the minimum capped by the
  * maximum, beside the main panel's minimum) shows it closed whatever `open` says, with the toggle
@@ -308,8 +346,10 @@ export function ActionPanelShell({
   if (previousHasContent !== panelHasContent) {
     setPreviousHasContent(panelHasContent)
     // A selection opens the panel and clearing it closes the panel, so the table gets its width
-    // back; the toggle can still open the empty state.
-    if (!controlled) setUncontrolledOpen(panelHasContent)
+    // back; the toggle can still open the empty state. Kept while controlled too, where it is not
+    // read: an owner that hands over control at a breakpoint (Jobs, below `md`) then finds the
+    // panel matching the selection, not the one it had when it took control.
+    setUncontrolledOpen(panelHasContent)
   }
   // Bumped by each toggle-open and each open request: the panel's heading takes focus once it is
   // drawn (plan §8.6). A selection-driven open bumps nothing, so focus stays in the grid.
@@ -439,8 +479,8 @@ export function ActionPanelShell({
     layoutMismatches,
   ])
 
-  // A new `mainMinSize` (Jobs lowers its 50% once the screen turns out too narrow for it beside
-  // the panel's minimum) re-registers the main panel, and the group takes the new bound only on
+  // A new main minimum (the Workspace's `mainMinFallback` once its row turns out too narrow for
+  // `mainMinSize` beside the panel's minimum) re-registers the main panel, and the group takes the new bound only on
   // its next commit. Bumped from here, the effect above runs in that commit, after the group's
   // own effects, so an open panel the old bound left collapsed opens under the new one. A
   // constant `mainMinSize` never bumps it.
@@ -520,6 +560,9 @@ export function ActionPanelShell({
                 "flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border bg-card md:ml-0.5",
                 stacked && "flex-col",
               )}
+              onKeyDown={(event) => {
+                returnFocusToGrid(event, mainElementRef.current)
+              }}
             >
               <div
                 className={cn("flex min-h-0 min-w-0", stacked ? "h-20" : "h-full")}

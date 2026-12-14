@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
+import { WorkspaceBrowserLoading } from "@/components/workspace/workspace-browser-presentation";
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
 import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
@@ -19,6 +21,7 @@ import type { UiPreferences } from "@/lib/ui-preferences/definitions";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import { useWorkspacePanel } from "@/contexts/workspace-panel-context";
 import { preloadFileTableBody } from "@/test-helpers/file-table-body";
+import { panelShares, stubResizableGeometry } from "@/test-helpers/resizable";
 
 // jsdom lays nothing out, so the real virtualizer would draw no table rows.
 vi.mock("@tanstack/react-virtual", async () =>
@@ -325,12 +328,38 @@ describe("WorkspaceBrowser rendering", () => {
     );
     const skeleton = container.querySelector('[data-slot="skeleton"]');
     expect(skeleton).not.toBeNull();
-    // The title-only PageHeader card's measured height (`docs/architecture.md`, "Page header").
-    expect(skeleton).toHaveClass("h-17.5", "sm:h-19.5", "rounded-lg");
+    // A home subfolder's PageHeader card: below `sm` its crumbs and its star take rows of their
+    // own (122px); from `sm` the title-only height (`docs/architecture.md`, "Page header").
+    expect(skeleton).toHaveClass("h-30.5", "sm:h-19.5", "rounded-lg");
     expect(skeleton?.parentElement).toHaveClass("px-gutter", "pt-flow");
   });
 
-  it("lays the skeleton's row out as the loaded one: the table card beside the closed rail card", () => {
+  // Below `sm` the crumbs take a row of their own (16px) and the favorite star (home folders only)
+  // another under the title (8px and 28px); from `sm` the trail shares the label row and the star
+  // sits beside the title, so every case is the title-only card.
+  it.each([
+    { viewMode: "home", path: "", height: "h-26.5" },
+    { viewMode: "home", path: "docs", height: "h-30.5" },
+    { viewMode: "shared", path: "", height: "h-17.5" },
+    { viewMode: "shared", path: "bob@bvbrc/shared-docs", height: "h-21.5" },
+  ] as const)(
+    "reserves the $viewMode header's height at path '$path' below sm",
+    ({ viewMode, path, height }) => {
+      const { container } = render(
+        <WorkspaceBrowserLoading
+          path={path}
+          username="alice@bvbrc"
+          viewMode={viewMode}
+          sort={{ field: "name", direction: "asc" }}
+        />,
+        { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+      );
+      const skeleton = container.querySelector('[data-slot="skeleton"]');
+      expect(skeleton).toHaveClass(height, "sm:h-19.5", "w-full", "rounded-lg");
+    },
+  );
+
+  it("lays the skeleton's row out as the loaded one: the table card beside the closed rail", () => {
     vi.mocked(getWorkspaceMetadata).mockReturnValue(
       new Promise(() => undefined),
     );
@@ -353,9 +382,11 @@ describe("WorkspaceBrowser rendering", () => {
     expect(card?.contains(region)).toBe(true);
     expect(within(card as HTMLElement).getByText("Loading items…")).toBeInTheDocument();
 
-    // The row: on the gutter both sides and one flow above and below, as the loaded row is.
-    const row = card?.parentElement?.parentElement;
-    expect(row).toHaveClass(
+    // The card is the shell's main panel, and the shell's row sits on the gutter both sides and
+    // one flow above and below, as the loaded row does.
+    expect(card?.closest("#workspace-main")).not.toBeNull();
+    const group = card?.closest('[data-slot="resizable-panel-group"]');
+    expect(group?.parentElement).toHaveClass(
       "flex",
       "min-h-0",
       "flex-1",
@@ -363,12 +394,254 @@ describe("WorkspaceBrowser rendering", () => {
       "px-gutter",
       "py-flow",
     );
-    // Beside the card: the closed panel's 1px separator, then the rail card's placeholder
-    // (2px from it and 70px wide side by side, an 80px row below `md`).
-    const [separator, rail] = Array.from(card?.parentElement?.children ?? []).slice(1);
-    expect(separator).toHaveClass("w-px", "bg-border", "max-md:hidden");
-    expect(rail).toHaveAttribute("data-slot", "skeleton");
-    expect(rail).toHaveClass("rounded-lg", "md:ml-0.5", "md:w-17.5", "max-md:h-20");
+    // The panel is closed (the context's default): the rail card holds the toggle and eleven
+    // tile placeholders, and no body.
+    const railCard = group?.querySelector<HTMLElement>(
+      '[data-slot="action-panel-card"]',
+    );
+    expect(railCard).not.toBeNull();
+    expect(
+      within(railCard as HTMLElement).getByRole("button", {
+        name: "Show details panel",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      railCard?.querySelectorAll('[data-slot="skeleton"].size-15'),
+    ).toHaveLength(11);
+    expect(
+      railCard?.querySelector('[data-slot="action-panel-body"]'),
+    ).toBeNull();
+  });
+
+  describe("the skeleton's details panel", () => {
+    // Every element 800px wide: the group is 1,600px (the library sums its panels), so the 72px
+    // closed panel (the rail and its card) is a 4.5% share, and the row holds the table's 560px
+    // minimum beside the panel's 340px.
+    stubResizableGeometry(800);
+
+    /** The panel the user opened in an earlier folder: the context (the layout's) keeps it open. */
+    function OpenPanel() {
+      const { setPanelExpanded } = useWorkspacePanel();
+      useLayoutEffect(() => {
+        setPanelExpanded(true);
+      }, [setPanelExpanded]);
+      return null;
+    }
+
+    function renderSkeleton(open: boolean) {
+      vi.mocked(getWorkspaceMetadata).mockReturnValue(
+        new Promise(() => undefined),
+      );
+      const wrapper = makeWrapper(new InMemoryWorkspaceRepository(), {
+        workspacePanelLayout: { "workspace-main": 40, "workspace-details": 60 },
+      });
+      // The context opens before the folder page mounts, as it does on a move between folders.
+      const { container, rerender } = render(open ? <OpenPanel /> : null, {
+        wrapper,
+      });
+      rerender(
+        <>
+          {open && <OpenPanel />}
+          <WorkspaceBrowser
+            mode="home"
+            username="alice@bvbrc"
+            path="docs"
+            workspaceGuideUrl="https://example.test/workspace-guide"
+          />
+        </>,
+      );
+      // Still the skeleton: no page header.
+      expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+      return container;
+    }
+
+    it("draws a panel left open as open, empty, at the saved split", () => {
+      const container = renderSkeleton(true);
+      const railCard = container.querySelector<HTMLElement>(
+        '[data-slot="action-panel-card"]',
+      );
+      const body = railCard?.querySelector('[data-slot="action-panel-body"]');
+      expect(body).not.toBeNull();
+      expect(body).toHaveTextContent("Select an item to view details");
+      expect(
+        within(railCard as HTMLElement).getByRole("button", {
+          name: "Hide details panel",
+        }),
+      ).toBeInTheDocument();
+      expect(panelShares()).toStrictEqual(["40", "60"]);
+    });
+
+    it("draws a closed panel as the closed rail", () => {
+      const container = renderSkeleton(false);
+      expect(
+        container.querySelector('[data-slot="action-panel-body"]'),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Show details panel" }),
+      ).toBeInTheDocument();
+      expect(panelShares()).toStrictEqual(["95.5", "4.5"]);
+    });
+  });
+
+  describe("the table's focus once the folder is in", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function advance(ms: number) {
+      return act(() => vi.advanceTimersByTimeAsync(ms));
+    }
+
+    const docsFolder = [
+      [
+        [
+          [
+            "docs",
+            "folder",
+            "/alice@bvbrc/home/",
+            "2024-01-01T00:00:00Z",
+            "folder-1",
+            "alice@bvbrc",
+            0,
+            {},
+            {},
+          ],
+        ],
+      ],
+    ];
+
+    it("goes to the table 100 ms after the folder is in, with nothing focused", async () => {
+      render(
+        <WorkspaceBrowser
+          mode="home"
+          username="alice@bvbrc"
+          path=""
+          workspaceGuideUrl="https://example.test/workspace-guide"
+        />,
+        { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+      );
+      expect(document.body).toHaveFocus();
+      await advance(150);
+      expect(
+        screen.getByRole("region", { name: "Workspace items" }),
+      ).toHaveFocus();
+    });
+
+    it("leaves a toolbar control focused within the 100 ms where it is", async () => {
+      render(
+        <WorkspaceBrowser
+          mode="home"
+          username="alice@bvbrc"
+          path=""
+          workspaceGuideUrl="https://example.test/workspace-guide"
+        />,
+        { wrapper: makeWrapper(new InMemoryWorkspaceRepository()) },
+      );
+      await advance(50);
+      const newFolder = screen.getByRole("button", { name: "New folder" });
+      act(() => {
+        newFolder.focus();
+      });
+      await advance(100);
+      expect(newFolder).toHaveFocus();
+      expect(
+        screen.getByRole("region", { name: "Workspace items" }),
+      ).not.toHaveFocus();
+    });
+
+    function renderHomeWithFile() {
+      render(
+        <WorkspaceBrowser
+          mode="home"
+          username="alice@bvbrc"
+          path=""
+          workspaceGuideUrl="https://example.test/workspace-guide"
+        />,
+        {
+          wrapper: makeWrapper(
+            new InMemoryWorkspaceRepository({
+              directories: {
+                "/alice@bvbrc/home": [
+                  { name: "a.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
+                ],
+              },
+            }),
+          ),
+        },
+      );
+    }
+
+    it("goes back to the table 50 ms after a selection change", async () => {
+      renderHomeWithFile();
+      await advance(150);
+      const region = screen.getByRole("region", { name: "Workspace items" });
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+
+      fireEvent.click(screen.getByRole("row", { name: /a\.txt/ }));
+      await advance(100);
+      expect(region).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it("leaves a control focused within the 50 ms after a selection change where it is", async () => {
+      renderHomeWithFile();
+      await advance(150);
+
+      fireEvent.click(screen.getByRole("row", { name: /a\.txt/ }));
+      await advance(10);
+      const newFolder = screen.getByRole("button", { name: "New folder" });
+      act(() => {
+        newFolder.focus();
+      });
+      await advance(100);
+      expect(newFolder).toHaveFocus();
+    });
+
+    it("leaves focus moved while the folder resolves where it is", async () => {
+      type FolderMetadata = Awaited<ReturnType<typeof getWorkspaceMetadata>>;
+      let resolveFolder: (value: FolderMetadata) => void = () => undefined;
+      vi.mocked(getWorkspaceMetadata).mockReturnValue(
+        new Promise<FolderMetadata>((resolve) => {
+          resolveFolder = resolve;
+        }),
+      );
+      render(
+        <>
+          <button type="button">Elsewhere</button>
+          <WorkspaceBrowser
+            mode="home"
+            username="alice@bvbrc"
+            path="docs"
+            workspaceGuideUrl="https://example.test/workspace-guide"
+          />
+        </>,
+        {
+          wrapper: makeWrapper(
+            new InMemoryWorkspaceRepository({
+              directories: { "/alice@bvbrc/home/docs": [] },
+            }),
+          ),
+        },
+      );
+      const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+      act(() => {
+        elsewhere.focus();
+      });
+      await act(async () => {
+        resolveFolder(docsFolder);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(
+        screen.getByRole("heading", { level: 1, name: "docs" }),
+      ).toBeInTheDocument();
+      await advance(150);
+      expect(elsewhere).toHaveFocus();
+    });
   });
 
   it("draws the page header with the folder, its item count and the guide link", async () => {

@@ -14,6 +14,8 @@ export class JobsListPage {
   readonly heading: Locator;
   readonly searchInput: Locator;
   readonly panels: PanelSplit;
+  /** The details panel stacked under the list below `md` (its own panel id, so its split is never saved). */
+  readonly stackedDetailsPanel: Locator;
   /** The action rail and its collapsible details panel (`ActionPanelShell`). */
   readonly rail: ActionRail;
   readonly loadError: ErrorAlert;
@@ -26,8 +28,11 @@ export class JobsListPage {
     this.statusPillUnavailable = page.getByRole("button", {
       name: "Job status unavailable",
     });
-    this.searchInput = page.getByPlaceholder(/search by name, id, or service/i);
+    this.searchInput = page.getByRole("searchbox", { name: "Search jobs" });
     this.panels = new PanelSplit(page);
+    this.stackedDetailsPanel = page.locator(
+      '[data-panel][id="jobs-details-stacked"]',
+    );
     this.rail = new ActionRail(page);
   }
 
@@ -48,6 +53,11 @@ export class JobsListPage {
   /** The table card's one-line toolbar (`GridToolbar`), whose height the details panel must not change. */
   toolbar(): Locator {
     return this.page.locator('[data-grid-card] [data-slot="grid-toolbar"]');
+  }
+
+  /** The open details panel's heading (`PanelBand`'s h2), which a toggle-open focuses. */
+  panelHeading(): Locator {
+    return this.rail.body().getByRole("heading", { level: 2 });
   }
 
   /** The table's scroll region: a Tab stop whose keys move the cursor and the selection. */

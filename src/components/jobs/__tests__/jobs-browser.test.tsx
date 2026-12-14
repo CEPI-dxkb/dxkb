@@ -46,10 +46,10 @@ vi.mock("@tanstack/react-virtual", async () =>
 // The jobs shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
 
-// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
-// jsdom lacks: these tests run wide.
+// The browser stacks its details panel below `md` (`useStackedLayout`), reading `matchMedia`,
+// which jsdom lacks: every query unmatched, these tests run wide, side by side.
 beforeEach(() => {
-  stubMatchMedia(true);
+  stubMatchMedia();
 });
 
 // The page waits on three requests, and its rows stay skeleton cells until all three
@@ -1362,7 +1362,7 @@ describe("JobsBrowser selection and Kill", () => {
 
     // Focused directly: in jsdom every rect is empty, so a press on the box
     // also lands on the detail panel's resize handle, which takes the focus.
-    const search = screen.getByPlaceholderText(/search by name, id, or service/i);
+    const search = screen.getByRole("searchbox", { name: "Search jobs" });
     act(() => {
       search.focus();
     });
@@ -1542,7 +1542,7 @@ describe("JobsBrowser page layout", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText(outageMessage)).toBeInTheDocument();
     expect(
-      screen.getByPlaceholderText(/search by name, id, or service/i),
+      screen.getByRole("searchbox", { name: "Search jobs" }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("region", { name: "Jobs list" })).getByText(
@@ -1552,62 +1552,7 @@ describe("JobsBrowser page layout", () => {
     expect(screen.getByText("Results unavailable")).toBeInTheDocument();
   });
 
-  it("keeps the details panel open on a narrow screen, where half the row and the panel's minimum do not both fit", async () => {
-    // A 375px phone: the row is 359px (8px gutters), and the stubbed group 2 × 180 = 360px. Half
-    // of it (180px) leaves the panel less than its 190px minimum.
-    stubMatchMedia(false);
-    resizeResizableGroups(180);
-    const user = userEvent.setup();
-    renderBrowser();
-    await screen.findByText("my assembly");
-    const detailShare = () => Number(panelShares()[1]);
-    const minimumShare = (190 / 360) * 100;
-    const closedShare = (72 / 360) * 100;
-
-    // The saved 30% (108px) is under the snap point, so it opens at its minimum.
-    expect(detailShare()).toBeCloseTo(minimumShare, 1);
-
-    await user.click(screen.getByRole("button", { name: "Hide details panel" }));
-    expect(detailShare()).toBeCloseTo(closedShare, 1);
-    await user.click(screen.getByRole("button", { name: "Show details panel" }));
-    expect(detailShare()).toBeCloseTo(minimumShare, 1);
-    expect(
-      screen.getByRole("complementary", { name: "Details" }),
-    ).toBeInTheDocument();
-  });
-
-  it("reopens the panel when a narrow screen's width is known only after the first render", async () => {
-    // The server and a hydrating client assume the wide row (`useMediaQuery(…, true)`); a phone
-    // then reports its width, and the table's minimum drops after the panel was laid out.
-    let wide = true;
-    const listeners = new Set<() => void>();
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn((query: string) => ({
-        get matches() {
-          return wide;
-        },
-        media: query,
-        addEventListener: (_type: string, listener: () => void) => {
-          listeners.add(listener);
-        },
-        removeEventListener: (_type: string, listener: () => void) => {
-          listeners.delete(listener);
-        },
-      })),
-    );
-    resizeResizableGroups(180);
-    renderBrowser();
-    await screen.findByText("my assembly");
-
-    act(() => {
-      wide = false;
-      for (const listener of listeners) listener();
-    });
-    expect(Number(panelShares()[1])).toBeCloseTo((190 / 360) * 100, 1);
-  });
-
-  it("keeps half the row for the table where it fits beside the panel", async () => {
+  it("keeps half the row for the table beside the open panel", async () => {
     // A 1,200px group, where the panel's 680px maximum is over half: the main panel's 50%
     // minimum, not the panel's maximum, stops a separator pressed to the start.
     resizeResizableGroups(600);
@@ -1624,6 +1569,164 @@ describe("JobsBrowser page layout", () => {
     await screen.findByText("my assembly");
 
     expect(panelShares()).toStrictEqual(["70", "30"]);
+  });
+});
+
+describe("JobsBrowser on a phone (below md)", () => {
+  const second = {
+    ...job,
+    id: "9000002",
+    parameters: { output_file: "another assembly" },
+  };
+  const details = () => screen.queryByRole("complementary", { name: "Details" });
+  const stackedPanel = () =>
+    document.querySelector('[data-panel][id="jobs-details-stacked"]');
+
+  /**
+   * A window whose below-`md` query changes mid-test, as a tablet rotated across `md` does (an
+   * iPad mini is 744px wide in portrait). Returns the setter, which tells the listeners.
+   */
+  function stubCrossingViewport(stacked: boolean) {
+    let matches = stacked;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        get matches() {
+          return query.includes("max-width") && matches;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => {
+          listeners.add(listener);
+        },
+        removeEventListener: (_type: string, listener: () => void) => {
+          listeners.delete(listener);
+        },
+      })),
+    );
+    return (next: boolean) => {
+      act(() => {
+        matches = next;
+        for (const listener of listeners) listener();
+      });
+    };
+  }
+
+  beforeEach(() => {
+    // Every query matches, the below-`md` one too: the shell stacks the panel under the list.
+    stubMatchMedia(true);
+    history.replaceState(null, "", "/jobs");
+    server.use(
+      http.post(summaryUrl, okSummary),
+      http.post(listUrl, () =>
+        HttpResponse.json({ jobs: [job, second], totalTasks: 2 }),
+      ),
+    );
+  });
+
+  it("stacks the details panel under the list and starts it closed; a selection opens it and clearing the selection closes it", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+    await screen.findByText("my assembly");
+
+    expect(
+      document.querySelector<HTMLElement>("[data-group]")?.style.flexDirection,
+    ).toBe("column");
+    expect(
+      document.querySelector('[data-panel][id="jobs-details-stacked"]'),
+    ).not.toBeNull();
+    expect(details()).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Select row 9000001" }));
+    expect(details()).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument();
+
+    // Escape in the list clears the selection, which closes the panel again.
+    screen.getByRole("region", { name: "Jobs list" }).focus();
+    await user.keyboard("{Escape}");
+    expect(
+      screen.getByRole("checkbox", { name: "Select row 9000001" }),
+    ).not.toBeChecked();
+    expect(details()).toBeNull();
+  });
+
+  it("still opens the empty state from the toggle, which closes it again", async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+    await screen.findByText("my assembly");
+
+    await user.click(screen.getByRole("button", { name: "Show details panel" }));
+    const panel = screen.getByRole("complementary", { name: "Details" });
+    expect(
+      within(panel).getByText("Select a job to view details"),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hide details panel" }));
+    expect(details()).toBeNull();
+  });
+
+  it("shows the stacked panel open when the window narrows past md with a job selected", async () => {
+    const setStacked = stubCrossingViewport(false);
+    const user = userEvent.setup();
+    renderBrowser();
+    await screen.findByText("my assembly");
+    await user.click(screen.getByRole("checkbox", { name: "Select row 9000001" }));
+    expect(stackedPanel()).toBeNull();
+
+    setStacked(true);
+    expect(stackedPanel()).not.toBeNull();
+    expect(details()).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the stacked panel closed when the selection was cleared while the window was wide", async () => {
+    const setStacked = stubCrossingViewport(true);
+    const user = userEvent.setup();
+    renderBrowser();
+    await screen.findByText("my assembly");
+    const checkbox = screen.getByRole("checkbox", { name: "Select row 9000001" });
+    await user.click(checkbox);
+    expect(details()).toBeInTheDocument();
+
+    setStacked(false);
+    screen.getByRole("region", { name: "Jobs list" }).focus();
+    await user.keyboard("{Escape}");
+    expect(checkbox).not.toBeChecked();
+
+    setStacked(true);
+    expect(stackedPanel()).not.toBeNull();
+    expect(details()).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Show details panel" }),
+    ).toBeInTheDocument();
+  });
+
+  it("never saves the stacked split over the side-by-side one", async () => {
+    const cookieSpy = vi.spyOn(document, "cookie", "set");
+    const user = userEvent.setup();
+    renderBrowser();
+    await screen.findByText("my assembly");
+    await user.click(screen.getByRole("checkbox", { name: "Select row 9000001" }));
+    expect(details()).toBeInTheDocument();
+    const opened = panelShares();
+
+    // The stacked split is fixed: a separator key moves nothing and writes no layout.
+    for (const key of ["ArrowUp", "ArrowDown", "Home", "End"]) {
+      pressOnSeparator(key);
+      expect(panelShares()).toStrictEqual(opened);
+    }
+    expect(
+      cookieSpy.mock.calls.some(([value]) =>
+        value.startsWith("dxkb-jobs-panel-layout="),
+      ),
+    ).toBe(false);
+    cookieSpy.mockRestore();
   });
 });
 
@@ -1888,7 +1991,7 @@ describe("JobsBrowser for screen readers (plan §8.1, §8.5)", () => {
     await screen.findByText("my assembly");
     expect(liveRegion()).toHaveTextContent("25 results");
 
-    const search = screen.getByPlaceholderText(/search by name, id, or service/i);
+    const search = screen.getByRole("searchbox", { name: "Search jobs" });
     act(() => {
       search.focus();
     });

@@ -49,6 +49,8 @@ describe("Workspace first-load imports", () => {
   });
 
   it.each([
+    // Draws each dialog from its module once loaded: types only, never a value import.
+    "lazy-workspace-dialogs.tsx",
     "workspace-dialogs.tsx",
     "workspace-action-bar.tsx",
     "workspace-browser.tsx",

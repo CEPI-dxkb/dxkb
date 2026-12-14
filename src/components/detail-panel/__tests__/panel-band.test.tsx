@@ -22,9 +22,11 @@ it("band holds identity and status only", () => {
   expect(screen.getByTestId("panel-band")).toHaveAttribute("data-tone", "info");
 });
 
-it("gives the title heading a script-only focus target", () => {
+// The panel's title is the page's second heading level: the tables beside it have no heading of
+// their own, so an h3 after the page's h1 skipped a level (axe "heading-order").
+it("gives the title heading a script-only focus target, at the second heading level", () => {
   render(<PanelBand tone="neutral" emblem={<span />} kicker="Genome" title="E. coli" />);
-  const heading = screen.getByRole("heading", { level: 3, name: "E. coli" });
+  const heading = screen.getByRole("heading", { level: 2, name: "E. coli" });
   expect(heading).toHaveAttribute("tabindex", "-1");
   heading.focus();
   expect(heading).toHaveFocus();

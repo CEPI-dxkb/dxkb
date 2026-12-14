@@ -170,7 +170,7 @@ export class ResourceCollectionPage {
   /** The title heading of the detail panel's band: the record's name or ID. */
   panelHeading(name: string) {
     return this.detailPanel().getByRole("heading", {
-      level: 3,
+      level: 2,
       name,
       exact: true,
     });

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { isOklchInSrgbGamut } from "@/test-helpers/oklch-contrast";
 
 const repoRoot = resolve(__dirname, "..", "..");
@@ -325,6 +326,7 @@ describe("theme contrast: grid tokens", () => {
     "--grid-stripe",
     "--grid-selected",
     "--grid-selected-stripe",
+    "--grid-open",
   ];
   const srgbOf = (scope: Scope, name: string) =>
     oklabToSrgb(resolveVariable(name, scope));
@@ -382,6 +384,19 @@ describe("theme contrast: grid tokens", () => {
           contrast(scope, "--grid-hover", "--grid-stripe"),
           `${String(theme)} ${where} hover vs stripe`,
         ).toBeGreaterThanOrEqual(1.02);
+        // The folder picker's open row (the folder open in the next column) must read apart from
+        // a plain and a striped row (plan Task 5.7: `--grid-hover` sat 1.03 from the stripe).
+        for (const fill of ["--card", "--grid-stripe"]) {
+          expect(
+            contrast(scope, "--grid-open", fill),
+            `${String(theme)} ${where} open row vs ${fill}`,
+          ).toBeGreaterThanOrEqual(1.1);
+        }
+        // The footer's links (`Button variant="grid-link"`) sit on the footer's `--muted`.
+        expect(
+          contrast(scope, "--grid-link", "--muted"),
+          `${String(theme)} ${where} footer link on muted`,
+        ).toBeGreaterThanOrEqual(minimumContrast);
       }
       for (const fill of ["--rail-destructive", "--rail-destructive-hover"]) {
         expect(
@@ -391,6 +406,32 @@ describe("theme contrast: grid tokens", () => {
       }
     },
   );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s declares --grid-open as a literal, not a mix of other tokens",
+    (theme, block) => {
+      expect(block.values.get("--grid-open") ?? "", String(theme)).toMatch(
+        /^oklch\(/,
+      );
+    },
+  );
+
+  it("draws the grid footers' links in the grid-link button variant, which paints text-grid-link", () => {
+    const variantSource = readFileSync(
+      join(repoRoot, "src/components/ui/button-variants.ts"),
+      "utf8",
+    );
+    const gridLink = /"grid-link":\s*"([^"]+)"/.exec(variantSource)?.[1] ?? "";
+    expect(gridLink.split(/\s+/)).toContain("text-grid-link");
+    // `grid-footer.test.tsx` renders GridFooter's links; these two footers have no render test.
+    for (const file of [
+      "src/components/jobs/jobs-footer.tsx",
+      "src/components/workspace/workspace-footer.tsx",
+    ]) {
+      const source = readFileSync(join(repoRoot, file), "utf8");
+      expect(source, file).toContain('variant="grid-link"');
+    }
+  });
 });
 
 /**
@@ -746,6 +787,143 @@ describe("theme contrast: file list", () => {
         expect(isOklchInSrgbGamut(value), `${String(theme)} ${name}`).toBe(
           true,
         );
+      }
+    },
+  );
+});
+
+/** The `className` string a component file paints on its one element, split into classes. */
+function classesIn(file: string): string[] {
+  return (/className="([^"]+)"/.exec(readSource(file))?.[1] ?? "").split(/\s+/);
+}
+
+/**
+ * The toolbar's active dot (`GridActiveDot`): the mark on the folded search, the More trigger and
+ * the Columns trigger. A non-text mark, so its fill holds 3:1 against its ring (`border-background`)
+ * and against the card the toolbar sits on. The fills are read from the component: the resting
+ * `bg-*` in the light themes and the `dark:bg-*` in the dark ones.
+ */
+describe("theme contrast: toolbar active dot", () => {
+  const dotFile = "src/components/shared/grid/grid-active-dot.tsx";
+
+  function dotFill(dark: boolean): string {
+    const classes = classesIn(dotFile);
+    const light = classes.find((name) => name.startsWith("bg-"));
+    // With no `dark:` fill, the dark themes paint the resting one, as in CSS.
+    const fill = dark
+      ? (classes.find((name) => name.startsWith("dark:bg-")) ?? light)
+      : light;
+    if (fill === undefined) throw new Error(`${dotFile} paints no fill`);
+    return `--${fill.replace(/^(dark:)?bg-/, "")}`;
+  }
+
+  it("draws its ring in the page background", () => {
+    expect(classesIn(dotFile)).toContain("border-background");
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the dot at 3:1 on its ring and on the card",
+    (theme, block) => {
+      const fill = dotFill(theme?.endsWith("-dark") ?? false);
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        for (const surface of ["--background", "--card"]) {
+          expect(
+            contrast(scope, fill, surface),
+            `${String(theme)} ${where} ${fill} dot on ${surface}`,
+          ).toBeGreaterThanOrEqual(nonTextContrast);
+        }
+      }
+    },
+  );
+});
+
+/**
+ * The upload dialog (`WorkspaceUploadPanel` in `upload-dialog.tsx`): the drop zone and the file
+ * table's header row paint `--muted` at a small share over the dialog's `--background`, and their
+ * labels are `--grid-muted-foreground` (`--muted-foreground` was 4.23:1 and 4.42:1 there in
+ * dxkb-light). The shares are read from the panel.
+ */
+describe("theme contrast: the upload dialog", () => {
+  const panelFile = "src/components/workspace/upload-panel.tsx";
+
+  function mutedShares(): number[] {
+    const shares = [...readSource(panelFile).matchAll(/bg-muted\/(\d+)/g)].map(
+      ([, share]) => Number(share) / 100,
+    );
+    return [...new Set(shares)].sort();
+  }
+
+  it("paints the drop zone and the header row in muted tints and labels them in grid-muted-foreground", () => {
+    expect(mutedShares()).toEqual([0.3, 0.5]);
+    const source = readSource(panelFile);
+    expect(source).toContain("text-grid-muted-foreground");
+    // The two labels axe measured, now on the grid token (`upload-dialog.test.tsx` checks the
+    // rendered header cells and drop hint).
+    expect(source).not.toMatch(/<th[^>]*text-muted-foreground/);
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps grid-muted-foreground at 4.5:1 on every muted tint over the dialog",
+    (theme, block) => {
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        const srgbOf = (name: string) =>
+          oklabToSrgb(resolveVariable(name, scope));
+        for (const share of mutedShares()) {
+          expect(
+            srgbContrast(
+              srgbOf("--grid-muted-foreground"),
+              paintOver(srgbOf("--muted"), share, srgbOf("--background")),
+            ),
+            `${String(theme)} ${where} label on muted/${String(share * 100)}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+        }
+      }
+    },
+  );
+});
+
+/**
+ * The destructive button (`Button variant="destructive"`: the Workspace Delete and Jobs Kill
+ * confirms, the Copilot session delete, the Vaxpipe cancel) is the solid fill the Kill and Delete
+ * rail tiles use: `text-destructive` on its own 10% tint was 3.58:1 on the dialog card.
+ */
+describe("theme contrast: destructive button", () => {
+  it("paints the rail tiles' solid destructive fill, not the tint", () => {
+    const classes = buttonVariants({ variant: "destructive" }).split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "bg-rail-destructive",
+        "text-rail-destructive-foreground",
+        "hover:bg-rail-destructive-hover",
+      ]),
+    );
+    expect(
+      classes.filter(
+        (name) =>
+          /(^|:)text-destructive$/.test(name) || name.includes("bg-destructive/"),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the button's text at 4.5:1 on its resting and hover fills",
+    (theme, block) => {
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        for (const fill of ["--rail-destructive", "--rail-destructive-hover"]) {
+          expect(
+            contrast(scope, "--rail-destructive-foreground", fill),
+            `${String(theme)} ${where} text on ${fill}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+        }
       }
     },
   );

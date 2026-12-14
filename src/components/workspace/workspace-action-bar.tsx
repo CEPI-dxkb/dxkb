@@ -53,7 +53,7 @@ export interface WorkspaceActionConfig {
 }
 
 const editReason = "Select items you can edit";
-const readOnlyReason = "Public workspaces are read-only";
+const readOnlyReason = "Public Workspaces are read-only";
 
 function canEditAll(selection: Selection): boolean {
   return selection.length > 0 && selection.every(canEditWorkspaceItem);

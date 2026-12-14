@@ -46,14 +46,16 @@ export function PanelBand({
             {kicker}
           </span>
           {/* Focusable from script only: `ActionPanelShell` moves focus here when the toggle or
-              Enter on a grid row opens the panel (plan §8.6), and finds it by `data-panel-heading`. */}
-          <h3
+              Enter on a grid row opens the panel (plan §8.6), and finds it by `data-panel-heading`.
+              An h2: the tables beside the panel have no heading of their own, so the title is the
+              level under the page's h1 (an h3 skipped one, axe "heading-order"). */}
+          <h2
             tabIndex={-1}
             data-panel-heading
             className="line-clamp-2 rounded-sm text-sm leading-5 font-semibold wrap-break-word text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {title}
-          </h3>
+          </h2>
         </div>
       </div>
       {chips && (

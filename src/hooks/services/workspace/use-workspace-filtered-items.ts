@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { sortItems } from "@/lib/services/workspace/helpers";
+import { sortItems } from "@/lib/services/workspace/sort-items";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import type { WorkspaceSortConfig } from "@/types/workspace-browser";
 

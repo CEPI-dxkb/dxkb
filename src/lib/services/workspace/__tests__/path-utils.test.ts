@@ -436,7 +436,7 @@ describe("buildWorkspaceBreadcrumbs", () => {
       }),
     ).toEqual([
       {
-        label: "Public workspaces",
+        label: "Public Workspaces",
         href: undefined,
         icon: "public",
         muted: false,

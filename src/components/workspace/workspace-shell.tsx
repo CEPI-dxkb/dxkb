@@ -10,7 +10,7 @@ import { workspacePanelIds } from "@/constants/workspace-panels";
 import { useWorkspacePanel } from "@/contexts/workspace-panel-context";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
-import { WorkspacePanel } from "./workspace-panel";
+import { LazyWorkspacePanel } from "./lazy-workspace-panel";
 
 /**
  * The table's minimum width beside the open panel, where the row holds it beside the panel's 340px
@@ -78,7 +78,7 @@ export function WorkspaceShell({
       openRequest={openRequest}
       tiles={tiles}
       panel={
-        <WorkspacePanel
+        <LazyWorkspacePanel
           selection={selectedItems}
           memberCountByPath={memberCountByPath}
           favoritePaths={favoritePaths}

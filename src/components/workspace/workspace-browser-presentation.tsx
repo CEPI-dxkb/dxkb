@@ -30,6 +30,7 @@ import {
   WorkspaceDataTable,
   type WorkspaceDataTableHandle,
 } from "./workspace-file-table";
+import { preloadWorkspacePanel } from "./lazy-workspace-panel";
 import { WorkspaceShell } from "./workspace-shell";
 import { WorkspaceToolbar } from "./workspace-toolbar";
 
@@ -113,7 +114,7 @@ function loadErrorTitle(view: WorkspaceBrowserView, path: string): string {
   const atRoot = path.split("/").filter(Boolean).length === 0;
   if (view.kind === "jobResult") return "Couldn't load these job results";
   if (view.kind === "public") {
-    return atRoot ? "Couldn't load public workspaces" : "Couldn't load this folder";
+    return atRoot ? "Couldn't load Public Workspaces" : "Couldn't load this folder";
   }
   if (view.kind === "shared" && view.atRoot) return "Couldn't load your workspaces";
   if (view.kind === "home" && atRoot) return "Couldn't load your home folder";
@@ -404,7 +405,19 @@ export function WorkspaceBrowserPresentation({
               />
             }
           >
-            <div className="min-h-0 flex-1">{table}</div>
+            {/* The details panel's chunk starts once the table is pointed at or focused, ahead of
+                the first selection (the page's table autofocus starts it after the first paint). */}
+            <div
+              className="min-h-0 flex-1"
+              onPointerEnter={() => {
+                void preloadWorkspacePanel();
+              }}
+              onFocus={() => {
+                void preloadWorkspacePanel();
+              }}
+            >
+              {table}
+            </div>
           </GridCard>
         </WorkspaceShell>
       </div>

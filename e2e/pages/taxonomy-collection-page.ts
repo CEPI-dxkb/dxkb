@@ -48,7 +48,7 @@ export class TaxonomyCollectionPage {
       .getByRole("checkbox", { name: `Select row ${taxonId}` })
       .check();
     await expect(
-      this.page.getByRole("heading", { level: 3, name: taxonName }),
+      this.page.getByRole("heading", { level: 2, name: taxonName }),
     ).toBeVisible();
     await expect(
       this.rail.tile("Taxon overview"),

@@ -101,6 +101,26 @@ test.describe("workspace rail in a short window", () => {
     expect(await pageScrollTop(page)).toBe(0);
   });
 
+  // Firefox makes an overflowing scroll area a Tab stop of its own; the group is not one, so the
+  // first Tab from the toggle lands on the first tile in every engine.
+  test("one Tab from the panel toggle focuses the first tile, not the scrolling group", async ({
+    page,
+  }) => {
+    const workspace = new WorkspacePage(page);
+    const rail = workspace.rail;
+    await workspace.goto();
+    await selectTwoFiles(workspace);
+    const extent = await rail.tilesScroll();
+    expect(extent.scrollHeight, "the tiles overflow their group").toBeGreaterThan(
+      extent.clientHeight,
+    );
+
+    await rail.toggle().focus();
+    await page.keyboard.press("Tab");
+    await expect(rail.firstTile()).toBeFocused();
+    await expect(rail.tiles()).not.toBeFocused();
+  });
+
   test("Tab scrolls a focused tile into view", async ({ page }) => {
     const workspace = new WorkspacePage(page);
     const rail = workspace.rail;

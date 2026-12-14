@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
-import { ColumnsMenu } from "../columns-menu";
+import { Popover } from "@/components/ui/popover";
+import { ColumnsMenuContent } from "../columns-menu";
+import { ColumnsMenuTrigger, useColumnsMenuState } from "../columns-menu-trigger";
 import type { CollectionColumnControls, CollectionColumnOption } from "../types";
 
 stubMenuLayout();
@@ -23,6 +25,17 @@ const defaultColumns: CollectionColumnOption[] = [
 
 type ColumnChange = Parameters<CollectionColumnControls["setColumns"]>[0];
 
+/** The menu as an owner draws it: its state, the trigger and the popup. */
+function ColumnsMenuHarness(controls: CollectionColumnControls) {
+  const menu = useColumnsMenuState();
+  return (
+    <Popover open={menu.open} onOpenChange={menu.setOpen}>
+      <ColumnsMenuTrigger columns={controls.columns} />
+      <ColumnsMenuContent menu={menu} {...controls} />
+    </Popover>
+  );
+}
+
 function renderColumnsMenu(
   initial: CollectionColumnOption[] = defaultColumns,
   overrides: Partial<CollectionColumnControls> = {},
@@ -33,7 +46,7 @@ function renderColumnsMenu(
   function Harness() {
     const [columns, setState] = useState(initial);
     return (
-      <ColumnsMenu
+      <ColumnsMenuHarness
         {...overrides}
         columns={columns}
         setColumns={(change) => {

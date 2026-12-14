@@ -267,7 +267,7 @@ export function buildWorkspaceBreadcrumbs({
   if (mode === "public") {
     return [
       {
-        label: "Public workspaces",
+        label: "Public Workspaces",
         href: segments.length === 0 ? undefined : "/workspace/public",
         icon: "public",
         muted: segments.length > 0,

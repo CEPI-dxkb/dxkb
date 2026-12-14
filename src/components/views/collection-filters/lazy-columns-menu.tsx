@@ -10,11 +10,10 @@ import {
 } from "./columns-menu-trigger";
 import type { CollectionColumnControls } from "./types";
 
-// The Columns menu for a page that loads its popup (the column list, with its search and drag
-// reorder) on first open, as the Workspace does: a static import would put it in that route's
-// first-load chunk. The trigger is drawn from the first paint and preloads the popup on pointer
-// enter and focus. One import, shared by the preload and the render's load. The collection
-// toolbar imports `ColumnsMenu` directly.
+// The Columns menu, for the Workspace and the collection toolbar: it loads its popup (the column
+// list, with its search and drag reorder) on first open, because a static import would put it in
+// that route's first-load chunk. The trigger is drawn from the first paint and preloads the popup
+// on pointer enter and focus. One import, shared by the preload and the render's load.
 const loadColumnsMenu = loadOnce(() => import("./columns-menu"));
 
 const LazyColumnsMenuContent = dynamic(
@@ -28,7 +27,7 @@ export function preloadColumnsMenuContent(): void {
 }
 
 /**
- * `ColumnsMenu` with its popup loaded on first open: a press before the code lands opens the menu
+ * The Columns menu with its popup loaded on first open: a press before the code lands opens the menu
  * when it does. The popup stays mounted after its first open, so a close still plays its exit.
  */
 export function LazyColumnsMenu(controls: CollectionColumnControls) {

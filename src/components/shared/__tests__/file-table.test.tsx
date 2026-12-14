@@ -137,6 +137,33 @@ describe("FileTable look", () => {
     expect(mark?.className).not.toContain("opacity-0");
   });
 
+  // Firefox and WebKit paint a collapsed border under a positioned cell's background, so a header
+  // cell (positioned for its handles) draws its own column rule: an `::after` over a transparent
+  // border, where Chromium draws the border (the visual spec's Jobs captures).
+  // One opaque gray, the 20% rule Chromium blends over the card, so Firefox and WebKit (which
+  // would blend a translucent rule over the muted header fill instead) draw the same pixels.
+  it("draws each grid header cell's column rule from the cell, in one opaque gray, over a transparent border", () => {
+    renderLook();
+
+    const heads = screen.getAllByRole("columnheader");
+    expect(heads.length).toBeGreaterThan(1);
+    for (const head of heads) {
+      const classes = head.className.split(/\s+/);
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          "border-r",
+          "border-r-transparent",
+          "after:absolute",
+          "after:-right-px",
+          "after:w-px",
+          "after:bg-[color-mix(in_srgb,var(--foreground)_20%,var(--card))]",
+        ]),
+      );
+      expect(classes).not.toContain("after:bg-foreground/20");
+      expect(classes.some((name) => name === "relative" || name === "sticky")).toBe(true);
+    }
+  });
+
   it("draws the files header quiet: on the card, no column rules, a quiet sort pill and a resize mark shown on hover or focus", () => {
     renderLook("files");
 

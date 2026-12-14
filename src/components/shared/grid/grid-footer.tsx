@@ -135,7 +135,7 @@ export function GridSelectAllButton({
     return (
       <span className="flex items-center gap-1.5 font-medium text-info">
         <span>All {formatInteger(total)} selected</span>
-        <Button variant="link" size="text" onClick={onClear}>
+        <Button variant="grid-link" size="text" onClick={onClear}>
           Clear selection
         </Button>
       </span>
@@ -143,7 +143,7 @@ export function GridSelectAllButton({
   }
   if (total <= pageCount) return null;
   return (
-    <Button variant="link" size="text" onClick={onSelectAll}>
+    <Button variant="grid-link" size="text" onClick={onSelectAll}>
       Select all {formatInteger(total)} {noun}
     </Button>
   );

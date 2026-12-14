@@ -125,6 +125,37 @@ describe("GridSelectAllButton", () => {
     );
     expect(onClear).toHaveBeenCalled();
   });
+
+  // `link`'s `--link` is 4.12:1 on the footer's `--muted` in dxkb-light; `--grid-link` holds 4.5:1
+  // there (theme-contrast.test.ts, "grid tokens").
+  it("draws its links in the grid-link variant, which reads on the footer's muted fill", () => {
+    const { rerender } = render(
+      <GridSelectAllButton
+        pageCount={20}
+        total={400}
+        allSelected={false}
+        noun="epitopes"
+        onSelectAll={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Select all 400 epitopes" }),
+    ).toHaveAttribute("data-variant", "grid-link");
+    rerender(
+      <GridSelectAllButton
+        pageCount={20}
+        total={400}
+        allSelected
+        noun="epitopes"
+        onSelectAll={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+    const clear = screen.getByRole("button", { name: "Clear selection" });
+    expect(clear).toHaveAttribute("data-variant", "grid-link");
+    expect(clear).toHaveClass("text-grid-link");
+  });
 });
 
 describe("GridPager", () => {

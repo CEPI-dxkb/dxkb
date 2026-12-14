@@ -76,7 +76,7 @@ test.describe("Genome view", () => {
       name: "Select row 1282460.2049",
     });
     const detailHeading = page.getByRole("heading", {
-      level: 3,
+      level: 2,
       name: "Middle East respiratory syndrome-related coronavirus isolate",
     });
     await expect(row).toBeVisible();
@@ -197,7 +197,7 @@ test.describe("Genome view", () => {
     await row.click();
     await expect(
       page.getByRole("heading", {
-        level: 3,
+        level: 2,
         name: "Middle East respiratory syndrome-related coronavirus isolate",
       }),
     ).toBeVisible();

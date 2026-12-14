@@ -65,7 +65,7 @@ describe("JobsToolbar overflow", () => {
   it("marks More filters, in its name too, while Archived is on, and leaves it plain while it is off", () => {
     renderToolbar({ includeArchived: true });
     const trigger = screen.getByRole("button", { name: "More filters, 1 active" });
-    expect(trigger.querySelector("[data-slot='overflow-active']")).not.toBeNull();
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).not.toBeNull();
     // Shown only under 24rem, where the switch has left the row (which shows it from there up).
     expect(trigger).toHaveClass("@sm:hidden");
     expect(screen.getByRole("switch", { name: "Archived" }).closest(".\\@sm\\:flex")).toHaveClass(
@@ -76,7 +76,7 @@ describe("JobsToolbar overflow", () => {
   it("leaves More filters plain while Archived is off", () => {
     renderToolbar({ includeArchived: false });
     const trigger = screen.getByRole("button", { name: "More filters" });
-    expect(trigger.querySelector("[data-slot='overflow-active']")).toBeNull();
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).toBeNull();
   });
 
   it("keeps a menu library out of /jobs' first load: nothing it statically imports, at any depth inside src, imports the dropdown menu", () => {

@@ -47,7 +47,7 @@ const helpTopics: HelpTopic[] = [
       { name: "Browse analysis services", href: "/services" },
       { name: "Track your jobs", href: "/jobs" },
       { name: "Open your workspace", href: "/workspace" },
-      { name: "Explore public workspaces", href: "/workspace/public" },
+      { name: "Explore Public Workspaces", href: "/workspace/public" },
     ],
   },
   {

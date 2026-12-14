@@ -1,9 +1,9 @@
 import { renderHook } from "@testing-library/react";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
-import { sortItems } from "@/lib/services/workspace/helpers";
+import { sortItems } from "@/lib/services/workspace/sort-items";
 import { useWorkspaceFilteredItems } from "@/hooks/services/workspace/use-workspace-filtered-items";
 
-vi.mock("@/lib/services/workspace/helpers", () => ({
+vi.mock("@/lib/services/workspace/sort-items", () => ({
   sortItems: vi.fn((items: unknown[]) => items),
 }));
 

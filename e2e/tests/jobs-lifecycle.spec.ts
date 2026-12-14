@@ -60,7 +60,7 @@ test.describe("jobs lifecycle", () => {
     await jobs.searchInput.fill("12345");
     await expect(jobs.rowById("12345")).toBeVisible();
     await jobs.selectJob("12345");
-    await expect(page.getByRole("heading", { level: 3, name: "12345" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "12345" })).toBeVisible();
 
     const stdoutRequest = page.waitForRequest(
       (request) => request.url().endsWith("/jobs/12345/stdout"),
@@ -220,9 +220,9 @@ test.describe("jobs lifecycle", () => {
     await jobs.waitForJob("job-running");
     await jobs.selectJob("job-running");
 
-    // The details panel's <h3>; the same id also appears in the table cell.
+    // The details panel's <h2>; the same id also appears in the table cell.
     await expect(
-      page.getByRole("heading", { level: 3, name: "job-running" }),
+      page.getByRole("heading", { level: 2, name: "job-running" }),
     ).toBeVisible();
     await expect(jobs.statusCell("job-running", "Running")).toBeVisible();
     // The list refetches every 30 s until the jobs summary reports an active job, then every 10 s,

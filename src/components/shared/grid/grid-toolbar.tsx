@@ -12,6 +12,7 @@ import {
 } from "react"
 import { Search, X } from "lucide-react"
 
+import { GridActiveDot } from "@/components/shared/grid/grid-active-dot"
 import { Button } from "@/components/ui/button"
 import { CommandShortcutChip } from "@/components/ui/command-shortcut-chip"
 import {
@@ -353,13 +354,7 @@ export function GridSearchInput({
       }}
     >
       <Search aria-hidden />
-      {value && (
-        <span
-          data-slot="search-active"
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 size-2 rounded-full border-2 border-background bg-primary"
-        />
-      )}
+      {value && <GridActiveDot />}
     </Button>
   )
 

@@ -71,7 +71,7 @@ export function WorkspaceFooter({
       selection={
         selectedCount > 0 ? (
           <GridSelectionCount count={selectedCount}>
-            <Button variant="link" size="text" onClick={onClearSelection}>
+            <Button variant="grid-link" size="text" onClick={onClearSelection}>
               Clear selection
             </Button>
           </GridSelectionCount>

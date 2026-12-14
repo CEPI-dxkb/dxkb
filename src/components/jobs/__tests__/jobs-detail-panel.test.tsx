@@ -203,7 +203,7 @@ describe("JobDetailsPanel band", () => {
   it("names the job in the band's focus-target heading", () => {
     renderPanel();
     expect(
-      screen.getByRole("heading", { level: 3, name: job.id }),
+      screen.getByRole("heading", { level: 2, name: job.id }),
     ).toHaveAttribute("tabindex", "-1");
   });
 

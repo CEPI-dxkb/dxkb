@@ -27,6 +27,22 @@ describe("LandingMobileNav", () => {
     mockHideOnScroll.mockReturnValue(false);
   });
 
+  // WCAG 2.5.3 (axe "label-content-name-mismatch"): the pill's name holds its visible words in
+  // order. axe joins adjacent spans' text without a space, so "Views" and "Overview" read as
+  // "ViewsOverview", which "Views: Overview" does not contain.
+  it("names the pill with its visible words, in order", () => {
+    render(<LandingMobileNav items={items} activeView="overview" onChange={vi.fn()} />);
+    const pill = screen.getByRole("button", { name: "Views: Overview" });
+    const words = (text: string) =>
+      text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    expect(words(pill.textContent)).toBe("views overview");
+    expect(words(pill.getAttribute("aria-label") ?? "")).toContain(words(pill.textContent));
+  });
+
   it("takes its own heading and shows item counts", async () => {
     render(
       <LandingMobileNav

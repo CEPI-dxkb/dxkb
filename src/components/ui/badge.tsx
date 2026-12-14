@@ -20,8 +20,6 @@ const badgeVariants = cva(
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline dark:text-link",
         accent: "bg-accent text-accent-foreground [a]:hover:bg-accent/80",
-        count:
-          "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
         // The count bubble on a rail tile. The ring matches the card the rail
         // sits on, so the bubble reads as cut out of the tile's corner.
         "selection-count":

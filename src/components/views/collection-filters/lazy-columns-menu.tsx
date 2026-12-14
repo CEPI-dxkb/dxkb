@@ -1,29 +1,48 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Popover } from "@/components/ui/popover";
-import { loadOnce } from "@/lib/load-once";
+import { lazyModule } from "@/lib/lazy-module";
+import type { ColumnsMenuContent } from "./columns-menu";
 import {
   ColumnsMenuTrigger,
   useColumnsMenuState,
 } from "./columns-menu-trigger";
+import { MenuLoadError } from "./menu-load-error";
 import type { CollectionColumnControls } from "./types";
 
 // The Columns menu, for the Workspace and the collection toolbar: it loads its popup (the column
 // list, with its search and drag reorder) on first open, because a static import would put it in
 // that route's first-load chunk. The trigger is drawn from the first paint and preloads the popup
-// on pointer enter and focus. One import, shared by the preload and the render's load.
-const loadColumnsMenu = loadOnce(() => import("./columns-menu"));
+// on pointer enter and focus. One load, shared by the preload and the popup. Not `next/dynamic`:
+// `React.lazy` keeps a failed import and throws it to the route's error boundary, whose Retry
+// cannot load it again; `lazyModule` records it, `MenuLoadError` says why, and Retry loads again.
+const columnsMenuModule = lazyModule(() => import("./columns-menu"));
 
-const LazyColumnsMenuContent = dynamic(
-  () => loadColumnsMenu().then((module) => module.ColumnsMenuContent),
-  { ssr: false },
-);
-
-/** Starts the popup's chunk loading before the first open. A failed load is left to the render, which reports it. */
+/** Starts the popup's chunk loading before the first open; a failed load is the popup's to report. */
 export function preloadColumnsMenuContent(): void {
-  loadColumnsMenu().catch(() => undefined);
+  void columnsMenuModule.preload();
+}
+
+/** The popup once its code is in (nothing before), or why it did not load. */
+function LazyColumnsMenuContent(
+  props: ComponentProps<typeof ColumnsMenuContent>,
+) {
+  const load = columnsMenuModule.useLoad();
+  useEffect(() => {
+    void columnsMenuModule.preload();
+  }, []);
+
+  if (load.module) return <load.module.ColumnsMenuContent {...props} />;
+  if (load.error === undefined) return null;
+  return (
+    <MenuLoadError
+      name="Columns"
+      menu={columnsMenuModule}
+      load={load}
+      align="end"
+    />
+  );
 }
 
 /**

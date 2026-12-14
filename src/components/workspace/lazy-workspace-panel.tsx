@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
+import { PanelBandPlaceholder } from "@/components/detail-panel/panel-band-placeholder";
+import { PanelLoadError } from "@/components/detail-panel/panel-load-error";
 import { lazyModule } from "@/lib/lazy-module";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { WorkspacePanelProps } from "./workspace-panel";
 
 /**
@@ -41,35 +38,16 @@ export function LazyWorkspacePanel(props: WorkspacePanelProps) {
   if (module) return <module.WorkspacePanel {...props} />;
   if (error !== undefined) {
     return (
-      <div className="p-3">
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Item details could not be loaded</AlertTitle>
-          <AlertDescription>
-            <p>{formatUserFacingErrorMessage(error, panelErrorFallback)}</p>
-            <QueryRetryButton
-              retrying={retrying}
-              onRetry={() => {
-                void panelModule.preload();
-              }}
-            />
-          </AlertDescription>
-        </Alert>
-      </div>
+      <PanelLoadError
+        title="Item details could not be loaded"
+        error={error}
+        fallback={panelErrorFallback}
+        retrying={retrying}
+        onRetry={() => {
+          void panelModule.preload();
+        }}
+      />
     );
   }
-  return (
-    <div data-testid="panel-band-placeholder" aria-busy="true">
-      <div className="flex flex-col gap-2.5 border-b bg-foreground/5 px-3 pt-2 pb-3">
-        <div className="flex items-center gap-2.5">
-          <Skeleton className="size-10 shrink-0" />
-          <div className="flex flex-col gap-1">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
-      </div>
-      <span className="sr-only">Loading item details</span>
-    </div>
-  );
+  return <PanelBandPlaceholder label="Loading item details" />;
 }

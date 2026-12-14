@@ -4,6 +4,12 @@ import type { ListPermissionsResult, WorkspaceItem } from "./domain";
 import type { WorkspaceViewMode } from "@/types/workspace-browser";
 import { encodePathSegment, safeDecode } from "@/lib/url";
 
+/**
+ * The place's name, everywhere it is named: crumbs, titles, menus and the messages that mention
+ * it. Here, not in a `"use client"` module, so the server pages' metadata gets the value.
+ */
+export const publicWorkspacesLabel = "Public Workspaces";
+
 export type WorkspaceBreadcrumbViewMode = WorkspaceViewMode | "root";
 
 export interface WorkspaceBreadcrumbDescriptor {
@@ -267,7 +273,7 @@ export function buildWorkspaceBreadcrumbs({
   if (mode === "public") {
     return [
       {
-        label: "Public Workspaces",
+        label: publicWorkspacesLabel,
         href: segments.length === 0 ? undefined : "/workspace/public",
         icon: "public",
         muted: segments.length > 0,

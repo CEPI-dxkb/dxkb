@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import { valueImportsMatching } from "@/test-helpers/static-imports";
@@ -13,6 +20,7 @@ const filtersDir = resolve(__dirname, "..");
 interface Gate {
   promise: Promise<void>;
   open: () => void;
+  fail: (error: Error) => void;
   reset: () => void;
 }
 
@@ -20,17 +28,19 @@ function createGate(): Gate {
   const gate: Gate = {
     promise: Promise.resolve(),
     open: () => undefined,
+    fail: () => undefined,
     reset: () => {
-      gate.promise = new Promise<void>((resolveGate) => {
+      gate.promise = new Promise<void>((resolveGate, rejectGate) => {
         gate.open = resolveGate;
+        gate.fail = rejectGate;
       });
     },
   };
   return gate;
 }
 
-// The menu's module resolves only once its gate opens. Each test starts with a fresh module
-// registry, a fresh mock and a closed gate.
+// The menu's module resolves only once its gate opens (or fails, as a chunk that cannot load
+// does). Each test starts with a fresh module registry, a fresh mock and a closed gate.
 const menuGate = createGate();
 const loads = { count: 0 };
 let LazyColumnsMenu: typeof import("../lazy-columns-menu").LazyColumnsMenu;
@@ -164,6 +174,51 @@ describe("LazyColumnsMenu", () => {
     expect(
       await screen.findByRole("combobox", { name: "Find a column" }),
     ).toHaveValue("");
+  });
+});
+
+describe("LazyColumnsMenu when its code does not load", () => {
+  it("says why in its popup, and Retry loads the menu", async () => {
+    const user = userEvent.setup();
+    renderMenu();
+    const trigger = screen.getByRole("button", { name: triggerName });
+
+    await user.click(trigger);
+    await waitFor(() => {
+      expect(loads.count).toBe(1);
+    }, importWait);
+    await act(async () => {
+      menuGate.fail(new Error("Failed to load chunk 7"));
+      await Promise.resolve();
+    });
+
+    const popup = await screen.findByRole(
+      "dialog",
+      { name: "Columns could not be loaded" },
+      importWait,
+    );
+    const alert = within(popup).getByRole("alert");
+    expect(alert).toHaveTextContent("Columns could not be loaded");
+    // The import's own message: vitest rejects a failed mock factory's import with this one.
+    expect(alert).toHaveTextContent("There was an error when mocking a module");
+
+    menuGate.reset();
+    await user.click(within(popup).getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(loads.count).toBe(2);
+    }, importWait);
+    expect(
+      within(popup).getByRole("button", { name: "Retrying…" }),
+    ).toBeDisabled();
+
+    await act(async () => {
+      menuGate.open();
+      await Promise.resolve();
+    });
+    expect(
+      await screen.findByRole("combobox", { name: "Find a column" }, importWait),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { findProtectedFolders } from "@/lib/services/workspace/protected-folders";
 import { canEditWorkspaceItem } from "@/lib/services/workspace/helpers";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 
 export type WorkspaceActionId =
   | "view"
@@ -53,7 +54,7 @@ export interface WorkspaceActionConfig {
 }
 
 const editReason = "Select items you can edit";
-const readOnlyReason = "Public Workspaces are read-only";
+const readOnlyReason = `${publicWorkspacesLabel} are read-only`;
 
 function canEditAll(selection: Selection): boolean {
   return selection.length > 0 && selection.every(canEditWorkspaceItem);

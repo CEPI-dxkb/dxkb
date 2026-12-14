@@ -470,11 +470,21 @@ const nonTextContrast = 3;
 /** Not a WCAG floor: the least an emblem border may differ from the card and still be seen. */
 const emblemBorderContrast = 1.5;
 
-/** The source files whose `data-[tone=…]` classes paint the tones: the tint (`bg-`) and the border (`border-`). */
-const panelToneSources = [
-  "src/components/ui/badge.tsx",
-  "src/components/detail-panel/panel-band.tsx",
-] as const;
+/**
+ * The source files whose `data-[tone=…]` classes paint the tones: the tint (`bg-`) and the border (`border-`), each with
+ * the modules it takes its resting look from. `PanelBand`'s strip, with the neutral tint, is `bandFrame`, which it
+ * imports from its placeholder's module (kept apart so the pages' first loads do not carry the band).
+ */
+const panelToneSources: readonly (readonly [
+  file: string,
+  frameFiles: readonly string[],
+])[] = [
+  ["src/components/ui/badge.tsx", []],
+  [
+    "src/components/detail-panel/panel-band.tsx",
+    ["src/components/detail-panel/panel-band-placeholder.tsx"],
+  ],
+];
 
 describe("theme contrast: panel tones", () => {
   const srgbOf = (scope: Scope, name: string) =>
@@ -482,8 +492,11 @@ describe("theme contrast: panel tones", () => {
 
   it.each(panelToneSources)(
     "%s paints each tone with the tint and border shares this test checks",
-    (file) => {
+    (file, frameFiles) => {
       const source = readFileSync(join(repoRoot, file), "utf8");
+      const frames = frameFiles
+        .map((frameFile) => readFileSync(join(repoRoot, frameFile), "utf8"))
+        .join("\n");
       const painted: Record<string, { bg: string[]; border: string[] }> = {};
       for (const [, tone, property, color, share] of source.matchAll(
         /data-\[tone=(\w+)\]:(bg|border)-([\w-]+)\/(\d+)/g,
@@ -502,7 +515,7 @@ describe("theme contrast: panel tones", () => {
       }
       expect(painted).toEqual(expected);
       // Neutral is the resting look, with no `data-tone` class.
-      expect(source).toContain("bg-foreground/5");
+      expect(`${source}\n${frames}`).toContain("bg-foreground/5");
       expect(source).toContain("border-border");
     },
   );

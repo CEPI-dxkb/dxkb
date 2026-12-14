@@ -14,6 +14,9 @@ import {
 import { noServicesReason } from "@/components/search/search-action-policy";
 import type { DataTableColumn } from "@/components/shared/data-table";
 import { useAuth } from "@/lib/auth/provider";
+import { writeClipboard } from "@/lib/clipboard";
+import { formatInteger } from "@/lib/number-format";
+import { formatPrefixedErrorMessage } from "@/lib/utils";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import { invalidateWorkspace } from "@/lib/services/workspace/workspace-query-keys";
 import { namedObjectConfirmation } from "@/lib/services/workspace/helpers";
@@ -345,11 +348,17 @@ export function CollectionSelectionActions({
       throw error;
     });
     if (!rows) return;
-    await navigator.clipboard.writeText(
+    // A failed write rejects, so the dialog says why; the prefix names what failed.
+    await writeClipboard(
       serializeResourceRows(rows, columns, fields, "txt", includeHeaders, ";"),
-    );
+    ).catch((error: unknown) => {
+      throw new Error(
+        formatPrefixedErrorMessage("Could not copy to the clipboard", error),
+        { cause: error },
+      );
+    });
     toast.success(
-      `Copied ${rows.length.toLocaleString()} selected ${(rows.length === 1 ? singularLabel : label).toLowerCase()} to your clipboard`,
+      `Copied ${formatInteger(rows.length)} selected ${(rows.length === 1 ? singularLabel : label).toLowerCase()} to your clipboard`,
     );
   };
 

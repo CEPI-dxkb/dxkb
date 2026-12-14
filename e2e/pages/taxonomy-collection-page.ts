@@ -76,12 +76,12 @@ export class TaxonomyCollectionPage {
   }
 
   /**
-   * Reads "Refreshing results..." while the rows on screen belong to an
+   * Reads "Refreshing results…" while the rows on screen belong to an
    * earlier query (placeholder data).
    */
   async expectRefreshing(refreshing: boolean): Promise<void> {
     await expect(
-      this.page.getByText("Refreshing results...", { exact: true }),
+      this.page.getByText("Refreshing results…", { exact: true }),
     ).toHaveCount(refreshing ? 1 : 0);
   }
 

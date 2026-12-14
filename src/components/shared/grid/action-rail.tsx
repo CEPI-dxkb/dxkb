@@ -223,7 +223,7 @@ export function ActionRail({
                 // Escape from the panel focuses the toggle when the main panel has no grid.
                 data-slot="action-rail-toggle"
                 variant="ghost-row"
-                size="rail"
+                size="rail-toggle"
                 aria-label={label}
                 aria-controls={panelBodyId}
                 focusableWhenDisabled

@@ -1,20 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Popover } from "@/components/ui/popover";
 import type { FacetView } from "@/components/views/collection-filters/active-filter-pill";
-import {
-  FiltersMenuTrigger,
-  useFiltersMenuState,
-} from "@/components/views/collection-filters/filters-menu-trigger";
+import { useFiltersMenuState } from "@/components/views/collection-filters/filters-menu-trigger";
 import {
   LazyActiveFilterPill,
   preloadActiveFilterPill,
 } from "@/components/views/collection-filters/lazy-active-filter-pill";
-import {
-  LazyFiltersMenuContent,
-  preloadFiltersMenuContent,
-} from "@/components/views/collection-filters/lazy-filters-menu";
+import { LazyFiltersPopover } from "@/components/views/collection-filters/lazy-filters-popover";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { workspaceTypeName } from "@/lib/services/workspace/type-names";
 
@@ -91,19 +83,11 @@ interface WorkspaceFiltersProps {
   describedBy?: string;
 }
 
-const noFavorites: ReadonlySet<string> = new Set();
-
-/** What a pick will draw: the menu's popup and the Type pill. */
-function preloadPickParts() {
-  preloadFiltersMenuContent();
-  preloadActiveFilterPill();
-}
-
 /**
- * The Workspace's Filters menu, the Jobs list's own shape: one single-value field, Type. The
- * trigger is drawn here and the popup loads on the first open (preloaded, with the Type pill a
- * pick draws, when the pointer or the focus reaches the trigger), so their code stays out of the
- * page's first load.
+ * The Workspace's Filters menu, the Jobs list's own shape (`LazyFiltersPopover`): one
+ * single-value field, Type. The popup loads on the first open, preloaded with the Type pill a pick
+ * draws when the pointer or the focus reaches the trigger, so their code stays out of the page's
+ * first load.
  */
 export function WorkspaceFilters({
   typeFilter,
@@ -113,49 +97,28 @@ export function WorkspaceFilters({
   describedBy,
 }: WorkspaceFiltersProps) {
   const menu = useFiltersMenuState(menuFields, "type");
-  // Mounted on the first open and kept, so a close still plays the popup's exit.
-  const [contentMounted, setContentMounted] = useState(false);
   const filters = { type: typeFilter === "all" ? [] : [typeFilter] };
   const view = typeView(typeFilter, typeCounts);
 
   return (
-    <Popover
-      open={menu.open}
-      onOpenChange={(open) => {
-        if (open) setContentMounted(true);
-        menu.setOpen(open);
+    <LazyFiltersPopover
+      menu={menu}
+      activeCount={filters.type.length}
+      onPrefetch={preloadActiveFilterPill}
+      disabled={disabled}
+      describedBy={describedBy}
+      menuFields={menuFields}
+      viewOf={() => view}
+      labelFor={() => fieldLabel}
+      filters={filters}
+      toggleValue={(_field, value) => {
+        onTypeFilterChange(value === typeFilter ? "all" : value);
       }}
-    >
-      <FiltersMenuTrigger
-        menu={menu}
-        activeCount={filters.type.length}
-        onPrefetch={preloadPickParts}
-        disabled={disabled}
-        describedBy={describedBy}
-      />
-      {(contentMounted || menu.open) && (
-        <LazyFiltersMenuContent
-          menu={menu}
-          menuFields={menuFields}
-          groupOf={() => "other"}
-          viewOf={() => view}
-          isDefined={() => false}
-          labelFor={() => fieldLabel}
-          filters={filters}
-          favoriteFields={noFavorites}
-          onToggleFavorite={() => undefined}
-          refreshing={false}
-          toggleValue={(_field, value) => {
-            onTypeFilterChange(value === typeFilter ? "all" : value);
-          }}
-          setFieldValues={(_field, values) => {
-            onTypeFilterChange(values.at(0) ?? "all");
-          }}
-          isSingleValue={() => true}
-          facetsUnavailable={false}
-        />
-      )}
-    </Popover>
+      setFieldValues={(_field, values) => {
+        onTypeFilterChange(values.at(0) ?? "all");
+      }}
+      isSingleValue={() => true}
+    />
   );
 }
 

@@ -1,6 +1,7 @@
 import { serviceItems } from "@/components/navbars/navbar-links";
 import { safePostAuthDestination } from "@/lib/auth/redirect";
 import { copilotName } from "@/lib/copilot/name";
+import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 import { encodeQueryComponent, safeDecode } from "@/lib/url";
 
 /**
@@ -92,7 +93,7 @@ function workspacePhrase(rest: readonly string[]): string | null {
     case "shared":
       return tail.length === 0 ? "your workspaces" : lastFolder(tail);
     case "public":
-      if (rest.length === 1) return "the Public Workspaces page";
+      if (rest.length === 1) return `the ${publicWorkspacesLabel} page`;
       return rest.length === 2 ? "this public workspace" : lastFolder(rest);
     case "workshop":
       return "the BV-BRC Workshop page";

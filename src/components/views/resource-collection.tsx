@@ -22,6 +22,7 @@ import {
   type VirtualizerApi,
 } from "@/components/shared/data-table";
 import { GridCard } from "@/components/shared/grid/grid-card";
+import { GridLiveRegion } from "@/components/shared/grid/grid-live-region";
 import {
   GridFooter,
   GridFooterSummary,
@@ -44,8 +45,7 @@ import { rqlKeyword } from "@/lib/views/rql";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
-  diffBooleanOverrides,
-  sameOrder,
+  columnLayoutPatch,
 } from "@/lib/table-layout";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { resourceCollectionPageSize } from "@/hooks/views/collection-state";
@@ -296,17 +296,21 @@ export function ResourceCollection<Row extends DataTableRow>({
     defaultColumnVisibility,
     tableLayout.visibility,
   );
-  const setColumnVisibility = (next: Record<string, boolean>) => {
-    updateTableLayout({
-      visibility: diffBooleanOverrides(defaultColumnVisibility, next),
-    });
-  };
   const [facetsWanted, setFacetsWanted] = useState(false);
   // Every facet the profile defines is counted, in one read, once the user
   // reaches for the filters.
   const facetFieldList = (profile.facets ?? []).map((facet) => facet.field);
   const shownFacetFields = facetsWanted ? facetFieldList : [];
   const defaultColumnOrder = profile.columns.map((column) => column.id);
+  // What a Columns menu or header change is diffed against (`columnLayoutPatch`).
+  const columnDefaults = {
+    visibility: defaultColumnVisibility,
+    order: defaultColumnOrder,
+  };
+  // The header hands over every column's visibility, so it goes over none.
+  const setColumnVisibility = (next: Record<string, boolean>) => {
+    updateTableLayout(columnLayoutPatch(columnDefaults, {}, { visibility: next }));
+  };
   const orderedColumnIds = applyColumnOrder(
     defaultColumnOrder,
     tableLayout.order,
@@ -721,18 +725,10 @@ export function ResourceCollection<Row extends DataTableRow>({
         defaultVisible: defaultColumnVisibility[id] ?? false,
         defaultIndex: defaultColumnOrder.indexOf(id),
       }))}
-      setColumns={({ visibility, order }) => {
-        updateTableLayout({
-          ...(visibility && {
-            visibility: diffBooleanOverrides(defaultColumnVisibility, {
-              ...columnVisibility,
-              ...visibility,
-            }),
-          }),
-          ...(order && {
-            order: sameOrder(order, defaultColumnOrder) ? undefined : order,
-          }),
-        });
+      setColumns={(change) => {
+        updateTableLayout(
+          columnLayoutPatch(columnDefaults, columnVisibility, change),
+        );
       }}
       resetColumns={() => {
         updateTableLayout({ visibility: undefined, order: undefined });
@@ -875,17 +871,19 @@ export function ResourceCollection<Row extends DataTableRow>({
       aria-label={profile.label}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <span className="sr-only" aria-live="polite">
-        {collectionError
-          ? rowsRetrying
-            ? "Retrying…"
-            : ""
-          : collection.isInitialLoading
-            ? "Loading results…"
-            : collection.isRefreshing
-              ? "Refreshing results..."
-              : `${String(displayedTotal)} results`}
-      </span>
+      <GridLiveRegion
+        status={
+          collectionError
+            ? "error"
+            : collection.isInitialLoading
+              ? "loading"
+              : "ready"
+        }
+        retrying={rowsRetrying}
+        refreshing={collection.isRefreshing}
+        total={displayedTotal}
+        searchMatches={undefined}
+      />
 
       {!toolbarLayout.actionErrorBelowToolbar && actionAlert}
 
@@ -966,9 +964,9 @@ export function ResourceCollection<Row extends DataTableRow>({
             columnOrder={["__select__", ...orderedColumnIds]}
             onColumnOrderChange={(order) => {
               const ids = order.filter((id) => id !== "__select__");
-              updateTableLayout({
-                order: sameOrder(ids, defaultColumnOrder) ? undefined : ids,
-              });
+              updateTableLayout(
+                columnLayoutPatch(columnDefaults, {}, { order: ids }),
+              );
             }}
             scrollRegionLabel={`${profile.label} results table`}
             isLoading={isTableLoading}

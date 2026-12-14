@@ -81,9 +81,10 @@ export const buttonVariants = cva(
           "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:ring-destructive/40 data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
         // A toggle chip in a grid footer (the Jobs status counts). `data-tone` tints the rest state;
         // `aria-pressed` deepens it, and the stacked selector outranks the rest one;
-        // `hover:not-aria-pressed:` outranks the tone's border, so hover shows on a toned chip. Pairs with
-        // `size="chip"`: without it the chip renders as an `h-8 rounded-lg` button. The text stays
-        // `text-foreground` on every fill (`theme-contrast.test.ts`, "status chips").
+        // `hover:not-aria-pressed:` outranks the tone's border, so hover shows on a toned chip. A
+        // pressed chip gets no hover border: it already draws its strongest border, so hover keeps
+        // it. Pairs with `size="chip"`: without it the chip renders as an `h-8 rounded-lg` button.
+        // The text stays `text-foreground` on every fill (`theme-contrast.test.ts`, "status chips").
         "status-chip":
           "border-foreground/15 bg-foreground/5 text-foreground hover:not-aria-pressed:border-foreground/40 aria-pressed:border-foreground/50 aria-pressed:bg-foreground/15 aria-pressed:font-semibold aria-pressed:shadow-xs data-[tone=destructive]:border-destructive/35 data-[tone=destructive]:bg-destructive/10 aria-pressed:data-[tone=destructive]:border-destructive aria-pressed:data-[tone=destructive]:bg-destructive/25 data-[tone=info]:border-info/35 data-[tone=info]:bg-info/10 aria-pressed:data-[tone=info]:border-info aria-pressed:data-[tone=info]:bg-info/25 data-[tone=success]:border-tone-success/40 data-[tone=success]:bg-tone-success/12 aria-pressed:data-[tone=success]:border-tone-success aria-pressed:data-[tone=success]:bg-tone-success/30 data-[tone=warning]:border-warning/45 data-[tone=warning]:bg-warning/12 aria-pressed:data-[tone=warning]:border-warning aria-pressed:data-[tone=warning]:bg-warning/30",
         banner:
@@ -124,7 +125,9 @@ export const buttonVariants = cva(
         // the widest one-word label ("Download", 53 px in the macOS system
         // font); a longer word needs a `labelBreak` (see `RailTile`).
         tile: "relative size-15 flex-col gap-1 rounded-lg px-0.5 text-2xs leading-tight font-medium whitespace-normal [&_svg:not([class*='size-'])]:size-5",
-        rail: "h-auto gap-0 rounded-[min(var(--radius-md),12px)] px-1 py-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        // The action rail's panel toggle (the tiles are `variant="rail"` with `size="tile"`).
+        "rail-toggle":
+          "h-auto gap-0 rounded-[min(var(--radius-md),12px)] px-1 py-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         nav: "h-8 gap-1.5 px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-disabled:text-muted-foreground aria-[current=page]:font-semibold",
         xl: "h-12.5 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         // Tighter below the sm breakpoint, where the hamburger header's job pill shares a phone row.

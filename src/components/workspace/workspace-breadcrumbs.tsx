@@ -4,6 +4,7 @@ import {
 } from "@/components/headers/page-header";
 import {
   buildWorkspaceBreadcrumbs,
+  publicWorkspacesLabel,
   type WorkspaceBreadcrumbViewMode,
 } from "@/lib/services/workspace/path-utils";
 
@@ -44,7 +45,7 @@ export function WorkspaceCrumbs(input: WorkspaceHeaderInput) {
 /** The page's h1: the current folder's name, or the place's own name at a root. */
 export function workspaceTitle(input: WorkspaceHeaderInput): string {
   if (input.mode === "root") return "Shared with me";
-  if (input.mode === "public" && input.path === "") return "Public Workspaces";
+  if (input.mode === "public" && input.path === "") return publicWorkspacesLabel;
   const steps = buildWorkspaceBreadcrumbs(input);
   // At a home root the user's name is the first step, with "home" (the current folder) after it.
   return input.path === ""

@@ -20,6 +20,11 @@ const menuModule =
 // table's pointer enter or focus, through `lazy-workspace-panel.tsx`.
 const panelModule = /^@\/components\/workspace\/workspace-panel$/;
 
+// The band (`PanelBand`, `PanelChip` and their tone classes, through the module or the
+// `detail-panel` barrel) is drawn by the lazy panel only. The placeholder and the load error the
+// Workspace draws before the panel's chunk is in sit in modules of their own.
+const bandModule = /^@\/components\/detail-panel(?:\/(?:panel-band|index))?$/;
+
 function valueImportsIn(file: string, target: RegExp): string[] {
   const path = join(workspaceDir, file);
   return valueImportsMatching(readFileSync(path, "utf8"), join(path, ".."), target);
@@ -48,6 +53,20 @@ describe("Workspace first-load imports", () => {
     ]);
   });
 
+  it("recognizes a value import of the band, through its module or the barrel", () => {
+    const source = [
+      'import { PanelBand } from "../detail-panel/panel-band";',
+      'import { PanelChip } from "@/components/detail-panel";',
+      'import type { PanelTone } from "@/components/detail-panel/panel-band";',
+      'import { PanelBandPlaceholder } from "@/components/detail-panel/panel-band-placeholder";',
+    ].join("\n");
+
+    expect(valueImportsMatching(source, workspaceDir, bandModule)).toEqual([
+      "../detail-panel/panel-band",
+      "@/components/detail-panel",
+    ]);
+  });
+
   it.each([
     // Draws each dialog from its module once loaded: types only, never a value import.
     "lazy-workspace-dialogs.tsx",
@@ -60,7 +79,12 @@ describe("Workspace first-load imports", () => {
     expect(valueImportsIn(file, dialogModule)).toEqual([]);
   });
 
-  it.each(["workspace-toolbar.tsx", "workspace-filters.tsx"])(
+  it.each([
+    "workspace-toolbar.tsx",
+    "workspace-filters.tsx",
+    // The Filters popover the Type filter is drawn in (shared with the Jobs list).
+    "../views/collection-filters/lazy-filters-popover.tsx",
+  ])(
     "%s loads the Columns menu, the Type pill and the Filters menu lazily",
     (file) => {
       expect(valueImportsIn(file, menuModule)).toEqual([]);
@@ -73,5 +97,13 @@ describe("Workspace first-load imports", () => {
     "workspace-browser-presentation.tsx",
   ])("%s loads the details panel lazily", (file) => {
     expect(valueImportsIn(file, panelModule)).toEqual([]);
+  });
+
+  it.each([
+    "lazy-workspace-panel.tsx",
+    "../detail-panel/panel-band-placeholder.tsx",
+    "../detail-panel/panel-load-error.tsx",
+  ])("%s leaves the band to the details panel's chunk", (file) => {
+    expect(valueImportsIn(file, bandModule)).toEqual([]);
   });
 });

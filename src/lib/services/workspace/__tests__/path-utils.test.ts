@@ -7,6 +7,7 @@ import {
   encodeWorkspaceSegment,
   hasWorkspaceWritePermission,
   parsePathSegments,
+  publicWorkspacesLabel,
   sanitizePathSegment,
   workspaceItemDestination,
   workspaceParentDestination,
@@ -497,5 +498,12 @@ describe("workspaceUsername", () => {
         realm: "patricbrc.org",
       }),
     ).toBe("testuser@patricbrc.org");
+  });
+});
+
+describe("publicWorkspacesLabel", () => {
+  // The only spelling of the name in the app's source: src/__tests__/public-workspaces-label.test.ts.
+  it("is the place's name, title case", () => {
+    expect(publicWorkspacesLabel).toBe("Public Workspaces");
   });
 });

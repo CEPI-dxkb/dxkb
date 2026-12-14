@@ -33,6 +33,22 @@ describe("CollectionCopyDialog", () => {
     },
   );
 
+  it("counts the selection in its title, formatted", () => {
+    render(
+      <CollectionCopyDialog
+        open
+        onOpenChange={vi.fn()}
+        label="Strains"
+        selectedCount={1234}
+        onCopy={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "Copy selected Strains (1,234)" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the dialog open and displays the original copy error", async () => {
     const onOpenChange = vi.fn();
     render(

@@ -2226,7 +2226,15 @@ describe("ResourceCollection loading and failure states", () => {
     rerender(view());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByTestId("data-table")).toBeInTheDocument();
-    expect(liveRegion(container)).toHaveTextContent("1 results");
+    expect(liveRegion(container)).toHaveTextContent(/^1 result$/);
+  });
+
+  it("announces the count formatted, as the footer shows it", () => {
+    useResourceCollection.mockReturnValue(collectionResult({ total: 1234 }));
+
+    const { container } = render(view());
+
+    expect(liveRegion(container)).toHaveTextContent(/^1,234 results$/);
   });
 
   it("keeps the toolbar above the alert when the rows fail, so a filter can still be changed", () => {

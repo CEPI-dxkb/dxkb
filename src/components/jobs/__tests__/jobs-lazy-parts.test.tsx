@@ -436,3 +436,36 @@ describe("JobsBrowser's first-load imports", () => {
     ]);
   });
 });
+
+describe("the details panel's stand-ins", () => {
+  const jobsDir = resolve(__dirname, "..");
+  // The band (`PanelBand`, `PanelChip` and their tone classes, through the module or the
+  // `detail-panel` barrel) is drawn by the lazy panel only. The placeholder and the load error
+  // `/jobs` draws before the panel's chunk is in sit in modules of their own.
+  const band = /^@\/components\/detail-panel(?:\/(?:panel-band|index))?$/;
+
+  it("recognizes a value import of the band, through its module or the barrel", () => {
+    const source = [
+      'import { PanelBand } from "@/components/detail-panel/panel-band";',
+      'import { PanelChip } from "@/components/detail-panel";',
+      'import type { PanelTone } from "../detail-panel/panel-band";',
+      'import { PanelBandPlaceholder } from "@/components/detail-panel/panel-band-placeholder";',
+    ].join("\n");
+
+    expect(valueImportsMatching(source, jobsDir, band)).toEqual([
+      "@/components/detail-panel/panel-band",
+      "@/components/detail-panel",
+    ]);
+  });
+
+  it.each([
+    "lazy-jobs-parts.tsx",
+    "../detail-panel/panel-band-placeholder.tsx",
+    "../detail-panel/panel-load-error.tsx",
+  ])("%s leaves the band to the panel's chunk", (file) => {
+    const path = join(jobsDir, file);
+    expect(
+      valueImportsMatching(readFileSync(path, "utf8"), dirname(path), band),
+    ).toEqual([]);
+  });
+});

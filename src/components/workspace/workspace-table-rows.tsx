@@ -236,13 +236,16 @@ export const DataRow = memo(function DataRow({
         return;
       }
       e.preventDefault();
+      // A double-click's second click (`detail` 2): its first already went in.
+      if (e.detail > 1) return;
       goInto();
       return;
     }
     if (!target.closest("[data-icon-action]")) return;
     e.stopPropagation();
     if (isNavigable) {
-      goInto();
+      // As on the link, a double-click's second click does not go in again.
+      if (e.detail <= 1) goInto();
     } else if (useSelectionMode) {
       handlers.onRowClick(item, {
         ctrlOrMeta: e.ctrlKey || e.metaKey,

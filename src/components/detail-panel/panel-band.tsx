@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { PanelTone } from "@/lib/grid/band-tones";
+import { cn } from "@/lib/utils";
+import { bandFrame } from "./panel-band-placeholder";
 
 /**
  * The top of one record in a details panel: identity and status only. A strip
@@ -31,7 +33,10 @@ export function PanelBand({
     <div
       data-testid="panel-band"
       data-tone={tone}
-      className="flex shrink-0 flex-col gap-2.5 border-b bg-foreground/5 px-3 pt-2 pb-3 data-[tone=destructive]:bg-destructive/10 data-[tone=info]:bg-info/10 data-[tone=success]:bg-tone-success/12 data-[tone=teal]:bg-tone-teal/12 data-[tone=violet]:bg-tone-violet/12 data-[tone=warning]:bg-warning/12"
+      className={cn(
+        bandFrame,
+        "data-[tone=destructive]:bg-destructive/10 data-[tone=info]:bg-info/10 data-[tone=success]:bg-tone-success/12 data-[tone=teal]:bg-tone-teal/12 data-[tone=violet]:bg-tone-violet/12 data-[tone=warning]:bg-warning/12",
+      )}
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <span

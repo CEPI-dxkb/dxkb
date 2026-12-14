@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-// Apart from `loadOnce` (`load-once.ts`), which the lazy popovers (Columns, Filters, the Type
-// pill) load through `next/dynamic` and a Suspense fallback. This one is for parts drawn without
-// Suspense: FileTable's virtualizer, the Workspace and Jobs details panels, and the Workspace,
-// collection and Kill dialogs (`LazyDialog`).
+// For parts drawn without Suspense, whose failed load the part reports itself: FileTable's
+// virtualizer, the Workspace and Jobs details panels, the toolbar menus' popups (Columns, Filters,
+// the Type pill; `MenuLoadError`), and the Workspace, collection and Kill dialogs (`LazyDialog`).
 
 /** Where a module loaded on demand stands: loaded, or the last load's error. */
 export interface LazyModuleLoad<Module> {
@@ -35,8 +34,9 @@ const notLoaded: LazyModuleLoad<never> = {
 /**
  * A module loaded on demand, for a component that draws a stand-in, or nothing, until it arrives
  * rather than a Suspense fallback, which React holds for at least 300 ms once shown.
- * `preload()` starts the load, shared as `loadOnce` shares it (every call
- * while it runs or after it succeeded gets the same promise), settles when it
+ * `preload()` starts the load, shared (every call while it runs or after it
+ * succeeded gets the same promise, so a preload and the part's own load make
+ * one request, and a test that mocks the module sees one), settles when it
  * does and never rejects; a failed load is recorded and dropped, so the next
  * call tries again, and a later success replaces the error for every component
  * drawn with it; while that next load runs, `retrying` is set beside the

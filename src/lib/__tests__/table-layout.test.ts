@@ -1,6 +1,7 @@
 import {
   applyBooleanOverrides,
   applyColumnOrder,
+  columnLayoutPatch,
   diffBooleanOverrides,
   mergeTableLayout,
   parseTableLayout,
@@ -156,6 +157,76 @@ describe("applyColumnOrder", () => {
     expect(applyColumnOrder(["a", "b"], undefined)).toStrictEqual(["a", "b"]);
     expect(sameOrder(["a", "b"], ["a", "b"])).toBe(true);
     expect(sameOrder(["a", "b"], ["b", "a"])).toBe(false);
+  });
+});
+
+describe("columnLayoutPatch", () => {
+  const defaults = {
+    visibility: { a: true, b: true, c: false },
+    order: ["a", "b", "c"],
+  };
+
+  it("diffs a visibility change, over the current one, against the defaults", () => {
+    expect(
+      columnLayoutPatch(defaults, { a: false, b: true, c: false }, {
+        visibility: { c: true },
+      }),
+    ).toStrictEqual({ visibility: { a: false, c: true } });
+  });
+
+  it("clears the stored visibility once it is back at the defaults", () => {
+    const patch = columnLayoutPatch(defaults, { a: false, b: true, c: false }, {
+      visibility: { a: true },
+    });
+    expect(patch).toStrictEqual({ visibility: undefined });
+    expect("visibility" in patch).toBe(true);
+  });
+
+  it("stores a moved order, and clears it when it is the default order", () => {
+    expect(
+      columnLayoutPatch(defaults, defaults.visibility, { order: ["c", "a", "b"] }),
+    ).toStrictEqual({ order: ["c", "a", "b"] });
+    const patch = columnLayoutPatch(defaults, defaults.visibility, {
+      order: ["a", "b", "c"],
+    });
+    expect(patch).toStrictEqual({ order: undefined });
+    expect("order" in patch).toBe(true);
+  });
+
+  it("diffs a whole visibility record, given over no current visibility", () => {
+    // The table header's change hands over every column's visibility.
+    const record = { a: false, b: true, c: false };
+    expect(columnLayoutPatch(defaults, {}, { visibility: record })).toStrictEqual({
+      visibility: diffBooleanOverrides(defaults.visibility, record),
+    });
+    expect(columnLayoutPatch(defaults, {}, { visibility: record })).toStrictEqual({
+      visibility: { a: false },
+    });
+  });
+
+  it("reads no visibility for an order-only change", () => {
+    // A table that keeps no visibility defaults (FileTable) passes empty ones.
+    const order = { visibility: {}, order: ["a", "b", "c"] };
+    expect(
+      columnLayoutPatch(order, {}, { order: ["b", "a", "c"] }),
+    ).toStrictEqual({ order: ["b", "a", "c"] });
+    expect(columnLayoutPatch(order, {}, { order: ["a", "b", "c"] })).toStrictEqual({
+      order: undefined,
+    });
+  });
+
+  it("leaves out a key the change does not touch", () => {
+    expect(
+      Object.keys(
+        columnLayoutPatch(defaults, defaults.visibility, { order: ["b", "a", "c"] }),
+      ),
+    ).toStrictEqual(["order"]);
+    expect(
+      Object.keys(
+        columnLayoutPatch(defaults, defaults.visibility, { visibility: { b: false } }),
+      ),
+    ).toStrictEqual(["visibility"]);
+    expect(columnLayoutPatch(defaults, defaults.visibility, {})).toStrictEqual({});
   });
 });
 

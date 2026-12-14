@@ -1,21 +1,38 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { loadOnce } from "@/lib/load-once";
+import { useEffect } from "react";
+import { lazyModule } from "@/lib/lazy-module";
+import type { FiltersMenuContentProps } from "./filters-menu";
+import { MenuLoadError } from "./menu-load-error";
 
 // The Filters menu's popup (its filter list and value list) for a caller that loads it on first
-// open, as the Jobs list does: a static import would put it in that route's first-load chunk. The
-// caller draws `FiltersMenuTrigger` itself, mounts this after the first open, and preloads it on
-// the trigger's pointer enter and focus. One import, shared by the preload and the render's load.
-// The collection pages import `FiltersMenu` directly.
-const loadFiltersMenu = loadOnce(() => import("./filters-menu"));
+// open, `LazyFiltersPopover` (the Jobs list, the Workspace): a static import would put it in that
+// route's first-load chunk. One load, shared by the trigger's preload and the popup. On
+// `lazyModule` rather than `next/dynamic`, so a failed load says why in the popup, with a Retry,
+// instead of reaching the route's error boundary. The collection pages import `FiltersMenu`
+// directly.
+const filtersMenuModule = lazyModule(() => import("./filters-menu"));
 
-export const LazyFiltersMenuContent = dynamic(
-  () => loadFiltersMenu().then((module) => module.FiltersMenuContent),
-  { ssr: false },
-);
-
-/** Starts the popup's chunk loading before the first open. A failed load is left to the render, which reports it. */
+/** Starts the popup's chunk loading before the first open; a failed load is the popup's to report. */
 export function preloadFiltersMenuContent(): void {
-  loadFiltersMenu().catch(() => undefined);
+  void filtersMenuModule.preload();
+}
+
+/** The popup once its code is in (nothing before), or why it did not load. */
+export function LazyFiltersMenuContent(props: FiltersMenuContentProps) {
+  const load = filtersMenuModule.useLoad();
+  useEffect(() => {
+    void filtersMenuModule.preload();
+  }, []);
+
+  if (load.module) return <load.module.FiltersMenuContent {...props} />;
+  if (load.error === undefined) return null;
+  return (
+    <MenuLoadError
+      name="Filters"
+      menu={filtersMenuModule}
+      load={load}
+      align="start"
+    />
+  );
 }

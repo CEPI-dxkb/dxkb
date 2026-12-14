@@ -89,9 +89,12 @@ function textValue(value: unknown): string {
     : "";
 }
 
-/** IDs, accessions, checksums and sequences: set in monospace, with a copy button when the value is one string. */
+/**
+ * IDs, accessions, checksums and sequences: set in monospace, with a copy button when the value is
+ * one string. An interaction's `interactor_a`/`interactor_b` are feature ids (`fig|…`).
+ */
 const codeLikeField =
-  /(^|_)(id|ids|identifier|accession|accessions|md5|locus_tag|sequence)(_[ab])?$/;
+  /(^|_)(id|ids|identifier|accession|accessions|md5|locus_tag|sequence|interactor)(_[ab])?$/;
 
 /**
  * The record's band: tinted by its driving field (plan §5.1, `bandTone`),

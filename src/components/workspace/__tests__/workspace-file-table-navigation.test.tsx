@@ -387,10 +387,37 @@ describe("the name link (plan §3.2)", () => {
     const { onItemDoubleClick } = renderSelectionTable();
     const link = screen.getByRole("link", { name: "reads" });
 
-    fireEvent.click(link);
+    // A real double-click: two clicks (the second with detail 2), then dblclick.
+    fireEvent.click(link, { detail: 1 });
+    expect(fireEvent.click(link, { detail: 2 })).toBe(false);
     fireEvent.doubleClick(link);
 
     expect(onItemDoubleClick).toHaveBeenCalledOnce();
+  });
+
+  it("a double-click on the link navigates once outside selection mode", () => {
+    renderTable("Experiments");
+    const link = screen.getByRole("link", { name: "reads" });
+
+    fireEvent.click(link, { detail: 1 });
+    expect(fireEvent.click(link, { detail: 2 })).toBe(false);
+    fireEvent.doubleClick(link);
+
+    expect(pushSpy).toHaveBeenCalledOnce();
+    expect(pushSpy).toHaveBeenCalledWith("/workspace/alice/home/Experiments/reads");
+  });
+
+  it("a double-click on a folder's icon navigates once", () => {
+    renderTable("Experiments");
+    const icon = rowOf("reads").querySelector("[data-icon-action]");
+    if (!icon) throw new Error("The folder row has no icon action.");
+
+    fireEvent.click(icon, { detail: 1 });
+    fireEvent.click(icon, { detail: 2 });
+    fireEvent.doubleClick(icon);
+
+    expect(pushSpy).toHaveBeenCalledOnce();
+    expect(pushSpy).toHaveBeenCalledWith("/workspace/alice/home/Experiments/reads");
   });
 
   it("Enter on the focused link opens its item, not the cursor row's", async () => {

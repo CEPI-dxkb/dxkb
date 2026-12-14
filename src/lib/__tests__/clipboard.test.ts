@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { copyText } from "../clipboard";
+import { copyText, writeClipboard } from "../clipboard";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -65,5 +65,39 @@ describe("copyText", () => {
         "Parameters copied to clipboard",
       );
     });
+  });
+});
+
+describe("writeClipboard", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("rejects with the reason when the page has no clipboard (an insecure context)", async () => {
+    vi.stubGlobal("navigator", {});
+
+    await expect(writeClipboard("{}")).rejects.toThrow(
+      "the page has no clipboard access (it needs a secure connection)",
+    );
+  });
+
+  it("writes in the same task as the call, and settles with the write", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+
+    const written = writeClipboard("{}");
+
+    expect(writeText).toHaveBeenCalledWith("{}");
+    await expect(written).resolves.toBeUndefined();
+  });
+
+  it("rejects with the browser's own reason when the write is refused", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: {
+        writeText: vi.fn().mockRejectedValue(new Error("Write permission denied.")),
+      },
+    });
+
+    await expect(writeClipboard("{}")).rejects.toThrow("Write permission denied.");
   });
 });

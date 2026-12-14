@@ -18,6 +18,7 @@ import type {
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   parsePathSegments,
+  publicWorkspacesLabel,
   workspaceItemDestination,
   workspaceParentDestination,
   workspaceRootDestination,
@@ -303,7 +304,7 @@ export const WorkspaceDataTable = forwardRef<
   const parentRowLabel =
     viewMode === "public"
       ? pathSegments.length <= 2
-        ? "Back to Public Workspaces"
+        ? `Back to ${publicWorkspacesLabel}`
         : "Parent folder"
       : viewMode === "shared"
         ? pathSegments.length <= 2

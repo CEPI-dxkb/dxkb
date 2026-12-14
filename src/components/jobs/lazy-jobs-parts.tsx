@@ -1,16 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PanelBandPlaceholder } from "@/components/detail-panel/panel-band-placeholder";
+import { PanelLoadError } from "@/components/detail-panel/panel-load-error";
 import {
   LazyDialog,
   useDialogModulePending,
 } from "@/components/shared/lazy-dialog";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { lazyModule } from "@/lib/lazy-module";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
 import type { KillJobsDialogProps } from "./kill-jobs-dialog";
 
@@ -48,38 +45,19 @@ export function LazyJobDetailsPanel({ job }: { job: JobListItem }) {
   if (module) return <module.JobDetailsPanel job={job} />;
   if (error !== undefined) {
     return (
-      <div className="p-3">
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Job details could not be loaded</AlertTitle>
-          <AlertDescription>
-            <p>{formatUserFacingErrorMessage(error, panelErrorFallback)}</p>
-            <QueryRetryButton
-              retrying={retrying}
-              onRetry={() => {
-                void detailsPanelModule.preload();
-              }}
-            />
-          </AlertDescription>
-        </Alert>
-      </div>
+      <PanelLoadError
+        title="Job details could not be loaded"
+        error={error}
+        fallback={panelErrorFallback}
+        retrying={retrying}
+        onRetry={() => {
+          void detailsPanelModule.preload();
+        }}
+      />
     );
   }
-  return (
-    <div data-testid="panel-band-placeholder" aria-busy="true">
-      <div className="flex flex-col gap-2.5 border-b bg-foreground/5 px-3 pt-2 pb-3">
-        <div className="flex items-center gap-2.5">
-          <Skeleton className="size-10 shrink-0" />
-          <div className="flex flex-col gap-1">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
-        <Skeleton className="h-5 w-28" />
-      </div>
-      <span className="sr-only">Loading job details</span>
-    </div>
-  );
+  // A job's band has chips (its status), so the stand-in holds their row too.
+  return <PanelBandPlaceholder label="Loading job details" chips />;
 }
 
 // Not `next/dynamic`: `React.lazy` keeps a failed import for good, and its throw would reach the

@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { stubMatchMedia } from "@/test-helpers/match-media";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
@@ -8,6 +15,7 @@ stubMenuLayout();
 interface Gate {
   promise: Promise<void>;
   open: () => void;
+  fail: (error: Error) => void;
   reset: () => void;
 }
 
@@ -15,17 +23,20 @@ function createGate(): Gate {
   const gate: Gate = {
     promise: Promise.resolve(),
     open: () => undefined,
+    fail: () => undefined,
     reset: () => {
-      gate.promise = new Promise<void>((resolveGate) => {
+      gate.promise = new Promise<void>((resolveGate, rejectGate) => {
         gate.open = resolveGate;
+        gate.fail = rejectGate;
       });
     },
   };
   return gate;
 }
 
-// The Type pill's module resolves only once its gate opens; the Filters menu's loads at once. Each
-// test starts with a fresh module registry, fresh mocks and a closed gate.
+// The Type pill's module resolves only once its gate opens (or fails, as a chunk that cannot load
+// does); the Filters menu's loads at once. Each test starts with a fresh module registry, fresh
+// mocks and a closed gate.
 const pillGate = createGate();
 const loads = { pill: 0, menu: 0 };
 let filters: typeof import("../workspace-filters");
@@ -134,5 +145,57 @@ describe("WorkspaceFilters loading what a pick draws", () => {
       screen.getByRole("button", { name: "Clear Type filter" }),
     );
     expect(onTypeFilterChange).toHaveBeenCalledWith("all");
+  });
+});
+
+describe("WorkspaceTypePill when its code does not load", () => {
+  it("stands in with a button whose popup says why, and Retry draws the pill", async () => {
+    const user = userEvent.setup();
+    const { WorkspaceTypePill } = filters;
+    render(
+      <WorkspaceTypePill
+        typeFilter="contigs"
+        onTypeFilterChange={vi.fn()}
+        typeCounts={{ contigs: 2 }}
+      />,
+    );
+    await waitFor(() => {
+      expect(loads.pill).toBe(1);
+    }, importWait);
+    await act(async () => {
+      pillGate.fail(new Error("Failed to load chunk 7"));
+      await Promise.resolve();
+    });
+
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Type filter could not be loaded" },
+        importWait,
+      ),
+    );
+    const popup = await screen.findByRole("dialog", {
+      name: "Type filter could not be loaded",
+    });
+    expect(within(popup).getByRole("alert")).toHaveTextContent(
+      "There was an error when mocking a module",
+    );
+
+    pillGate.reset();
+    await user.click(within(popup).getByRole("button", { name: "Retry" }));
+    await waitFor(() => {
+      expect(loads.pill).toBe(2);
+    }, importWait);
+    await act(async () => {
+      pillGate.open();
+      await Promise.resolve();
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /Edit filter/ }, importWait),
+    ).toHaveTextContent("Contigs");
+    expect(
+      screen.queryByRole("button", { name: "Type filter could not be loaded" }),
+    ).toBeNull();
   });
 });

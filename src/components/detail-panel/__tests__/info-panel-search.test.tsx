@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { InfoPanel } from "../info-panel";
 
@@ -608,6 +608,8 @@ describe("InfoPanel — code-like values", () => {
         selectedRow={{
           id: "ppi-1",
           interactor_a: "fig|224914.16.peg.635",
+          interactor_b: "fig|224914.16.peg.2425",
+          interactor_desc_a: "Chaperone protein DnaK",
           genome_id_a: "224914.16",
           refseq_locus_tag_a: "BME_RS03165",
           feature_id_b: "PATRIC.224914.16.NC_003318.CDS.1.2",
@@ -615,11 +617,33 @@ describe("InfoPanel — code-like values", () => {
         }}
       />,
     );
-    for (const label of ["Genome ID A", "RefSeq Locus Tag A", "Feature ID B"]) {
+    for (const label of [
+      "Interactor A",
+      "Interactor B",
+      "Genome ID A",
+      "RefSeq Locus Tag A",
+      "Feature ID B",
+    ]) {
       expect(
         screen.getByRole("button", { name: `Copy ${label}` }),
       ).toBeInTheDocument();
     }
+    // The interactors are `fig|…` ids, so they read and copy as code (A is also the band's title).
+    for (const [label, id] of [
+      ["Interactor A", "fig|224914.16.peg.635"],
+      ["Interactor B", "fig|224914.16.peg.2425"],
+    ]) {
+      const fieldRow = screen
+        .getByRole("button", { name: `Copy ${label}` })
+        .closest<HTMLElement>('[data-slot="detail-row"]');
+      expect(fieldRow).not.toBeNull();
+      expect(
+        within(fieldRow ?? document.body).getByText(id).closest("dd"),
+      ).toHaveClass("font-mono");
+    }
+    expect(screen.getByText("Chaperone protein DnaK").closest("dd")).not.toHaveClass(
+      "font-mono",
+    );
     expect(screen.getByText("BME_RS03165").closest("dd")).toHaveClass(
       "font-mono",
     );

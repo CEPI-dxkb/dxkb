@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { awaitPanelLayoutCommitted } from "../a11y/settle";
+import { escapeRegExp } from "../support/regexp";
 
 /** The `ring-2` of badge.tsx's `selection-count` variant, which paints outside the bubble's box. */
 const bubbleRingWidth = 2;
@@ -26,10 +27,6 @@ async function boxOf(locator: Locator): Promise<RailBox> {
   };
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
  * A rail tile's accessible name: its sentence-case label, plus " (N selected)"
  * on a tile with a count bubble ("Download (3 selected)"). A letter tile's
@@ -46,17 +43,14 @@ export function railTileName(label: string): RegExp {
  * because their sentence-case names repeat elsewhere on the page: the
  * navbar's "Services", the view nav's "Genomes" and "Biosets". A tile the
  * selection blocks stays listed, `aria-disabled`, with its reason as its
- * description. `within` limits it to one region for a page with two rails.
+ * description.
  */
 export class ActionRail {
-  constructor(
-    readonly page: Page,
-    private readonly within?: Locator,
-  ) {}
+  constructor(readonly page: Page) {}
 
   /** The tiles' group (the panel toggle sits above it, outside the group). */
   tiles(): Locator {
-    return (this.within ?? this.page).getByRole("group", {
+    return this.page.getByRole("group", {
       name: "Actions",
       exact: true,
     });
@@ -108,7 +102,7 @@ export class ActionRail {
 
   /** The open detail panel's body (`<aside aria-label="Details">`); absent while closed. */
   body(): Locator {
-    return (this.within ?? this.page).getByRole("complementary", {
+    return this.page.getByRole("complementary", {
       name: "Details",
       exact: true,
     });
@@ -116,7 +110,7 @@ export class ActionRail {
 
   /** The panel toggle ("Hide details panel" / "Show details panel"). */
   toggle(): Locator {
-    return (this.within ?? this.page).getByRole("button", {
+    return this.page.getByRole("button", {
       name: /^(?:Hide|Show) details panel$/,
     });
   }
@@ -127,7 +121,7 @@ export class ActionRail {
    */
   async setPanelOpen(open: boolean): Promise<void> {
     await awaitPanelLayoutCommitted(this.page);
-    const done = (this.within ?? this.page).getByRole("button", {
+    const done = this.page.getByRole("button", {
       name: open ? "Hide details panel" : "Show details panel",
       exact: true,
     });

@@ -16,6 +16,8 @@ export class JobsListPage {
   readonly panels: PanelSplit;
   /** The details panel stacked under the list below `md` (its own panel id, so its split is never saved). */
   readonly stackedDetailsPanel: Locator;
+  /** The table card's one-line toolbar (`GridToolbar`), whose height the details panel must not change. */
+  readonly toolbar: Locator;
   /** The action rail and its collapsible details panel (`ActionPanelShell`). */
   readonly rail: ActionRail;
   readonly loadError: ErrorAlert;
@@ -34,6 +36,7 @@ export class JobsListPage {
       '[data-panel][id="jobs-details-stacked"]',
     );
     this.rail = new ActionRail(page);
+    this.toolbar = page.locator('[data-grid-card] [data-slot="grid-toolbar"]');
   }
 
   async goto(query = ""): Promise<void> {
@@ -48,11 +51,6 @@ export class JobsListPage {
       .locator("header")
       .filter({ has: this.heading })
       .getByRole("paragraph");
-  }
-
-  /** The table card's one-line toolbar (`GridToolbar`), whose height the details panel must not change. */
-  toolbar(): Locator {
-    return this.page.locator('[data-grid-card] [data-slot="grid-toolbar"]');
   }
 
   /** The open details panel's heading (`PanelBand`'s h2), which a toggle-open focuses. */

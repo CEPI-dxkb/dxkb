@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { server } from "@/test-helpers/msw-server";
 import { stubMatchMedia } from "@/test-helpers/match-media";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import { stubResizableGeometry } from "@/test-helpers/resizable";
 import { settleBackgroundWork } from "@/test-helpers/settle";
@@ -93,6 +94,21 @@ function serve(jobs: () => ReturnType<typeof bvbrcJob>[]) {
   return hits;
 }
 
+/** The density pick a collection's Columns menu makes: Jobs has no control of its own. */
+function DensitySwitch() {
+  const [density, setDensity] = useGridDensity();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setDensity(density === "compact" ? "comfortable" : "compact");
+      }}
+    >
+      Switch density
+    </button>
+  );
+}
+
 function renderBrowser() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -101,7 +117,10 @@ function renderBrowser() {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <Preferences>{children}</Preferences>
+        <Preferences>
+          {children}
+          <DensitySwitch />
+        </Preferences>
       </QueryClientProvider>
     );
   }
@@ -182,6 +201,25 @@ describe("JobsBrowser polling", () => {
     expect(
       within(screen.getByRole("row", { name: /9000001/ })).getByText("Completed"),
     ).toBeInTheDocument();
+  });
+
+  // The rows take their height from the table's `--grid-row-h`, so a density pick redraws no cell
+  // (`areJobRowPropsEqual` has no density to compare).
+  it("a density switch resizes the rows and re-renders no cell", async () => {
+    serve(() => [
+      bvbrcJob("9000001", "my assembly"),
+      bvbrcJob("9000002", "another assembly"),
+    ]);
+    renderBrowser();
+    await waitForAllReads(["9000001", "9000002", "sub_run1"]);
+    const region = screen.getByRole("region", { name: "Jobs list" });
+    expect(region.style.getPropertyValue("--grid-row-h")).toBe("26px");
+    vi.mocked(renderJobCell).mockClear();
+
+    await userEvent.click(screen.getByRole("button", { name: "Switch density" }));
+
+    expect(region.style.getPropertyValue("--grid-row-h")).toBe("32px");
+    expect(renderJobCell).not.toHaveBeenCalled();
   });
 
   // A row the poll left alone keeps its element, so its handlers must still

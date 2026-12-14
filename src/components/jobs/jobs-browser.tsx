@@ -69,6 +69,7 @@ import {
 } from "@/components/shared/grid/action-panel-shell";
 import { GridCard } from "@/components/shared/grid/grid-card";
 import { GridLiveRegion } from "@/components/shared/grid/grid-live-region";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
@@ -425,6 +426,10 @@ function useJobsBrowser() {
   const [panelOpen, setPanelOpen] = useState(true);
   const stacked = useStackedLayout();
   const [panelLayout, setPanelLayout] = useUiPreference("jobsPanelLayout");
+  // The rows follow the grids' one density, which a collection's Columns menu sets; Jobs has no
+  // control of its own. The preferences are one context, so this hook already re-renders on every
+  // pick, and the rows take their height from `--grid-row-h`, so a pick redraws no cell.
+  const [density] = useGridDensity();
   const [showJobNotFound, setShowJobNotFound] = useState(false);
   // The jobs Kill asked about, kept while the dialog closes so its text does not change.
   // `stopped`: jobs it asked about before that a later read shows have stopped (`confirmKill`).
@@ -1077,6 +1082,7 @@ function useJobsBrowser() {
                 columns={columns}
                 defaultColumnOrder={defaultJobsColumnOrder}
                 layoutKey="jobs"
+                density={density}
                 isLoading={listStatus === "loading"}
                 getRowId={(row) => row.id}
                 sort={sort}

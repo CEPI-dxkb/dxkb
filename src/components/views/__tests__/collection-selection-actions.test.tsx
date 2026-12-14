@@ -95,6 +95,7 @@ vi.mock("@/components/workspace/selection-to-group-dialog", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { toast } from "sonner";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { CollectionSelectionActions } from "../collection-selection-actions";
 import {
   featureCollectionSelectionActionIds,
@@ -525,6 +526,31 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("writes the resolved count as the grids do, whatever the browser's locale", async () => {
+    stubNumberLocale("de-DE");
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    renderFeatureActions({
+      resolveActionRows: vi.fn(() =>
+        Promise.resolve(
+          Array.from({ length: 1200 }, (_, index) => ({
+            feature_id: `fig|11320.${String(index)}.peg.1`,
+            genome_id: `11320.${String(index)}`,
+          })),
+        ),
+      ),
+      onError,
+    });
+
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(
+        "This selection resolves to 1,200 genome IDs; Genomes supports at most 500. Narrow the selection or create a Genome Group.",
+      );
+    });
   });
 
   it("keeps the Feature rail's GROUP on feature IDs", async () => {

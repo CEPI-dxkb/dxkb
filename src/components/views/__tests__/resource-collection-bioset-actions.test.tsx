@@ -6,6 +6,7 @@ import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { ResourceCollection } from "../resource-collection";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 
 const { useResourceCollection } = vi.hoisted(() => ({
   useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
@@ -425,6 +426,9 @@ describe("ResourceCollection Bioset actions", () => {
     });
 
     it("applies the row limit to the current query's total and closes the reserved tab", async () => {
+      // A browser in another language still reads "10,001": the counts are written as the grids
+      // write them.
+      stubNumberLocale("de-DE");
       const user = userEvent.setup();
       const { close, links } = reservedTab();
       const exportAll = renderAllPagesBiosets({

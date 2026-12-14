@@ -228,7 +228,7 @@ export function CollectionSelectionActions({
     }
     if (ids.length > maxIds) {
       throw new Error(
-        `This selection resolves to ${ids.length.toLocaleString()} ${kind} IDs; ${actionLabel} supports at most ${maxIds.toLocaleString()}. ${advice}`,
+        `This selection resolves to ${formatInteger(ids.length)} ${kind} IDs; ${actionLabel} supports at most ${formatInteger(maxIds)}. ${advice}`,
       );
     }
     return ids;

@@ -11,7 +11,6 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
 import { WorkspaceBrowserLoading } from "@/components/workspace/workspace-browser-presentation";
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
-import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
@@ -94,9 +93,7 @@ function makeWrapper(
           <WorkspaceRepositoryProvider
             value={{ authenticated: repository, public: repository }}
           >
-            <WorkspacePanelProvider>
-              <WorkspaceDialogProvider>{children}</WorkspaceDialogProvider>
-            </WorkspacePanelProvider>
+            <WorkspacePanelProvider>{children}</WorkspacePanelProvider>
           </WorkspaceRepositoryProvider>
         </QueryClientProvider>
       </UiPreferencesWrapper>

@@ -34,6 +34,7 @@ import type {
   JsonOverride,
   JsonOverrideBodyContext,
 } from "../../mocks/backends";
+import { escapeRegExp } from "../../support/regexp";
 import { e2eUsername } from "./workspace";
 
 // Browser-side mocks for the Vaxpipe run pages. The loopback serves the same
@@ -47,10 +48,6 @@ import { e2eUsername } from "./workspace";
 export { goweRunIds as vaxpipeRunIds };
 
 const submissionsPath = "/api/vaxpipe/submissions";
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /** The run page's model for a fixture run, as `GET /api/vaxpipe/submissions/<id>` answers it. */
 export function vaxpipeRunSnapshot(id: string): VaxpipeRunSnapshot {

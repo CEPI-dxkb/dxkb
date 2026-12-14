@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { escapeRegExp } from "../support/regexp";
 import { ErrorAlert } from "./error-alert";
 import { VaxpipeResults } from "./vaxpipe-results";
 
@@ -148,7 +149,7 @@ export class VaxpipeRunsPage {
 
   /** A link's name is the sample and the short run id, "sample_running (sub_e2e_runn)": the pattern needs the sample followed by that. */
   private sampleLinkName(sample: string): RegExp {
-    return new RegExp(`^${sample.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\(`);
+    return new RegExp(`^${escapeRegExp(sample)} \\(`);
   }
 
   sampleLink(sample: string): Locator {

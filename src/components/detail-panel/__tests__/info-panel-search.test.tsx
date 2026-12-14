@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { InfoPanel } from "../info-panel";
 
-describe("InfoPanel — search variant", () => {
+describe("InfoPanel on the search pages", () => {
   describe("loading state", () => {
     it("shows loading indicator when a single row is selected and data is loading", () => {
       render(
@@ -32,6 +33,19 @@ describe("InfoPanel — search variant", () => {
     });
 
     it("shows all-pages-selected message when isAllPagesSelected and totalItems are set", () => {
+      render(
+        <InfoPanel
+          selectedIds={["genome-1", "genome-2"]}
+          activeTab="genome"
+          isAllPagesSelected
+          totalItems={5000}
+        />,
+      );
+      expect(screen.getByText("All 5,000 rows selected")).toBeInTheDocument();
+    });
+
+    it("writes the all-pages count as the grids do, whatever the browser's locale", () => {
+      stubNumberLocale("de-DE");
       render(
         <InfoPanel
           selectedIds={["genome-1", "genome-2"]}

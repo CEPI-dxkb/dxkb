@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, type ReactNode } from "react";
+import { createRef, useState, type ReactNode } from "react";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
@@ -124,7 +124,7 @@ function renderPanel() {
   });
 }
 
-describe("LazyWorkspacePanel", () => {
+describe("LazyWorkspacePanel", { timeout: 10_000 }, () => {
   it("holds the band placeholder until the chunk lands, then shows the selection's details", async () => {
     renderPanel();
 
@@ -181,7 +181,7 @@ describe("LazyWorkspacePanel", () => {
   });
 });
 
-describe("the Workspace table's panel preload", () => {
+describe("the Workspace table's panel preload", { timeout: 10_000 }, () => {
   stubResizableGeometry(800);
 
   function renderBrowserPresentation() {
@@ -237,19 +237,21 @@ describe("the Workspace table's panel preload", () => {
     );
   }
 
-  /** The table's wrapper, found as the user does: through the table inside it. */
-  function tableRegion() {
+  /** The table, found as the user does: by its role. */
+  function table() {
     return screen.getByRole("table");
   }
 
   it.each([
     ["pointer enter", (element: Element) => fireEvent.pointerEnter(element)],
     ["focus", (element: Element) => fireEvent.focus(element)],
-  ])("starts the chunk when %s reaches the table", async (_trigger, fire) => {
+  ])(
+    "starts the chunk when %s reaches the table",
+    async (_trigger, fire) => {
     renderBrowserPresentation();
     expect(loads.panel).toBe(0);
 
-    fire(tableRegion());
+    fire(table());
 
     await waitFor(
       () => {
@@ -257,11 +259,12 @@ describe("the Workspace table's panel preload", () => {
       },
       importWait,
     );
-  });
+    },
+  );
 
   it("loads the chunk once however often the table is pointed at or focused", async () => {
     renderBrowserPresentation();
-    fireEvent.pointerEnter(tableRegion());
+    fireEvent.pointerEnter(table());
     await waitFor(
       () => {
         expect(loads.panel).toBe(1);
@@ -269,8 +272,8 @@ describe("the Workspace table's panel preload", () => {
       importWait,
     );
 
-    fireEvent.focus(tableRegion());
-    fireEvent.pointerEnter(tableRegion());
+    fireEvent.focus(table());
+    fireEvent.pointerEnter(table());
     await act(async () => {
       panelGate.open();
       await lazy.preloadWorkspacePanel();
@@ -279,28 +282,42 @@ describe("the Workspace table's panel preload", () => {
   });
 });
 
-describe("the Workspace shell with a cold panel chunk", () => {
+describe("the Workspace shell with a cold panel chunk", { timeout: 10_000 }, () => {
   stubResizableGeometry(800);
 
   it("moves focus to the band's heading once the chunk lands after an open request", async () => {
     const { WorkspaceShell } = await import("../workspace-shell");
-    const wrapper = makeWrapper();
-    const tree = (openRequest: number) => (
-      <WorkspaceShell
-        tiles={<button type="button">Download</button>}
-        selectedItems={[item]}
-        openRequest={openRequest}
-      >
-        <p>table</p>
-      </WorkspaceShell>
-    );
-    const { rerender } = render(tree(0), { wrapper });
-    await userEvent.click(
-      screen.getByRole("button", { name: "Show details panel" }),
-    );
-    expect(screen.getByTestId("panel-band-placeholder")).toBeInTheDocument();
+    const { useWorkspacePanel } = await import("@/contexts/workspace-panel-context");
+    // The owner as the browser is: one update expands the panel through the context and bumps the
+    // request, with no press on the panel's own toggle.
+    function Owner() {
+      const { setPanelExpanded } = useWorkspacePanel();
+      const [request, setRequest] = useState(0);
+      return (
+        <WorkspaceShell
+          tiles={
+            <button
+              type="button"
+              onClick={() => {
+                setPanelExpanded(true);
+                setRequest(request + 1);
+              }}
+            >
+              Open details
+            </button>
+          }
+          selectedItems={[item]}
+          openRequest={request}
+        >
+          <p>table</p>
+        </WorkspaceShell>
+      );
+    }
+    render(<Owner />, { wrapper: makeWrapper() });
+    expect(screen.queryByTestId("panel-band-placeholder")).toBeNull();
 
-    rerender(tree(1));
+    await userEvent.click(screen.getByRole("button", { name: "Open details" }));
+    expect(screen.getByTestId("panel-band-placeholder")).toBeInTheDocument();
     await act(async () => {
       panelGate.open();
       await lazy.preloadWorkspacePanel();

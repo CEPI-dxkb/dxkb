@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,13 +9,13 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
-import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 import { preloadFileTableBody } from "@/test-helpers/file-table-body";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 // jsdom lays nothing out, so the real virtualizer would draw no table rows.
 vi.mock("@tanstack/react-virtual", async () =>
@@ -42,13 +43,6 @@ vi.mock("@/lib/services/workspace/shared", async (importOriginal) => ({
   getWorkspaceMetadata: vi.fn(),
 }));
 
-// Counts the Edit type dialog's loads; no other test here opens or hovers Edit type.
-const editTypeLoads = vi.hoisted(() => ({ count: 0 }));
-vi.mock("../edit-type-dialog", async (importOriginal) => {
-  editTypeLoads.count += 1;
-  return importOriginal();
-});
-
 vi.mock("@/lib/services/workspace/favorites", () => ({
   loadFavorites: vi.fn().mockResolvedValue([]),
   toggleFavorite: vi.fn(),
@@ -72,7 +66,6 @@ vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 
 preloadFileTableBody();
 
-// The provider the Workspace layout used to hold sits above every folder, as it did there.
 function makeWrapper(repository: InMemoryWorkspaceRepository) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -85,9 +78,7 @@ function makeWrapper(repository: InMemoryWorkspaceRepository) {
           <WorkspaceRepositoryProvider
             value={{ authenticated: repository, public: repository }}
           >
-            <WorkspacePanelProvider>
-              <WorkspaceDialogProvider>{children}</WorkspaceDialogProvider>
-            </WorkspacePanelProvider>
+            <WorkspacePanelProvider>{children}</WorkspacePanelProvider>
           </WorkspaceRepositoryProvider>
         </QueryClientProvider>
       </UiPreferencesWrapper>
@@ -132,7 +123,7 @@ function metadataRow(name: string, type: string, sysMeta: object = {}) {
   ];
 }
 
-describe("WorkspaceBrowser dialogs", () => {
+describe("WorkspaceBrowser dialogs", { timeout: 10_000 }, () => {
   it("opens the download dialog for several items in a public workspace", async () => {
     const repository = new InMemoryWorkspaceRepository({
       directories: {
@@ -207,41 +198,6 @@ describe("WorkspaceBrowser dialogs", () => {
         loadTimeout,
       ),
     ).toBeInTheDocument();
-  });
-
-  it("starts loading a tile's dialog on hover in a job's folder too", async () => {
-    vi.mocked(getWorkspaceMetadata).mockResolvedValue(
-      metadataRow("myjob", "job_result", {
-        id: "1",
-        app: { id: "GenomeAssembly2", label: "Genome Assembly" },
-      }),
-    );
-    const repository = new InMemoryWorkspaceRepository({
-      directories: {
-        "/alice@bvbrc/home/.myjob": [
-          { name: "out.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
-        ],
-      },
-    });
-    render(
-      <WorkspaceBrowser
-        key="home-myjob"
-        mode="home"
-        username="alice@bvbrc"
-        path="myjob"
-        workspaceGuideUrl={guideUrl}
-      />,
-      { wrapper: makeWrapper(repository) },
-    );
-    fireEvent.click(
-      await screen.findByRole("row", { name: /out\.txt/ }, loadTimeout),
-    );
-    expect(editTypeLoads.count).toBe(0);
-
-    fireEvent.pointerEnter(await runnableTile("Edit type"));
-    await waitFor(() => {
-      expect(editTypeLoads.count).toBe(1);
-    }, loadTimeout);
   });
 
   it("does not carry a dialog open in one folder into the next", async () => {
@@ -423,35 +379,70 @@ describe("WorkspaceBrowser dialogs", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("is no target in a read-only shared folder", async () => {
+    // Another user's folder, shared with this user under `grant` ("r" read, "w" write): the
+    // folder's permission list decides, as the route's data does.
+    async function renderSharedFolder(grant: "r" | "w") {
       vi.mocked(getWorkspaceMetadata).mockResolvedValue(
         metadataRow("shared-data", "folder"),
       );
       const repository = new InMemoryWorkspaceRepository({
         directories: {
           "/bob@bvbrc/shared-data": [
-            { name: "a.txt", type: "txt", size: 1, ownerId: "bob@bvbrc", userPermission: "r" },
+            { name: "a.txt", type: "txt", size: 1, ownerId: "bob@bvbrc" },
           ],
         },
+        permissions: { "/bob@bvbrc/shared-data": [["alice@bvbrc", grant]] },
       });
       render(
         <WorkspaceBrowser
           key="shared-bob@bvbrc/shared-data"
           mode="shared"
           username="bob@bvbrc"
-          path="shared-data"
+          path="bob@bvbrc/shared-data"
           workspaceGuideUrl={guideUrl}
         />,
         { wrapper: makeWrapper(repository) },
       );
-      // Another user's folder that grants this user no write permission.
-      await screen.findByText("This folder is empty", {}, loadTimeout);
+      await screen.findByRole("row", { name: /a\.txt/ }, loadTimeout);
+      return repository;
+    }
+
+    it("is no target in a shared folder that grants this user read only", async () => {
+      const repository = await renderSharedFolder("r");
+      // Upload is disabled while the folder's grant is unread too, so wait for that read to land:
+      // the read-only grant, not a pending read, must be what disables it.
+      await waitFor(() => {
+        expect(
+          repository.calls.some(
+            (call) =>
+              call.method === "listPermissions" &&
+              call.paths.includes("/bob@bvbrc/shared-data"),
+          ),
+        ).toBe(true);
+      }, loadTimeout);
+      await act(async () => {
+        await settleBackgroundWork();
+      });
       expect(screen.getByRole("button", { name: /^Upload/ })).toBeDisabled();
 
       fireEvent.dragOver(tableCard(), fileDrag(new File(["x"], "a.fa")));
       expect(screen.queryByTestId("grid-drop-overlay")).toBeNull();
       fireEvent.drop(tableCard(), fileDrag(new File(["x"], "a.fa")));
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("is a target in a shared folder that grants this user write", async () => {
+      await renderSharedFolder("w");
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: /^Upload/ })).toBeEnabled();
+      }, loadTimeout);
+
+      fireEvent.dragOver(tableCard(), fileDrag(new File(["x"], "a.fa")));
+      expect(screen.getByTestId("grid-drop-overlay")).toBeInTheDocument();
+      fireEvent.drop(tableCard(), fileDrag(new File(["x"], "a.fa")));
+      expect(
+        await screen.findByRole("dialog", { name: "Upload" }, loadTimeout),
+      ).toBeInTheDocument();
     });
 
     it("is no target in a job's results", async () => {

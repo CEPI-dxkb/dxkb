@@ -288,7 +288,10 @@ describe("a tile whose dialog's chunk is still loading", () => {
     return gate;
   }
 
-  let held: Record<"fasta" | "copy" | "services" | "group", ChunkGate>;
+  let held: Record<
+    "fasta" | "copy" | "services" | "group" | "taxonomyServices",
+    ChunkGate
+  >;
 
   afterEach(async () => {
     // A test that fails while a chunk is held leaves nothing waiting: the loads settle here,
@@ -302,12 +305,13 @@ describe("a tile whose dialog's chunk is still loading", () => {
    * module memoizes each import, and a module mock's factory runs once), so this registers the
    * dialogs' mocks again, each held, and loads the rail anew.
    */
-  async function freshRail() {
+  async function freshRail(resource: "genome_feature" | "taxonomy" = "genome_feature") {
     held = {
       fasta: heldGate(),
       copy: heldGate(),
       services: heldGate(),
       group: heldGate(),
+      taxonomyServices: heldGate(),
     };
     vi.doMock("../fasta-viewer-dialog", async () => {
       countLoad("fasta");
@@ -343,17 +347,30 @@ describe("a tile whose dialog's chunk is still loading", () => {
           open ? <div data-testid="group-dialog" /> : null,
       };
     });
+    vi.doMock("../taxonomy-service-chooser", async () => {
+      countLoad("taxonomyServices");
+      await held.taxonomyServices.promise;
+      return {
+        TaxonomyServiceChooser: ({ open }: { open: boolean }) =>
+          open ? <div data-testid="taxonomy-services" /> : null,
+      };
+    });
     vi.resetModules();
     const fresh = await import("../resource-collection-actions");
     const resolveActionRows = vi.fn(() => Promise.resolve(featureRows));
+    // Taxonomy resolves its ids from the whole result when all pages are selected, which is the
+    // read a second press must not repeat.
+    const resolveAllMatchingRows = vi.fn(() =>
+      Promise.resolve({ rows: [{ taxon_id: "234" }], total: 1 }),
+    );
     function FreshHarness() {
       const { actionBar, actionDialogs } = fresh.useResourceCollectionActions<Row>({
-        profile: { resource: "genome_feature", label: "Features", columns: [] },
+        profile: { resource, label: "Rows", columns: [] },
         selection: {
           count: 1,
           ids: ["1"],
           displayedIds: ["1"],
-          isAllPagesSelected: false,
+          isAllPagesSelected: resource === "taxonomy",
           total: 1,
           isPlaceholderData: false,
           currentTotal: () => Promise.resolve(1),
@@ -363,8 +380,10 @@ describe("a tile whose dialog's chunk is still loading", () => {
         activeId: null,
         columnVisibility: {},
         resolveActionRows,
-        resolveAllMatchingRows: () =>
-          Promise.resolve({ rows: featureRows, total: featureRows.length }),
+        resolveAllMatchingRows: (): Promise<{ rows: Row[]; total: number }> =>
+          resource === "taxonomy"
+            ? resolveAllMatchingRows()
+            : Promise.resolve({ rows: featureRows, total: featureRows.length }),
         onError: vi.fn(),
       });
       return (
@@ -375,7 +394,7 @@ describe("a tile whose dialog's chunk is still loading", () => {
       );
     }
     render(<FreshHarness />);
-    return { resolveActionRows };
+    return { resolveActionRows, resolveAllMatchingRows };
   }
 
   const tile = (name: RegExp) => screen.getByRole("button", { name });
@@ -468,6 +487,28 @@ describe("a tile whose dialog's chunk is still loading", () => {
     await release(held.group);
     expect(await screen.findByTestId("group-dialog")).toBeInTheDocument();
     expect(group).not.toHaveAttribute("aria-busy");
+  });
+
+  it("spins the Taxonomy Services tile until its chooser mounts, and a second press while it spins reads nothing again", async () => {
+    const { resolveAllMatchingRows } = await freshRail("taxonomy");
+    const user = userEvent.setup();
+
+    const services = tile(/^services$/i);
+    await user.click(services);
+    await vi.waitFor(() => {
+      expect(services).toHaveAttribute("aria-busy", "true");
+    });
+    expect(services).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByTestId("taxonomy-services")).toBeNull();
+    expect(resolveAllMatchingRows).toHaveBeenCalledTimes(1);
+
+    await user.click(services);
+    await settleBackgroundWork();
+    expect(resolveAllMatchingRows).toHaveBeenCalledTimes(1);
+
+    await release(held.taxonomyServices);
+    expect(await screen.findByTestId("taxonomy-services")).toBeInTheDocument();
+    expect(services).not.toHaveAttribute("aria-busy");
   });
 
   it("opens a failure dialog with the reason and a Retry when a chunk fails", async () => {

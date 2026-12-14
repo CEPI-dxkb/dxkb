@@ -329,7 +329,7 @@ function showInGraphDisabledReason(
     return "Select specific rows (not all pages) to show them in the graph.";
   }
   if (selection.count > selectionGraphMaxRows) {
-    return `Show in Graph supports at most ${selectionGraphMaxRows.toLocaleString()} interactions. Narrow the selection.`;
+    return `Show in Graph supports at most ${formatInteger(selectionGraphMaxRows)} interactions. Narrow the selection.`;
   }
   return undefined;
 }
@@ -734,7 +734,7 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     }
     if (pendingBiosetActionRef.current) return;
     const limitMessage = (count: number) =>
-      `This selection contains ${count.toLocaleString()} Biosets. Narrow the results to ${maxExportRows.toLocaleString()} or fewer and try again.`;
+      `This selection contains ${formatInteger(count)} Biosets. Narrow the results to ${formatInteger(maxExportRows)} or fewer and try again.`;
     if (!selection.isPlaceholderData && selection.total > maxExportRows) {
       onError(limitMessage(selection.total));
       return;

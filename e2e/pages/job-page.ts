@@ -1,5 +1,6 @@
 import { expect, type Download, type Locator, type Page } from "@playwright/test";
 import { railTileName } from "./action-rail";
+import { escapeRegExp } from "../support/regexp";
 
 /** Scroll geometry of an element, as the browser lays it out. */
 export interface ScrollMetrics {
@@ -19,10 +20,6 @@ export interface VerticalScroller {
 
 /** The views of a completed BLAST job's page, by their rail labels. */
 export type JobView = "Hits" | "Logs" | "Job details";
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * Page object for the job page (`/jobs/<id>`): the flow page while the job runs or fails (header with "Back to jobs",
@@ -237,7 +234,7 @@ export class JobPage {
   logToken(line: string, token: string, label = "Standard output"): Locator {
     return this.logLine(line, label)
       .locator("span")
-      .filter({ hasText: new RegExp(`^${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
+      .filter({ hasText: new RegExp(`^${escapeRegExp(token)}$`) });
   }
 
   /** The computed text color of `locator`'s element, to tell a colored token from plain text. */

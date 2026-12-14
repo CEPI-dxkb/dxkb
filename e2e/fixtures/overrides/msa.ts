@@ -1,4 +1,5 @@
 import type { JsonOverride } from "../../mocks/backends";
+import { escapeRegExp } from "../../support/regexp";
 
 /**
  * The MSA viewer's fixtures: a small aligned protein FASTA (6 sequences × 40
@@ -39,7 +40,7 @@ export const msaMissingTreeError = "Object not found: missing.nwk";
 
 /** `/api/workspace/preview/` reads of a path ending in `suffix` (no query string). */
 function previewOf(suffix: string): RegExp {
-  const escaped = suffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = escapeRegExp(suffix);
   return new RegExp(`/api/workspace/preview/.*${escaped}(\\?|$)`);
 }
 

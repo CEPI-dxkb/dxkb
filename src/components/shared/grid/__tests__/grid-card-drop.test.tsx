@@ -62,7 +62,8 @@ describe("GridCard drop target", () => {
     function Card({ rows }: { rows: boolean }) {
       return (
         <GridCard onFilesDropped={vi.fn()} dropLabel={label}>
-          {rows ? <p>row</p> : <p>loaded</p>}
+          {/* Keyed, so the row unmounts for real: React would reuse a bare <p>. */}
+          {rows ? <p key="row">row</p> : <p key="loaded">loaded</p>}
         </GridCard>
       )
     }
@@ -70,7 +71,9 @@ describe("GridCard drop target", () => {
     const card = container.firstElementChild as HTMLElement
     fireEvent.dragEnter(card, fileDrag())
     fireEvent.dragEnter(screen.getByText("row"), fileDrag())
+    const row = screen.getByText("row")
     rerender(<Card rows={false} />)
+    expect(row).not.toBeInTheDocument()
     // The removed row's own leave never arrives; only the card's does.
     dragLeave(card, document.body)
     expect(screen.queryByText(label)).not.toBeInTheDocument()

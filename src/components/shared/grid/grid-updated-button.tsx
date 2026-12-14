@@ -41,7 +41,7 @@ export function GridUpdatedButton({
           <Button
             variant="outline"
             size="xs"
-            data-testid="jobs-last-updated"
+            data-testid="grid-last-updated"
             aria-label={
               time === null ? "Updated never. Refresh now" : `Updated ${time}. Refresh now`
             }

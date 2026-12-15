@@ -295,6 +295,28 @@ describe("auth actions", () => {
     expect(cookieJar()).toEqual(impersonating);
   });
 
+  it("refuses a signed-in non-admin with 403 before calling sulogin", async () => {
+    seedCookies(adminSession);
+    serveProfiles({
+      userId: "admin-id",
+      token: adminToken,
+      answer: profile({ id: "admin-id", l_id: "admin", roles: ["user"] }),
+    });
+    const forms = serveSuLogin(() => new HttpResponse(targetToken));
+
+    const result = await startImpersonation("target", "pw");
+
+    expect(result.error).toMatchObject({
+      code: "forbidden",
+      status: 403,
+      message: "Admin role required",
+    });
+    expect(forms).toEqual([]);
+    expect(upstreamCalls).toEqual(["profile admin-id"]);
+    expect(testCookieStore.set).not.toHaveBeenCalled();
+    expect(cookieJar()).toEqual(adminSession);
+  });
+
   it("resolves the target canonical id before switching cookies", async () => {
     seedCookies(adminSession);
     serveProfiles(

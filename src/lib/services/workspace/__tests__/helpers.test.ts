@@ -542,6 +542,30 @@ describe("getNonEmptyFolderPaths", () => {
     ).rejects.toThrow("Aborted");
   });
 
+  it("rejects with AbortError when the abort lands while a listing is in flight", async () => {
+    const controller = new AbortController();
+    const listFolder = vi.fn().mockImplementation(() => {
+      controller.abort();
+      return Promise.resolve([makeItem({ name: "child.txt" })]);
+    });
+
+    await expect(
+      getNonEmptyFolderPaths(["/user/home/folder"], listFolder, {
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("rethrows an AbortError a listing itself rejects with", async () => {
+    const listFolder = vi
+      .fn()
+      .mockRejectedValue(new DOMException("Aborted", "AbortError"));
+
+    await expect(
+      getNonEmptyFolderPaths(["/user/home/folder"], listFolder),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it("treats fetch errors as empty (does not block)", async () => {
     const listFolder = vi.fn().mockRejectedValue(new Error("Network error"));
 

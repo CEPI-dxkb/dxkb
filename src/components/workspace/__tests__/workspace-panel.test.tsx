@@ -78,6 +78,7 @@ function renderPanel(
     memberCountByPath?: Record<string, number>;
     favoritePaths?: string[];
     readOnly?: boolean;
+    previewRequest?: number;
   } = {},
 ) {
   const queryClient = new QueryClient({
@@ -94,10 +95,10 @@ function renderPanel(
       </QueryClientProvider>
     );
   }
-  render(<WorkspacePanel selection={selection} {...props} />, {
+  const view = render(<WorkspacePanel selection={selection} {...props} />, {
     wrapper: Wrapper,
   });
-  return { repository, queryClient };
+  return { repository, queryClient, ...view };
 }
 
 /** One panel section, by its title. */
@@ -192,6 +193,19 @@ describe("WorkspacePanel", () => {
       .filter((button) => button.hasAttribute("aria-expanded"))
       .map((button) => button.textContent);
     expect(sections).toEqual(["Preview", "Details", "Sharing"]);
+  });
+
+  it("opens a collapsed Preview again when the file is opened again", async () => {
+    const { rerender } = renderPanel([textItem], { previewRequest: 0 });
+    const trigger = screen.getByRole("button", { name: "Preview" });
+    await userEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    rerender(<WorkspacePanel selection={[textItem]} previewRequest={1} />);
+    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
   });
 
   it("draws no Preview for a folder, and keeps Folder usage closed", () => {

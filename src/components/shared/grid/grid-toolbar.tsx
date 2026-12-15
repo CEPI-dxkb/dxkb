@@ -327,6 +327,10 @@ export function GridSearchInput({
         placeholder={placeholder}
         value={value}
         disabled={disabled}
+        onFocus={() => {
+          // A box focused by Tab or a click stays open through a narrow resize, as with "/".
+          if (fluid) setOpening(true)
+        }}
         enterKeyHint="search"
         onChange={(event) => {
           onChange(event.target.value)
@@ -405,8 +409,11 @@ export function GridSearchInput({
         <TooltipTrigger
           render={
             <span
+              tabIndex={0}
+              role="group"
+              aria-label={`${label}: ${disabledReason}`}
               className={cn(
-                "flex",
+                "flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 fluid ? cn(fluidWidths, folded) : "w-full @2xl:w-auto",
               )}
             />

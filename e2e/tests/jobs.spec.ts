@@ -149,6 +149,14 @@ test.describe("jobs page at phone width", () => {
     expect(Math.abs(list.width - panel.width)).toBeLessThanOrEqual(2);
     expect(panel.y).toBeGreaterThanOrEqual(list.y + list.height);
 
+    // The tiles lie in a row inside the rail, so Kill is within the panel instead of clipped below it.
+    const viewTile = await jobs.actionButton("View").boundingBox();
+    const killTile = await page.getByRole("button", { name: /^Kill/ }).boundingBox();
+    const railBox = await jobs.stackedDetailsPanel.boundingBox();
+    if (!viewTile || !killTile || !railBox) throw new Error("A rail tile is not rendered");
+    expect(Math.abs(killTile.y - viewTile.y)).toBeLessThanOrEqual(1);
+    expect(killTile.y + killTile.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1);
+
     // The toggle closes it again.
     await jobs.rail.setPanelOpen(false);
     await expect(jobs.rail.body()).toBeHidden();

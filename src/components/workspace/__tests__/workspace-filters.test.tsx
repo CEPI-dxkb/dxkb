@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { stubMatchMedia } from "@/test-helpers/match-media";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import {
+  countItemTypes,
   typeOptionLabels,
   WorkspaceFilters,
   WorkspaceTypePill,
@@ -11,6 +12,16 @@ import {
 stubMenuLayout();
 
 const importWait = { timeout: 5_000 };
+
+describe("countItemTypes", () => {
+  it("counts a type id that names an Object.prototype key as a number", () => {
+    const items = ["constructor", "csv", "csv"].map((type) => ({ type }));
+    const counts = countItemTypes(items as never);
+    expect(counts.constructor).toBe(1);
+    expect(counts.csv).toBe(2);
+    expect(Object.keys(counts).sort()).toEqual(["constructor", "csv"]);
+  });
+});
 
 describe("typeOptionLabels", () => {
   it("names each type as the grid's Type column does", () => {

@@ -236,6 +236,35 @@ describe("GridSearchInput", () => {
     expect(dots[0]).toHaveAttribute("aria-hidden", "true")
   })
 
+  it("marks a box focused by Tab or a click as open, so a narrow resize keeps it", () => {
+    render(
+      <GridToolbar
+        oneLine
+        search={<GridSearchInput value="" onChange={vi.fn()} placeholder="p" label="Search" />}
+      />,
+    )
+    const input = screen.getByRole("searchbox", { name: "Search" })
+    expect(input.parentElement).toHaveClass("@max-[14rem]:hidden")
+    fireEvent.focus(input)
+    expect(input.parentElement).toHaveClass("@max-[14rem]:absolute")
+    expect(input.parentElement).not.toHaveClass("@max-[14rem]:hidden")
+  })
+
+  it("makes a disabled search's reason wrapper a tab stop that names the reason", () => {
+    render(
+      <GridSearchInput
+        value=""
+        onChange={vi.fn()}
+        placeholder="p"
+        label="Search"
+        disabled
+        disabledReason="Off here"
+      />,
+    )
+    const wrapper = screen.getByRole("group", { name: "Search: Off here" })
+    expect(wrapper).toHaveAttribute("tabindex", "0")
+  })
+
   it("keeps a one-line toolbar's widths on a disabled search's reason wrapper", () => {
     render(
       <GridToolbar

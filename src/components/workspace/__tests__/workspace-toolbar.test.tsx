@@ -511,6 +511,19 @@ describe("WorkspaceToolbar", () => {
     expect(upload).toHaveAccessibleDescription("");
   });
 
+  it("makes the reason wrapper of a disabled Filters and Hidden files a tab stop that names the reason", () => {
+    renderToolbar({ isJobResult: true, showHiddenFiles: true });
+
+    for (const control of [
+      screen.getByRole("button", { name: "Filters" }),
+      screen.getByRole("switch", { name: "Hidden files" }),
+    ]) {
+      const wrapper = control.closest('[role="group"]');
+      expect(wrapper).toHaveAttribute("tabindex", "0");
+      expect(wrapper).toHaveAccessibleName(/every output/i);
+    }
+  });
+
   it("marks More actions, in its name too, while Hidden files is on, which it holds there", () => {
     renderToolbar({ showHiddenFiles: true });
     const trigger = screen.getByRole("button", { name: "More actions, 1 active" });

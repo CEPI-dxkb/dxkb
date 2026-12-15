@@ -45,6 +45,8 @@ interface WorkspaceShellProps {
   readOnly?: boolean;
   /** Bumped by an Enter-opened preview: the panel's heading takes focus. */
   openRequest?: number;
+  /** Bumped by every open of a file: the panel's Preview section opens if it was collapsed. */
+  previewRequest?: number;
 }
 
 /**
@@ -62,6 +64,7 @@ export function WorkspaceShell({
   favoritePaths,
   readOnly = false,
   openRequest,
+  previewRequest,
 }: WorkspaceShellProps) {
   const { setPanelManuallyHidden, panelExpanded, setPanelExpanded } =
     useWorkspacePanel();
@@ -83,6 +86,7 @@ export function WorkspaceShell({
           memberCountByPath={memberCountByPath}
           favoritePaths={favoritePaths}
           readOnly={readOnly}
+          previewRequest={previewRequest}
         />
       }
       emptyPanel={<DetailEmptyState message="Select an item to view details" />}

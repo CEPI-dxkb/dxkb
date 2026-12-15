@@ -467,7 +467,9 @@ describe("WorkspaceMiniBrowser bare grid look", () => {
 
   it("continues the stripe past the parent row and marks only the selected folder", async () => {
     await renderMiniBrowser({ selectedPath: betaPath });
-    const rows = (await screen.findAllByRole("row")).slice(1);
+    // A loaded row, not the skeleton rows the first render draws.
+    await screen.findByRole("row", { name: /beta/ });
+    const rows = screen.getAllByRole("row").slice(1);
     const parity = rows.map((row) => row.getAttribute("data-parity"));
     // Header row first; the parent row is index 0 (even), so the first folder is odd.
     expect(parity.slice(0, 3)).toEqual(["even", "odd", "even"]);

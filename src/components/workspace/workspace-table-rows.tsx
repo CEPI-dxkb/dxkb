@@ -25,6 +25,8 @@ import { clsx } from "cn";
 export interface SelectionModifiers {
   ctrlOrMeta: boolean;
   shift: boolean;
+  /** Where a Shift range starts when there is no anchor (the keyboard cursor). */
+  fallbackAnchorPath?: string | null;
 }
 
 /** The select column's cell: pinned to the left edge, where the cursor's marker sits. */
@@ -61,6 +63,8 @@ function SpecialRow({
   columnOrder,
   ariaRowIndex,
 }: SpecialRowProps) {
+  // Name can be hidden: the chip and label go in the first visible data column.
+  const labelColumnId = columnOrder.find((id) => id !== workspaceSelectColumnId);
   const cells = columnOrder.map((id) => ({
     id,
     metaClassName: columnClassMap[id] ?? "",
@@ -93,7 +97,7 @@ function SpecialRow({
         );
         return (
           <TableCell key={id} variant="files" className={className}>
-            {id === "name" ? (
+            {id === labelColumnId ? (
               <div className="flex min-w-0 items-center gap-2">
                 <WorkspaceTypeChip icon={Icon} />
                 <span className="truncate text-grid-muted-foreground">
@@ -257,8 +261,13 @@ export const DataRow = memo(function DataRow({
   // The first click on the icon or the link went into the item already.
   function handleNameCellDoubleClick(e: MouseEvent) {
     const target = e.target as HTMLElement;
-    if (!target.closest("[data-icon-action], [data-name-link]")) return;
-    e.stopPropagation();
+    // A file's chip never went anywhere, so its double-click opens the preview.
+    if (
+      target.closest("[data-name-link]") ||
+      (isNavigable && target.closest("[data-icon-action]"))
+    ) {
+      e.stopPropagation();
+    }
   }
 
   return (

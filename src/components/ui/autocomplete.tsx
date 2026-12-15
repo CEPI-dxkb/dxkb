@@ -115,10 +115,29 @@ function AutocompleteEmpty({
   )
 }
 
+/**
+ * A polite live region inside the popup for a note about the list ("Showing
+ * 100 of 3,365"). Like `AutocompleteEmpty`, keep it mounted and put the text
+ * and its padding on the children.
+ */
+function AutocompleteStatus({
+  className,
+  ...props
+}: AutocompletePrimitive.Status.Props) {
+  return (
+    <AutocompletePrimitive.Status
+      data-slot="autocomplete-status"
+      className={cn("text-xs text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
 export {
   Autocomplete,
   AutocompleteContent,
   AutocompleteEmpty,
+  AutocompleteStatus,
   AutocompleteInput,
   AutocompleteInputGroup,
   AutocompleteItem,

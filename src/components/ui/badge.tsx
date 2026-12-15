@@ -22,6 +22,10 @@ const badgeVariants = cva(
         accent: "bg-accent text-accent-foreground [a]:hover:bg-accent/80",
         count:
           "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
+        // A chip that is itself the button removing it (`render={<button />}`),
+        // as in ChipMultiSelect: it needs a hover and a disabled look of its own.
+        removable:
+          "max-w-full bg-secondary text-secondary-foreground hover:bg-secondary-hover disabled:opacity-50",
       },
       size: {
         default: "",

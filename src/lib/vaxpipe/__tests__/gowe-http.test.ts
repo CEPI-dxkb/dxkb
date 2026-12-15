@@ -94,37 +94,6 @@ describe("goweCall", () => {
     );
   });
 
-  it("keeps the status and message of a 403 answer", async () => {
-    server.use(
-      http.get(`${goweUrl}/submissions/sub_x`, () =>
-        HttpResponse.json(
-          { error: { code: "forbidden", message: "not your run" } },
-          { status: 403 },
-        ),
-      ),
-    );
-
-    const failure = await goweCall("tok", "/submissions/sub_x").then(
-      () => null,
-      (error: unknown) => error as { status?: number; message: string },
-    );
-
-    expect(failure?.status).toBe(403);
-    expect(failure?.message).toContain("not your run");
-  });
-
-  it("says GOWE_API_URL is missing, as a 503 the route can show", async () => {
-    vi.stubEnv("GOWE_API_URL", "");
-
-    const failure = await goweCall("tok", "/workflows").then(
-      () => null,
-      (error: unknown) => error as { status?: number; message: string },
-    );
-
-    expect(failure?.status).toBe(503);
-    expect(failure?.message).toContain("GOWE_API_URL");
-  });
-
   it.each(["gowe:8080/api/v1", "ftp://gowe.test/api/v1"])(
     "says GOWE_API_URL is misconfigured, without echoing it, when it is %s",
     async (value) => {

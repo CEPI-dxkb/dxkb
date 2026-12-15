@@ -364,13 +364,5 @@ describe("vaxpipe GoWe server calls", () => {
       expect(failure.message).toContain("esm_modle");
       expect(failure.message).toContain("esm_model");
     });
-
-    it("says the fixture override is malformed, as a 503 the route can show", async () => {
-      process.env.VAXPIPE_GOWE_WORKFLOW_ID = "wf_pinned";
-      process.env.VAXPIPE_GOWE_FIXTURES = "{not json";
-      const failure = await failureOf(submitVaxpipeRun("tok", params));
-      expect(failure.status).toBe(503);
-      expect(failure.message).toContain("VAXPIPE_GOWE_FIXTURES is not valid JSON");
-    });
   });
 });

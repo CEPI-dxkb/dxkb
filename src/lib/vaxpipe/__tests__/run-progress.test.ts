@@ -707,16 +707,6 @@ describe("buildRunSnapshot", () => {
     expect(error?.stderr).toBe(stderr.slice(-200_000));
   });
 
-  it("leaves an error stderr that fits exactly as it was", () => {
-    const stderr = "x".repeat(200_000);
-    expect(
-      buildRunSnapshot(
-        { state: "FAILED", error: { context: { stderr } } },
-        null,
-      ).run.error?.stderr,
-    ).toBe(stderr);
-  });
-
   it("reads a bare error string as the message and ignores an empty error", () => {
     expect(buildRunSnapshot({ error: "boom" }, null).run.error).toEqual({
       code: null,

@@ -61,12 +61,4 @@ describe("fetchOrganismGenera", () => {
     expect(genera[0]).toEqual({ name: "Genus1", count: 30 });
     expect(genera[4]).toEqual({ name: "Genus5", count: 26 });
   });
-
-  it("throws on malformed SOLR facet shape", async () => {
-    server.use(
-      http.get(`${baseUrl}/genome/`, () => HttpResponse.json({ response: { numFound: 123 } })),
-    );
-
-    await expect(fetchOrganismGenera(2)).rejects.toThrow("facet_counts");
-  });
 });

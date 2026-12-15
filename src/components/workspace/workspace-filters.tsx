@@ -25,7 +25,8 @@ const menuFields = ["type"] as const;
 export function countItemTypes(
   items: readonly WorkspaceItem[],
 ): Record<string, number> {
-  const counts: Record<string, number> = {};
+  // No prototype, so a type id like "constructor" is not an inherited key.
+  const counts = Object.create(null) as Record<string, number>;
   for (const item of items) {
     counts[item.type] = (counts[item.type] ?? 0) + 1;
   }

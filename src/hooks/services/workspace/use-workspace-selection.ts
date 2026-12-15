@@ -11,6 +11,8 @@ import {
 
 export interface UseWorkspaceSelectionOptions {
   processedItems: WorkspaceItem[];
+  /** The unfiltered listing: refreshes a selected item the filters now exclude. Defaults to `processedItems`. */
+  listedItems?: WorkspaceItem[];
   panelManuallyHidden: boolean;
   setPanelExpanded: (v: boolean) => void;
 }
@@ -31,6 +33,7 @@ export interface UseWorkspaceSelectionReturn {
 
 export function useWorkspaceSelection({
   processedItems,
+  listedItems,
   panelManuallyHidden,
   setPanelExpanded,
 }: UseWorkspaceSelectionOptions): UseWorkspaceSelectionReturn {
@@ -53,7 +56,10 @@ export function useWorkspaceSelection({
   }, [panelManuallyHidden]);
 
   const itemByPath = new Map(
-    processedItems.map((item) => [normalizePath(item.path), item]),
+    (listedItems ?? processedItems).map((item) => [
+      normalizePath(item.path),
+      item,
+    ]),
   );
   const refreshedItems = selectedItems.map(
     (item) => itemByPath.get(normalizePath(item.path)) ?? item,

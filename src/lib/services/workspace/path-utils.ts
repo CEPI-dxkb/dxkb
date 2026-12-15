@@ -230,11 +230,16 @@ function segmentCrumbs(
   segments: string[],
   currentUsername: string | undefined,
   hrefFor: (index: number) => string,
+  accountFirst: boolean,
 ): WorkspaceBreadcrumbDescriptor[] {
   return segments.map((segment, index) => {
     const isLast = index === segments.length - 1;
     return {
-      label: formatBreadcrumbLabel(segment, currentUsername),
+      // Only an account segment shortens to the user name; a folder keeps its own name.
+      label: formatBreadcrumbLabel(
+        segment,
+        accountFirst && index === 0 ? currentUsername : undefined,
+      ),
       href: isLast ? undefined : hrefFor(index),
       muted: !isLast,
     };
@@ -279,6 +284,7 @@ export function buildWorkspaceBreadcrumbs({
           `/workspace/public/${buildEncodedSegmentPath(
             segments.slice(0, index + 1),
           )}`,
+        true,
       ),
     ];
   }
@@ -291,6 +297,7 @@ export function buildWorkspaceBreadcrumbs({
       index === 0 && myRoot
         ? `/workspace/${encodeWorkspaceSegment(myRoot)}`
         : `/workspace/${buildEncodedSegmentPath(segments.slice(0, index + 1))}`,
+      true,
     );
   }
 
@@ -314,6 +321,7 @@ export function buildWorkspaceBreadcrumbs({
       currentUsername,
       (index) =>
         `${homeBase}/${buildEncodedSegmentPath(segments.slice(0, index + 1))}`,
+      false,
     ),
   ];
 }

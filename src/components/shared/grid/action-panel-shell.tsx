@@ -109,7 +109,14 @@ function focusHeadingWhenDrawn(
     }
     const heading = body.querySelector<HTMLElement>("[data-panel-heading]")
     if (heading) {
-      // The heading tops the panel, so it is in view: no scrolling of the card or its ancestors.
+      // Scroll the panel's own scrollers to the top (the heading tops the panel), then focus with
+      // no scrolling of the card or its ancestors.
+      for (
+        let node = heading.parentElement;
+        node && body.contains(node);
+        node = node.parentElement
+      )
+        node.scrollTop = 0
       heading.focus({ preventScroll: true })
       settle()
       return true

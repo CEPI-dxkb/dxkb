@@ -70,7 +70,7 @@ describe("InfluenzaSearch", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Search Influenza Data" })).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Search influenza genomes, segments, sequences, and proteins using subtype, host, geography, date, and sequence metadata.",
+        "Search influenza genomes and proteins using subtype, host, geography, date, and sequence metadata.",
       ),
     ).toBeInTheDocument();
   });
@@ -80,12 +80,51 @@ describe("InfluenzaSearch", () => {
 
     expectDefaults();
     const dataTypes = within(screen.getByRole("group", { name: "Data Type" })).getAllByRole("button");
-    // No Segment chip (the Required Segments accordion is not a data type).
+    // No Segment chip (the Required Segments section is not a data type).
     expect(dataTypes.map((button) => button.textContent)).toEqual(["Genome / Strain", "Protein"]);
     const notice = document.getElementById("flu-search-notice");
     expect(notice).toHaveAttribute("role", "status");
     expect(notice).toBeEmptyDOMElement();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("groups the fields into named service cards, in the legacy order", () => {
+    renderForm();
+
+    const card = (name: string) => screen.getByRole("group", { name });
+    const cards = ["Search Type", "Host and Geography", "Collection Date", "Strain and Sequence", "Refine Search"].map(
+      card,
+    );
+    for (const element of cards) expect(element).toHaveAttribute("data-slot", "card");
+    // In page order.
+    for (const [index, element] of cards.slice(1).entries())
+      expect(cards[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(card("Search Type")).getByRole("group", { name: "Predefined search" })).toBeInTheDocument();
+    expect(within(card("Search Type")).getByRole("checkbox", { name: "Exclude deprecated" })).toBeInTheDocument();
+    for (const label of ["Host Group", "Host", "Continent", "Country", "State"])
+      expect(within(card("Host and Geography")).getByLabelText(label), label).toBeInTheDocument();
+    for (const label of ["Collected From", "Collected To", "Season"])
+      expect(within(card("Collection Date")).getByLabelText(label), label).toBeInTheDocument();
+    for (const label of ["Strain Name", "Genome length (bp)", "Accessions"])
+      expect(within(card("Strain and Sequence")).getByLabelText(label), label).toBeInTheDocument();
+    for (const name of ["Required Segments", "Subtype and Classification", "Advanced options"])
+      expect(within(card("Refine Search")).getByRole("heading", { level: 2, name }), name).toBeInTheDocument();
+    expect(
+      within(card("Refine Search")).getByText(
+        "Open a section to set its filters. A closed section still filters with what it holds.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("ends with the service forms' Reset and Search row", () => {
+    renderForm();
+
+    const reset = screen.getByRole("button", { name: "Reset" });
+    expect(reset).toHaveAttribute("type", "button");
+    expect(searchButton()).toHaveAttribute("type", "submit");
+    const row = reset.closest(".service-form-controls");
+    expect(row).not.toBeNull();
+    expect(row).toContainElement(searchButton());
   });
 
   it("associates every label with its control", () => {
@@ -347,7 +386,7 @@ describe("InfluenzaSearch", () => {
         `${optionValue("product")}1`,
       ]);
 
-      await user.click(screen.getByRole("button", { name: "Show advanced" }));
+      await user.click(screen.getByRole("button", { name: "Advanced options" }));
       expect(await listedOptions(user, screen.getByLabelText("Source"))).toEqual([
         "Any",
         `${optionValue("isolationSource")}1`,

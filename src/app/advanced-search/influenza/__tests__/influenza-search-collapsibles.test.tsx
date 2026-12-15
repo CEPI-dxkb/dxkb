@@ -42,29 +42,29 @@ function segmentBox(name: string) {
   return screen.getByRole("checkbox", { name });
 }
 
-/** An accordion header, which (unlike a chip with the same name) is an expandable button. */
-function accordionHeader(name: string) {
+/** A section's toggle, which (unlike a chip with the same name) is an expandable button. */
+function sectionToggle(name: string) {
   return screen.queryAllByRole("button", { name }).find((button) => button.hasAttribute("aria-expanded"));
 }
 
-/** The influenza B subtype box: its label's text, "Subtype", also names the accordion when A is off. */
+/** The influenza B subtype box: its label's text, "Subtype", also names the Subtype section when A is off. */
 function fluBSubtypeBox() {
   return screen.getByRole("combobox", { name: "Influenza B subtype (select up to 5)" });
 }
 
-describe("InfluenzaSearch accordions", () => {
+describe("InfluenzaSearch collapsible sections", () => {
   beforeEach(() => {
     mockPush.mockClear();
     optionStates.length = 0;
   });
 
-  describe("which items show", () => {
+  describe("which sections show", () => {
     it("shows Required Segments and Subtype and Classification, open, for a default genome search", () => {
       renderForm();
 
-      expect(accordionHeader("Protein")).toBeUndefined();
+      expect(sectionToggle("Protein")).toBeUndefined();
       for (const name of ["Required Segments", "Subtype and Classification"])
-        expect(accordionHeader(name), name).toHaveAttribute("aria-expanded", "true");
+        expect(sectionToggle(name), name).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByText("Genomes must contain all selected segments.")).toBeInTheDocument();
     });
 
@@ -73,7 +73,7 @@ describe("InfluenzaSearch accordions", () => {
       await user.click(chip("Virus Type", "Influenza C"));
       await user.click(chip("Data Type", "Protein"));
 
-      expect(accordionHeader("Protein")).toHaveAttribute("aria-expanded", "true");
+      expect(sectionToggle("Protein")).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByLabelText("Gene")).toBeInTheDocument();
       expect(screen.getByLabelText("Product")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Required Segments" })).not.toBeInTheDocument();
@@ -94,29 +94,29 @@ describe("InfluenzaSearch accordions", () => {
       expect(screen.queryByLabelText("Gene")).not.toBeInTheDocument();
     });
 
-    it("names the Subtype item for what it holds, and leaves it out without influenza A or B", async () => {
+    it("names the Subtype section for what it holds, and leaves it out without influenza A or B", async () => {
       const user = renderForm();
-      expect(accordionHeader("Subtype and Classification")).toBeInTheDocument();
+      expect(sectionToggle("Subtype and Classification")).toBeInTheDocument();
 
       await user.click(chip("Virus Type", "Influenza B"));
       await user.click(chip("Virus Type", "Influenza A"));
-      expect(accordionHeader("Subtype")).toBeInTheDocument();
-      expect(accordionHeader("Subtype and Classification")).toBeUndefined();
+      expect(sectionToggle("Subtype")).toBeInTheDocument();
+      expect(sectionToggle("Subtype and Classification")).toBeUndefined();
 
       await user.click(chip("Virus Type", "Influenza C"));
       await user.click(chip("Virus Type", "Influenza B"));
-      expect(accordionHeader("Subtype")).toBeUndefined();
-      expect(accordionHeader("Subtype and Classification")).toBeUndefined();
+      expect(sectionToggle("Subtype")).toBeUndefined();
+      expect(sectionToggle("Subtype and Classification")).toBeUndefined();
     });
 
-    it("opens and closes an item from its header, and Reset opens Required Segments again", async () => {
+    it("opens and closes a section from its toggle, and Reset opens Required Segments again", async () => {
       const user = renderForm();
       const header = screen.getByRole("button", { name: "Required Segments" });
 
       await user.click(header);
       expect(header).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByRole("checkbox", { name: "PB2 (1)" })).not.toBeInTheDocument();
-      // The other items keep their state.
+      // The other sections keep their state.
       expect(screen.getByRole("button", { name: "Subtype and Classification" })).toHaveAttribute(
         "aria-expanded",
         "true",
@@ -131,6 +131,33 @@ describe("InfluenzaSearch accordions", () => {
         "aria-expanded",
         "false",
       );
+    });
+
+    it("draws each toggle as the service forms' collapsible bar, inside its level-2 heading", () => {
+      renderForm();
+
+      for (const name of ["Required Segments", "Subtype and Classification"]) {
+        const toggle = sectionToggle(name);
+        expect(toggle, name).toHaveClass("service-collapsible-trigger");
+        expect(toggle, name).toHaveAttribute("type", "button");
+        expect(toggle?.closest("h2"), name).toHaveTextContent(name);
+        // The bar sits in the bordered service collapsible, whose panel is the region the toggle names.
+        expect(toggle?.closest(".service-collapsible-container"), name).not.toBeNull();
+        expect(screen.getByRole("region", { name })).toBeInTheDocument();
+      }
+    });
+
+    it("opens and closes a section from the keyboard, without submitting the form", async () => {
+      const user = renderForm();
+      const toggle = sectionToggle("Required Segments");
+      toggle?.focus();
+
+      await user.keyboard("{Enter}");
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await user.keyboard(" ");
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(segmentBox("PB2 (1)")).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
     });
   });
 
@@ -224,6 +251,16 @@ describe("InfluenzaSearch accordions", () => {
       for (const label of ["H1 Clade (Global)", "H1 Clade (US)", "H3 Clade", "H5 Clade", "Sub-clade"])
         expect(screen.getByLabelText(label), label).toBeInTheDocument();
       expect(screen.queryByRole("combobox", { name: /^Influenza B subtype/ })).not.toBeInTheDocument();
+    });
+
+    it("gives Full Subtype a row of its own, under H and N Subtype, so its five chips fit", () => {
+      renderForm();
+
+      const rowOf = (label: string) => screen.getByLabelText(label).closest(".service-card-row");
+      expect(rowOf("H Subtype")).toBe(rowOf("N Subtype"));
+      const fullRow = rowOf("Full Subtype");
+      expect(fullRow).not.toBe(rowOf("H Subtype"));
+      expect(within(fullRow as HTMLElement).getAllByRole("combobox")).toHaveLength(1);
     });
 
     it("offers H1 to H18 and N1 to N11 as numbers, and stores the number", async () => {

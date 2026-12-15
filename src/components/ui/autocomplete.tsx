@@ -1,6 +1,8 @@
 "use client"
 
+import type * as React from "react"
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
+import { CheckIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -99,6 +101,32 @@ function AutocompleteItem({
 }
 
 /**
+ * The box at the start of an item in a list that takes several choices: drawn
+ * like `Checkbox`, checked or not. Decorative: the item carries the state as
+ * `aria-checked`.
+ */
+function AutocompleteItemCheck({
+  checked,
+  className,
+  ...props
+}: React.ComponentProps<"span"> & { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-slot="autocomplete-item-check"
+      data-checked={checked || undefined}
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground bg-background text-primary-foreground data-checked:border-primary data-checked:bg-primary dark:bg-input/30 dark:data-checked:bg-primary",
+        className
+      )}
+      {...props}
+    >
+      {checked && <CheckIcon className="size-3.5" />}
+    </span>
+  )
+}
+
+/**
  * Stays mounted because Base UI announces its text politely, so put padding on
  * the children.
  */
@@ -141,6 +169,7 @@ export {
   AutocompleteInput,
   AutocompleteInputGroup,
   AutocompleteItem,
+  AutocompleteItemCheck,
   AutocompleteList,
   AutocompleteTrigger,
 }

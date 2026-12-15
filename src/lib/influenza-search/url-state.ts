@@ -40,6 +40,24 @@ export const maxFluHashLength = 4000;
 export const fluSegmentBookmarkNotice =
   "Segment / sequence search is not available in DXKB yet; showing Genome / Strain.";
 
+/** Added to `fluSegmentBookmarkNotice` when the bookmark held a length range: it filtered segment length, which a genome search has no use for. */
+export const fluSegmentLengthNotice = "The bookmark's length range was not restored, because it filtered segment length.";
+
+/** Shown when an additional-criteria row's bookmarked type is not its field's and its values could not be carried across. */
+export const fluCriteriaTypeNotice =
+  "Some additional criteria are searched differently now, so their values were not restored.";
+
+/**
+ * The most additional-criteria rows a bookmark restores. A hash is user input
+ * and every row is a line of the form, so a crafted link with thousands of valid
+ * rows would freeze the tab; the legacy page's own bookmarks held a handful.
+ */
+export const maxRestoredAdvancedRows = 50;
+
+function fluRowsCappedNotice(): string {
+  return `Only the first ${String(maxRestoredAdvancedRows)} additional criteria rows were restored.`;
+}
+
 /** Shown when `serializeFluHash` reports `tooLarge`: the address then holds no search (the legacy page kept it in history state, DXKB does not). */
 export const fluHashTooLargeNotice = "This search is too large to bookmark or share by URL.";
 
@@ -254,15 +272,51 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
-/** Rows that name no offered column are dropped; a kind the row lacks or does not know comes from its column. */
-function restoredRow(entry: unknown): FluAdvancedRow | undefined {
+interface RestoredRow {
+  row: FluAdvancedRow;
+  /** The bookmark's type was not the field's and values could not be carried across. */
+  valuesDropped: boolean;
+}
+
+/**
+ * Rows that name no offered column are dropped. A row always takes its field's
+ * kind (a bookmarked type that differs, as for the legacy numeric Contig N50 and
+ * CheckM fields that are text here, would leave a row the form draws as one kind
+ * and Search refuses as the other). Its values come across only from a range
+ * that names one value (From equal to To) into a text field; any other
+ * mismatch starts the row empty, since a bound is not an equality and a text
+ * value is not a range.
+ */
+function restoredRow(entry: unknown): RestoredRow | undefined {
   const parsed = advancedRowSchema.safeParse(entry);
   if (!parsed.success) return undefined;
   const { op, column, type, value, from, to } = parsed.data;
   const field = fluAdvancedField(column);
   if (!field) return undefined;
-  const kind = type ?? field.kind;
-  return kind === "str" ? { op, column, kind, value } : { op, column, kind, from, to };
+  const { kind } = field;
+  if (type === undefined || type === kind) {
+    return { row: kind === "str" ? { op, column, kind, value } : { op, column, kind, from, to }, valuesDropped: false };
+  }
+  const hadValues = value !== "" || from !== "" || to !== "";
+  const single = type !== "str" && from !== "" && from === to ? from : "";
+  if (kind === "str") {
+    return { row: { op, column, kind, value: single }, valuesDropped: hadValues && single === "" };
+  }
+  return { row: { op, column, kind, from: "", to: "" }, valuesDropped: hadValues };
+}
+
+/** The first `maxRestoredAdvancedRows` rows that restore; stops reading at the cap, so a huge `advanced` array costs nothing more. */
+function restoredRows(entries: readonly unknown[]): { rows: FluAdvancedRow[]; valuesDropped: boolean; capped: boolean } {
+  const rows: FluAdvancedRow[] = [];
+  let valuesDropped = false;
+  for (const entry of entries) {
+    const restored = restoredRow(entry);
+    if (!restored) continue;
+    if (rows.length === maxRestoredAdvancedRows) return { rows, valuesDropped, capped: true };
+    rows.push(restored.row);
+    valuesDropped ||= restored.valuesDropped;
+  }
+  return { rows, valuesDropped, capped: false };
 }
 
 /** The patch a `fields` object makes: only the keys it holds, each coerced to its field's type. */
@@ -330,15 +384,28 @@ export function parseFluHash(hash: string): { state: FluSearchState; notice?: st
   const bookmark = parsed.data;
 
   const isSegment = bookmark.dataType === "segment";
+  const fields = restoredFields(bookmark.fields);
+  // A segment bookmark's length range filtered segment length; a genome search would filter genome length with it.
+  const droppedLength = isSegment && ((fields.lengthFrom ?? "") !== "" || (fields.lengthTo ?? "") !== "");
+  const criteria = restoredRows(bookmark.advanced);
   const state = applyFluChange(restoreBase, {
-    ...restoredFields(bookmark.fields),
+    ...fields,
+    ...(isSegment ? { lengthFrom: "", lengthTo: "" } : {}),
     dataType: isSegment ? "genome" : bookmark.dataType,
     virusTypes: bookmark.virusTypes.filter(isVirusType),
     accessions: bookmark.accessions,
-    advanced: withFirstRowAnd(bookmark.advanced.flatMap((entry) => restoredRow(entry) ?? [])),
+    advanced: withFirstRowAnd(criteria.rows),
     showAdvanced: bookmark.showAdvanced,
   });
-  return isSegment ? { state, notice: fluSegmentBookmarkNotice } : { state };
+  const notice = [
+    isSegment ? fluSegmentBookmarkNotice : undefined,
+    droppedLength ? fluSegmentLengthNotice : undefined,
+    criteria.valuesDropped ? fluCriteriaTypeNotice : undefined,
+    criteria.capped ? fluRowsCappedNotice() : undefined,
+  ]
+    .filter((part) => part !== undefined)
+    .join(" ");
+  return notice === "" ? { state } : { state, notice };
 }
 
 // ---------------------------------------------------------------------------

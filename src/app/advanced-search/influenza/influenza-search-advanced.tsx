@@ -5,18 +5,9 @@ import { useEffect, useRef } from "react";
 
 import { SearchableSelect } from "@/components/search/searchable-select";
 import { ServiceAddButton } from "@/components/services/form-ui/service-add-button";
-import {
-  ServiceCardContent,
-  ServiceCardDescription,
-  ServiceCardHeader,
-  ServiceCardTitle,
-} from "@/components/services/form-ui/service-card";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
-import { Button } from "@/components/ui/button";
-import { Card, CardAction } from "@/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
   SelectContent,
@@ -26,9 +17,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { FieldItem } from "@/components/ui/tanstack-form";
 import { fluAdvancedField, fluAdvancedFields } from "@/lib/influenza-search/advanced-fields";
 import type { FluAdvancedOperator, FluAdvancedRow } from "@/lib/influenza-search/types";
 
+import { FluCollapsibleSection } from "./influenza-search-collapsibles";
 import { FluDateField, type FluOptionSectionProps, type FluSectionProps } from "./influenza-search-sections";
 
 // ---------------------------------------------------------------------------
@@ -306,14 +299,14 @@ function AdditionalCriteria({ state, onChange }: FluSectionProps) {
 }
 
 // ---------------------------------------------------------------------------
-// The card
+// The section
 // ---------------------------------------------------------------------------
 
 /**
- * The collapsed-by-default "Advanced options" card: BioProject, the submission
+ * The collapsed-by-default "Advanced options" section: BioProject, the submission
  * dates, source, passage and the additional criteria. Whether it is open is part
  * of the search state (`showAdvanced`), which also decides whether the source and
- * passage lists are read; a closed card still searches with what it holds.
+ * passage lists are read; a closed section still searches with what it holds.
  */
 export function FluAdvancedOptions({
   state,
@@ -321,96 +314,79 @@ export function FluAdvancedOptions({
   options,
 }: FluSectionProps & Pick<FluOptionSectionProps, "options">) {
   return (
-    <Card>
-      <Collapsible
-        open={state.showAdvanced}
-        onOpenChange={(showAdvanced) => {
-          onChange({ showAdvanced });
-        }}
-        className="flex flex-col gap-4"
-      >
-        <ServiceCardHeader>
-          {/* The card title is a div, so the heading is its own element: the level-2 heading its siblings, the accordion items, are. */}
-          <ServiceCardTitle>
-            <h2>Advanced options</h2>
-          </ServiceCardTitle>
-          <ServiceCardDescription>
-            Filter by BioProject, submission date, isolation source, and passage history.
-          </ServiceCardDescription>
-          <CardAction>
-            <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" />}>
-              {state.showAdvanced ? "Hide advanced" : "Show advanced"}
-            </CollapsibleTrigger>
-          </CardAction>
-        </ServiceCardHeader>
-        <CollapsibleContent keepMounted={false} className="space-y-4">
-          <ServiceCardContent>
-            <div className="service-card-row">
-              <div className="service-card-row-item">
-                <ServiceLabel htmlFor="flu-bioproject">BioProject</ServiceLabel>
-                <ServiceInput
-                  id="flu-bioproject"
-                  value={state.bioproject}
-                  placeholder="e.g. PRJNA1102327"
-                  autoComplete="off"
-                  onChange={(event) => {
-                    onChange({ bioproject: event.target.value });
-                  }}
-                />
-              </div>
-              <FluDateField
-                id="flu-submitted-from"
-                label="Submitted From"
-                value={state.submissionDateFrom}
-                onChange={(submissionDateFrom) => {
-                  onChange({ submissionDateFrom });
-                }}
-              />
-              <FluDateField
-                id="flu-submitted-to"
-                label="Submitted To"
-                value={state.submissionDateTo}
-                onChange={(submissionDateTo) => {
-                  onChange({ submissionDateTo });
-                }}
-              />
-            </div>
-            <Separator />
-            <div className="service-card-row">
-              <div className="service-card-row-item">
-                <ServiceLabel htmlFor="flu-source">Source</ServiceLabel>
-                <SearchableSelect
-                  id="flu-source"
-                  options={options.isolationSource.options}
-                  value={state.isolationSource}
-                  ariaLabel="Source"
-                  isLoading={options.isolationSource.isLoading}
-                  error={options.isolationSource.error}
-                  onChange={(isolationSource) => {
-                    onChange({ isolationSource });
-                  }}
-                />
-              </div>
-              <div className="service-card-row-item">
-                <ServiceLabel htmlFor="flu-passage">Passage</ServiceLabel>
-                <SearchableSelect
-                  id="flu-passage"
-                  options={options.passage.options}
-                  value={state.passage}
-                  ariaLabel="Passage"
-                  isLoading={options.passage.isLoading}
-                  error={options.passage.error}
-                  onChange={(passage) => {
-                    onChange({ passage });
-                  }}
-                />
-              </div>
-            </div>
-            <Separator />
-            <AdditionalCriteria state={state} onChange={onChange} />
-          </ServiceCardContent>
-        </CollapsibleContent>
-      </Collapsible>
-    </Card>
+    <FluCollapsibleSection
+      title="Advanced options"
+      open={state.showAdvanced}
+      onOpenChange={(showAdvanced) => {
+        onChange({ showAdvanced });
+      }}
+    >
+      <p className="text-sm text-muted-foreground">
+        Filter by BioProject, submission date, isolation source, passage history, and additional criteria.
+      </p>
+      <div className="service-card-row">
+        {/* A service form's field item (grid), as Strain Name: a flex column would squash the input below its 32px height. */}
+        <FieldItem className="w-full">
+          <ServiceLabel htmlFor="flu-bioproject">BioProject</ServiceLabel>
+          <ServiceInput
+            id="flu-bioproject"
+            value={state.bioproject}
+            placeholder="e.g. PRJNA1102327"
+            autoComplete="off"
+            onChange={(event) => {
+              onChange({ bioproject: event.target.value });
+            }}
+          />
+        </FieldItem>
+        <FluDateField
+          id="flu-submitted-from"
+          label="Submitted From"
+          value={state.submissionDateFrom}
+          onChange={(submissionDateFrom) => {
+            onChange({ submissionDateFrom });
+          }}
+        />
+        <FluDateField
+          id="flu-submitted-to"
+          label="Submitted To"
+          value={state.submissionDateTo}
+          onChange={(submissionDateTo) => {
+            onChange({ submissionDateTo });
+          }}
+        />
+      </div>
+      <div className="service-card-row">
+        <div className="service-card-row-item">
+          <ServiceLabel htmlFor="flu-source">Source</ServiceLabel>
+          <SearchableSelect
+            id="flu-source"
+            options={options.isolationSource.options}
+            value={state.isolationSource}
+            ariaLabel="Source"
+            isLoading={options.isolationSource.isLoading}
+            error={options.isolationSource.error}
+            onChange={(isolationSource) => {
+              onChange({ isolationSource });
+            }}
+          />
+        </div>
+        <div className="service-card-row-item">
+          <ServiceLabel htmlFor="flu-passage">Passage</ServiceLabel>
+          <SearchableSelect
+            id="flu-passage"
+            options={options.passage.options}
+            value={state.passage}
+            ariaLabel="Passage"
+            isLoading={options.passage.isLoading}
+            error={options.passage.error}
+            onChange={(passage) => {
+              onChange({ passage });
+            }}
+          />
+        </div>
+      </div>
+      <Separator />
+      <AdditionalCriteria state={state} onChange={onChange} />
+    </FluCollapsibleSection>
   );
 }

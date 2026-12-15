@@ -316,3 +316,33 @@ describe("theme contrast: page-title", () => {
     },
   );
 });
+
+/**
+ * `Button variant="field-active"` (a lit chip: the Influenza Search data and
+ * virus types, the Jobs date filter's active state) draws its dark-theme text
+ * in the link color over a 10% tint of it (`dark:bg-link/10 dark:text-link`).
+ * The light themes keep `text-primary` on `bg-primary/5`, which is under 4.5:1
+ * in violet-light, as `text-primary` is on that theme's card anywhere.
+ */
+const activeFieldTintShare = 0.1;
+
+describe("theme contrast: the active field chip in dark themes", () => {
+  it.each(darkThemeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the lit chip's link text at 4.5:1 on its own tinted fill, on the card and the page",
+    (_theme, block) => {
+      const scopes = [
+        ["", themeScope(block)],
+        [" in the services layout", serviceScope(block)],
+      ] as const;
+      for (const [where, scope] of scopes) {
+        const srgb = (name: string) => oklabToSrgb(resolveVariable(name, scope));
+        for (const surface of ["--card", "--background"]) {
+          const fill = paintOver(srgb("--link"), activeFieldTintShare, srgb(surface));
+          expect(srgbContrast(srgb("--link"), fill), `links on their tint over ${surface}${where}`).toBeGreaterThanOrEqual(
+            minimumContrast,
+          );
+        }
+      }
+    },
+  );
+});

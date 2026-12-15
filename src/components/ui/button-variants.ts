@@ -41,8 +41,10 @@ export const buttonVariants = cva(
           "rounded-sm border-border text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         field:
           "border-input bg-background font-normal hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // Dark themes draw the lit state in the link color (`--primary` is a dark fill there,
+        // 2-3:1 as text); `theme-contrast.test.ts` holds the text at 4.5:1 on its own tint.
         "field-active":
-          "border-primary bg-primary/5 font-normal text-primary hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:text-foreground dark:hover:bg-input/50",
+          "border-primary bg-primary/5 font-normal text-primary hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-link dark:bg-link/10 dark:text-link dark:hover:bg-input/50 dark:hover:text-foreground",
         "ghost-accent":
           "rounded-full hover:bg-accent hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-foreground",
         "ghost-accent-primary":

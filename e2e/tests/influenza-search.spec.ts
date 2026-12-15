@@ -203,14 +203,15 @@ test.describe("Influenza Search", () => {
       await page.keyboard.press("Tab");
       await expect(form.optionList).toBeHidden();
       await expect(form.host).not.toBeFocused();
-      if (browserName === "webkit") {
-        // WebKit's Tab skips buttons (Safari's default), so the chips are no
-        // stop: the next text box is.
-        await expect(form.continent).toBeFocused();
-      } else {
-        // The chips leave the tab order only while the list is open.
-        await expect(form.removeChip("Chicken")).toBeFocused();
-        await page.keyboard.press("Tab");
+      // The chips sit inside the field before the text box, so Tab moves on to
+      // the next field, and Shift+Tab comes back.
+      await expect(form.continent).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(form.host).toBeFocused();
+      if (browserName !== "webkit") {
+        // The chips are tab stops again once the list is closed (WebKit's Tab
+        // skips buttons, Safari's default).
+        await page.keyboard.press("Shift+Tab");
         await expect(form.removeChip("Duck")).toBeFocused();
       }
     });

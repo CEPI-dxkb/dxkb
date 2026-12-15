@@ -1,15 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, type ReactNode } from "react";
 
 import { SearchableSelect } from "@/components/search/searchable-select";
-import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+  ServiceCollapsible,
+  ServiceCollapsibleContent,
+  ServiceCollapsibleTrigger,
+} from "@/components/services/form-ui/service-collapsible";
+import { ServiceLabel } from "@/components/services/form-ui/service-label";
 import {
   fluHaSubtypeOptions,
   fluNaSubtypeOptions,
@@ -24,15 +24,57 @@ import {
   type FluOptionSectionProps,
 } from "./influenza-search-sections";
 
-/** The accordion items, in page order. All start open; Reset opens Segments again (legacy). */
-export const fluAccordionSections = ["protein", "segments", "subtype"] as const;
+/** The collapsible sections the page opens and closes, in page order. All start open; Reset opens Segments again (legacy). */
+export const fluCollapsibleSections = ["protein", "segments", "subtype"] as const;
 
-export type FluAccordionSection = (typeof fluAccordionSections)[number];
+export type FluCollapsibleSection = (typeof fluCollapsibleSections)[number];
 
-export interface FluAccordionsProps extends FluOptionSectionProps {
-  /** The items that are open. */
-  openSections: readonly string[];
-  onOpenSectionsChange: (open: string[]) => void;
+export interface FluCollapsiblesProps extends FluOptionSectionProps {
+  /** The sections that are open. */
+  openSections: readonly FluCollapsibleSection[];
+  onOpenSectionsChange: (open: FluCollapsibleSection[]) => void;
+}
+
+// ---------------------------------------------------------------------------
+// The section
+// ---------------------------------------------------------------------------
+
+/**
+ * One collapsible section in the service forms' look (`ServiceCollapsible`: a
+ * bordered box whose tinted bar, title and chevron open it; compare BLAST's
+ * "Advanced Options"). The title is a level-2 heading around the bar's button
+ * (the disclosure pattern: the heading keeps its level, the button its role), and
+ * the panel is a region the button names. A closed panel is unmounted, and its
+ * fields still filter with what they hold: the state, not the DOM, is the search.
+ */
+export function FluCollapsibleSection({
+  title,
+  open,
+  onOpenChange,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const toggleId = useId();
+  return (
+    <ServiceCollapsible open={open} onOpenChange={onOpenChange}>
+      <h2>
+        <ServiceCollapsibleTrigger id={toggleId} type="button">
+          {title}
+          <ChevronDown
+            aria-hidden="true"
+            className={`size-4 transition-transform ${open ? "rotate-180 transform" : ""}`}
+          />
+        </ServiceCollapsibleTrigger>
+      </h2>
+      <ServiceCollapsibleContent keepMounted={false} role="region" aria-labelledby={toggleId}>
+        {children}
+      </ServiceCollapsibleContent>
+    </ServiceCollapsible>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -89,7 +131,7 @@ function SegmentFields({ state, onChange, visibility }: FluOptionSectionProps) {
   const allSelected = shown.every((segment) => state.segments.includes(segment));
   return (
     <div className="space-y-3">
-      <p className="text-muted-foreground">Genomes must contain all selected segments.</p>
+      <p className="text-sm text-muted-foreground">Genomes must contain all selected segments.</p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <CheckboxField
           id="flu-segments-all"
@@ -137,44 +179,49 @@ function SubtypeFields({ state, onChange, options, visibility }: FluOptionSectio
   return (
     <div className="space-y-4">
       {visibility.fluA && (
-        <div className="service-card-row">
-          <FluMultiSelectField
-            id="flu-h-subtype"
-            label="H Subtype"
-            ariaLabel="H subtype (select up to 5)"
-            help={hSubtypeHelp}
-            placeholder="Add up to 5"
-            value={state.haSubtype}
-            list={{ ...staticList, options: fluHaSubtypeOptions }}
-            onChange={(haSubtype) => {
-              onChange({ haSubtype });
-            }}
-          />
-          <FluMultiSelectField
-            id="flu-n-subtype"
-            label="N Subtype"
-            ariaLabel="N subtype (select up to 5)"
-            help={nSubtypeHelp}
-            placeholder="Add up to 5"
-            value={state.naSubtype}
-            list={{ ...staticList, options: fluNaSubtypeOptions }}
-            onChange={(naSubtype) => {
-              onChange({ naSubtype });
-            }}
-          />
-          <FluMultiSelectField
-            id="flu-full-subtype"
-            label="Full Subtype"
-            ariaLabel="Full subtype (select up to 5)"
-            help={fullSubtypeHelp}
-            placeholder="Add up to 5"
-            value={state.fullSubtype}
-            list={options.fullSubtype}
-            onChange={(fullSubtype) => {
-              onChange({ fullSubtype });
-            }}
-          />
-        </div>
+        <>
+          <div className="service-card-row">
+            <FluMultiSelectField
+              id="flu-h-subtype"
+              label="H Subtype"
+              ariaLabel="H subtype (select up to 5)"
+              help={hSubtypeHelp}
+              placeholder="Add up to 5"
+              value={state.haSubtype}
+              list={{ ...staticList, options: fluHaSubtypeOptions }}
+              onChange={(haSubtype) => {
+                onChange({ haSubtype });
+              }}
+            />
+            <FluMultiSelectField
+              id="flu-n-subtype"
+              label="N Subtype"
+              ariaLabel="N subtype (select up to 5)"
+              help={nSubtypeHelp}
+              placeholder="Add up to 5"
+              value={state.naSubtype}
+              list={{ ...staticList, options: fluNaSubtypeOptions }}
+              onChange={(naSubtype) => {
+                onChange({ naSubtype });
+              }}
+            />
+          </div>
+          {/* A row of its own: five full subtypes (H5N1 … H1N2v) need a 359px field to show without "+N". */}
+          <div className="service-card-row">
+            <FluMultiSelectField
+              id="flu-full-subtype"
+              label="Full Subtype"
+              ariaLabel="Full subtype (select up to 5)"
+              help={fullSubtypeHelp}
+              placeholder="Add up to 5"
+              value={state.fullSubtype}
+              list={options.fullSubtype}
+              onChange={(fullSubtype) => {
+                onChange({ fullSubtype });
+              }}
+            />
+          </div>
+        </>
       )}
       {visibility.fluB && (
         <div className="service-card-row">
@@ -284,56 +331,47 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
 }
 
 // ---------------------------------------------------------------------------
-// The accordion
+// The sections
 // ---------------------------------------------------------------------------
 
-/** The panel clips what overflows it, so the room for the fields' focus rings is inside it. */
-function PanelBody({ children }: { children: ReactNode }) {
-  return <div className="px-1 pt-1">{children}</div>;
-}
-
 /**
- * The Protein, Segments and Subtype and Classification items. Each shows by the
- * form's own visibility (`fluFieldVisibility`), so a data type or virus type
- * that has no use for one leaves it out; the open items are the page's state, so
- * Reset can open Segments again.
+ * The Protein, Required Segments and Subtype and Classification sections. Each
+ * shows by the form's own visibility (`fluFieldVisibility`), so a data type or
+ * virus type that has no use for one leaves it out; which are open is the page's
+ * state, so Reset can open Segments again.
  */
-export function FluAccordions({ openSections, onOpenSectionsChange, ...sectionProps }: FluAccordionsProps) {
+export function FluCollapsibles({ openSections, onOpenSectionsChange, ...sectionProps }: FluCollapsiblesProps) {
   const { visibility } = sectionProps;
+  function sectionState(section: FluCollapsibleSection) {
+    return {
+      open: openSections.includes(section),
+      onOpenChange: (open: boolean) => {
+        onOpenSectionsChange(
+          open ? [...openSections, section] : openSections.filter((entry) => entry !== section),
+        );
+      },
+    };
+  }
   return (
-    <Accordion multiple value={[...openSections]} onValueChange={onOpenSectionsChange}>
+    <>
       {visibility.proteinSection && (
-        <AccordionItem value="protein">
-          <AccordionTrigger headingLevel={2}>Protein</AccordionTrigger>
-          <AccordionContent>
-            <PanelBody>
-              <ProteinFields {...sectionProps} />
-            </PanelBody>
-          </AccordionContent>
-        </AccordionItem>
+        <FluCollapsibleSection title="Protein" {...sectionState("protein")}>
+          <ProteinFields {...sectionProps} />
+        </FluCollapsibleSection>
       )}
       {visibility.segmentsSection && (
-        <AccordionItem value="segments">
-          <AccordionTrigger headingLevel={2}>Required Segments</AccordionTrigger>
-          <AccordionContent>
-            <PanelBody>
-              <SegmentFields {...sectionProps} />
-            </PanelBody>
-          </AccordionContent>
-        </AccordionItem>
+        <FluCollapsibleSection title="Required Segments" {...sectionState("segments")}>
+          <SegmentFields {...sectionProps} />
+        </FluCollapsibleSection>
       )}
       {visibility.subtypeSection && (
-        <AccordionItem value="subtype">
-          <AccordionTrigger headingLevel={2}>
-            {visibility.fluA ? "Subtype and Classification" : "Subtype"}
-          </AccordionTrigger>
-          <AccordionContent>
-            <PanelBody>
-              <SubtypeFields {...sectionProps} />
-            </PanelBody>
-          </AccordionContent>
-        </AccordionItem>
+        <FluCollapsibleSection
+          title={visibility.fluA ? "Subtype and Classification" : "Subtype"}
+          {...sectionState("subtype")}
+        >
+          <SubtypeFields {...sectionProps} />
+        </FluCollapsibleSection>
       )}
-    </Accordion>
+    </>
   );
 }

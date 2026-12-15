@@ -259,14 +259,13 @@ describe("layout spacing scale", () => {
     );
   });
 
-  // The Influenza Search form is no `[type]` page but sits in the same shell, so it
-  // stacks its cards the same way; its page adds no wrapper of its own (the layout's
-  // `service-container` carries `px-gutter py-6`).
+  // The Influenza Search form is no `[type]` page but sits in the same shell, and is
+  // built like a service form, so it stacks its cards with `service-form-section`
+  // (`space-y-flow`, pinned above); its page adds no wrapper of its own (the
+  // layout's `service-container` carries `px-gutter py-6`).
   it("advanced-search/influenza/influenza-search.tsx stacks its cards on the flow gap", () => {
     const source = read("src/app/advanced-search/influenza/influenza-search.tsx");
-    expect(source).toContain(
-      '<form onSubmit={handleSubmit} onReset={handleReset} className="space-y-flow">',
-    );
+    expect(source).toContain('<form onSubmit={handleSubmit} className="service-form-section">');
     const page = read("src/app/advanced-search/influenza/page.tsx");
     expect(page).not.toMatch(/className=/);
   });

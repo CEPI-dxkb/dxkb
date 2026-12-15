@@ -91,6 +91,9 @@ describe("SearchableSelect", () => {
       expect(optionNames()).toEqual(["Any", ...continents.map((option) => option.value)]);
     });
     expect(screen.getByRole("option", { name: /North America/ })).toHaveTextContent("210,000");
+    // One choice: no check boxes or summary line, unlike ChipMultiSelect.
+    expect(screen.getByRole("option", { name: /North America/ })).not.toHaveAttribute("aria-checked");
+    expect(screen.queryByText(/selected|Select up to/)).toBeNull();
   });
 
   it("picks an option and shows it in the box", async () => {

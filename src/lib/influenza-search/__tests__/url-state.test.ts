@@ -1,11 +1,15 @@
 import { fluAdvancedField } from "../advanced-fields";
+import { buildInfluenzaSearch } from "../build-query";
 import { applyFluChange } from "../normalize";
 import { fluPresets } from "../options";
 import { defaultFluSearchState, type FluAdvancedRow, type FluSearchState } from "../types";
 import {
+  fluCriteriaTypeNotice,
   fluSegmentBookmarkNotice,
+  fluSegmentLengthNotice,
   isDefaultFluState,
   maxFluHashLength,
+  maxRestoredAdvancedRows,
   parseFluHash,
   serializeFluHash,
 } from "../url-state";
@@ -115,6 +119,34 @@ describe("parseFluHash", () => {
       "Segment / sequence search is not available in DXKB yet; showing Genome / Strain.",
     );
     expect(result?.notice).toBe(fluSegmentBookmarkNotice);
+  });
+
+  it("clears the length range of a legacy segment bookmark, which filtered segment length, and says so", () => {
+    const result = parseFluHash(
+      legacyHash({
+        version: 1,
+        dataType: "segment",
+        virusTypes: ["A"],
+        fields: { excludeDeprecated: true, segHA: true, seqLengthFrom: "1700", seqLengthTo: "1800" },
+        accessions: "",
+        advanced: [],
+        showAdvanced: false,
+      }),
+    );
+    expect(result?.state).toMatchObject({ dataType: "genome", segments: ["HA"], lengthFrom: "", lengthTo: "" });
+    expect(result?.notice).toBe(`${fluSegmentBookmarkNotice} ${fluSegmentLengthNotice}`);
+    expect(result?.notice).toContain("The bookmark's length range was not restored");
+  });
+
+  it("keeps the length range of a genome or protein bookmark", () => {
+    const fields = { excludeDeprecated: true, seqLengthFrom: "1700", seqLengthTo: "1800" };
+    for (const dataType of ["genome", "protein"]) {
+      const result = parseFluHash(
+        legacyHash({ version: 1, dataType, virusTypes: ["A"], fields, accessions: "", advanced: [], showAdvanced: false }),
+      );
+      expect(result?.state).toMatchObject({ lengthFrom: "1700", lengthTo: "1800" });
+      expect(result?.notice).toBeUndefined();
+    }
   });
 
   it("gives no notice for a genome or protein bookmark", () => {
@@ -320,6 +352,112 @@ describe("parseFluHash", () => {
         { op: "NOT", column: "gc_content", kind: "numeric", from: "40.5", to: "45" },
         { op: "AND", column: "completion_date", kind: "date", from: "2020-01-01", to: "2021" },
       ]);
+    });
+
+    describe("a bookmarked type that is not the field's", () => {
+      /** The legacy page offered Contig N50 and the CheckM fields as numbers; here they are text. */
+      function legacyContigBookmark(row: Record<string, unknown>): string {
+        return legacyHash({
+          version: 1,
+          fields: {},
+          advanced: [{ op: "AND", column: "contig_n50", type: "numeric", ...row }],
+        });
+      }
+
+      it("restores the row as the field's kind, and drops a range that cannot be a text value", () => {
+        const result = parseFluHash(legacyContigBookmark({ from: "1000", to: "2000" }));
+        expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "" }]);
+        expect(result?.notice).toBe(fluCriteriaTypeNotice);
+      });
+
+      it("drops a one-sided bound too: 'at least 1000' is not the value 1000", () => {
+        const result = parseFluHash(legacyContigBookmark({ from: "1000" }));
+        expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "" }]);
+        expect(result?.notice).toBe(fluCriteriaTypeNotice);
+      });
+
+      it("keeps a range that names one value as that text value, without a notice", () => {
+        const result = parseFluHash(legacyContigBookmark({ from: "1000", to: "1000" }));
+        expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "1000" }]);
+        expect(result?.notice).toBeUndefined();
+      });
+
+      it("gives no notice when the mismatched row had nothing to lose", () => {
+        const result = parseFluHash(legacyContigBookmark({}));
+        expect(result?.state.advanced).toEqual([{ op: "AND", column: "contig_n50", kind: "str", value: "" }]);
+        expect(result?.notice).toBeUndefined();
+      });
+
+      it("restores a text, numeric or date value under the wrong type as the field's kind, values dropped", () => {
+        const result = parseFluHash(
+          legacyHash({
+            version: 1,
+            fields: {},
+            advanced: [
+              { op: "AND", column: "genome_length", type: "str", value: "5000" },
+              { op: "AND", column: "completion_date", type: "numeric", from: "2020", to: "2021" },
+              { op: "AND", column: "host_group", type: "date", from: "2020", to: "2021" },
+            ],
+          }),
+        );
+        expect(result?.state.advanced).toEqual([
+          { op: "AND", column: "genome_length", kind: "numeric", from: "", to: "" },
+          { op: "AND", column: "completion_date", kind: "date", from: "", to: "" },
+          { op: "AND", column: "host_group", kind: "str", value: "" },
+        ]);
+        expect(result?.notice).toBe(fluCriteriaTypeNotice);
+      });
+
+      it("searches without the 'is searched by text' error, and writes the corrected type back", () => {
+        const state = restored(legacyContigBookmark({ from: "1000", to: "1000" }));
+        const search = buildInfluenzaSearch(state);
+        expect(search.ok).toBe(true);
+        expect(search.ok && search.rql).toContain("eq(contig_n50,1000)");
+
+        const written = fluSearchJson(serializeFluHash(state).hash);
+        expect(written).toMatchObject({ advanced: [{ column: "contig_n50", type: "str", value: "1000" }] });
+        expect(restored(serializeFluHash(state).hash)).toEqual(state);
+      });
+
+      it("searches a row whose values were dropped as no row at all", () => {
+        const search = buildInfluenzaSearch(restored(legacyContigBookmark({ from: "1000", to: "2000" })));
+        expect(search.ok).toBe(true);
+        expect(search.ok && search.rql).not.toContain("contig_n50");
+      });
+    });
+
+    it("restores at most the first maxRestoredAdvancedRows rows, and says rows were dropped", () => {
+      const rows = Array.from({ length: 5_000 }, (_, index) => ({
+        op: "AND",
+        column: "host_group",
+        type: "str",
+        value: `value ${String(index)}`,
+      }));
+      const result = parseFluHash(legacyHash({ version: 1, fields: {}, advanced: rows }));
+      expect(result?.state.advanced).toHaveLength(maxRestoredAdvancedRows);
+      expect(result?.state.advanced[0]).toMatchObject({ value: "value 0" });
+      expect(result?.state.advanced.at(-1)).toMatchObject({ value: `value ${String(maxRestoredAdvancedRows - 1)}` });
+      expect(result?.notice).toContain(`first ${String(maxRestoredAdvancedRows)}`);
+    });
+
+    it("restores exactly maxRestoredAdvancedRows rows without a notice", () => {
+      const rows = Array.from({ length: maxRestoredAdvancedRows }, (_, index) => ({
+        op: "AND",
+        column: "host_group",
+        type: "str",
+        value: `value ${String(index)}`,
+      }));
+      const result = parseFluHash(legacyHash({ version: 1, fields: {}, advanced: rows }));
+      expect(result?.state.advanced).toHaveLength(maxRestoredAdvancedRows);
+      expect(result?.notice).toBeUndefined();
+    });
+
+    it("counts only rows that restore towards the cap", () => {
+      const junk = Array.from({ length: 200 }, () => ({ op: "AND", column: "not_a_field", type: "str", value: "x" }));
+      const real = { op: "AND", column: "host_group", type: "str", value: "Human" };
+      const result = parseFluHash(legacyHash({ version: 1, fields: {}, advanced: [...junk, real] }));
+      expect(result?.state.advanced).toEqual([{ op: "AND", column: "host_group", kind: "str", value: "Human" }]);
+      expect(result?.notice).toBeUndefined();
     });
 
     it("drops rows with an empty, header or unknown column", () => {

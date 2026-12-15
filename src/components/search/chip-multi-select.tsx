@@ -1,7 +1,7 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import {
@@ -17,9 +17,15 @@ import {
   optionLabel,
   type SelectOption,
 } from "@/components/search/option-filter";
-import { ServiceAutocompleteInput } from "@/components/services/form-ui/service-autocomplete";
-import { Autocomplete } from "@/components/ui/autocomplete";
+import {
+  Autocomplete,
+  AutocompleteInput,
+  AutocompleteInputGroup,
+  AutocompleteTrigger,
+} from "@/components/ui/autocomplete";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
 export interface ChipMultiSelectProps {
   /** The input's id, for the caller's `<label htmlFor>`. */
@@ -27,7 +33,7 @@ export interface ChipMultiSelectProps {
   options: readonly SelectOption[];
   value: readonly string[];
   onChange: (next: string[]) => void;
-  /** How many values can be chosen; at the limit the text box is disabled. */
+  /** How many values can be chosen; at the limit the list offers no more. */
   max?: number;
   placeholder?: string;
   /** The input's accessible name: Base UI hides the page's labels while the list is open. */
@@ -38,23 +44,106 @@ export interface ChipMultiSelectProps {
   /** Why the options could not be loaded; shown under the control, which stays usable. */
   error?: string | null;
   disabled?: boolean;
-  /** The chevron button's name; defaults to "Show <ariaLabel> options". */
+  /** The list button's name; defaults to "Show <ariaLabel> options". */
   triggerLabel?: string;
 }
 
 interface FocusRequest {
-  target: "input" | "lastChip";
   /** How many values the change leaves; focus waits until `value` has them. */
   count: number;
   /** How many values there were when it was asked for; any other length than this or `count` drops the request. */
   from: number;
 }
 
+/** How many chips the row shows, measured for one set of chips. */
+interface ChipFit {
+  key: string;
+  count: number;
+}
+
 /**
- * A type-ahead multi-select: each picked option becomes a chip under the box,
- * pressing a chip (or Backspace in the empty box) removes it, and at `max` the
- * box is disabled with a note saying why. Values missing from `options` (a
- * restored bookmark, a list still loading) are kept and shown as they are.
+ * How many chips, from the first, fit in `available` pixels: all of them when
+ * they fit as they are, otherwise as many as fit beside a "+N" chip
+ * `moreWidth` wide (possibly none). `gap` separates every two chips.
+ */
+export function fitChipCount(
+  widths: readonly number[],
+  available: number,
+  gap: number,
+  moreWidth: number,
+): number {
+  const total = widths.reduce((sum, width, index) => sum + width + (index > 0 ? gap : 0), 0);
+  if (total <= available) return widths.length;
+  let used = 0;
+  let count = 0;
+  for (const width of widths) {
+    const next = used + (count > 0 ? gap : 0) + width;
+    if (next + gap + moreWidth > available) break;
+    used = next;
+    count += 1;
+  }
+  return count;
+}
+
+function cssPixels(value: string): number {
+  const pixels = Number.parseFloat(value);
+  return Number.isFinite(pixels) ? pixels : 0;
+}
+
+/**
+ * The narrowest the text box can be: its min-width, or, when its padding and
+ * border add up to more (it is border-box, so it can never be narrower than
+ * them), those.
+ */
+function inputFloor(input: HTMLInputElement): number {
+  const style = getComputedStyle(input);
+  return Math.max(
+    cssPixels(style.minWidth),
+    cssPixels(style.paddingLeft) +
+      cssPixels(style.paddingRight) +
+      cssPixels(style.borderLeftWidth) +
+      cssPixels(style.borderRightWidth),
+  );
+}
+
+/**
+ * How many of the chips in `list` fit on the field's row beside the text box
+ * (at its narrowest) and the list button. Hidden chips stay laid out
+ * (absolutely, invisible), so every chip can be measured; the "+N" chip is
+ * measured when it is drawn, and otherwise reserved at 2rem, wider than it is
+ * at the field size.
+ */
+function measureVisibleChips(
+  field: HTMLElement,
+  chipsBox: HTMLElement,
+  list: HTMLElement,
+  trigger: HTMLElement,
+): number {
+  const input = field.querySelector("input");
+  const more = chipsBox.querySelector("[data-chip-more]");
+  const moreWidth = more
+    ? more.getBoundingClientRect().width
+    : 2 * (cssPixels(getComputedStyle(document.documentElement).fontSize) || 16);
+  const widths = Array.from(list.children, (item) => item.getBoundingClientRect().width);
+  // One pixel spare: clientWidth is rounded.
+  const available =
+    field.clientWidth -
+    cssPixels(getComputedStyle(chipsBox).paddingLeft) -
+    (input ? inputFloor(input) : 0) -
+    trigger.getBoundingClientRect().width -
+    1;
+  return fitChipCount(widths, available, cssPixels(getComputedStyle(list).columnGap), moreWidth);
+}
+
+/**
+ * A type-ahead multi-select drawn as one fixed-height field: the chosen values
+ * are chips inside it, before the text box, so choosing never adds a row. The
+ * chips that do not fit collapse into a "+N" chip that opens the list, which
+ * shows the chosen options first, checked (pressing one removes it), under a
+ * "2 of 5 selected" line. Pressing a chip (or Backspace in the empty box)
+ * removes it. At `max` the unchecked options are disabled and a note says why.
+ * Values missing from `options` (a restored bookmark, a list still loading)
+ * are kept and shown as they are.
  */
 export function ChipMultiSelect({
   id,
@@ -71,20 +160,27 @@ export function ChipMultiSelect({
   triggerLabel,
 }: ChipMultiSelectProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const chipsBoxRef = useRef<HTMLDivElement>(null);
   const chipsRef = useRef<HTMLUListElement>(null);
+  const triggerRef = useRef<HTMLSpanElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  // A new object per request, so asking twice for the same target still runs the effect.
+  const [fit, setFit] = useState<ChipFit | null>(null);
+  // A new object per request, so asking twice still runs the effect.
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   // The request already carried out or dropped, so a later change of `value` does not move focus.
   const doneRequest = useRef<FocusRequest | null>(null);
   // In order, without repeats: a repeated value would be one chip under two React keys.
   const selected = new Set(value);
   const chips = [...selected];
+  const labels = new Map(options.map((option) => [option.value, optionLabel(option)]));
+  const chipLabels = chips.map((item) => labels.get(item) ?? item);
+  // A new measurement is needed whenever a chip, or the text on one, changes.
+  const chipKey = chipLabels.join("\u0000");
 
   // Runs once the parent has applied the change (it may do so later than our
-  // render), then waits a frame: Base UI enables or disables the input in a
-  // render of its own after the one that applied it.
+  // render), then waits a frame, so the removed chip has left the page.
   useEffect(() => {
     if (!focusRequest || doneRequest.current === focusRequest) return;
     if (chips.length !== focusRequest.count) {
@@ -96,51 +192,82 @@ export function ChipMultiSelect({
     }
     const frame = requestAnimationFrame(() => {
       doneRequest.current = focusRequest;
-      if (focusRequest.target === "input") {
-        inputRef.current?.focus();
-      } else {
-        chipsRef.current?.querySelector<HTMLButtonElement>("li:last-child button")?.focus();
-      }
+      inputRef.current?.focus();
     });
     return () => {
       cancelAnimationFrame(frame);
     };
   }, [focusRequest, chips.length]);
 
+  // Measures the row whenever the field or a chip changes size. Browsers
+  // report every observed element once when it is first observed, after
+  // layout and before paint; `flushSync` commits the fit in that same frame,
+  // so a new set of chips is never painted spilling under the text box. The
+  // fit hides or shows chips without changing any observed size, so it does
+  // not report again.
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    const chipsBox = chipsBoxRef.current;
+    const list = chipsRef.current;
+    const trigger = triggerRef.current;
+    if (!field || !chipsBox || !list || !trigger || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const count = measureVisibleChips(field, chipsBox, list, trigger);
+      flushSync(() => {
+        setFit((previous) =>
+          previous?.key === chipKey && previous.count === count ? previous : { key: chipKey, count },
+        );
+      });
+    });
+    observer.observe(field);
+    for (const item of Array.from(list.children)) observer.observe(item);
+    return () => {
+      observer.disconnect();
+    };
+  }, [chipKey]);
+
   const atMax = chips.length >= max;
-  const inputDisabled = disabled || atMax;
-  const listOpen = open && !inputDisabled;
-  const labels = new Map(options.map((option) => [option.value, optionLabel(option)]));
-  const { shown, total } = filterOptions(
+  const listOpen = open && !disabled;
+  // Until a new set of chips is measured, all of them are drawn (the field clips any overflow).
+  const visibleCount = fit?.key === chipKey ? fit.count : chips.length;
+  const hiddenCount = chips.length - visibleCount;
+  const pickable = filterOptions(
     // An empty value (a facet's blank bucket) can't be picked, so it isn't listed.
     options.filter((option) => option.value !== "" && !selected.has(option.value)),
     query,
     optionDisplayCap,
   );
+  // The chosen values head the list (in chip order, those matching the query), checked.
+  const chosen = filterOptions(
+    chips.map((item) => ({ value: item, label: labels.get(item) ?? item, count: optionCount(options, item) })),
+    query,
+    max,
+  );
+  const items = [...chosen.shown, ...pickable.shown];
   const ids = describedByIds(id);
+  const summary = listSummary(chips.length, max);
 
   function pick(next: string) {
-    if (!next || selected.has(next) || atMax) return;
-    const nextValue = [...chips, next];
-    onChange(nextValue);
-    setQuery("");
-    if (nextValue.length >= max) {
-      // The box is about to be disabled, which would drop focus to the page.
-      setOpen(false);
-      setFocusRequest({ target: "lastChip", count: nextValue.length, from: chips.length });
+    if (!next) return;
+    if (selected.has(next)) {
+      remove(next);
+      return;
     }
+    if (atMax) return;
+    onChange([...chips, next]);
+    setQuery("");
   }
 
   function remove(removed: string) {
     const nextValue = chips.filter((item) => item !== removed);
     onChange(nextValue);
-    setFocusRequest({ target: "input", count: nextValue.length, from: chips.length });
+    setFocusRequest({ count: nextValue.length, from: chips.length });
   }
 
   return (
-    <div>
+    <div data-slot="chip-multi-select">
       <Autocomplete
-        items={shown}
+        items={items}
         filter={null}
         itemToStringValue={(option: SelectOption) => option.value}
         value={query}
@@ -151,77 +278,151 @@ export function ChipMultiSelect({
         open={listOpen}
         onOpenChange={setOpen}
         openOnInputClick
-        disabled={inputDisabled}
+        disabled={disabled}
       >
-        <ServiceAutocompleteInput
-          ref={inputRef}
-          id={id}
-          aria-label={ariaLabel}
-          aria-describedby={joinIds(
-            helpText && ids.help,
-            atMax && ids.status,
-            error && ids.error,
+        <AutocompleteInputGroup
+          ref={fieldRef}
+          data-chip-field=""
+          render={<InputGroup variant="filled" className="overflow-hidden" />}
+        >
+          {chips.length > 0 && (
+            <InputGroupAddon
+              ref={chipsBoxRef}
+              align="inline-start"
+              className="min-w-0 justify-start"
+            >
+              <div className="flex min-w-0 items-center gap-1">
+                <ul ref={chipsRef} className="flex items-center gap-1" aria-label={`Selected: ${ariaLabel}`}>
+                  {chips.map((item, index) => {
+                    const label = chipLabels[index];
+                    const hidden = index >= visibleCount;
+                    return (
+                      <li
+                        key={item}
+                        // Laid out but unseen, so it can still be measured.
+                        className={hidden ? "invisible absolute shrink-0" : "shrink-0"}
+                        aria-hidden={hidden || undefined}
+                        inert={hidden || undefined}
+                      >
+                        <Badge
+                          variant="removable"
+                          size="field"
+                          className="max-w-36"
+                          // Base UI hides everything outside an open list from
+                          // assistive tech, so the chips leave the tab order meanwhile.
+                          render={<button type="button" disabled={disabled} tabIndex={listOpen ? -1 : undefined} />}
+                          aria-label={`Remove ${label}`}
+                          title={`Remove ${label}`}
+                          onClick={() => {
+                            remove(item);
+                          }}
+                        >
+                          <span className="truncate">{label}</span>
+                          <X data-icon="inline-end" aria-hidden />
+                        </Badge>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {hiddenCount > 0 && (
+                  <Badge
+                    variant="removable"
+                    size="field"
+                    data-chip-more=""
+                    render={<button type="button" disabled={disabled} tabIndex={listOpen ? -1 : undefined} />}
+                    aria-label={
+                      visibleCount === 0
+                        ? `${String(hiddenCount)} selected, open list`
+                        : `${String(hiddenCount)} more selected, open list`
+                    }
+                    title={chipLabels.slice(visibleCount).join(", ")}
+                    onClick={() => {
+                      inputRef.current?.focus();
+                      setOpen(true);
+                    }}
+                  >
+                    {`+${String(hiddenCount)}`}
+                  </Badge>
+                )}
+              </div>
+            </InputGroupAddon>
           )}
-          placeholder={isLoading ? loadingText : placeholder}
-          autoComplete="off"
-          spellCheck={false}
-          triggerLabel={triggerLabel ?? `Show ${ariaLabel} options`}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && listOpen) {
-              // Enter picks from the open list; a closed box submits the form like any text field.
-              event.preventDefault();
-            } else if (event.key === "Tab" && listOpen) {
-              // Closes the list before the browser moves focus, so the chips
-              // are tabbable again (see their tabIndex).
-              flushSync(() => {
-                setOpen(false);
-              });
-            } else if (event.key === "Backspace" && query === "" && chips.length > 0) {
-              remove(chips[chips.length - 1]);
-            }
-          }}
-        />
+          <AutocompleteInput
+            ref={inputRef}
+            // The group draws its focus ring for this slot.
+            data-slot="input-group-control"
+            // At the limit nothing more can be typed in, so the box keeps only
+            // room for the caret and the chips get the rest of the row.
+            render={<InputGroupInput variant="service" className={atMax ? "min-w-2" : "min-w-8"} />}
+            id={id}
+            aria-label={ariaLabel}
+            aria-describedby={joinIds(
+              helpText && ids.help,
+              atMax && ids.status,
+              error && ids.error,
+            )}
+            placeholder={isLoading ? loadingText : chips.length > 0 ? undefined : placeholder}
+            autoComplete="off"
+            spellCheck={false}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && listOpen) {
+                // Enter picks from the open list; a closed box submits the form like any text field.
+                event.preventDefault();
+              } else if (event.key === "Tab" && listOpen) {
+                // Closes the list before the browser moves focus, so the chips
+                // are tabbable again (see their tabIndex) for Shift+Tab.
+                flushSync(() => {
+                  setOpen(false);
+                });
+              } else if (event.key === "Backspace" && query === "" && chips.length > 0) {
+                remove(chips[chips.length - 1]);
+              }
+            }}
+          />
+          <span ref={triggerRef} data-chip-trigger="" className="flex shrink-0 items-center pr-3">
+            <AutocompleteTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="soft"
+                  aria-label={triggerLabel ?? `Show ${ariaLabel} options`}
+                  className="size-4"
+                />
+              }
+            >
+              {/* A plus, not the single selects' chevron: this field takes several values. */}
+              <Plus className="size-3.5" aria-hidden />
+            </AutocompleteTrigger>
+          </span>
+        </AutocompleteInputGroup>
         <OptionListPopup
           query={query}
           isLoading={isLoading}
-          shownCount={shown.length}
-          total={total}
+          shownCount={pickable.shown.length}
+          total={pickable.total}
+          choices={{ selected, full: atMax, summary }}
+          // The chosen values are listed while the rest load, so the empty-list message cannot say so.
+          note={isLoading && pickable.shown.length === 0 && chosen.shown.length > 0 ? loadingText : undefined}
         />
       </Autocomplete>
-      {chips.length > 0 && (
-        <ul ref={chipsRef} className="mt-2 flex flex-wrap gap-1.5" aria-label={`Selected: ${ariaLabel}`}>
-          {chips.map((item) => {
-            const label = labels.get(item) ?? item;
-            return (
-              <li key={item} className="max-w-full">
-                <Badge
-                  variant="removable"
-                  // Base UI hides everything outside an open list from
-                  // assistive tech, so the chips leave the tab order meanwhile.
-                  render={<button type="button" disabled={disabled} tabIndex={listOpen ? -1 : undefined} />}
-                  aria-label={`Remove ${label}`}
-                  title={`Remove ${label}`}
-                  onClick={() => {
-                    remove(item);
-                  }}
-                >
-                  <span className="truncate">{label}</span>
-                  <X data-icon="inline-end" aria-hidden />
-                </Badge>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {/* Mounted while empty, so the note is announced when it appears. */}
-      <div id={ids.status} role="status">
-        {atMax && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {`Maximum ${String(max)} selected. Remove one to add another.`}
-          </p>
-        )}
+      {/* Mounted while empty, so the note is announced when it appears; read
+          only, so reaching the limit adds no row under the field (the open
+          list says it too). */}
+      <div id={ids.status} role="status" className="sr-only">
+        {atMax && `Maximum ${String(max)} selected. Remove one to add another.`}
       </div>
       <ControlMessages id={id} helpText={helpText} error={error} />
     </div>
   );
+}
+
+/** The line over the open list. */
+function listSummary(count: number, max: number): string {
+  if (count === 0) return `Select up to ${String(max)}`;
+  const chosen = `${String(count)} of ${String(max)} selected`;
+  return count >= max ? `${chosen}. Remove one to add another.` : chosen;
+}
+
+function optionCount(options: readonly SelectOption[], value: string): number | undefined {
+  return options.find((option) => option.value === value)?.count;
 }

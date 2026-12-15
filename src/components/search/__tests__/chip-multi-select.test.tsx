@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
-import { ChipMultiSelect } from "@/components/search/chip-multi-select";
+import { ChipMultiSelect, fitChipCount } from "@/components/search/chip-multi-select";
 import type { SelectOption } from "@/components/search/option-filter";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
@@ -193,19 +193,84 @@ describe("ChipMultiSelect", () => {
     });
   });
 
-  it("leaves already selected values out of the list, so a duplicate cannot be picked", async () => {
+  it("lists the chosen options first, checked, and the rest unchecked", async () => {
     const user = userEvent.setup();
-    const onChangeSpy = vi.fn();
-    render(<Harness initial={["Duck"]} onChangeSpy={onChangeSpy} />);
+    render(<Harness initial={["Human", "Duck"]} />);
+
+    await user.click(box());
+
+    await waitFor(() => {
+      expect(optionTexts().map((text) => text.replace(/[\d,]+$/, ""))).toEqual([
+        "Human",
+        "Duck",
+        "Chicken",
+        "Mallard",
+        "Swine",
+        "Turkey",
+        "Muscovy duck",
+      ]);
+    });
+    expect(
+      screen.getAllByRole("option", { checked: true }).map((option) => option.textContent),
+    ).toEqual(["Human98,000", "Duck5,120"]);
+    expect(screen.getByRole("option", { name: /^Chicken/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
+  it("keeps the chosen options that match what is typed at the top", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={["Duck"]} />);
 
     await user.click(box());
     await user.type(box(), "duck");
 
     await waitFor(() => {
-      expect(screen.getAllByRole("option")).toHaveLength(1);
+      expect(optionTexts().map((text) => text.replace(/[\d,]+$/, ""))).toEqual([
+        "Duck",
+        "Muscovy duck",
+      ]);
     });
-    expect(screen.getByRole("option", { name: /Muscovy duck/ })).toBeVisible();
-    expect(screen.queryByRole("option", { name: /^Duck/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /^Duck/ })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("removes a chosen option when it is pressed in the list", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    render(<Harness initial={["Duck", "Human"]} onChangeSpy={onChangeSpy} />);
+
+    await pick(user, /^Duck/);
+
+    expect(onChangeSpy).toHaveBeenLastCalledWith(["Human"]);
+    expect(chipNames()).toEqual(["Remove Human"]);
+  });
+
+  it("says in the list how many are chosen of how many it takes", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Harness />);
+
+    await user.click(box());
+    expect(await screen.findByText("Select up to 5")).toBeVisible();
+    unmount();
+
+    render(<Harness initial={["Duck", "Human"]} />);
+    await user.click(box());
+    expect(await screen.findByText("2 of 5 selected")).toBeVisible();
+  });
+
+  it("draws the chips inside the field, before the text box, with nothing under it", () => {
+    const { container } = render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />);
+
+    const field = box().closest<HTMLElement>("[data-chip-field]");
+    expect(field).not.toBeNull();
+    const chips = screen.getByRole("list", { name: "Selected: Host (select up to 5)" });
+    expect(field).toContainElement(chips);
+    // In document order the chips come first, then the text box.
+    expect(chips.compareDocumentPosition(box()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The limit note under the field is for screen readers only, so picking
+    // the last allowed value adds no row under the field.
+    expect(container.querySelector("#host-status")).toHaveClass("sr-only");
   });
 
   it("removes a chip when it is pressed and returns focus to the text box", async () => {
@@ -240,33 +305,70 @@ describe("ChipMultiSelect", () => {
     expect(onChangeSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("disables the text box at the maximum, says so, and enables it again when a chip is removed", async () => {
+  it("at the maximum, offers no more picks and says so, and keeps the chosen ones removable", async () => {
     const user = userEvent.setup();
-    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard"]} />);
+    const onChangeSpy = vi.fn();
+    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard"]} onChangeSpy={onChangeSpy} />);
 
     expect(screen.queryByText(/Maximum 5 selected/)).toBeNull();
     await pick(user, /^Swine/);
 
-    expect(box()).toBeDisabled();
     expect(statusTexts()).toContain("Maximum 5 selected. Remove one to add another.");
-    // Focus moves to the last chip rather than being lost with the disabled box.
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Remove Swine" })).toHaveFocus();
-    });
-
-    await user.click(screen.getByRole("button", { name: "Remove Duck" }));
-
+    // The box stays usable (and keeps focus), so the list can still be opened to review or remove.
     expect(box()).toBeEnabled();
-    await waitFor(() => {
-      expect(box()).toHaveFocus();
-    });
+    expect(box()).toHaveFocus();
+    expect(box()).toHaveAccessibleDescription("Maximum 5 selected. Remove one to add another.");
+
+    await user.click(box());
+    expect(
+      await screen.findByText("5 of 5 selected. Remove one to add another."),
+    ).toBeVisible();
+    expect(screen.getByRole("option", { name: /^Turkey/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.click(screen.getByRole("option", { name: /^Turkey/ }));
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("option", { name: /^Duck/ }));
+    expect(onChangeSpy).toHaveBeenLastCalledWith(["Chicken", "Human", "Mallard", "Swine"]);
     expect(screen.queryByText(/Maximum 5 selected/)).toBeNull();
+  });
+
+  it("adds nothing from the keyboard at the limit: Enter on a disabled option does nothing, Space types", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <Harness
+          initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]}
+          onChangeSpy={onChangeSpy}
+        />
+      </form>,
+    );
+
+    await user.click(box());
+    await screen.findAllByRole("option");
+    // The five chosen options come first; the sixth item is Turkey, disabled.
+    await user.keyboard("{ArrowDown}".repeat(6));
+    expect(screen.getByRole("option", { name: /^Turkey/ })).toHaveAttribute("data-highlighted");
+    await user.keyboard("{Enter}");
+    // Space is a character in a text box, not a list key: it is typed.
+    await user.keyboard(" ");
+
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    // The list is still open, so Base UI hides the chips from assistive tech.
+    expect(screen.getAllByRole("button", { name: /^Remove /, hidden: true })).toHaveLength(5);
+    expect(box()).toHaveValue(" ");
   });
 
   it("uses the `max` it is given in the limit and the message", () => {
     render(<Harness initial={["Duck", "Human"]} max={2} />);
 
-    expect(box()).toBeDisabled();
     expect(statusTexts()).toContain("Maximum 2 selected. Remove one to add another.");
   });
 
@@ -375,7 +477,12 @@ describe("ChipMultiSelect", () => {
     });
     expect(box()).toHaveFocus();
 
+    // The chips sit before the text box, so Tab leaves the control and Shift+Tab reaches them.
     await user.tab();
+    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(box()).toHaveFocus();
+    await user.tab({ shift: true });
     expect(screen.getByRole("button", { name: "Remove Duck" })).toHaveFocus();
   });
 
@@ -418,7 +525,7 @@ describe("ChipMultiSelect", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("takes the chips out of the tab order while the list is open, and Tab still reaches them", async () => {
+  it("takes the chips out of the tab order while the list is open, and Shift+Tab still reaches them", async () => {
     const user = userEvent.setup();
     render(<Harness initial={["Duck"]} />);
     const chip = screen.getByRole("button", { name: "Remove Duck" });
@@ -432,12 +539,27 @@ describe("ChipMultiSelect", () => {
       "-1",
     );
 
-    await user.tab();
+    await user.tab({ shift: true });
 
     expect(screen.getByRole("button", { name: "Remove Duck" })).toHaveFocus();
+    expect(screen.queryByRole("option")).toBeNull();
   });
 
-  it("names its chevron button after the field", () => {
+  it("closes the list on Tab and moves on to the next control", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={["Duck"]} />);
+
+    await user.click(box());
+    await screen.findAllByRole("option");
+    await user.tab();
+
+    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.queryByRole("option")).toBeNull();
+    });
+  });
+
+  it("names its list button after the field", () => {
     render(<Harness />);
 
     expect(screen.getByRole("button", { name: "Show Host (select up to 5) options" })).toBeVisible();
@@ -458,19 +580,13 @@ describe("ChipMultiSelect", () => {
 
     await user.click(screen.getByRole("button", { name: "Remove Duck" }));
 
-    // Still at the maximum until the parent applies the removal.
-    expect(box()).toBeDisabled();
+    // The chip stays until the parent applies the removal, and focus waits for it.
+    expect(screen.getByRole("button", { name: "Remove Duck" })).toBeInTheDocument();
     await waitFor(() => {
-      expect(box()).toBeEnabled();
+      expect(screen.queryByRole("button", { name: "Remove Duck" })).toBeNull();
     });
     await waitFor(() => {
       expect(box()).toHaveFocus();
-    });
-
-    await user.click(box());
-    await user.click(await screen.findByRole("option", { name: /^Turkey/ }));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Remove Turkey" })).toHaveFocus();
     });
   });
 
@@ -533,5 +649,151 @@ describe("ChipMultiSelect", () => {
 
     expect(box()).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Duck" })).toBeDisabled();
+  });
+});
+
+/**
+ * jsdom has no layout: the field is `fieldWidth` wide, every chip 60px, the
+ * list button's box 28px, the text box styled as `input` says (jsdom computes
+ * no Tailwind), and a ResizeObserver reports each element once, after the
+ * commit that observed it, as browsers do.
+ */
+function stubChipGeometry({
+  fieldWidth,
+  input = {},
+}: {
+  fieldWidth: number;
+  input?: Partial<Record<"minWidth" | "paddingLeft" | "paddingRight", string>>;
+}) {
+  const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  const rect = Object.getOwnPropertyDescriptor(Element.prototype, "getBoundingClientRect");
+  const originalResizeObserver = globalThis.ResizeObserver as typeof ResizeObserver | undefined;
+
+  beforeEach(() => {
+    globalThis.ResizeObserver = class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe = () => {
+        queueMicrotask(() => {
+          this.callback([], this);
+        });
+      };
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    };
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute("data-chip-field") ? fieldWidth : 0;
+      },
+    });
+    Object.defineProperty(Element.prototype, "getBoundingClientRect", {
+      configurable: true,
+      value(this: Element) {
+        const width =
+          this.tagName === "LI" ? 60 : this.hasAttribute("data-chip-trigger") ? 28 : 0;
+        return DOMRect.fromRect({ width, height: 20 });
+      },
+    });
+    const computedStyle = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+      const style = computedStyle(element, pseudo);
+      if (element.tagName !== "INPUT") return style;
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (typeof key === "string" && key in input) return input[key as keyof typeof input];
+          const value = Reflect.get(target, key) as unknown;
+          // jsdom's methods check their receiver.
+          return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        },
+      });
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (originalResizeObserver) globalThis.ResizeObserver = originalResizeObserver;
+    else Reflect.deleteProperty(globalThis, "ResizeObserver");
+    if (clientWidth) Object.defineProperty(HTMLElement.prototype, "clientWidth", clientWidth);
+    if (rect) Object.defineProperty(Element.prototype, "getBoundingClientRect", rect);
+  });
+}
+
+describe("ChipMultiSelect in a narrow field", () => {
+  // 200px leaves 171px beside the list button: two 60px chips and the "+N" chip.
+  stubChipGeometry({ fieldWidth: 200 });
+
+  it("shows the chips that fit and a +N button for the rest, on one row", async () => {
+    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />);
+
+    expect(
+      await screen.findByRole("button", { name: "3 more selected, open list" }),
+    ).toHaveTextContent("+3");
+    expect(chipNames()).toEqual(["Remove Chicken", "Remove Duck"]);
+  });
+
+  it("opens the list with the chosen options first when +N is pressed", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />);
+
+    await user.click(await screen.findByRole("button", { name: "3 more selected, open list" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole("option", { checked: true }).map((option) => option.textContent.replace(/[\d,]+$/, "")),
+      ).toEqual(["Chicken", "Duck", "Human", "Mallard", "Swine"]);
+    });
+    expect(box()).toHaveFocus();
+  });
+
+  it("shows every chip when they fit", async () => {
+    render(<Harness initial={["Chicken", "Duck"]} />);
+    await settleBackgroundWork();
+
+    expect(chipNames()).toEqual(["Remove Chicken", "Remove Duck"]);
+    expect(screen.queryByRole("button", { name: /more selected/ })).toBeNull();
+  });
+});
+
+describe("ChipMultiSelect at its limit in a field just wide enough by min-width alone", () => {
+  // At the limit the box's min-width is 8px, but its 6px + 10px padding is its
+  // real floor (border-box). By min-width the five 60px chips fit in
+  // 337 - 8 - 28 - 1 = 300px; by the padding only 292px are free, so the
+  // fifth chip must collapse into "+1" rather than slide under the box.
+  stubChipGeometry({
+    fieldWidth: 337,
+    input: { minWidth: "8px", paddingLeft: "6px", paddingRight: "10px" },
+  });
+
+  it("counts the text box's padding as its narrowest width", async () => {
+    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />);
+
+    expect(
+      await screen.findByRole("button", { name: "1 more selected, open list" }),
+    ).toHaveTextContent("+1");
+    expect(chipNames()).toEqual([
+      "Remove Chicken",
+      "Remove Duck",
+      "Remove Human",
+      "Remove Mallard",
+    ]);
+  });
+});
+
+describe("fitChipCount", () => {
+  it("keeps every chip when they all fit, without room for a +N chip", () => {
+    expect(fitChipCount([50, 50, 50], 158, 4, 30)).toBe(3);
+  });
+
+  it("keeps the chips that fit beside the +N chip", () => {
+    // 50 + 4 + 50 + 4 + 30 = 138.
+    expect(fitChipCount([50, 50, 50, 50], 140, 4, 30)).toBe(2);
+    expect(fitChipCount([50, 50, 50, 50], 137, 4, 30)).toBe(1);
+  });
+
+  it("shows only the +N chip when not even one chip fits beside it", () => {
+    expect(fitChipCount([120, 50], 100, 4, 30)).toBe(0);
+  });
+
+  it("keeps nothing for no chips", () => {
+    expect(fitChipCount([], 100, 4, 30)).toBe(0);
   });
 });

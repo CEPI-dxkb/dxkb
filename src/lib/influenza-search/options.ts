@@ -3,7 +3,7 @@
  * lists (continent, season, subtype, clades, ...) come from the Data API and
  * live in the options hook, not here.
  */
-import type { FluSearchState, FluSegment, FluSequenceStatus, FluVirusType } from "./types";
+import type { FluSearchState, FluSegment, FluVirusType } from "./types";
 
 /** Species-level taxon ids of the four influenza genera; genomes match on `taxon_lineage_ids`. */
 export const fluTaxonIds = {
@@ -56,11 +56,6 @@ export const fluHostGroups: readonly string[] = [
   "Crustaceans",
   "Lab host",
   "Amphibian",
-];
-
-export const fluSequenceStatuses: readonly Exclude<FluSequenceStatus, "">[] = [
-  "Complete",
-  "Partial",
 ];
 
 export interface FluNumberOption {

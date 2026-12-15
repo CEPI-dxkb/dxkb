@@ -22,8 +22,9 @@ const badgeVariants = cva(
         accent: "bg-accent text-accent-foreground [a]:hover:bg-accent/80",
         count:
           "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
-        // A chip that is itself the button removing it (`render={<button />}`),
-        // as in ChipMultiSelect: it needs a hover and a disabled look of its own.
+        // A chip that is itself a button (`render={<button />}`), as
+        // ChipMultiSelect's chips (each removes itself) and its "+N" chip: it
+        // needs a hover and a disabled look of its own.
         removable:
           "max-w-full bg-secondary text-secondary-foreground hover:bg-secondary-hover disabled:opacity-50",
       },
@@ -34,6 +35,9 @@ const badgeVariants = cva(
         // A link chip with a leading avatar (wrap the avatar in a span: the
         // base forces a direct-child svg to 12px). Long names truncate.
         chip: "h-6 max-w-full gap-1.5 pr-2.5 pl-1",
+        // A chip inside a one-row field (ChipMultiSelect): the 20px height,
+        // tighter sides and 11px text, so five short values fit on the row.
+        field: "gap-0.5 px-1.5 text-2xs has-data-[icon=inline-end]:pr-1",
       },
     },
     defaultVariants: {

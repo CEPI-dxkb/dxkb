@@ -38,8 +38,13 @@ function lastOptionState(): FluSearchState {
 
 type User = ReturnType<typeof userEvent.setup>;
 
+/** The "Advanced options" section's toggle: the service forms' collapsible bar, named by its title. */
+function advancedToggle() {
+  return screen.getByRole("button", { name: "Advanced options" });
+}
+
 async function openAdvanced(user: User) {
-  await user.click(screen.getByRole("button", { name: "Show advanced" }));
+  await user.click(advancedToggle());
 }
 
 /** Picks `label` in a row's field or operator select. */
@@ -57,45 +62,48 @@ describe("InfluenzaSearch advanced options", () => {
     optionStates.length = 0;
   });
 
-  describe("the card", () => {
-    it("is closed at first, with the legacy heading, intro and toggle", () => {
+  describe("the section", () => {
+    it("is closed at first, under its heading, with its fields unmounted", () => {
       renderForm();
 
-      expect(screen.getByText("Advanced options")).toBeInTheDocument();
-      expect(
-        screen.getByText("Filter by BioProject, submission date, isolation source, and passage history."),
-      ).toBeInTheDocument();
-      const toggle = screen.getByRole("button", { name: "Show advanced" });
+      const toggle = advancedToggle();
       expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle).toHaveClass("service-collapsible-trigger");
+      expect(toggle.closest("h2")).toHaveTextContent("Advanced options");
       for (const label of ["BioProject", "Submitted From", "Submitted To", "Source", "Passage"])
         expect(screen.queryByLabelText(label), label).not.toBeInTheDocument();
       expect(lastOptionState().showAdvanced).toBe(false);
     });
 
-    it("opens to its fields and says Hide advanced", async () => {
+    it("opens to the legacy intro and its fields", async () => {
       const user = renderForm();
 
       await openAdvanced(user);
 
-      const toggle = screen.getByRole("button", { name: "Hide advanced" });
-      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(advancedToggle()).toHaveAttribute("aria-expanded", "true");
+      const panel = screen.getByRole("region", { name: "Advanced options" });
+      expect(
+        within(panel).getByText(
+          "Filter by BioProject, submission date, isolation source, passage history, and additional criteria.",
+        ),
+      ).toBeInTheDocument();
       for (const label of ["BioProject", "Submitted From", "Submitted To", "Source", "Passage"])
-        expect(screen.getByLabelText(label), label).toBeInTheDocument();
+        expect(within(panel).getByLabelText(label), label).toBeInTheDocument();
       expect(screen.getByLabelText("BioProject")).toHaveAttribute("placeholder", "e.g. PRJNA1102327");
       expect(screen.getByLabelText("Submitted From")).toHaveAttribute("placeholder", "YYYY-MM-DD");
-      expect(screen.getByText("Additional Criteria")).toBeInTheDocument();
-      // The source and passage lists are read once the card is open (the hook gates on this).
+      expect(within(panel).getByText("Additional Criteria")).toBeInTheDocument();
+      // The source and passage lists are read once the section is open (the hook gates on this).
       expect(lastOptionState().showAdvanced).toBe(true);
     });
 
-    it("closes again, and a closed card still searches with what it holds", async () => {
+    it("closes again, and a closed section still searches with what it holds", async () => {
       const user = renderForm();
       await openAdvanced(user);
       await user.type(screen.getByLabelText("BioProject"), "PRJNA1102327");
 
-      await user.click(screen.getByRole("button", { name: "Hide advanced" }));
+      await user.click(advancedToggle());
 
-      expect(screen.getByRole("button", { name: "Show advanced" })).toHaveAttribute("aria-expanded", "false");
+      expect(advancedToggle()).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByLabelText("BioProject")).not.toBeInTheDocument();
       await user.click(searchButton());
       expect(pushedRql()).toContain("eq(bioproject_accession,PRJNA1102327)");
@@ -109,7 +117,7 @@ describe("InfluenzaSearch advanced options", () => {
 
       await user.click(screen.getByRole("button", { name: "Reset" }));
 
-      expect(screen.getByRole("button", { name: "Show advanced" })).toHaveAttribute("aria-expanded", "false");
+      expect(advancedToggle()).toHaveAttribute("aria-expanded", "false");
       expect(lastOptionState()).toEqual(
         expect.objectContaining({ bioproject: "", advanced: [], showAdvanced: false }),
       );

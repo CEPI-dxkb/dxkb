@@ -4,7 +4,6 @@ import {
   fluNaSubtypeOptions,
   fluSegmentNumbers,
   fluSegments,
-  fluSequenceStatuses,
   fluTaxonIds,
 } from "../options";
 import { fluVirusTypes } from "../types";
@@ -53,9 +52,5 @@ describe("influenza option lists", () => {
     expect(fluNaSubtypeOptions).toHaveLength(11);
     expect(fluNaSubtypeOptions[0]).toEqual({ value: "1", label: "N1" });
     expect(fluNaSubtypeOptions[10]).toEqual({ value: "11", label: "N11" });
-  });
-
-  it("lists the sequence statuses", () => {
-    expect(fluSequenceStatuses).toEqual(["Complete", "Partial"]);
   });
 });

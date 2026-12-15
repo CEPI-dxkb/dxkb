@@ -110,8 +110,10 @@ function SelectHarness({
 async function openList(screen: RenderResult, name: string) {
   await screen.getByRole("combobox", { name }).click();
   await expect.element(screen.getByRole("option").first()).toBeVisible();
-  // The popup fades in; axe would measure the text half transparent.
-  await Promise.all(document.getAnimations().map((animation) => animation.finished));
+  // The popup fades in; axe would measure the text half transparent. A color
+  // transition the click replaces (the field's border on focus, just after a
+  // theme switch) is cancelled, and its `finished` rejects with an AbortError.
+  await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
 }
 
 interface State {
@@ -154,8 +156,19 @@ const states: State[] = [
   {
     label: "ChipMultiSelect at its maximum",
     ui: <ChipHarness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />,
+    prepare: async () => {
+      // The note is for screen readers only (the field never grows), so check its text, not its visibility.
+      await expect
+        .element(document.getElementById("host-status"))
+        .toHaveTextContent("Maximum 5 selected. Remove one to add another.");
+    },
+  },
+  {
+    label: "ChipMultiSelect open at its maximum (checked and disabled options)",
+    ui: <ChipHarness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />,
     prepare: async (screen) => {
-      await expect.element(screen.getByText(/Maximum 5 selected/)).toBeVisible();
+      await openList(screen, "Host (select up to 5)");
+      await expect.element(screen.getByText("5 of 5 selected. Remove one to add another.")).toBeVisible();
     },
   },
   {

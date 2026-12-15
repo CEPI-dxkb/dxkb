@@ -142,6 +142,9 @@ const inputGroupInputVariants = cva(
       variant: {
         default: "",
         numeric: "px-0 tabular-nums",
+        // The placeholder color of `.service-card-input`, for a group that
+        // sits among service fields (ChipMultiSelect beside SearchableSelect).
+        service: "placeholder:text-foreground/75",
       },
     },
     defaultVariants: {

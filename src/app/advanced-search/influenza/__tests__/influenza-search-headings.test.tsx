@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
 import { chip, distinctOptions, renderForm } from "./form-test-utils";
 
@@ -34,12 +34,14 @@ describe("InfluenzaSearch heading outline", () => {
     ]);
   });
 
-  it("makes every section title a native heading, the card's included", () => {
+  it("makes every section title a native heading around the toggle that opens it", () => {
     renderForm();
 
     for (const heading of screen.getAllByRole("heading", { level: 2 })) {
       expect(heading.tagName).toBe("H2");
       expect(heading).not.toHaveAttribute("aria-level");
+      // The disclosure pattern: the heading holds the button, so the button keeps its role and the heading its level.
+      expect(within(heading).getByRole("button", { name: heading.textContent })).toHaveAttribute("aria-expanded");
     }
   });
 

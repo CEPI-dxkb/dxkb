@@ -4,6 +4,7 @@ import {
   AutocompleteContent,
   AutocompleteEmpty,
   AutocompleteItem,
+  AutocompleteItemCheck,
   AutocompleteList,
   AutocompleteStatus,
 } from "@/components/ui/autocomplete";
@@ -30,42 +31,73 @@ function emptyMessage(isLoading: boolean, query: string): string {
   return trimmed ? `No matches for “${trimmed}”.` : "No options.";
 }
 
+/** How a list that takes several choices marks its items. */
+export interface OptionListChoices {
+  /** The chosen values: their items are checked, and the others are not. */
+  selected: ReadonlySet<string>;
+  /** At the limit: the unchecked items are disabled. */
+  full: boolean;
+  /** The line over the list ("2 of 5 selected"). */
+  summary: string;
+}
+
 /**
  * The popup both select controls share: the matching options (each with its
  * count), a message when there are none, and a polite note when only the first
  * matches are rendered. The root must have `items` set to the shown options.
+ * With `choices` (a multi-select) each item starts with a check box, carries
+ * `aria-checked`, and the list opens with a summary line.
  */
 export function OptionListPopup({
   query,
   isLoading,
   shownCount,
   total,
+  choices,
+  note,
 }: {
   query: string;
   isLoading: boolean;
   /** How many real options are rendered (not counting an "Any" entry). */
   shownCount: number;
   total: number;
+  choices?: OptionListChoices;
+  /** A note under a list that is not empty, in place of the "Showing N of M" one (the options still loading under the chosen ones). */
+  note?: string;
 }) {
   return (
     <AutocompleteContent>
+      {choices && (
+        <p className="border-b px-3 py-2 text-xs text-muted-foreground">{choices.summary}</p>
+      )}
       <AutocompleteEmpty>
         <p className="p-3 text-muted-foreground">{emptyMessage(isLoading, query)}</p>
       </AutocompleteEmpty>
       <AutocompleteList className="max-h-60 overflow-y-auto">
-        {(option: SelectOption) => (
-          <AutocompleteItem key={option.value} value={option}>
-            <span className="min-w-0 flex-1 truncate">{optionLabel(option)}</span>
-            {option.count !== undefined && (
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {formatInteger(option.count)}
-              </span>
-            )}
-          </AutocompleteItem>
-        )}
+        {(option: SelectOption) => {
+          const checked = choices?.selected.has(option.value) ?? false;
+          return (
+            <AutocompleteItem
+              key={option.value}
+              value={option}
+              aria-checked={choices ? checked : undefined}
+              disabled={choices ? choices.full && !checked : undefined}
+            >
+              {choices && <AutocompleteItemCheck checked={checked} />}
+              <span className="min-w-0 flex-1 truncate">{optionLabel(option)}</span>
+              {option.count !== undefined && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {formatInteger(option.count)}
+                </span>
+              )}
+            </AutocompleteItem>
+          );
+        }}
       </AutocompleteList>
       <AutocompleteStatus>
-        {shownCount < total && (
+        {note ? (
+          <p className="border-t px-3 py-2">{note}</p>
+        ) : shownCount < total && (
           <p className="border-t px-3 py-2">
             {`Showing ${formatInteger(shownCount)} of ${formatInteger(total)} matches. Keep typing to narrow.`}
           </p>

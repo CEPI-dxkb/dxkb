@@ -4,10 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/headers/page-header";
-import { ServiceCardContent } from "@/components/services/form-ui/service-card";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { useInfluenzaHash } from "@/hooks/views/use-influenza-hash";
 import { useInfluenzaOptions } from "@/hooks/views/use-influenza-options";
 import { buildInfluenzaSearch } from "@/lib/influenza-search/build-query";
@@ -15,10 +12,11 @@ import { applyFluChange, fluFieldVisibility } from "@/lib/influenza-search/norma
 import type { FluPreset } from "@/lib/influenza-search/options";
 import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-search/types";
 
-import { FluAccordions, fluAccordionSections } from "./influenza-search-accordions";
 import { FluAdvancedOptions } from "./influenza-search-advanced";
+import { FluCollapsibles, fluCollapsibleSections, type FluCollapsibleSection } from "./influenza-search-collapsibles";
 import {
   FluAccessionsField,
+  FluCard,
   FluCollectionFields,
   FluDataTypeChips,
   FluExcludeDeprecated,
@@ -43,9 +41,9 @@ export function InfluenzaSearch() {
   // The lit preset chip: page state only, not part of the search (as in the legacy page).
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [errors, setErrors] = useState<readonly string[]>([]);
-  // The open accordion items (all open at first); Reset opens Segments again.
-  const [openSections, setOpenSections] = useState<string[]>([...fluAccordionSections]);
-  // A bookmark restores once, after mount, whole: a preset chip, errors or open items are not part of it.
+  // The open collapsible sections (all open at first); Reset opens Segments again.
+  const [openSections, setOpenSections] = useState<FluCollapsibleSection[]>([...fluCollapsibleSections]);
+  // A bookmark restores once, after mount, whole: a preset chip, errors or open sections are not part of it.
   function restoreFromAddress(restored: FluSearchState) {
     setState(restored);
     setErrors([]);
@@ -98,43 +96,44 @@ export function InfluenzaSearch() {
         variant="plain"
         entityType="Advanced Search"
         title="Search Influenza Data"
-        description="Search influenza genomes, segments, sequences, and proteins using subtype, host, geography, date, and sequence metadata."
+        description="Search influenza genomes and proteins using subtype, host, geography, date, and sequence metadata."
       />
-      <form onSubmit={handleSubmit} onReset={handleReset} className="space-y-flow">
-        <Card>
-          <ServiceCardContent>
-            <FluPresetChips activePreset={activePreset} onPick={pickPreset} />
-            <div className="service-card-content-grid">
-              <FluDataTypeChips state={state} onChange={change} />
-              <div className="space-y-4">
-                <FluVirusTypeChips state={state} onChange={change} />
-                <FluExcludeDeprecated state={state} onChange={change} />
-              </div>
+      <form onSubmit={handleSubmit} className="service-form-section">
+        <FluCard id="flu-search-type" title="Search Type">
+          <FluPresetChips activePreset={activePreset} onPick={pickPreset} />
+          <div className="service-card-content-grid">
+            <FluDataTypeChips state={state} onChange={change} />
+            <div className="space-y-4">
+              <FluVirusTypeChips state={state} onChange={change} />
+              <FluExcludeDeprecated state={state} onChange={change} />
             </div>
-            <Separator />
-            <FluHostFields {...sectionProps} />
-            <FluGeographyFields {...sectionProps} />
-            <Separator />
-            <FluCollectionFields {...sectionProps} />
-            <Separator />
-            <FluStrainLengthFields state={state} onChange={change} visibility={visibility} />
-            <FluAccessionsField state={state} onChange={change} />
-            <FluAccordions {...sectionProps} openSections={openSections} onOpenSectionsChange={setOpenSections} />
-          </ServiceCardContent>
-        </Card>
-        <FluAdvancedOptions state={state} onChange={change} options={options} />
+          </div>
+        </FluCard>
+        <FluCard id="flu-host-geography" title="Host and Geography">
+          <FluHostFields {...sectionProps} />
+          <FluGeographyFields {...sectionProps} />
+        </FluCard>
+        <FluCard id="flu-collection" title="Collection Date">
+          <FluCollectionFields {...sectionProps} />
+        </FluCard>
+        <FluCard id="flu-strain" title="Strain and Sequence">
+          <FluStrainLengthFields state={state} onChange={change} visibility={visibility} />
+          <FluAccessionsField state={state} onChange={change} />
+        </FluCard>
+        <FluCard
+          id="flu-refine"
+          title="Refine Search"
+          description="Open a section to set its filters. A closed section still filters with what it holds."
+        >
+          <div className="space-y-4">
+            <FluCollapsibles {...sectionProps} openSections={openSections} onOpenSectionsChange={setOpenSections} />
+            <FluAdvancedOptions state={state} onChange={change} options={options} />
+          </div>
+        </FluCard>
 
         <div id="flu-search-notice" role="status">{notice && <p className="text-sm text-muted-foreground">{notice}</p>}</div>
         <FluSearchErrors errors={errors} />
-
-        <div className="service-form-controls">
-          <Button type="reset" variant="outline">
-            Reset
-          </Button>
-          <Button type="submit" variant="cta">
-            Search
-          </Button>
-        </div>
+        <ServiceFormFooter form={null} onReset={handleReset} submitLabel="Search" />
       </form>
     </section>
   );

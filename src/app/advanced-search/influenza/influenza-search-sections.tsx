@@ -2,16 +2,23 @@
 
 import { format } from "date-fns";
 import { CalendarIcon, CircleAlert, HelpCircle } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ChipMultiSelect } from "@/components/search/chip-multi-select";
 import type { SelectOption } from "@/components/search/option-filter";
 import { SearchableSelect } from "@/components/search/searchable-select";
+import {
+  ServiceCardContent,
+  ServiceCardDescription,
+  ServiceCardHeader,
+  ServiceCardTitle,
+} from "@/components/services/form-ui/service-card";
 import { ServiceInput, ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { ServiceHelpLabel, ServiceLabel } from "@/components/services/form-ui/service-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   InputGroup,
@@ -21,6 +28,7 @@ import {
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FieldItem } from "@/components/ui/tanstack-form";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { isValidFluDate } from "@/lib/influenza-search/dates";
 import type { FluFieldVisibility } from "@/lib/influenza-search/normalize";
@@ -45,6 +53,40 @@ export interface FluSectionProps {
 export interface FluOptionSectionProps extends FluSectionProps {
   options: FluOptions;
   visibility: FluFieldVisibility;
+}
+
+// ---------------------------------------------------------------------------
+// Cards
+// ---------------------------------------------------------------------------
+
+/**
+ * One of the form's cards, built like a service form's (`ServiceCardHeader`,
+ * `ServiceCardTitle`, `ServiceCardContent`). The title is a `div`, as on every
+ * service page, so the outline's level-2 headings stay the collapsible sections';
+ * the card is a group its title names, so a screen reader still hears where a
+ * field sits.
+ */
+export function FluCard({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  const titleId = `${id}-title`;
+  return (
+    <Card role="group" aria-labelledby={titleId}>
+      <ServiceCardHeader>
+        <ServiceCardTitle id={titleId}>{title}</ServiceCardTitle>
+        {description && <ServiceCardDescription>{description}</ServiceCardDescription>}
+      </ServiceCardHeader>
+      <ServiceCardContent>{children}</ServiceCardContent>
+    </Card>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -207,7 +249,8 @@ export function FluExcludeDeprecated({ state, onChange }: FluSectionProps) {
  * A label with an info button: the help text opens as a tooltip on hover and on
  * keyboard focus (the button is a tab stop). The legacy form kept it in a
  * tooltip on the label too; the control also reads it through its own
- * `aria-describedby` (see `FluMultiSelectField`).
+ * `aria-describedby` (see `FluMultiSelectField`). The 16px icon sits in a 14px
+ * box (`-my-px`), the height of the plain labels, so the fields in a row line up.
  */
 export function FluHelpLabel({
   htmlFor,
@@ -222,14 +265,16 @@ export function FluHelpLabel({
     <ServiceHelpLabel
       htmlFor={htmlFor}
       info={
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger type="button" aria-label={`${children} help`}>
-              <HelpCircle className="service-card-tooltip-icon" aria-hidden="true" />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-sm">{help}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <span className="-my-px flex">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger type="button" aria-label={`${children} help`}>
+                <HelpCircle className="service-card-tooltip-icon" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-sm">{help}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </span>
       }
     >
       {children}
@@ -520,7 +565,8 @@ export function FluStrainLengthFields({
   const lengthLabel = state.dataType === "protein" ? "Protein length (aa)" : "Genome length (bp)";
   return (
     <div className="service-card-row">
-      <div className="service-card-row-item">
+      {/* A service form's field item (grid): in the flex column of `service-card-row-item`, the input's `flex-1` would squash it below its 32px height. */}
+      <FieldItem className="w-full">
         <ServiceLabel htmlFor="flu-strain-name">Strain Name</ServiceLabel>
         <ServiceInput
           id="flu-strain-name"
@@ -531,7 +577,7 @@ export function FluStrainLengthFields({
             onChange({ strainName: event.target.value });
           }}
         />
-      </div>
+      </FieldItem>
       <div className="service-card-row-item">
         <ServiceLabel htmlFor="flu-length-from">{lengthLabel}</ServiceLabel>
         <div className="flex items-center gap-2">

@@ -4,6 +4,7 @@ import type { FluSearchState } from "@/lib/influenza-search/types";
 
 import {
   chip,
+  closeList,
   distinctOptions,
   listedOptions,
   optionValue,
@@ -128,6 +129,7 @@ describe("InfluenzaSearch refine sections", () => {
       await user.click(await screen.findByRole("option", { name: "H5" }));
       expect(lastOptionState()).toEqual(expect.objectContaining({ segments: ["HA"], haSubtype: ["5"] }));
 
+      await closeList(user);
       await user.click(screen.getByRole("button", { name: "Reset" }));
 
       expect(lastOptionState()).toEqual(expect.objectContaining({ segments: [], haSubtype: [] }));
@@ -310,6 +312,7 @@ describe("InfluenzaSearch refine sections", () => {
       await user.click(await screen.findByRole("option", { name: "H5" }));
       await user.click(screen.getByLabelText("N Subtype"));
       await user.click(await screen.findByRole("option", { name: "N1" }));
+      await closeList(user);
       await user.click(searchButton());
 
       const rql = pushedRql();

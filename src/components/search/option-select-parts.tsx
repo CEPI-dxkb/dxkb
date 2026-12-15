@@ -120,8 +120,6 @@ export function OptionListPopup({
               <AutocompleteItem
                 key={option.value}
                 value={option}
-                // The visible text reads "Load more 69 more", which a screen reader would say as is.
-                aria-label={`${optionLabel(option)}, ${remaining} remaining`}
                 onClick={(event) => {
                   // Not a choice: keep the list open, the query and the selection as they are.
                   event.preventBaseUIHandler();
@@ -134,9 +132,9 @@ export function OptionListPopup({
               >
                 {choices && <span aria-hidden className="size-4 shrink-0" />}
                 <span className="min-w-0 flex-1 truncate font-medium">{optionLabel(option)}</span>
-                {/* The space keeps the item's text "Load more 69 more" apart (the flex layout drops it from the view). */}
+                {/* The space keeps the item's text "Load more 69 left", which is also its accessible name, apart (the flex layout drops it from the view). */}
                 {" "}
-                <span className="text-xs text-muted-foreground tabular-nums in-data-highlighted:text-accent-foreground">{`${remaining} more`}</span>
+                <span className="text-xs text-muted-foreground tabular-nums in-data-highlighted:text-accent-foreground">{`${remaining} left`}</span>
               </AutocompleteItem>
             );
           }

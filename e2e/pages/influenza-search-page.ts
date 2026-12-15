@@ -158,7 +158,14 @@ export class InfluenzaSearchPage {
     return this.page.getByRole("button", { name: `Remove ${value}` });
   }
 
-  /** Types into a multi-select or select and picks the option named `option`. */
+  /**
+   * Types into a multi-select or select and picks the option named `option`.
+   * A single select closes its list after the pick; a multi-select keeps it
+   * open (up to 5 values can be chosen), so a step that goes on to another
+   * control, or looks for a chip or the Search button by role (Base UI hides
+   * the rest of the page from assistive tech while a list is open), calls
+   * `closeList()` first.
+   */
   async pickOption(input: Locator, text: string, option: string): Promise<void> {
     await input.click();
     await input.fill(text);
@@ -166,6 +173,12 @@ export class InfluenzaSearchPage {
       .getByRole("option", { name: option, exact: false })
       .first()
       .click();
+  }
+
+  /** Closes the open option list with Escape, the focus staying in its box. */
+  async closeList(): Promise<void> {
+    await this.page.keyboard.press("Escape");
+    await expect(this.optionList).toBeHidden();
   }
 
   async search(): Promise<void> {

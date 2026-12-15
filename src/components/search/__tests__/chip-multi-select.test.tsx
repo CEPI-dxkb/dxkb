@@ -79,6 +79,13 @@ function chipNames() {
     .map((chip) => chip.getAttribute("aria-label"));
 }
 
+/** The chips' names while the list is open, when Base UI hides everything outside it from assistive tech. */
+function chipNamesBehindList() {
+  return screen
+    .queryAllByRole("button", { name: /^Remove /, hidden: true })
+    .map((chip) => chip.getAttribute("aria-label"));
+}
+
 /**
  * The text of every live status region (Base UI's list parts are status
  * regions too), without the invisible word joiner Base UI appends for 200 ms
@@ -169,13 +176,130 @@ describe("ChipMultiSelect", () => {
 
     expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck"]);
     expect(box()).toHaveValue("");
-    await waitFor(() => {
-      expect(screen.queryByRole("option")).toBeNull();
-    });
-    expect(chipNames()).toEqual(["Remove Duck"]);
+    // The list stays open, with the query cleared: the chosen option heads it, checked.
+    expect(box()).toHaveAttribute("aria-expanded", "true");
+    expect(box()).toHaveFocus();
+    expect(chipNamesBehindList()).toEqual(["Remove Duck"]);
+    expect(
+      screen.getAllByRole("option", { checked: true }).map((option) => option.textContent),
+    ).toEqual(["Duck5,120"]);
+    expect(screen.getAllByRole("option")).toHaveLength(hosts.length);
 
     await pick(user, /^Human/);
     expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck", "Human"]);
+  });
+
+  describe("keeps the list open after a pick or a removal, since several values can be chosen", () => {
+    it("lets a second option be pressed in the same visit", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Duck/ }));
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      await user.click(screen.getByRole("option", { name: /^Human/ }));
+
+      expect(onChangeSpy).toHaveBeenCalledTimes(2);
+      expect(onChangeSpy).toHaveBeenNthCalledWith(1, ["Duck"]);
+      expect(onChangeSpy).toHaveBeenNthCalledWith(2, ["Duck", "Human"]);
+      expect(chipNamesBehindList()).toEqual(["Remove Duck", "Remove Human"]);
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveFocus();
+      expect(
+        screen.getAllByRole("option", { checked: true }).map((option) => option.textContent),
+      ).toEqual(["Duck5,120", "Human98,000"]);
+    });
+
+    it("removes a checked option pressed in the list and stays open", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness initial={["Duck", "Human"]} onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Duck/ }));
+
+      expect(onChangeSpy).toHaveBeenLastCalledWith(["Human"]);
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveFocus();
+      expect(chipNamesBehindList()).toEqual(["Remove Human"]);
+      expect(screen.getByRole("option", { name: /^Duck/ })).toHaveAttribute("aria-checked", "false");
+
+      // ...and the next press still works in the same visit.
+      await user.click(screen.getByRole("option", { name: /^Swine/ }));
+      expect(onChangeSpy).toHaveBeenLastCalledWith(["Human", "Swine"]);
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("stays open after Enter on the highlighted option, and Enter picks the next one", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      await screen.findAllByRole("option");
+      // Chicken, Duck: down twice.
+      await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
+      expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck"]);
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveFocus();
+      expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+
+      // Narrow the list to Human and take the first match.
+      await user.type(box(), "hum");
+      await user.keyboard("{ArrowDown}{Enter}");
+
+      expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck", "Human"]);
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it.each([
+      ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+      ["Tab", async (user: ReturnType<typeof userEvent.setup>) => user.tab()],
+      [
+        "an outside press",
+        async (user: ReturnType<typeof userEvent.setup>) =>
+          // By text: the button is hidden from assistive tech while the list is open, which empties its name.
+          user.click(screen.getByText("After")),
+      ],
+      [
+        "the list button",
+        async (user: ReturnType<typeof userEvent.setup>) =>
+          user.click(screen.getByRole("button", { name: "Show Host (select up to 5) options", hidden: true })),
+      ],
+    ])("still closes on %s", async (_name, close) => {
+      const user = userEvent.setup();
+      render(<Harness />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Duck/ }));
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+
+      await close(user);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("listbox")).toBeNull();
+      });
+      expect(box()).toHaveAttribute("aria-expanded", "false");
+      expect(chipNames()).toEqual(["Remove Duck"]);
+    });
+
+    it("stays open at the limit, with the unchecked options disabled", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness initial={["Chicken", "Duck", "Human", "Mallard"]} onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Swine/ }));
+
+      expect(onChangeSpy).toHaveBeenLastCalledWith(["Chicken", "Duck", "Human", "Mallard", "Swine"]);
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveFocus();
+      expect(screen.getByText("5 of 5 selected. Remove one to add another.")).toBeVisible();
+      expect(screen.getByRole("option", { name: /^Turkey/ })).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByRole("option", { name: /^Swine/ })).toHaveAttribute("aria-checked", "true");
+    });
   });
 
   it("narrows the list by what is typed, starting matches first", async () => {
@@ -243,7 +367,7 @@ describe("ChipMultiSelect", () => {
     await pick(user, /^Duck/);
 
     expect(onChangeSpy).toHaveBeenLastCalledWith(["Human"]);
-    expect(chipNames()).toEqual(["Remove Human"]);
+    expect(chipNamesBehindList()).toEqual(["Remove Human"]);
   });
 
   it("says in the list how many are chosen of how many it takes", async () => {
@@ -313,13 +437,12 @@ describe("ChipMultiSelect", () => {
     expect(screen.queryByText(/Maximum 5 selected/)).toBeNull();
     await pick(user, /^Swine/);
 
-    expect(statusTexts()).toContain("Maximum 5 selected. Remove one to add another.");
-    // The box stays usable (and keeps focus), so the list can still be opened to review or remove.
+    // The list stays open, so the status region is hidden from assistive tech
+    // with the rest of the page; the input still reads it through aria-describedby.
+    expect(box()).toHaveAttribute("aria-expanded", "true");
     expect(box()).toBeEnabled();
     expect(box()).toHaveFocus();
     expect(box()).toHaveAccessibleDescription("Maximum 5 selected. Remove one to add another.");
-
-    await user.click(box());
     expect(
       await screen.findByText("5 of 5 selected. Remove one to add another."),
     ).toBeVisible();
@@ -333,6 +456,12 @@ describe("ChipMultiSelect", () => {
     await user.click(screen.getByRole("option", { name: /^Duck/ }));
     expect(onChangeSpy).toHaveBeenLastCalledWith(["Chicken", "Human", "Mallard", "Swine"]);
     expect(screen.queryByText(/Maximum 5 selected/)).toBeNull();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("listbox")).toBeNull();
+    });
+    expect(chipNames()).toEqual(["Remove Chicken", "Remove Human", "Remove Mallard", "Remove Swine"]);
   });
 
   it("adds nothing from the keyboard at the limit: Enter on a disabled option does nothing, Space types", async () => {
@@ -401,7 +530,7 @@ describe("ChipMultiSelect", () => {
     expect(chipNames()).toEqual(["Remove H1"]);
     await pick(user, "H5");
     expect(onChangeSpy).toHaveBeenLastCalledWith(["1", "5"]);
-    expect(chipNames()).toEqual(["Remove H1", "Remove H5"]);
+    expect(chipNamesBehindList()).toEqual(["Remove H1", "Remove H5"]);
   });
 
   it("shows a list error under the control and stays usable", async () => {
@@ -621,15 +750,15 @@ describe("ChipMultiSelect", () => {
     });
     const listbox = screen.getByRole("listbox");
     expect(within(listbox).getAllByRole("option")).toHaveLength(101);
-    // The row shows "Load more 2,900 more" but is named without saying "more" twice.
+    // The row's text is its accessible name.
     const loadMoreEntry = screen.getAllByRole("option").at(-1);
-    expect(loadMoreEntry).toHaveTextContent("Load more 2,900 more");
-    expect(loadMoreEntry).toHaveAccessibleName("Load more, 2,900 remaining");
+    expect(loadMoreEntry).toHaveTextContent("Load more 2,900 left");
+    expect(loadMoreEntry).toHaveAccessibleName("Load more 2,900 left");
 
     await user.type(box(), "Source 2");
 
     await waitFor(() => {
-      expect(screen.getByRole("option", { name: "Load more, 900 remaining" })).toBeVisible();
+      expect(screen.getByRole("option", { name: "Load more 900 left" })).toBeVisible();
     });
     expect(screen.getAllByRole("option")).toHaveLength(101);
 
@@ -654,14 +783,7 @@ describe("ChipMultiSelect", () => {
     }));
 
     function loadMore(remaining: string) {
-      return screen.queryByRole("option", { name: `Load more, ${remaining} remaining` });
-    }
-
-    /** The chips' names while the list is open, when Base UI hides everything outside it from assistive tech. */
-    function chipNamesBehindList() {
-      return screen
-        .queryAllByRole("button", { name: /^Remove /, hidden: true })
-        .map((chip) => chip.getAttribute("aria-label"));
+      return screen.queryByRole("option", { name: `Load more ${remaining} left` });
     }
 
     it("renders the next 100 when pressed, keeping the list open, the query and the chips", async () => {
@@ -718,8 +840,8 @@ describe("ChipMultiSelect", () => {
       render(<Harness options={many.slice(0, 250)} />);
 
       await user.click(box());
-      await user.click(await screen.findByRole("option", { name: "Load more, 150 remaining" }));
-      await user.click(await screen.findByRole("option", { name: "Load more, 50 remaining" }));
+      await user.click(await screen.findByRole("option", { name: "Load more 150 left" }));
+      await user.click(await screen.findByRole("option", { name: "Load more 50 left" }));
 
       await waitFor(() => {
         expect(screen.getAllByRole("option")).toHaveLength(250);
@@ -814,6 +936,41 @@ describe("ChipMultiSelect", () => {
       await user.click(box());
       await waitFor(() => {
         expect(screen.getAllByRole("option")).toHaveLength(101);
+      });
+    });
+
+    it("goes back to one page on a pick, which keeps the list open, and again when Tab closes a longer list", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many} />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Load more/ }));
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(201);
+      });
+
+      await user.click(screen.getByRole("option", { name: "Source 0150" }));
+
+      // The chosen option, one page and "Load more"; the list is still open.
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(102);
+      });
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getAllByRole("option")[0]).toHaveTextContent("Source 0150");
+
+      await user.click(screen.getByRole("option", { name: /^Load more/ }));
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(202);
+      });
+
+      // Tab closes the list without Base UI reporting a change, so the cap resets there.
+      await user.tab();
+      await waitFor(() => {
+        expect(screen.queryByRole("listbox")).toBeNull();
+      });
+      await user.click(box());
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(102);
       });
     });
   });

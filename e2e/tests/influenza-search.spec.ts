@@ -78,6 +78,8 @@ test.describe("Influenza Search", () => {
       form.optionList.getByRole("option", { name: /^Mixed/ }),
     ).toHaveCount(0);
     await form.pickOption(form.fullSubtype, "H3", "H3N2");
+    // A pick leaves the list open: close it to reach the chip and the next control.
+    await form.closeList();
     await expect(form.removeChip("H3N2")).toBeVisible();
 
     await form.host.click();
@@ -85,10 +87,12 @@ test.describe("Influenza Search", () => {
       form.optionList.getByRole("option", { name: /^Chicken/ }),
     ).toBeVisible();
     await form.pickOption(form.host, "Chi", "Chicken");
+    await form.closeList();
 
     // The data stores the United States as "USA"; the form shows its full name
     // and finds it by "united", while the chip and the search carry what is stored.
     await form.pickOption(form.country, "united", "United States");
+    await form.closeList();
     await expect(form.removeChip("United States")).toBeVisible();
     await expect
       .poll(async () => (await form.hashParams()).fluSearch?.fields)
@@ -184,7 +188,9 @@ test.describe("Influenza Search", () => {
     }) => {
       await form.goto();
       await form.pickOption(form.host, "Chi", "Chicken");
+      // The list stays open after the first pick, so the second goes in the same visit.
       await form.pickOption(form.host, "Du", "Duck");
+      await form.closeList();
       await expect(form.removeChip("Chicken")).toBeVisible();
       await expect(form.removeChip("Duck")).toBeVisible();
 
@@ -206,7 +212,7 @@ test.describe("Influenza Search", () => {
       await form.goto();
       await form.pickOption(form.host, "Chi", "Chicken");
       await form.pickOption(form.host, "Du", "Duck");
-      await form.host.click();
+      // Both picks left the list open.
       await expect(form.optionList).toBeVisible();
 
       await page.keyboard.press("Tab");

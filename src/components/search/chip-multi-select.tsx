@@ -296,7 +296,18 @@ export function ChipMultiSelect({
           }
         }}
         open={listOpen}
-        onOpenChange={changeOpen}
+        onOpenChange={(next, details) => {
+          // Base UI closes the list after a press on an item (a click, or Enter
+          // on the highlighted one), which suits a single value. Up to `max`
+          // can be chosen here, so a pick or a removal keeps it open; Escape,
+          // Tab, an outside press and the buttons still close it. The veto
+          // skips `changeOpen`'s cap reset too; `pick` resets the cap itself.
+          if (!next && details.reason === "item-press") {
+            details.cancel();
+            return;
+          }
+          changeOpen(next);
+        }}
         openOnInputClick
         disabled={disabled}
       >

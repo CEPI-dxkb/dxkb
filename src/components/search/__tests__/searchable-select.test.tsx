@@ -258,7 +258,7 @@ describe("SearchableSelect", () => {
     }
 
     function loadMore(remaining: string) {
-      return screen.queryByRole("option", { name: `Load more, ${remaining} remaining` });
+      return screen.queryByRole("option", { name: `Load more ${remaining} left` });
     }
 
     it("shows at most 100 of thousands of options, then a Load more entry with how many are left", async () => {
@@ -271,9 +271,9 @@ describe("SearchableSelect", () => {
         // Any, the first 100 sources and "Load more".
         expect(screen.getAllByRole("option")).toHaveLength(102);
       });
-      // The row shows "Load more 2,900 more" but is named without saying "more" twice.
-      expect(screen.getAllByRole("option").at(-1)).toHaveTextContent("Load more 2,900 more");
-      expect(screen.getAllByRole("option").at(-1)).toHaveAccessibleName("Load more, 2,900 remaining");
+      // The row's text is its accessible name.
+      expect(screen.getAllByRole("option").at(-1)).toHaveTextContent("Load more 2,900 left");
+      expect(screen.getAllByRole("option").at(-1)).toHaveAccessibleName("Load more 2,900 left");
       expect(loadMore("2,900")).toBeVisible();
       expect(statusTexts().join(" ")).not.toContain("Showing");
 
@@ -350,8 +350,8 @@ describe("SearchableSelect", () => {
       render(<Harness options={many.slice(0, 250)} />);
 
       await user.click(box());
-      await user.click(await screen.findByRole("option", { name: "Load more, 150 remaining" }));
-      await user.click(await screen.findByRole("option", { name: "Load more, 50 remaining" }));
+      await user.click(await screen.findByRole("option", { name: "Load more 150 left" }));
+      await user.click(await screen.findByRole("option", { name: "Load more 50 left" }));
 
       await waitFor(() => {
         // Any and all 250 sources.

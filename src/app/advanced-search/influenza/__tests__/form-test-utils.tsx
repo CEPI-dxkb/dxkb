@@ -82,6 +82,20 @@ export async function listedOptions(user: ReturnType<typeof userEvent.setup>, co
   return names;
 }
 
+/**
+ * Closes the open option list with Escape, as a keyboard user does. A pick in a
+ * multi-select leaves its list open (up to 5 values can be chosen), and Base UI
+ * hides the rest of the page from assistive tech meanwhile, so a step that
+ * goes on to the Search or Reset button closes it first. (A single select
+ * closes by itself after a pick.)
+ */
+export async function closeList(user: ReturnType<typeof userEvent.setup>) {
+  await user.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+}
+
 /** Tabs forward until `element` has focus, as a keyboard user does (no hover, no click). */
 export async function tabTo(user: ReturnType<typeof userEvent.setup>, element: HTMLElement) {
   for (let presses = 0; presses < 120 && document.activeElement !== element; presses += 1) await user.tab();

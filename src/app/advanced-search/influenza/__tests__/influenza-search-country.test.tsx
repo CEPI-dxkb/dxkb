@@ -6,7 +6,7 @@ import { fluOptionsFromBuckets, mapFluOptions } from "@/lib/influenza-search/opt
 import { parseFluHash } from "@/lib/influenza-search/url-state";
 
 import { InfluenzaSearch } from "../influenza-search";
-import { distinctOptions, pushedRql as pushedRqlOf, renderForm, searchButton } from "./form-test-utils";
+import { closeList, distinctOptions, pushedRql as pushedRqlOf, renderForm, searchButton } from "./form-test-utils";
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -100,6 +100,7 @@ describe("InfluenzaSearch Country: the United States is stored as USA", () => {
     expect(removeButtons()).toEqual(["Remove United States"]);
     expect(screen.getByLabelText("State")).toBeInTheDocument();
 
+    await closeList(user);
     await user.click(searchButton());
     expect(pushedRqlOf(mockPush)).toContain("eq(isolation_country,USA)");
 

@@ -7,7 +7,7 @@ import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { InfluenzaSearch } from "../influenza-search";
-import { listedOptions, pushedRql as pushedRqlOf, searchButton } from "./form-test-utils";
+import { closeList, listedOptions, pushedRql as pushedRqlOf, searchButton } from "./form-test-utils";
 
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
 
@@ -65,6 +65,8 @@ function country() {
 async function chooseUnitedStates(user: ReturnType<typeof userEvent.setup>) {
   await user.type(country(), "united");
   await user.click(await screen.findByRole("option", { name: /^United States/ }));
+  // The pick leaves the Country list open; close it, as the next step is another control.
+  await closeList(user);
 }
 
 function pushedRql(): string {

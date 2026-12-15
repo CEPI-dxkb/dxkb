@@ -43,7 +43,8 @@ export function trailingLoadMore(shownCount: number, total: number): SelectOptio
 /**
  * How many matches a list renders: a page (`optionDisplayCap`) to start with,
  * a page more for each "Load more". The caller resets it (to one page) when
- * the query changes or the list opens or closes, so a new search starts short.
+ * the query changes, a multi-select pick is made, or the list opens or closes,
+ * so a new search starts short.
  */
 export function useDisplayCap() {
   const [cap, setCap] = useState(optionDisplayCap);
@@ -91,6 +92,7 @@ export function OptionListPopup({
   onLoadMore,
   choices,
   note,
+  quietEmpty = false,
 }: {
   query: string;
   isLoading: boolean;
@@ -103,6 +105,11 @@ export function OptionListPopup({
   choices?: OptionListChoices;
   /** A note under a list that is not empty (the options still loading under the chosen ones). */
   note?: string;
+  /**
+   * Leaves the empty message (a polite live region) out: for a commit that
+   * empties the list only for a moment, as `ChipMultiSelect`'s highlight drop.
+   */
+  quietEmpty?: boolean;
 }) {
   return (
     <AutocompleteContent>
@@ -110,7 +117,7 @@ export function OptionListPopup({
         <p className="border-b px-3 py-2 text-xs text-muted-foreground">{choices.summary}</p>
       )}
       <AutocompleteEmpty>
-        <p className="p-3 text-muted-foreground">{emptyMessage(isLoading, query)}</p>
+        {!quietEmpty && <p className="p-3 text-muted-foreground">{emptyMessage(isLoading, query)}</p>}
       </AutocompleteEmpty>
       <AutocompleteList className="max-h-60 overflow-y-auto">
         {(option: SelectOption) => {

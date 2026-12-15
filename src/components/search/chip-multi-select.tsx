@@ -110,9 +110,10 @@ function inputFloor(input: HTMLInputElement): number {
 /**
  * How many of the chips in `list` fit on the field's row beside the text box
  * (at its narrowest) and the list button. Hidden chips stay laid out
- * (absolutely, invisible), so every chip can be measured; the "+N" chip is
- * measured when it is drawn, and otherwise reserved at 2rem, wider than it is
- * at the field size.
+ * (absolutely, invisible), so every chip can be measured. The "+N" chip is
+ * reserved at the width of an unseen copy that reads "+<number of chips>", the
+ * widest it can be, whether or not it is drawn, so the answer depends only on
+ * the chips and the field, never on what the previous measurement drew.
  */
 function measureVisibleChips(
   field: HTMLElement,
@@ -121,10 +122,7 @@ function measureVisibleChips(
   trigger: HTMLElement,
 ): number {
   const input = field.querySelector("input");
-  const more = chipsBox.querySelector("[data-chip-more]");
-  const moreWidth = more
-    ? more.getBoundingClientRect().width
-    : 2 * (cssPixels(getComputedStyle(document.documentElement).fontSize) || 16);
+  const moreWidth = chipsBox.querySelector("[data-chip-more-measure]")?.getBoundingClientRect().width ?? 0;
   const widths = Array.from(list.children, (item) => item.getBoundingClientRect().width);
   // One pixel spare: clientWidth is rounded.
   const available =
@@ -169,6 +167,8 @@ export function ChipMultiSelect({
   const [open, setOpen] = useState(false);
   const display = useDisplayCap();
   const [fit, setFit] = useState<ChipFit | null>(null);
+  // True for the one commit that drops the list's highlight (see `dropHighlight`).
+  const [droppingHighlight, setDroppingHighlight] = useState(false);
   // A new object per request, so asking twice still runs the effect.
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   // The request already carried out or dropped, so a later change of `value` does not move focus.
@@ -201,25 +201,30 @@ export function ChipMultiSelect({
     };
   }, [focusRequest, chips.length]);
 
-  // Measures the row whenever the field or a chip changes size. Browsers
-  // report every observed element once when it is first observed, after
-  // layout and before paint; `flushSync` commits the fit in that same frame,
-  // so a new set of chips is never painted spilling under the text box. The
-  // fit hides or shows chips without changing any observed size, so it does
-  // not report again.
+  // Measures the row in the commit that changes the chips, before the browser
+  // paints, so a new set of chips is never painted spilling under the text box
+  // and then refitted; then again whenever the field or a chip changes size,
+  // where `flushSync` commits the fit before that frame is painted. The field
+  // is `contain-inline-size`, so its width never follows the chips drawn in it
+  // (it would otherwise grow with them in the form's flex row, and each pass
+  // would measure a field the last pass had stretched), and the fit hides or
+  // shows chips without changing any observed size, so one pass settles it.
+  // Without a ResizeObserver there is no layout engine (jsdom) to measure.
   useLayoutEffect(() => {
     const field = fieldRef.current;
     const chipsBox = chipsBoxRef.current;
     const list = chipsRef.current;
     const trigger = triggerRef.current;
     if (!field || !chipsBox || !list || !trigger || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
+    const update = () => {
       const count = measureVisibleChips(field, chipsBox, list, trigger);
-      flushSync(() => {
-        setFit((previous) =>
-          previous?.key === chipKey && previous.count === count ? previous : { key: chipKey, count },
-        );
-      });
+      setFit((previous) =>
+        previous?.key === chipKey && previous.count === count ? previous : { key: chipKey, count },
+      );
+    };
+    update();
+    const observer = new ResizeObserver(() => {
+      flushSync(update);
     });
     observer.observe(field);
     for (const item of Array.from(list.children)) observer.observe(item);
@@ -264,9 +269,32 @@ export function ChipMultiSelect({
       return;
     }
     if (atMax) return;
+    dropHighlight();
     onChange([...chips, next]);
     setQuery("");
     display.reset();
+  }
+
+  /**
+   * Base UI keeps an open list's highlight on a position, not on an option.
+   * A change of the chosen values reorders the list (they head it, and a pick
+   * clears the query), so the highlight would then sit on another option, and
+   * the next Enter would toggle that one. Committing the list once with no
+   * items drops the highlight (Base UI clears one past the end of its items),
+   * as typing does; the next commit, before the browser paints, lists the
+   * options again with none highlighted, and the empty commit writes no
+   * empty message into the list's live region (`quietEmpty`). Remounting the
+   * rows keeps the list's scroll position only while nothing reads layout
+   * between the empty commit and React's next one; the parent's `onChange`
+   * runs in that window (a synchronous `scrollTop` read right after a pick
+   * reset the list from 1472 to 0), so a caller's `onChange` must not read layout.
+   */
+  function dropHighlight() {
+    if (!listOpen) return;
+    flushSync(() => {
+      setDroppingHighlight(true);
+    });
+    setDroppingHighlight(false);
   }
 
   /** Every opening and closing goes through here, so each opening starts again from the first page. */
@@ -277,6 +305,7 @@ export function ChipMultiSelect({
 
   function remove(removed: string) {
     const nextValue = chips.filter((item) => item !== removed);
+    dropHighlight();
     onChange(nextValue);
     setFocusRequest({ count: nextValue.length, from: chips.length });
   }
@@ -284,7 +313,7 @@ export function ChipMultiSelect({
   return (
     <div data-slot="chip-multi-select">
       <Autocomplete
-        items={items}
+        items={droppingHighlight ? [] : items}
         filter={null}
         itemToStringValue={(option: SelectOption) => option.value}
         value={query}
@@ -314,7 +343,8 @@ export function ChipMultiSelect({
         <AutocompleteInputGroup
           ref={fieldRef}
           data-chip-field=""
-          render={<InputGroup variant="filled" className="overflow-hidden" />}
+          // Its width comes from the form, never from the chips in it (see the measuring effect).
+          render={<InputGroup variant="filled" className="overflow-hidden contain-inline-size" />}
         >
           {chips.length > 0 && (
             <InputGroupAddon
@@ -372,9 +402,21 @@ export function ChipMultiSelect({
                       changeOpen(true);
                     }}
                   >
-                    {`+${String(hiddenCount)}`}
+                    {/* Tabular digits: no count is wider than the unseen copy below. */}
+                    <span className="tabular-nums">{`+${String(hiddenCount)}`}</span>
                   </Badge>
                 )}
+                {/* The "+N" chip at its widest, laid out but unseen, so the row can reserve its width before it is drawn. */}
+                <Badge
+                  variant="removable"
+                  size="field"
+                  data-chip-more-measure=""
+                  className="invisible absolute"
+                  aria-hidden
+                  inert
+                >
+                  <span className="tabular-nums">{`+${String(chips.length)}`}</span>
+                </Badge>
               </div>
             </InputGroupAddon>
           )}
@@ -436,6 +478,7 @@ export function ChipMultiSelect({
           choices={{ selected, full: atMax, summary }}
           // The chosen values are listed while the rest load, so the empty-list message cannot say so.
           note={isLoading && pickable.shown.length === 0 && chosen.shown.length > 0 ? loadingText : undefined}
+          quietEmpty={droppingHighlight}
         />
       </Autocomplete>
       {/* Mounted while empty, so the note is announced when it appears; read

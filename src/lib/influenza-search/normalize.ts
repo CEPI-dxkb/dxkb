@@ -29,7 +29,7 @@ export interface FluFieldVisibility {
   completeGenome: boolean;
   /** The length inputs are disabled (and empty) while "Complete genome only" is on. */
   lengthDisabled: boolean;
-  /** The State select. */
+  /** The State select: shown only while the United States is a chosen country. */
   state: boolean;
   h1: boolean;
   h3: boolean;
@@ -83,10 +83,15 @@ function selectedHNumbers(state: FluSearchState): Set<number> {
   return numbers;
 }
 
+/**
+ * State applies to the United States only (the State list is scoped to it, see
+ * `option-lists.ts`), so the select shows only while a chosen country is the
+ * United States, and then only for no continent or North America. The legacy
+ * page also showed it while no country was chosen; DXKB does not.
+ */
 function stateProvinceVisible(state: FluSearchState): boolean {
   const continent = state.geographicGroup.trim().toLowerCase();
   if (continent !== "" && continent !== northAmerica) return false;
-  if (state.isolationCountry.length === 0) return true;
   return state.isolationCountry.some((country) =>
     unitedStatesNames.includes(country.trim().toLowerCase()),
   );
@@ -142,7 +147,9 @@ function withoutUndefined(patch: Partial<FluSearchState>): Partial<FluSearchStat
  * - "Complete genome only" on a genome search empties the length range.
  * - A clade field the H restriction hides is emptied, and `subclade` goes with
  *   the clade row only when A is off (a hidden row keeps it).
- * - `stateProvince` is emptied while the State select is hidden.
+ * - `stateProvince` is emptied while the State select is hidden, which is
+ *   whenever the United States is not a chosen country (so removing it from the
+ *   countries clears the state).
  * - A new `hostGroup` (or `geographicGroup`) empties `hostName` (or
  *   `isolationCountry`), unless the same patch sets them.
  * - Multi-selects hold at most `maxMultiSelect` distinct values.

@@ -5,7 +5,9 @@
  *
  * The lists do not follow the selected virus types (so toggling A or B does not
  * refetch, and Season shows every season). Two re-scope by a form field, as in
- * the legacy page: Host by Host Group and Country by Continent.
+ * the legacy page: Host by Host Group and Country by Continent. State has a fixed
+ * scope: the United States, the only country whose states the form searches (the
+ * select shows only while the United States is a chosen country).
  */
 import type { CollectionRequest, FacetBucket } from "@/lib/data-api/types";
 import { maxFacetLimit } from "@/lib/data-api/types";
@@ -90,6 +92,7 @@ type FluOptionScope =
   | "fluB"
   | "hostGroup"
   | "continent"
+  | "unitedStates"
   | "protein";
 
 interface FluOptionSource {
@@ -105,7 +108,7 @@ export const fluOptionSources: Readonly<Record<FluOptionKey, FluOptionSource>> =
   fluBSubtype: { resource: "genome", field: "subtype", scope: "fluB", clean: cleanFacetOptions },
   geographicGroup: { resource: "genome", field: "geographic_group", scope: "flu", clean: cleanFacetOptions },
   isolationCountry: { resource: "genome", field: "isolation_country", scope: "continent", clean: cleanCountryOptions },
-  stateProvince: { resource: "genome", field: "state_province", scope: "flu", clean: cleanFacetOptions },
+  stateProvince: { resource: "genome", field: "state_province", scope: "unitedStates", clean: cleanFacetOptions },
   hostName: { resource: "genome", field: "host_common_name", scope: "hostGroup", clean: cleanFacetOptions },
   season: { resource: "genome", field: "season", scope: "flu", clean: cleanFacetOptions },
   h1CladeGlobal: { resource: "genome", field: "h1_clade_global", scope: "fluA", clean: cleanFacetOptions },
@@ -132,6 +135,13 @@ const idFields = {
 export const fluOptionFacetLimit = maxFacetLimit;
 
 const fluLineageClause = `in(taxon_lineage_ids,(${Object.values(fluTaxonIds).join(",")}))`;
+
+/**
+ * How the Data API stores the United States in `isolation_country`. It has no
+ * "United States" value; the Country list only labels `USA` that way (see
+ * `cleanCountryOptions`).
+ */
+const unitedStatesCountry = "USA";
 
 /**
  * A feature has no `taxon_lineage_ids`, so protein lists match its `taxon_id`
@@ -163,6 +173,8 @@ function scopeRql(scope: FluOptionScope, state: FluSearchState): string {
       return withValue(fluLineageClause, "host_group", state.hostGroup);
     case "continent":
       return withValue(fluLineageClause, "geographic_group", state.geographicGroup);
+    case "unitedStates":
+      return withValue(fluLineageClause, "isolation_country", unitedStatesCountry);
     case "protein":
       return proteinScopeClause;
   }

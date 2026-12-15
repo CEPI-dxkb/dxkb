@@ -61,11 +61,13 @@ function combineOptionResults(results: OptionResult[]): FluOptions {
  *
  * Each list is its own query, so one that fails reports its own error and
  * leaves the others as they are. Host reloads when `hostGroup` changes and
- * Country when `geographicGroup` does; no list's scope follows the virus
- * types (they only show or hide lists). A list is read only while the form shows
- * its control (`fluFieldVisibility`): the influenza A subtype and clade lists
- * with their rows, the influenza B subtypes with influenza B, State with the
- * State select, Source and Passage with the advanced options, and `gene` and
+ * Country when `geographicGroup` does; State is always scoped to the United
+ * States, and no list's scope follows the virus types (they only show or hide
+ * lists). A list is read only while the form shows its control
+ * (`fluFieldVisibility`): the influenza A subtype and clade lists with their
+ * rows, the influenza B subtypes with influenza B, State with the State select
+ * (once the United States is a chosen country), Source and Passage with the
+ * advanced options, and `gene` and
  * `product` for a protein search; a hidden list reads as empty and not
  * loading. A list loading anew has no options until it arrives (`isLoading`),
  * as in the legacy form, which emptied Host while it reloaded.

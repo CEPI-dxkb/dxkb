@@ -331,14 +331,49 @@ describe("clades follow the H restriction", () => {
 });
 
 describe("state and province", () => {
-  it("is visible with no continent and no country", () => {
-    expect(fluFieldVisibility(defaultFluSearchState).state).toBe(true);
+  it("is hidden with no continent and no country", () => {
+    expect(fluFieldVisibility(defaultFluSearchState).state).toBe(false);
+  });
+
+  it("hides the state and clears it when no country is chosen", () => {
+    const state = applyFluChange(defaultFluSearchState, { stateProvince: "Iowa" });
+    expect(state.stateProvince).toBe("");
+    expect(fluFieldVisibility(state).state).toBe(false);
+
+    const northAmerica = applyFluChange(defaultFluSearchState, {
+      geographicGroup: "North America",
+      stateProvince: "Iowa",
+    });
+    expect(northAmerica.stateProvince).toBe("");
+    expect(fluFieldVisibility(northAmerica).state).toBe(false);
+  });
+
+  it("shows the state once USA is chosen", () => {
+    const state = applyFluChange(defaultFluSearchState, {
+      isolationCountry: ["USA"],
+      stateProvince: "Iowa",
+    });
+    expect(state.stateProvince).toBe("Iowa");
+    expect(fluFieldVisibility(state).state).toBe(true);
+  });
+
+  it("clears the state when the United States is removed from the countries", () => {
+    const withState = applyFluChange(defaultFluSearchState, {
+      isolationCountry: ["USA", "Canada"],
+      stateProvince: "Iowa",
+    });
+    expect(withState.stateProvince).toBe("Iowa");
+    expect(applyFluChange(withState, { isolationCountry: ["Canada"] }).stateProvince).toBe("");
+    expect(applyFluChange(withState, { isolationCountry: [] }).stateProvince).toBe("");
   });
 
   it("clears the state when a continent other than North America is chosen", () => {
-    const withState = applyFluChange(defaultFluSearchState, { stateProvince: "Iowa" });
+    const withState = applyFluChange(defaultFluSearchState, {
+      isolationCountry: ["USA"],
+      stateProvince: "Iowa",
+    });
     expect(withState.stateProvince).toBe("Iowa");
-    const asia = applyFluChange(withState, { geographicGroup: "Asia" });
+    const asia = applyFluChange(withState, { geographicGroup: "Asia", isolationCountry: ["USA"] });
     expect(asia.stateProvince).toBe("");
     expect(fluFieldVisibility(asia).state).toBe(false);
   });
@@ -346,6 +381,7 @@ describe("state and province", () => {
   it("keeps the state under North America", () => {
     const state = applyFluChange(defaultFluSearchState, {
       geographicGroup: "North America",
+      isolationCountry: ["USA"],
       stateProvince: "Iowa",
     });
     expect(state.stateProvince).toBe("Iowa");

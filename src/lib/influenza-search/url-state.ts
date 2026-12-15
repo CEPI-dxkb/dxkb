@@ -47,6 +47,10 @@ export const fluSegmentLengthNotice = "The bookmark's length range was not resto
 export const fluCriteriaTypeNotice =
   "Some additional criteria are searched differently now, so their values were not restored.";
 
+/** Shown when the bookmark held a State the form then hid: State applies to the United States only (the legacy page also showed it with no country chosen). */
+export const fluStateNotice =
+  "The bookmark's State was not restored, because State applies to the United States only.";
+
 /**
  * The most additional-criteria rows a bookmark restores. A hash is user input
  * and every row is a line of the form, so a crafted link with thousands of valid
@@ -397,9 +401,12 @@ export function parseFluHash(hash: string): { state: FluSearchState; notice?: st
     advanced: withFirstRowAnd(criteria.rows),
     showAdvanced: bookmark.showAdvanced,
   });
+  // The form hides State unless the United States is a chosen country, and `applyFluChange` then empties it.
+  const droppedState = (fields.stateProvince ?? "").trim() !== "" && state.stateProvince === "";
   const notice = [
     isSegment ? fluSegmentBookmarkNotice : undefined,
     droppedLength ? fluSegmentLengthNotice : undefined,
+    droppedState ? fluStateNotice : undefined,
     criteria.valuesDropped ? fluCriteriaTypeNotice : undefined,
     criteria.capped ? fluRowsCappedNotice() : undefined,
   ]

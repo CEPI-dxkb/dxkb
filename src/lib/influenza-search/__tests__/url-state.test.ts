@@ -7,6 +7,7 @@ import {
   fluCriteriaTypeNotice,
   fluSegmentBookmarkNotice,
   fluSegmentLengthNotice,
+  fluStateNotice,
   isDefaultFluState,
   maxFluHashLength,
   maxRestoredAdvancedRows,
@@ -147,6 +148,65 @@ describe("parseFluHash", () => {
       expect(result?.state).toMatchObject({ lengthFrom: "1700", lengthTo: "1800" });
       expect(result?.notice).toBeUndefined();
     }
+  });
+
+  describe("a bookmarked State", () => {
+    function stateBookmark(fields: Record<string, unknown>): string {
+      return legacyHash({ version: 1, dataType: "genome", virusTypes: ["A"], fields, accessions: "", advanced: [], showAdvanced: false });
+    }
+
+    it("is cleared, with a notice, when no country is chosen (the legacy page showed State then)", () => {
+      const result = parseFluHash(stateBookmark({ excludeDeprecated: true, stateProvince: "Texas" }));
+      expect(result?.state.stateProvince).toBe("");
+      expect(result?.notice).toBe(fluStateNotice);
+      expect(result?.notice).toContain("State applies to the United States only");
+    });
+
+    it("is cleared, with a notice, when only other countries are chosen", () => {
+      const result = parseFluHash(
+        stateBookmark({ excludeDeprecated: true, isolationCountry: ["Canada"], stateProvince: "Ontario" }),
+      );
+      expect(result?.state).toMatchObject({ isolationCountry: ["Canada"], stateProvince: "" });
+      expect(result?.notice).toBe(fluStateNotice);
+    });
+
+    it("is cleared, with a notice, under a continent other than North America", () => {
+      const result = parseFluHash(
+        stateBookmark({
+          excludeDeprecated: true,
+          geographicGroup: "Asia",
+          isolationCountry: ["USA"],
+          stateProvince: "Texas",
+        }),
+      );
+      expect(result?.state.stateProvince).toBe("");
+      expect(result?.notice).toBe(fluStateNotice);
+    });
+
+    it("is restored, without a notice, when the United States is a chosen country", () => {
+      const result = parseFluHash(
+        stateBookmark({ excludeDeprecated: true, isolationCountry: ["USA"], stateProvince: "Texas" }),
+      );
+      expect(result?.state).toMatchObject({ isolationCountry: ["USA"], stateProvince: "Texas" });
+      expect(result?.notice).toBeUndefined();
+    });
+
+    it("gives no notice when the bookmark held no State", () => {
+      expect(parseFluHash(stateBookmark({ excludeDeprecated: true, stateProvince: "" }))?.notice).toBeUndefined();
+      expect(parseFluHash(stateBookmark({ excludeDeprecated: true }))?.notice).toBeUndefined();
+    });
+
+    it("joins its notice to the segment notice", () => {
+      const result = parseFluHash(
+        legacyHash({
+          version: 1,
+          dataType: "segment",
+          virusTypes: ["A"],
+          fields: { excludeDeprecated: true, stateProvince: "Texas" },
+        }),
+      );
+      expect(result?.notice).toBe(`${fluSegmentBookmarkNotice} ${fluStateNotice}`);
+    });
   });
 
   it("gives no notice for a genome or protein bookmark", () => {

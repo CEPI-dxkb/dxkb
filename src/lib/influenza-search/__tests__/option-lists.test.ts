@@ -63,8 +63,21 @@ describe("fluOptionRequest", () => {
   });
 
   it("scopes the genome lists to the four influenza genera by lineage", () => {
-    for (const key of ["geographicGroup", "stateProvince", "season", "isolationSource", "passage"] as const)
+    for (const key of ["geographicGroup", "season", "isolationSource", "passage"] as const)
       expect(rqlOf(key)).toBe(fluLineage);
+  });
+
+  it("scopes the State list to the United States, whatever the form holds", () => {
+    const unitedStates = `and(${fluLineage},eq(isolation_country,USA))`;
+    expect(fluOptionRequest("stateProvince", state()).request.facets).toEqual(["state_province"]);
+    expect(rqlOf("stateProvince")).toBe(unitedStates);
+    expect(
+      rqlOf("stateProvince", {
+        isolationCountry: ["USA", "Canada"],
+        geographicGroup: "North America",
+        hostGroup: "Avian",
+      }),
+    ).toBe(unitedStates);
   });
 
   it("scopes the subtype and clade lists to influenza A, and the B subtypes to influenza B", () => {
@@ -178,7 +191,6 @@ describe("fluOptionShown", () => {
       "fullSubtype",
       "geographicGroup",
       "isolationCountry",
-      "stateProvince",
       "hostName",
       "season",
       "h1CladeGlobal",
@@ -209,9 +221,13 @@ describe("fluOptionShown", () => {
     expect(keys).not.toContain("h3Clade");
   });
 
-  it("reads the State list only while the State select is shown", () => {
-    expect(shownKeys({ geographicGroup: "Europe" })).not.toContain("stateProvince");
-    expect(shownKeys({ geographicGroup: "North America" })).toContain("stateProvince");
+  it("reads the State list only while the State select is shown, which takes the United States", () => {
+    expect(shownKeys()).not.toContain("stateProvince");
+    expect(shownKeys({ geographicGroup: "North America" })).not.toContain("stateProvince");
+    expect(shownKeys({ isolationCountry: ["Canada"] })).not.toContain("stateProvince");
+    expect(shownKeys({ geographicGroup: "Europe", isolationCountry: ["USA"] })).not.toContain("stateProvince");
+    expect(shownKeys({ isolationCountry: ["USA"] })).toContain("stateProvince");
+    expect(shownKeys({ geographicGroup: "North America", isolationCountry: ["USA"] })).toContain("stateProvince");
   });
 
   it("reads the source and passage lists only while the advanced options are open", () => {

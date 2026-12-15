@@ -102,8 +102,10 @@ describe("InfluenzaSearch", () => {
       expect(cards[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(card("Search Type")).getByRole("group", { name: "Predefined search" })).toBeInTheDocument();
     expect(within(card("Search Type")).getByRole("checkbox", { name: "Exclude deprecated" })).toBeInTheDocument();
-    for (const label of ["Host Group", "Host", "Continent", "Country", "State"])
+    for (const label of ["Host Group", "Host", "Continent", "Country"])
       expect(within(card("Host and Geography")).getByLabelText(label), label).toBeInTheDocument();
+    // State joins them once the United States is a chosen country (influenza-search-state.test.tsx).
+    expect(within(card("Host and Geography")).queryByLabelText("State")).not.toBeInTheDocument();
     for (const label of ["Collected From", "Collected To", "Season"])
       expect(within(card("Collection Date")).getByLabelText(label), label).toBeInTheDocument();
     for (const label of ["Strain Name", "Genome length (bp)", "Accessions"])
@@ -139,7 +141,6 @@ describe("InfluenzaSearch", () => {
       "Host",
       "Continent",
       "Country",
-      "State",
       "Collected From",
       "Collected To",
       "Season",
@@ -344,9 +345,9 @@ describe("InfluenzaSearch", () => {
 
   describe("option lists", () => {
     // Each control lists the one value its own list holds (`distinctOptions`) and nothing else's.
+    // State is checked in influenza-search-state.test.tsx: its control needs the United States chosen.
     const singleSelects: readonly (readonly [label: string, key: FluOptionKey])[] = [
       ["Continent", "geographicGroup"],
-      ["State", "stateProvince"],
       ["Season", "season"],
       ["H1 Clade (Global)", "h1CladeGlobal"],
       ["H1 Clade (US)", "h1CladeUs"],
@@ -404,7 +405,7 @@ describe("InfluenzaSearch", () => {
       expect(screen.getByLabelText("Season")).toHaveAccessibleDescription(seasonError);
       expect(screen.getByText(seasonError)).toBeInTheDocument();
       expect(screen.getAllByText(seasonError)).toHaveLength(1);
-      for (const label of ["Continent", "State", "Host", "Country", "Full Subtype", "Sub-clade"])
+      for (const label of ["Continent", "Host", "Country", "Full Subtype", "Sub-clade"])
         expect(screen.getByLabelText(label), label).not.toHaveAccessibleDescription(seasonError);
     });
   });

@@ -4,7 +4,12 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 
 import { fluHashDebounceMs } from "@/hooks/views/use-influenza-hash";
-import { fluHashTooLargeNotice, fluSegmentBookmarkNotice, parseFluHash } from "@/lib/influenza-search/url-state";
+import {
+  fluHashTooLargeNotice,
+  fluSegmentBookmarkNotice,
+  fluStateNotice,
+  parseFluHash,
+} from "@/lib/influenza-search/url-state";
 import type { FluSearchState } from "@/lib/influenza-search/types";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
@@ -229,6 +234,44 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
       });
       expect(bookmarked()?.strainName).toBe("A/Texas/50/2012x");
       expect(bookmarked()?.dataType).toBe("genome");
+    });
+  });
+
+  describe("a bookmark with a State but no United States", () => {
+    function stateHash(fields: Record<string, unknown>): string {
+      return `#fluSearch=${encodeURIComponent(
+        JSON.stringify({
+          version: 1,
+          dataType: "genome",
+          virusTypes: ["A"],
+          fields: { excludeDeprecated: true, strainName: "A/Texas/50/2012", ...fields },
+          accessions: "",
+          advanced: [],
+          showAdvanced: false,
+        }),
+      )}`;
+    }
+
+    it("restores without the State, which the form no longer shows, and says so in the status region", async () => {
+      visit(stateHash({ stateProvince: "Texas" }));
+
+      renderAtCurrentAddress();
+
+      expect(noticeRegion()).toHaveTextContent(fluStateNotice);
+      expect(screen.queryByLabelText("State")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Strain Name")).toHaveValue("A/Texas/50/2012");
+      // The restore writes nothing, so nothing clears the notice by itself.
+      await waitOutDebounce();
+      expect(noticeRegion()).toHaveTextContent(fluStateNotice);
+    });
+
+    it("restores the State, with no notice, when the United States is a chosen country", () => {
+      visit(stateHash({ isolationCountry: ["USA"], stateProvince: "Texas" }));
+
+      renderAtCurrentAddress();
+
+      expect(noticeRegion()).toBeEmptyDOMElement();
+      expect(screen.getByLabelText("State")).toHaveValue("Texas");
     });
   });
 });

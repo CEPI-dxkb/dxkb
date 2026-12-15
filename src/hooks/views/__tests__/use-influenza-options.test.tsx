@@ -77,12 +77,13 @@ function readsOf(reads: readonly FacetRead[], field: string): FacetRead[] {
   return reads.filter((read) => read.field === field);
 }
 
-/** Influenza A and B with the advanced options open: every genome list's control is shown. */
-const everyGenomeList = state({ virusTypes: ["A", "B"], showAdvanced: true });
+/** The United States among the countries, advanced options open and influenza A and B: every genome list's control is shown. */
+const everyGenomeList = state({ virusTypes: ["A", "B"], showAdvanced: true, isolationCountry: ["USA"] });
 
 /** The lists whose controls the default form hides, so it does not read them. */
 const hiddenByDefault: readonly FluOptionKey[] = [
   "fluBSubtype",
+  "stateProvince",
   "isolationSource",
   "passage",
   "gene",
@@ -221,7 +222,6 @@ describe("useInfluenzaOptions", () => {
     ]);
     for (const field of [
       "geographic_group",
-      "state_province",
       "season",
       "isolation_source",
       "passage",
@@ -229,6 +229,9 @@ describe("useInfluenzaOptions", () => {
       "isolation_country",
     ])
       expect(readsOf(reads, field).map((read) => read.rql), field).toEqual([fluLineage]);
+    expect(readsOf(reads, "state_province").map((read) => read.rql)).toEqual([
+      `and(${fluLineage},eq(isolation_country,USA))`,
+    ]);
     expect(result.current.fluBSubtype.options.map((option) => option.value)).toEqual([
       "B",
       "Victoria",
@@ -465,10 +468,10 @@ describe("useInfluenzaOptions", () => {
       expect(result.current.h3Clade).toEqual(notRead);
     });
 
-    it("reads the State list only while the State select is shown", async () => {
+    it("reads the State list only while the State select is shown, which takes the United States", async () => {
       const reads = serveFacets((read) => (read.field === "state_province" ? [bucket("Texas", 9)] : undefined));
 
-      const { result, rerender } = renderOptions(state({ geographicGroup: "Europe" }));
+      const { result, rerender } = renderOptions(state({ geographicGroup: "North America", isolationCountry: ["Canada"] }));
       await listsSettled(result);
       await act(async () => {
         await settleBackgroundWork();
@@ -476,11 +479,16 @@ describe("useInfluenzaOptions", () => {
       expect(readsOf(reads, "state_province")).toEqual([]);
       expect(result.current.stateProvince).toEqual(notRead);
 
-      rerender({ current: state({ geographicGroup: "North America" }) });
+      rerender({ current: state({ geographicGroup: "North America", isolationCountry: ["Canada", "USA"] }) });
       await listsSettled(result);
 
-      expect(readsOf(reads, "state_province")).toHaveLength(1);
+      expect(readsOf(reads, "state_province")).toEqual([
+        expect.objectContaining({ rql: `and(${fluLineage},eq(isolation_country,USA))` }),
+      ]);
       expect(result.current.stateProvince.options).toEqual([{ value: "Texas", count: 9 }]);
+
+      rerender({ current: state({ geographicGroup: "North America", isolationCountry: ["Canada"] }) });
+      expect(result.current.stateProvince).toEqual(notRead);
     });
 
     it("shows a hidden list as not read, and shows it again from the cache when its control returns", async () => {

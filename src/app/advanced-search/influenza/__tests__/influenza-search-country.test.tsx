@@ -92,7 +92,7 @@ describe("InfluenzaSearch Country: the United States is stored as USA", () => {
 
   it("shows a United States chip and the State select, and searches, bookmarks and counts USA", async () => {
     const user = renderForm();
-    expect(screen.getByLabelText("State")).toBeInTheDocument();
+    expect(screen.queryByLabelText("State")).not.toBeInTheDocument();
 
     await user.type(country(), "united");
     await user.click(await screen.findByRole("option", { name: /^United States/ }));

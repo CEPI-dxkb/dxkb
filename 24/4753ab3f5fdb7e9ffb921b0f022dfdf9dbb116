@@ -1,0 +1,27 @@
+src/components/workspace/__tests__/workspace-toolbar.test.tsx
+  s_02eb576ae62a94::t_554da2e0a4b3c9 443-452
+src/components/workspace/workspace-table-rows.tsx
+  s_02eb576ae62a94::t_554da2e0a4b3c9 67-70,72-73
+  s_02eb576ae62a94::t_0534fe42917fc9 71
+src/components/workspace/__tests__/workspace-file-table-navigation.test.tsx
+  s_02eb576ae62a94::t_554da2e0a4b3c9 285-295,297-301
+  s_02eb576ae62a94::t_828d9d2d17f085 296
+src/components/workspace/workspace-toolbar.tsx
+  s_02eb576ae62a94::t_554da2e0a4b3c9 154,159,170,175,325,338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "244753ab3f5fdb7e9ffb921b0f022dfdf9dbb116",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -72,7 +72,11 @@ export function FluCollapsibleSection({
  * A section that is always open: the service forms' group heading inside a card
  * (`ServiceLibraryHeader`: a title and a rule), with its fields under it. The
  * title is a native level-2 heading, so the outline reads the same as the
- * collapsible's; the section is a group its title names, as `FluCard` is.
+ * collapsible's; the section is a group its title names, as `FluCard` is. The
+ * title is `text-base font-semibold` (the step Assembly's advanced-option groups
+ * take, `AssemblyAdvancedSection`), one size under the card title and heavier
+ * than the 14px `font-medium` field labels beneath it, so only the rule no longer
+ * has to say it is a heading; `leading-none` keeps the row as tight as a label's.
  */
 function FluPlainSection({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
@@ -80,7 +84,7 @@ function FluPlainSection({ title, children }: { title: string; children: ReactNo
     <div role="group" aria-labelledby={titleId} className="space-y-4">
       <ServiceLibraryHeader
         title={
-          <h2 id={titleId} className="text-sm leading-none font-medium">
+          <h2 id={titleId} className="text-base leading-none font-semibold">
             {title}
           </h2>
         }

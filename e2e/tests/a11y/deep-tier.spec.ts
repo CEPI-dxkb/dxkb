@@ -27,6 +27,7 @@ import { JobsListPage } from "../../pages/jobs-list-page";
 import { ServiceFormPage } from "../../pages/service-form-page";
 import { SettingsPage } from "../../pages/settings-page";
 import { TaxonInteractionsPage } from "../../pages/taxon-interactions-page";
+import { CommandPalette } from "../../pages/command-palette";
 import type { BaselineMap } from "../../a11y/baseline";
 import type { MockJob } from "../../fixtures/overrides";
 
@@ -443,19 +444,7 @@ test.describe("a11y deep tier: command palette", () => {
     });
     await page.goto("/jobs");
     await page.waitForLoadState("networkidle");
-    // WebKit needs explicit page focus before keyboard events reach document listeners.
-    await page.locator("body").click();
-
-    const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    // The CommandPalette listener attaches in a useEffect, which networkidle does not
-    // wait for; retry the shortcut so a slow hydration cannot lose it.
-    const dialog = page.getByRole("dialog", { name: /command palette/i });
-    await expect(async () => {
-      if (!(await dialog.isVisible())) {
-        await page.keyboard.press(`${modifierKey}+K`);
-      }
-      await expect(dialog).toBeVisible();
-    }).toPass({ timeout: 10_000 });
+    await new CommandPalette(page).open();
     // WebKit's cmdk theme CSS can lag behind dialog visibility.
     await expect(page.locator('[data-slot="command-input"]')).toBeFocused({
       timeout: 5_000,

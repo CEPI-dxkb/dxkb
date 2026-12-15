@@ -14,10 +14,19 @@ import { escapeRqlValue, rqlAnd } from "@/lib/views/rql";
  * to be (a datetime's `:` as `%3A`); only `, ( )` are escaped here.
  */
 export function rangeClause(field: string, lo?: string, hi?: string): string | undefined {
+  const clauses = rangeBounds(field, lo, hi);
+  return clauses.length === 0 ? undefined : rqlAnd(...clauses);
+}
+
+/**
+ * `rangeClause`'s bound clauses, not yet AND-ed (zero, one or two), for a caller
+ * that ANDs them into a clause of its own (the collection-date branches).
+ */
+export function rangeBounds(field: string, lo?: string, hi?: string): string[] {
   const clauses: string[] = [];
   const lower = lo?.trim() ?? "";
   const upper = hi?.trim() ?? "";
   if (lower !== "") clauses.push(`gt(${field},${escapeRqlValue(lower)})`);
   if (upper !== "") clauses.push(`lt(${field},${escapeRqlValue(upper)})`);
-  return clauses.length === 0 ? undefined : rqlAnd(...clauses);
+  return clauses;
 }

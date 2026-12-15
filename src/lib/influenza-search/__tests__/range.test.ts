@@ -1,4 +1,4 @@
-import { rangeClause } from "../range";
+import { rangeBounds, rangeClause } from "../range";
 
 describe("rangeClause", () => {
   it("uses gt for the lower bound and lt for the upper, because the Data API inverts them", () => {
@@ -31,5 +31,16 @@ describe("rangeClause", () => {
 
   it("escapes a bound that would break out of its clause", () => {
     expect(rangeClause("collection_date", "2024)", undefined)).toBe("gt(collection_date,2024%29)");
+  });
+});
+
+describe("rangeBounds", () => {
+  it("returns rangeClause's bound clauses without AND-ing them", () => {
+    expect(rangeBounds("collection_date", "2024-01", "2026-12")).toEqual([
+      "gt(collection_date,2024-01)",
+      "lt(collection_date,2026-12)",
+    ]);
+    expect(rangeBounds("collection_date", undefined, " 2026 ")).toEqual(["lt(collection_date,2026)"]);
+    expect(rangeBounds("collection_date", "", "")).toEqual([]);
   });
 });

@@ -8,13 +8,18 @@
  * whitespace or a colon), so a bookmarked or shared list URL reads back unchanged.
  */
 import { DataApiValidationError } from "@/lib/data-api/resources";
-import { maxRqlInValues, maxRqlLength, validateRql } from "@/lib/data-api/rql";
+import { maxRqlDepth, maxRqlInValues, maxRqlLength, validateRql } from "@/lib/data-api/rql";
 import { formatInteger } from "@/lib/number-format";
 import { genomeListHref } from "@/lib/views/hrefs";
 import { escapeRqlValue, rqlAnd, rqlAnyOf, rqlEq } from "@/lib/views/rql";
 
 import { parseAccessions } from "./accessions";
-import { advancedRowClause, collectionDateClause, submissionDateClause } from "./dates";
+import {
+  advancedRowsClause,
+  collectionDateClause,
+  fluDateErrors,
+  submissionDateClause,
+} from "./dates";
 import { fluSegmentNumbers, fluTaxonIds } from "./options";
 import { rangeClause } from "./range";
 import { fluVirusTypes, type FluSearchState } from "./types";
@@ -132,8 +137,16 @@ function accessionClause(state: FluSearchState, errors: ErrorList): string | und
   return valid ? oneOrManyClause("genbank_accessions", accessions) : undefined;
 }
 
-/** The shared genome filters, in the legacy order (taxon through passage). */
-function sharedGenomeClauses(state: FluSearchState, errors: ErrorList): string[] {
+/**
+ * The shared genome filters, in the legacy order (taxon through passage). The
+ * date clauses are built only when `datesValid` (no `fluDateErrors`): they assume
+ * well-formed dates.
+ */
+function sharedGenomeClauses(
+  state: FluSearchState,
+  errors: ErrorList,
+  datesValid: boolean,
+): string[] {
   return [
     taxonClause(state, errors),
     ...hnClauses(state),
@@ -144,17 +157,21 @@ function sharedGenomeClauses(state: FluSearchState, errors: ErrorList): string[]
     eqClause("geographic_group", state.geographicGroup),
     anyOfClause("isolation_country", state.isolationCountry),
     eqClause("state_province", state.stateProvince),
-    collectionDateClause(
-      state.collectionDateFrom.trim(),
-      state.collectionDateTo.trim(),
-      state.fullCollectionDate,
-    ),
+    datesValid
+      ? collectionDateClause(
+          state.collectionDateFrom.trim(),
+          state.collectionDateTo.trim(),
+          state.fullCollectionDate,
+        )
+      : undefined,
     eqClause("season", state.season),
     state.excludeDeprecated ? "ne(genome_status,Deprecated)" : undefined,
     exactTextClause("genome_name", "Strain name", state.strainName, errors),
     accessionClause(state, errors),
     exactTextClause("bioproject_accession", "BioProject", state.bioproject, errors),
-    submissionDateClause(state.submissionDateFrom.trim(), state.submissionDateTo.trim()),
+    datesValid
+      ? submissionDateClause(state.submissionDateFrom.trim(), state.submissionDateTo.trim())
+      : undefined,
     eqClause("isolation_source", state.isolationSource),
     eqClause("passage", state.passage),
   ].filter(isDefined);
@@ -191,19 +208,52 @@ function segmentClauses(state: FluSearchState): string[] {
   );
 }
 
+/**
+ * How deep the expressions in `rql` nest, counting the outermost as 1: the
+ * deepest parenthesis level. Only for clauses whose values carry no raw
+ * parentheses and no `in(...)` list (the additional-criteria clause: every value
+ * is percent-encoded), where each level is one operand of the validator's depth.
+ */
+function nestingDepth(rql: string): number {
+  let depth = 0;
+  let deepest = 0;
+  for (const char of rql) {
+    if (char === "(") deepest = Math.max(deepest, ++depth);
+    else if (char === ")") depth -= 1;
+  }
+  return deepest;
+}
+
+/**
+ * Each change between AND and OR in the rows nests the clause one level deeper,
+ * and the validator caps nesting. The clause sits one level inside the search's
+ * top `and(...)` (the taxon clause is always there), so its own depth may reach
+ * `maxRqlDepth`; deeper is reported here instead of the validator's generic
+ * "RQL nesting is too deep."
+ */
+function advancedDepthError(advanced: string | undefined): string | undefined {
+  if (advanced === undefined || nestingDepth(advanced) <= maxRqlDepth) return undefined;
+  return "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.";
+}
+
 function tooLongError(length: number): string {
   return `This search is ${formatInteger(length)} characters long and the limit is ${formatInteger(maxRqlLength)}. Remove some filters or accessions.`;
 }
 
 function buildGenomeSearch(state: FluSearchState): FluSearchResult {
-  const errors: ErrorList = [];
+  // Date and additional-criteria errors come first, and no date clause is built while there are any.
+  const errors: ErrorList = fluDateErrors(state);
+  const datesValid = errors.length === 0;
+  const advanced = datesValid ? advancedRowsClause(state.advanced) : undefined;
   const clauses = [
-    ...sharedGenomeClauses(state, errors),
+    ...sharedGenomeClauses(state, errors, datesValid),
     state.completeGenome ? "eq(genome_status,Complete)" : undefined,
     lengthClause(state, errors),
     ...segmentClauses(state),
-    ...state.advanced.map(advancedRowClause),
+    advanced,
   ].filter(isDefined);
+  const depthError = advancedDepthError(advanced);
+  if (depthError !== undefined) errors.push(depthError);
   if (errors.length > 0) return { ok: false, errors };
 
   const assembled = rqlAnd(...clauses);

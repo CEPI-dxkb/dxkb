@@ -1,8 +1,31 @@
-import { validateRql } from "@/lib/data-api/rql";
+import { parseRql, validateRql } from "@/lib/data-api/rql";
 import { genomeListHref } from "@/lib/views/hrefs";
 
 import { buildInfluenzaSearch, type FluSearchResult } from "../build-query";
+import { applyFluChange } from "../normalize";
+import { fluPresets } from "../options";
 import { defaultFluSearchState, type FluSearchState } from "../types";
+
+/** The live-verified ticket RQL (operator spike, section (c)): 16,063 genomes on alpha.bv-brc.org. */
+const ticketRql =
+  "and(eq(taxon_lineage_ids,2955291),eq(subtype,H5N1),eq(genome_status,Complete),ne(genome_status,Deprecated),or(and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-0%5B1-9%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-0%5B1-9%5D-3%5B01%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-0%5B1-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-%5B12%5D%5B0-9%5D%7C%5B0-9%5D%7B4%7D-1%5B0-2%5D-3%5B01%5D%2F),gt(collection_date,2024-01-01),lt(collection_date,2026-12-31)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D-%5B0-9%5D%7B2%7D%2F),gt(collection_date,2024-01),lt(collection_date,2026-12)),and(eq(collection_date,%2F%5B0-9%5D%7B4%7D%2F),gt(collection_date,2024),lt(collection_date,2026))))";
+
+/** Its collection-date clause. */
+const ticketDateClause = ticketRql.slice(ticketRql.indexOf("or(and(eq(collection_date,"), -1);
+
+/** The "H5N1 Outbreak 2024" preset applied to the default state: the ticket's own search. */
+function ticketState(): FluSearchState {
+  const preset = fluPresets.find((entry) => entry.id === "h5n1_2024");
+  if (!preset) throw new Error("missing preset h5n1_2024");
+  return applyFluChange(defaultFluSearchState, preset.apply);
+}
+
+/** The top-level operands of an `and(...)`, serialized, so two orders of the same clauses compare equal. */
+function topLevelClauses(rql: string): string[] {
+  const expression = parseRql("genome", rql);
+  if (expression.operator !== "and") throw new Error(`expected and(), got ${expression.operator}`);
+  return expression.operands.map((operand) => JSON.stringify(operand)).sort();
+}
 
 type OkResult = Extract<FluSearchResult, { ok: true }>;
 
@@ -394,6 +417,158 @@ describe("buildInfluenzaSearch, genome target", () => {
     const { rql } = buildOk({ lengthFrom: "1000", lengthTo: "2000", segments: ["HA"] });
     expect(rql.indexOf("genome_length")).toBeGreaterThan(rql.indexOf("genome_status,Deprecated"));
     expect(rql.indexOf("in(segment,")).toBeGreaterThan(rql.indexOf("lt(genome_length,"));
+  });
+
+  describe("the ticket search", () => {
+    it("builds the live-verified legacy RQL for the H5N1 Outbreak 2024 preset", () => {
+      const result = buildInfluenzaSearch(ticketState());
+      if (!result.ok) throw new Error(result.errors.join(" | "));
+      expect(validateRql("genome", result.rql)).toBe(result.rql);
+      expect(ticketDateClause.startsWith("or(and(eq(collection_date,")).toBe(true);
+      expect(result.rql).toContain(ticketDateClause);
+      expect(result.rql).toContain("ne(genome_status,Deprecated)");
+      expect(result.rql).toContain("eq(genome_status,Complete)");
+      // The builder writes the clauses in the legacy form order, the spike string in another:
+      // same clauses, same length, different order.
+      expect(result.rql).toHaveLength(ticketRql.length);
+      expect(topLevelClauses(result.rql)).toEqual(topLevelClauses(ticketRql));
+    });
+  });
+
+  describe("dates", () => {
+    it("adds the collection date between the state and the season", () => {
+      const { rql } = buildOk({
+        stateProvince: "Iowa",
+        collectionDateFrom: " 2024 ",
+        collectionDateTo: "2024",
+        season: "2023-24",
+      });
+      expect(rql).toContain("gt(collection_date,2024-01-01),lt(collection_date,2024-12-31)");
+      expect(rql.indexOf("collection_date")).toBeGreaterThan(rql.indexOf("state_province"));
+      expect(rql.indexOf("season")).toBeGreaterThan(rql.lastIndexOf("collection_date"));
+    });
+
+    it("keeps only full collection dates when asked, with or without dates", () => {
+      expect(buildOk({ fullCollectionDate: true }).rql).toContain("eq(collection_date,%2F%5B0-9%5D%7B4%7D-0%5B1-9%5D");
+      expect(buildOk({ fullCollectionDate: true, collectionDateFrom: "2024" }).rql).not.toContain("or(");
+    });
+
+    it("adds the submission date as ISO instants between the BioProject and the source", () => {
+      const { rql } = buildOk({
+        bioproject: "PRJNA1",
+        submissionDateFrom: "2025",
+        submissionDateTo: "2025-06",
+        isolationSource: "Swab",
+      });
+      expect(rql).toContain(
+        "and(gt(completion_date,2025-01-01T00%3A00%3A00Z),lt(completion_date,2025-06-30T23%3A59%3A59Z))",
+      );
+      expect(rql.indexOf("completion_date")).toBeGreaterThan(rql.indexOf("bioproject_accession"));
+      expect(rql.indexOf("isolation_source")).toBeGreaterThan(rql.indexOf("completion_date"));
+    });
+
+    it("reports a malformed date instead of searching", () => {
+      expect(buildErrors({ collectionDateFrom: "2024-13-01" })).toEqual([
+        "Collected From must be YYYY, YYYY-MM or YYYY-MM-DD.",
+      ]);
+      expect(buildErrors({ submissionDateTo: "yesterday" })).toEqual([
+        "Submitted To must be YYYY, YYYY-MM or YYYY-MM-DD.",
+      ]);
+    });
+
+    it("reports From later than To instead of searching", () => {
+      expect(buildErrors({ collectionDateFrom: "2026", collectionDateTo: "2024" })).toEqual([
+        "Collected From must not be later than Collected To.",
+      ]);
+      expect(buildErrors({ submissionDateFrom: "2025-02", submissionDateTo: "2025-01-31" })).toEqual([
+        "Submitted From must not be later than Submitted To.",
+      ]);
+    });
+
+    it("lists date errors together with the other errors", () => {
+      expect(buildErrors({ collectionDateTo: "x", lengthFrom: "y" })).toEqual([
+        "Collected To must be YYYY, YYYY-MM or YYYY-MM-DD.",
+        "Genome length From must be a whole number.",
+      ]);
+    });
+  });
+
+  describe("additional criteria", () => {
+    it("adds the rows after the segments, combined left to right, in canonical form", () => {
+      const { rql } = buildOk({
+        segments: ["HA"],
+        advanced: [
+          { op: "AND", column: "host_name", kind: "str", value: "Sus scrofa" },
+          { op: "OR", column: "collection_year", kind: "numeric", from: "2020", to: "2021" },
+          { op: "NOT", column: "date_inserted", kind: "date", from: "2025" },
+        ],
+      });
+      expect(rql).toContain(
+        'and(or(eq(host_name,"Sus%20scrofa"),and(gt(collection_year,2020),lt(collection_year,2021))),not(gt(date_inserted,2025-01-01T00%3A00%3A00Z)))',
+      );
+      expect(rql.indexOf("host_name")).toBeGreaterThan(rql.indexOf("in(segment,"));
+    });
+
+    it("skips empty rows", () => {
+      expect(buildOk({ advanced: [{ op: "AND", column: "subtype", kind: "str", value: "" }] }).rql).toBe(
+        buildOk().rql,
+      );
+    });
+
+    it("reports a row error instead of searching", () => {
+      expect(
+        buildErrors({ advanced: [{ op: "AND", column: "genome_length", kind: "numeric", from: "big" }] }),
+      ).toEqual(["Additional criteria row 1: Size From must be a whole number."]);
+    });
+
+    describe("many rows", () => {
+      const ops = ["AND", "OR"] as const;
+      /** Rows whose operator changes every time, so each row nests the clause one level deeper. */
+      function alternatingRows(count: number): FluSearchState["advanced"] {
+        return Array.from({ length: count }, (_, index) => ({
+          op: ops[index % 2],
+          column: "subtype",
+          kind: "str" as const,
+          value: `H${String(index + 1)}N1`,
+        }));
+      }
+
+      it("builds as many alternating rows as the validator nests", () => {
+        expect(buildOk({ advanced: alternatingRows(12) }).rql).toContain("eq(subtype,H12N1)");
+      });
+
+      it("reports too many alternating rows instead of the validator's generic nesting error", () => {
+        expect(buildErrors({ advanced: alternatingRows(13) })).toEqual([
+          "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.",
+        ]);
+      });
+
+      it("counts the levels a collection date row adds", () => {
+        // A first-row collection date is wrapped once per later row and is itself three levels deep.
+        const collection = { op: "AND" as const, column: "collection_date", kind: "date" as const, from: "2024", to: "2025" };
+        const withLaterRows = (count: number) => [collection, ...alternatingRows(count + 1).slice(1)];
+        expect(buildOk({ advanced: withLaterRows(9) }).rql).toContain("gt(collection_date,2024-01-01)");
+        expect(buildErrors({ advanced: withLaterRows(10) })).toEqual([
+          "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.",
+        ]);
+        // The same number of plain rows still nests within the limit.
+        expect(build({ advanced: alternatingRows(11) }).ok).toBe(true);
+      });
+
+      it("reports a search the collection date rows make too long", () => {
+        const advanced = Array.from({ length: 14 }, (_, index) => ({
+          op: "AND" as const,
+          column: "collection_date",
+          kind: "date" as const,
+          from: String(2000 + index),
+          to: "2026-06-15",
+        }));
+        const errors = buildErrors({ advanced });
+        expect(errors).toHaveLength(1);
+        expect(errors[0]).toContain("8,000");
+        expect(errors[0]).toContain("Remove some filters");
+      });
+    });
   });
 
   describe("limits", () => {

@@ -4,27 +4,21 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   createContext,
-  useCallback,
   useContext,
   useState,
   type PropsWithChildren,
 } from "react";
 import type { CopilotChat } from "@/hooks/copilot/use-copilot-chat";
 import { useAuth } from "@/lib/auth/provider";
-import { copilotPagePath } from "@/lib/copilot/paths";
+import { writeStorageItem } from "@/lib/browser-storage";
+import { copilotPagePath, sessionStorageKey } from "@/lib/copilot/paths";
 import type { CopilotModel } from "@/lib/copilot/types";
 import type { CopilotSurface } from "@/lib/ui-preferences/definitions";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { noop } from "@/lib/utils";
 
-export type PendingSessionAction =
-  | { type: "select"; sessionId: string }
-  | { type: "new" };
-
 export interface CopilotRuntimeState {
   sessionId: string | null;
-  selectSession: (sessionId: string) => void;
-  newChat: () => void;
   models: CopilotModel[];
   modelsError: Error | null;
   modelsLoading: boolean;
@@ -53,8 +47,6 @@ const idleCopilotChat: CopilotChat = {
 
 const idleRuntimeState: CopilotRuntimeState = {
   sessionId: null,
-  selectSession: noop,
-  newChat: noop,
   models: emptyModels,
   modelsError: null,
   modelsLoading: false,
@@ -64,8 +56,8 @@ const idleRuntimeState: CopilotRuntimeState = {
   turnActive: false,
 };
 
-// Loaded only when signed in (`available === true`), keeping SSE/chat/turn/models JS
-// out of every route's initial bundle for signed-out visitors.
+// Loaded on first use (a surface opens or the `/copilot` page shows), keeping the
+// SSE/chat/turn/models JS off every document load where Copilot stays closed.
 const ActiveCopilotRuntime = dynamic(
   () =>
     import("./copilot-active-runtime").then(
@@ -112,17 +104,8 @@ export function CopilotProvider({ children }: PropsWithChildren) {
   const [unread, setUnread] = useState(false);
   const [runtimeState, setRuntimeState] =
     useState<CopilotRuntimeState | null>(null);
-  const [pendingSessionAction, setPendingSessionAction] =
-    useState<PendingSessionAction | null>(null);
-
-  const consumePendingSessionAction = useCallback(
-    (consumed: PendingSessionAction) => {
-      setPendingSessionAction((current) =>
-        current === consumed ? null : current,
-      );
-    },
-    [],
-  );
+  // Latched on the first open; once mounted the runtime stays, so a running answer outlives a close.
+  const [runtimeWanted, setRuntimeWanted] = useState(false);
 
   // Every way of closing, or of opening a surface, starts the next one open rather than minimized.
   const unminimize = () => {
@@ -146,7 +129,7 @@ export function CopilotProvider({ children }: PropsWithChildren) {
   if (username !== prevUsername) {
     setPrevUsername(username);
     setRuntimeState(null);
-    setPendingSessionAction(null);
+    setRuntimeWanted(false);
     if (username === null) {
       setOpenSurface(null);
       unminimize();
@@ -154,6 +137,9 @@ export function CopilotProvider({ children }: PropsWithChildren) {
   }
 
   const active = available && (openSurface !== null || onCopilotPage);
+  if (active && !runtimeWanted) {
+    setRuntimeWanted(true);
+  }
   const activeRuntime = available ? runtimeState : null;
   const runtime = activeRuntime ?? idleRuntimeState;
 
@@ -185,22 +171,20 @@ export function CopilotProvider({ children }: PropsWithChildren) {
     },
     restore: unminimize,
     sessionId: runtime.sessionId,
+    // Written straight to storage, so a pick made before the runtime loads is the one it opens.
     selectSession:
-      activeRuntime !== null
-        ? activeRuntime.selectSession
-        : available
-          ? (sessionId) => {
-              setPendingSessionAction({ type: "select", sessionId });
-            }
-          : noop,
+      username !== null
+        ? (sessionId) => {
+            writeStorageItem(sessionStorageKey(username), sessionId);
+          }
+        : noop,
     newChat:
-      activeRuntime !== null
-        ? activeRuntime.newChat
-        : available
-          ? () => {
-              setPendingSessionAction({ type: "new" });
-            }
-          : noop,
+      username !== null
+        ? () => {
+            writeStorageItem(sessionStorageKey(username), crypto.randomUUID());
+            activeRuntime?.chat.dismissError();
+          }
+        : noop,
     models: runtime.models,
     modelsError: runtime.modelsError,
     modelsLoading:
@@ -212,13 +196,11 @@ export function CopilotProvider({ children }: PropsWithChildren) {
 
   return (
     <CopilotContext.Provider value={value}>
-      {user !== null && (
+      {user !== null && runtimeWanted && (
         <ActiveCopilotRuntime
           key={user.username}
           username={user.username}
           active={active}
-          pendingSessionAction={pendingSessionAction}
-          onConsumePendingSessionAction={consumePendingSessionAction}
           onRuntimeChange={setRuntimeState}
         />
       )}

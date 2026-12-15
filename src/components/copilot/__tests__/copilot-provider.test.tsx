@@ -162,12 +162,11 @@ describe("CopilotProvider minimize", () => {
 
   it("marks a turn that ran while minimized as unread until restored", async () => {
     const { result, rerender } = renderCopilot();
-    await waitFor(() => {
-      expect(useCopilotChat).toHaveBeenCalled();
-    });
-
     act(() => {
       result.current.open();
+    });
+    await waitFor(() => {
+      expect(useCopilotChat).toHaveBeenCalled();
     });
     act(() => {
       result.current.minimize();
@@ -219,10 +218,68 @@ describe("CopilotProvider minimize", () => {
   });
 });
 
-describe("CopilotProvider lazy runtime initialization", () => {
-  it("exposes modelsLoading: true while signed in before runtime publishes, and false while signed out", async () => {
+describe("CopilotProvider lazy runtime", () => {
+  it("does not mount the runtime while closed, and mounts it on the first open", async () => {
+    const { result } = renderCopilot();
+    await vi.dynamicImportSettled();
+    expect(useCopilotChat).not.toHaveBeenCalled();
+    expect(result.current.sessionId).toBeNull();
+
+    act(() => {
+      result.current.open();
+    });
+    await waitFor(() => {
+      expect(result.current.sessionId).not.toBeNull();
+    });
+    expect(useCopilotChat).toHaveBeenCalledWith("alice");
+  });
+
+  it("mounts the runtime on the full page without opening a surface", async () => {
+    vi.mocked(usePathname).mockReturnValue(copilotPagePath);
+    const { result } = renderCopilot();
+    await waitFor(() => {
+      expect(result.current.sessionId).not.toBeNull();
+    });
+    expect(useCopilotChat).toHaveBeenCalledWith("alice");
+  });
+
+  it("keeps the runtime mounted, with its running answer, after the surface closes", async () => {
+    const running = fakeChat({
+      active: {
+        sessionId: "s1",
+        turn: { ...startCopilotTurn("t1", "hi"), status: "running" },
+        baseCount: 0,
+        clarificationAnswers: null,
+        hidden: false,
+        attachments: [],
+      },
+    });
+    vi.mocked(useCopilotChat).mockReturnValue(running);
+    const { result, rerender } = renderCopilot();
+    act(() => {
+      result.current.open();
+    });
+    await waitFor(() => {
+      expect(result.current.chat.active?.sessionId).toBe("s1");
+    });
+
+    act(() => {
+      result.current.close();
+    });
+    expect(result.current.chat.active?.sessionId).toBe("s1");
+
+    // Only a mounted runtime can publish the answer's end.
+    vi.mocked(useCopilotChat).mockReturnValue(fakeChat());
+    rerender();
+    await waitFor(() => {
+      expect(result.current.chat.active).toBeNull();
+    });
+  });
+
+  it("exposes modelsLoading: true while signed in before the runtime publishes, and false while signed out", async () => {
     runtimeGate.paused = true;
     const { result, rerender } = renderCopilot();
+    await vi.dynamicImportSettled();
 
     expect(result.current).toMatchObject({
       available: true,
@@ -230,7 +287,15 @@ describe("CopilotProvider lazy runtime initialization", () => {
       modelsLoading: true,
       model: null,
     });
+    // Closed: the runtime chunk is not even requested.
+    expect(runtimeGate.release).toBeNull();
     expect(useCopilotChat).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.open();
+    });
+    expect(runtimeGate.release).not.toBeNull();
+    expect(result.current.modelsLoading).toBe(true);
 
     act(() => {
       runtimeGate.release?.();
@@ -247,7 +312,7 @@ describe("CopilotProvider lazy runtime initialization", () => {
     });
   });
 
-  it("replays the latest selectSession action once the lazy runtime loads", async () => {
+  it("stores the last chat picked before the lazy runtime loads, and the runtime opens it", async () => {
     runtimeGate.paused = true;
     vi.mocked(usePathname).mockReturnValue(copilotPagePath);
     localStorage.setItem("dxkb-copilot-session:alice", "stored-session");
@@ -260,6 +325,9 @@ describe("CopilotProvider lazy runtime initialization", () => {
       result.current.selectSession("first-clicked");
       result.current.selectSession("final-clicked");
     });
+    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBe(
+      "final-clicked",
+    );
 
     act(() => {
       runtimeGate.release?.();
@@ -273,7 +341,7 @@ describe("CopilotProvider lazy runtime initialization", () => {
     );
   });
 
-  it("replays a queued newChat action over the stored session once the lazy runtime loads", async () => {
+  it("stores a new chat over the stored session before the lazy runtime loads", async () => {
     runtimeGate.paused = true;
     vi.mocked(usePathname).mockReturnValue(copilotPagePath);
     localStorage.setItem("dxkb-copilot-session:alice", "stored-session");
@@ -286,40 +354,76 @@ describe("CopilotProvider lazy runtime initialization", () => {
       result.current.selectSession("ignored-session");
       result.current.newChat();
     });
+    const started = localStorage.getItem("dxkb-copilot-session:alice");
+    expect(started).not.toBeNull();
+    expect(started).not.toBe("stored-session");
+    expect(started).not.toBe("ignored-session");
 
     act(() => {
       runtimeGate.release?.();
     });
 
     await waitFor(() => {
-      expect(result.current.sessionId).not.toBeNull();
+      expect(result.current.sessionId).toBe(started);
     });
-    expect(result.current.sessionId).not.toBe("stored-session");
-    expect(result.current.sessionId).not.toBe("ignored-session");
+    // No runtime, so no chat error to dismiss yet.
+    expect(dismissError).not.toHaveBeenCalled();
+  });
+
+  it("clears the chat error when a new chat starts once the runtime runs", async () => {
+    localStorage.setItem("dxkb-copilot-session:alice", "stored-session");
+    const dismissError = vi.fn();
+    vi.mocked(useCopilotChat).mockReturnValue(fakeChat({ dismissError }));
+    const { result } = renderCopilot();
+    act(() => {
+      result.current.open();
+    });
+    await waitFor(() => {
+      expect(result.current.sessionId).toBe("stored-session");
+    });
+
+    act(() => {
+      result.current.newChat();
+    });
+    expect(dismissError).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(result.current.sessionId).not.toBe("stored-session");
+    });
     expect(localStorage.getItem("dxkb-copilot-session:alice")).toBe(
       result.current.sessionId,
     );
-    expect(dismissError).toHaveBeenCalledTimes(1);
   });
 
-  it("resets a queued session action on sign-out or account change", async () => {
+  it("unmounts the runtime on sign-out, and the next account loads its own on its first open", async () => {
     runtimeGate.paused = true;
     localStorage.setItem("dxkb-copilot-session:bob", "bob-stored");
 
     const { result, rerender } = renderCopilot();
-
+    act(() => {
+      result.current.open();
+    });
     act(() => {
       result.current.selectSession("alice-clicked");
     });
+    // The pick was alice's, so it is kept for her.
+    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBe(
+      "alice-clicked",
+    );
 
     mockAuth.user = null;
     rerender();
     expect(result.current.modelsLoading).toBe(false);
+    expect(runtimeGate.release).toBeNull();
 
     mockAuth.user = { username: "bob" };
     rerender();
+    await vi.dynamicImportSettled();
     expect(result.current.modelsLoading).toBe(true);
+    expect(runtimeGate.release).toBeNull();
 
+    act(() => {
+      result.current.open();
+    });
     act(() => {
       runtimeGate.release?.();
     });
@@ -328,15 +432,36 @@ describe("CopilotProvider lazy runtime initialization", () => {
       expect(result.current.sessionId).toBe("bob-stored");
     });
     expect(localStorage.getItem("dxkb-copilot-session:bob")).toBe("bob-stored");
-    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBeNull();
+    expect(useCopilotChat).not.toHaveBeenCalledWith("alice");
   });
 
-  it("resets a queued session action on direct account switch", async () => {
+  it("does not load the next account's runtime on a direct switch while closed", async () => {
+    const { result, rerender } = renderCopilot();
+    act(() => {
+      result.current.open();
+    });
+    await waitFor(() => {
+      expect(useCopilotChat).toHaveBeenCalledWith("alice");
+    });
+    act(() => {
+      result.current.close();
+    });
+
+    mockAuth.user = { username: "bob" };
+    rerender();
+    await vi.dynamicImportSettled();
+    expect(useCopilotChat).not.toHaveBeenCalledWith("bob");
+    expect(result.current).toMatchObject({ sessionId: null, modelsLoading: true });
+  });
+
+  it("loads the next account's runtime on a direct switch with the surface open", async () => {
     runtimeGate.paused = true;
     localStorage.setItem("dxkb-copilot-session:bob", "bob-stored");
 
     const { result, rerender } = renderCopilot();
-
+    act(() => {
+      result.current.open();
+    });
     act(() => {
       result.current.selectSession("alice-clicked");
     });
@@ -353,6 +478,5 @@ describe("CopilotProvider lazy runtime initialization", () => {
       expect(result.current.sessionId).toBe("bob-stored");
     });
     expect(localStorage.getItem("dxkb-copilot-session:bob")).toBe("bob-stored");
-    expect(localStorage.getItem("dxkb-copilot-session:alice")).toBeNull();
   });
 });

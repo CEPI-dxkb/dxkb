@@ -21,7 +21,7 @@ import { FieldItem } from "@/components/ui/tanstack-form";
 import { fluAdvancedField, fluAdvancedFields } from "@/lib/influenza-search/advanced-fields";
 import type { FluAdvancedOperator, FluAdvancedRow } from "@/lib/influenza-search/types";
 
-import { FluCollapsibleSection } from "./influenza-search-collapsibles";
+import { FluCollapsibleSection } from "./influenza-search-refine";
 import { FluDateField, type FluOptionSectionProps, type FluSectionProps } from "./influenza-search-sections";
 
 // ---------------------------------------------------------------------------

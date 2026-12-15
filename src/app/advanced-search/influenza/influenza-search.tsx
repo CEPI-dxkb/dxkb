@@ -13,8 +13,8 @@ import type { FluPreset } from "@/lib/influenza-search/options";
 import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-search/types";
 
 import { FluAdvancedOptions } from "./influenza-search-advanced";
-import { FluCollapsibles, fluCollapsibleSections, type FluCollapsibleSection } from "./influenza-search-collapsibles";
 import { FluDataTypeChips, FluPresetChips, FluVirusTypeChips } from "./influenza-search-chips";
+import { FluRefineSections } from "./influenza-search-refine";
 import {
   FluAccessionsField,
   FluCard,
@@ -39,9 +39,7 @@ export function InfluenzaSearch() {
   // The lit preset chip: page state only, not part of the search (as in the legacy page).
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [errors, setErrors] = useState<readonly string[]>([]);
-  // The open collapsible sections (all open at first); Reset opens Segments again.
-  const [openSections, setOpenSections] = useState<FluCollapsibleSection[]>([...fluCollapsibleSections]);
-  // A bookmark restores once, after mount, whole: a preset chip, errors or open sections are not part of it.
+  // A bookmark restores once, after mount, whole: a preset chip or errors are not part of it.
   function restoreFromAddress(restored: FluSearchState) {
     setState(restored);
     setErrors([]);
@@ -83,7 +81,6 @@ export function InfluenzaSearch() {
     setState(defaultFluSearchState);
     setActivePreset(null);
     setErrors([]);
-    setOpenSections((open) => (open.includes("segments") ? open : [...open, "segments"]));
   }
 
   const sectionProps = { state, onChange: change, options, visibility };
@@ -121,12 +118,10 @@ export function InfluenzaSearch() {
         <FluCard
           id="flu-refine"
           title="Refine Search"
-          description="Open a section to set its filters. A closed section still filters with what it holds."
+          description="Advanced options stays closed until opened, and still filters with what it holds."
         >
-          <div className="space-y-4">
-            <FluCollapsibles {...sectionProps} openSections={openSections} onOpenSectionsChange={setOpenSections} />
-            <FluAdvancedOptions state={state} onChange={change} options={options} />
-          </div>
+          <FluRefineSections {...sectionProps} />
+          <FluAdvancedOptions state={state} onChange={change} options={options} />
         </FluCard>
 
         <div id="flu-search-notice" role="status">{notice && <p className="text-sm text-muted-foreground">{notice}</p>}</div>

@@ -42,9 +42,9 @@ function segmentBox(name: string) {
   return screen.getByRole("checkbox", { name });
 }
 
-/** A section's toggle, which (unlike a chip with the same name) is an expandable button. */
-function sectionToggle(name: string) {
-  return screen.queryAllByRole("button", { name }).find((button) => button.hasAttribute("aria-expanded"));
+/** A plain section: the group its heading names (a chip row or card never has these names). */
+function section(name: string) {
+  return screen.queryByRole("group", { name });
 }
 
 /** The influenza B subtype box: its label's text, "Subtype", also names the Subtype section when A is off. */
@@ -52,20 +52,20 @@ function fluBSubtypeBox() {
   return screen.getByRole("combobox", { name: "Influenza B subtype (select up to 5)" });
 }
 
-describe("InfluenzaSearch collapsible sections", () => {
+describe("InfluenzaSearch refine sections", () => {
   beforeEach(() => {
     mockPush.mockClear();
     optionStates.length = 0;
   });
 
   describe("which sections show", () => {
-    it("shows Required Segments and Subtype and Classification, open, for a default genome search", () => {
+    it("shows Required Segments and Subtype and Classification, open without a click, for a default genome search", () => {
       renderForm();
 
-      expect(sectionToggle("Protein")).toBeUndefined();
-      for (const name of ["Required Segments", "Subtype and Classification"])
-        expect(sectionToggle(name), name).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByText("Genomes must contain all selected segments.")).toBeInTheDocument();
+      expect(section("Protein")).not.toBeInTheDocument();
+      for (const name of ["Required Segments", "Subtype and Classification"]) expect(section(name), name).toBeInTheDocument();
+      expect(screen.getByText("Genomes must contain all selected segments.")).toBeVisible();
+      expect(screen.getByLabelText("H Subtype")).toBeVisible();
     });
 
     it("shows Protein, with Gene and Product, instead of Required Segments for a protein search", async () => {
@@ -73,10 +73,10 @@ describe("InfluenzaSearch collapsible sections", () => {
       await user.click(chip("Virus Type", "Influenza C"));
       await user.click(chip("Data Type", "Protein"));
 
-      expect(sectionToggle("Protein")).toHaveAttribute("aria-expanded", "true");
+      expect(section("Protein")).toBeInTheDocument();
       expect(screen.getByLabelText("Gene")).toBeInTheDocument();
       expect(screen.getByLabelText("Product")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Required Segments" })).not.toBeInTheDocument();
+      expect(section("Required Segments")).not.toBeInTheDocument();
       expect(screen.queryByRole("checkbox", { name: "PB2 (1)" })).not.toBeInTheDocument();
     });
 
@@ -96,68 +96,44 @@ describe("InfluenzaSearch collapsible sections", () => {
 
     it("names the Subtype section for what it holds, and leaves it out without influenza A or B", async () => {
       const user = renderForm();
-      expect(sectionToggle("Subtype and Classification")).toBeInTheDocument();
+      expect(section("Subtype and Classification")).toBeInTheDocument();
 
       await user.click(chip("Virus Type", "Influenza B"));
       await user.click(chip("Virus Type", "Influenza A"));
-      expect(sectionToggle("Subtype")).toBeInTheDocument();
-      expect(sectionToggle("Subtype and Classification")).toBeUndefined();
+      expect(section("Subtype")).toBeInTheDocument();
+      expect(section("Subtype and Classification")).not.toBeInTheDocument();
 
       await user.click(chip("Virus Type", "Influenza C"));
       await user.click(chip("Virus Type", "Influenza B"));
-      expect(sectionToggle("Subtype")).toBeUndefined();
-      expect(sectionToggle("Subtype and Classification")).toBeUndefined();
+      expect(section("Subtype")).not.toBeInTheDocument();
+      expect(section("Subtype and Classification")).not.toBeInTheDocument();
     });
 
-    it("opens and closes a section from its toggle, and Reset opens Required Segments again", async () => {
+    it("keeps each section's fields inside its own group", async () => {
       const user = renderForm();
-      const header = screen.getByRole("button", { name: "Required Segments" });
 
-      await user.click(header);
-      expect(header).toHaveAttribute("aria-expanded", "false");
-      expect(screen.queryByRole("checkbox", { name: "PB2 (1)" })).not.toBeInTheDocument();
-      // The other sections keep their state.
-      expect(screen.getByRole("button", { name: "Subtype and Classification" })).toHaveAttribute(
-        "aria-expanded",
-        "true",
-      );
+      const segments = section("Required Segments") as HTMLElement;
+      expect(within(segments).getByRole("checkbox", { name: "PB2 (1)" })).toBeInTheDocument();
+      expect(within(segments).queryByLabelText("H Subtype")).not.toBeInTheDocument();
+      expect(within(section("Subtype and Classification") as HTMLElement).getByLabelText("H Subtype")).toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Subtype and Classification" }));
+      await user.click(chip("Data Type", "Protein"));
+      expect(within(section("Protein") as HTMLElement).getByLabelText("Gene")).toBeInTheDocument();
+    });
+
+    it("clears what the sections hold on Reset, and the sections stay", async () => {
+      const user = renderForm();
+      await user.click(segmentBox("HA (4)"));
+      await user.click(screen.getByLabelText("H Subtype"));
+      await user.click(await screen.findByRole("option", { name: "H5" }));
+      expect(lastOptionState()).toEqual(expect.objectContaining({ segments: ["HA"], haSubtype: ["5"] }));
+
       await user.click(screen.getByRole("button", { name: "Reset" }));
 
-      expect(screen.getByRole("button", { name: "Required Segments" })).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByRole("checkbox", { name: "PB2 (1)" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Subtype and Classification" })).toHaveAttribute(
-        "aria-expanded",
-        "false",
-      );
-    });
-
-    it("draws each toggle as the service forms' collapsible bar, inside its level-2 heading", () => {
-      renderForm();
-
-      for (const name of ["Required Segments", "Subtype and Classification"]) {
-        const toggle = sectionToggle(name);
-        expect(toggle, name).toHaveClass("service-collapsible-trigger");
-        expect(toggle, name).toHaveAttribute("type", "button");
-        expect(toggle?.closest("h2"), name).toHaveTextContent(name);
-        // The bar sits in the bordered service collapsible, whose panel is the region the toggle names.
-        expect(toggle?.closest(".service-collapsible-container"), name).not.toBeNull();
-        expect(screen.getByRole("region", { name })).toBeInTheDocument();
-      }
-    });
-
-    it("opens and closes a section from the keyboard, without submitting the form", async () => {
-      const user = renderForm();
-      const toggle = sectionToggle("Required Segments");
-      toggle?.focus();
-
-      await user.keyboard("{Enter}");
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await user.keyboard(" ");
-      expect(toggle).toHaveAttribute("aria-expanded", "true");
-      expect(segmentBox("PB2 (1)")).toBeInTheDocument();
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(lastOptionState()).toEqual(expect.objectContaining({ segments: [], haSubtype: [] }));
+      expect(segmentBox("HA (4)")).not.toBeChecked();
+      expect(screen.queryByRole("button", { name: "Remove H5" })).not.toBeInTheDocument();
+      for (const name of ["Required Segments", "Subtype and Classification"]) expect(section(name), name).toBeInTheDocument();
     });
   });
 
@@ -165,7 +141,7 @@ describe("InfluenzaSearch collapsible sections", () => {
     it("lists the eight segments with their numbers, none selected", () => {
       renderForm();
 
-      const labels = within(screen.getByRole("region", { name: "Required Segments" })).getAllByText(/./, {
+      const labels = within(section("Required Segments") as HTMLElement).getAllByText(/./, {
         selector: "label",
       });
       expect(labels.map((label) => label.textContent)).toEqual(["Select all", ...allSegments]);

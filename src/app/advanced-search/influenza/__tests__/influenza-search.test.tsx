@@ -114,7 +114,7 @@ describe("InfluenzaSearch", () => {
       expect(within(card("Refine Search")).getByRole("heading", { level: 2, name }), name).toBeInTheDocument();
     expect(
       within(card("Refine Search")).getByText(
-        "Open a section to set its filters. A closed section still filters with what it holds.",
+        "Advanced options stays closed until opened, and still filters with what it holds.",
       ),
     ).toBeInTheDocument();
   });
@@ -418,7 +418,7 @@ describe("InfluenzaSearch", () => {
       },
       {
         label: "Country",
-        text: "Select up to 5 countries. Leave Country empty to include all countries in the selected continent, or all countries when no continent is selected.",
+        text: "Select up to 5 countries. Leave Country empty to include all countries in the selected continent, or all countries when no continent is selected. Choose United States to show the State field.",
       },
       {
         label: "H Subtype",

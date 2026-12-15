@@ -34,14 +34,22 @@ describe("InfluenzaSearch heading outline", () => {
     ]);
   });
 
-  it("makes every section title a native heading around the toggle that opens it", () => {
+  it("makes every section title a native heading: a plain section's names its group, Advanced options' sits around its toggle", () => {
     renderForm();
 
-    for (const heading of screen.getAllByRole("heading", { level: 2 })) {
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    for (const heading of headings) {
       expect(heading.tagName).toBe("H2");
       expect(heading).not.toHaveAttribute("aria-level");
-      // The disclosure pattern: the heading holds the button, so the button keeps its role and the heading its level.
-      expect(within(heading).getByRole("button", { name: heading.textContent })).toHaveAttribute("aria-expanded");
+    }
+    const [advanced] = headings.filter((heading) => heading.textContent === "Advanced options");
+    // The disclosure pattern: the heading holds the button, so the button keeps its role and the heading its level.
+    expect(within(advanced).getByRole("button", { name: "Advanced options" })).toHaveAttribute("aria-expanded", "false");
+    const plain = headings.filter((heading) => heading !== advanced);
+    expect(plain.map((heading) => heading.textContent)).toEqual(["Required Segments", "Subtype and Classification"]);
+    for (const heading of plain) {
+      expect(within(heading).queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.getByRole("group", { name: heading.textContent })).toContainElement(heading);
     }
   });
 

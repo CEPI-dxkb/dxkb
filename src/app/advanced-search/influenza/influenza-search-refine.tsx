@@ -10,6 +10,7 @@ import {
   ServiceCollapsibleTrigger,
 } from "@/components/services/form-ui/service-collapsible";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
+import { ServiceLibraryHeader } from "@/components/services/form-ui/service-library-header";
 import {
   fluHaSubtypeOptions,
   fluNaSubtypeOptions,
@@ -24,28 +25,18 @@ import {
   type FluOptionSectionProps,
 } from "./influenza-search-sections";
 
-/** The collapsible sections the page opens and closes, in page order. All start open; Reset opens Segments again (legacy). */
-export const fluCollapsibleSections = ["protein", "segments", "subtype"] as const;
-
-export type FluCollapsibleSection = (typeof fluCollapsibleSections)[number];
-
-export interface FluCollapsiblesProps extends FluOptionSectionProps {
-  /** The sections that are open. */
-  openSections: readonly FluCollapsibleSection[];
-  onOpenSectionsChange: (open: FluCollapsibleSection[]) => void;
-}
-
 // ---------------------------------------------------------------------------
-// The section
+// The two kinds of section
 // ---------------------------------------------------------------------------
 
 /**
- * One collapsible section in the service forms' look (`ServiceCollapsible`: a
- * bordered box whose tinted bar, title and chevron open it; compare BLAST's
- * "Advanced Options"). The title is a level-2 heading around the bar's button
- * (the disclosure pattern: the heading keeps its level, the button its role), and
- * the panel is a region the button names. A closed panel is unmounted, and its
- * fields still filter with what they hold: the state, not the DOM, is the search.
+ * The one collapsible section, "Advanced options" (`influenza-search-advanced.tsx`),
+ * in the service forms' look (`ServiceCollapsible`: a bordered box whose tinted bar,
+ * title and chevron open it; compare BLAST's "Advanced Options"). The title is a
+ * level-2 heading around the bar's button (the disclosure pattern: the heading keeps
+ * its level, the button its role), and the panel is a region the button names. A
+ * closed panel is unmounted, and its fields still filter with what they hold: the
+ * state, not the DOM, is the search.
  */
 export function FluCollapsibleSection({
   title,
@@ -74,6 +65,28 @@ export function FluCollapsibleSection({
         {children}
       </ServiceCollapsibleContent>
     </ServiceCollapsible>
+  );
+}
+
+/**
+ * A section that is always open: the service forms' group heading inside a card
+ * (`ServiceLibraryHeader`: a title and a rule), with its fields under it. The
+ * title is a native level-2 heading, so the outline reads the same as the
+ * collapsible's; the section is a group its title names, as `FluCard` is.
+ */
+function FluPlainSection({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <div role="group" aria-labelledby={titleId} className="space-y-4">
+      <ServiceLibraryHeader
+        title={
+          <h2 id={titleId} className="text-sm leading-none font-medium">
+            {title}
+          </h2>
+        }
+      />
+      {children}
+    </div>
   );
 }
 
@@ -335,42 +348,29 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
 // ---------------------------------------------------------------------------
 
 /**
- * The Protein, Required Segments and Subtype and Classification sections. Each
- * shows by the form's own visibility (`fluFieldVisibility`), so a data type or
- * virus type that has no use for one leaves it out; which are open is the page's
- * state, so Reset can open Segments again.
+ * The Protein, Required Segments and Subtype and Classification sections, plain
+ * and always open. Each shows by the form's own visibility (`fluFieldVisibility`),
+ * so a data type or virus type that has no use for one leaves it out, and its
+ * fields with it.
  */
-export function FluCollapsibles({ openSections, onOpenSectionsChange, ...sectionProps }: FluCollapsiblesProps) {
-  const { visibility } = sectionProps;
-  function sectionState(section: FluCollapsibleSection) {
-    return {
-      open: openSections.includes(section),
-      onOpenChange: (open: boolean) => {
-        onOpenSectionsChange(
-          open ? [...openSections, section] : openSections.filter((entry) => entry !== section),
-        );
-      },
-    };
-  }
+export function FluRefineSections(props: FluOptionSectionProps) {
+  const { visibility } = props;
   return (
     <>
       {visibility.proteinSection && (
-        <FluCollapsibleSection title="Protein" {...sectionState("protein")}>
-          <ProteinFields {...sectionProps} />
-        </FluCollapsibleSection>
+        <FluPlainSection title="Protein">
+          <ProteinFields {...props} />
+        </FluPlainSection>
       )}
       {visibility.segmentsSection && (
-        <FluCollapsibleSection title="Required Segments" {...sectionState("segments")}>
-          <SegmentFields {...sectionProps} />
-        </FluCollapsibleSection>
+        <FluPlainSection title="Required Segments">
+          <SegmentFields {...props} />
+        </FluPlainSection>
       )}
       {visibility.subtypeSection && (
-        <FluCollapsibleSection
-          title={visibility.fluA ? "Subtype and Classification" : "Subtype"}
-          {...sectionState("subtype")}
-        >
-          <SubtypeFields {...sectionProps} />
-        </FluCollapsibleSection>
+        <FluPlainSection title={visibility.fluA ? "Subtype and Classification" : "Subtype"}>
+          <SubtypeFields {...props} />
+        </FluPlainSection>
       )}
     </>
   );

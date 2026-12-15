@@ -55,9 +55,9 @@ export interface FluOptionSectionProps extends FluSectionProps {
 /**
  * One of the form's cards, built like a service form's (`ServiceCardHeader`,
  * `ServiceCardTitle`, `ServiceCardContent`). The title is a `div`, as on every
- * service page, so the outline's level-2 headings stay the collapsible sections';
- * the card is a group its title names, so a screen reader still hears where a
- * field sits.
+ * service page, so the outline's level-2 headings stay the Refine Search
+ * sections'; the card is a group its title names, so a screen reader still hears
+ * where a field sits.
  */
 export function FluCard({
   id,
@@ -254,7 +254,7 @@ export function FluGeographyFields({ state, onChange, options, visibility }: Flu
         id="flu-country"
         label="Country"
         ariaLabel="Country (select up to 5)"
-        help="Select up to 5 countries. Leave Country empty to include all countries in the selected continent, or all countries when no continent is selected."
+        help="Select up to 5 countries. Leave Country empty to include all countries in the selected continent, or all countries when no continent is selected. Choose United States to show the State field."
         placeholder="Add up to 5 countries"
         value={state.isolationCountry}
         list={options.isolationCountry}
@@ -488,16 +488,19 @@ export function FluStrainLengthFields({
           />
         </div>
       </div>
+      {/* The checkbox item has no label above it: stretched to the row's height and pinned to its bottom (`justify-end`), its box is as tall as an input (`sm:h-8`), so the checkbox centres on the inputs beside it; stacked, it is only as tall as the checkbox. */}
       {visibility.completeGenome && (
         <div className="service-card-row-item justify-end self-stretch">
-          <CheckboxField
-            id="flu-complete-genome"
-            label="Complete genome only"
-            checked={state.completeGenome}
-            onCheckedChange={(completeGenome) => {
-              onChange({ completeGenome });
-            }}
-          />
+          <div className="flex items-center sm:h-8">
+            <CheckboxField
+              id="flu-complete-genome"
+              label="Complete genome only"
+              checked={state.completeGenome}
+              onCheckedChange={(completeGenome) => {
+                onChange({ completeGenome });
+              }}
+            />
+          </div>
         </div>
       )}
     </div>

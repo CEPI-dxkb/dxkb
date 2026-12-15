@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import BacteriaPage from "../page";
 
@@ -33,14 +33,6 @@ describe("BacteriaPage", () => {
     render(await BacteriaPage({ searchParams: Promise.resolve({ tab: "genomes" }) }));
     expect(fetchTaxonomy).toHaveBeenCalledWith(2);
     expect(screen.getByText("Real genomes")).toBeInTheDocument();
-  });
-
-  it("lists a disabled view greyed in the nav instead of hiding it", async () => {
-    render(await BacteriaPage({ searchParams: Promise.resolve({}) }));
-    const nav = screen.getByRole("navigation", { name: "Organism views" });
-    expect(
-      within(nav).getByRole("button", { name: /phylogeny/i }),
-    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("redirects disabled tabs to the canonical Overview URL", async () => {

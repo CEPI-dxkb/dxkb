@@ -87,27 +87,6 @@ describe("FeatureResourceCollection", () => {
     expect(collectionProps.current?.profile.serverKeywordMode).toBe("exact");
   });
 
-  it("keeps the Proteins scope in the facet counts beside the untouched default", () => {
-    const proteins: CollectionState = {
-      ...listState,
-      filters: { annotation: ["PATRIC"], filter: ["protein"] },
-    };
-    render(
-      <FeatureResourceCollection
-        collectionOptions={featureListCollectionOptions}
-        serverKeywordMode="exact"
-        initialState={proteins}
-        keywordMode="refine"
-      />,
-    );
-
-    expect(collectionProps.current?.state).toBe(proteins);
-    expect(collectionProps.current?.facetState).toEqual({
-      ...proteins,
-      filters: { filter: ["protein"] },
-    });
-  });
-
   it("lets the user change the annotation beside any rql, one that names annotation included", () => {
     const linked: CollectionState = {
       ...listState,

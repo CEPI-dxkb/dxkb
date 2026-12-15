@@ -4,22 +4,6 @@ const none = new URLSearchParams();
 const origin = "http://localhost:3019";
 
 describe("mapLegacyMsaPath", () => {
-  it("maps the ticket's URL (params live in the pathname, values percent-encoded)", () => {
-    const pathname =
-      "/view/MSATree/&alignType=protein&path=%2Fchrescobar%40bvbrc%2Fhome%2FAMR%20Workshops%2FMSA%20%26%20SNP%2F.Ftsl%20AmpRes%20BetaLacNeg%2FFtsl%20AmpRes%20BetaLacNeg.afa&treePath=%2Fchrescobar%40bvbrc%2Fhome%2FAMR%20Workshops%2FMSA%20%26%20SNP%2F.Ftsl%20AmpRes%20BetaLacNeg%2FFtsl%20AmpRes%20BetaLacNeg_fasttree.nwk";
-    const mapped = mapLegacyMsaPath(pathname, none);
-    expect(
-      mapped?.pathname.startsWith("/viewer/msa/chrescobar@bvbrc/home/"),
-    ).toBe(true);
-    expect(decodeURIComponent(mapped?.pathname ?? "")).toContain(
-      "MSA & SNP/.Ftsl AmpRes BetaLacNeg/Ftsl AmpRes BetaLacNeg.afa",
-    );
-    expect(mapped?.search.startsWith("?tree=")).toBe(true);
-    expect(decodeURIComponent(mapped?.search ?? "")).toContain(
-      "_fasttree.nwk",
-    );
-  });
-
   it("maps the ticket's URL to the exact viewer location", () => {
     const pathname =
       "/view/MSATree/&alignType=protein&path=%2Fchrescobar%40bvbrc%2Fhome%2FAMR%20Workshops%2FMSA%20%26%20SNP%2F.Ftsl%20AmpRes%20BetaLacNeg%2FFtsl%20AmpRes%20BetaLacNeg.afa&treePath=%2Fchrescobar%40bvbrc%2Fhome%2FAMR%20Workshops%2FMSA%20%26%20SNP%2F.Ftsl%20AmpRes%20BetaLacNeg%2FFtsl%20AmpRes%20BetaLacNeg_fasttree.nwk";

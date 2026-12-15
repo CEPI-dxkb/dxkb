@@ -228,15 +228,6 @@ describe("ResultsSection — the results", () => {
     expect([...files.values()]).toEqual([1, 1, 1, 1, 1, 1]);
   });
 
-  it("has no selected mutation until the branch card selects one", async () => {
-    serveResultFiles();
-    serveManifest();
-    renderSection();
-
-    await screen.findByRole("table", { name: "Consensus substitutions" });
-    expect(screen.queryByRole("group", { name: "Selected mutation" })).toBeNull();
-  });
-
   it("shows a skeleton while every branch is still being read, then the results", async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {

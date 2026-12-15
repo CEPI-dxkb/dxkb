@@ -51,6 +51,14 @@ export class Navbar {
     await expect(control).toBeInViewport({ ratio: 1 });
   }
 
+  /** Asserts the document is no wider than the viewport (`width` names the case in the failure). */
+  async expectNoSidewaysScroll(width: number): Promise<void> {
+    const overflow = await this.page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `page scrolls sideways at ${String(width)}px`).toBeLessThanOrEqual(0);
+  }
+
   async widthOf(control: Locator): Promise<number | undefined> {
     return (await control.boundingBox())?.width;
   }

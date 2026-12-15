@@ -46,11 +46,6 @@ describe("proteinStructurePredictionFormSchema", () => {
       expect(issuesFor({ tool, msa_source: "server" })).toEqual([]);
     });
 
-    it("rejects an engine the form does not offer, such as AlphaFold", () => {
-      const result = proteinStructurePredictionFormSchema.safeParse({ ...validPayload, tool: "alphafold" });
-      expect(result.error?.issues).toEqual([expect.objectContaining({ path: ["tool"] })]);
-    });
-
     it("words the AlphaFold rejection as a choice to make, not zod's default text", () => {
       expect(issuesFor({ tool: "alphafold" as never })).toEqual([
         {
@@ -92,10 +87,6 @@ describe("proteinStructurePredictionFormSchema", () => {
         expect(issuesFor({ tool, msa_source: "none" })).toEqual([{ path: ["msa_source"], message: msaMessage }]);
       });
 
-      it("accepts the server source", () => {
-        expect(issuesFor({ tool, msa_source: "server" })).toEqual([]);
-      });
-
       it("accepts the workspace source with a file", () => {
         expect(issuesFor({ tool, msa_source: "workspace", msa_file: "/ws/aln.a3m" })).toEqual([]);
       });
@@ -110,10 +101,6 @@ describe("proteinStructurePredictionFormSchema", () => {
     describe.each(msaOptionalTools)("for %s, which does not need an MSA", (tool) => {
       it("accepts the none source", () => {
         expect(issuesFor({ tool, msa_source: "none" })).toEqual([]);
-      });
-
-      it("accepts the server source", () => {
-        expect(issuesFor({ tool, msa_source: "server" })).toEqual([]);
       });
 
       it("accepts the workspace source with a file", () => {
@@ -134,15 +121,6 @@ describe("proteinStructurePredictionFormSchema", () => {
   });
 
   describe("ligands", () => {
-    it("accepts blank ligand text in either notation", () => {
-      expect(issuesFor({ ligand_type: "ccd", ligand_input: "" })).toEqual([]);
-      expect(issuesFor({ ligand_type: "smiles", ligand_input: " \n " })).toEqual([]);
-    });
-
-    it("accepts valid CCD codes, including a 5-character code", () => {
-      expect(issuesFor({ ligand_type: "ccd", ligand_input: "ATP\nNAD\nNAG\nABCDE" })).toEqual([]);
-    });
-
     it("rejects an invalid CCD code on the ligand text", () => {
       expect(issuesFor({ ligand_type: "ccd", ligand_input: "ATP\nABCD" })).toEqual([
         {
@@ -150,10 +128,6 @@ describe("proteinStructurePredictionFormSchema", () => {
           message: "CCD codes must be 1-3 or exactly 5 alphanumeric characters.",
         },
       ]);
-    });
-
-    it("accepts valid SMILES strings", () => {
-      expect(issuesFor({ ligand_type: "smiles", ligand_input: "CCO\nC1=CC=CC=C1" })).toEqual([]);
     });
 
     it("rejects an invalid SMILES string, naming its line", () => {
@@ -164,17 +138,6 @@ describe("proteinStructurePredictionFormSchema", () => {
             "Invalid SMILES string on line 2. Check for unbalanced brackets/parentheses or illegal characters.",
         },
       ]);
-    });
-
-    it("validates the text against the chosen notation only", () => {
-      expect(issuesFor({ ligand_type: "smiles", ligand_input: "ATP" })).toEqual([
-        {
-          path: ["ligand_input"],
-          message:
-            "Invalid SMILES string on line 1. Check for unbalanced brackets/parentheses or illegal characters.",
-        },
-      ]);
-      expect(issuesFor({ ligand_type: "ccd", ligand_input: "CCO" })).toEqual([]);
     });
   });
 

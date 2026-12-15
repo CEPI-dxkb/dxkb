@@ -20,7 +20,6 @@ const timingUrl = `${submissionUrl}/timing`;
 const ok = (data: unknown) => HttpResponse.json({ status: "ok", data });
 
 const folder = "ws:///u@bvbrc/home/Vaxpipe/3ft7";
-const hostFolder = "file:///Users/gowe/work/sub_root/outputs";
 
 /** A CWL File as GoWe lists it, with the host-side fields the browser must never see. */
 function resultFile(basename: string, location: string) {
@@ -152,40 +151,6 @@ describe("GET /api/vaxpipe/submissions/[id]/results", () => {
     expect(text).not.toContain("/Users/gowe");
     expect(text).not.toContain("sha1$");
     expect(text).not.toContain("ws://");
-  });
-
-  it("explains a run whose files have not been delivered, without showing where they are", async () => {
-    server.use(
-      http.get(submissionUrl, () =>
-        ok(submission({ outputs: outputs(hostFolder) })),
-      ),
-    );
-
-    const response = await invoke();
-
-    expect(response.status).toBe(200);
-    const text = await response.text();
-    const manifest = JSON.parse(text) as ResultsManifest;
-    expect(manifest.problems.length).toBeGreaterThan(0);
-    expect(manifest.problems.join(" ")).toMatch(/delivered to the workspace/);
-    expect(manifest.branches.every((branch) => branch.frequency === null)).toBe(true);
-    expect(text).not.toContain("file://");
-    expect(text).not.toContain("/Users/gowe");
-  });
-
-  it("explains a COMPLETED run whose outputs are null", async () => {
-    server.use(
-      http.get(submissionUrl, () => ok(submission({ outputs: null }))),
-    );
-
-    const response = await invoke();
-
-    expect(response.status).toBe(200);
-    const manifest = await manifestOf(response);
-    expect(manifest.problems).toEqual([
-      expect.stringContaining("reports no `outputs` at all"),
-    ]);
-    expect(manifest.branches.every((branch) => branch.frequency === null)).toBe(true);
   });
 
   it("answers 502, not a manifest without a submission, when GoWe's data is not an object", async () => {

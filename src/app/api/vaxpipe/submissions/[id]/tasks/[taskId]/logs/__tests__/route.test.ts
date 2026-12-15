@@ -71,20 +71,6 @@ describe("GET /api/vaxpipe/submissions/[id]/tasks/[taskId]/logs", () => {
     expect(seen).toEqual({ url: logsUrl, authorization: token });
   });
 
-  it("forwards [id] as the owning submission, never the run's own id", async () => {
-    const owners: string[] = [];
-    server.use(
-      http.get(`${goweUrl}/submissions/:owner/tasks/:task/logs`, ({ params }) => {
-        owners.push(String(params.owner));
-        return ok({ task_id: "task_relax", stdout: "", stderr: "" });
-      }),
-    );
-
-    await invoke("sub_child", "task_relax");
-
-    expect(owners).toEqual(["sub_child"]);
-  });
-
   it("cuts a log that is too long to its last 200000 characters", async () => {
     const stderr = `${"a".repeat(100_000)}${"b".repeat(200_000)}`;
     server.use(

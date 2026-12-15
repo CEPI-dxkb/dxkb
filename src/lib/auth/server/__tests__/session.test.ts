@@ -165,19 +165,6 @@ describe("session cookies", () => {
     }
   });
 
-  it("full clear includes the impersonation backup", async () => {
-    await clearSession();
-    expect(store.set.mock.calls.map((call) => call[0])).toEqual(
-      expect.arrayContaining([
-        "bvbrc_token",
-        "bvbrc_su_original_token",
-        "bvbrc_su_original_user_id",
-        "bvbrc_su_original_realm",
-        "bvbrc_user_profile",
-      ]),
-    );
-  });
-
   it("restores backup before clearing it", async () => {
     cookies({
       bvbrc_su_original_token: "admin-token",

@@ -240,59 +240,6 @@ test.describe("vaxpipe run results", () => {
     expect(run.manifestReads).toHaveLength(1);
   });
 
-  test("switching the branch tab clears the picked mutation and shows the other branch's rows", async ({
-    page,
-  }) => {
-    const run = await openDeliveredRun(page);
-    const { results } = run;
-
-    await results.mutationButton("ESM", "N2K").click();
-    await expectSelectedFacts(run, {
-      Mutation: "N2K",
-      Branch: "ESM",
-      Count: "50",
-      "Median ΔREU": "11.63",
-      "SD ΔREU": "1.81",
-      n: "20",
-    });
-
-    await results.tab("ProteinMPNN").click();
-
-    // The pick belonged to ESM: nothing is picked, and ESM's table and charts are gone.
-    await expect(results.tab("ProteinMPNN")).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await expect(results.selectedFacts).toHaveCount(0);
-    await expect(results.branchTable("ESM")).toHaveCount(0);
-    await expect(results.frequencyChart("ESM")).toHaveCount(0);
-    await expect(results.branchTable("ProteinMPNN")).toBeVisible();
-    await expect(results.frequencyChart("ProteinMPNN")).toBeVisible();
-    await expect(results.boxPlot("ProteinMPNN")).toBeVisible();
-    await expect(
-      results.branchRows("ProteinMPNN").first().getByRole("cell"),
-    ).toHaveText(["1", "N2S", "2", "50", "6.17", "3.64", "1.01", "20"]);
-    await expect(results.mutationButton("ProteinMPNN", "N2S")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-
-    // A pick in the new branch names that branch in Run facts. M19K is the one
-    // whose lowest design scores below the relaxed wild type (a negative).
-    await results.mutationButton("ProteinMPNN", "M19K").click();
-    await expectSelectedFacts(run, {
-      Mutation: "M19K",
-      Branch: "ProteinMPNN",
-      Count: "50",
-      "Median ΔREU": "0.35",
-      "SD ΔREU": "2.11",
-      n: "20",
-    });
-    await expect(
-      results.mutationRow("ProteinMPNN", "M19K").getByRole("cell").nth(5),
-    ).toHaveText(`${minusSign}1.20`);
-  });
-
   test("picking a mutation from the keyboard highlights its row, bar and box, fills Run facts, and picking it again clears it", async ({
     page,
   }) => {

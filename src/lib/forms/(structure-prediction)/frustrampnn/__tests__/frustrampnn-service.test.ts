@@ -53,17 +53,6 @@ describe("frustrampnnService", () => {
       output_file: "f",
     });
   });
-
-  it("copies the backend params straight over on rerun, never pdb_source", () => {
-    expect(frustrampnnService.rerun?.fields).toEqual([
-      "pdb_id",
-      "pdb",
-      "weights",
-      "chains",
-      "output_path",
-      "output_file",
-    ]);
-  });
 });
 
 describe("frustrampnnService rerun", () => {

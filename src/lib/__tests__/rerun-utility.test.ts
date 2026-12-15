@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import {
   rerunBooleanValue,
   normalizeToArray,
@@ -10,6 +12,7 @@ import {
   rerunWindowClosedMessage,
   reserveRerunWindow,
 } from "@/lib/rerun-utility";
+import { serviceDisplayNames } from "@/lib/services/service-names";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -397,5 +400,48 @@ describe("rerunJob", () => {
       expect(mockOpen).toHaveBeenCalledWith("", "_blank");
       expect(mockLink.href).toContain(expectedRoute);
     }
+  });
+});
+
+describe("rerun routes", () => {
+  // Route groups `(x)` are not part of the URL.
+  function pageRoutes(dir: string, prefix: string): string[] {
+    const routes: string[] = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        const segment = /^\(.*\)$/.test(entry.name) ? "" : `/${entry.name}`;
+        routes.push(
+          ...pageRoutes(path.join(dir, entry.name), prefix + segment),
+        );
+      } else if (entry.name === "page.tsx") {
+        routes.push(prefix);
+      }
+    }
+    return routes;
+  }
+
+  function openedRoute(parameters: Record<string, unknown>, appId: string): string | null {
+    const link = { href: "", target: "", rel: "", click: () => undefined };
+    const resultWindow = {
+      closed: false,
+      sessionStorage: { setItem: () => undefined },
+      document: { createElement: () => link },
+    } as unknown as Window;
+    const result = rerunJob(parameters, appId, { resultWindow });
+    return result.status === "opened" ? link.href.split("?")[0] : null;
+  }
+
+  it("every route a rerun opens has a page under src/app/services", () => {
+    const opened = [
+      ...Object.keys(serviceDisplayNames).map((appId) => openedRoute({}, appId)),
+      openedRoute({ tree_type: "viral_genome" }, "GeneTree"),
+      openedRoute({ tree_type: "gene" }, "GeneTree"),
+    ].filter((route) => route !== null);
+    const pages = new Set(
+      pageRoutes(path.join(process.cwd(), "src/app/services"), "/services"),
+    );
+
+    expect(opened.length).toBeGreaterThanOrEqual(29);
+    expect(opened.filter((route) => !pages.has(route))).toEqual([]);
   });
 });

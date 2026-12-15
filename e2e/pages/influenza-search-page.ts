@@ -174,19 +174,22 @@ export class InfluenzaSearchPage {
   }
 
   /**
-   * Waits for the list the search opened and returns its `rql`, decoded the way
-   * the list reads it. The browser URL carries it readable
-   * (`eq(subtype,H5N1)`), so the assertion is on the address, not on the form.
-   * It also waits for the list's first row (the mocked Data API answers every
-   * genome read with the fixture genome), so no read is still in flight when
-   * the test ends and its teardown drops the mocks.
+   * Waits for the list the search opened (the genome list, or the feature list
+   * for a Protein search) and returns its `rql`, decoded the way the list reads
+   * it. The browser URL carries it readable (`eq(subtype,H5N1)`), so the
+   * assertion is on the address, not on the form. It also waits for the list's
+   * first row (the mocked Data API answers every genome or feature read with
+   * its fixture record), so no read is still in flight when the test ends and
+   * its teardown drops the mocks.
    */
-  async expectListRql(): Promise<string> {
-    await this.page.waitForURL(/\/genome\?rql=/);
+  async expectListRql(list: "genome" | "feature" = "genome"): Promise<string> {
+    await this.page.waitForURL(list === "genome" ? /\/genome\?rql=/ : /\/feature\?rql=/);
     const rql = new URL(this.page.url()).searchParams.get("rql");
     expect(rql, "the list address carries an rql").not.toBeNull();
     await expect(
-      this.page.getByRole("row", { name: /Select row 1282460\.2049/ }),
+      list === "genome"
+        ? this.page.getByRole("row", { name: /Select row 1282460\.2049/ })
+        : this.page.getByRole("cell", { name: "fig|1282460.2049.peg.1" }),
     ).toBeVisible();
     return rql ?? "";
   }

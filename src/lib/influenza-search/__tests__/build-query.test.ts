@@ -1,5 +1,5 @@
 import { parseRql, validateRql } from "@/lib/data-api/rql";
-import { genomeListHref } from "@/lib/views/hrefs";
+import { featureListHref, genomeListHref } from "@/lib/views/hrefs";
 
 import { buildInfluenzaSearch, type FluSearchResult } from "../build-query";
 import { applyFluChange } from "../normalize";
@@ -602,11 +602,276 @@ describe("buildInfluenzaSearch, genome target", () => {
       });
     });
 
-    it("does not build a protein search yet", () => {
-      expect(build({ dataType: "protein" })).toEqual({
-        ok: false,
-        errors: ["Protein search is not implemented yet."],
+  });
+});
+
+/** A protein search as the form holds it: through `applyFluChange`, which empties what a protein search hides. */
+function proteinState(patch: Partial<FluSearchState> = {}): FluSearchState {
+  return applyFluChange(defaultFluSearchState, { ...patch, dataType: "protein" });
+}
+
+/** A successful protein build: canonical `genome_feature` RQL, opened as the feature list. */
+function buildProteinOk(patch: Partial<FluSearchState> = {}): OkResult {
+  const result = buildInfluenzaSearch(proteinState(patch));
+  if (!result.ok) throw new Error(`expected ok, got: ${result.errors.join(" | ")}`);
+  expect(result.target).toBe("feature");
+  expect(validateRql("genome_feature", result.rql)).toBe(result.rql);
+  expect(result.href).toBe(featureListHref({ rql: result.rql }));
+  return result;
+}
+
+function buildProteinErrors(patch: Partial<FluSearchState>): string[] {
+  const result = buildInfluenzaSearch(proteinState(patch));
+  if (result.ok) throw new Error(`expected errors, got: ${result.rql}`);
+  return result.errors;
+}
+
+/**
+ * The text inside the one `genome(...)` join. Canonical values are
+ * percent-encoded, so every parenthesis is RQL's own.
+ */
+function joinedRql(rql: string): string {
+  const start = rql.indexOf("genome(") + "genome(".length;
+  expect(start).toBeGreaterThan("genome(".length - 1);
+  let depth = 1;
+  let index = start;
+  for (; depth > 0; index += 1) {
+    if (rql[index] === "(") depth += 1;
+    else if (rql[index] === ")") depth -= 1;
+  }
+  return rql.slice(start, index - 1);
+}
+
+/** The RQL with the join's contents cut out: what sits outside it. */
+function outsideJoin(rql: string): string {
+  return rql.replace(`genome(${joinedRql(rql)})`, "genome()");
+}
+
+/** The top-level operands of a feature search, named by operator and field. */
+function topLevelOperands(rql: string): string[] {
+  const expression = parseRql("genome_feature", rql);
+  if (expression.operator !== "and") throw new Error(`expected and(), got ${expression.operator}`);
+  return expression.operands.map((operand) =>
+    "field" in operand ? `${operand.operator}(${operand.field})` : operand.operator,
+  );
+}
+
+describe("buildInfluenzaSearch, protein target", () => {
+  it("searches the CDS and mature peptide features of the default Flu A genomes", () => {
+    const result = buildProteinOk();
+    expect(result.rql).toBe(
+      "and(in(feature_type,(CDS,mat_peptide)),genome(and(eq(taxon_lineage_ids,2955291),ne(genome_status,Deprecated))))",
+    );
+    expect(result.href).toBe(featureListHref({ rql: result.rql }));
+    expect(result.href.startsWith("/feature?rql=")).toBe(true);
+  });
+
+  it("joins a lone genome clause without an inner and()", () => {
+    expect(buildProteinOk({ excludeDeprecated: false }).rql).toBe(
+      "and(in(feature_type,(CDS,mat_peptide)),genome(eq(taxon_lineage_ids,2955291)))",
+    );
+  });
+
+  it("builds the ticket filters as one genome join that the feature validator accepts", () => {
+    const result = buildInfluenzaSearch(applyFluChange(ticketState(), { dataType: "protein" }));
+    if (!result.ok) throw new Error(result.errors.join(" | "));
+    expect(validateRql("genome_feature", result.rql)).toBe(result.rql);
+    expect(result.rql).toContain("genome(");
+    expect(result.rql).toContain("in(feature_type,(CDS,mat_peptide))");
+    expect(result.rql).toBe(
+      `and(in(feature_type,(CDS,mat_peptide)),genome(and(eq(taxon_lineage_ids,2955291),eq(subtype,H5N1),${ticketDateClause},ne(genome_status,Deprecated))))`,
+    );
+    expect(result.href).toBe(featureListHref({ rql: result.rql }));
+  });
+
+  it("leaves Complete genome only and the segments out: switching to Protein empties them", () => {
+    const state = applyFluChange(
+      { ...defaultFluSearchState, completeGenome: true, segments: ["HA", "NA"] },
+      { dataType: "protein" },
+    );
+    expect(state).toMatchObject({ completeGenome: false, segments: [] });
+    const { rql } = buildProteinOk({ completeGenome: true, segments: ["HA", "NA"] });
+    expect(rql).not.toContain("genome_status,Complete");
+    expect(rql).not.toContain("segment");
+  });
+
+  it("puts gene and product on the feature, outside the genome join", () => {
+    const { rql } = buildProteinOk({ gene: "HA", product: "hemagglutinin precursor" });
+    expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "genome", "eq(gene)", "eq(product)"]);
+    expect(rql).toContain('eq(product,"hemagglutinin%20precursor")');
+    expect(joinedRql(rql)).not.toContain("gene");
+    expect(joinedRql(rql)).not.toContain("product");
+  });
+
+  it("puts every genome filter inside the one genome join", () => {
+    const { rql } = buildProteinOk({
+      virusTypes: ["A", "B"],
+      haSubtype: ["5"],
+      naSubtype: ["1"],
+      h5Clade: "2.3.4.4b",
+      fluBSubtype: ["Victoria"],
+      hostGroup: "Avian",
+      hostName: ["Chicken"],
+      geographicGroup: "Asia",
+      isolationCountry: ["China"],
+      collectionDateFrom: "2024",
+      season: "2023-24",
+      strainName: "A/chicken/1",
+      bioproject: "PRJNA1",
+      submissionDateFrom: "2025",
+      isolationSource: "Swab",
+      passage: "Egg",
+    });
+    expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "genome"]);
+    const joined = joinedRql(rql);
+    for (const field of [
+      "taxon_lineage_ids",
+      "h_type",
+      "n_type",
+      "h5_clade",
+      "subtype,Victoria",
+      "host_group",
+      "host_common_name",
+      "geographic_group",
+      "isolation_country",
+      "collection_date",
+      "season",
+      "genome_status,Deprecated",
+      "genome_name",
+      "bioproject_accession",
+      "completion_date",
+      "isolation_source",
+      "passage",
+    ])
+      expect(joined, field).toContain(field);
+  });
+
+  describe("accessions", () => {
+    it("matches the feature's own accession and the genome's", () => {
+      const { rql } = buildProteinOk({ accessions: "cy098641.1" });
+      expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "eq(accession)", "genome"]);
+      expect(outsideJoin(rql)).toContain("eq(accession,CY098641)");
+      expect(joinedRql(rql)).toContain("eq(genbank_accessions,CY098641)");
+    });
+
+    it("uses in() for several", () => {
+      const { rql } = buildProteinOk({ accessions: "CY098641, PZ153794" });
+      expect(outsideJoin(rql)).toContain("in(accession,(CY098641,PZ153794))");
+      expect(joinedRql(rql)).toContain("in(genbank_accessions,(CY098641,PZ153794))");
+    });
+
+    it("reports an accession error once", () => {
+      expect(buildProteinErrors({ accessions: "CY1*" })).toEqual(["Accessions cannot contain '*'."]);
+    });
+
+    it("reports a search the doubled accession clauses make too long", () => {
+      const accessions = Array.from(
+        { length: 300 },
+        (_, index) => `ACCESSION${String(index).padStart(12, "0")}`,
+      ).join(",");
+      // The genome search names them once and fits.
+      expect(build({ accessions }).ok).toBe(true);
+      const errors = buildProteinErrors({ accessions });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain("8,000");
+    });
+  });
+
+  describe("protein length", () => {
+    it("adds an inclusive aa_length range on the feature, not a genome length", () => {
+      const { rql } = buildProteinOk({ lengthFrom: "500", lengthTo: "600" });
+      expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "genome", "gt(aa_length)", "lt(aa_length)"]);
+      expect(rql).toContain("gt(aa_length,500),lt(aa_length,600)");
+      expect(rql).not.toContain("genome_length");
+    });
+
+    it("adds a one-sided range", () => {
+      expect(buildProteinOk({ lengthFrom: " 500 " }).rql).toMatch(/,gt\(aa_length,500\)\)$/);
+      expect(buildProteinOk({ lengthTo: "600" }).rql).toMatch(/,lt\(aa_length,600\)\)$/);
+    });
+
+    it("reports a length that is not a whole number, or From greater than To, by its protein label", () => {
+      expect(buildProteinErrors({ lengthFrom: "12.5" })).toEqual(["Protein length From must be a whole number."]);
+      expect(buildProteinErrors({ lengthTo: "many" })).toEqual(["Protein length To must be a whole number."]);
+      expect(buildProteinErrors({ lengthFrom: "600", lengthTo: "500" })).toEqual([
+        "Protein length From must not be greater than To.",
+      ]);
+    });
+  });
+
+  it("writes the feature clauses in the legacy order", () => {
+    const { rql } = buildProteinOk({
+      accessions: "CY1",
+      gene: "HA",
+      product: "hemagglutinin",
+      lengthFrom: "500",
+      lengthTo: "600",
+    });
+    expect(topLevelOperands(rql)).toEqual([
+      "in(feature_type)",
+      "eq(accession)",
+      "genome",
+      "eq(gene)",
+      "eq(product)",
+      "gt(aa_length)",
+      "lt(aa_length)",
+    ]);
+  });
+
+  describe("additional criteria", () => {
+    it("filters the genome, inside the join, NOT and date rows included", () => {
+      const { rql } = buildProteinOk({
+        gene: "HA",
+        advanced: [
+          { op: "AND", column: "host_name", kind: "str", value: "Sus scrofa" },
+          { op: "NOT", column: "host_group", kind: "str", value: "Human" },
+          { op: "AND", column: "date_inserted", kind: "date", from: "2025", to: "2025-06" },
+        ],
+      });
+      expect(topLevelOperands(rql)).toEqual(["in(feature_type)", "genome", "eq(gene)"]);
+      const joined = joinedRql(rql);
+      expect(joined).toContain('eq(host_name,"Sus%20scrofa")');
+      expect(joined).toContain("not(eq(host_group,Human))");
+      expect(joined).toContain("gt(date_inserted,2025-01-01T00%3A00%3A00Z)");
+      expect(joined).toContain("lt(date_inserted,2025-06-30T23%3A59%3A59Z)");
+      expect(outsideJoin(rql)).not.toContain("host_");
+      expect(outsideJoin(rql)).not.toContain("date_inserted");
+    });
+
+    it("reports a row error instead of searching", () => {
+      expect(
+        buildProteinErrors({ advanced: [{ op: "AND", column: "genome_length", kind: "numeric", from: "big" }] }),
+      ).toEqual(["Additional criteria row 1: Size From must be a whole number."]);
+    });
+
+    describe("many rows", () => {
+      const ops = ["AND", "OR"] as const;
+      function alternatingRows(count: number): FluSearchState["advanced"] {
+        return Array.from({ length: count }, (_, index) => ({
+          op: ops[index % 2],
+          column: "subtype",
+          kind: "str" as const,
+          value: `H${String(index + 1)}N1`,
+        }));
+      }
+
+      it("builds as many alternating rows as the join leaves room for", () => {
+        expect(joinedRql(buildProteinOk({ advanced: alternatingRows(10) }).rql)).toContain("eq(subtype,H10N1)");
+      });
+
+      it("reports too many alternating rows, two levels sooner than a genome search, instead of the validator's generic error", () => {
+        expect(build({ advanced: alternatingRows(11) }).ok).toBe(true);
+        expect(buildProteinErrors({ advanced: alternatingRows(11) })).toEqual([
+          "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.",
+        ]);
       });
     });
+  });
+
+  it("lists date errors with the other errors", () => {
+    expect(buildProteinErrors({ collectionDateTo: "x", lengthFrom: "y" })).toEqual([
+      "Collected To must be YYYY, YYYY-MM or YYYY-MM-DD.",
+      "Protein length From must be a whole number.",
+    ]);
   });
 });

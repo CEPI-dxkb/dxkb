@@ -1,6 +1,7 @@
 import { applyBackendMocks, expect, test } from "../mocks/backends";
 import {
   emptyBackendFallbackOverrides,
+  genomeFeatureScenarioOverrides,
   genomeScenarioOverrides,
   influenzaOptionOverrides,
 } from "../fixtures/overrides";
@@ -23,6 +24,8 @@ test.describe("Influenza Search", () => {
       overrides: [
         ...influenzaOptionOverrides,
         ...genomeScenarioOverrides,
+        // The list a Protein search opens.
+        ...genomeFeatureScenarioOverrides,
         ...emptyBackendFallbackOverrides,
       ],
     });
@@ -43,6 +46,25 @@ test.describe("Influenza Search", () => {
     // The address stays readable, not percent-encoded.
     expect(page.url()).toContain("/genome?rql=and(eq(taxon_lineage_ids,2955291)");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
+  test("a Protein search opens the feature list with the genome filters joined", async ({
+    page,
+  }) => {
+    await form.goto();
+    await form.choosePreset("H5N1 Outbreak 2024");
+    await form.chooseDataType("Protein");
+    // Complete genome only is a genome filter: Protein hides it and drops it.
+    await expect(form.completeGenome).toHaveCount(0);
+    await form.search();
+
+    const rql = await form.expectListRql("feature");
+    expect(rql).toMatch(
+      /^and\(in\(feature_type,\(CDS,mat_peptide\)\),genome\(and\(eq\(taxon_lineage_ids,2955291\),eq\(subtype,H5N1\),/,
+    );
+    expect(rql).not.toContain("eq(genome_status,Complete)");
+    // The address stays readable, not percent-encoded.
+    expect(page.url()).toContain("/feature?rql=and(in(feature_type,(CDS,mat_peptide)),genome(");
   });
 
   test("picks from the loaded option lists build the search", async () => {

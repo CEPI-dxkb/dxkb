@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 
 import type { FluOptionKey } from "@/lib/influenza-search/option-lists";
 import type { FluSearchState } from "@/lib/influenza-search/types";
+import { featureListHref } from "@/lib/views/hrefs";
 
 import {
   chip,
@@ -168,9 +169,10 @@ describe("InfluenzaSearch", () => {
   });
 
   describe("data type", () => {
-    it("Protein hides Complete genome only, relabels the length range, and reports the builder's message on Search", async () => {
+    it("Protein hides Complete genome only, relabels the length range, and Search opens the feature list", async () => {
       const user = renderForm();
 
+      await user.click(screen.getByRole("checkbox", { name: "Complete genome only" }));
       await user.click(chip("Data Type", "Protein"));
 
       expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "true");
@@ -178,10 +180,13 @@ describe("InfluenzaSearch", () => {
       expect(screen.getByLabelText("Protein length (aa)")).toBeInTheDocument();
       expect(screen.queryByLabelText("Genome length (bp)")).not.toBeInTheDocument();
 
+      await user.type(screen.getByLabelText("Protein length (aa)"), "500");
       await user.click(searchButton());
 
-      expect(screen.getByRole("alert")).toHaveTextContent("Protein search is not implemented yet.");
-      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      const rql = "and(in(feature_type,(CDS,mat_peptide)),genome(and(eq(taxon_lineage_ids,2955291),ne(genome_status,Deprecated))),gt(aa_length,500))";
+      expect(pushedRqlOf(mockPush, "/feature")).toBe(rql);
+      expect(mockPush).toHaveBeenCalledWith(featureListHref({ rql }));
     });
 
     it("Complete genome only empties and disables the genome length range", async () => {
@@ -428,10 +433,11 @@ describe("InfluenzaSearch", () => {
     await user.click(chip("Data Type", "Protein"));
     await user.click(chip("Virus Type", "Influenza C"));
     await user.click(screen.getByRole("checkbox", { name: "Exclude deprecated" }));
-    await user.type(screen.getByLabelText("Strain Name"), "A/duck");
+    // The `*` makes Search report an error, which Reset must clear.
+    await user.type(screen.getByLabelText("Strain Name"), "A/duck*");
     await user.type(screen.getByLabelText("Accessions"), "CY098641");
     await user.click(searchButton());
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Strain name cannot contain '*'.");
 
     await user.click(screen.getByRole("button", { name: "Reset" }));
 

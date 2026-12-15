@@ -52,11 +52,11 @@ export function searchButton() {
   return screen.getByRole("button", { name: "Search" });
 }
 
-/** The `rql` of the one URL Search pushed, decoded. */
-export function pushedRql(push: Mock): string {
+/** The `rql` of the one URL Search pushed, decoded; `list` is the list page it must open. */
+export function pushedRql(push: Mock, list: "/genome" | "/feature" = "/genome"): string {
   expect(push).toHaveBeenCalledTimes(1);
   const href = String(push.mock.calls[0][0]);
-  expect(href.startsWith("/genome?rql=")).toBe(true);
+  expect(href.startsWith(`${list}?rql=`)).toBe(true);
   return new URL(href, "http://localhost").searchParams.get("rql") ?? "";
 }
 

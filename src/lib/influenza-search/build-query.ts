@@ -3,14 +3,21 @@
  * spec section 5). Pure: the same state always gives the same result.
  *
  * The genome target is flat RQL on `/genome` (no `genome(...)` wrapper), so every
- * clause is on a genome field and all of them are AND-ed. The RQL returned is the
- * canonical form `validateRql` writes (encoded values, quoted only when they hold
- * whitespace or a colon), so a bookmarked or shared list URL reads back unchanged.
+ * clause is on a genome field and all of them are AND-ed. The protein target is
+ * the feature list (`/feature`): the feature's own clauses (type, accession, gene,
+ * product, protein length) AND-ed with ONE `genome(and(...))` join that holds
+ * every genome filter. The RQL returned is the canonical form `validateRql`
+ * writes (encoded values, quoted only when they hold whitespace or a colon), so a
+ * bookmarked or shared list URL reads back unchanged.
+ *
+ * The state is expected to come from `applyFluChange`, as the form's always does:
+ * it empties what a data type hides (a protein search has no "Complete genome
+ * only" and no segments), so the builder does not read those for protein.
  */
 import { DataApiValidationError } from "@/lib/data-api/resources";
 import { maxRqlDepth, maxRqlInValues, maxRqlLength, validateRql } from "@/lib/data-api/rql";
 import { formatInteger } from "@/lib/number-format";
-import { genomeListHref } from "@/lib/views/hrefs";
+import { featureListHref, genomeListHref } from "@/lib/views/hrefs";
 import { escapeRqlValue, rqlAnd, rqlAnyOf, rqlEq } from "@/lib/views/rql";
 
 import { parseAccessions } from "./accessions";
@@ -21,7 +28,7 @@ import {
   submissionDateClause,
 } from "./dates";
 import { fluSegmentNumbers, fluTaxonIds } from "./options";
-import { rangeClause } from "./range";
+import { rangeBounds, rangeClause } from "./range";
 import { fluVirusTypes, type FluSearchState } from "./types";
 
 export type FluSearchResult =
@@ -121,6 +128,7 @@ function exactTextClause(
   return eqClause(field, value);
 }
 
+/** The accessions on the genome's `genbank_accessions`; a protein search also matches them on the feature. */
 function accessionClause(state: FluSearchState, errors: ErrorList): string | undefined {
   const accessions = parseAccessions(state.accessions);
   let valid = true;
@@ -189,16 +197,31 @@ function wholeNumber(label: string, text: string, errors: ErrorList): string | u
   return String(number);
 }
 
+/**
+ * A length range's bounds, as the digits to write: `undefined` when a bound is
+ * not a whole number or From is greater than To (the error pushed, under `label`).
+ */
+function lengthBounds(
+  label: string,
+  state: FluSearchState,
+  errors: ErrorList,
+): { from?: string; to?: string } | undefined {
+  const errorCount = errors.length;
+  const from = wholeNumber(`${label} From`, state.lengthFrom, errors);
+  const to = wholeNumber(`${label} To`, state.lengthTo, errors);
+  if (errors.length > errorCount) return undefined;
+  if (from !== undefined && to !== undefined && Number(from) > Number(to)) {
+    errors.push(`${label} From must not be greater than To.`);
+    return undefined;
+  }
+  return { from, to };
+}
+
 /** Skipped while "Complete genome only" is on: the form empties and disables the inputs. */
 function lengthClause(state: FluSearchState, errors: ErrorList): string | undefined {
   if (state.completeGenome) return undefined;
-  const from = wholeNumber("Genome length From", state.lengthFrom, errors);
-  const to = wholeNumber("Genome length To", state.lengthTo, errors);
-  if (from !== undefined && to !== undefined && Number(from) > Number(to)) {
-    errors.push("Genome length From must not be greater than To.");
-    return undefined;
-  }
-  return rangeClause("genome_length", from, to);
+  const bounds = lengthBounds("Genome length", state, errors);
+  return bounds === undefined ? undefined : rangeClause("genome_length", bounds.from, bounds.to);
 }
 
 /** The genome must hold every selected segment, so each is its own AND-ed clause. */
@@ -226,18 +249,39 @@ function nestingDepth(rql: string): number {
 
 /**
  * Each change between AND and OR in the rows nests the clause one level deeper,
- * and the validator caps nesting. The clause sits one level inside the search's
- * top `and(...)` (the taxon clause is always there), so its own depth may reach
- * `maxRqlDepth`; deeper is reported here instead of the validator's generic
- * "RQL nesting is too deep."
+ * and the validator caps nesting. `enclosingLevels` is how many expressions the
+ * clause sits inside, the outermost at the validator's depth 0: 1 on a genome
+ * search (the top `and(...)`, there because the taxon clause always is), 3 on a
+ * protein search (the top `and(...)`, `genome(...)` and the join's `and(...)`).
+ * So its own depth may reach `maxRqlDepth + 1 - enclosingLevels`; deeper is
+ * reported here instead of the validator's generic "RQL nesting is too deep."
  */
-function advancedDepthError(advanced: string | undefined): string | undefined {
-  if (advanced === undefined || nestingDepth(advanced) <= maxRqlDepth) return undefined;
+function advancedDepthError(advanced: string | undefined, enclosingLevels: number): string | undefined {
+  if (advanced === undefined || nestingDepth(advanced) <= maxRqlDepth + 1 - enclosingLevels) return undefined;
   return "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.";
 }
 
 function tooLongError(length: number): string {
   return `This search is ${formatInteger(length)} characters long and the limit is ${formatInteger(maxRqlLength)}. Remove some filters or accessions.`;
+}
+
+/**
+ * Checks the assembled RQL against the validator and its length limit, and
+ * opens it as `target`'s list. The validator's own message is the error.
+ */
+function finishSearch(target: "genome" | "feature", assembled: string): FluSearchResult {
+  if (assembled.length > maxRqlLength) return { ok: false, errors: [tooLongError(assembled.length)] };
+
+  try {
+    const rql = validateRql(target === "genome" ? "genome" : "genome_feature", assembled);
+    // Encoding can lengthen the canonical form, and the list page parses that one.
+    if (rql.length > maxRqlLength) return { ok: false, errors: [tooLongError(rql.length)] };
+    const href = target === "genome" ? genomeListHref({ rql }) : featureListHref({ rql });
+    return { ok: true, target, rql, href };
+  } catch (error) {
+    if (error instanceof DataApiValidationError) return { ok: false, errors: [error.message] };
+    throw error;
+  }
 }
 
 function buildGenomeSearch(state: FluSearchState): FluSearchResult {
@@ -252,22 +296,44 @@ function buildGenomeSearch(state: FluSearchState): FluSearchResult {
     ...segmentClauses(state),
     advanced,
   ].filter(isDefined);
-  const depthError = advancedDepthError(advanced);
+  const depthError = advancedDepthError(advanced, 1);
+  if (depthError !== undefined) errors.push(depthError);
+  if (errors.length > 0) return { ok: false, errors };
+  return finishSearch("genome", rqlAnd(...clauses));
+}
+
+/** The CDS and mature peptide features: the legacy protein search's records. */
+const proteinFeatureTypes = ["CDS", "mat_peptide"];
+
+/**
+ * The protein (feature) search, in the legacy order (legacy spec 5.1): feature
+ * type, the feature's own accession, one `genome(...)` join holding every genome
+ * filter and the additional criteria (which name genome fields), then gene,
+ * product and `aa_length` on the feature. The accessions match both the
+ * feature's `accession` and its genome's `genbank_accessions`, as in the legacy
+ * page. There is no Complete-status or segment clause: `applyFluChange` empties
+ * both for a protein search, and the form hides their controls.
+ */
+function buildProteinSearch(state: FluSearchState): FluSearchResult {
+  const errors: ErrorList = fluDateErrors(state);
+  const datesValid = errors.length === 0;
+  const advanced = datesValid ? advancedRowsClause(state.advanced) : undefined;
+  const genomeClauses = [...sharedGenomeClauses(state, errors, datesValid), advanced].filter(isDefined);
+  const length = lengthBounds("Protein length", state, errors);
+  const depthError = advancedDepthError(advanced, 3);
   if (depthError !== undefined) errors.push(depthError);
   if (errors.length > 0) return { ok: false, errors };
 
-  const assembled = rqlAnd(...clauses);
-  if (assembled.length > maxRqlLength) return { ok: false, errors: [tooLongError(assembled.length)] };
-
-  try {
-    const rql = validateRql("genome", assembled);
-    // Encoding can lengthen the canonical form, and the list page parses that one.
-    if (rql.length > maxRqlLength) return { ok: false, errors: [tooLongError(rql.length)] };
-    return { ok: true, target: "genome", rql, href: genomeListHref({ rql }) };
-  } catch (error) {
-    if (error instanceof DataApiValidationError) return { ok: false, errors: [error.message] };
-    throw error;
-  }
+  // The accessions passed `accessionClause`'s checks, or the search stopped above.
+  const clauses = [
+    inClause("feature_type", proteinFeatureTypes),
+    oneOrManyClause("accession", parseAccessions(state.accessions)),
+    `genome(${rqlAnd(...genomeClauses)})`,
+    eqClause("gene", state.gene),
+    eqClause("product", state.product),
+    ...rangeBounds("aa_length", length?.from, length?.to),
+  ].filter(isDefined);
+  return finishSearch("feature", rqlAnd(...clauses));
 }
 
 export function buildInfluenzaSearch(state: FluSearchState): FluSearchResult {
@@ -277,7 +343,6 @@ export function buildInfluenzaSearch(state: FluSearchState): FluSearchResult {
     case "segment":
       return { ok: false, errors: ["Segment / sequence search is not available in DXKB yet."] };
     case "protein":
-      // Task 10 replaces this with the genome(...)-wrapped feature search.
-      return { ok: false, errors: ["Protein search is not implemented yet."] };
+      return buildProteinSearch(state);
   }
 }

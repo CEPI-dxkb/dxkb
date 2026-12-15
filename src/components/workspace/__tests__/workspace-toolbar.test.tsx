@@ -240,6 +240,87 @@ describe("WorkspaceToolbar", () => {
     expect(onNewWorkspace).toHaveBeenCalledTimes(1);
   });
 
+  describe("while the dialog a folder action opened loads", () => {
+    function toolbarProps(
+      overrides: Partial<ToolbarProps> = {},
+    ): ToolbarProps {
+      return {
+        searchQuery: "",
+        onSearchChange: vi.fn(),
+        typeFilter: "all",
+        onTypeFilterChange: vi.fn(),
+        typeCounts: {},
+        showHiddenFiles: false,
+        onShowHiddenFilesChange: vi.fn(),
+        onNewFolder: vi.fn(),
+        onUpload: vi.fn(),
+        ...overrides,
+      };
+    }
+
+    function expectBusy(button: HTMLElement, busy: boolean) {
+      if (busy) {
+        expect(button).toHaveAttribute("aria-busy", "true");
+        expect(button.querySelector(".animate-spin")).toHaveAttribute(
+          "aria-hidden",
+          "true",
+        );
+      } else {
+        expect(button).not.toHaveAttribute("aria-busy");
+        expect(button.querySelector(".animate-spin")).toBeNull();
+      }
+      expect(button).toBeEnabled();
+    }
+
+    it("shows the button that opened it busy, still enabled, with a spinner for its icon", async () => {
+      const props = toolbarProps();
+      render(<WorkspaceToolbar {...props} busyDialog="upload" />);
+
+      const upload = screen.getByRole("button", { name: "Upload" });
+      expectBusy(upload, true);
+      expect(upload.querySelector(".lucide-upload")).toBeNull();
+      expectBusy(screen.getByRole("button", { name: "New folder" }), false);
+      expectBusy(screen.getByRole("button", { name: "More actions" }), false);
+      // A second press runs the action again, which opens nothing new.
+      await userEvent.click(upload);
+      expect(props.onUpload).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows More actions busy instead when a menu item opened it, until a button opens one", async () => {
+      const props = toolbarProps();
+      const { rerender } = render(<WorkspaceToolbar {...props} />);
+      const { user, menu } = await openActionsMenu();
+      await user.click(within(menu).getByRole("menuitem", { name: "Upload" }));
+      expect(props.onUpload).toHaveBeenCalledTimes(1);
+
+      rerender(<WorkspaceToolbar {...props} busyDialog="upload" />);
+      const more = screen.getByRole("button", { name: "More actions" });
+      expectBusy(more, true);
+      expectBusy(screen.getByRole("button", { name: "Upload" }), false);
+
+      // The dialog is in; then New folder's button opens the next one.
+      rerender(<WorkspaceToolbar {...props} />);
+      expectBusy(more, false);
+      await user.click(screen.getByRole("button", { name: "New folder" }));
+      rerender(<WorkspaceToolbar {...props} busyDialog="createFolder" />);
+      expectBusy(screen.getByRole("button", { name: "New folder" }), true);
+      expectBusy(more, false);
+    });
+
+    it("shows More actions busy for New workspace opened from it at the shared root", async () => {
+      const props = toolbarProps({ isAtRoot: true, onNewWorkspace: vi.fn() });
+      const { rerender } = render(<WorkspaceToolbar {...props} />);
+      const { user, menu } = await openActionsMenu();
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "New workspace" }),
+      );
+
+      rerender(<WorkspaceToolbar {...props} busyDialog="createWorkspace" />);
+      expectBusy(screen.getByRole("button", { name: "More actions" }), true);
+      expectBusy(screen.getByRole("button", { name: "New workspace" }), false);
+    });
+  });
+
   it("has no New workspace inside a folder", () => {
     renderToolbar({ isAtRoot: false, onNewWorkspace: vi.fn() });
 

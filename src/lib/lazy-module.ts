@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// Apart from `loadOnce` (`load-once.ts`), and not built on it, so a route that
-// only preloads a dialog (the collection routes) does not carry this store in
-// its first load, and the Workspace route, which needs only this, does not
-// carry `loadOnce`.
+// Apart from `loadOnce` (`load-once.ts`), which the lazy popovers (Columns, Filters, the Type
+// pill) load through `next/dynamic` and a Suspense fallback. This one is for parts drawn without
+// Suspense: FileTable's virtualizer, the Workspace and Jobs details panels, and the Workspace,
+// collection and Kill dialogs (`LazyDialog`).
 
 /** Where a module loaded on demand stands: loaded, or the last load's error. */
 export interface LazyModuleLoad<Module> {
@@ -14,6 +14,18 @@ export interface LazyModuleLoad<Module> {
   retrying: boolean;
 }
 
+/** A module loaded on demand (`lazyModule`). */
+export interface LazyModule<Module> {
+  /** Starts the load, or returns the one running or done; settles when it does and never rejects. */
+  preload(): Promise<void>;
+  /** Where the load stands, for a component drawn with the module. */
+  useLoad(): LazyModuleLoad<Module>;
+  /** Runs `listener` whenever the load settles or a retry starts; returns the unsubscribe. */
+  subscribe: (listener: () => void) => () => void;
+  /** Where the load stands now (`useLazyModuleLoad` reads it). */
+  current: () => LazyModuleLoad<Module>;
+}
+
 const notLoaded: LazyModuleLoad<never> = {
   module: null,
   error: undefined,
@@ -21,9 +33,8 @@ const notLoaded: LazyModuleLoad<never> = {
 };
 
 /**
- * A module loaded on demand, for a component that draws a stand-in until it
- * arrives (FileTable's virtualizer, the Jobs details panel) rather than a
- * Suspense fallback, which React holds for at least 300 ms once shown.
+ * A module loaded on demand, for a component that draws a stand-in, or nothing, until it arrives
+ * rather than a Suspense fallback, which React holds for at least 300 ms once shown.
  * `preload()` starts the load, shared as `loadOnce` shares it (every call
  * while it runs or after it succeeded gets the same promise), settles when it
  * does and never rejects; a failed load is recorded and dropped, so the next
@@ -32,14 +43,19 @@ const notLoaded: LazyModuleLoad<never> = {
  * error. `useLoad()` reads it; on the server, and in a hydrating
  * client's first render, nothing has loaded, so hydration matches.
  */
-export function lazyModule<Module>(load: () => Promise<Module>) {
+export function lazyModule<Module>(
+  load: () => Promise<Module>,
+): LazyModule<Module> {
   let pending: Promise<void> | undefined;
   let state: LazyModuleLoad<Module> = notLoaded;
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   };
+  const current = () => state;
   // One load runs at a time (`pending`), and after one succeeds `pending` keeps
   // its promise, so nothing loads or settles again: a module once in stays.
   const settle = (next: LazyModuleLoad<Module>) => {
@@ -65,11 +81,25 @@ export function lazyModule<Module>(load: () => Promise<Module>) {
       return pending;
     },
     useLoad(): LazyModuleLoad<Module> {
-      return useSyncExternalStore(
-        subscribe,
-        () => state,
-        () => notLoaded,
-      );
+      return useSyncExternalStore(subscribe, current, () => notLoaded);
     },
+    subscribe,
+    current,
   };
+}
+
+const noSubscribe = () => () => undefined;
+
+/**
+ * Where `lazy`'s load stands, as its `useLoad()` reads it, for a component that picks the module
+ * at render (the dialog a Workspace control opened); `null` for no module.
+ */
+export function useLazyModuleLoad<Module>(
+  lazy: LazyModule<Module> | null,
+): LazyModuleLoad<Module> | null {
+  return useSyncExternalStore(
+    lazy?.subscribe ?? noSubscribe,
+    () => lazy?.current() ?? null,
+    () => (lazy ? notLoaded : null),
+  );
 }

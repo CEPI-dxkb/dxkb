@@ -3,17 +3,11 @@
 import { useEffect } from "react";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  LazyDialog,
+  useDialogModulePending,
+} from "@/components/shared/lazy-dialog";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { lazyModule } from "@/lib/lazy-module";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
@@ -89,50 +83,27 @@ export function LazyJobDetailsPanel({ job }: { job: JobListItem }) {
 }
 
 // Not `next/dynamic`: `React.lazy` keeps a failed import for good, and its throw would reach the
-// route's error boundary and take the list with it. `lazyModule` records the failure here and
-// loads again on the next attempt.
+// route's error boundary and take the list with it. `lazyModule` records the failure, `LazyDialog`
+// reports it, and the next attempt loads again.
 const killDialogModule = lazyModule(() => import("./kill-jobs-dialog"));
 
-const killDialogErrorFallback = "The Kill dialog did not load.";
-
 /**
- * Mounted on the first Kill press and kept, so it plays its close animation. Every open starts
- * the dialog's chunk again if it failed; until it is in nothing shows, and a failed load opens a
- * small dialog in its place with the reason and a Retry, so the list and its selection stay.
+ * Mounted on the first Kill press and kept, so it plays its close animation. Until the dialog's
+ * chunk is in nothing shows, and a failed load opens a small dialog in its place with the reason
+ * and a Retry (`LazyDialog`), so the list and its selection stay.
  */
 export function LazyKillJobsDialog(props: KillJobsDialogProps) {
-  const { open, onOpenChange, finalFocus } = props;
-  const { module, error, retrying } = killDialogModule.useLoad();
-  useEffect(() => {
-    if (open) void killDialogModule.preload();
-  }, [open]);
-
-  if (module) return <module.KillJobsDialog {...props} />;
-  if (error === undefined) return null;
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent size="sm" finalFocus={finalFocus}>
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <AlertCircle className="text-destructive" />
-          </AlertDialogMedia>
-          <AlertDialogTitle>Kill could not be opened</AlertDialogTitle>
-          <AlertDialogDescription>
-            {formatUserFacingErrorMessage(error, killDialogErrorFallback)}{" "}
-            Nothing was killed.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <QueryRetryButton
-            retrying={retrying}
-            onRetry={() => {
-              void killDialogModule.preload();
-            }}
-          />
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <LazyDialog
+      dialog={killDialogModule}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      finalFocus={props.finalFocus}
+      name="Kill"
+      note="Nothing was killed."
+    >
+      {(module) => <module.KillJobsDialog {...props} />}
+    </LazyDialog>
   );
 }
 
@@ -142,4 +113,12 @@ export function LazyKillJobsDialog(props: KillJobsDialogProps) {
  */
 export function preloadKillJobsDialog(): Promise<void> {
   return killDialogModule.preload();
+}
+
+/**
+ * Whether the Kill dialog is open with its chunk still on its way, for the Kill tile: it spins from
+ * the press until the dialog mounts (or its failure dialog opens).
+ */
+export function useKillJobsDialogPending(open: boolean): boolean {
+  return useDialogModulePending(open ? killDialogModule : null);
 }

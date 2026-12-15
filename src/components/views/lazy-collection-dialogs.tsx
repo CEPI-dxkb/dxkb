@@ -1,57 +1,116 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { loadOnce } from "@/lib/load-once";
+import { LazyDialog, useDialogModulePending } from "@/components/shared/lazy-dialog";
+import type { SelectionToGroupDialogProps } from "@/components/workspace/selection-to-group-dialog";
+import { lazyModule } from "@/lib/lazy-module";
+import type { CollectionCopyDialogProps } from "./collection-copy-dialog";
+import type { FastaViewerDialogProps } from "./fasta-viewer-dialog";
+import type { SelectionServiceChooserProps } from "./selection-service-chooser";
+import type { TaxonomyServiceChooserProps } from "./taxonomy-service-chooser";
 
 // The collection dialogs load on first open: a static import would put the FASTA
 // viewer, the services choosers, the copy dialog and the group dialog in every
 // collection route's first-load chunk. Each caller mounts its dialog only after
 // its first open and preloads the chunk on its tile's hover, focus and press.
-// One import per dialog, shared by the preload and the render's load
-// (`loadOnce`). A preload that fails is dropped and the render's load tries
-// again; a render's own failed load is cached by `React.lazy` and reaches the
-// route's error boundary on every later open.
-const loadDialog = {
-  fasta: loadOnce(() => import("./fasta-viewer-dialog")),
-  copy: loadOnce(() => import("./collection-copy-dialog")),
-  services: loadOnce(() => import("./selection-service-chooser")),
-  taxonomyServices: loadOnce(() => import("./taxonomy-service-chooser")),
-  group: loadOnce(
+// Drawn without Suspense (`LazyDialog`), so a dialog paints in the commit its
+// code lands in, and a failed load opens a failure dialog with a Retry rather
+// than reaching the route's error boundary.
+const dialogs = {
+  fasta: lazyModule(() => import("./fasta-viewer-dialog")),
+  copy: lazyModule(() => import("./collection-copy-dialog")),
+  services: lazyModule(() => import("./selection-service-chooser")),
+  taxonomyServices: lazyModule(() => import("./taxonomy-service-chooser")),
+  group: lazyModule(
     () => import("@/components/workspace/selection-to-group-dialog"),
   ),
 };
 
-export type CollectionDialogKind = keyof typeof loadDialog;
+export type CollectionDialogKind = keyof typeof dialogs;
 
-export const LazyFastaViewerDialog = dynamic(
-  () => loadDialog.fasta().then((module) => module.FastaViewerDialog),
-  { ssr: false },
-);
+export function LazyFastaViewerDialog(props: FastaViewerDialogProps) {
+  return (
+    <LazyDialog
+      dialog={dialogs.fasta}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      finalFocus={props.finalFocus}
+      name="FASTA"
+    >
+      {(module) => <module.FastaViewerDialog {...props} />}
+    </LazyDialog>
+  );
+}
 
-export const LazyCollectionCopyDialog = dynamic(
-  () => loadDialog.copy().then((module) => module.CollectionCopyDialog),
-  { ssr: false },
-);
+export function LazyCollectionCopyDialog(props: CollectionCopyDialogProps) {
+  return (
+    <LazyDialog
+      dialog={dialogs.copy}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      finalFocus={props.finalFocus}
+      name="Copy"
+    >
+      {(module) => <module.CollectionCopyDialog {...props} />}
+    </LazyDialog>
+  );
+}
 
-export const LazySelectionServiceChooser = dynamic(
-  () => loadDialog.services().then((module) => module.SelectionServiceChooser),
-  { ssr: false },
-);
+export function LazySelectionServiceChooser(
+  props: SelectionServiceChooserProps,
+) {
+  return (
+    <LazyDialog
+      dialog={dialogs.services}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      finalFocus={props.finalFocus}
+      name="Services"
+    >
+      {(module) => <module.SelectionServiceChooser {...props} />}
+    </LazyDialog>
+  );
+}
 
-export const LazyTaxonomyServiceChooser = dynamic(
-  () =>
-    loadDialog
-      .taxonomyServices()
-      .then((module) => module.TaxonomyServiceChooser),
-  { ssr: false },
-);
+export function LazyTaxonomyServiceChooser(props: TaxonomyServiceChooserProps) {
+  return (
+    <LazyDialog
+      dialog={dialogs.taxonomyServices}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      finalFocus={props.finalFocus}
+      name="Services"
+    >
+      {(module) => <module.TaxonomyServiceChooser {...props} />}
+    </LazyDialog>
+  );
+}
 
-export const LazySelectionToGroupDialog = dynamic(
-  () => loadDialog.group().then((module) => module.SelectionToGroupDialog),
-  { ssr: false },
-);
+export function LazySelectionToGroupDialog(props: SelectionToGroupDialogProps) {
+  return (
+    <LazyDialog
+      dialog={dialogs.group}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      finalFocus={props.finalFocus}
+      name="Group"
+    >
+      {(module) => <module.SelectionToGroupDialog {...props} />}
+    </LazyDialog>
+  );
+}
 
-/** Starts a dialog's chunk loading before its first open. A failed load is left to the render, which reports it. */
+/**
+ * Whether a dialog is open with its code still on its way: its tile spins (busy, still enabled)
+ * until the dialog mounts or its failure dialog opens.
+ */
+export function useCollectionDialogPending(
+  kind: CollectionDialogKind,
+  open: boolean,
+): boolean {
+  return useDialogModulePending(open ? dialogs[kind] : null);
+}
+
+/** Starts a dialog's chunk loading before its first open. A failed load is recorded for the dialog to report. */
 export function preloadCollectionDialog(kind: CollectionDialogKind): void {
-  loadDialog[kind]().catch(() => undefined);
+  void dialogs[kind].preload();
 }

@@ -117,6 +117,57 @@ test.describe("jobs page", () => {
   });
 });
 
+test.describe("jobs page at phone width", () => {
+  test.beforeEach(async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [...workspacePopulatedOverrides, ...journeyOverrides],
+    });
+  });
+
+  test("phone width: the details panel starts closed, a selection opens it under the list, and the toggle closes it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    await jobs.waitForJob("job-001");
+    await jobs.panels.settle();
+
+    // Stacked below md and closed: the rail is a row under the list, its toggle says Show.
+    await expect(jobs.stackedDetailsPanel).toBeVisible();
+    await expect(jobs.rail.body()).toBeHidden();
+    await expect(jobs.rail.toggle()).toHaveAccessibleName("Show details panel");
+
+    // A selection opens the details panel under the list, full width.
+    await jobs.selectJob("job-001");
+    await expect(jobs.stackedDetailsPanel.locator(jobs.rail.body())).toBeVisible();
+    await jobs.panels.settle();
+    const list = await jobs.listRegion().boundingBox();
+    const panel = await jobs.stackedDetailsPanel.boundingBox();
+    if (!list || !panel) throw new Error("The list or the details panel is not rendered");
+    // The list spans the row (the card's 1px borders aside), as the panel under it does.
+    expect(Math.abs(list.width - panel.width)).toBeLessThanOrEqual(2);
+    expect(panel.y).toBeGreaterThanOrEqual(list.y + list.height);
+
+    // The tiles lie in a row inside the rail, so Kill is within the panel instead of clipped below it.
+    const viewTile = await jobs.actionButton("View").boundingBox();
+    const killLocator = jobs.killTileAnyState();
+    const killTile = await killLocator.boundingBox();
+    const railBox = await jobs.stackedDetailsPanel.boundingBox();
+    if (!viewTile || !killTile || !railBox) throw new Error("A rail tile is not rendered");
+    expect(Math.abs(killTile.y - viewTile.y)).toBeLessThanOrEqual(1);
+    expect(killTile.y + killTile.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1);
+    // The tile row scrolls sideways in the 390px rail, so Kill can still be reached.
+    await killLocator.scrollIntoViewIfNeeded();
+    await expect(killLocator).toBeInViewport();
+
+    // The toggle closes it again.
+    await jobs.rail.setPanelOpen(false);
+    await expect(jobs.rail.body()).toBeHidden();
+    await expect(jobs.stackedDetailsPanel).toBeVisible();
+  });
+});
+
 test.describe("jobs status filter", () => {
   // A failed job beside the journey's completed and running ones, so Failed and Running each list a row.
   const failedJob: MockJob = {

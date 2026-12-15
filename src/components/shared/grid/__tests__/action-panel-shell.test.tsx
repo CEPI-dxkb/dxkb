@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Copy } from "lucide-react"
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { renderToString } from "react-dom/server"
 
 import { PanelBand } from "@/components/detail-panel/panel-band"
@@ -780,5 +781,145 @@ describe("ActionPanelShell heading focus (plan §8.6)", () => {
     rerender(<FocusShell open openRequest={1} />)
     await flushObservers()
     expect(grid()).toHaveFocus()
+  })
+})
+
+describe("ActionPanelShell Escape from the panel (plan §8)", () => {
+  /** A popup's content, portaled out of the panel as the app's popovers and menus are. */
+  function PortaledChild() {
+    return createPortal(<button type="button">portaled</button>, document.body)
+  }
+
+  /**
+   * The shell beside a grid region (one that cannot take focus, or none, as the Interactions
+   * Graph), its panel holding a heading, a field and controls.
+   */
+  function EscapeShell({
+    grid = "focusable",
+    ...props
+  }: Partial<ActionPanelShellProps> & {
+    grid?: "focusable" | "unfocusable" | "none"
+  }) {
+    return (
+      <ActionPanelShell
+        panel={
+          <>
+            <PanelBand tone="neutral" emblem={<Copy />} kicker="Record" title="Genome A" />
+            <input aria-label="Note" />
+            <button
+              type="button"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") event.preventDefault()
+              }}
+            >
+              Owns Escape
+            </button>
+            <PortaledChild />
+          </>
+        }
+        emptyPanel={<p>nothing selected</p>}
+        panelHasContent
+        panelBounds={bounds}
+        panelSize={{ onCommit: () => undefined }}
+        mainPanelId="main"
+        panelId="detail"
+        tiles={<RailTile label="Copy" icon={Copy} disabledReason={null} />}
+        {...props}
+      >
+        {grid === "none" ? (
+          <p>graph</p>
+        ) : (
+          <div
+            role="region"
+            aria-label="Rows"
+            tabIndex={grid === "focusable" ? 0 : undefined}
+            data-grid-region=""
+          >
+            rows
+          </div>
+        )}
+      </ActionPanelShell>
+    )
+  }
+  const region = () => screen.getByRole("region", { name: "Rows" })
+  const heading = () => screen.getByRole("heading", { name: "Genome A" })
+  const body = () => screen.queryByRole("complementary", { name: "Details" })
+
+  it("moves focus from the panel heading to the grid region, and leaves the panel open", async () => {
+    const onOpenChange = vi.fn()
+    render(<EscapeShell open onOpenChange={onOpenChange} />)
+    heading().focus()
+    await userEvent.keyboard("{Escape}")
+    expect(region()).toHaveFocus()
+    expect(body()).toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it("moves focus from a rail tile to the grid region, and leaves the panel open", async () => {
+    const onOpenChange = vi.fn()
+    render(<EscapeShell open onOpenChange={onOpenChange} />)
+    screen.getByRole("button", { name: "Copy" }).focus()
+    await userEvent.keyboard("{Escape}")
+    expect(region()).toHaveFocus()
+    expect(body()).toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it("leaves an Escape in a field inside the panel to the field", async () => {
+    render(<EscapeShell />)
+    const field = screen.getByRole("textbox", { name: "Note" })
+    field.focus()
+    await userEvent.keyboard("{Escape}")
+    expect(field).toHaveFocus()
+  })
+
+  it("leaves an Escape a control inside the panel already handled", async () => {
+    render(<EscapeShell />)
+    const control = screen.getByRole("button", { name: "Owns Escape" })
+    control.focus()
+    await userEvent.keyboard("{Escape}")
+    expect(control).toHaveFocus()
+  })
+
+  it("leaves other keys where they are", async () => {
+    render(<EscapeShell />)
+    heading().focus()
+    await userEvent.keyboard("{ArrowDown}")
+    expect(heading()).toHaveFocus()
+  })
+
+  it("leaves an Escape with a modifier key", async () => {
+    render(<EscapeShell />)
+    heading().focus()
+    await userEvent.keyboard("{Shift>}{Escape}{/Shift}")
+    expect(heading()).toHaveFocus()
+  })
+
+  it("ignores an Escape from a popup portaled out of the panel", async () => {
+    render(<EscapeShell />)
+    const portaled = screen.getByRole("button", { name: "portaled" })
+    portaled.focus()
+    await userEvent.keyboard("{Escape}")
+    expect(portaled).toHaveFocus()
+  })
+
+  it("hands focus to the panel toggle when the main panel has no grid region", async () => {
+    render(<EscapeShell grid="none" />)
+    heading().focus()
+    await userEvent.keyboard("{Escape}")
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toHaveFocus()
+    expect(body()).toBeInTheDocument()
+  })
+
+  it("hands focus to the panel toggle when the grid region cannot take focus", async () => {
+    render(<EscapeShell grid="unfocusable" />)
+    heading().focus()
+    await userEvent.keyboard("{Escape}")
+    expect(
+      screen.getByRole("button", { name: "Hide details panel" }),
+    ).toHaveFocus()
+    expect(body()).toBeInTheDocument()
   })
 })

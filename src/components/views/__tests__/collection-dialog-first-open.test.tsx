@@ -266,3 +266,229 @@ describe("collection dialogs mount on first open", () => {
     expect(await screen.findByTestId("taxonomy-services")).toBeInTheDocument();
   });
 });
+
+/** A chunk's load, held until a test releases or fails it. */
+interface ChunkGate {
+  promise: Promise<void>;
+  release: () => void;
+  fail: (error: Error) => void;
+}
+
+describe("a tile whose dialog's chunk is still loading", () => {
+  function heldGate(): ChunkGate {
+    const gate: ChunkGate = {
+      promise: Promise.resolve(),
+      release: () => undefined,
+      fail: () => undefined,
+    };
+    gate.promise = new Promise<void>((resolve, reject) => {
+      gate.release = resolve;
+      gate.fail = reject;
+    });
+    return gate;
+  }
+
+  let held: Record<"fasta" | "copy" | "services" | "group", ChunkGate>;
+
+  afterEach(async () => {
+    // A test that fails while a chunk is held leaves nothing waiting: the loads settle here,
+    // before the next test's fresh registry, which they would otherwise land in.
+    for (const gate of Object.values(held)) gate.release();
+    await settleBackgroundWork();
+  });
+
+  /**
+   * A fresh copy of the rail, whose chunks start cold: every chunk above is in by now (the lazy
+   * module memoizes each import, and a module mock's factory runs once), so this registers the
+   * dialogs' mocks again, each held, and loads the rail anew.
+   */
+  async function freshRail() {
+    held = {
+      fasta: heldGate(),
+      copy: heldGate(),
+      services: heldGate(),
+      group: heldGate(),
+    };
+    vi.doMock("../fasta-viewer-dialog", async () => {
+      countLoad("fasta");
+      await held.fasta.promise;
+      return {
+        FastaViewerDialog: ({ open }: { open: boolean }) =>
+          open ? <div data-testid="fasta-dialog" /> : null,
+      };
+    });
+    vi.doMock("../collection-copy-dialog", async () => {
+      countLoad("copy");
+      await held.copy.promise;
+      return {
+        CollectionCopyDialog: () => {
+          count(rendered, "copy");
+          return null;
+        },
+      };
+    });
+    vi.doMock("../selection-service-chooser", async () => {
+      countLoad("services");
+      await held.services.promise;
+      return {
+        SelectionServiceChooser: ({ open }: { open: boolean }) =>
+          open ? <div data-testid="selection-services" /> : null,
+      };
+    });
+    vi.doMock("@/components/workspace/selection-to-group-dialog", async () => {
+      countLoad("group");
+      await held.group.promise;
+      return {
+        SelectionToGroupDialog: ({ open }: { open: boolean }) =>
+          open ? <div data-testid="group-dialog" /> : null,
+      };
+    });
+    vi.resetModules();
+    const fresh = await import("../resource-collection-actions");
+    const resolveActionRows = vi.fn(() => Promise.resolve(featureRows));
+    function FreshHarness() {
+      const { actionBar, actionDialogs } = fresh.useResourceCollectionActions<Row>({
+        profile: { resource: "genome_feature", label: "Features", columns: [] },
+        selection: {
+          count: 1,
+          ids: ["1"],
+          displayedIds: ["1"],
+          isAllPagesSelected: false,
+          total: 1,
+          isPlaceholderData: false,
+          currentTotal: () => Promise.resolve(1),
+          rowById: () => undefined,
+        },
+        detail: null,
+        activeId: null,
+        columnVisibility: {},
+        resolveActionRows,
+        resolveAllMatchingRows: () =>
+          Promise.resolve({ rows: featureRows, total: featureRows.length }),
+        onError: vi.fn(),
+      });
+      return (
+        <>
+          {actionBar}
+          {actionDialogs}
+        </>
+      );
+    }
+    render(<FreshHarness />);
+    return { resolveActionRows };
+  }
+
+  const tile = (name: RegExp) => screen.getByRole("button", { name });
+  const othersEnabled = (except: RegExp) => {
+    for (const name of [/^copy$/i, /^services$/i, /^group$/i, /^fasta$/i]) {
+      if (String(name) === String(except)) continue;
+      expect(tile(name)).not.toHaveAttribute("aria-disabled", "true");
+    }
+  };
+
+  async function release(gate: ChunkGate) {
+    await act(async () => {
+      gate.release();
+      await settleBackgroundWork();
+    });
+  }
+
+  it("spins, still enabled, until the dialog mounts, and leaves the other tiles enabled: FASTA, then Copy", async () => {
+    const { resolveActionRows } = await freshRail();
+    const user = userEvent.setup();
+
+    const fasta = tile(/^fasta$/i);
+    await user.click(fasta);
+    await vi.waitFor(() => {
+      expect(fasta).toHaveAttribute("aria-busy", "true");
+    });
+    // Busy, not loading: the tile stays enabled, so it keeps the focus, and nothing else waits.
+    expect(fasta).not.toHaveAttribute("aria-disabled", "true");
+    expect(fasta).toHaveFocus();
+    othersEnabled(/^fasta$/i);
+    expect(screen.queryByTestId("fasta-dialog")).toBeNull();
+    // A second press while it spins reads nothing again.
+    const reads = resolveActionRows.mock.calls.length;
+    await user.click(fasta);
+    await settleBackgroundWork();
+    expect(resolveActionRows).toHaveBeenCalledTimes(reads);
+
+    await release(held.fasta);
+    expect(await screen.findByTestId("fasta-dialog")).toBeInTheDocument();
+    expect(fasta).not.toHaveAttribute("aria-busy");
+
+    const copy = tile(/^copy$/i);
+    await user.click(copy);
+    await vi.waitFor(() => {
+      expect(copy).toHaveAttribute("aria-busy", "true");
+    });
+    expect(copy).not.toHaveAttribute("aria-disabled", "true");
+    othersEnabled(/^copy$/i);
+    expect(rendered.copy).toBeUndefined();
+
+    await release(held.copy);
+    await vi.waitFor(() => {
+      expect(rendered.copy).toBeGreaterThan(0);
+    });
+    expect(copy).not.toHaveAttribute("aria-busy");
+  });
+
+  it("spins Services, then Group, until each dialog mounts, and a second press while it spins reads nothing again", async () => {
+    const { resolveActionRows } = await freshRail();
+    const user = userEvent.setup();
+
+    const services = tile(/^services$/i);
+    await user.click(services);
+    await vi.waitFor(() => {
+      expect(services).toHaveAttribute("aria-busy", "true");
+    });
+    expect(services).not.toHaveAttribute("aria-disabled", "true");
+    othersEnabled(/^services$/i);
+    expect(resolveActionRows).toHaveBeenCalledTimes(1);
+    await user.click(services);
+    await settleBackgroundWork();
+    expect(resolveActionRows).toHaveBeenCalledTimes(1);
+    othersEnabled(/^services$/i);
+
+    await release(held.services);
+    expect(await screen.findByTestId("selection-services")).toBeInTheDocument();
+    expect(services).not.toHaveAttribute("aria-busy");
+
+    const group = tile(/^group$/i);
+    await user.click(group);
+    await vi.waitFor(() => {
+      expect(group).toHaveAttribute("aria-busy", "true");
+    });
+    expect(group).not.toHaveAttribute("aria-disabled", "true");
+    expect(resolveActionRows).toHaveBeenCalledTimes(2);
+    await user.click(group);
+    await settleBackgroundWork();
+    expect(resolveActionRows).toHaveBeenCalledTimes(2);
+
+    await release(held.group);
+    expect(await screen.findByTestId("group-dialog")).toBeInTheDocument();
+    expect(group).not.toHaveAttribute("aria-busy");
+  });
+
+  it("opens a failure dialog with the reason and a Retry when a chunk fails", async () => {
+    await freshRail();
+    const user = userEvent.setup();
+
+    const fasta = tile(/^fasta$/i);
+    await user.click(fasta);
+    await vi.waitFor(() => {
+      expect(fasta).toHaveAttribute("aria-busy", "true");
+    });
+    await act(async () => {
+      held.fasta.fail(new Error("Failed to load chunk 12"));
+      await settleBackgroundWork();
+    });
+
+    expect(
+      await screen.findByRole("alertdialog", {
+        name: "FASTA could not be opened",
+      }),
+    ).toBeInTheDocument();
+    expect(fasta).not.toHaveAttribute("aria-busy");
+  });
+});

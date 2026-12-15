@@ -29,7 +29,12 @@ describe("collection action modules", () => {
     ]);
   });
 
-  it.each(["resource-collection-actions.tsx", "collection-selection-actions.tsx"])(
+  // `lazy-collection-dialogs.tsx` draws each dialog from its module once loaded: types only.
+  it.each([
+    "lazy-collection-dialogs.tsx",
+    "resource-collection-actions.tsx",
+    "collection-selection-actions.tsx",
+  ])(
     "%s loads dialogs lazily",
     (file) => {
       const source = readFileSync(join(viewsDir, file), "utf8");

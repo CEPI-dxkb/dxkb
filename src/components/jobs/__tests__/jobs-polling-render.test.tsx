@@ -35,10 +35,10 @@ vi.mock("../jobs-table-cells", async (importOriginal) => {
 // The shell is a resizable panel group, which measures its panels.
 stubResizableGeometry(800);
 
-// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
-// jsdom lacks: these tests run wide.
+// The browser stacks its details panel below `md` (`useStackedLayout`), reading `matchMedia`,
+// which jsdom lacks: every query unmatched, these tests run wide, side by side.
 beforeEach(() => {
-  stubMatchMedia(true);
+  stubMatchMedia();
 });
 
 // The page waits on three requests before its rows draw; on a loaded CI runner

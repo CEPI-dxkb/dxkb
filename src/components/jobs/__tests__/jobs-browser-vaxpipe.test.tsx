@@ -38,10 +38,10 @@ vi.mock("@tanstack/react-virtual", async () =>
 
 stubResizableGeometry(800);
 
-// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
-// jsdom lacks: these tests run wide.
+// The browser stacks its details panel below `md` (`useStackedLayout`), reading `matchMedia`,
+// which jsdom lacks: every query unmatched, these tests run wide, side by side.
 beforeEach(() => {
-  stubMatchMedia(true);
+  stubMatchMedia();
 });
 
 // The page waits on three requests, and its rows stay skeleton cells until all three

@@ -182,6 +182,12 @@ interface GridSearchInputProps {
   disabled?: boolean
   /** Why the search is off; the input's description and a tooltip. */
   disabledReason?: string
+  /**
+   * What the search matches, when the placeholder is too short to say ("Matches a job's name, ID
+   * or service on this page"): the input's description, after a disabled reason, and its `title`
+   * for a pointer hover.
+   */
+  hint?: string
 }
 
 /** A collection's search: its own line below `@2xl`, then the kit's 16rem (24rem from `@4xl`). */
@@ -204,6 +210,17 @@ function assignRef(
   else if (ref) ref.current = node
 }
 
+/**
+ * The ids an `aria-describedby` lists (a disabled reason's, then the hint's), or `undefined` for
+ * none. Kept out of the component: written inline as a ternary inside a `||` operand
+ * (`[a ? x : undefined, …].filter(Boolean).join(" ") || undefined`), it made the React Compiler
+ * skip the whole component ("Unexpected terminal kind 'ternary' for logical test block").
+ */
+function describedByIds(...ids: (string | undefined)[]): string | undefined {
+  const present = ids.filter((id) => id !== undefined)
+  return present.length > 0 ? present.join(" ") : undefined
+}
+
 function isEditable(target: EventTarget | null) {
   return target instanceof HTMLElement && target.isContentEditable
 }
@@ -217,10 +234,16 @@ export function GridSearchInput({
   inputRef,
   disabled = false,
   disabledReason,
+  hint,
 }: GridSearchInputProps) {
   const fluid = useGridToolbarFolds()
   const ownRef = useRef<HTMLInputElement | null>(null)
   const reasonId = useId()
+  const hintId = useId()
+  const describedBy = describedByIds(
+    disabled && disabledReason ? reasonId : undefined,
+    hint === undefined ? undefined : hintId,
+  )
   // Opened from its folded button (or "/"); the box stays open over the row until the focus leaves
   // it. Wider than 14rem nothing is folded, so this changes no class that applies there.
   const [opening, setOpening] = useState(false)
@@ -298,7 +321,8 @@ export function GridSearchInput({
         ref={setRefs}
         type="search"
         aria-label={label}
-        aria-describedby={disabled && disabledReason ? reasonId : undefined}
+        aria-describedby={describedBy}
+        title={hint}
         placeholder={placeholder}
         value={value}
         disabled={disabled}
@@ -318,6 +342,11 @@ export function GridSearchInput({
         }}
         className="h-full min-w-0 flex-1 appearance-none bg-transparent font-normal outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
       />
+      {hint === undefined ? null : (
+        <span id={hintId} className="sr-only">
+          {hint}
+        </span>
+      )}
       {value && !disabled ? (
         <Button
           type="button"

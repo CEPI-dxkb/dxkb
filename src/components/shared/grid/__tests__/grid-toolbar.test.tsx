@@ -14,6 +14,7 @@ import {
   GridToolbarFoldable,
 } from "../grid-toolbar"
 import { GridToolbarOverflowItems, GridToolbarOverflowMenu } from "../grid-toolbar-overflow"
+import { GridToolbarOverflowButton } from "../grid-toolbar-overflow-button"
 
 describe("GridSearchInput", () => {
   it("focuses search on / from the grid region", () => {
@@ -317,6 +318,49 @@ describe("GridSearchInput", () => {
     expect(screen.getByRole("searchbox", { name: "Search" })).not.toHaveFocus()
   })
 
+  it("describes the search with its hint, also its title for a pointer", () => {
+    render(
+      <GridSearchInput
+        value=""
+        onChange={vi.fn()}
+        placeholder="Search jobs"
+        label="Search jobs"
+        hint="Matches a job's name on this page"
+      />,
+    )
+    const search = screen.getByRole("searchbox", { name: "Search jobs" })
+    expect(search).toHaveAccessibleDescription("Matches a job's name on this page")
+    expect(search).toHaveAttribute("title", "Matches a job's name on this page")
+    // The hint describes the box; it is not part of its name.
+    expect(search).toHaveAccessibleName("Search jobs")
+  })
+
+  it("describes a disabled search with its reason and its hint", () => {
+    render(
+      <GridSearchInput
+        value=""
+        onChange={vi.fn()}
+        placeholder="p"
+        label="Search"
+        disabled
+        disabledReason="Off here"
+        hint="Matches names"
+      />,
+    )
+    expect(
+      screen.getByRole("searchbox", { name: "Search" }),
+    ).toHaveAccessibleDescription("Off here Matches names")
+  })
+
+  it("has no description without a hint or a disabled reason", () => {
+    render(
+      <GridSearchInput value="" onChange={vi.fn()} placeholder="p" label="Search" />,
+    )
+    const search = screen.getByRole("searchbox", { name: "Search" })
+    expect(search).not.toHaveAttribute("aria-describedby")
+    expect(search).not.toHaveAttribute("title")
+  })
+
   it("describes a disabled search with its reason", () => {
     render(
       <GridSearchInput
@@ -450,6 +494,46 @@ describe("GridToolbar on one line", () => {
     )
     expect(screen.getByRole("button", { name: "More filters" })).toBe(trigger)
     expect(trigger.querySelector("[data-slot='grid-active-dot']")).toBeNull()
+  })
+
+  it("draws its More trigger busy, a spinner in place of the ellipsis, still enabled, while what a menu item opened loads", async () => {
+    const onClick = vi.fn()
+    const { rerender } = render(
+      <GridToolbar
+        oneLine
+        overflowBelow="sm"
+        end={<GridToolbarOverflowButton label="More actions" busy onClick={onClick} />}
+      />,
+    )
+    const trigger = screen.getByRole("button", { name: "More actions" })
+    expect(trigger).toHaveAttribute("aria-busy", "true")
+    expect(trigger).toBeEnabled()
+    expect(trigger.querySelector(".animate-spin")).toHaveAttribute("aria-hidden", "true")
+    expect(trigger.querySelector(".lucide-ellipsis")).toBeNull()
+    await userEvent.click(trigger)
+    expect(onClick).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <GridToolbar
+        oneLine
+        overflowBelow="sm"
+        end={<GridToolbarOverflowMenu label="More actions" busy>{null}</GridToolbarOverflowMenu>}
+      />,
+    )
+    const menuTrigger = screen.getByRole("button", { name: "More actions" })
+    expect(menuTrigger).toHaveAttribute("aria-busy", "true")
+
+    rerender(
+      <GridToolbar
+        oneLine
+        overflowBelow="sm"
+        end={<GridToolbarOverflowMenu label="More actions">{null}</GridToolbarOverflowMenu>}
+      />,
+    )
+    expect(screen.getByRole("button", { name: "More actions" })).not.toHaveAttribute("aria-busy")
+    expect(
+      screen.getByRole("button", { name: "More actions" }).querySelector(".lucide-ellipsis"),
+    ).not.toBeNull()
   })
 
   it("folds a GridToolbarFoldable at its own width when it names one, narrower than the toolbar's", () => {

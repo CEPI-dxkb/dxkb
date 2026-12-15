@@ -417,9 +417,12 @@ describe("DataTable shared view seams", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("region", { name: "unregistered-resource results" }),
-    ).toHaveAttribute("tabindex", "0");
+    const region = screen.getByRole("region", {
+      name: "unregistered-resource results",
+    });
+    expect(region).toHaveAttribute("tabindex", "0");
+    // Where Escape from the details panel returns focus (`ActionPanelShell`).
+    expect(region).toHaveAttribute("data-grid-region", "");
     expect(screen.getByRole("link", { name: "ABC" })).toHaveAttribute(
       "href",
       "/feature/ABC",

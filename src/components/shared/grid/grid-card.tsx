@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, type DragEvent, type ReactNode } from "react"
+import { useEffect, useState, type DragEvent, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -41,16 +41,25 @@ export function GridCard({
 }: GridCardProps) {
   const [dragging, setDragging] = useState(false)
   // dragenter/dragleave fire for every child crossed (the next child's enter before the last
-  // one's leave), so the card counts the crossings and a leave into a child only lowers the
-  // count. A leave to outside the card, or with no `relatedTarget` (out of the window, a removed
-  // child, or WebKit, which can leave it null), resets the count and hides the overlay; if the
-  // pointer is still over the card, its next dragover shows the overlay again.
-  const depth = useRef(0)
+  // one's leave), so a leave into a node inside the card keeps the overlay, and the dragover or
+  // drop that follows confirms it. Only a leave to outside the card, a leave with no
+  // `relatedTarget` (out of the window, a removed child, or WebKit, which can leave it null), a
+  // drop, or the end of a drag that started in the page hides it; if the pointer is still over
+  // the card, its next dragover shows the overlay again.
+  useEffect(() => {
+    if (!dragging) return
+    const end = () => {
+      setDragging(false)
+    }
+    window.addEventListener("dragend", end)
+    return () => {
+      window.removeEventListener("dragend", end)
+    }
+  }, [dragging])
   const dropHandlers = onFilesDropped
     ? {
         onDragEnter: (event: DragEvent<HTMLDivElement>) => {
           if (!hasFiles(event)) return
-          depth.current += 1
           setDragging(true)
         },
         onDragOver: (event: DragEvent<HTMLDivElement>) => {
@@ -61,19 +70,14 @@ export function GridCard({
         },
         onDragLeave: (event: DragEvent<HTMLDivElement>) => {
           if (!hasFiles(event)) return
-          // Leaving the card, or a child removed under the pointer (its leave never pairs with
-          // an enter), ends the drag whatever the count says.
           const into = event.relatedTarget
-          depth.current =
-            into instanceof Node && event.currentTarget.contains(into)
-              ? Math.max(0, depth.current - 1)
-              : 0
-          if (depth.current === 0) setDragging(false)
+          if (!(into instanceof Node && event.currentTarget.contains(into))) {
+            setDragging(false)
+          }
         },
         onDrop: (event: DragEvent<HTMLDivElement>) => {
           if (!hasFiles(event)) return
           event.preventDefault()
-          depth.current = 0
           setDragging(false)
           const files = Array.from(event.dataTransfer.files)
           if (files.length > 0) onFilesDropped(files)

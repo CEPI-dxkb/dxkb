@@ -69,8 +69,12 @@ export function JobsToolbar({
         <GridSearchInput
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Search by name, ID, or service..."
+          // The label's words, short enough for a narrow box (they fit from a 231px toolbar; a
+          // 320px phone's is 302px). What the search matches is its description: it filters the
+          // loaded page, as the live line's "on this page" says.
+          placeholder="Search jobs"
           label="Search jobs"
+          hint="Matches a job's name, ID or service on this page"
         />
       }
       filters={

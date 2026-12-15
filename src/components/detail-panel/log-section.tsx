@@ -1,6 +1,11 @@
 "use client";
 
-import { useCallback, useState, type CSSProperties } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   ChevronsUpDown,
   Copy,
@@ -20,6 +25,12 @@ import { PanelSection } from "./panel-section";
 const tailLines = 4;
 /** A log taller than this (px, the list's `max-h-80`) is compacted; a shorter one is shown whole. */
 const maxLogHeight = 320;
+/**
+ * Past this many lines a log is taller than `maxLogHeight` whatever wraps, since every row is at
+ * least one 20 px line (`leading-5`): it is compacted from its first draw, before the section's
+ * panel measures its opening height. Only a shorter log that wraps past 320 px is measured.
+ */
+const surelyTallLines = maxLogHeight / 20;
 /** Past this many lines only the last ones are drawn, so a multi-MB log never becomes 100k DOM nodes. */
 const maxDrawnLines = 2000;
 const stamp = /^\[(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})\]\s?(.*)$/;
@@ -123,35 +134,39 @@ interface Measured {
 
 function LogBody({
   title,
+  open,
   text,
   parsed,
   downloadName,
   all,
   onAll,
-  measured,
+  tall,
   onMeasured,
 }: {
   title: string;
+  /** The section is open: a closed one's list is hidden and measures nothing. */
+  open: boolean;
   text: string;
   parsed: { lines: LogLine[]; omitted: number };
   downloadName: string;
   all: boolean;
   onAll: () => void;
-  measured: Measured | null;
+  /** Whether the whole log is taller than 320 px; `null` until it is measured. */
+  tall: boolean | null;
   onMeasured: (measured: Measured) => void;
 }) {
   const { lines, omitted } = parsed;
-  const tall = measured?.text === text ? measured.tall : null;
-  // Measured once the whole log is drawn; a callback ref, so nothing reads a height during render.
-  const measure = useCallback(
-    (list: HTMLOListElement | null) => {
-      // A list in a hidden panel measures 0: wait for a real height rather than record "short".
-      if (list && tall === null && list.scrollHeight > 0) {
-        onMeasured({ text, tall: list.scrollHeight > maxLogHeight });
-      }
-    },
-    [tall, text, onMeasured],
-  );
+  const listRef = useRef<HTMLOListElement>(null);
+  // A log of 16 lines or fewer is measured once it is drawn whole in an open section, before that
+  // paint; the panel has measured its opening height by then, so one that wraps past 320 px still
+  // eases to the whole list and then snaps to the compacted one. The list stays mounted while
+  // the section is closed, so this runs again when it opens.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    // A list in a hidden panel measures 0: wait for a real height rather than record "short".
+    if (!open || !list || tall !== null || list.scrollHeight === 0) return;
+    onMeasured({ text, tall: list.scrollHeight > maxLogHeight });
+  }, [open, tall, text, onMeasured]);
   const compact = tall === true && !all;
   const hidden = compact ? Math.max(0, lines.length - tailLines) : 0;
   const shown = lines.slice(hidden);
@@ -199,7 +214,7 @@ function LogBody({
         </button>
       )}
       <ol
-        ref={measure}
+        ref={listRef}
         aria-label={title}
         className="scrollbar-themed max-h-80 overflow-y-auto font-mono text-2xs leading-5"
       >
@@ -234,10 +249,21 @@ export function LogSection({
 }) {
   const [all, setAll] = useState(false);
   const [measured, setMeasured] = useState<Measured | null>(null);
+  // The list is drawn from the section's first open in this mount on: a section never opened
+  // draws nothing, even with its text cached, and a closed one keeps its lines for its exit.
+  const [wasOpened, setWasOpened] = useState(open);
+  if (open && !wasOpened) setWasOpened(true);
   const text = state.status === "success" ? state.text : undefined;
   const hasText = text !== undefined && text !== "";
   const parsed = hasText ? logLines(text, maxDrawnLines) : undefined;
-  const tall = hasText && measured?.text === text && measured.tall;
+  const tall =
+    parsed === undefined
+      ? null
+      : parsed.lines.length > surelyTallLines
+        ? true
+        : measured !== null && measured.text === text
+          ? measured.tall
+          : null;
   const total = parsed ? parsed.lines.length + parsed.omitted : 0;
   // "All" is the drawn lines: past the cap the rest is in the downloaded log.
   const expandLabel = all
@@ -261,7 +287,7 @@ export function LogSection({
       action={
         hasText ? (
           <>
-            {open && tall && (
+            {open && tall === true && (
               <Button
                 variant="ghost"
                 size="icon-xs"
@@ -307,19 +333,24 @@ export function LogSection({
             onRetry={state.retry}
           />
         </div>
-      ) : parsed && open ? (
-        <LogBody
-          title={title}
-          text={text ?? ""}
-          parsed={parsed}
-          downloadName={downloadName}
-          all={all}
-          onAll={() => {
-            setAll(true);
-          }}
-          measured={measured}
-          onMeasured={setMeasured}
-        />
+      ) : parsed ? (
+        // Kept while the section closes (the collapsible hides it), so the lines stay while the
+        // panel plays its exit.
+        open || wasOpened ? (
+          <LogBody
+            title={title}
+            open={open}
+            text={text ?? ""}
+            parsed={parsed}
+            downloadName={downloadName}
+            all={all}
+            onAll={() => {
+              setAll(true);
+            }}
+            tall={tall}
+            onMeasured={setMeasured}
+          />
+        ) : null
       ) : hasText ? null : (
         <p className="px-3 pb-3 text-xs text-muted-foreground italic">
           No output

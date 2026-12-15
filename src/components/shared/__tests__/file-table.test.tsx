@@ -69,9 +69,10 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-function renderTable() {
+function renderTable({ tabIndex }: { tabIndex?: number } = {}) {
   return render(
     <FileTable<Row>
+      tabIndex={tabIndex}
       data={rows}
       columns={columns}
       defaultColumnOrder={["name", "size"]}
@@ -183,6 +184,22 @@ describe("FileTable look", () => {
         "group-focus-visible/resize:opacity-100",
       ]),
     );
+  });
+});
+
+describe("FileTable scroll region", () => {
+  it("is marked as a grid region, where Escape from the details panel returns focus", () => {
+    renderTable({ tabIndex: 0 });
+    expect(
+      screen.getByRole("region", { name: "Data table" }),
+    ).toHaveAttribute("data-grid-region", "");
+  });
+
+  it("is not marked when it cannot take focus, so Escape goes to the panel toggle instead", () => {
+    renderTable();
+    expect(
+      screen.getByRole("region", { name: "Data table" }),
+    ).not.toHaveAttribute("data-grid-region");
   });
 });
 

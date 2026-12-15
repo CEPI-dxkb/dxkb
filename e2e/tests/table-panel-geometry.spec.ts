@@ -1,4 +1,6 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { jobsPanelIds } from "@/constants/jobs-panels";
+import { uiPreferenceDefinitions } from "@/lib/ui-preferences/definitions";
 import { test, expect, applyBackendMocks } from "../mocks/backends";
 import {
   authSessionOverrides,
@@ -97,3 +99,163 @@ for (const size of [
     });
   });
 }
+
+/**
+ * A search box's placeholder against the room its input has: the text's width, measured with a
+ * canvas in the input's computed font, and the input's content width (its `clientWidth` less its
+ * horizontal padding). `toolbar` is the one-line toolbar's container width, which its container
+ * queries read.
+ */
+interface PlaceholderFit {
+  placeholder: string;
+  textWidth: number;
+  room: number;
+  toolbar: number;
+}
+
+async function placeholderFit(input: Locator): Promise<PlaceholderFit> {
+  await expect(input).toBeVisible();
+  return input.evaluate(async (element: HTMLInputElement) => {
+    await document.fonts.ready;
+    const style = getComputedStyle(element);
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) throw new Error("No 2D canvas context");
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const container = element.closest('[data-slot="grid-toolbar"]')?.parentElement;
+    return {
+      placeholder: element.placeholder,
+      textWidth: Math.round(context.measureText(element.placeholder).width * 10) / 10,
+      room:
+        element.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight),
+      toolbar: container?.clientWidth ?? 0,
+    };
+  });
+}
+
+/**
+ * The one-line toolbar folds its search to a button under 14rem (`GridSearchInput`), so a toolbar
+ * exactly 14rem (224px) wide is the narrowest that draws the box. Neither shell lets a drag take
+ * the table card that narrow (Jobs keeps half the row, and stacked the card spans it), so the card
+ * is given its width here: the toolbar's, plus the card's two 1px borders.
+ */
+async function cardWithToolbar(page: Page, toolbar: number): Promise<void> {
+  await page.locator("[data-grid-card]").evaluate((card: HTMLElement, width) => {
+    card.style.width = `${String(width)}px`;
+  }, toolbar + 2);
+}
+
+test.describe("the search placeholder fits its box", () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName !== "chromium", "Layout geometry, pinned once in Chromium");
+  });
+
+  test("jobs: at phone width, at 1280x720, at 1024x768 with a saved 40/60 split and in a 231px toolbar (the 224px one is recorded)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildJobsOverrides({ jobs: mockLifecycleJobs }),
+        ...journeyOverrides,
+      ],
+    });
+    const jobs = new JobsListPage(page);
+    const [first] = mockLifecycleJobs;
+    const fits: Record<string, PlaceholderFit> = {};
+    const open = async (size: { width: number; height: number }) => {
+      await page.setViewportSize(size);
+      await jobs.goto();
+      await jobs.waitForJob(first.id);
+      await jobs.panels.settle();
+    };
+
+    await open({ width: 390, height: 844 });
+    fits["390x844"] = await placeholderFit(jobs.searchInput);
+
+    await open({ width: 1280, height: 720 });
+    await expect(jobs.rail.body()).toBeVisible();
+    fits["1280x720"] = await placeholderFit(jobs.searchInput);
+
+    // The table keeps half the row, so the saved 40% opens at 50%.
+    await context.addCookies([
+      {
+        name: uiPreferenceDefinitions.jobsPanelLayout.cookieName,
+        value: encodeURIComponent(
+          JSON.stringify({ [jobsPanelIds.main]: 40, [jobsPanelIds.details]: 60 }),
+        ),
+        url: baseURL,
+      },
+    ]);
+    await open({ width: 1024, height: 768 });
+    await expect(jobs.rail.body()).toBeVisible();
+    // The saved split was read: the table holds half the row, not the default 79%.
+    const [mainWidth = 0, detailsWidth = 0] = await page
+      .locator("[data-panel]")
+      .evaluateAll((panels) => panels.map((panel) => panel.getBoundingClientRect().width));
+    expect(Math.abs(mainWidth - detailsWidth)).toBeLessThanOrEqual(2);
+    fits["1024x768 40/60"] = await placeholderFit(jobs.searchInput);
+
+    await cardWithToolbar(page, 231);
+    fits["231px toolbar"] = await placeholderFit(jobs.searchInput);
+    expect(fits["231px toolbar"].toolbar).toBe(231);
+
+    // A known limit, recorded and not asserted: a 224-230px toolbar draws the box but leaves the
+    // input 60-66px, under the 66.4px "Search jobs" takes. On Jobs only a 242-248px viewport gives
+    // that toolbar, below the 320px WCAG reflow width (1.4.10), so the shared kit stays as it is.
+    await cardWithToolbar(page, 224);
+    await expect(jobs.searchInput).toBeVisible();
+    const narrowest = await placeholderFit(jobs.searchInput);
+    expect(narrowest.toolbar).toBe(224);
+
+    test.info().annotations.push({
+      type: "jobs placeholder fit",
+      description: JSON.stringify({ ...fits, narrowest }),
+    });
+    for (const [where, fit] of Object.entries(fits)) {
+      expect(fit.placeholder).toBe("Search jobs");
+      expect(fit.textWidth, `"Search jobs" at ${where}`).toBeLessThanOrEqual(fit.room);
+    }
+  });
+
+  test("workspace: records whether \"Search this folder\" fits (not asserted)", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [...workspacePopulatedOverrides, ...journeyOverrides],
+    });
+    const workspace = new WorkspacePage(page);
+    const fits: Record<string, PlaceholderFit & { fits: boolean }> = {};
+    const measure = async (where: string) => {
+      const fit = await placeholderFit(workspace.searchInput);
+      fits[where] = { ...fit, fits: fit.textWidth <= fit.room };
+    };
+    const open = async (size: { width: number; height: number }) => {
+      await page.setViewportSize(size);
+      await workspace.goto();
+      await expect(workspace.rowByName("sample.fastq")).toBeVisible();
+      await workspace.panels.settle();
+    };
+
+    await open({ width: 390, height: 844 });
+    await measure("390x844");
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1024, height: 768 },
+    ]) {
+      await open(size);
+      await workspace.showDetailsPanel();
+      await expect(workspace.detailsPanel).toBeVisible();
+      await measure(`${String(size.width)}x${String(size.height)} panel open`);
+    }
+    await cardWithToolbar(page, 224);
+    await measure("narrowest");
+
+    test.info().annotations.push({
+      type: "workspace placeholder fit",
+      description: JSON.stringify(fits),
+    });
+    expect(Object.keys(fits)).toHaveLength(4);
+  });
+});

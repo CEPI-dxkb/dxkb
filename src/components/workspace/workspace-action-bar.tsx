@@ -186,6 +186,8 @@ const FilledStar = forwardRef<SVGSVGElement, LucideProps>(
 export interface WorkspaceActionBarProps {
   selection: WorkspaceItem[];
   loadingActionIds?: readonly WorkspaceActionId[];
+  /** Tiles whose dialog is still loading its chunk: a spinner, and still usable. */
+  busyActionIds?: readonly WorkspaceActionId[];
   isCurrentSelectionFavorite?: boolean;
   readOnly?: boolean;
   onAction?: (actionId: WorkspaceActionId, selection: WorkspaceItem[]) => void;
@@ -200,6 +202,7 @@ export interface WorkspaceActionBarProps {
 export function WorkspaceActionBar({
   selection,
   loadingActionIds,
+  busyActionIds,
   isCurrentSelectionFavorite = false,
   readOnly = false,
   onAction,
@@ -246,6 +249,7 @@ export function WorkspaceActionBar({
                   : undefined
               }
               loading={loadingActionIds?.includes(action.id) ?? false}
+              busy={busyActionIds?.includes(action.id) ?? false}
               onClick={() => {
                 onAction?.(action.id, selection);
               }}

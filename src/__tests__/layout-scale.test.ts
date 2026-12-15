@@ -271,8 +271,9 @@ describe("layout spacing scale", () => {
   // The Workspace page: the header card sits on the gutter with the flow offset under the
   // navbar; the row under it holds the table card and the rail-and-panel card (the
   // `ActionPanelShell` card), on the gutter both sides and one flow above and below, as the Jobs
-  // row is; the loading skeleton reserves the header card's height and lays out the same row
-  // (the table card beside the closed rail card), so the page does not jump when it loads.
+  // row is; the loading skeleton reserves the header card's height for its place and lays out
+  // the same row with the real shell (open or closed as the user left it), so the page does not
+  // jump when it loads.
   it("pins the Workspace header, table row and skeleton call sites", () => {
     const source = read(
       "src/components/workspace/workspace-browser-presentation.tsx",
@@ -288,14 +289,13 @@ describe("layout spacing scale", () => {
         '<div className="flex min-h-0 flex-1 overflow-hidden px-gutter py-flow">',
       ),
     ).toHaveLength(3);
-    // The skeleton's closed rail card beside its table card: the shell's 1px separator, then a
-    // 70px card 2px from it (an 80px row when stacked), as `ActionPanelShell` draws it closed.
-    expect(source).toContain(
-      '<div className="w-px shrink-0 bg-border max-md:hidden" />',
-    );
-    expect(source).toContain(
-      '<Skeleton className="shrink-0 rounded-lg max-md:h-20 md:ml-0.5 md:w-17.5" />',
-    );
+    // The skeleton draws the real shell beside its table card, as the loaded page does (twice:
+    // the loaded page and the skeleton), with a 60px placeholder per rail tile; the hand-drawn
+    // closed rail (a 1px separator and a 70px card) is gone.
+    expect(source.split("<WorkspaceShell")).toHaveLength(3);
+    expect(source).toContain('className="size-15 shrink-0 rounded-lg"');
+    expect(source).not.toContain("w-px shrink-0 bg-border max-md:hidden");
+    expect(source).not.toContain("md:w-17.5");
     // The old full-bleed skeleton (no gutter, no card, a toolbar bar outside the table) is gone.
     expect(source).not.toContain("min-h-[calc(100vh-12rem)]");
     expect(source).not.toContain('<Skeleton className="h-11 w-full rounded" />');
@@ -305,9 +305,19 @@ describe("layout spacing scale", () => {
     );
     expect(source).not.toContain('<div className="min-h-0 flex-1 pt-flow">');
     expect(source).toContain('<div className="shrink-0 px-gutter pt-flow">');
+    // The header card's height below `sm` by place (crumbs and the star take rows of their
+    // own there); from `sm` the title-only 78px.
     expect(source).toContain(
-      '<Skeleton className="h-17.5 w-full rounded-lg sm:h-19.5" />',
+      '<Skeleton\n          className={cn(\n            "w-full rounded-lg sm:h-19.5",',
     );
+    for (const pin of [
+      'place === "homeRoot" && "h-26.5",',
+      'place === "homeFolder" && "h-30.5",',
+      'place === "sharedRoot" && "h-17.5",',
+      'place === "sharedFolder" && "h-21.5",',
+    ]) {
+      expect(source).toContain(pin);
+    }
     // The old 16px band and the unpadded job card wrapper are gone.
     expect(source).not.toMatch(/"[^"]*\bspace-y-4\b[^"]*\bp-4\b[^"]*"/);
     expect(source).not.toContain('<div className="px-4">');

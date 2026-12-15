@@ -25,7 +25,6 @@ import { useCancelVaxpipeRunById } from "@/hooks/services/vaxpipe/use-cancel-vax
 import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs";
 import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   FileTable,
   FileTableSpacer,
@@ -59,10 +58,14 @@ import {
   LazyKillJobsDialog,
   preloadJobDetailsPanel,
   preloadKillJobsDialog,
+  useKillJobsDialogPending,
 } from "./lazy-jobs-parts";
 import { DetailEmptyState } from "@/components/detail-panel/detail-empty-state";
 import { PageHeader } from "@/components/headers/page-header";
-import { ActionPanelShell } from "@/components/shared/grid/action-panel-shell";
+import {
+  ActionPanelShell,
+  useStackedLayout,
+} from "@/components/shared/grid/action-panel-shell";
 import { GridCard } from "@/components/shared/grid/grid-card";
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
@@ -107,12 +110,15 @@ const summaryErrorFallback = "The job summary could not be loaded.";
 const runsErrorFallback = "The Vaxpipe runs could not be loaded.";
 
 /**
- * Where the table keeps half the row beside the open details panel. Below it the row (the
- * viewport less its 8px gutters) can be under 380px, too narrow for half plus the panel's 190px
- * minimum: the library would then leave a reopened panel collapsed, so the table's minimum falls
- * to the shell's default 20%.
+ * Below `md` the details panel stacks under the list, full width, as on the Workspace and the
+ * collections (the Workspace's stacked sizes). Its own panel id gives the library's layout cache a
+ * key of its own, so the stacked split never strands the side-by-side one, and it is never saved
+ * (the group is not resizable there).
  */
-const halfTableQuery = "(min-width: 30rem)";
+const stackedPanel = {
+  id: "jobs-details-stacked",
+  bounds: { defaultSize: "45%", minSize: "25%", maxSize: "60%" },
+};
 
 function JobsLoadError({
   error,
@@ -458,8 +464,11 @@ function useJobsBrowser() {
   const [cursorId, setCursorId] = useState<string | null>(null);
   const anchorIdRef = useRef<string | null>(null);
   const tableRef = useRef<FileTableHandle>(null);
-  // Open by default and always present: the toggle (or a drag down to the rail) closes it.
+  // Side by side, the panel opens by default and stays until the toggle (or a drag down to the
+  // rail) closes it. Stacked below `md`, the shell's own rule runs instead: closed at mount, a
+  // selection opens it and clearing the selection closes it; this state is left as it was.
   const [panelOpen, setPanelOpen] = useState(true);
+  const stacked = useStackedLayout();
   const [panelLayout, setPanelLayout] = useUiPreference("jobsPanelLayout");
   const [showJobNotFound, setShowJobNotFound] = useState(false);
   // The jobs Kill asked about, kept while the dialog closes so its text does not change.
@@ -473,6 +482,8 @@ function useJobsBrowser() {
   const [hasOpenedKill, setHasOpenedKill] = useState(false);
   // Where the dialog hands focus back when it closes.
   const killTileRef = useRef<HTMLButtonElement>(null);
+  // Kill spins from the press until its dialog mounts (or its failure dialog opens).
+  const killChunkLoading = useKillJobsDialogPending(killDialog.open);
 
   // The search box shows a draft: Next applies URL writes inside a transition, which a controlled
   // text input cannot follow.
@@ -648,8 +659,6 @@ function useJobsBrowser() {
       : undefined;
 
   const killMutation = useKillJob();
-  // The server and a hydrating client assume the wide row; a narrow one switches right after.
-  const roomForHalfTable = useMediaQuery(halfTableQuery, true);
   // Refresh waits while either list is being read: a second read would start beside the first.
   const listsReading = isFetching || runsQuery.isFetching;
   const cancelRunMutation = useCancelVaxpipeRunById();
@@ -992,18 +1001,24 @@ function useJobsBrowser() {
       <PageHeader entityType="Jobs" title="Jobs" />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <ActionPanelShell
-          open={panelOpen}
-          onOpenChange={setPanelOpen}
+          open={stacked ? undefined : panelOpen}
+          onOpenChange={stacked ? undefined : setPanelOpen}
           panelHasContent={selectedJobs.length > 0}
           emptyPanel={<DetailEmptyState message="Select a job to view details" />}
           panel={detailsPanel}
-          panelBounds={{
-            defaultSize: `${String(panelLayout[jobsPanelIds.details])}%`,
-            minSize: 190,
-            maxSize: 680,
-          }}
+          panelBounds={
+            stacked
+              ? stackedPanel.bounds
+              : {
+                  defaultSize: `${String(panelLayout[jobsPanelIds.details])}%`,
+                  minSize: 190,
+                  maxSize: 680,
+                }
+          }
           panelSize={{
             onCommit: ({ main, detail }) => {
+              // Defensive: the stacked group is `disabled`, so no drag or key commits there.
+              if (stacked) return;
               setPanelLayout({
                 [jobsPanelIds.main]: main,
                 [jobsPanelIds.details]: detail,
@@ -1011,9 +1026,9 @@ function useJobsBrowser() {
             },
           }}
           mainPanelId={jobsPanelIds.main}
-          mainMinSize={roomForHalfTable ? "50%" : "20%"}
-          panelId={jobsPanelIds.details}
-          narrowLayout="none"
+          mainMinSize={stacked ? undefined : "50%"}
+          panelId={stacked ? stackedPanel.id : jobsPanelIds.details}
+          narrowLayout={stacked ? "stack" : "none"}
           tiles={
             <JobsActionBar
               selection={selectedJobs}
@@ -1022,6 +1037,7 @@ function useJobsBrowser() {
                   ? ["kill"]
                   : []
               }
+              busyActionIds={killChunkLoading ? ["kill"] : []}
               onAction={handleAction}
               onActionIntent={(actionId) => {
                 if (actionId === "kill") void preloadKillJobsDialog();

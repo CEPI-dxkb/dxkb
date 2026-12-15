@@ -386,6 +386,24 @@ describe("WorkspaceActionBar", () => {
     expect(onAction).not.toHaveBeenCalled();
   });
 
+  it("shows a tile whose dialog is still loading as busy, still enabled, and a press still runs", async () => {
+    const onAction = vi.fn();
+    render(
+      <WorkspaceActionBar
+        selection={[folderItem]}
+        busyActionIds={["delete"]}
+        onAction={onAction}
+      />,
+    );
+
+    expect(tile("Delete")).toHaveAttribute("aria-busy", "true");
+    expect(tile("Delete")).not.toHaveAttribute("aria-disabled", "true");
+    expect(tile("Delete")).not.toBeDisabled();
+    expect(tile("Copy")).not.toHaveAttribute("aria-busy");
+    await userEvent.click(tile("Delete"));
+    expect(onAction).toHaveBeenCalledWith("delete", [folderItem]);
+  });
+
   it("reports intent on a tile that can run, and none on a blocked one", () => {
     const onActionIntent = vi.fn();
     render(

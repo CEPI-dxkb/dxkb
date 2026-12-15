@@ -76,6 +76,58 @@ describe("GridCard drop target", () => {
     expect(screen.queryByText(label)).not.toBeInTheDocument()
   })
 
+  it("keeps the overlay across children after a removed child reset the drag, until a leave to outside", () => {
+    function Card({ extra }: { extra: boolean }) {
+      return (
+        <GridCard onFilesDropped={vi.fn()} dropLabel={label}>
+          <p>first</p>
+          <p>second</p>
+          {extra && <p>extra</p>}
+        </GridCard>
+      )
+    }
+    const { container, rerender } = render(<Card extra />)
+    const card = container.firstElementChild as HTMLElement
+    fireEvent.dragEnter(card, fileDrag())
+    fireEvent.dragEnter(screen.getByText("extra"), fileDrag())
+    // React unmounts the child under the pointer; the leave that follows has no related target.
+    rerender(<Card extra={false} />)
+    dragLeave(card, null)
+    // The pointer is still over the card: its next dragover shows the overlay again.
+    const first = screen.getByText("first")
+    fireEvent.dragOver(first, fileDrag())
+    expect(screen.getByTestId("grid-drop-overlay")).toBeInTheDocument()
+
+    // From here the overlay must never leave the DOM while the pointer crosses between children.
+    const removals: Node[] = []
+    const observer = new MutationObserver((records) => {
+      for (const record of records) removals.push(...record.removedNodes)
+    })
+    observer.observe(card, { childList: true })
+    const second = screen.getByText("second")
+    fireEvent.dragEnter(second, fileDrag())
+    dragLeave(first, second)
+    fireEvent.dragEnter(first, fileDrag())
+    dragLeave(second, first)
+    observer.takeRecords().forEach((record) => {
+      removals.push(...record.removedNodes)
+    })
+    observer.disconnect()
+    expect(removals).toStrictEqual([])
+    expect(screen.getByText(label)).toBeVisible()
+
+    dragLeave(first, document.body)
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
+
+  it("hides the overlay when a drag that started in the page ends", () => {
+    const { card } = renderCard(vi.fn())
+    fireEvent.dragEnter(card, fileDrag())
+    expect(screen.getByText(label)).toBeVisible()
+    fireEvent(window, new Event("dragend"))
+    expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
+
   it("ignores a drop that holds no files", () => {
     const onFilesDropped = vi.fn()
     const { card } = renderCard(onFilesDropped)

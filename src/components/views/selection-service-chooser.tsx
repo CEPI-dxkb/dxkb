@@ -23,7 +23,7 @@ import {
 
 export type { SelectionServiceKind } from "./use-selection-service-launch";
 
-interface SelectionServiceChooserProps {
+export interface SelectionServiceChooserProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   label: string;

@@ -422,7 +422,7 @@ describe("BlastHitsWorkspace", () => {
         expect(rail().getByRole("button", { name })).toBeEnabled();
       }
       expect(screen.queryByText("Loading feature details…")).toBeNull();
-      expect(rowOf("fig|1.1.peg.1")).toHaveAttribute("data-state", "selected");
+      expect(rowOf("fig|1.1.peg.1")).toHaveAttribute("data-selected", "true");
     });
   });
 
@@ -441,10 +441,10 @@ describe("BlastHitsWorkspace", () => {
         screen.getByRole("checkbox", { name: "Select all rows on this page" }),
       );
 
-      expect(bodyRows().map((row) => row.getAttribute("data-state"))).toEqual([
-        "selected",
-        "selected",
-        "selected",
+      expect(bodyRows().map((row) => row.getAttribute("data-selected"))).toEqual([
+        "true",
+        "true",
+        "true",
       ]);
       expect(screen.getByText("3 hits selected (1 feature)")).toBeInTheDocument();
       // The Download tile is over the hits themselves.
@@ -470,7 +470,7 @@ describe("BlastHitsWorkspace", () => {
         Object.fromEntries(
           bodyRows().map((row) => [
             within(row).getAllByRole("cell")[2].textContent,
-            row.getAttribute("data-state"),
+            row.getAttribute("data-selected"),
           ]),
         );
       const subjects = () =>
@@ -481,8 +481,8 @@ describe("BlastHitsWorkspace", () => {
       expect(subjects()).toEqual(["fig|1.1.peg.3", "fig|1.1.peg.1", "fig|1.1.peg.2"]);
       expect(stateBySubject()).toEqual({
         "fig|1.1.peg.3": null,
-        "fig|1.1.peg.1": "selected",
-        "fig|1.1.peg.2": "selected",
+        "fig|1.1.peg.1": "true",
+        "fig|1.1.peg.2": "true",
       });
       expect(screen.getByText("2 hits selected (2 features)")).toBeInTheDocument();
 
@@ -490,8 +490,8 @@ describe("BlastHitsWorkspace", () => {
 
       expect(subjects()).toEqual(["fig|1.1.peg.2", "fig|1.1.peg.1", "fig|1.1.peg.3"]);
       expect(stateBySubject()).toEqual({
-        "fig|1.1.peg.2": "selected",
-        "fig|1.1.peg.1": "selected",
+        "fig|1.1.peg.2": "true",
+        "fig|1.1.peg.1": "true",
         "fig|1.1.peg.3": null,
       });
       expect(screen.getByText("2 hits selected (2 features)")).toBeInTheDocument();
@@ -530,7 +530,7 @@ describe("BlastHitsWorkspace", () => {
 
       await user.click(within(dialog).getByRole("button", { name: "Close" }));
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(bodyRows().map((row) => row.getAttribute("data-state"))).toEqual([
+      expect(bodyRows().map((row) => row.getAttribute("data-selected"))).toEqual([
         null,
         null,
       ]);
@@ -686,7 +686,7 @@ describe("BlastHitsWorkspace", () => {
       await waitFor(() => {
         expect(subjects()).toHaveLength(3);
       });
-      expect(bodyRows().map((row) => row.getAttribute("data-state"))).toEqual([
+      expect(bodyRows().map((row) => row.getAttribute("data-selected"))).toEqual([
         null,
         null,
         null,
@@ -714,7 +714,7 @@ describe("BlastHitsWorkspace", () => {
         expect(subjects()).toHaveLength(2);
       });
       await user.keyboard("{Escape}");
-      expect(bodyRows().map((row) => row.getAttribute("data-state"))).toEqual([
+      expect(bodyRows().map((row) => row.getAttribute("data-selected"))).toEqual([
         null,
         null,
       ]);

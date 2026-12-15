@@ -316,3 +316,78 @@ describe("theme contrast: page-title", () => {
     },
   );
 });
+
+describe("theme contrast: grid tokens", () => {
+  const fills = [
+    "--card",
+    "--grid-hover",
+    "--grid-stripe",
+    "--grid-selected",
+    "--grid-selected-stripe",
+  ];
+  const srgbOf = (scope: Scope, name: string) =>
+    oklabToSrgb(resolveVariable(name, scope));
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps grid text, marker, stripe and rail tokens above their floors",
+    (theme, block) => {
+      const dark = theme?.endsWith("dark") ?? false;
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        const info = srgbOf(scope, "--info");
+        const surfaces = fills.flatMap((fill) => {
+          const base = srgbOf(scope, fill);
+          // The sorted-column overlay is bg-info/6 (bg-info/8 in dark).
+          return [base, paintOver(info, dark ? 0.08 : 0.06, base)];
+        });
+        for (const text of [
+          "--foreground",
+          "--grid-link",
+          "--grid-muted-foreground",
+        ]) {
+          for (const surface of surfaces) {
+            expect(
+              srgbContrast(srgbOf(scope, text), surface),
+              `${String(theme)} ${where} ${text}`,
+            ).toBeGreaterThanOrEqual(minimumContrast);
+          }
+        }
+        for (const fill of ["--grid-selected", "--grid-selected-stripe"]) {
+          expect(
+            contrast(scope, "--grid-active", fill),
+            `${String(theme)} ${where} marker on ${fill}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+        expect(
+          contrast(scope, "--grid-stripe", "--card"),
+          `${String(theme)} ${where} stripe`,
+        ).toBeGreaterThanOrEqual(1.05);
+        // A selected row must read as selected, and a hovered one as hovered.
+        expect(
+          contrast(scope, "--grid-selected", "--card"),
+          `${String(theme)} ${where} selected vs card`,
+        ).toBeGreaterThanOrEqual(1.05);
+        expect(
+          contrast(scope, "--grid-selected-stripe", "--grid-stripe"),
+          `${String(theme)} ${where} selected stripe vs stripe`,
+        ).toBeGreaterThanOrEqual(1.05);
+        expect(
+          contrast(scope, "--grid-hover", "--card"),
+          `${String(theme)} ${where} hover vs card`,
+        ).toBeGreaterThanOrEqual(1.05);
+        expect(
+          contrast(scope, "--grid-hover", "--grid-stripe"),
+          `${String(theme)} ${where} hover vs stripe`,
+        ).toBeGreaterThanOrEqual(1.02);
+      }
+      for (const fill of ["--rail-destructive", "--rail-destructive-hover"]) {
+        expect(
+          contrast(themeScope(block), "--rail-destructive-foreground", fill),
+          `${String(theme)} rail foreground on ${fill}`,
+        ).toBeGreaterThanOrEqual(minimumContrast);
+      }
+    },
+  );
+});

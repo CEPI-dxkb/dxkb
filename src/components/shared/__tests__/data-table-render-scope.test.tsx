@@ -21,6 +21,8 @@ vi.mock("@tanstack/react-virtual", async () => {
       listeners.delete(listener);
     };
   };
+  const scrollToIndex = vi.fn();
+  const measure = vi.fn();
   return {
     useVirtualizer: ({
       count,
@@ -49,9 +51,12 @@ vi.mock("@tanstack/react-virtual", async () => {
             },
           ),
         getTotalSize: () => count * size,
-        measure: vi.fn(),
+        measure,
+        scrollToIndex,
       };
     },
+    scrollToIndex,
+    measure,
     setVisibleRange: (start: number, end: number) => {
       range = { start, end };
       for (const listener of listeners) listener();
@@ -74,9 +79,12 @@ vi.mock("../data-table-utils", async (importOriginal) => {
   return { ...actual, formatCellValue: vi.fn(actual.formatCellValue) };
 });
 
-const { setVisibleRange } = reactVirtual as unknown as {
-  setVisibleRange: (start: number, end: number) => void;
-};
+const { setVisibleRange, scrollToIndex, measure } =
+  reactVirtual as unknown as {
+    setVisibleRange: (start: number, end: number) => void;
+    scrollToIndex: ReturnType<typeof vi.fn>;
+    measure: ReturnType<typeof vi.fn>;
+  };
 
 function moveWindow(start: number, end: number) {
   act(() => {
@@ -134,7 +142,7 @@ function selectedIndexes() {
     const checkbox = screen.queryByRole("checkbox", {
       name: `Select row 100.${String(index)}`,
     });
-    return checkbox && (checkbox as HTMLInputElement).checked ? [index] : [];
+    return checkbox?.getAttribute("aria-checked") === "true" ? [index] : [];
   });
 }
 
@@ -211,6 +219,72 @@ describe("DataTable row selection render scope", () => {
     expect(formatCalls() - before).toBeLessThan(
       visibleRowCount * dataCellsPerRow,
     );
+  });
+});
+
+describe("DataTable selection and resize render scope", () => {
+  it("re-renders only the toggled row's cells when one selection changes", async () => {
+    const user = userEvent.setup();
+    render(<ControlledTable />);
+    vi.mocked(formatCellValue).mockClear();
+
+    await user.click(checkboxOf(5));
+
+    expect(selectedIndexes()).toEqual([5]);
+    expect(formatCalls()).toBeLessThanOrEqual(dataCellsPerRow);
+  });
+
+  it("re-renders only the rows the cursor leaves and enters", () => {
+    const { rerender } = render(<ControlledTable cursorRowId="100.2" />);
+    vi.mocked(formatCellValue).mockClear();
+
+    rerender(<ControlledTable cursorRowId="100.3" />);
+
+    expect(rowOf(3)).toHaveAttribute("data-active", "true");
+    expect(rowOf(2)).not.toHaveAttribute("data-active");
+    expect(formatCalls()).toBe(2 * dataCellsPerRow);
+  });
+
+  it("does not re-render cells while a column is resized from the keyboard", () => {
+    render(<ControlledTable />);
+    vi.mocked(formatCellValue).mockClear();
+    const separator = screen.getAllByRole("separator")[0];
+    const width = () => Number(separator.getAttribute("aria-valuenow"));
+    const before = width();
+
+    for (let i = 0; i < 10; i++) {
+      fireEvent.keyDown(separator, { key: "ArrowRight" });
+    }
+
+    expect(width()).toBe(before + 100);
+    expect(formatCellValue).not.toHaveBeenCalled();
+  });
+});
+
+describe("DataTable virtualizer access", () => {
+  it("scrolls a row into view through the API it hands the owner", () => {
+    const onVirtualizerReady = vi.fn();
+    render(<ControlledTable onVirtualizerReady={onVirtualizerReady} />);
+    scrollToIndex.mockClear();
+
+    const [api] = onVirtualizerReady.mock.lastCall as [
+      { scrollToIndex: (index: number) => void },
+    ];
+    api.scrollToIndex(12);
+
+    expect(scrollToIndex).toHaveBeenCalledWith(12, { align: "auto" });
+  });
+
+  it("re-measures the rows when the density changes, and only then", () => {
+    const { rerender } = render(<ControlledTable density="compact" />);
+    measure.mockClear();
+
+    rerender(<ControlledTable density="compact" />);
+    expect(measure).not.toHaveBeenCalled();
+
+    rerender(<ControlledTable density="comfortable" />);
+    expect(measure).toHaveBeenCalledTimes(1);
+    expect(rowOf(1).style.getPropertyValue("--row-start")).toBe("32px");
   });
 });
 
@@ -466,8 +540,14 @@ describe("DataTable column changes reach the memoized rows", () => {
       />,
     );
     const cell = screen.getByText("Strain 0").closest("td");
+    const table = screen.getByRole("table");
+    // The cell reads its width from the table, so a resize never re-renders it.
+    const widthVar = /^var\((--[\w-]+), /.exec(
+      cell?.style.getPropertyValue("--col-size") ?? "",
+    )?.[1];
+    if (!widthVar) throw new Error("The cell must read its width from a variable");
     await vi.waitFor(() => {
-      expect(cell?.style.getPropertyValue("--col-size")).toBe("333px");
+      expect(table.style.getPropertyValue(widthVar)).toBe("333px");
     });
 
     fireEvent.keyDown(
@@ -478,11 +558,6 @@ describe("DataTable column changes reach the memoized rows", () => {
     await vi.waitFor(() => {
       expect(onColumnWidthsCommit).toHaveBeenCalledWith({ strain_name: 343 });
     });
-    expect(
-      screen
-        .getByText("Strain 0")
-        .closest("td")
-        ?.style.getPropertyValue("--col-size"),
-    ).toBe("343px");
+    expect(table.style.getPropertyValue(widthVar)).toBe("343px");
   });
 });

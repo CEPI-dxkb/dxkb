@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { GridDensity } from "@/lib/grid/density";
 import { DataTable } from "../data-table";
 
-// The real useVirtualizer: jsdom reports clientHeight 0, so virtual-core sizes
-// its window at 240px (ten 24px rows plus overscan).
+// The real useVirtualizer: jsdom reports clientHeight 0, so this stubs a 240px
+// window (nine 26px compact rows plus overscan).
 const clientHeight = Object.getOwnPropertyDescriptor(
   Element.prototype,
   "clientHeight",
@@ -32,7 +33,11 @@ const rows = Array.from({ length: 100 }, (_, index) => ({
   strain_name: `Strain ${String(index)}`,
 }));
 
-function renderTable(data: typeof rows, isLoading = false) {
+function renderTable(
+  data: typeof rows,
+  isLoading = false,
+  density?: GridDensity,
+) {
   return (
     <DataTable
       id="real-virtualizer"
@@ -41,8 +46,16 @@ function renderTable(data: typeof rows, isLoading = false) {
       totalItems={rows.length}
       resource="genome"
       isLoading={isLoading}
+      density={density}
     />
   );
+}
+
+function rowStart(name: string) {
+  return screen
+    .getByText(name)
+    .closest("tr")
+    ?.style.getPropertyValue("--row-start");
 }
 
 describe("DataTable with the real virtualizer", () => {
@@ -58,11 +71,21 @@ describe("DataTable with the real virtualizer", () => {
     render(renderTable(rows));
     const region = screen.getByRole("region", { name: "genome results" });
 
-    region.scrollTop = 90 * 24;
+    region.scrollTop = 90 * 26;
     fireEvent.scroll(region);
 
     expect(screen.getByText("Strain 99")).toBeInTheDocument();
     expect(screen.queryByText("Strain 0")).not.toBeInTheDocument();
+  });
+
+  it("places the rows at the density's height, and re-places them when it changes", () => {
+    const { rerender } = render(renderTable(rows));
+    expect(rowStart("Strain 1")).toBe("26px");
+
+    rerender(renderTable(rows, false, "comfortable"));
+
+    expect(rowStart("Strain 1")).toBe("32px");
+    expect(rowStart("Strain 5")).toBe("160px");
   });
 
   it("renders the first window of rows when the data arrives late", () => {

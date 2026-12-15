@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { GridSortButton } from "./grid/grid-sort-button";
 import type {
   ColumnSizes,
   ColumnWidths,
@@ -12,6 +12,8 @@ import { clsx } from "cn";
 interface DataTableHeaderProps {
   table: DataTableInstance;
   columnSizes: ColumnSizes;
+  /** The data column pinned beside the select column, if any. */
+  stickyColumnId?: string;
   onColumnOrderChange?: DataTableProps["onColumnOrderChange"];
   resizingColumnId?: string;
   widthSettings?: ColumnWidths;
@@ -30,6 +32,7 @@ const reorderEdgeGuard = 12;
 export function DataTableHeader({
   table,
   columnSizes,
+  stickyColumnId,
   onColumnOrderChange,
   resizingColumnId,
   widthSettings,
@@ -80,7 +83,7 @@ export function DataTableHeader({
   };
 
   return (
-    <TableHeader variant="muted" className="sticky top-0 z-30">
+    <TableHeader variant="grid" className="sticky top-0 z-30">
       {table.getHeaderGroups().map((headerGroup) => (
         <TableRow
           key={headerGroup.id}
@@ -116,10 +119,19 @@ export function DataTableHeader({
                 }
                 variant="divider-strong-muted"
                 className={clsx(
-                  "group w-(--col-size) min-w-(--col-size) grow-(--col-grow) last:mr-2",
+                  "group/th w-(--col-size) min-w-(--col-size) grow-(--col-grow) last:mr-2",
+                  // The sticky cells stack above the other cells' resize
+                  // handles (`z-30`), which would otherwise catch the pointer
+                  // as a scrolled column's edge passes beneath them. A sticky
+                  // cell is its own handle's containing block, so only the
+                  // others need `relative`.
                   column.id === "__select__"
-                    ? "sticky left-0 z-1 flex h-auto! items-center justify-center p-0"
-                    : "relative h-auto! min-h-7! cursor-pointer px-2 py-0 align-middle whitespace-normal",
+                    ? "sticky left-0 z-40 flex h-auto! items-center justify-center p-0"
+                    : "h-auto! min-h-7! px-2 py-0 align-middle whitespace-normal",
+                  column.id !== "__select__" &&
+                    (column.id === stickyColumnId
+                      ? "sticky left-(--select-col-size,0px) z-40"
+                      : "relative"),
                 )}
                 style={
                   {
@@ -136,7 +148,7 @@ export function DataTableHeader({
                   <>
                     <div
                       className={clsx(
-                        "relative flex size-full items-center py-0 pr-0.5 text-xs leading-tight font-bold",
+                        "relative flex size-full items-center py-0 pr-0.5 text-xs leading-tight font-medium",
                         canReorder && "cursor-move",
                         draggedColumn === column.id && "opacity-50",
                       )}
@@ -177,25 +189,21 @@ export function DataTableHeader({
                         },
                       })}
                     >
-                      <button
-                        type="button"
-                        disabled={!column.getCanSort()}
-                        aria-label={`Sort by ${String(column.columnDef.header)}`}
-                        className="flex size-full items-center text-left leading-tight select-none focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-default"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (justResizedRef.current) return;
-                          column.getToggleSortingHandler()?.(event);
-                        }}
-                      >
-                        <table.FlexRender header={header} />
-                        {column.getIsSorted() === "asc" && (
-                          <ChevronUp className="ml-0.5 inline-block size-3.5 shrink-0 stroke-3 align-text-bottom text-info" />
-                        )}
-                        {column.getIsSorted() === "desc" && (
-                          <ChevronDown className="ml-0.5 inline-block size-3.5 shrink-0 stroke-3 align-text-bottom text-info" />
-                        )}
-                      </button>
+                      {column.getCanSort() ? (
+                        <GridSortButton
+                          label={String(column.columnDef.header)}
+                          direction={column.getIsSorted()}
+                          onToggle={(event) => {
+                            event.stopPropagation();
+                            if (justResizedRef.current) return;
+                            column.getToggleSortingHandler()?.(event);
+                          }}
+                        />
+                      ) : (
+                        <span className="truncate px-1.5 select-none">
+                          {String(column.columnDef.header)}
+                        </span>
+                      )}
                     </div>
                     {column.getCanResize() && (
                       <div
@@ -232,7 +240,7 @@ export function DataTableHeader({
                               ? "bg-info opacity-100"
                               : isResizingAny
                                 ? "bg-muted-foreground opacity-0"
-                                : "bg-muted-foreground opacity-0 group-hover:opacity-100",
+                                : "bg-muted-foreground opacity-0 group-hover/th:opacity-100",
                           )}
                         />
                       </div>

@@ -50,6 +50,17 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --secondary-hover: oklch(0.482 0.076 185.18);
+  --grid-stripe: oklch(0.937 0 0);
+  --grid-selected: oklch(0.9 0.015 236.5);
+  --grid-selected-stripe: oklch(0.863 0.024 236.7);
+  --grid-selected-divider: oklch(0.782 0.021 236.7);
+  --grid-active: oklch(0.4519 0.1198 247.34);
+  --grid-link: oklch(0.457 0.2 262.9);
+  --grid-muted-foreground: oklch(0.445 0 0);
+  --grid-hover: oklch(0.92 0 0);
+  --rail-destructive: oklch(0.577 0.245 27.325);
+  --rail-destructive-hover: oklch(0.52 0.215 27.3);
+  --rail-destructive-foreground: oklch(1 0 0);
   /* Keep last: theme-token-order.test.ts enforces it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
 }
@@ -108,6 +119,17 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --secondary-hover: oklch(0.482 0.076 185.18);
+  --grid-stripe: oklch(0.3 0 0);
+  --grid-selected: oklch(0.308 0.04 239);
+  --grid-selected-stripe: oklch(0.326 0.053 240.2);
+  --grid-selected-divider: oklch(0.431 0.044 238.2);
+  --grid-active: oklch(0.707 0.165 254.624);
+  --grid-link: oklch(0.75 0.13 254.6);
+  --grid-muted-foreground: oklch(0.79 0 0);
+  --grid-hover: oklch(0.32 0 0);
+  --rail-destructive: oklch(0.577 0.245 27.325);
+  --rail-destructive-hover: oklch(0.52 0.215 27.3);
+  --rail-destructive-foreground: oklch(1 0 0);
   /* Keep last: theme-token-order.test.ts enforces it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--background));
 }

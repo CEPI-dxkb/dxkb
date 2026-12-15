@@ -2,6 +2,7 @@ import type { JsonOverride } from "../mocks/backends";
 import { applyBackendMocks, expect, test } from "../mocks/backends";
 import {
   emptyBackendFallbackOverrides,
+  epitopeScenarioOverrides,
   genomeScenarioOverrides,
 } from "../fixtures/overrides";
 import { ResourceCollectionPage } from "../pages";
@@ -189,4 +190,95 @@ test.describe("signed in", () => {
       await collection.expectEscapeReturnsFocusToTile(tile, dialog);
     });
   }
+});
+
+const firstEpitope = { epitope_id: "15780", epitope_type: "Discontinuous peptide" };
+const secondEpitope = { epitope_id: "15781", epitope_type: "Linear peptide" };
+
+/** Two epitope rows, so the second body row is an odd (striped) one. */
+const twoEpitopesOverride: JsonOverride = {
+  url: /\/api\/data\/epitope(?=\?)(?=[^#]*[?&]operation=collection(?:&|$))(?![^#]*[?&]facet=)/,
+  method: "GET",
+  body: {
+    rows: [firstEpitope, secondEpitope],
+    total: 2,
+    facets: {},
+    page: 1,
+    pageSize: 200,
+  },
+};
+
+/**
+ * The cascade of §6.2: a plain `hover:` fill compiles before the stripe at the
+ * same specificity, so only the `data-[parity=odd]:hover:` compound lets an
+ * odd row change on hover. jsdom applies no cascade, so this is pinned here.
+ */
+test("an odd row and its select cell take the hover fill", async ({ page }) => {
+  await applyBackendMocks(page, {
+    overrides: [
+      twoEpitopesOverride,
+      ...epitopeScenarioOverrides,
+      ...emptyBackendFallbackOverrides,
+    ],
+  });
+  const collection = new ResourceCollectionPage(
+    page,
+    "epitope",
+    "epitope",
+    firstEpitope.epitope_id,
+    firstEpitope.epitope_type,
+  );
+  await collection.goto("Brucella");
+
+  const row = collection
+    .tableRegion()
+    .getByRole("row")
+    .filter({ has: collection.rowCheckbox(secondEpitope.epitope_id) });
+  await expect(row).toHaveAttribute("data-parity", "odd");
+
+  /**
+   * The row's and its first cell's fills, and a token's value, each painted
+   * on a canvas and read back as RGBA bytes, so `oklch()`, `color-mix()` and
+   * `rgb()` spellings of one color compare equal. The token is read on the
+   * row: `@theme inline` writes `var(--grid-hover)` into the utility, and the
+   * `--grid-*` values are what a theme (or a service scope) sets.
+   */
+  const fills = (token: string) =>
+    row.evaluate((element, name) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("No 2D canvas context");
+      const paint = (color: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].join(",");
+      };
+      const cell = element.querySelector("td");
+      if (!cell) throw new Error("The row has no cells");
+      return {
+        row: paint(getComputedStyle(element).backgroundColor),
+        cell: paint(getComputedStyle(cell).backgroundColor),
+        token: paint(getComputedStyle(element).getPropertyValue(name).trim()),
+      };
+    }, token);
+
+  const expectFill = async (token: string) => {
+    await expect
+      .poll(async () => {
+        const { row: rowFill, cell, token: tokenFill } = await fills(token);
+        return { row: rowFill === tokenFill, cell: cell === tokenFill };
+      })
+      .toEqual({ row: true, cell: true });
+  };
+
+  await row.hover();
+  await expectFill("--grid-hover");
+
+  await collection.rowCheckbox(secondEpitope.epitope_id).check();
+  await expect(row).toHaveAttribute("data-selected", "true");
+  await row.hover();
+  await expectFill("--grid-selected-stripe");
 });

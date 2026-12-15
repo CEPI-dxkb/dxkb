@@ -19,10 +19,12 @@ import {
 } from "@/lib/blast/parse-blast-output";
 import type { BlastHit, BlastHsp } from "@/lib/blast/types";
 import sample from "@/lib/blast/__tests__/fixtures/blast-out.sample.json";
+import { estimateHeaderWidth } from "@/components/shared/data-table-utils";
 import { tableLayoutStorageKey } from "@/lib/table-layout";
 import {
   BlastHitsTable,
   blastCopyColumns,
+  blastDefaultColumnWidths,
   blastTableRows,
   defaultBlastSorting,
   hitTableLayoutKey,
@@ -427,8 +429,8 @@ describe("BlastHitsTable", () => {
       screen.getByRole("checkbox", { name: "Select all rows on this page" }),
     );
 
-    expect(bodyRows().map((row) => row.getAttribute("data-state"))).toEqual(
-      sampleHits.map(() => "selected"),
+    expect(bodyRows().map((row) => row.getAttribute("data-selected"))).toEqual(
+      sampleHits.map(() => "true"),
     );
   });
 
@@ -750,7 +752,7 @@ describe("BlastHitsTable", () => {
       );
 
       expect(onOpenAlignment).toHaveBeenCalledExactlyOnceWith("q1\tfig|1.1.peg.2");
-      expect(bodyRows().map((row) => row.getAttribute("data-state"))).toEqual([
+      expect(bodyRows().map((row) => row.getAttribute("data-selected"))).toEqual([
         null,
         null,
       ]);
@@ -1073,5 +1075,24 @@ describe("useHitTableLayout", () => {
     });
 
     expect(second.result.current.visibility.product).toBe(false);
+  });
+});
+
+describe("blastDefaultColumnWidths", () => {
+  it("never sets a column narrower than its one-line header", () => {
+    const labels: Record<string, string> = {
+      ...Object.fromEntries(
+        blastCopyColumns.map((column) => [column.id, column.label]),
+      ),
+      alignment: "Alignment",
+    };
+    expect(Object.keys(blastDefaultColumnWidths).sort()).toEqual(
+      Object.keys(labels).sort(),
+    );
+    for (const [id, label] of Object.entries(labels)) {
+      expect(blastDefaultColumnWidths[id]).toBeGreaterThanOrEqual(
+        estimateHeaderWidth(label),
+      );
+    }
   });
 });

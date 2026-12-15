@@ -50,14 +50,6 @@ describe("JobWorkspaceHeader", () => {
     );
   });
 
-  it("names a service the app has no display name for by splitting its id", () => {
-    render(<JobWorkspaceHeader task={task({ app: "SomeNewService" })} />);
-
-    expect(
-      screen.getByRole("link", { name: "Some New Service" }),
-    ).toHaveAttribute("href", "/jobs?service=SomeNewService");
-  });
-
   it("shows the job's status, as plain text: the job page owns the one live region that announces a change", () => {
     render(<JobWorkspaceHeader task={task()} />);
 

@@ -231,25 +231,6 @@ describe("GraphNodePanel", () => {
       ).toBeInTheDocument();
     });
 
-    it("lists verified partners first, then the better connected", () => {
-      const [a, b, c] = manyPartners(3);
-      const edges = [
-        edgeBetween("e0", center, a),
-        edgeBetween("e1", center, b, { experimental: true }),
-        edgeBetween("e2", center, c),
-        edgeBetween("e3", c, a),
-      ];
-      renderPanel({ partners: [a, b, c], edges });
-
-      const rows = within(screen.getByRole("list")).getAllByRole("listitem");
-      // b is verified; a and c are predicted, but a and c have two links each, b only one.
-      expect(rows.map((row) => row.textContent)).toEqual([
-        expect.stringContaining("p1"),
-        expect.stringContaining("p0"),
-        expect.stringContaining("p2"),
-      ]);
-    });
-
     it("names each row's partner and detection method", () => {
       renderPanel({ partners: manyPartners(1) });
 

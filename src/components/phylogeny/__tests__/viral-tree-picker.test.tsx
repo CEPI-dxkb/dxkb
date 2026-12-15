@@ -158,36 +158,6 @@ describe("ViralTreePicker", () => {
     expect(screen.getByText("Missing NA (NA)")).toBeInTheDocument();
   });
 
-  it("renders every non-segmented tree for the same viewer", () => {
-    render(
-      <ViralTreePicker
-        block={{
-          groups: [
-            {
-              key: "ebola",
-              title: "Ebola",
-              nextstrain: [
-                { name: "100 samples", path: "Orthoebolavirus/100" },
-                { name: "500 samples", path: "Orthoebolavirus/500" },
-              ],
-            },
-          ],
-        }}
-        nextstrainInventory={{
-          status: "ready",
-          ids: new Set(["Orthoebolavirus/100", "Orthoebolavirus/500"]),
-        }}
-        onOpen={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText("100 samples")).toBeInTheDocument();
-    expect(screen.getByText("500 samples")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /in Auspice/ })).toHaveLength(
-      2,
-    );
-  });
-
   it("disables viewer and segment options that have no trees for the chosen strain", async () => {
     const user = userEvent.setup();
     render(

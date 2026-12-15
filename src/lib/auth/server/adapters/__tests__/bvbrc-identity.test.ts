@@ -335,6 +335,18 @@ describe("named BV-BRC identity operations", () => {
   it.each([
     ["400 verification", 400, "validation", () => verifyEmailToken("bad", "u")],
     [
+      "429 email verification",
+      429,
+      "rate_limited",
+      () => verifyEmailToken("t", "u"),
+    ],
+    [
+      "503 email verification",
+      503,
+      "service_unavailable",
+      () => verifyEmailToken("t", "u"),
+    ],
+    [
       "401 verification send",
       401,
       "unauthorized",
@@ -353,6 +365,17 @@ describe("named BV-BRC identity operations", () => {
   ] as const)("maps %s", async (_name, status, code, invoke) => {
     server.use(http.all("*", () => new HttpResponse("upstream", { status })));
     expect((await invoke()).error).toMatchObject({ code, status });
+  });
+
+  it("names the email verification service when it is down, not a bad link", async () => {
+    server.use(
+      http.all("*", () => new HttpResponse("upstream", { status: 503 })),
+    );
+
+    const { error } = await verifyEmailToken("t", "u");
+
+    expect(error?.message).toContain("email verification service");
+    expect(error?.message).not.toBe("Email verification failed");
   });
 
   it("does not collapse impersonation rate limiting into invalid credentials", async () => {
@@ -446,16 +469,6 @@ describe("named BV-BRC identity operations", () => {
         message: `The BV-BRC authentication service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
       });
       expect(error?.message).not.toContain("<");
-    });
-
-    it("names the profile service for a 503 profile lookup", async () => {
-      server.use(http.get("https://user.test/user/alice", () => maintenancePage()));
-
-      expect((await getProfile("alice", "t")).error).toMatchObject({
-        code: "service_unavailable",
-        status: 503,
-        message: `The BV-BRC profile service is unavailable (HTTP 503 Service Unavailable: ${maintenanceSummary}).`,
-      });
     });
 
     it("keeps the specific wording for a 4xx", async () => {

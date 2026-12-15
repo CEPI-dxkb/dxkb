@@ -3,7 +3,7 @@ import { createEvent, fireEvent, render, screen, waitFor } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
-import type { CopilotChatError } from "@/hooks/copilot/use-copilot-chat";
+import { useCopilotChat, type CopilotChatError } from "@/hooks/copilot/use-copilot-chat";
 import { copilotQueryKeys } from "@/lib/copilot/client";
 import { clearCopilotDrafts } from "@/lib/copilot/drafts";
 import type { CopilotMessage, CopilotSessionDetail } from "@/lib/copilot/types";
@@ -224,6 +224,60 @@ describe("CopilotPanel", () => {
       fireEvent(target, event);
       expect(event.defaultPrevented).toBe(true);
     }
+  });
+});
+
+describe("CopilotPanel execution mode", () => {
+  // The real turn driver, so the question goes out over the wire.
+  function useWiredCopilot() {
+    return fakeCopilot({ chat: useCopilotChat("alice") });
+  }
+
+  it("sends the question in Execute mode once the menu switched it on", async () => {
+    const sentTurns: Record<string, unknown>[] = [];
+    server.use(
+      http.post("*/api/copilot/chat", async ({ request }) => {
+        sentTurns.push((await request.json()) as Record<string, unknown>);
+        return new HttpResponse(
+          [
+            'event: started\ndata: {"job_id":"j1"}\n\n',
+            'event: final_response\ndata: {"chunk":"Done."}\n\n',
+            'event: done\ndata: {"job_id":"j1"}\n\n',
+          ].join(""),
+          { headers: { "Content-Type": "text/event-stream" } },
+        );
+      }),
+      http.post("*/api/copilot/sessions/:id/title", () =>
+        HttpResponse.json({ title: "Mpox genomes" }),
+      ),
+    );
+    const actual = await vi.importActual<typeof import("../use-copilot-actions")>(
+      "../use-copilot-actions",
+    );
+    vi.mocked(useCopilotActions).mockImplementation(actual.useCopilotActions);
+    vi.mocked(useCopilot).mockImplementation(useWiredCopilot);
+    renderPanel();
+    await ready();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: `${copilotName} mode: Plan` }));
+    await user.click(await screen.findByRole("menuitemradio", { name: /Execute/ }));
+    expect(
+      screen.getByRole("button", { name: `${copilotName} mode: Execute` }),
+    ).toBeInTheDocument();
+    await user.type(box(), "Find Mpox genomes");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(sentTurns).toHaveLength(1);
+    });
+    expect(sentTurns[0]).toEqual(
+      expect.objectContaining({
+        sessionId: "s1",
+        query: "Find Mpox genomes",
+        executionMode: "execute",
+      }),
+    );
   });
 });
 

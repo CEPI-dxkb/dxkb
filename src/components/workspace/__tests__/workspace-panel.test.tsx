@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { editTypeOptions } from "@/lib/services/workspace/types";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { WorkspacePanel } from "../workspace-panel";
 
@@ -301,6 +302,24 @@ describe("WorkspacePanel", () => {
     expect(
       screen.getByRole("option", { name: "Word document (docx)" }),
     ).toBeInTheDocument();
+    // Beside the editable types, once, in order of their plain names.
+    const labels = screen
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(labels).toEqual(labels.toSorted((a, b) => a.localeCompare(b)));
+    expect(labels).toHaveLength(editTypeOptions.length + 1);
+    expect(labels.filter((label) => label === "Mystery kind")).toHaveLength(1);
+  });
+
+  it("does not repeat the item's own type when it is already an editable one", async () => {
+    const user = userEvent.setup();
+    renderPanel([textItem]);
+    await user.click(
+      within(rowValue("Type")).getByRole("combobox", { name: "Type" }),
+    );
+    expect(await screen.findAllByRole("option")).toHaveLength(
+      editTypeOptions.length,
+    );
   });
 
   it("says why a type change failed, with the Workspace's own message", async () => {
@@ -358,6 +377,12 @@ describe("WorkspacePanel", () => {
     expect(screen.getByText("3 members")).toBeInTheDocument();
   });
 
+  it("names another owner under Sharing without marking them as you", () => {
+    renderPanel([alignmentItem]);
+    expect(screen.getByText("bob – Owner")).toBeInTheDocument();
+    expect(screen.queryByText(/\(me\)/)).toBeNull();
+  });
+
   it.each([
     [
       "an HTML report in the in-app report page, with the browsed page as back",
@@ -379,8 +404,8 @@ describe("WorkspacePanel", () => {
     open.mockRestore();
   });
 
-  it("sums up a multiple selection: how many, their types and their size", () => {
-    renderPanel([
+  it("sums up a multiple selection: how many, their types and their size, without reading folder usage", async () => {
+    const { repository } = renderPanel([
       folderItem,
       textItem,
       { ...textItem, id: "b", name: "b.txt", path: "/alice@bvbrc/home/b.txt", size: 2036 },
@@ -394,6 +419,8 @@ describe("WorkspacePanel", () => {
     expect(rowValue("Size", section("Summary"))).toHaveTextContent(
       "2.0 KB in files, plus 1 folder",
     );
+    await settleBackgroundWork();
+    expect(repository.calls).toEqual([]);
   });
 
   it("draws nothing with nothing selected (the shell shows its own prompt)", () => {

@@ -22,15 +22,11 @@ export class VaxpipeRunPage {
   readonly nowRunning: Locator;
   readonly steps: Locator;
   readonly cancelButton: Locator;
-  readonly cancelDialog: Locator;
   readonly finishedNotice: Locator;
   /** "Last updated 08:07:30": the time of the last good read, which a poll that lands moves on. */
   readonly lastUpdated: Locator;
   /** The Refresh beside "Finished — no longer updating"; a problems alert has its own, in `results`. */
   readonly refreshButton: Locator;
-  /** The note a failed poll leaves above the last known state. */
-  readonly staleNotice: Locator;
-  readonly staleNoticeRetry: Locator;
   /** The panel that replaces the page when the first read fails. */
   readonly loadError: ErrorAlert;
   /** What the page shows of a finished run's results. */
@@ -47,7 +43,6 @@ export class VaxpipeRunPage {
     // The confirmation's own action has the same name, so the page-level
     // button is read while the dialog is closed.
     this.cancelButton = page.getByRole("button", { name: "Cancel run" });
-    this.cancelDialog = page.getByRole("alertdialog");
     this.finishedNotice = page.getByText("Finished — no longer updating");
     this.lastUpdated = page.getByText(/^Last updated /);
     // The status line holds the notice and its Refresh; the results section
@@ -55,12 +50,6 @@ export class VaxpipeRunPage {
     this.refreshButton = this.finishedNotice
       .locator("xpath=..")
       .getByRole("button", { name: "Refresh" });
-    this.staleNotice = page
-      .getByRole("status")
-      .filter({ hasText: "The last update failed" });
-    this.staleNoticeRetry = this.staleNotice.getByRole("button", {
-      name: "Retry",
-    });
     this.loadError = new ErrorAlert(page, "Could not load this run");
     this.results = new VaxpipeResults(page);
 

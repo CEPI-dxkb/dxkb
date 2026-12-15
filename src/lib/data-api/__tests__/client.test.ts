@@ -168,6 +168,35 @@ describe("DataRepository", () => {
     expect(requested).toHaveLength(2);
   });
 
+  it("stops retrying when the request is aborted while waiting out a 429", async () => {
+    vi.useFakeTimers();
+    const requested = captureGateway("post", "/api/data/genome", () =>
+      HttpResponse.json(
+        { error: "Too many requests", code: "rate_limited" },
+        { status: 429, headers: { "Retry-After": "30" } },
+      ),
+    );
+    const controller = new AbortController();
+
+    const resultPromise = new DataRepository().exportAll(
+      "genome",
+      { fields: ["genome_id"] },
+      controller.signal,
+    );
+    const expectation = expect(resultPromise).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(requested).toHaveLength(1);
+
+    controller.abort();
+    await expectation;
+    expect(vi.getTimerCount()).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(requested).toHaveLength(1);
+  });
+
   it("fails after bounded rate-limit retries with the upstream error intact", async () => {
     vi.useFakeTimers();
     const requested = captureGateway("post", "/api/data/genome", rateLimited);

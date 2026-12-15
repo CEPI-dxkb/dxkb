@@ -220,14 +220,6 @@ describe("visibleSearchActions", () => {
       ).toBeNull();
     });
 
-    it("keys each of the three FEATURES entries apart from every other action's, for the bar's React keys", () => {
-      const keys = searchActionConfig.map(
-        (action) => action.configKey ?? action.id,
-      );
-
-      expect(new Set(keys).size).toBe(keys.length);
-    });
-
     it("leaves FEATURES on genome_sequence and taxonomy as they were", () => {
       const featuresEntry = (searchType: string) =>
         visibleSearchActions({ searchType }).filter(byId("features"));

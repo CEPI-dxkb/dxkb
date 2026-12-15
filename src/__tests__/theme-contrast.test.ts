@@ -544,3 +544,77 @@ describe("theme contrast: panel tones", () => {
     },
   );
 });
+
+/**
+ * The Jobs footer's status chips (`Button variant="status-chip"`, `button-variants.ts`): the rest tint is the panel tone's
+ * (checked above), and a pressed chip paints the tone at a larger share, with the text still `--foreground` and a check in
+ * foreground (a resting chip's tone icon is the panel tones' 3:1 check; the tone is under 3:1 on the deeper fill in some
+ * themes, so a pressed chip draws its check in `--foreground`, which the text check covers). The footer is `--muted`; the
+ * card is checked too, for a chip used elsewhere.
+ */
+const chipPressedFills = [
+  { tone: "success", color: "--tone-success", fill: 0.3 },
+  { tone: "destructive", color: "--destructive", fill: 0.25 },
+  { tone: "warning", color: "--warning", fill: 0.3 },
+  { tone: "info", color: "--info", fill: 0.25 },
+  { tone: "neutral", color: "--foreground", fill: 0.15 },
+] as const;
+
+describe("theme contrast: status chips", () => {
+  const variantSource = readFileSync(
+    join(repoRoot, "src/components/ui/button-variants.ts"),
+    "utf8",
+  );
+  const chipClasses =
+    /"status-chip":\s*"([^"]+)"/.exec(variantSource)?.[1] ?? "";
+
+  it("paints the rest and pressed fills this test checks", () => {
+    const painted = (prefix: string) =>
+      Object.fromEntries(
+        [
+          ...chipClasses.matchAll(
+            new RegExp(
+              `(?:^| )${prefix}data-\\[tone=(\\w+)\\]:bg-([\\w-]+)/(\\d+)`,
+              "g",
+            ),
+          ),
+        ].map(([, tone, color, share]) => [tone, `${color}/${share}`]),
+      );
+    const rest: Record<string, string> = {};
+    const pressed: Record<string, string> = {};
+    for (const spec of panelTones) {
+      if (spec.tone === "neutral") continue;
+      rest[spec.tone] = `${spec.color.replace(/^--/, "")}/${String(Math.round(spec.tint * 100))}`;
+    }
+    for (const spec of chipPressedFills) {
+      if (spec.tone === "neutral") continue;
+      pressed[spec.tone] = `${spec.color.replace(/^--/, "")}/${String(Math.round(spec.fill * 100))}`;
+    }
+    // Teal and violet are panel tones a chip never takes.
+    delete rest.teal;
+    delete rest.violet;
+    expect(painted("")).toEqual(rest);
+    expect(painted("aria-pressed:")).toEqual(pressed);
+    expect(chipClasses).toContain("bg-foreground/5");
+    expect(chipClasses).toContain("aria-pressed:bg-foreground/15");
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps chip text (and the check) readable on a pressed chip",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const srgbOf = (name: string) => oklabToSrgb(resolveVariable(name, scope));
+      const foreground = srgbOf("--foreground");
+      for (const spec of chipPressedFills) {
+        const color = srgbOf(spec.color);
+        for (const surface of ["--card", "--muted"] as const) {
+          const fill = paintOver(color, spec.fill, srgbOf(surface));
+          expect(
+            srgbContrast(foreground, fill),
+            `${String(theme)} text on a pressed ${spec.tone} chip over ${surface}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+        }
+      }
+    },
+  );
+});

@@ -11,8 +11,11 @@ export const buttonVariants = cva(
         // 3.03:1 over the card.
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover [a]:hover:bg-primary/80",
+        // `data-disabled:` gives a `focusableWhenDisabled` button (no native `disabled`, so neither
+        // `disabled:opacity-50` nor the base `:disabled` cursor reach it) the disabled look; a natively
+        // disabled one already has it.
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -65,6 +68,13 @@ export const buttonVariants = cva(
         rail: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
         "rail-destructive":
           "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:ring-destructive/40 data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
+        // A toggle chip in a grid footer (the Jobs status counts). `data-tone` tints the rest state;
+        // `aria-pressed` deepens it, and the stacked selector outranks the rest one;
+        // `hover:not-aria-pressed:` outranks the tone's border, so hover shows on a toned chip. Pairs with
+        // `size="chip"`: without it the chip renders as an `h-8 rounded-lg` button. The text stays
+        // `text-foreground` on every fill (`theme-contrast.test.ts`, "status chips").
+        "status-chip":
+          "border-foreground/15 bg-foreground/5 text-foreground hover:not-aria-pressed:border-foreground/40 aria-pressed:border-foreground/50 aria-pressed:bg-foreground/15 aria-pressed:font-semibold aria-pressed:shadow-xs data-[tone=destructive]:border-destructive/35 data-[tone=destructive]:bg-destructive/10 aria-pressed:data-[tone=destructive]:border-destructive aria-pressed:data-[tone=destructive]:bg-destructive/25 data-[tone=info]:border-info/35 data-[tone=info]:bg-info/10 aria-pressed:data-[tone=info]:border-info aria-pressed:data-[tone=info]:bg-info/25 data-[tone=success]:border-tone-success/40 data-[tone=success]:bg-tone-success/12 aria-pressed:data-[tone=success]:border-tone-success aria-pressed:data-[tone=success]:bg-tone-success/30 data-[tone=warning]:border-warning/45 data-[tone=warning]:bg-warning/12 aria-pressed:data-[tone=warning]:border-warning aria-pressed:data-[tone=warning]:bg-warning/30",
         banner:
           "hover:bg-accent/90 hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-primary-foreground",
       },
@@ -120,6 +130,8 @@ export const buttonVariants = cva(
           "h-auto gap-2 px-1.5 py-1 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         banner:
           "h-auto gap-1 rounded-[min(var(--radius-md),12px)] px-2 py-0.5 text-xs font-bold in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        // The footer's status chip: a 24 px pill.
+        chip: "h-6 gap-1 rounded-full px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",
         "option-sm": "h-8 w-full gap-2 rounded-md px-2 text-left font-normal",
       },
     },

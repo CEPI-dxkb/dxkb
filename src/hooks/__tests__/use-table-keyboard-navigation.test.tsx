@@ -15,6 +15,9 @@ function createKeyEvent(
     shiftKey: overrides.shiftKey ?? false,
     metaKey: overrides.metaKey ?? false,
     ctrlKey: overrides.ctrlKey ?? false,
+    altKey: overrides.altKey ?? false,
+    target: overrides.target,
+    currentTarget: overrides.currentTarget,
   } as unknown as TestKeyEvent;
 }
 
@@ -408,6 +411,134 @@ describe("useTableKeyboardNavigation", () => {
       expect(enterEvent.preventDefault).toHaveBeenCalled();
       expect(onParentEnter).toHaveBeenCalled();
       expect(onEnter).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("with onExtend (the grid model)", () => {
+    function gridModel(focusedIndex: number) {
+      const handlers = {
+        onSelect: vi.fn(),
+        onEnter: vi.fn(),
+        onExtend: vi.fn(),
+        onToggle: vi.fn(),
+        onSelectAll: vi.fn(),
+        onClearSelection: vi.fn(),
+        setCursorIndex: vi.fn(),
+        onEdge: vi.fn(),
+      };
+      const { result } = renderHook(() =>
+        useTableKeyboardNavigation({
+          items,
+          getFocusedIndex: () => focusedIndex,
+          ...handlers,
+        }),
+      );
+      const press = (overrides: Partial<React.KeyboardEvent> & { key: string }) => {
+        const event = createKeyEvent(overrides);
+        act(() => {
+          result.current.handleKeyDown(event);
+        });
+        return event;
+      };
+      return { ...handlers, press };
+    }
+
+    it("Shift+ArrowDown extends to the next item", () => {
+      const { onSelect, onExtend, press } = gridModel(0);
+
+      const event = press({ key: "ArrowDown", shiftKey: true });
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(onExtend).toHaveBeenCalledWith("banana");
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it("Shift+ArrowUp extends to the previous item", () => {
+      const { onExtend, press } = gridModel(2);
+
+      press({ key: "ArrowUp", shiftKey: true });
+
+      expect(onExtend).toHaveBeenCalledWith("banana");
+    });
+
+    it("End jumps to the last item", () => {
+      const { onSelect, onExtend, onEdge, press } = gridModel(0);
+
+      const event = press({ key: "End" });
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledWith("date", {
+        ctrlOrMeta: false,
+        shift: false,
+      });
+      expect(onExtend).not.toHaveBeenCalled();
+      // FileTable scrolls the cursor into view after the arrows only.
+      expect(onEdge).toHaveBeenCalledWith(3);
+    });
+
+    it("Shift+Home extends to the first item", () => {
+      const { onSelect, onExtend, onEdge, press } = gridModel(2);
+
+      press({ key: "Home", shiftKey: true });
+
+      expect(onExtend).toHaveBeenCalledWith("apple");
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(onEdge).toHaveBeenCalledWith(0);
+    });
+
+    it("Ctrl+ArrowDown moves the cursor without changing the selection", () => {
+      const { onSelect, onExtend, setCursorIndex, press } = gridModel(1);
+
+      press({ key: "ArrowDown", ctrlKey: true });
+
+      expect(setCursorIndex).toHaveBeenCalledWith(2);
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(onExtend).not.toHaveBeenCalled();
+    });
+
+    it("Space toggles the cursor row", () => {
+      const { onToggle, press } = gridModel(1);
+
+      const event = press({ key: " " });
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(onToggle).toHaveBeenCalledWith("banana");
+    });
+
+    it("ignores Space from a checkbox inside the grid", () => {
+      const { onToggle, onSelect, press } = gridModel(1);
+      const region = document.createElement("div");
+      const checkbox = document.createElement("span");
+      checkbox.setAttribute("role", "checkbox");
+      region.append(checkbox);
+
+      const event = press({
+        key: " ",
+        target: checkbox,
+        currentTarget: region,
+      });
+
+      expect(onToggle).not.toHaveBeenCalled();
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it("Ctrl+A selects every item and Escape clears the selection", () => {
+      const { onSelectAll, onClearSelection, press } = gridModel(1);
+
+      press({ key: "a", ctrlKey: true });
+      expect(onSelectAll).toHaveBeenCalledOnce();
+
+      press({ key: "Escape" });
+      expect(onClearSelection).toHaveBeenCalledOnce();
+    });
+
+    it("Enter opens the cursor item", () => {
+      const { onEnter, press } = gridModel(3);
+
+      press({ key: "Enter" });
+
+      expect(onEnter).toHaveBeenCalledWith("date");
     });
   });
 });

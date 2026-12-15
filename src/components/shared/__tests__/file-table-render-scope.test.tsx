@@ -14,57 +14,84 @@ import {
   useFileTableWindow,
 } from "../file-table";
 import { DraggableTableHeader } from "../file-table-header";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 // A virtualizer whose visible window the test moves, so a change re-renders
-// only the component that called useVirtualizer, as a real scroll tick does.
-// It records the options of its last call.
-vi.mock("@tanstack/react-virtual", async () => {
-  const { useSyncExternalStore } = await import("react");
+// only the body that drives it, as a real scroll tick does. It records the
+// options it was last given.
+vi.mock("@tanstack/react-virtual", () => {
   let range = { start: 0, end: 10 };
   const listeners = new Set<() => void>();
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
   const scrollToIndex = vi.fn();
   const scrollToOffset = vi.fn();
   const measure = vi.fn();
   const lastOptions: { current: Record<string, unknown> } = { current: {} };
-  return {
-    useVirtualizer: (options: {
-      count: number;
-      estimateSize: () => number;
-      scrollMargin?: number;
-    }) => {
-      lastOptions.current = options;
-      const current = useSyncExternalStore(subscribe, () => range);
-      const size = options.estimateSize();
-      const margin = options.scrollMargin ?? 0;
-      const end = Math.min(options.count, current.end);
-      return {
-        getVirtualItems: () =>
-          Array.from(
-            { length: Math.max(0, end - current.start) },
-            (_, offset) => {
-              const index = current.start + offset;
-              return {
-                index,
-                start: margin + index * size,
-                size,
-                end: margin + (index + 1) * size,
-                key: index,
-                lane: 0,
-              };
-            },
-          ),
-        getTotalSize: () => options.count * size,
-        measure,
-        scrollToIndex,
-        scrollToOffset,
+
+  interface Options {
+    count: number;
+    estimateSize: () => number;
+    scrollMargin?: number;
+    onChange?: (instance: Virtualizer, sync: boolean) => void;
+  }
+
+  class Virtualizer {
+    options: Options;
+    measure = measure;
+    scrollToIndex = scrollToIndex;
+    scrollToOffset = scrollToOffset;
+
+    constructor(options: Options) {
+      this.options = options;
+      lastOptions.current = { ...options };
+    }
+
+    setOptions(options: Options) {
+      this.options = options;
+      lastOptions.current = { ...options };
+    }
+
+    getVirtualItems() {
+      const size = this.options.estimateSize();
+      const margin = this.options.scrollMargin ?? 0;
+      const end = Math.min(this.options.count, range.end);
+      return Array.from(
+        { length: Math.max(0, end - range.start) },
+        (_, offset) => {
+          const index = range.start + offset;
+          return {
+            index,
+            start: margin + index * size,
+            size,
+            end: margin + (index + 1) * size,
+            key: index,
+            lane: 0,
+          };
+        },
+      );
+    }
+
+    getTotalSize() {
+      return this.options.count * this.options.estimateSize();
+    }
+
+    _didMount() {
+      const notify = () => this.options.onChange?.(this, false);
+      listeners.add(notify);
+      return () => {
+        listeners.delete(notify);
       };
-    },
+    }
+
+    _willUpdate() {
+      return undefined;
+    }
+  }
+
+  return {
+    Virtualizer,
+    elementScroll: vi.fn(),
+    observeElementOffset: vi.fn(),
+    observeElementRect: vi.fn(),
     scrollToIndex,
     scrollToOffset,
     measure,
@@ -122,6 +149,12 @@ function WindowBody() {
       {virtualRows.map((virtualRow) => (
         <tr key={rows[virtualRow.index].id}>
           <td>{rows[virtualRow.index].original.name}</td>
+          <td>
+            <input
+              type="checkbox"
+              aria-label={`Select ${rows[virtualRow.index].original.name}`}
+            />
+          </td>
         </tr>
       ))}
       <FileTableSpacer edge="bottom" />
@@ -165,6 +198,8 @@ function CursorTable({ start = 0 }: { start?: number }) {
 }
 
 const region = () => screen.getByRole("region", { name: "Data table" });
+
+preloadFileTableBody();
 
 beforeAll(() => {
   global.ResizeObserver = class ResizeObserver {
@@ -225,6 +260,25 @@ describe("FileTable keyboard scrolling", () => {
     });
     expect(scrollToIndex).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["a header's Reorder handle", () => screen.getByRole("button", { name: "Reorder Name column" })],
+    ["a resize separator", () => screen.getByRole("separator", { name: "Resize Name column" })],
+    ["a row checkbox", () => screen.getByRole("checkbox", { name: "Select Job 0" })],
+  ])(
+    "leaves the body where it is for an arrow pressed on %s, which is that control's own",
+    async (_control, control) => {
+      render(<CursorTable />);
+
+      fireEvent.keyDown(control(), { key: "ArrowDown" });
+      fireEvent.keyDown(control(), { key: "ArrowUp" });
+      // The scroll would follow on the next frame.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      expect(scrollToIndex).not.toHaveBeenCalled();
+      expect(scrollToOffset).not.toHaveBeenCalled();
+    },
+  );
 
   it("leaves the scroll alone when the owner drives no cursor", async () => {
     render(<Table onKeyDown={vi.fn()} />);

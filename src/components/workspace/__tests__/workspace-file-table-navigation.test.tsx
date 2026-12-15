@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { createPendingNavigation } from "@/test-helpers/pending-navigation";
 import { WorkspaceDataTable } from "@/components/workspace/workspace-file-table";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 const pushSpy = vi.fn();
 const pendingNavigation = createPendingNavigation();
@@ -59,6 +60,8 @@ function renderTable(path = "/alice@bvbrc/home") {
     </>,
   );
 }
+
+preloadFileTableBody();
 
 beforeEach(() => {
   pushSpy.mockReset();

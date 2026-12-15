@@ -169,8 +169,10 @@ test.describe("jobs lifecycle", () => {
 
     const jobs = new JobsListPage(page);
     await jobs.goto();
-    await jobs.waitForRows();
-    await jobs.selectJob("job-running");
+    await jobs.waitForJob("job-running");
+    // Picked with its checkbox, which selects as a row click does.
+    await jobs.rowCheckbox("job-running").click();
+    await expect(jobs.rowCheckbox("job-running")).toBeChecked();
 
     const killRequest = page.waitForRequest(
       (req) =>

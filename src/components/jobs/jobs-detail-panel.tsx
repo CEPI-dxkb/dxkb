@@ -1,200 +1,279 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Copy, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
+import { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from "@/components/ui/collapsible";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
+  DetailPanel,
+  DetailRow,
+  DetailRows,
+  PanelBand,
+  PanelChip,
+  PanelSection,
+} from "@/components/detail-panel";
+// From its own file, not the barrel: the barrel's other consumers (the workspace, BLAST and record
+// panels) would load it on routes that draw no logs.
+import { LogSection } from "@/components/detail-panel/log-section";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import type { JobListItem } from "@/types/workspace";
-import { formatDate } from "@/lib/services/workspace/helpers";
+import { activeJobStatuses, statusConfig } from "@/lib/jobs/constants";
+import {
+  formatDuration,
+  getOutputFile,
+  getOutputPath,
+  runSeconds,
+} from "@/lib/jobs/formatting";
+import { humanizeKey, isScalar } from "@/lib/jobs/job-details";
+import { failedJobStatuses } from "@/lib/jobs/status-groups";
+import { jobStatusTone } from "@/lib/jobs/status-tone";
 import { serviceDisplayName } from "@/lib/services/service-names";
+import { formatDate } from "@/lib/services/workspace/helpers";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
+import type { JobListItem } from "@/types/workspace";
 
 const outputErrorFallback = "The job service did not return this output.";
 
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      className="relative"
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => { setCopied(false); }, 1500);
-        }).catch(() => { /* clipboard error ignored */ });
-      }}
-      title="Copy to clipboard"
-    >
-      <span className="relative inline-flex size-3.5 items-center justify-center">
-        <Copy
-          className={`absolute size-3.5 transition-all duration-200 ${
-            copied ? "scale-0 opacity-0" : "scale-100 opacity-100"
-          }`}
-        />
-        <Check
-          className={`absolute size-3.5 text-success transition-all duration-200 ${
-            copied ? "scale-100 opacity-100" : "scale-0 opacity-0"
-          }`}
-        />
-      </span>
-    </Button>
-  );
-}
-
-function OutputSection({
-  label,
-  jobId,
+/** One output stream of a BV-BRC job. It reads the log only while its section is open. */
+function JobOutputSection({
+  job,
+  title,
   outputType,
 }: {
-  label: string;
-  jobId: string;
+  job: JobListItem;
+  title: "Standard output" | "Error output";
   outputType: "stdout" | "stderr";
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const output = useJobOutput(jobId, outputType, expanded);
-  const { data, isLoading } = output;
-  const outputRetry = useRetryKeepingError(output, `${jobId}:${outputType}`);
-
+  const [open, setOpen] = useState(false);
+  const output = useJobOutput(job.id, outputType, open);
+  const retry = useRetryKeepingError(output, `${job.id}:${outputType}`);
+  const failed = retry.error != null;
   return (
-    <Collapsible open={expanded} onOpenChange={setExpanded} className="border-t first:border-t-0">
-      <div className="flex w-full items-center bg-muted/60 pr-2 hover:bg-muted">
-        <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-xs font-semibold">
-          {expanded ? (
-            <ChevronDown className="size-3.5 shrink-0" />
-          ) : (
-            <ChevronRight className="size-3.5 shrink-0" />
-          )}
-          {label}
-        </CollapsibleTrigger>
-        {data && <CopyButton text={data} />}
-      </div>
-      <CollapsibleContent>
-        <div className="bg-muted/20 p-3">
-          {outputRetry.error ? (
-            <div role="alert" className="grid justify-items-start gap-2">
-              <p className="text-xs text-destructive">
-                <span className="font-medium">Failed to load output: </span>
-                {formatUserFacingErrorMessage(
-                  outputRetry.error,
-                  outputErrorFallback,
+    <LogSection
+      title={title}
+      open={open}
+      onOpenChange={setOpen}
+      downloadName={`job-${job.id}-${outputType}.txt`}
+      state={{
+        status: failed ? "error" : output.isLoading ? "pending" : "success",
+        text: output.data,
+        error: failed
+          ? formatUserFacingErrorMessage(retry.error, outputErrorFallback)
+          : undefined,
+        retry: retry.retry,
+        retrying: retry.retrying,
+      }}
+    />
+  );
+}
+
+function when(time: string | undefined): string | undefined {
+  return time ? formatDate(time) : undefined;
+}
+
+/** How a stop's dot reads: not reached yet, reached, or (the last stop) how the job ended. */
+type StopState = "pending" | "reached" | "failed" | "done" | "ended";
+
+function endState(job: JobListItem): StopState {
+  if ((failedJobStatuses as readonly string[]).includes(job.status)) {
+    return "failed";
+  }
+  return job.status === "completed" ? "done" : "ended";
+}
+
+function Timeline({ job }: { job: JobListItem }) {
+  const failed = (failedJobStatuses as readonly string[]).includes(job.status);
+  // A job still going waits on "Completed"; one whose status has not caught up with its end time
+  // reads "Ended", as its dot does (`endState`).
+  const finished = failed
+    ? "Failed"
+    : job.status === "cancelled"
+      ? "Cancelled"
+      : job.status === "deleted"
+        ? "Deleted"
+        : job.status === "completed" ||
+            (activeJobStatuses.includes(job.status) && !job.completed_time)
+          ? "Completed"
+          : "Ended";
+  const stops = [
+    { label: "Submitted", at: when(job.submit_time) },
+    { label: "Started", at: when(job.start_time) },
+    { label: finished, at: when(job.completed_time) },
+  ];
+  return (
+    <DetailRows marker>
+      {stops.map((stop, i) => {
+        const last = i === stops.length - 1;
+        const state: StopState = !stop.at
+          ? "pending"
+          : last
+            ? endState(job)
+            : "reached";
+        return (
+          <DetailRow
+            key={stop.label}
+            label={stop.label}
+            marker={
+              <>
+                {/* The dot sits 11px left of the label, under the section chevron; the connector runs to the next dot. */}
+                {!last && (
+                  <span
+                    aria-hidden
+                    className="absolute top-3 -bottom-3.5 -left-2.75 w-px -translate-x-1/2 bg-border"
+                  />
                 )}
-              </p>
-              <QueryRetryButton
-                retrying={outputRetry.retrying}
-                onRetry={outputRetry.retry}
-              />
-            </div>
-          ) : isLoading ? (
-            <p className="text-xs text-muted-foreground">Loading…</p>
-          ) : data ? (
-            <pre className="scrollbar-themed max-h-128 overflow-auto font-mono text-3xs leading-relaxed whitespace-pre">
-              {data}
-            </pre>
-          ) : (
-            <p className="text-xs text-muted-foreground italic">No output</p>
-          )}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+                <span
+                  aria-hidden
+                  data-slot="timeline-dot"
+                  data-state={state}
+                  className="absolute top-1.75 -left-4 size-2.5 rounded-full border-2 border-card bg-border data-[state=done]:bg-success data-[state=ended]:bg-muted-foreground data-[state=failed]:bg-destructive data-[state=reached]:bg-info"
+                />
+              </>
+            }
+          >
+            <span
+              className={
+                stop.at ? "tabular-nums" : "font-normal text-muted-foreground"
+              }
+            >
+              {stop.at ?? "Not yet"}
+            </span>
+          </DetailRow>
+        );
+      })}
+    </DetailRows>
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const colorMap: Record<string, string> = {
-    completed: "bg-success/10 text-success",
-    failed: "bg-destructive/10 text-destructive",
-    error: "bg-destructive/10 text-destructive",
-    running: "bg-accent text-accent-foreground",
-    "in-progress": "bg-accent text-accent-foreground",
-    queued: "bg-warning/10 text-warning",
-    pending: "bg-warning/10 text-warning",
-    init: "bg-warning/10 text-warning",
-    cancelled: "bg-muted text-muted-foreground",
-    deleted: "bg-muted text-muted-foreground",
-  };
-  const colors = colorMap[status] ?? "bg-muted text-muted-foreground";
+function parameterText(value: unknown): string {
+  return isScalar(value) ? String(value) : JSON.stringify(value);
+}
+
+function Parameters({ job }: { job: JobListItem }) {
+  const entries = Object.entries(job.parameters);
+  if (entries.length === 0) {
+    return (
+      <p className="py-1.5 pr-3 pl-6.5 text-xs text-muted-foreground italic">
+        None available
+      </p>
+    );
+  }
   return (
-    <span className={`inline-block rounded px-1.5 py-0.5 text-2xs font-medium capitalize ${colors}`}>
-      {status}
-    </span>
+    <DetailRows>
+      {entries.map(([key, value]) => (
+        <DetailRow key={key} label={humanizeKey(key)}>
+          <span className="break-all">{parameterText(value)}</span>
+        </DetailRow>
+      ))}
+    </DetailRows>
   );
 }
 
+/**
+ * The Jobs list's details panel for one selected job: its band, Timeline, Job, Parameters, then its logs. Keyed by
+ * job, so a newly selected job starts with its logs closed and compact and reads nothing the last one had open.
+ */
 export function JobDetailsPanel({ job }: { job: JobListItem }) {
-  const appLabel = serviceDisplayName(job.app, job.parameters);
+  return <JobDetails key={job.id} job={job} />;
+}
+
+function JobDetails({ job }: { job: JobListItem }) {
+  const service = serviceDisplayName(job.app, job.parameters);
+  const tone = jobStatusTone(job.status);
+  const config = Object.hasOwn(statusConfig, job.status)
+    ? statusConfig[job.status]
+    : undefined;
+  const StatusIcon = config?.icon ?? CircleHelp;
+  const failed = (failedJobStatuses as readonly string[]).includes(job.status);
+  // A duration means something once the job has finished, not while it still runs.
+  const ran = activeJobStatuses.includes(job.status)
+    ? undefined
+    : runSeconds(job);
+  const outputPath = getOutputPath(job);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b px-4 py-3">
-        <h3 className="truncate font-semibold">{job.id}</h3>
-        <StatusBadge status={job.status} />
-      </div>
-      <div className="scrollbar-themed flex-1 overflow-y-auto px-4 py-3 text-sm">
-        <div className="space-y-3">
-          <dl className="grid gap-1.5">
-            <div>
-              <dt className="font-semibold">Service</dt>
-              <dd className="break-all text-muted-foreground">{appLabel}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Application</dt>
-              <dd className="font-mono break-all text-muted-foreground">{job.app}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Job ID</dt>
-              <dd className="font-mono break-all text-muted-foreground">{job.id}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Submitted</dt>
-              <dd className="text-muted-foreground">{formatDate(job.submit_time)}</dd>
-            </div>
-            {job.start_time && (
-              <div>
-                <dt className="font-semibold">Start</dt>
-                <dd className="text-muted-foreground">{formatDate(job.start_time)}</dd>
-              </div>
+    <DetailPanel>
+      <PanelBand
+        tone={tone}
+        emblem={<StatusIcon />}
+        kicker={job.externalRun ? "Vaxpipe run" : `${service} job`}
+        title={getOutputFile(job) || job.id}
+        chips={
+          <>
+            <PanelChip tone={tone}>
+              <span className="inline-flex items-center gap-1">
+                <StatusIcon
+                  aria-hidden
+                  data-tone={tone}
+                  className="size-3.5 shrink-0 text-muted-foreground data-[tone=destructive]:text-destructive data-[tone=info]:text-info data-[tone=success]:text-tone-success data-[tone=teal]:text-tone-teal data-[tone=violet]:text-tone-violet data-[tone=warning]:text-warning"
+                />
+                {config?.label ?? job.status}
+              </span>
+            </PanelChip>
+            {ran !== undefined && (
+              <PanelChip>
+                {`${failed ? "Failed after" : "Ran"} ${formatDuration(ran)}`}
+              </PanelChip>
             )}
-            {job.completed_time && (
-              <div>
-                <dt className="font-semibold">Completed</dt>
-                <dd className="text-muted-foreground">{formatDate(job.completed_time)}</dd>
-              </div>
-            )}
-            {job.output_path && (
-              <div>
-                <dt className="font-semibold">Output Path</dt>
-                <dd className="font-mono break-all text-muted-foreground">{job.output_path}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
-        {job.externalRun ? (
-          // Not a BV-BRC job, so there is no stdout or stderr to fetch by its id: its steps and logs
-          // are on its run page.
+          </>
+        }
+      />
+      <PanelSection title="Timeline">
+        <Timeline job={job} />
+      </PanelSection>
+      <PanelSection title="Job">
+        <DetailRows>
+          <DetailRow label="Service">{service}</DetailRow>
+          <DetailRow label="Application" mono>
+            {job.app}
+          </DetailRow>
+          <DetailRow
+            label={job.externalRun ? "Run ID" : "Job ID"}
+            mono
+            copyValue={job.id}
+          >
+            {job.id}
+          </DetailRow>
+          {outputPath && (
+            <DetailRow label="Output path" truncateStart copyValue={outputPath}>
+              {outputPath}
+            </DetailRow>
+          )}
+        </DetailRows>
+      </PanelSection>
+      <PanelSection title="Parameters" defaultOpen={false}>
+        <Parameters job={job} />
+      </PanelSection>
+      {job.externalRun ? (
+        // Not a BV-BRC job, so there is no stdout or stderr to fetch by its id: its steps and logs
+        // are on its run page.
+        <div className="grid justify-items-start gap-2 py-2.5 pr-3 pl-6.5">
+          <p className="text-xs text-muted-foreground">
+            Vaxpipe runs keep their logs on the run page, which the View tile
+            opens.
+          </p>
           <Link
             href={job.externalRun.href}
             prefetch={false}
-            className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             Open run page
           </Link>
-        ) : (
-          <div className="mt-3 overflow-hidden rounded-md border">
-            <OutputSection label="Standard Output" jobId={job.id} outputType="stdout" />
-            <OutputSection label="Error Output" jobId={job.id} outputType="stderr" />
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      ) : (
+        <>
+          <JobOutputSection
+            job={job}
+            title="Standard output"
+            outputType="stdout"
+          />
+          <JobOutputSection
+            job={job}
+            title="Error output"
+            outputType="stderr"
+          />
+        </>
+      )}
+    </DetailPanel>
   );
 }

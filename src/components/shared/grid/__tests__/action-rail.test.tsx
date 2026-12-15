@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {
   Copy,
@@ -55,6 +55,40 @@ describe("RailTile", () => {
     const tile = screen.getByRole("button", { name: "Copy" })
     expect(tile).not.toHaveAttribute("aria-disabled", "true")
     expect(tile).not.toHaveAttribute("aria-describedby")
+  })
+
+  it("describes a tile that can run with its hint, in a tooltip too", async () => {
+    render(
+      <RailTile
+        label="View"
+        icon={Eye}
+        disabledReason={null}
+        hint="Open the Vaxpipe run page"
+      />,
+    )
+    const tile = screen.getByRole("button", { name: "View" })
+    expect(tile).not.toHaveAttribute("aria-disabled", "true")
+    expect(tile).toHaveAccessibleDescription("Open the Vaxpipe run page")
+    await userEvent.hover(tile)
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("Open the Vaxpipe run page")
+    })
+  })
+
+  it("gives a blocked tile its reason, not its hint", () => {
+    render(
+      <RailTile
+        label="View"
+        icon={Eye}
+        disabledReason="Select one job"
+        hint="Open the Vaxpipe run page"
+      />,
+    )
+    expect(screen.getByRole("button", { name: "View" })).toHaveAccessibleDescription(
+      "Select one job",
+    )
   })
 
   it("composes as a popover trigger", async () => {

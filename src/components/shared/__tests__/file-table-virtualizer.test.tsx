@@ -10,6 +10,7 @@ import {
   useFileTableWindow,
 } from "../file-table";
 import { orderedCells } from "../file-table-utils";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 // The real useVirtualizer: jsdom reports clientHeight 0, so this stubs a 240px
 // window (ten 26px compact rows plus overscan).
@@ -17,6 +18,8 @@ const clientHeight = Object.getOwnPropertyDescriptor(
   Element.prototype,
   "clientHeight",
 );
+
+preloadFileTableBody();
 
 beforeAll(() => {
   Object.defineProperty(Element.prototype, "clientHeight", {

@@ -10,6 +10,7 @@ import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/i
 import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 // jsdom lays nothing out, so the real virtualizer would draw no table rows.
 vi.mock("@tanstack/react-virtual", async () =>
@@ -96,6 +97,8 @@ function expectCompactBand(inside: Element) {
   expect(band).not.toHaveClass("space-y-4");
 }
 
+preloadFileTableBody();
+
 describe("WorkspaceBrowser rendering", () => {
   it("keeps sorting external to the file table", () => {
     const onSortChange = vi.fn();
@@ -147,6 +150,37 @@ describe("WorkspaceBrowser rendering", () => {
       />,
     );
     expect(renderedNames()).toEqual(["alpha.txt", "zeta.txt"]);
+  });
+
+  it("keeps its region undescribed and its rows unindexed until it takes the grid keys (PR 5)", () => {
+    render(
+      <WorkspaceDataTable
+        items={[
+          {
+            id: "alpha",
+            name: "alpha.txt",
+            path: "/alice@bvbrc/home/alpha.txt",
+            type: "txt",
+            size: 2,
+          },
+        ]}
+        isLoading={false}
+        path=""
+        sort={{ field: "name", direction: "asc" }}
+        onSortChange={vi.fn()}
+        onSelect={vi.fn()}
+        onItemDoubleClick={vi.fn()}
+      />,
+    );
+
+    const region = screen.getByRole("region", { name: "Workspace items" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).not.toHaveAttribute("aria-describedby");
+    expect(screen.getByRole("table")).not.toHaveAttribute("aria-rowcount");
+    expect(
+      screen.getAllByRole("row").some((row) => row.hasAttribute("aria-rowindex")),
+    ).toBe(false);
+    expect(screen.getByText("alpha.txt")).toBeInTheDocument();
   });
 
   it("throws when selection mode omits folder activation", () => {

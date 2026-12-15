@@ -27,10 +27,11 @@ import {
   GridFooterSummary,
   GridPager,
   GridSelectAllButton,
+  GridSelectionCount,
+  gridTableErrorMessage,
 } from "@/components/shared/grid/grid-footer";
 import { applyGridKey } from "@/lib/grid/cursor";
 import type { GridKeyAction } from "@/lib/grid/keyboard";
-import { formatInteger } from "@/lib/number-format";
 import { useResourceCollection } from "@/hooks/views/use-resource-collection";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import { useGridDensity } from "@/components/shared/grid/use-grid-density";
@@ -216,10 +217,6 @@ function footerRange(
 
 const genericCollectionErrorMessage =
   "The requested records could not be loaded. Please try again.";
-
-// The table's own line under a failed read; the upstream message is shown once,
-// in the Alert above it.
-const tableErrorMessage = "Results could not be loaded.";
 
 const genericFacetErrorMessage =
   "The filter values could not be loaded. Please try again.";
@@ -845,10 +842,9 @@ export function ResourceCollection<Row extends DataTableRow>({
       }
       selection={
         !collectionError && selectedCount > 0 ? (
-          <span className="flex flex-wrap items-center gap-x-2 font-semibold text-info">
-            {!isAllPagesSelected && (
-              <span>{formatInteger(selectedCount)} selected</span>
-            )}
+          <GridSelectionCount
+            count={isAllPagesSelected ? null : selectedCount}
+          >
             {/* Across pages once the whole page is picked, as the banner
                over the table offered it. Loaded-keyword rows are one page. */}
             {!hasLoadedKeyword && (isAllPagesSelected || isPageSelected) && (
@@ -867,7 +863,7 @@ export function ResourceCollection<Row extends DataTableRow>({
                 }}
               />
             )}
-          </span>
+          </GridSelectionCount>
         ) : undefined
       }
       pager={
@@ -1004,7 +1000,7 @@ export function ResourceCollection<Row extends DataTableRow>({
             scrollRegionLabel={`${profile.label} results table`}
             isLoading={isTableLoading}
             isRefreshing={collection.isPlaceholderData}
-            errorMessage={collectionError ? tableErrorMessage : undefined}
+            errorMessage={collectionError ? gridTableErrorMessage : undefined}
             emptyAction={emptyAction}
             cursorRowId={shownCursorId}
             onKeyAction={onKeyAction}

@@ -1,7 +1,10 @@
 import { test, expect, applyBackendMocks } from "../mocks/backends";
 import {
+  buildJobsOverrides,
   journeyOverrides,
+  mockJobs,
   workspacePopulatedOverrides,
+  type MockJob,
 } from "../fixtures/overrides";
 import { JobsListPage, WorkspacePage } from "../pages";
 
@@ -15,7 +18,7 @@ test.describe("jobs page", () => {
     });
   });
 
-  test("a status filter and a search survive leaving the page, Back, and a refresh", async ({
+  test("a status filter, a search and Archived survive leaving the page, Back, and a refresh", async ({
     page,
   }) => {
     const jobs = new JobsListPage(page);
@@ -23,13 +26,24 @@ test.describe("jobs page", () => {
     await jobs.waitForJob("job-001");
 
     await jobs.filterByStatus("Completed");
+    await expect(jobs.archivedSwitch()).not.toBeChecked();
+    await jobs.archivedSwitch().click();
     await jobs.search("assembly");
-    await jobs.expectUrlParams({ status: "completed", q: "assembly" });
+    await jobs.expectUrlParams({
+      status: "completed",
+      q: "assembly",
+      archived: "true",
+    });
 
     const expectFiltersRestored = async () => {
-      await jobs.expectUrlParams({ status: "completed", q: "assembly" });
+      await jobs.expectUrlParams({
+        status: "completed",
+        q: "assembly",
+        archived: "true",
+      });
       await jobs.expectStatuses(["Completed"]);
       await jobs.expectSearch("assembly");
+      await expect(jobs.archivedSwitch()).toBeChecked();
       await expect(jobs.rowById("job-001")).toBeVisible();
     };
 
@@ -98,5 +112,101 @@ test.describe("jobs page", () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/jobs$/);
     await jobs.expectStatuses([]);
+  });
+});
+
+test.describe("jobs status filter", () => {
+  // A failed job beside the journey's completed and running ones, so Failed and Running each list a row.
+  const failedJob: MockJob = {
+    id: "job-003",
+    app: "GenomeAnnotation",
+    status: "failed",
+    submit_time: "2026-04-10T08:00:00Z",
+    start_time: "2026-04-10T08:05:00Z",
+    completed_time: "2026-04-10T08:20:00Z",
+    owner: "e2e-test-user",
+    parameters: {},
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        // First, so its list, counts and job reads win over the journey's (first match wins). The list mock
+        // filters by the request's `statuses`, as the route does.
+        ...buildJobsOverrides({ jobs: [...mockJobs, failedJob] }),
+        ...workspacePopulatedOverrides,
+        ...journeyOverrides,
+      ],
+    });
+  });
+
+  test("Failed and Running picked in Filters, then the Running chip turned off: the address and the list read follow each step", async ({
+    page,
+  }) => {
+    const jobs = new JobsListPage(page);
+    const reads = jobs.recordListReads();
+    await jobs.goto();
+    await expect(jobs.headerLabel()).toHaveText("Jobs");
+    await jobs.waitForJob("job-001");
+    await jobs.waitForJob("job-003");
+    // The whole list: the read sends no statuses.
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.at(-1)).not.toHaveProperty("statuses");
+
+    await jobs.filterByStatus("Failed");
+    await jobs.expectQuery("?status=failed");
+    await expect.poll(() => reads.at(-1)?.statuses).toEqual(["failed"]);
+    await expect(jobs.rowById("job-003")).toBeVisible();
+    await expect(jobs.rowById("job-001")).toHaveCount(0);
+    await expect(jobs.rowById("job-002")).toHaveCount(0);
+
+    // A second group joins the first; the address and the read list them in the filter's order, not the
+    // order they were picked.
+    await jobs.filterByStatus("Running");
+    await jobs.expectQuery("?status=running&status=failed");
+    await expect
+      .poll(() => reads.at(-1)?.statuses)
+      .toEqual(["running", "failed"]);
+    await expect(jobs.rowById("job-002")).toBeVisible();
+    await expect(jobs.rowById("job-003")).toBeVisible();
+    await expect(jobs.rowById("job-001")).toHaveCount(0);
+    await expect(jobs.statusChip("Running")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(jobs.statusChip("Failed")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(jobs.statusChip("Completed")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    // The footer chip takes its group out of the filter and leaves the other. The list for Failed alone was read
+    // at the first step and is still fresh (the client's 60 s stale time), so the page shows it from the cache
+    // without a new read: the rows are that answer's (the mock lists job-002 only for a read that asks for Running).
+    await jobs.statusChip("Running").click();
+    await jobs.expectQuery("?status=failed");
+    await expect(jobs.rowById("job-002")).toHaveCount(0);
+    await expect(jobs.rowById("job-003")).toBeVisible();
+    // The Updated button re-reads the list the page now shows, whatever its freshness: that read asks for Failed
+    // alone.
+    const readsBeforeRefresh = reads.length;
+    await jobs.updatedButton().click();
+    await expect.poll(() => reads.length).toBeGreaterThan(readsBeforeRefresh);
+    expect(reads.at(-1)?.statuses).toEqual(["failed"]);
+    await jobs.expectQuery("?status=failed");
+    await expect(jobs.rowById("job-003")).toBeVisible();
+    await expect(jobs.rowById("job-002")).toHaveCount(0);
+    await expect(jobs.statusChip("Running")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(jobs.statusChip("Failed")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await jobs.expectStatuses(["Failed"]);
   });
 });

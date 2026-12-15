@@ -83,6 +83,8 @@ export interface ActionPanelShellProps {
   panelSize: { onCommit: (shares: { main: number; detail: number }) => void }
   /** Jobs and Workspace pass their cookie keys (`jobsPanelIds.main`, `workspacePanelIds.main`). */
   mainPanelId?: string
+  /** The main panel's minimum size (default `"20%"`); Jobs keeps the table at half the row (`"50%"`). */
+  mainMinSize?: number | string
   /** Today's ids, unchanged: saved layouts and e2e locators key on them. */
   panelId: string
   /**
@@ -118,6 +120,7 @@ export function ActionPanelShell({
   panelBounds,
   panelSize,
   mainPanelId,
+  mainMinSize = "20%",
   panelId,
   narrowLayout = "none",
   panelLabel = "Details",
@@ -207,6 +210,18 @@ export function ActionPanelShell({
     layoutMismatches,
   ])
 
+  // A new `mainMinSize` (Jobs lowers its 50% once the screen turns out too narrow for it beside
+  // the panel's minimum) re-registers the main panel, and the group takes the new bound only on
+  // its next commit. Bumped from here, the effect above runs in that commit, after the group's
+  // own effects, so an open panel the old bound left collapsed opens under the new one. A
+  // constant `mainMinSize` never bumps it.
+  const appliedMainMinRef = useRef(mainMinSize)
+  useLayoutEffect(() => {
+    if (appliedMainMinRef.current === mainMinSize) return
+    appliedMainMinRef.current = mainMinSize
+    setLayoutMismatches((count) => count + 1)
+  }, [mainMinSize])
+
   return (
     <ResizablePanelGroup
       orientation={stacked ? "vertical" : "horizontal"}
@@ -239,7 +254,7 @@ export function ActionPanelShell({
     >
       <ResizablePanel
         id={mainId}
-        minSize="20%"
+        minSize={mainMinSize}
         className="flex min-h-0 min-w-0 flex-col overflow-hidden"
       >
         {children}

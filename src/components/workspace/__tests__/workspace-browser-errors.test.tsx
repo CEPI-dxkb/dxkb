@@ -10,6 +10,7 @@ import { server } from "@/test-helpers/msw-server";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 const signedIn = vi.hoisted(() => ({
   user: {
@@ -146,6 +147,8 @@ function storedRecentPaths(): string[] {
   const raw = localStorage.getItem(recentWorkspaceFoldersStorageKey);
   return raw ? (JSON.parse(raw) as { path: string }[]).map((folder) => folder.path) : [];
 }
+
+preloadFileTableBody();
 
 beforeEach(() => {
   localStorage.clear();

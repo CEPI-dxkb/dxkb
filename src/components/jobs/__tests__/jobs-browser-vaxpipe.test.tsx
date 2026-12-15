@@ -12,6 +12,7 @@ import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { server } from "@/test-helpers/msw-server";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import {
   createUiPreferencesWrapper,
   nextRefetchInterval,
@@ -19,6 +20,7 @@ import {
 import { stubResizableGeometry } from "@/test-helpers/resizable";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { JobsBrowser } from "../jobs-browser";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 const pushSpy = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async () => ({
@@ -35,6 +37,12 @@ vi.mock("@tanstack/react-virtual", async () =>
 );
 
 stubResizableGeometry(800);
+
+// The browser reads the viewport width for the table's minimum share (`useMediaQuery`), which
+// jsdom lacks: these tests run wide.
+beforeEach(() => {
+  stubMatchMedia(true);
+});
 
 // The page waits on three requests, and its rows stay skeleton cells until all three
 // answer; on a loaded CI runner that can pass the 1 s default of `waitFor` and `findBy*`.
@@ -104,8 +112,11 @@ function rowNames() {
   return within(table)
     .getAllByRole("row")
     .slice(1)
-    .map((row) => within(row).getAllByRole("cell")[3]?.textContent ?? "");
+    // The cells after the checkbox: Status, ID, Service, then Output Name.
+    .map((row) => within(row).getAllByRole("cell")[4]?.textContent ?? "");
 }
+
+preloadFileTableBody();
 
 beforeEach(() => {
   history.replaceState(null, "", "/jobs");
@@ -138,7 +149,7 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     await waitFor(() => {
       expect(rowNames()).toEqual(["newer assembly", "3ft7", "older assembly"]);
     });
-    expect(screen.getByText("Showing 1–3 of 3 jobs")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-3 of 3 jobs")).toBeInTheDocument();
     const runRow = screen.getByRole("row", { name: /sub_run1/ });
     expect(within(runRow).getByText("Vaxpipe")).toBeInTheDocument();
     expect(within(runRow).getByText("Running")).toBeInTheDocument();
@@ -165,10 +176,10 @@ describe("JobsBrowser with Vaxpipe runs", () => {
 
     renderBrowser();
 
-    await waitFor(() => {
-      expect(screen.getByText(/^running:/)).toHaveTextContent("running: 2");
-    });
-    expect(screen.getByText(/^failed:/)).toHaveTextContent("failed: 1");
+    expect(
+      await screen.findByRole("button", { name: "2 running" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 failed" })).toBeInTheDocument();
     await waitFor(() => {
       expect(rowNames()).toEqual(["3ft7", "6xyz"]);
     });
@@ -208,7 +219,7 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     await waitFor(() => {
       expect(rowNames()).toEqual(["6xyz"]);
     });
-    expect(screen.getByText("Showing 1–1 of 1 jobs")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-1 of 1 jobs")).toBeInTheDocument();
     expect(requested[0]).toMatchObject({ statuses: ["failed"] });
   });
 
@@ -230,7 +241,7 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     await waitFor(() => {
       expect(rowNames()).toEqual(["3ft7", "6xyz"]);
     });
-    expect(screen.getByText("Showing 1–2 of 2 jobs")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-2 of 2 jobs")).toBeInTheDocument();
     expect(screen.queryByText(/no jobs/i)).toBeNull();
   });
 
@@ -252,7 +263,7 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     expect(screen.queryByText("Job not found")).toBeNull();
   });
 
-  it("cancels a selected run with KILL, through GoWe and not the BV-BRC kill", async () => {
+  it("cancels a selected run with Kill, once confirmed, through GoWe and not the BV-BRC kill", async () => {
     const cancelled: string[] = [];
     let bvbrcKilled = false;
     server.use(
@@ -279,7 +290,15 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     renderBrowser();
 
     await userEvent.click(await screen.findByRole("row", { name: /sub_run1/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "KILL" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Kill (1 selected)" }),
+    );
+    expect(cancelled).toEqual([]);
+    await userEvent.click(
+      within(
+        await screen.findByRole("alertdialog", { name: "Kill this job?" }),
+      ).getByRole("button", { name: "Kill" }),
+    );
 
     await waitFor(() => {
       expect(cancelled).toEqual(["sub_run1"]);
@@ -292,7 +311,7 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     });
   });
 
-  it("offers no Rerun for a run, and the details link to the run page instead of BV-BRC output", async () => {
+  it("says a run cannot be rerun, and the details link to the run page instead of BV-BRC output", async () => {
     server.use(
       http.post(summaryUrl, summary({})),
       http.post(listUrl, () => HttpResponse.json({ jobs: [], totalTasks: 0 })),
@@ -309,8 +328,12 @@ describe("JobsBrowser with Vaxpipe runs", () => {
       "href",
       "/services/vaxpipe/runs/sub_run1",
     );
-    expect(screen.queryByRole("button", { name: "RERUN" })).toBeNull();
-    expect(screen.getByRole("button", { name: "VIEW" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rerun" })).toHaveAccessibleDescription(
+      "Vaxpipe runs cannot be rerun here",
+    );
+    expect(screen.getByRole("button", { name: "View" })).toHaveAccessibleDescription(
+      "Open the Vaxpipe run page",
+    );
   });
 
   it("keeps the BV-BRC jobs and says the runs are missing when GoWe does not answer, then lists them on Retry", async () => {
@@ -383,7 +406,7 @@ describe("JobsBrowser with Vaxpipe runs", () => {
     });
     await settleBackgroundWork();
     expect(screen.queryByText("3ft7")).toBeNull();
-    expect(screen.getByText("Showing 1–1 of 1 jobs")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-1 of 1 jobs")).toBeInTheDocument();
   });
 
   it("lists no runs and says nothing when this deployment has no GoWe", async () => {
@@ -539,7 +562,7 @@ describe("JobsBrowser paging the jobs and the runs together", () => {
     renderBrowser();
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 1–25 of 32 jobs")).toBeInTheDocument();
+      expect(screen.getByText("Showing 1-25 of 32 jobs")).toBeInTheDocument();
     });
     expect(rowNames()).toEqual(rows.slice(0, 25).map((row) => row.parameters.output_file));
 
@@ -550,7 +573,7 @@ describe("JobsBrowser paging the jobs and the runs together", () => {
         "gap run", "job 26", "late run", "job 27", "job 28", "job 29", "job 30",
       ]);
     });
-    expect(screen.getByText("Showing 26–32 of 32 jobs")).toBeInTheDocument();
+    expect(screen.getByText("Showing 26-32 of 32 jobs")).toBeInTheDocument();
     // The page's own rows from 25 on, and one row before it for each run.
     expect(requested).toContainEqual({ offset: 23, limit: 27 });
   });
@@ -568,20 +591,20 @@ describe("JobsBrowser paging the jobs and the runs together", () => {
     renderBrowser();
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 1–25 of 33 jobs")).toBeInTheDocument();
+      expect(screen.getByText("Showing 1-25 of 33 jobs")).toBeInTheDocument();
     });
     expect(rowNames()).toHaveLength(25);
-    expect(screen.getByRole("button", { name: "Page 2" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Page 3" })).toBeNull();
+    expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "3" })).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Page 2" }));
+    await userEvent.click(screen.getByRole("button", { name: "2" }));
 
     await waitFor(() => {
       expect(rowNames()).toEqual([
         "run 26", "run 27", "run 28", "run 29", "run 30", "job 1", "job 2", "job 3",
       ]);
     });
-    expect(screen.getByText("Showing 26–33 of 33 jobs")).toBeInTheDocument();
+    expect(screen.getByText("Showing 26-33 of 33 jobs")).toBeInTheDocument();
   });
 
   it("places no run against another page's rows that stand in while a page loads", async () => {
@@ -610,7 +633,7 @@ describe("JobsBrowser paging the jobs and the runs together", () => {
       expect(rowNames()).toEqual(["job 25", "job 26", "job 27", "job 28", "job 29", "job 30"]);
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Page 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "1" }));
     // Page two's rows stand in for page one, and the run sorts before all of them: placed against
     // them as a first page, it would flash here.
     await act(async () => {
@@ -673,7 +696,7 @@ describe("JobsBrowser reads", () => {
 
     expect(await screen.findByText("3ft7")).toBeInTheDocument();
     const served = runsServed;
-    await userEvent.click(screen.getByRole("button", { name: "Refresh jobs" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Updated/ }));
 
     await waitFor(() => {
       expect(runsServed).toBe(served + 1);
@@ -698,7 +721,7 @@ describe("JobsBrowser reads", () => {
 
     expect(await screen.findByText("3ft7")).toBeInTheDocument();
     // The run counts as running on the page, but BV-BRC has nothing going.
-    expect(screen.getByText(/^running:/)).toHaveTextContent("running: 1");
+    expect(screen.getByRole("button", { name: "1 running" })).toBeInTheDocument();
     expect(nextRefetchInterval(queryClient, ["jobs-filtered"])).toBe(30_000);
   });
 

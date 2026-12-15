@@ -279,11 +279,6 @@ describe("layout spacing scale", () => {
         'className="@container min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
       ],
     ],
-    [
-      "src/components/jobs/jobs-browser.tsx",
-      ['className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"'],
-    ],
-    ["src/app/jobs/page.tsx", ['className="space-y-flow px-gutter py-3"']],
   ])("%s keeps its toolbar band on the gutter and flow tokens", (file, bands) => {
     const source = read(file);
     for (const band of bands) expect(source).toContain(band);
@@ -299,16 +294,6 @@ describe("layout spacing scale", () => {
       "src/components/workspace/workspace-browser-presentation.tsx",
       '<div className="px-gutter">',
       '<div className="px-4">',
-    ],
-    [
-      "src/components/jobs/jobs-browser.tsx",
-      '<div className="px-gutter">',
-      '<div className="px-4">',
-    ],
-    [
-      "src/app/jobs/page.tsx",
-      '<div className="flex-1 px-gutter">',
-      '<div className="flex-1 px-4">',
     ],
   ])("%s insets the block under its band by the gutter", (file, wrapper, oldWrapper) => {
     const source = read(file);
@@ -349,6 +334,23 @@ describe("layout spacing scale", () => {
     );
   });
 
+  // The Jobs page has no shell: its root (and its loading placeholder, which
+  // repeats it) owns the gutter, the offset under the navbar (the jobs layout's
+  // `main` has none, since the job page below it sets its own), the flow gap
+  // between the header card and the table, and the bottom offset. Its title is
+  // the shared `PageHeader` card, and the old band above the table is gone.
+  it("sits the Jobs page on the gutter and flow tokens, loaded and loading", () => {
+    const root = 'className="flex min-h-0 flex-1 flex-col gap-flow px-gutter py-flow"';
+    const browser = readSource("src/components/jobs/jobs-browser.tsx");
+    expect(browser).toContain(root);
+    expect(browser).toContain('<PageHeader entityType="Jobs" title="Jobs" />');
+    expect(browser).not.toContain("<h1");
+    expect(browser).not.toContain("space-y-flow overflow-hidden px-gutter py-3");
+    const page = readSource("src/app/jobs/page.tsx");
+    expect(page).toContain(root);
+    expect(page).not.toContain("space-y-flow px-gutter py-3");
+  });
+
   // A title-only `PageHeader` card is 70px below `sm` and 78px from it (label,
   // one title line and the card's padding), so each
   // loading placeholder for it is `h-17.5 sm:h-19.5` and the page does not move when
@@ -368,6 +370,7 @@ describe("layout spacing scale", () => {
     "src/app/(views)/strain/loading.tsx",
     "src/app/(views)/surveillance/loading.tsx",
     "src/app/(views)/taxonomy/loading.tsx",
+    "src/app/jobs/page.tsx",
   ])("%s reserves the title-only page header's height while loading", (file) => {
     const source = readSource(file);
     expect(source).toMatch(/<Skeleton className="h-17.5 [^"]*sm:h-19.5" \/>/);

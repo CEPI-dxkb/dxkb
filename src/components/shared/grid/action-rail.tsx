@@ -31,6 +31,12 @@ interface RailTileBaseProps
   labelBreak?: string
   /** Why the tile cannot run now; `null` means it can. */
   disabledReason: string | null
+  /**
+   * What a tile that can run will do, when its label does not say ("Open the
+   * Vaxpipe run page"): its description and tooltip. A blocked tile shows its
+   * reason instead.
+   */
+  hint?: string
   destructive?: boolean
   /** The count bubble: "3", "999+", "All". */
   badge?: string | null
@@ -53,7 +59,8 @@ export function railBadge(count: number, allResults: boolean): string | null {
 
 /**
  * One square action in the rail. A blocked tile stays focusable (`aria-disabled`)
- * and names its reason as its description and in a tooltip. The rest props go to
+ * and names its reason as its description and in a tooltip; a tile that can
+ * run shows its `hint` there, if it has one. The rest props go to
  * the Button, so `<PopoverTrigger render={<RailTile … />} />` works.
  *
  * The name comes from the tile's content, not `aria-label`: the letter, icon,
@@ -68,6 +75,7 @@ export function RailTile({
   icon: Icon,
   letter,
   disabledReason,
+  hint,
   destructive = false,
   badge = null,
   selectedNote,
@@ -76,10 +84,11 @@ export function RailTile({
   onFocus,
   ...rest
 }: RailTileProps) {
-  const reasonId = useId()
+  const descriptionId = useId()
   const blocked = disabledReason !== null
+  const description = blocked ? disabledReason : (hint ?? null)
   return (
-    <Tooltip disabled={!blocked}>
+    <Tooltip disabled={description === null}>
       <TooltipTrigger
         render={
           <Button
@@ -90,7 +99,10 @@ export function RailTile({
             disabled={blocked || loading}
             aria-busy={loading || busy || undefined}
             aria-describedby={
-              [rest["aria-describedby"], blocked ? reasonId : undefined]
+              [
+                rest["aria-describedby"],
+                description === null ? undefined : descriptionId,
+              ]
                 .filter(Boolean)
                 .join(" ") || undefined
             }
@@ -148,14 +160,14 @@ export function RailTile({
           </span>
         ) : null}
       </TooltipTrigger>
-      {blocked ? (
+      {description === null ? null : (
         <>
-          <span id={reasonId} className="sr-only">
-            {disabledReason}
+          <span id={descriptionId} className="sr-only">
+            {description}
           </span>
-          <TooltipContent side="left">{disabledReason}</TooltipContent>
+          <TooltipContent side="left">{description}</TooltipContent>
         </>
-      ) : null}
+      )}
     </Tooltip>
   )
 }

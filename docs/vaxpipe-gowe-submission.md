@@ -121,7 +121,9 @@ row's `output_destination`, since GoWe has no output-name field; the sample when
 the list's row does not carry the destination), GoWe's `created_at` as Submit and `completed_at` as
 Completed; GoWe's list has no start time, output folder or parameters, so a run
 has none of those. Double-click and View open the run's page (at any stage),
-Kill cancels it through GoWe, and Rerun and Show are not offered. The counts
+Kill cancels it through GoWe once the dialog is confirmed, and Rerun and Show
+folder stay listed, disabled with their reasons ("Vaxpipe runs cannot be rerun
+here", "This job has no output folder yet"). The counts
 (status summary and the service filter) include the runs.
 
 The BV-BRC list is paged by its server and GoWe's is not, so a page is cut

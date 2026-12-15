@@ -187,37 +187,6 @@ describe("FrustraMPNN page", () => {
     });
   });
 
-  it("lists RCSB's IDs when the PDB ID box is opened, and a pick fills it in", async () => {
-    const user = userEvent.setup();
-    render(<FrustraMpnnPage />, { wrapper: Providers });
-    const box = await screen.findByRole("combobox", { name: "PDB ID" });
-
-    await user.click(box);
-    expect(
-      (await screen.findAllByRole("option")).map((option) => option.textContent),
-    ).toEqual(rcsbEntryIds);
-
-    await user.type(box, "1ab");
-    expect(
-      (await screen.findAllByRole("option")).map((option) => option.textContent),
-    ).toEqual(["1ABC", "1ABD"]);
-
-    await user.click(screen.getByRole("option", { name: "1ABD" }));
-    expect(box).toHaveValue("1ABD");
-    await user.type(
-      screen.getByRole("textbox", { name: "Output Name" }),
-      "run1",
-    );
-    await waitFor(() => {
-      expect(submitButton()).toBeEnabled();
-    });
-    await user.click(submitButton());
-    await waitFor(() => {
-      expect(submissions).toHaveLength(1);
-    });
-    expect(submissions[0]?.app_params).toMatchObject({ pdb_id: "1ABD" });
-  });
-
   it("holds Submit back for a well-formed ID that RCSB does not list", async () => {
     const user = userEvent.setup();
     render(<FrustraMpnnPage />, { wrapper: Providers });

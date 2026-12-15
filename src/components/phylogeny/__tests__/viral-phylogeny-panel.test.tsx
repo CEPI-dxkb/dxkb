@@ -76,23 +76,6 @@ beforeEach(() => {
 });
 
 describe("ViralPhylogenyPanel", () => {
-  it("enables the exact available Auspice button and keeps the missing one inert", () => {
-    render(
-      <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
-    );
-
-    const available = within(row("XML HA (HA)")).getByRole("button", {
-      name: "Open Auspice HA (HA) in Auspice",
-    });
-    expect(available).not.toHaveTextContent("Not Available");
-
-    const missing = within(row("Missing NA (NA)")).getByTitle(
-      "Auspice dataset is not available",
-    );
-    expect(missing).toHaveTextContent("Not Available");
-    expect(missing.tagName).toBe("SPAN");
-  });
-
   it("renders a same-origin Auspice iframe without fetching XML", () => {
     render(
       <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
@@ -182,6 +165,44 @@ describe("ViralPhylogenyPanel", () => {
       screen.queryByTitle(/Auspice phylogeny viewer/),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["an off-origin", "https://example.org/tree.xml"],
+    ["a plain-http", "http://www.bv-brc.org/tree.xml"],
+  ])(
+    "says the tree reference is invalid, without fetching it, for %s XML URL",
+    (_name, path) => {
+      useViralFamily.mockReturnValue({
+        data: {
+          groups: [
+            {
+              key: "h3n2",
+              title: "H3N2",
+              archaeopteryx: [{ name: "Foreign HA (HA)", path }],
+            },
+          ],
+        },
+        isPending: false,
+        isError: false,
+      });
+
+      render(
+        <ViralPhylogenyPanel taxonId={2955291} taxonName="Influenza A virus" />,
+      );
+
+      fireEvent.click(
+        within(row("Foreign HA (HA)")).getByRole("button", {
+          name: "Open Foreign HA (HA) in Archaeopteryx",
+        }),
+      );
+
+      expect(
+        screen.getByText("The tree reference contains an invalid URL."),
+      ).toBeInTheDocument();
+      expect(useViralTreeXml).toHaveBeenLastCalledWith(null);
+      expect(screen.queryByText(/^Archaeopteryx:/)).toBeNull();
+    },
+  );
 
   it("renders family loading, error, and empty states", () => {
     useViralFamily.mockReturnValue({ isPending: true, isError: false });

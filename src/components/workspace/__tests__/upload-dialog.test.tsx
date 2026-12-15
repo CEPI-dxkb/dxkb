@@ -207,6 +207,9 @@ describe("UploadDialog", () => {
         paths: [`${targetPath}/second.fq`],
       }),
     );
+    expect(
+      await screen.findByRole("button", { name: "Start Upload" }),
+    ).toBeEnabled();
   });
 
   it("reports each uploaded file's path and type once all are in", async () => {

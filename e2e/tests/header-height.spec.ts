@@ -16,7 +16,9 @@ const headerHeightWithMobileSearch = 110;
 // WCAG 2.5.8 minimum target size.
 const minTarget = 24;
 // 320 and 375 are phones; 768 is where DXKBCORE-376's no-clipping contract starts.
-const widths = [320, 375, 768, 1023, 1024, 1280, 1536];
+const phoneWidths = [320, 375];
+const noClippingWidths = [768, 1023, 1024, 1280, 1536];
+const widths = [...phoneWidths, ...noClippingWidths];
 const pages = ["/", "/organisms/bacteria"];
 
 async function expectCompactHeader(page: Page, width: number) {
@@ -64,11 +66,25 @@ test.describe("compact header (signed out)", () => {
   });
 
   for (const path of pages) {
-    for (const width of widths) {
+    for (const width of phoneWidths) {
       test(`${path} at ${String(width)}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(path);
         await expectCompactHeader(page, width);
+      });
+    }
+    // From 768px up the header also never clips (header-overflow.spec.ts takes the widths in
+    // between): Sign In and Sign Up stay whole on screen and the page does not scroll sideways.
+    for (const width of noClippingWidths) {
+      test(`${path} at ${String(width)}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(path);
+        await expectCompactHeader(page, width);
+        const navbar = new Navbar(page);
+        for (const link of [navbar.signInLink(), navbar.signUpLink()]) {
+          await navbar.expectFullyInViewport(link);
+        }
+        await navbar.expectNoSidewaysScroll(width);
       });
     }
   }

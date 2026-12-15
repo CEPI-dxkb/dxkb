@@ -1338,13 +1338,30 @@ describe("createSharedCache shared state", () => {
     expect(console.info).toHaveBeenCalledWith("shared-cache same: upstream marked back up");
   });
 
-  it("keeps its state on globalThis under a registered symbol", async () => {
-    await plainCache(() => Promise.resolve("value"), "registered").get("a");
-    const registry = (globalThis as unknown as Record<symbol, unknown>)[
-      Symbol.for("dxkb.sharedCache.v2")
-    ];
-    expect(registry).toBeInstanceOf(Map);
-    expect((registry as Map<string, unknown>).has("registered")).toBe(true);
+  it("serves a value loaded through one copy of the module to another copy, as route handlers and pages need", async () => {
+    // A production build gives route handlers and pages separate module
+    // copies; what one loaded the other must find.
+    vi.resetModules();
+    const routeCopy = await import("@/lib/shared-cache");
+    vi.resetModules();
+    const pageCopy = await import("@/lib/shared-cache");
+    expect(pageCopy.createSharedCache).not.toBe(routeCopy.createSharedCache);
+
+    const routeLoad = vi.fn<Loader>(() => Promise.resolve("from-route"));
+    const pageLoad = vi.fn<Loader>(() => Promise.resolve("from-page"));
+    const options = { name: "two-copies", freshMs, retryMs, cacheError };
+    const routeCache = routeCopy.createSharedCache<string, string>({
+      ...options,
+      load: routeLoad,
+    });
+    const pageCache = pageCopy.createSharedCache<string, string>({
+      ...options,
+      load: pageLoad,
+    });
+
+    await expect(routeCache.get("a")).resolves.toBe("from-route");
+    await expect(pageCache.get("a")).resolves.toBe("from-route");
+    expect(pageLoad).not.toHaveBeenCalled();
   });
 
   it("clear() resets one cache's entries and breaker and leaves the others", async () => {

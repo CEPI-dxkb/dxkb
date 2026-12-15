@@ -345,7 +345,11 @@ export const WorkspaceDataTable = forwardRef<
       },
       // Workspace's own rule (`computeNextSelection`): Shift picks the range from the anchor.
       onExtend: (item) => {
-        select(item, { ctrlOrMeta: false, shift: true });
+        select(item, {
+          ctrlOrMeta: false,
+          shift: true,
+          fallbackAnchorPath: cursorPath,
+        });
       },
       setCursorIndex: (index) => {
         const item = index >= 0 ? items.at(index) : undefined;

@@ -170,7 +170,9 @@ export function WorkspaceUploadPanel({
   const queryClient = useQueryClient();
 
   const addFiles = (newFiles: FileList | File[]) => {
-    setFiles((prev) => mergeFiles(prev, newFiles));
+    // A snapshot: clearing the input empties a live FileList before the updater runs.
+    const added = Array.from(newFiles);
+    setFiles((prev) => mergeFiles(prev, added));
   };
 
   const removeFile = (name: string) => {

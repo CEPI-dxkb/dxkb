@@ -162,7 +162,18 @@ function WithReason({
   if (!reason) return children;
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>
+      <TooltipTrigger
+        render={
+          // A disabled control takes no focus, so the wrapper is the tab stop that opens the
+          // reason from the keyboard, and it carries the reason as its name.
+          <span
+            className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            tabIndex={0}
+            role="group"
+            aria-label={reason}
+          />
+        }
+      >
         {children}
         <span id={reasonId} className="sr-only">
           {reason}

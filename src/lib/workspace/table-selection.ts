@@ -7,6 +7,8 @@ export function normalizePath(p: string | undefined): string {
 export interface SelectionModifiers {
   ctrlOrMeta: boolean;
   shift: boolean;
+  /** Where a Shift range starts when there is no anchor (the keyboard cursor). */
+  fallbackAnchorPath?: string | null;
 }
 
 export interface SelectionResult {
@@ -49,9 +51,14 @@ export function computeNextSelection(
     };
   }
 
-  const anchorIndex = orderedItems.findIndex(
-    (i) => normalizePath(i.path) === normalizePath(anchorPath ?? ""),
-  );
+  const indexOfPath = (path: string) =>
+    orderedItems.findIndex((i) => normalizePath(i.path) === normalizePath(path));
+  let rangeStartPath = anchorPath;
+  let anchorIndex = indexOfPath(anchorPath ?? "");
+  if (anchorIndex < 0 && modifiers.fallbackAnchorPath) {
+    anchorIndex = indexOfPath(modifiers.fallbackAnchorPath);
+    rangeStartPath = modifiers.fallbackAnchorPath;
+  }
   const clickedIndex = orderedItems.findIndex(
     (i) => normalizePath(i.path) === clickedPath,
   );
@@ -69,6 +76,6 @@ export function computeNextSelection(
 
   return {
     nextSelection,
-    nextAnchorPath: anchorPath,
+    nextAnchorPath: rangeStartPath,
   };
 }

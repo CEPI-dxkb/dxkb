@@ -81,6 +81,7 @@ export function WorkspaceFooter({
         <GridUpdatedButton
           updatedAt={updatedAt || undefined}
           refreshing={refreshing}
+          disabled={refreshing}
           onRefresh={onRefresh}
         />
       }

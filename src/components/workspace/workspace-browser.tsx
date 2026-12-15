@@ -595,7 +595,7 @@ function useWorkspaceBrowser({
             : undefined,
       }}
       filtered={
-        !isJobResultView && (deferredSearchQuery !== "" || typeFilter !== "all")
+        !isJobResultView && (deferredSearchQuery.trim() !== "" || typeFilter !== "all")
       }
       onClearFilters={() => {
         setSearchQuery("");

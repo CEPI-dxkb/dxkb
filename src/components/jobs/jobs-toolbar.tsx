@@ -4,8 +4,15 @@ import { Archive } from "lucide-react";
 import {
   GridSearchInput,
   GridToolbar,
+  GridToolbarFoldable,
 } from "@/components/shared/grid/grid-toolbar";
+import { GridToolbarOverflowButton } from "@/components/shared/grid/grid-toolbar-overflow-button";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 import { JobsDateFilter } from "./jobs-date-filter";
@@ -50,9 +57,14 @@ export function JobsToolbar({
   dateTo,
   onDateFilterChange,
 }: JobsToolbarProps) {
-  // The grid card's top strip: the search, Filters, then the date range and Archived.
+  // The grid card's top strip: the search, Filters, then the date range and Archived. One line at
+  // every width, so opening the details panel never moves the rows: under @xl Filters and the date
+  // range show their icons alone, and under @sm the Archived switch moves into "More filters",
+  // whose trigger is marked while it is on.
   return (
     <GridToolbar
+      oneLine
+      overflowBelow="sm"
       search={
         <GridSearchInput
           value={searchQuery}
@@ -80,30 +92,72 @@ export function JobsToolbar({
             dateTo={dateTo}
             onFilterChange={onDateFilterChange}
           />
-          <div className="flex items-center gap-2">
-            <Switch
+          <GridToolbarFoldable>
+            <ArchivedSwitch
               id="include-archived"
-              size="sm"
               checked={includeArchived}
-              onCheckedChange={(checked) => {
-                onIncludeArchivedChange(checked);
-              }}
+              onCheckedChange={onIncludeArchivedChange}
             />
-            <Label
-              htmlFor="include-archived"
-              variant="option"
-              leading="normal"
-              className="cursor-pointer"
-            >
-              {/* The inner span sets the icon gap (the label's own gap is wider). */}
-              <span className="flex items-center gap-1">
-                <Archive className="size-3.5" />
-                Archived
-              </span>
-            </Label>
-          </div>
+          </GridToolbarFoldable>
         </>
       }
+      end={
+        // A popover holding the same switch, not a menu: Popover is already in /jobs' first load
+        // (Filters, the date range), and a menu library would add about 20 KB for one control.
+        <Popover>
+          <PopoverTrigger
+            render={
+              <GridToolbarOverflowButton
+                label="More filters"
+                activeCount={includeArchived ? 1 : 0}
+              />
+            }
+          />
+          <PopoverContent align="end" className="w-auto" aria-label="More filters">
+            <ArchivedSwitch
+              id="include-archived-more"
+              checked={includeArchived}
+              onCheckedChange={onIncludeArchivedChange}
+            />
+          </PopoverContent>
+        </Popover>
+      }
     />
+  );
+}
+
+/** The Archived switch, drawn in the row and, under @sm, in the More filters popover. */
+function ArchivedSwitch({
+  id,
+  checked,
+  onCheckedChange,
+}: {
+  id: string;
+  checked: boolean;
+  onCheckedChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Switch
+        id={id}
+        size="sm"
+        checked={checked}
+        onCheckedChange={(value) => {
+          onCheckedChange(value);
+        }}
+      />
+      <Label
+        htmlFor={id}
+        variant="option"
+        leading="normal"
+        className="cursor-pointer"
+      >
+        {/* The inner span sets the icon gap (the label's own gap is wider). */}
+        <span className="flex items-center gap-1">
+          <Archive className="size-3.5" />
+          Archived
+        </span>
+      </Label>
+    </div>
   );
 }

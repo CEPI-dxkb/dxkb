@@ -13,6 +13,7 @@ import {
 import type { ColumnDef } from "@tanstack/react-table";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { valueImportsMatching } from "@/test-helpers/static-imports";
+import type { FileTableLook, GridDensity } from "@/lib/grid/density";
 import type { FileTableFeatures, FileTableHandle } from "../file-table";
 
 type FileTableModule = typeof import("../file-table");
@@ -198,6 +199,8 @@ function Table({
   leadingRowCount = 0,
   rowIndexing,
   tableRef,
+  look,
+  density,
 }: {
   data: Job[];
   start?: number;
@@ -205,6 +208,8 @@ function Table({
   /** As Jobs passes them (plan §8.1): the table's `aria-rowcount` and the first row's index. */
   rowIndexing?: { rowCount: number; firstRowIndex: number };
   tableRef?: Ref<FileTableHandle>;
+  look?: FileTableLook;
+  density?: GridDensity;
 }) {
   const [cursor, setCursor] = useState(start);
   const { FileTable } = fileTable;
@@ -221,6 +226,8 @@ function Table({
       onSort={vi.fn()}
       tabIndex={0}
       leadingRowCount={leadingRowCount}
+      look={look}
+      density={density}
       ariaRowCount={rowIndexing?.rowCount}
       cursorIndex={cursor}
       onKeyDown={(event) => {
@@ -302,6 +309,25 @@ describe("FileTable before its virtualizer loads", () => {
 
     tableRef.current?.scrollToRow(-1);
     expect(scroller.scrollTop).toBe(0);
+  });
+
+  it("the files look draws 36 px rows whatever the density", () => {
+    headerHeight = 40;
+    const tableRef = createRef<FileTableHandle>();
+    render(
+      <Table
+        data={jobs(1000)}
+        look="files"
+        density="comfortable"
+        leadingRowCount={2}
+        tableRef={tableRef}
+      />,
+    );
+
+    expect(region().style.getPropertyValue("--grid-row-h")).toBe("36px");
+    expect(spacerHeight("bottom")).toBe(`${String(900 * 36)}px`);
+    tableRef.current?.scrollToRow(30);
+    expect(region().scrollTop).toBe(40 + 33 * 36 - viewportHeight);
   });
 
   it("scrolls the cursor row into view after an arrow key", async () => {

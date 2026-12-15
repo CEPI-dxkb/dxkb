@@ -360,4 +360,32 @@ describe("FileTable virtualizer offsets", () => {
     );
     expect(measure).toHaveBeenCalledTimes(1);
   });
+
+  it("the files look estimates and offsets by 36 px, and re-measures once on a switch", () => {
+    headerHeight = 40;
+    const { rerender } = render(<Table density="compact" leadingRowCount={2} />);
+    expect(measure).not.toHaveBeenCalled();
+
+    rerender(<Table look="files" density="compact" leadingRowCount={2} />);
+
+    expect((lastOptions.current.estimateSize as () => number)()).toBe(36);
+    expect(lastOptions.current).toEqual(
+      expect.objectContaining({
+        scrollMargin: 40 + 2 * 36,
+        scrollPaddingStart: 40,
+      }),
+    );
+    expect(measure).toHaveBeenCalledTimes(1);
+  });
+
+  it("the files look ignores a density change: no re-measure", () => {
+    headerHeight = 40;
+    const { rerender } = render(
+      <Table look="files" density="compact" leadingRowCount={2} />,
+    );
+    rerender(<Table look="files" density="comfortable" leadingRowCount={2} />);
+
+    expect((lastOptions.current.estimateSize as () => number)()).toBe(36);
+    expect(measure).not.toHaveBeenCalled();
+  });
 });

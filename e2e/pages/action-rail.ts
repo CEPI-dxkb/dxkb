@@ -1,4 +1,30 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { awaitPanelLayoutCommitted } from "../a11y/settle";
+
+/** The `ring-2` of badge.tsx's `selection-count` variant, which paints outside the bubble's box. */
+const bubbleRingWidth = 2;
+
+function withRing(box: RailBox): RailBox {
+  return {
+    left: box.left - bubbleRingWidth,
+    right: box.right + bubbleRingWidth,
+    top: box.top - bubbleRingWidth,
+    bottom: box.bottom + bubbleRingWidth,
+  };
+}
+
+/** A rendered element's box in viewport coordinates. */
+async function boxOf(locator: Locator): Promise<RailBox> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("The element is not rendered");
+  return {
+    left: box.x,
+    right: box.x + box.width,
+    top: box.y,
+    bottom: box.y + box.height,
+  };
+}
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -91,6 +117,102 @@ export class ActionRail {
   }
 
   /**
+   * Opens or closes the panel with its toggle (nothing to do when it already is), then waits for
+   * the split's committed layout.
+   */
+  async setPanelOpen(open: boolean): Promise<void> {
+    await awaitPanelLayoutCommitted(this.page);
+    const done = (this.within ?? this.page).getByRole("button", {
+      name: open ? "Hide details panel" : "Show details panel",
+      exact: true,
+    });
+    if (!(await done.isVisible())) {
+      await this.toggle().click();
+      await expect(done).toBeVisible();
+    }
+    await awaitPanelLayoutCommitted(this.page);
+  }
+
+  /** The count bubble on a tile whose action counts the selection (the "2" on "Download (2 selected)"). */
+  tileBubble(label: string): Locator {
+    return this.tile(label).locator('[data-slot="rail-tile-badge"] > *');
+  }
+
+  /** A tile's count bubble with its 2 px ring, in viewport coordinates. */
+  async tileBubbleBoxWithRing(label: string): Promise<RailBox> {
+    return withRing(await boxOf(this.tileBubble(label)));
+  }
+
+  /** A tile's box in viewport coordinates. */
+  async tileBox(label: string): Promise<RailBox> {
+    return boxOf(this.tile(label));
+  }
+
+  /**
+   * The open tooltip that says `text`. Found by its popup, since a blocked tile also carries its
+   * reason in a screen-reader-only description; kept on the popup's `data-slot` because Base UI's
+   * tooltip popup has no `role=tooltip`.
+   */
+  tooltip(text: string): Locator {
+    return this.page
+      .locator("[data-slot='tooltip-content']")
+      .filter({ has: this.page.getByText(text, { exact: true }) });
+  }
+
+  /**
+   * Where the tiles' group clips the tiles it scrolls: its padding box, from its client rect and
+   * client size (its scrollbar is hidden, so nothing is reserved beside it).
+   */
+  async tilesClipBox(): Promise<RailBox> {
+    return this.tiles().evaluate((group) => {
+      const rect = group.getBoundingClientRect();
+      const left = rect.left + group.clientLeft;
+      const top = rect.top + group.clientTop;
+      return {
+        left,
+        right: left + group.clientWidth,
+        top,
+        bottom: top + group.clientHeight,
+      };
+    });
+  }
+
+  /** The tiles' group's vertical scroll position and extent. */
+  async tilesScroll(): Promise<{
+    scrollTop: number;
+    scrollHeight: number;
+    clientHeight: number;
+  }> {
+    return this.tiles().evaluate((group) => ({
+      scrollTop: group.scrollTop,
+      scrollHeight: group.scrollHeight,
+      clientHeight: group.clientHeight,
+    }));
+  }
+
+  /** Scrolls the tiles' group to its end. */
+  async scrollTilesToEnd(): Promise<void> {
+    await this.tiles().evaluate((group) => {
+      group.scrollTop = group.scrollHeight;
+    });
+  }
+
+  /**
+   * How far the tiles' group and the whole rail around it (the toggle and the group) overflow
+   * sideways (`scrollWidth - clientWidth`): 0 or less when nothing scrolls sideways.
+   */
+  async sidewaysOverflow(): Promise<{ group: number; rail: number }> {
+    return this.tiles().evaluate((group) => {
+      const rail = group.closest('[data-slot="action-rail"]');
+      if (!rail) throw new Error("The Actions group is not in a rail");
+      return {
+        group: group.scrollWidth - group.clientWidth,
+        rail: rail.scrollWidth - rail.clientWidth,
+      };
+    });
+  }
+
+  /**
    * Where the rail sits in its card, measured against the card's content
    * box (the card minus its borders, which is what clips the rail) and not
    * the rail element. Left/right/top/bottom are viewport coordinates; the
@@ -99,7 +221,7 @@ export class ActionRail {
    */
   async geometryInCard(): Promise<RailGeometry> {
     await this.page.evaluate(() => document.fonts.ready);
-    return this.toggle().evaluate((toggle) => {
+    const geometry = await this.toggle().evaluate((toggle) => {
       const card = toggle.closest('[data-slot="action-panel-card"]');
       if (!card) throw new Error("The rail is not inside an action panel card");
       const box = (el: Element) => {
@@ -120,20 +242,14 @@ export class ActionRail {
       const bubble = badge?.firstElementChild
         ? box(badge.firstElementChild)
         : null;
-      // The `ring-2` of badge.tsx's `selection-count` variant.
-      const ringWidth = 2;
-      return {
-        content,
-        tile: box(tile),
-        toggle: box(toggle),
-        bubbleWithRing: bubble && {
-          left: bubble.left - ringWidth,
-          right: bubble.right + ringWidth,
-          top: bubble.top - ringWidth,
-          bottom: bubble.bottom + ringWidth,
-        },
-      };
+      return { content, tile: box(tile), toggle: box(toggle), bubble };
     });
+    return {
+      content: geometry.content,
+      tile: geometry.tile,
+      toggle: geometry.toggle,
+      bubbleWithRing: geometry.bubble && withRing(geometry.bubble),
+    };
   }
 }
 

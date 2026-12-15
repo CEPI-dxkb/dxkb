@@ -125,7 +125,7 @@ describe("disabled controls receive the pointer, for the not-allowed cursor", ()
       "checkbox",
     ],
   ] as const)(
-    "%s shows the cursor and dims on its span, and the label beside it shows the cursor",
+    "%s shows the cursor and dims on its span, and the label beside it shows the cursor and dims",
     (_name, ui, role) => {
       render(ui());
       const control = screen.getByRole(role, { name: "Choice" });
@@ -139,6 +139,9 @@ describe("disabled controls receive the pointer, for the not-allowed cursor", ()
       expect(classes(control)).toContain("peer");
       expect(classes(screen.getByText("Choice"))).toContain(
         "peer-data-disabled:cursor-not-allowed",
+      );
+      expect(classes(screen.getByText("Choice"))).toContain(
+        "peer-data-disabled:opacity-50",
       );
     },
   );

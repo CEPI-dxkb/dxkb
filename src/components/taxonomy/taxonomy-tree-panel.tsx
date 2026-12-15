@@ -63,7 +63,6 @@ export function TaxonomyTreePanel({
       }
       sidePanel={
         <InfoPanel
-          variant="search"
           activeTab="taxonomy"
           selectedRow={singleRow}
           selectedIds={selectedRows.map((r) => String(r.taxon_id))}

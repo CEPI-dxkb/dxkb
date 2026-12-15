@@ -129,3 +129,21 @@ it("cuts a long value inside the band and keeps it whole in the chip's title", (
   expect(chip(text)).toHaveAttribute("title", interpretation);
   expect(chip(text)).toHaveAttribute("data-tone", "neutral");
 });
+
+it("marks the band's heading for the shell's heading focus", () => {
+  render(
+    <InfoPanel
+      selectedIds={["genome-1"]}
+      activeTab="genome"
+      selectedRow={{ genome_name: "E. coli" }}
+    />,
+  );
+  const heading = screen.getByRole("heading", { name: "E. coli" });
+  expect(heading).toHaveAttribute("data-panel-heading");
+  expect(heading).toHaveAttribute("tabindex", "-1");
+});
+
+it("marks a record still loading busy, so a heading focus Enter asked for waits for it", () => {
+  render(<InfoPanel selectedIds={["genome-1"]} activeTab="genome" isLoading />);
+  expect(screen.getByText("Loading...")).toHaveAttribute("aria-busy", "true");
+});

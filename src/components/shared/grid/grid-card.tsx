@@ -40,8 +40,11 @@ export function GridCard({
   fill = true,
 }: GridCardProps) {
   const [dragging, setDragging] = useState(false)
-  // dragenter/dragleave fire for every child crossed, and `relatedTarget` can be null in
-  // WebKit, so the card counts the crossings instead.
+  // dragenter/dragleave fire for every child crossed (the next child's enter before the last
+  // one's leave), so the card counts the crossings and a leave into a child only lowers the
+  // count. A leave to outside the card, or with no `relatedTarget` (out of the window, a removed
+  // child, or WebKit, which can leave it null), resets the count and hides the overlay; if the
+  // pointer is still over the card, its next dragover shows the overlay again.
   const depth = useRef(0)
   const dropHandlers = onFilesDropped
     ? {
@@ -53,11 +56,18 @@ export function GridCard({
         onDragOver: (event: DragEvent<HTMLDivElement>) => {
           if (!hasFiles(event)) return
           event.preventDefault()
+          event.dataTransfer.dropEffect = "copy"
           setDragging(true)
         },
         onDragLeave: (event: DragEvent<HTMLDivElement>) => {
           if (!hasFiles(event)) return
-          depth.current = Math.max(0, depth.current - 1)
+          // Leaving the card, or a child removed under the pointer (its leave never pairs with
+          // an enter), ends the drag whatever the count says.
+          const into = event.relatedTarget
+          depth.current =
+            into instanceof Node && event.currentTarget.contains(into)
+              ? Math.max(0, depth.current - 1)
+              : 0
           if (depth.current === 0) setDragging(false)
         },
         onDrop: (event: DragEvent<HTMLDivElement>) => {
@@ -65,7 +75,8 @@ export function GridCard({
           event.preventDefault()
           depth.current = 0
           setDragging(false)
-          onFilesDropped(Array.from(event.dataTransfer.files))
+          const files = Array.from(event.dataTransfer.files)
+          if (files.length > 0) onFilesDropped(files)
         },
       }
     : undefined

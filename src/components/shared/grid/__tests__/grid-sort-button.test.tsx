@@ -50,4 +50,23 @@ describe("GridSortButton", () => {
     render(<GridSortButton label="Length" direction={false} onToggle={vi.fn()} />)
     expect(screen.getByRole("button", { name: "Sort by Length" }).className).not.toMatch(/flex-row-reverse/)
   })
+
+  it("quiet marks the sorted column with weight, not a fill", () => {
+    render(<GridSortButton label="Name" direction="asc" onToggle={vi.fn()} quiet />)
+    const button = screen.getByRole("button", { name: "Sort by Name" })
+    expect(button).toHaveAttribute("data-variant", "grid-sort-quiet")
+    expect(button).toHaveAttribute("data-sorted")
+    expect(button.className).not.toContain("bg-info/15")
+    expect(button.className).toContain("data-sorted:font-semibold")
+    expect(button.querySelector("svg")).toHaveClass("text-foreground")
+    expect(button.querySelector("svg")).not.toHaveClass("text-info")
+  })
+
+  it("keeps the filled pill and the info arrow without quiet", () => {
+    render(<GridSortButton label="Name" direction="asc" onToggle={vi.fn()} />)
+    const button = screen.getByRole("button", { name: "Sort by Name" })
+    expect(button).toHaveAttribute("data-variant", "grid-sort")
+    expect(button.className).toContain("data-sorted:bg-info/15")
+    expect(button.querySelector("svg")).toHaveClass("text-info")
+  })
 })

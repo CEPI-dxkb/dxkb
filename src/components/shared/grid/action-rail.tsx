@@ -177,6 +177,12 @@ interface ActionRailProps {
   onToggle: () => void
   /** The id of the panel body the toggle controls; `undefined` while it is not mounted. */
   panelBodyId: string | undefined
+  /**
+   * Why the toggle cannot open the panel now (a group too narrow for it); `null` or omitted means
+   * it can. The toggle stays focusable (`aria-disabled`) and names the reason as its description
+   * and in a tooltip, as a blocked tile does.
+   */
+  toggleDisabledReason?: string | null
   children?: ReactNode
   /** Stacked layout: the rail is a row and its tiles scroll sideways. */
   narrow: boolean
@@ -190,9 +196,11 @@ export function ActionRail({
   open,
   onToggle,
   panelBodyId,
+  toggleDisabledReason = null,
   children,
   narrow,
 }: ActionRailProps) {
+  const reasonId = useId()
   const ToggleIcon = open ? PanelRightClose : PanelRightOpen
   const label = open ? "Hide details panel" : "Show details panel"
   return (
@@ -205,16 +213,37 @@ export function ActionRail({
       )}
     >
       <div className="flex shrink-0 justify-center px-1 pt-1">
-        <Button
-          type="button"
-          variant="ghost-row"
-          size="rail"
-          aria-label={label}
-          aria-controls={panelBodyId}
-          onClick={onToggle}
-        >
-          <ToggleIcon aria-hidden />
-        </Button>
+        {/* Always inside the Tooltip, so a reason coming or going never remounts the focused
+           toggle. */}
+        <Tooltip disabled={toggleDisabledReason === null}>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost-row"
+                size="rail"
+                aria-label={label}
+                aria-controls={panelBodyId}
+                focusableWhenDisabled
+                disabled={toggleDisabledReason !== null}
+                aria-describedby={
+                  toggleDisabledReason === null ? undefined : reasonId
+                }
+                onClick={onToggle}
+              />
+            }
+          >
+            <ToggleIcon aria-hidden />
+          </TooltipTrigger>
+          {toggleDisabledReason === null ? null : (
+            <>
+              <span id={reasonId} className="sr-only">
+                {toggleDisabledReason}
+              </span>
+              <TooltipContent side="left">{toggleDisabledReason}</TooltipContent>
+            </>
+          )}
+        </Tooltip>
       </div>
       {/* The scroll area clips at its padding box. Its `px-1` puts the same 4 px
           on both sides of the 60 px tile (the rail is 68 px, `w-17`), and the

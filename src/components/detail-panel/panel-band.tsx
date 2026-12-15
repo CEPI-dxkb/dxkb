@@ -45,9 +45,11 @@ export function PanelBand({
           <span className="truncate text-xs leading-4 text-foreground/75">
             {kicker}
           </span>
-          {/* Focusable from script only: Enter on a grid row moves focus here (plan §8.3). */}
+          {/* Focusable from script only: `ActionPanelShell` moves focus here when the toggle or
+              Enter on a grid row opens the panel (plan §8.6), and finds it by `data-panel-heading`. */}
           <h3
             tabIndex={-1}
+            data-panel-heading
             className="line-clamp-2 rounded-sm text-sm leading-5 font-semibold wrap-break-word text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {title}

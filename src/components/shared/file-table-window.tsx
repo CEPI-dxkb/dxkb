@@ -12,7 +12,6 @@ import {
   type RefObject,
 } from "react";
 import type { Row, RowData } from "@tanstack/react-table";
-import { gridRowHeightPx, type GridDensity } from "@/lib/grid/density";
 import { lazyModule } from "@/lib/lazy-module";
 import type { FileTableFeatures } from "./file-table";
 
@@ -59,7 +58,8 @@ interface FileTableWindowBodyProps<T extends RowData> {
   rows: Row<FileTableFeatures, T>[];
   scrollElement: HTMLDivElement | null;
   headerRef: RefObject<HTMLTableSectionElement | null>;
-  density: GridDensity;
+  /** Every row's height in pixels (`fileTableRowHeightPx`). */
+  rowHeight: number;
   /** Rows the caller draws above the data rows, one row height each. */
   leadingRowCount: number;
   /** Set to the mounted body's scroll function. */
@@ -73,7 +73,8 @@ export interface FileTableWindowEngineProps {
   scrollElement: HTMLDivElement | null;
   /** The sticky header's height: the list starts below it. */
   headerHeight: number;
-  density: GridDensity;
+  /** Every row's height in pixels. */
+  rowHeight: number;
   leadingRowCount: number;
 }
 
@@ -84,7 +85,7 @@ export interface FileTableWindowEngine {
   /** In a layout effect, once: the cleanup for when the body goes. */
   mount(): (() => void) | undefined;
   /**
-   * In a layout effect after every commit: follows the region and the density.
+   * In a layout effect after every commit: follows the region and the row height.
    * Returns what virtual-core's `_willUpdate` returns, as the effect's cleanup.
    */
   update(props: FileTableWindowEngineProps): (() => void) | undefined;
@@ -112,7 +113,8 @@ export function preloadFileTableVirtualizer(): Promise<void> {
 
 /**
  * Rows the body draws before the virtualizer loads: more than the tallest
- * viewport holds (100 compact rows are 2,600 px, comfortable ones 3,200 px),
+ * viewport holds (100 compact rows are 2,600 px, comfortable ones 3,200 px,
+ * the file list's 3,600 px),
  * so its first paint already shows every row in view, while a 1,000-row page
  * does not become 1,000 rows of DOM for the moment the chunk takes to arrive.
  */
@@ -193,7 +195,7 @@ export function FileTableWindowBody<T extends RowData>({
   rows,
   scrollElement,
   headerRef,
-  density,
+  rowHeight,
   leadingRowCount,
   scrollToRowRef,
   children,
@@ -203,12 +205,12 @@ export function FileTableWindowBody<T extends RowData>({
     virtualizerModule.useLoad();
   const createEngine = virtualizer?.createFileTableWindowEngine;
   // The sticky header covers the top of the region, so it is measured once and
-  // again when the density changes. Read after the header's ref attaches: the
-  // header comes before the body.
+  // again when the row height (the density or the look) changes. Read after
+  // the header's ref attaches: the header comes before the body.
   const [headerHeight, setHeaderHeight] = useState(0);
   useLayoutEffect(() => {
     setHeaderHeight(headerRef.current?.offsetHeight ?? 0);
-  }, [density, headerRef]);
+  }, [rowHeight, headerRef]);
   const [, render] = useReducer(countRender, 0);
   // One virtualizer for the body's life, made when its chunk is in.
   const engine = useMemo(
@@ -216,7 +218,6 @@ export function FileTableWindowBody<T extends RowData>({
     [createEngine],
   );
 
-  const rowHeight = gridRowHeightPx[density];
   const rowCount = rows.length;
   const drawn = Math.min(
     rowCount,
@@ -235,7 +236,7 @@ export function FileTableWindowBody<T extends RowData>({
     rows,
     scrollElement,
     headerHeight,
-    density,
+    rowHeight,
     leadingRowCount,
   };
   const windowValue = engine ? engine.window(engineProps) : plainWindow;

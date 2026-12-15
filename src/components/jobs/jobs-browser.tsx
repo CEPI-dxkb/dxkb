@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useId, useLayoutEffect, useRef, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Row } from "@tanstack/react-table";
 import { toast } from "sonner";
@@ -37,6 +37,7 @@ import {
 } from "@/components/shared/file-table";
 import { orderedCells } from "@/components/shared/file-table-utils";
 import { GridSelectCheckbox } from "@/components/shared/grid/grid-select-checkbox";
+import { useStableRowHandlers } from "@/components/shared/grid/use-stable-row-handlers";
 import { useTableKeyboardNavigation } from "@/hooks/use-table-keyboard-navigation";
 import { gridTableErrorMessage } from "@/components/shared/grid/grid-footer";
 import { gridKeyHint } from "@/lib/grid/key-hint";
@@ -358,29 +359,6 @@ const JobDataRow = memo(function JobDataRow({
     </TableRow>
   );
 }, areJobRowPropsEqual);
-
-/**
- * Handlers that keep their identity for the caller's life and call the latest ones passed in, so
- * the memoized rows (which ignore their handlers) never act on a list from before a poll.
- */
-function useStableRowHandlers(handlers: JobRowHandlers): JobRowHandlers {
-  const latestRef = useRef(handlers);
-  useLayoutEffect(() => {
-    latestRef.current = handlers;
-  });
-  const [stable] = useState<JobRowHandlers>(() => ({
-    onRowClick: (job, modifiers) => {
-      latestRef.current.onRowClick(job, modifiers);
-    },
-    onCheck: (job, shiftKey) => {
-      latestRef.current.onCheck(job, shiftKey);
-    },
-    onDoubleClick: (job) => {
-      latestRef.current.onDoubleClick(job);
-    },
-  }));
-  return stable;
-}
 
 function JobsTableBody({
   selectedIds,

@@ -6,6 +6,7 @@ import { FlexRender, type Header, type RowData } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 import { TableHead } from "@/components/ui/table";
 import { GridSortButton } from "./grid/grid-sort-button";
+import type { FileTableLook } from "@/lib/grid/density";
 import type { FileTableFeatures, FileTableSort } from "./file-table";
 import { clsx } from "cn";
 
@@ -37,6 +38,8 @@ interface DraggableTableHeaderProps<T extends RowData> {
   onDrop: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
   onKeyboardReorder: (columnId: string, delta: -1 | 1) => void;
+  /** `files`: the file list's quiet header (no column rule, a quiet sort pill). */
+  look: FileTableLook;
   onResizeStart: (
     columnId: string,
     event: React.PointerEvent<HTMLElement>,
@@ -66,6 +69,7 @@ export function DraggableTableHeader<T extends RowData>({
   onDrop,
   onDragEnd,
   onKeyboardReorder,
+  look,
   onResizeStart,
   onSort,
   sort,
@@ -126,7 +130,7 @@ export function DraggableTableHeader<T extends RowData>({
       data-column-id={header.column.id}
       aria-sort={ariaSort}
       aria-labelledby={labelId}
-      variant="divider-strong-muted"
+      variant={look === "files" ? "files" : "divider-strong-muted"}
       className={className}
       style={style}
       onDragOver={(event) => {
@@ -187,6 +191,7 @@ export function DraggableTableHeader<T extends RowData>({
             <GridSortButton
               label={label}
               direction={direction}
+              quiet={look === "files"}
               onToggle={() => {
                 onSort(sortField);
               }}
@@ -237,7 +242,15 @@ export function DraggableTableHeader<T extends RowData>({
               isLast ? "right-0" : "left-1/2 -translate-x-1/2",
               isResizing
                 ? "w-0.5 bg-info"
-                : "w-px bg-border group-hover/resize:w-0.5 group-hover/resize:bg-info/50 group-focus-visible/resize:w-0.5 group-focus-visible/resize:bg-info",
+                : look === "files"
+                  ? // The file list has no column rules: the mark shows while the
+                    // pointer is over the header cell or the handle has the
+                    // focus. Hidden by opacity, not a transparent fill: a
+                    // `group-hover/th:` fill would come after (and beat) the
+                    // handle's own `group-hover/resize:` fill, since the cell is
+                    // hovered whenever the handle is.
+                    "w-px bg-border opacity-0 group-hover/resize:w-0.5 group-hover/resize:bg-info/50 group-hover/th:opacity-100 group-focus-visible/resize:w-0.5 group-focus-visible/resize:bg-info group-focus-visible/resize:opacity-100"
+                  : "w-px bg-border group-hover/resize:w-0.5 group-hover/resize:bg-info/50 group-focus-visible/resize:w-0.5 group-focus-visible/resize:bg-info",
             )}
           />
         </div>

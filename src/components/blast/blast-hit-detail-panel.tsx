@@ -79,7 +79,6 @@ function FeatureRecord({ subjectId }: { subjectId: string }) {
   }
   return (
     <InfoPanel
-      variant="search"
       activeTab="genome_feature"
       selectedIds={[subjectId]}
       selectedRow={row}

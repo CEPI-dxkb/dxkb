@@ -12,8 +12,8 @@ interface GridUpdatedButtonProps {
   updatedAt: number | undefined;
   refreshing: boolean;
   onRefresh: () => void;
-  /** How often the list reads itself, for the tooltip. */
-  pollSeconds: number;
+  /** How often the list reads itself, for the tooltip; unset for a list that does not poll. */
+  pollSeconds?: number;
   /**
    * Refuses a click, as while a read is in flight (Jobs). It stays focusable, so a poll that
    * disables it does not drop a keyboard user's focus. Off unless passed.
@@ -23,7 +23,8 @@ interface GridUpdatedButtonProps {
 
 /**
  * "Updated 11:36:00 AM" with a refresh icon: the last read's time, and a click re-reads now. Its
- * test id is what the visual spec masks, since the time changes on every run.
+ * test id is what the visual spec masks, since the time changes on every run; the Workspace footer
+ * draws it too, under the same id.
  */
 export function GridUpdatedButton({
   updatedAt,
@@ -68,7 +69,9 @@ export function GridUpdatedButton({
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        Refresh now (polls every {pollSeconds} s)
+        {pollSeconds === undefined
+          ? "Refresh now"
+          : `Refresh now (polls every ${String(pollSeconds)} s)`}
       </TooltipContent>
     </Tooltip>
   );

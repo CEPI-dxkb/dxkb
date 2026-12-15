@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import { ChevronDown, ListFilter } from "lucide-react";
+import { useGridToolbarFolds } from "@/components/shared/grid/grid-toolbar";
 import { PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 // The Filters menu's state and trigger, without its popup (`filters-menu.tsx`): a caller that
 // loads the popup on first open (the Jobs list) holds the state and draws the trigger from the
@@ -68,22 +70,34 @@ export function useFiltersMenuState(
 
 export type FiltersMenuState = ReturnType<typeof useFiltersMenuState>;
 
-/** The Filters menu's button, with the count of active filters. Drawn inside the menu's `Popover`. */
+/**
+ * The Filters menu's button, with the count of active filters. Drawn inside the menu's `Popover`.
+ * In a one-line toolbar it shows its icon (and the count) alone under `@xl`; its name says it all.
+ */
 export function FiltersMenuTrigger({
   menu,
   activeCount,
   onPrefetch,
+  disabled = false,
+  describedBy,
 }: {
   menu: FiltersMenuState;
   activeCount: number;
   /** Called on pointer enter and focus, before a press: a caller prefetches what the menu shows. */
   onPrefetch: () => void;
+  /** Off: the menu does not open (a view whose list no filter applies to). */
+  disabled?: boolean;
+  /** The id of the element that says why it is off. */
+  describedBy?: string;
 }) {
+  const folds = useGridToolbarFolds();
   return (
     <PopoverTrigger
+      disabled={disabled}
       render={
         <button
           type="button"
+          aria-describedby={describedBy}
           aria-label={
             activeCount > 0 ? `Filters, ${String(activeCount)} active` : "Filters"
           }
@@ -92,18 +106,24 @@ export function FiltersMenuTrigger({
           }}
           onPointerEnter={onPrefetch}
           onFocus={onPrefetch}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-input bg-background pr-1.5 pl-2 text-xs font-medium text-foreground shadow-xs outline-none hover:bg-foreground/5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/5"
+          className={cn(
+            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-input bg-background pr-1.5 pl-2 text-xs font-medium text-foreground shadow-xs outline-none hover:bg-foreground/5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-disabled aria-expanded:bg-foreground/5",
+            folds && "@max-xl:px-2",
+          )}
         />
       }
     >
       <ListFilter aria-hidden="true" className="size-3.5" />
-      {"Filters "}
+      <span className={cn(folds && "@max-xl:hidden")}>{"Filters "}</span>
       {activeCount > 0 ? (
         <span className="min-w-3.5 border-l border-border pl-1.5 text-center text-2xs font-semibold text-primary tabular-nums dark:text-foreground">
           {activeCount}
         </span>
       ) : (
-        <ChevronDown aria-hidden="true" className="size-3 opacity-60" />
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("size-3 opacity-60", folds && "@max-xl:hidden")}
+        />
       )}
     </PopoverTrigger>
   );

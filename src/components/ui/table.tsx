@@ -25,6 +25,8 @@ const tableHeaderVariants = cva("[&_tr]:border-b", {
       // Grid header cells draw their own bottom rule, so the row draws none
       // (the scroll frame draws the top).
       grid: "bg-muted [&_tr]:border-0",
+      // The Workspace file list's quiet header: on the card, no fill.
+      files: "bg-card [&_tr]:border-0",
       "sticky-surface": "bg-background shadow-sm [&_tr]:bg-background",
     },
   },
@@ -46,6 +48,10 @@ const tableRowVariants = cva(
         // compiles before (and loses to) `data-[parity=odd]:bg-*` at equal
         // specificity.
         grid: "group/row border-b-0 bg-card hover:bg-grid-hover data-[parity=odd]:bg-grid-stripe data-[parity=odd]:hover:bg-grid-hover data-[selected=true]:bg-grid-selected data-[selected=true]:hover:bg-grid-selected-stripe data-[selected=true]:data-[parity=odd]:bg-grid-selected-stripe",
+        // The Workspace file list's rows: `grid` without the stripe. Selected and
+        // hovered resolves to the compound `data-[selected=true]:hover:` form.
+        files:
+          "group/row border-b-0 bg-card hover:bg-grid-hover data-[selected=true]:bg-grid-selected data-[selected=true]:hover:bg-grid-selected-stripe",
         striped: "bg-muted/20",
         static: "hover:bg-transparent",
         "static-striped":
@@ -99,6 +105,10 @@ const tableHeadVariants = cva(
         "divider-strong-muted":
           "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))] dark:aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))]",
         surface: "bg-background",
+        // The Workspace file list's quiet header: muted 12px labels on the card,
+        // a hairline under the row, no column rule and no sorted tint (the sort
+        // pill marks the sorted column).
+        files: "border-b bg-card text-xs text-muted-foreground",
       },
       size: {
         default: "",
@@ -126,12 +136,21 @@ const tableCellVariants = cva(
         // stays at the call site, and no variant carries `relative`, since
         // `cn` would drop a call-site `sticky` for it.
         grid: "border-r border-b group-data-[selected=true]/row:border-grid-selected-divider data-[sorted=true]:bg-info/6 dark:data-[sorted=true]:bg-info/8 [&_a]:text-grid-link **:data-[variant=link]:text-grid-link",
-        // Every call site adds `sticky left-0 z-1`: the `after:absolute`
+        // Every call site adds a positioned class (`sticky left-0 z-1`, or
+        // `relative` where the column is not pinned): the `after:absolute`
         // active marker anchors to the nearest positioned ancestor.
         "sticky-select": `${stickyFills} after:absolute after:inset-y-0 after:left-0 after:w-0.5 group-data-[active=true]/row:after:bg-grid-active`,
         // A sorted sticky cell takes the same tint as a sorted `grid` cell, as a
         // background image over its opaque fill, so it stays opaque.
         "sticky-first": `${stickyFills} font-medium data-[sorted=true]:bg-linear-to-r data-[sorted=true]:from-info/6 data-[sorted=true]:to-info/6 dark:data-[sorted=true]:from-info/8 dark:data-[sorted=true]:to-info/8 [&_a]:text-grid-link **:data-[variant=link]:text-grid-link`,
+        // The Workspace file list: a hairline under each row, no column rule.
+        files:
+          "border-b border-border/70 group-data-[selected=true]/row:border-grid-selected-divider",
+        // The file list's select cell: opaque row fills (it is pinned over the
+        // scrolled cells) and the cursor marker. Every call site adds
+        // `sticky left-0 z-1`, as for `sticky-select`.
+        "files-select":
+          "border-b border-border/70 bg-card group-hover/row:bg-grid-hover group-data-[selected=true]/row:border-grid-selected-divider group-data-[selected=true]/row:bg-grid-selected group-data-[selected=true]/row:group-hover/row:bg-grid-selected-stripe after:absolute after:inset-y-0 after:left-0 after:w-0.5 group-data-[active=true]/row:after:bg-grid-active",
         code: "font-mono text-xs",
         wrap: "break-all whitespace-normal",
       },

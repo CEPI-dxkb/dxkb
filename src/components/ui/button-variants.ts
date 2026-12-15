@@ -63,6 +63,10 @@ export const buttonVariants = cva(
         // tint while its column is sorted (`data-sorted`).
         "grid-sort":
           "rounded-full text-foreground hover:bg-foreground/10 data-sorted:border-info/50 data-sorted:bg-info/15 data-sorted:font-semibold data-sorted:shadow-xs data-sorted:hover:bg-info/15 dark:data-sorted:bg-info/25 dark:data-sorted:hover:bg-info/25",
+        // The Workspace file list's quiet header: muted labels, and the sorted
+        // column marked by weight rather than a fill.
+        "grid-sort-quiet":
+          "rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-sorted:font-semibold data-sorted:text-foreground",
         // The action rail's tiles; the disabled look is Base UI's `data-disabled`
         // (a blocked tile stays focusable, so `:disabled` never matches).
         rail: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",

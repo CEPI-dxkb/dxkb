@@ -41,8 +41,15 @@ export async function awaitPanelLayoutCommitted(
       if (groups.some((group) => group.closest('div[hidden][id^="S:"]'))) {
         return false;
       }
+      // A handle that is not drawn is skipped too: below `md` the stacked
+      // `ActionPanelShell` hides its handle (`max-md:hidden`, the group is
+      // not resizable there), whose `aria-valuenow` then keeps the
+      // side-by-side value and never matches the stacked geometry. Hidden,
+      // it is out of the accessibility tree and takes no click.
       const handles = Array.from(document.querySelectorAll(handleSel)).filter(
-        (handle) => handle.closest(groupSel)?.getClientRects().length !== 0,
+        (handle) =>
+          handle.closest(groupSel)?.getClientRects().length !== 0 &&
+          handle.getClientRects().length !== 0,
       );
       if (handles.length === 0) return true;
 

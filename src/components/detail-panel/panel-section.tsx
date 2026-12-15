@@ -7,6 +7,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 
 interface PanelSectionProps {
   title: string;
@@ -19,6 +20,11 @@ interface PanelSectionProps {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Take the panel's free height (inside a `fill` DetailPanel), for a body that reads best large
+   * (the Workspace's Preview). Pass it only while the section is open.
+   */
+  grow?: boolean;
   children: ReactNode;
 }
 
@@ -30,17 +36,21 @@ function PanelSectionBody({
   defaultOpen = true,
   open,
   onOpenChange,
+  grow = false,
   children,
 }: PanelSectionProps) {
   // Base UI warns when an uncontrolled Collapsible's defaultOpen changes after
   // mount, so keep the first value.
   const [initialOpen] = useState(defaultOpen);
   return (
-    <div className="border-b last:border-b-0">
+    <div
+      className={cn("border-b last:border-b-0", grow && "flex flex-1 flex-col")}
+    >
       <Collapsible
         defaultOpen={initialOpen}
         open={open}
         onOpenChange={onOpenChange}
+        className={cn(grow && "flex flex-1 flex-col")}
       >
         <div className="flex items-center gap-0.5 pr-2">
           {/* The trigger's look sits on its own `render` button, not on the
@@ -64,7 +74,9 @@ function PanelSectionBody({
           </CollapsibleTrigger>
           {action}
         </div>
-        <CollapsibleContent>{children}</CollapsibleContent>
+        <CollapsibleContent className={cn(grow && "flex flex-1 flex-col")}>
+          {children}
+        </CollapsibleContent>
       </Collapsible>
     </div>
   );

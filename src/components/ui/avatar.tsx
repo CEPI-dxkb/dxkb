@@ -11,14 +11,14 @@ function Avatar({
   size = "default",
   ...props
 }: AvatarPrimitive.Root.Props & {
-  size?: "default" | "sm" | "lg"
+  size?: "default" | "sm" | "lg" | "xs"
 }) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+        "group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 data-[size=xs]:size-5.5 dark:after:mix-blend-lighten",
         className
       )}
       {...props}
@@ -40,12 +40,15 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
 }
 
 const avatarFallbackVariants = cva(
-  "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
+  "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs group-data-[size=xs]/avatar:text-2xs group-data-[size=xs]/avatar:font-semibold",
   {
     variants: {
       variant: {
         default: "",
         inverse: "bg-white/10 text-white",
+        // An owner's initial (the Workspace list), tinted by `data-tone`; the
+        // initial stays `text-foreground` on every tint (theme-contrast.test.ts).
+        tone: "bg-foreground/5 text-foreground data-[tone=info]:bg-info/10 data-[tone=success]:bg-tone-success/12 data-[tone=teal]:bg-tone-teal/12 data-[tone=violet]:bg-tone-violet/12",
       },
     },
     defaultVariants: {

@@ -1,4 +1,4 @@
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, useLayoutEffect, useState, type ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
@@ -142,7 +142,8 @@ vi.mock("../resource-collection", async (importOriginal) => {
     props: React.ComponentProps<typeof actual.ResourceCollection>,
   ) {
     const [selectedRow, setSelectedRow] = useState(false);
-    useEffect(() => {
+    // A layout effect runs in the commit, so the count is set when the DOM is found.
+    useLayoutEffect(() => {
       resourceCollectionMountCount.current += 1;
     }, []);
     return (

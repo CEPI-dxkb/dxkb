@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
@@ -564,11 +564,9 @@ export function ResourceCollection<Row extends DataTableRow>({
   const [cursorId, setCursorId] = useState<string | null>(null);
   const [anchorId, setAnchorId] = useState<string | null>(null);
   const [virtualizer, setVirtualizer] = useState<VirtualizerApi | null>(null);
+  // Bumped by Enter: the shell opens the panel and moves focus to its heading
+  // once it is drawn, waiting for a record still loading (`ActionPanelShell`).
   const [panelOpenRequest, setPanelOpenRequest] = useState(0);
-  const detailRef = useRef<HTMLDivElement>(null);
-  // Set by Enter to the element that had focus (the grid's region): the panel's
-  // heading takes focus once drawn, only while focus is still there.
-  const headingFocusFrom = useRef<Element | null>(null);
   const filterBarControl = useRef<ResourceFilterBarControl>(null);
   const pageIds = displayedRows.map((row) => String(row[profile.idField]));
   const shownCursorId =
@@ -582,8 +580,6 @@ export function ResourceCollection<Row extends DataTableRow>({
   };
 
   const onKeyAction = (action: GridKeyAction, keyCursorId: string | null) => {
-    // A later key drops an Enter still waiting for its record.
-    headingFocusFrom.current = null;
     // Every result is already selected; the page alone would narrow it.
     if (action.kind === "selectAll" && collection.isAllPagesSelected) return;
     // While the next page loads, `pageIds` still lists the previous page's
@@ -609,33 +605,11 @@ export function ResourceCollection<Row extends DataTableRow>({
     if (effect.cursorId !== null) {
       virtualizer?.scrollToIndex(pageIds.indexOf(effect.cursorId));
     }
-    if (effect.open) {
-      headingFocusFrom.current = document.activeElement;
-      setPanelOpenRequest((count) => count + 1);
-    }
+    if (effect.open) setPanelOpenRequest((count) => count + 1);
   };
 
-  // Enter pins the panel and moves focus to its heading once it is drawn; a
-  // record still loading is waited for, an empty or multi-row panel has none.
-  // Focus that has moved on since Enter is left where it is.
-  useEffect(() => {
-    const from = headingFocusFrom.current;
-    if (!from) return;
-    if (document.activeElement !== from) {
-      headingFocusFrom.current = null;
-      return;
-    }
-    const heading = detailRef.current?.querySelector<HTMLElement>("h3");
-    if (heading) {
-      headingFocusFrom.current = null;
-      heading.focus();
-    } else if (!collection.isDetailLoading) {
-      headingFocusFrom.current = null;
-    }
-  });
-
   const detailContent = (
-    <div ref={detailRef} className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto bg-background text-foreground shadow-md">
         {collection.detailError ? (
           <Alert variant="destructive" className="m-4">
@@ -648,7 +622,6 @@ export function ResourceCollection<Row extends DataTableRow>({
           </Alert>
         ) : (
           <InfoPanel
-            variant="search"
             activeTab={profile.resource}
             selectedIds={displayedSelectedIds}
             selectedRow={displayedDetail}

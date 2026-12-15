@@ -142,4 +142,17 @@ describe("GridUpdatedButton", () => {
       await screen.findByText("Refresh now (polls every 30 s)"),
     ).toBeInTheDocument();
   });
+
+  it("says only that it refreshes for a list that does not poll", async () => {
+    render(
+      <GridUpdatedButton
+        updatedAt={updatedAt}
+        refreshing={false}
+        onRefresh={vi.fn()}
+      />,
+    );
+    await userEvent.hover(screen.getByRole("button", { name: /^Updated/ }));
+    expect(await screen.findByText("Refresh now")).toBeInTheDocument();
+    expect(screen.queryByText(/polls every/)).not.toBeInTheDocument();
+  });
 });

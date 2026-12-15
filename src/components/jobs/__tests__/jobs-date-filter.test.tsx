@@ -5,6 +5,7 @@ import {
   fromLocalDateParam,
   toLocalDateParam,
 } from "@/lib/jobs/jobs-url-state";
+import { GridToolbar } from "@/components/shared/grid/grid-toolbar";
 import { JobsDateFilter } from "../jobs-date-filter";
 
 const noop = () => undefined;
@@ -188,4 +189,27 @@ describe("JobsDateFilter across a daylight-saving change", () => {
       expect(day(to)).toBe(expectedTo);
     },
   );
+});
+
+describe("JobsDateFilter in a one-line toolbar", () => {
+  it("folds to its icon under @xl, keeping its name, and shrinks its label before that", () => {
+    render(
+      <GridToolbar oneLine extras={filterElement("2026-09-01", "2026-09-10")} />,
+    );
+    const label = "Between Sep 1, 2026 → Sep 10, 2026";
+    const trigger = screen.getByRole("button", { name: label });
+    expect(trigger).toHaveClass("min-w-0", "shrink", "@max-xl:w-8");
+    expect(screen.getByText(label)).toHaveClass("truncate", "min-w-0", "@max-xl:sr-only");
+    // Folded, the popup's own Clear clears it.
+    expect(
+      screen.getByRole("button", { name: "Clear date filter" }),
+    ).toHaveClass("@max-xl:hidden");
+  });
+
+  it("never folds outside one", () => {
+    render(filterElement());
+    expect(
+      screen.getByRole("button", { name: "All dates" }).className,
+    ).not.toContain("@max-xl");
+  });
 });

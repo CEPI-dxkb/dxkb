@@ -1,6 +1,7 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
 import { expectUrlParams } from "../support/url-params";
+import { ActionRail } from "./action-rail";
 import { ErrorAlert } from "./error-alert";
 import { PanelSplit } from "./panel-split";
 
@@ -13,6 +14,8 @@ export class JobsListPage {
   readonly heading: Locator;
   readonly searchInput: Locator;
   readonly panels: PanelSplit;
+  /** The action rail and its collapsible details panel (`ActionPanelShell`). */
+  readonly rail: ActionRail;
   readonly loadError: ErrorAlert;
   readonly statusPillUnavailable: Locator;
 
@@ -25,6 +28,7 @@ export class JobsListPage {
     });
     this.searchInput = page.getByPlaceholder(/search by name, id, or service/i);
     this.panels = new PanelSplit(page);
+    this.rail = new ActionRail(page);
   }
 
   async goto(query = ""): Promise<void> {
@@ -39,6 +43,11 @@ export class JobsListPage {
       .locator("header")
       .filter({ has: this.heading })
       .getByRole("paragraph");
+  }
+
+  /** The table card's one-line toolbar (`GridToolbar`), whose height the details panel must not change. */
+  toolbar(): Locator {
+    return this.page.locator('[data-grid-card] [data-slot="grid-toolbar"]');
   }
 
   /** The table's scroll region: a Tab stop whose keys move the cursor and the selection. */

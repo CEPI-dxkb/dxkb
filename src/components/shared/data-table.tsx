@@ -532,7 +532,7 @@ export interface DataTableProps {
   onKeyAction?: (action: GridKeyAction, cursorRowId: string | null) => void;
   /** Scrolls a row (by page index) into view. */
   onVirtualizerReady?: (api: VirtualizerApi) => void;
-  /** For an owner that draws its own footer. */
+  /** For an owner that draws its own footer, failure state included (one footer, never two). */
   hideFooter?: boolean;
   /**
    * For an owner that offers "Select all N" itself: no banner over the table and
@@ -1116,7 +1116,7 @@ function useDataTableContent(
           </span>
         )}
 
-        {(!hideFooter || (Boolean(errorMessage) && data.length === 0)) && (
+        {!hideFooter && (
           <DataTableFooter
             table={table}
             resource={resource}

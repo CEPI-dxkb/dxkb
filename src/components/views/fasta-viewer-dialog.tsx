@@ -2,7 +2,7 @@
 
 import { useState, type RefObject } from "react";
 import { Copy, Download } from "lucide-react";
-import { copyText } from "@/components/jobs/copy-text";
+import { copyText } from "@/lib/clipboard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {

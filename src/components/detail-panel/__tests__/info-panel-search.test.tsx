@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { InfoPanel } from "../info-panel";
 
 describe("InfoPanel — search variant", () => {
@@ -208,7 +209,10 @@ describe("InfoPanel — search variant", () => {
       // assert the whole row to catch an empty value cell.
       const interactorBFieldRows = screen
         .getAllByText("Interactor B")
-        .flatMap((label) => label.closest("tr")?.textContent ?? []);
+        .flatMap(
+          (label) =>
+            label.closest('[data-slot="detail-row"]')?.textContent ?? [],
+        );
       expect(interactorBFieldRows).toEqual([
         "Interactor Bfig|224914.16.peg.2425",
       ]);
@@ -354,6 +358,44 @@ describe("InfoPanel — header", () => {
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.getByText("fig|1.1.peg.2")).toBeInTheDocument();
   });
+
+  it("titles an AMR phenotype by its antibiotic", () => {
+    render(
+      <InfoPanel
+        selectedIds={["amr-row-7"]}
+        activeTab="genome_amr"
+        selectedRow={{
+          id: "amr-row-7",
+          genome_id: "83332.12",
+          antibiotic: "ciprofloxacin",
+          resistant_phenotype: "Resistant",
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "ciprofloxacin" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "a feature with no PATRIC ID",
+      "genome_feature",
+      "PATRIC.83332.12.NC_000962.CDS.34.1524.fwd",
+      { feature_id: "PATRIC.83332.12.NC_000962.CDS.34.1524.fwd", genome_id: "83332.12" },
+    ],
+    ["an AMR phenotype with no antibiotic", "genome_amr", "amr-row-8", { id: "amr-row-8" }],
+  ])(
+    "names the heading by the row's id when %s has no title value",
+    (_case, activeTab, id, row) => {
+      render(
+        <InfoPanel selectedIds={[id]} activeTab={activeTab} selectedRow={row} />,
+      );
+      const heading = screen.getByRole("heading", { level: 3 });
+      expect(heading).toHaveAccessibleName(id);
+      expect(heading).toHaveTextContent(id);
+    },
+  );
 });
 
 describe("InfoPanel — metadata link classification", () => {
@@ -524,5 +566,67 @@ describe("InfoPanel — metadata link classification", () => {
       "/feature?rql=and(eq(annotation,PATRIC),eq(sequence_id,83332.12.1),eq(feature_type,CDS))",
     );
     expect(link).not.toHaveAttribute("target");
+  });
+});
+
+describe("InfoPanel — code-like values", () => {
+  it("sets IDs in monospace with a copy button, and leaves other values alone", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(
+      <InfoPanel
+        selectedIds={["epitope-1"]}
+        activeTab="epitope"
+        selectedRow={{
+          epitope_id: "1",
+          epitope_type: "Linear peptide",
+          epitope_sequence: "MKTAYIAK",
+          organism: "Influenza A virus",
+        }}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Copy Epitope Sequence" }),
+    );
+    expect(writeText).toHaveBeenCalledWith("MKTAYIAK");
+    expect(screen.getByText("MKTAYIAK").closest("dd")).toHaveClass("font-mono");
+    expect(screen.getByText("Influenza A virus").closest("dd")).not.toHaveClass(
+      "font-mono",
+    );
+    expect(
+      screen.queryByRole("button", { name: /^Copy Organism/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("treats an interaction's per-side IDs (`_a`/`_b`) as code-like", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(
+      <InfoPanel
+        selectedIds={["ppi-1"]}
+        activeTab="ppi"
+        selectedRow={{
+          id: "ppi-1",
+          interactor_a: "fig|224914.16.peg.635",
+          genome_id_a: "224914.16",
+          refseq_locus_tag_a: "BME_RS03165",
+          feature_id_b: "PATRIC.224914.16.NC_003318.CDS.1.2",
+          gene_a: "dnaK",
+        }}
+      />,
+    );
+    for (const label of ["Genome ID A", "RefSeq Locus Tag A", "Feature ID B"]) {
+      expect(
+        screen.getByRole("button", { name: `Copy ${label}` }),
+      ).toBeInTheDocument();
+    }
+    expect(screen.getByText("BME_RS03165").closest("dd")).toHaveClass(
+      "font-mono",
+    );
+    expect(screen.getByText("dnaK").closest("dd")).not.toHaveClass("font-mono");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Copy Genome ID A" }),
+    );
+    expect(writeText).toHaveBeenCalledWith("224914.16");
   });
 });

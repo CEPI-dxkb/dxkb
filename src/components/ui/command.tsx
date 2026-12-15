@@ -5,6 +5,7 @@ import { Command as CommandPrimitive } from "cmdk"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { CommandShortcutChip } from "@/components/ui/command-shortcut-chip"
 import {
   Dialog,
   DialogContent,
@@ -97,22 +98,6 @@ function CommandInput({
         ) : null}
       </InputGroup>
     </div>
-  )
-}
-
-function CommandShortcutChip({
-  className,
-  ...props
-}: React.ComponentProps<"kbd">) {
-  return (
-    <kbd
-      data-slot="command-shortcut-chip"
-      className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded border bg-muted/40 px-1 font-sans text-[10px] font-medium text-foreground/80",
-        className
-      )}
-      {...props}
-    />
   )
 }
 

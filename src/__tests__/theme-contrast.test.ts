@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { isOklchInSrgbGamut } from "@/test-helpers/oklch-contrast";
 
 const repoRoot = resolve(__dirname, "..", "..");
 
@@ -387,6 +388,158 @@ describe("theme contrast: grid tokens", () => {
           contrast(themeScope(block), "--rail-destructive-foreground", fill),
           `${String(theme)} rail foreground on ${fill}`,
         ).toBeGreaterThanOrEqual(minimumContrast);
+      }
+    },
+  );
+});
+
+/**
+ * The panel tones (plan §5.1): a band or `Badge variant="tone"` paints the tone at a small share over the card (or over
+ * `--muted`, for a band inside a muted section), keeps its text `--foreground`, and draws its icon or dot in the tone
+ * itself. The emblem's border is the tone at a larger share over the card. These shares are the `data-tone` classes of
+ * `Badge variant="tone"` (`src/components/ui/badge.tsx`) and of `PanelBand` (`src/components/detail-panel/panel-band.tsx`);
+ * the first test below reads them from those files and fails when they drift from this table.
+ *
+ * Success, teal and violet read from `--tone-*` tokens: `--success` and `--chart-6` are under 3:1 as an icon on their
+ * own tint in the light themes (2.0 to 2.8), `--chart-4` is under it on `--muted`, and violet-light's `--chart-4` is
+ * yellow. The light themes declare darker literals for them; the dark ones repeat their `--success` and `--chart-4`
+ * literals and bring `--chart-6` (chroma 0.18, outside sRGB) into the gamut at chroma 0.12 (violet-dark's `--chart-4`
+ * too: 0.265 to 0.24). The destructive border is at 50% because bvbrc-dark's `--destructive` at 40% is 1.35 against
+ * its card.
+ */
+const panelTones = [
+  { tone: "success", color: "--tone-success", tint: 0.12, border: 0.4 },
+  { tone: "destructive", color: "--destructive", tint: 0.1, border: 0.5 },
+  { tone: "warning", color: "--warning", tint: 0.12, border: 0.45 },
+  { tone: "info", color: "--info", tint: 0.1, border: 0.35 },
+  { tone: "teal", color: "--tone-teal", tint: 0.12, border: 0.45 },
+  { tone: "violet", color: "--tone-violet", tint: 0.12, border: 0.45 },
+  // Neutral tints with the foreground and draws its icon in muted-foreground; its emblem border is `border-border`.
+  {
+    tone: "neutral",
+    color: "--foreground",
+    tint: 0.05,
+    icon: "--muted-foreground",
+  },
+] as const;
+
+const kickerTextShare = 0.75;
+/** A non-text mark (an icon, a dot) needs 3:1 against what it sits on. */
+const nonTextContrast = 3;
+/** Not a WCAG floor: the least an emblem border may differ from the card and still be seen. */
+const emblemBorderContrast = 1.5;
+
+/** The source files whose `data-[tone=…]` classes paint the tones: the tint (`bg-`) and the border (`border-`). */
+const panelToneSources = [
+  "src/components/ui/badge.tsx",
+  "src/components/detail-panel/panel-band.tsx",
+] as const;
+
+describe("theme contrast: panel tones", () => {
+  const srgbOf = (scope: Scope, name: string) =>
+    oklabToSrgb(resolveVariable(name, scope));
+
+  it.each(panelToneSources)(
+    "%s paints each tone with the tint and border shares this test checks",
+    (file) => {
+      const source = readFileSync(join(repoRoot, file), "utf8");
+      const painted: Record<string, { bg: string[]; border: string[] }> = {};
+      for (const [, tone, property, color, share] of source.matchAll(
+        /data-\[tone=(\w+)\]:(bg|border)-([\w-]+)\/(\d+)/g,
+      )) {
+        painted[tone] ??= { bg: [], border: [] };
+        painted[tone][property as "bg" | "border"].push(`${color}/${share}`);
+      }
+      const expected: Record<string, { bg: string[]; border: string[] }> = {};
+      for (const spec of panelTones) {
+        if (!("border" in spec)) continue;
+        const color = spec.color.replace(/^--/, "");
+        expected[spec.tone] = {
+          bg: [`${color}/${String(Math.round(spec.tint * 100))}`],
+          border: [`${color}/${String(Math.round(spec.border * 100))}`],
+        };
+      }
+      expect(painted).toEqual(expected);
+      // Neutral is the resting look, with no `data-tone` class.
+      expect(source).toContain("bg-foreground/5");
+      expect(source).toContain("border-border");
+    },
+  );
+
+  // A chip sits on the band, so its tint is painted over the band's tint.
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps chip text readable on a chip tint over a band tint",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const foreground = srgbOf(scope, "--foreground");
+      for (const surface of ["--card", "--muted"] as const) {
+        for (const band of panelTones) {
+          const bandTint = paintOver(
+            srgbOf(scope, band.color),
+            band.tint,
+            srgbOf(scope, surface),
+          );
+          for (const chip of panelTones) {
+            const chipTint = paintOver(
+              srgbOf(scope, chip.color),
+              chip.tint,
+              bandTint,
+            );
+            expect(
+              srgbContrast(foreground, chipTint),
+              `${String(theme)} text on a ${chip.tone} chip on a ${band.tone} band over ${surface}`,
+            ).toBeGreaterThanOrEqual(minimumContrast);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps tone text, icons and emblem borders above their floors",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const foreground = srgbOf(scope, "--foreground");
+      const card = srgbOf(scope, "--card");
+      for (const spec of panelTones) {
+        const color = srgbOf(scope, spec.color);
+        const icon = "icon" in spec ? srgbOf(scope, spec.icon) : color;
+        for (const surface of ["--card", "--muted"] as const) {
+          const tint = paintOver(color, spec.tint, srgbOf(scope, surface));
+          expect(
+            srgbContrast(foreground, tint),
+            `${String(theme)} text on the ${spec.tone} tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+          // The band's kicker is `text-foreground/75`.
+          expect(
+            srgbContrast(paintOver(foreground, kickerTextShare, tint), tint),
+            `${String(theme)} kicker on the ${spec.tone} tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+          expect(
+            srgbContrast(icon, tint),
+            `${String(theme)} ${spec.tone} icon on its tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(nonTextContrast);
+        }
+        if ("border" in spec) {
+          expect(
+            srgbContrast(paintOver(color, spec.border, card), card),
+            `${String(theme)} ${spec.tone} emblem border on the card`,
+          ).toBeGreaterThanOrEqual(emblemBorderContrast);
+        }
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s declares the --tone-* tokens as literals inside the sRGB gamut, so the measured contrast is the painted one",
+    (theme, block) => {
+      for (const name of ["--tone-success", "--tone-teal", "--tone-violet"]) {
+        // A literal in every block, never an alias of another token.
+        const value = block.values.get(name) ?? "";
+        expect(value, `${String(theme)} ${name}`).toMatch(/^oklch\(/);
+        expect(isOklchInSrgbGamut(value), `${String(theme)} ${name}`).toBe(
+          true,
+        );
       }
     },
   );

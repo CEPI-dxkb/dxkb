@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { render, screen, within } from "@testing-library/react";
+import { PanelBand, PanelChip } from "../panel-band";
+import { InfoPanel } from "../info-panel";
+
+/** The chip (the `Badge`) that holds a text: the text itself sits in a truncating span inside it. */
+function chip(text: HTMLElement): Element | null {
+  return text.closest('[data-slot="badge"]');
+}
+
+it("band holds identity and status only", () => {
+  render(
+    <PanelBand
+      tone="info"
+      emblem={<span />}
+      kicker="Linear peptide · IEDB"
+      title={<Link href="/epitope/1">1</Link>}
+    />,
+  );
+  expect(screen.getByRole("link", { name: "1" })).toBeInTheDocument();
+  expect(screen.getByText("Linear peptide · IEDB")).toBeInTheDocument();
+  expect(screen.getByTestId("panel-band")).toHaveAttribute("data-tone", "info");
+});
+
+it("gives the title heading a script-only focus target", () => {
+  render(<PanelBand tone="neutral" emblem={<span />} kicker="Genome" title="E. coli" />);
+  const heading = screen.getByRole("heading", { level: 3, name: "E. coli" });
+  expect(heading).toHaveAttribute("tabindex", "-1");
+  heading.focus();
+  expect(heading).toHaveFocus();
+});
+
+it("a chip is neutral unless given a tone", () => {
+  render(
+    <>
+      <PanelChip>Good</PanelChip>
+      <PanelChip tone="warning">Positive-Low</PanelChip>
+    </>,
+  );
+  expect(chip(screen.getByText("Good"))).toHaveAttribute(
+    "data-tone",
+    "neutral",
+  );
+  expect(chip(screen.getByText("Positive-Low"))).toHaveAttribute(
+    "data-tone",
+    "warning",
+  );
+});
+
+it("the band takes its tone from the record (genome status) and shows the value first", () => {
+  render(
+    <InfoPanel
+      selectedIds={["genome-1"]}
+      activeTab="genome"
+      selectedRow={{
+        genome_name: "E. coli",
+        genome_status: "Complete",
+        genome_quality: "Good",
+      }}
+    />,
+  );
+  const band = screen.getByTestId("panel-band");
+  expect(band).toHaveAttribute("data-tone", "success");
+  expect(chip(within(band).getByText("Complete"))).toHaveAttribute(
+    "data-tone",
+    "success",
+  );
+  expect(
+    within(band).getByRole("heading", { name: "E. coli" }),
+  ).toBeInTheDocument();
+  expect(within(band).getByText("Genome")).toBeInTheDocument();
+  // The driving value comes first; other status-like values follow, neutral.
+  const chips = within(band)
+    .getAllByText(/^(Complete|Good)$/)
+    .map((text) => [text.textContent, chip(text)?.getAttribute("data-tone")]);
+  expect(chips).toEqual([
+    ["Complete", "success"],
+    ["Good", "neutral"],
+  ]);
+});
+
+it("the band is neutral, with no chip, when the driving value is missing", () => {
+  render(
+    <InfoPanel
+      selectedIds={["genome-1"]}
+      activeTab="genome"
+      selectedRow={{ genome_name: "E. coli" }}
+    />,
+  );
+  const band = screen.getByTestId("panel-band");
+  expect(band).toHaveAttribute("data-tone", "neutral");
+  expect(band.querySelector('[data-slot="badge"]')).toBeNull();
+});
+
+it("the band keeps an unlisted value as a neutral chip", () => {
+  render(
+    <InfoPanel
+      selectedIds={["genome-1"]}
+      activeTab="genome"
+      selectedRow={{ genome_name: "E. coli", genome_status: "Partial" }}
+    />,
+  );
+  const band = screen.getByTestId("panel-band");
+  expect(band).toHaveAttribute("data-tone", "neutral");
+  expect(chip(within(band).getByText("Partial"))).toHaveAttribute(
+    "data-tone",
+    "neutral",
+  );
+});
+
+it("cuts a long value inside the band and keeps it whole in the chip's title", () => {
+  const interpretation =
+    "Result equals absorbance (S) of test result divided by absorbance (N) of negative control (S/N)";
+  render(
+    <InfoPanel
+      selectedIds={["serology-1"]}
+      activeTab="serology"
+      selectedRow={{
+        sample_identifier: "S-1",
+        test_interpretation: interpretation,
+      }}
+    />,
+  );
+  const band = screen.getByTestId("panel-band");
+  expect(within(band).getByText("Serology")).toBeInTheDocument();
+  const text = within(band).getByText(interpretation);
+  expect(text).toHaveClass("truncate", "min-w-0");
+  expect(chip(text)).toHaveClass("max-w-full");
+  expect(chip(text)).toHaveAttribute("title", interpretation);
+  expect(chip(text)).toHaveAttribute("data-tone", "neutral");
+});

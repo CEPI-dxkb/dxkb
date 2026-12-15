@@ -61,6 +61,11 @@
   --rail-destructive: oklch(0.577 0.245 27.325);
   --rail-destructive-hover: oklch(0.52 0.215 27.3);
   --rail-destructive-foreground: oklch(1 0 0);
+  /* Panel tones whose base color is under 3:1 as an icon on its own tint
+     here (plan §5.1); theme-contrast.test.ts checks them. */
+  --tone-success: oklch(0.54 0.15 149.2);
+  --tone-teal: oklch(0.54 0.09 195);
+  --tone-violet: oklch(0.57 0.16 310);
   /* Keep last: theme-token-order.test.ts enforces it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
 }
@@ -128,6 +133,13 @@
   --rail-destructive: oklch(0.584 0.191 22.2);
   --rail-destructive-hover: oklch(0.53 0.17 22.2);
   --rail-destructive-foreground: oklch(1 0 0);
+  /* Panel tones (plan §5.1): the value of --success here, and --chart-6
+     and --chart-4 brought into the sRGB gamut (chroma 0.18 to 0.12 and
+     0.265 to 0.24); they hold 3:1 on their tint, which
+     theme-contrast.test.ts checks. */
+  --tone-success: oklch(0.792 0.209 151.711);
+  --tone-teal: oklch(0.72 0.12 195);
+  --tone-violet: oklch(0.627 0.24 303.9);
   /* Keep last: theme-token-order.test.ts enforces it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--background));
 }

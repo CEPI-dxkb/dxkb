@@ -37,6 +37,9 @@ const selectTriggerVariants = cva(
     variants: {
       variant: {
         default: "",
+        // A control frame on a tinted surface (the grid footer): the card
+        // background and a hairline shadow, transparent in dark themes.
+        surface: "bg-background shadow-xs dark:bg-transparent",
         // `-lg` overrides the base `data-[size=default]:h-8`, which a plain
         // `h-*` loses to on specificity.
         "segment-start":

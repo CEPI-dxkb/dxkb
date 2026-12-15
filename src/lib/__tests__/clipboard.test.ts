@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { copyText } from "../copy-text";
+import { copyText } from "../clipboard";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 

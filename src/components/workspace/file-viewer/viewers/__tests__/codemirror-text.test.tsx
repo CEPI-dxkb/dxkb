@@ -163,9 +163,9 @@ function scrollTo(scroller: HTMLElement, top: number) {
 }
 
 /**
- * jsdom has no layout: put the text's characters below the fold, where a log at the end of a long page sits, so a
- * scroll that brings a line into view the way CodeMirror does by default would move the page (`window.scrollBy`).
- * Assert on the spies before `restore`: `mockRestore` also clears their calls.
+ * jsdom has no layout, so put the text's characters below the fold, as a log at the end of a long page sits: a
+ * default CodeMirror scroll into view would then move the page (`window.scrollBy`). Assert on the spies before
+ * `restore`, since `mockRestore` also clears their calls.
  */
 function stubTextBelowTheFold(top = 2_000) {
   const pageScrollBy = vi

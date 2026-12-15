@@ -42,11 +42,8 @@ export function GridToolbarOverflowItems({
 }
 
 /**
- * A one-line `GridToolbar`'s More menu, drawn in its `end`: its trigger
- * (`GridToolbarOverflowButton`) shows only under the toolbar's `overflowBelow` width, where the
- * `GridToolbarFoldable` controls hide, and the menu holds them as items with the same names. Its
- * own module, so the menu's code stays out of the collections' toolbar and of Jobs, whose one
- * folded control (Archived) sits in a popover instead.
+ * A one-line `GridToolbar`'s More menu, holding the `GridToolbarFoldable` controls as items with the
+ * same names. Its own module, so the menu's code stays out of the collections' toolbar and of Jobs.
  */
 export function GridToolbarOverflowMenu({
   label,

@@ -7,13 +7,9 @@ import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 /**
- * A details panel's label/value rows, one primitive for every section so their
- * rhythm cannot drift apart: each row is 24px (`leading-5 py-0.5`) with a 2px
- * gap, a 26px pitch. Labels sit in one 6.5rem column from an `@2xs` container
- * (beside their values; stacked above them below it) that starts after a 26px
- * gutter, so a row marker fits without moving the label. `pairs` puts two
- * pairs on a line from `@2xl`; `marker` keeps one pair a line at every width,
- * since a timeline's dots join row to row. Needs an `@container` ancestor.
+ * One primitive for every details panel section, so the row rhythm (24px rows, 2px gap) cannot
+ * drift; labels take a 6.5rem column from `@2xs` after a 26px marker gutter. `pairs` (two a line
+ * from `@2xl`) is ignored with `marker`, whose dots join row to row; needs an `@container` ancestor.
  */
 export function DetailRows({
   children,
@@ -38,11 +34,9 @@ export function DetailRows({
 }
 
 /**
- * One label/value row. `copyValue` adds a "Copy <label>" button right after
- * the value; `mono` sets a code-like value (an ID, a sequence) in monospace and
- * lets it break anywhere; `truncateStart` keeps a long path on one line, cut
- * at its start, with the whole value in its title. `marker` is drawn in the
- * gutter left of the label (the caller places it absolutely).
+ * One label/value row: `copyValue` adds a "Copy <label>" button, `mono` breaks a code-like value
+ * anywhere, and `truncateStart` cuts a long path at its start with the whole value in its title.
+ * `marker` sits in the gutter left of the label (the caller positions it).
  */
 export function DetailRow({
   label,

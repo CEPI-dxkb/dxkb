@@ -13,20 +13,17 @@ import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { LazyWorkspacePanel } from "./lazy-workspace-panel";
 
 /**
- * The table's minimum width beside the open panel, where the row holds it beside the panel's 340px
- * minimum (a 900px row): Filters, Columns and More as icons with the search at its kit width. In a
- * narrower row (a small window, or the docked copilot chat taking 420px of a wide one) the table
- * keeps `narrowRowTableMinSize`, so the panel still opens. The toolbar keeps one line either way
- * (`GridToolbar`'s `oneLine` folds its controls), so the panel never moves the rows.
+ * The table's minimum width beside the open panel, which fits a 900px row at the panel's 340px
+ * minimum. In a narrower row (a small window, or the docked copilot chat's 420px) the table keeps
+ * `narrowRowTableMinSize`, so the panel still opens.
  */
 const tableMinSize = "560px";
 const narrowRowTableMinSize = "30%";
 
 /**
- * Below `md` the panel opens under the table, full width, as on the collection pages
- * (`ResourceWorkspace`'s stacked sizes). Its own panel id gives the library's layout cache a key of
- * its own, so the stacked split never strands the side-by-side one, and the stacked split is never
- * saved (the group is not resizable there).
+ * Below `md` the panel opens under the table, as on the collection pages. Its own panel id keys the
+ * library's layout cache separately, so the stacked split never strands the side-by-side one (and
+ * is never saved).
  */
 const stackedPanel = {
   id: "workspace-details-stacked",
@@ -50,11 +47,9 @@ interface WorkspaceShellProps {
 }
 
 /**
- * The Workspace's table beside one `ActionPanelShell` card (the rail, then the details panel),
- * as on Jobs and the collections. The open state lives in `WorkspacePanelContext`: a selection
- * opens the panel unless the user hid it with the toggle, and the toggle records that choice. The
- * split is saved per device (`workspacePanelLayout`), only for a user resize of the open panel.
- * Below `md` the shell stacks (`stackedPanel`).
+ * The Workspace's table beside one `ActionPanelShell` card, as on Jobs and the collections. A
+ * selection opens the panel (state in `WorkspacePanelContext`) unless the user hid it with the
+ * toggle; the split is saved per device, only for a user resize of the open panel.
  */
 export function WorkspaceShell({
   children,

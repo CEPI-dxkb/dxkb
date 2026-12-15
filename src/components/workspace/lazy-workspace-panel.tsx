@@ -7,10 +7,9 @@ import { lazyModule } from "@/lib/lazy-module";
 import type { WorkspacePanelProps } from "./workspace-panel";
 
 /**
- * The Workspace's details panel (its band, Preview, Details, Sharing and Folder usage sections)
- * waits for a first use, so it stays out of the Workspace's first load: it loads when the first
- * item is selected, or earlier when the pointer enters the table or the table takes focus, as the
- * Jobs page's panel does (`src/components/jobs/lazy-jobs-parts.tsx`).
+ * The details panel stays out of the Workspace's first load: it loads when the first item is
+ * selected, or when the pointer enters or focus lands in the table, as on the Jobs page
+ * (`src/components/jobs/lazy-jobs-parts.tsx`).
  */
 
 // Drawn without Suspense (`lazyModule`), so a panel whose chunk is already in shows at once

@@ -54,11 +54,9 @@ function headerSkeletonPlace(
 }
 
 /**
- * The page while a folder resolves, laid out as the loaded page is (below), so nothing moves when
- * it arrives: the header card's height, then the row with the table card (a toolbar strip, the
- * table's skeleton rows and the footer, as tall as the loaded ones) in the real `WorkspaceShell`,
- * open or closed as the user left it (an open panel shows its empty state, at the saved split),
- * with a placeholder per rail tile.
+ * The page while a folder resolves, sized as the loaded page so nothing moves when it arrives:
+ * the header card's height, then a table card skeleton in the real `WorkspaceShell`, open or
+ * closed as the user left it.
  */
 export function WorkspaceBrowserLoading({
   path,

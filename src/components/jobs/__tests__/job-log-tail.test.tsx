@@ -69,9 +69,8 @@ async function advance(ms: number) {
 }
 
 /**
- * Checks that the gutter numbers the lines of a log whose rows read "log row N" N + 1 (row 0 is line 1), for the last
- * lines CodeMirror has drawn (it opens at the end, and jsdom's missing layout leaves a stray line drawn at the
- * start), and returns the last number drawn.
+ * Checks the gutter numbers the last drawn lines of a "log row N" log as N + 1, and returns the last number.
+ * Only the last lines count: CodeMirror opens at the end and jsdom's missing layout leaves a stray first line.
  */
 function expectGutterToNumberRows(log: HTMLElement): string {
   const numbers = codeMirrorLineNumbers(log);

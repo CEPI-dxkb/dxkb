@@ -6,10 +6,8 @@ export const dialogHeightLimits = { min: 480, max: 1400, initial: 672 };
 /** 2rem: the room the dialog's CSS max-width and max-height keep free around it. */
 export const dialogGutter = 32;
 /**
- * A column at this index or deeper is neither stored nor read back: its handle still
- * responds, but the change is dropped and the column keeps its default width. That is far
- * deeper than any real workspace nesting the picker shows; `columnEntry` applies the cap
- * to both directions, so every column below it is remembered.
+ * A column at this index or deeper is neither stored nor read back: its handle responds, but the change is
+ * dropped. Far deeper than any real nesting; `columnEntry` applies the cap in both directions.
  */
 export const maxStoredColumns = 32;
 
@@ -78,10 +76,8 @@ export function resizeDialogSize(
 export type ResizeEdge = "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
 
 /**
- * Which way the pointer's travel moves each axis. Dragging a side outward grows the dialog
- * and dragging it inward shrinks it, so the east and south sides take the travel as it is
- * and the west and north sides take it reversed; a side that does not touch an axis (an
- * edge touches one, a corner two) takes none of it.
+ * The sign of the pointer's travel on each axis: east and south take it as is and west and north reversed, so
+ * dragging a side outward grows the dialog. A side that does not touch an axis takes none of it.
  */
 const edgeSigns: Record<ResizeEdge, { x: -1 | 0 | 1; y: -1 | 0 | 1 }> = {
   n: { x: 0, y: -1 },
@@ -127,12 +123,9 @@ export function resizedAxes(edge: ResizeEdge): {
 }
 
 /**
- * The size a resize stores. A resize reports the size the dialog renders, which a small
- * window clamps, so an axis it did not visibly change (`next` equals `current`) keeps the
- * value remembered for it instead of the clamped one, and a later, larger window still
- * opens at that value. An axis the dragged side never touches (`touched`, from
- * `resizedAxes`) always keeps it: the window can narrow mid-drag, and `next` then differs
- * from `current` on that axis only because of the clamp.
+ * A resize reports the size rendered, which a small window clamps, so an axis that did not visibly change keeps
+ * its remembered value for a later, larger window. An axis the dragged side never touches (`touched`) always
+ * does: a narrowing window changes `next` there by the clamp alone.
  */
 export function rememberUntouchedAxes(
   next: DialogSize,
@@ -153,11 +146,9 @@ export function rememberUntouchedAxes(
 }
 
 /**
- * What Expand stores: the window maximum, but never less than the remembered size (the
- * default when none) on either axis. The stored size is not the rendered one: where the
- * window is too small on one axis the maximum is clamped there, and storing that clamped
- * value would shrink the width or height the next, larger window opens with. The size
- * still renders as the maximum, since `effectiveDialogSize` clamps it to the window.
+ * What Expand stores: the window maximum, but never less than the remembered size (the default when none) on
+ * either axis, because a maximum clamped by a small window would shrink what the next, larger window opens with.
+ * `effectiveDialogSize` clamps what actually renders.
  */
 export function expandedDialogSize(
   stored: DialogSize | undefined,

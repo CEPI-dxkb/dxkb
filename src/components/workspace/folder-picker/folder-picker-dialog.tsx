@@ -855,8 +855,7 @@ export function WorkspaceFolderPickerDialog({
         />
         {/* Last in the popup so they follow its content in the tab order, and inside it
            so Base UI does not take a drag for an outside press; `right-0` because the
-           popup clips anything past its edge. The separator is the east side; the
-           pointer handles below take every other side and corner. */}
+           popup clips anything past its edge. */}
         <PaneResizeHandle
           edge="end"
           label="Resize dialog width"

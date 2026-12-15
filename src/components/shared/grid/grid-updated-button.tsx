@@ -15,8 +15,8 @@ interface GridUpdatedButtonProps {
   /** How often the list reads itself, for the tooltip; unset for a list that does not poll. */
   pollSeconds?: number;
   /**
-   * Refuses a click, as while a read is in flight (Jobs). It stays focusable, so a poll that
-   * disables it does not drop a keyboard user's focus. Off unless passed.
+   * Refuses a click while a read is in flight (Jobs), staying focusable so a poll that disables it
+   * does not drop a keyboard user's focus.
    */
   disabled?: boolean;
 }
@@ -61,9 +61,8 @@ export function GridUpdatedButton({
         {/* The space makes the text "Updated 11:36:00 AM", which the name starts with (axe's label-in-name rule);
             the button's gap draws the space between the two boxes either way. */}
         {" "}
-        {/* A box at least 96 px wide, so the button's width (and the footer's wrapping) does not depend on the
-            time of day: every en-US time fits (the widest, "12:00:00 AM", is about 76 px), and a longer time in
-            another locale widens the box instead of spilling out of it. */}
+        {/* At least 96 px wide, so the button's width and the footer's wrapping do not change with the
+            time of day; a longer time in another locale widens it. */}
         <span className="inline-block min-w-24 text-left whitespace-nowrap tabular-nums">
           {time}
         </span>

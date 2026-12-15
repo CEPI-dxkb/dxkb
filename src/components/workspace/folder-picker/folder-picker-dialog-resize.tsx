@@ -18,12 +18,9 @@ import {
 export type PointerResizeDirection = Exclude<ResizeEdge, "e">;
 
 /**
- * Where each handle sits and what the pointer shows over it. An edge is an 8px strip along
- * the whole side; a corner is a 16px square. The corners stack above the edges (`z-20`
- * over `z-10`) so a press at a corner never falls through to an edge, and above the
- * width separator, whose ends they cover. The header's Close button and the footer's
- * buttons begin 16px in from the popup's edge (its `p-4`), so no handle reaches them.
- * Each string is spelled out in full so the design-system lint can read it.
+ * Corners stack above edges (`z-20` over `z-10`) and the width separator, so a press at a corner never falls
+ * through to an edge. Buttons start 16px in (the popup's `p-4`), clear of every handle; each string is spelled out
+ * so the design-system lint can read it.
  */
 const handleClasses: Record<PointerResizeDirection, string> = {
   w: "inset-y-0 left-0 z-10 w-2 cursor-ew-resize",

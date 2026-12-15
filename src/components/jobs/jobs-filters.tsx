@@ -52,10 +52,9 @@ interface JobsFiltersProps {
 }
 
 /**
- * The Jobs list's Filters menu, the collections' own: Status picks a set of groups, and Service
- * one service at a time. Jobs keep no favorite filters, so the menu offers no stars. Its popup
- * loads on the first open (`LazyFiltersPopover`), so the menu's code is not in the page's first
- * load.
+ * The Jobs list's Filters menu, the collections' own with no stars: Status picks a set of groups, Service
+ * one service. Its popup loads on first open (`LazyFiltersPopover`), so the menu's code stays out of the
+ * page's first load.
  */
 export function JobsFilters({
   statuses,

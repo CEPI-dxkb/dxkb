@@ -4,14 +4,10 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 
 import { cn } from "@/lib/utils"
 
-// Local edit: the unchecked track and thumb use `muted-foreground` because
-// upstream's `bg-input` is nearly white in light themes.
-// The `not-*` guards let the focus and invalid borders win, since the unchecked
-// border ties them in specificity and sorts last.
-// Whole-pixel geometry: the track's inner box (track minus its 1px border) is
-// 2 x thumb + 2 wide and thumb + 2 high, so the thumb sits 1px from every edge
-// in both states. Upstream's fractional `h-[1.15rem]` track rounded unevenly
-// and left the thumb flush against the top and right edges.
+// Local edit: unchecked track and thumb use `muted-foreground` (`bg-input` is
+// nearly white). The `not-*` guards let focus and invalid borders beat the
+// unchecked border, which ties in specificity and sorts last; whole pixels
+// (inner box 2 × thumb + 2 wide, thumb + 2 high) inset the thumb 1px.
 function Switch({
   className,
   size = "default",

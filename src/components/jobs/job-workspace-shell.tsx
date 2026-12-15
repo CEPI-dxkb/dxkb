@@ -50,15 +50,9 @@ function moveRailFocus(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 /**
- * The page of a finished job: the job's header over a view rail (the app's results, Logs, Job details), drawn as a
- * taxon page's collection tabs are: `OrganismLandingShell`'s and `EntityViewShell`'s frame (rail, header card, fill
- * region flush to the right edge), copied rather than reused because those switch views with `router.push`. Here the
- * three views switch in place (`replaceQuery` writes `?tab=`), and every view stays mounted once shown, so the
- * results' selection, sort and filters survive a look at the logs. Logs mount on their first visit, so their outputs
- * load when someone looks.
- *
- * `children` is the results view, in the fill region the rail's other views also sit in; `facts` go to the header
- * after the job id, and `guideUrl` (the app's quick reference, chosen by the app's own view) to its guide icon.
+ * The finished job's page: the header over a rail of views, framed like `OrganismLandingShell`'s and
+ * `EntityViewShell`'s but switching in place (`replaceQuery` writes `?tab=`) rather than with `router.push`.
+ * Views stay mounted once shown, so the results' selection, sort and filters survive a visit to Logs.
  */
 export function JobWorkspaceShell({
   task,

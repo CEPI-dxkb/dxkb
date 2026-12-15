@@ -21,10 +21,9 @@ const fitEditorClasses = {
   compact: "max-h-64",
 } as const;
 
-// CodeMirror loads on the first text that shows, once for the page, and stays out of the initial bundle. The load is
-// module-level on purpose (a dynamic import() inside a component makes the React Compiler skip it) and is read
-// through `useSyncExternalStore`, so every editor waiting on it mounts when it lands and a server render (which never
-// loads it) hydrates as "loading".
+// CodeMirror loads once, on the first text shown, outside the initial bundle. The load is module-level because a
+// dynamic `import()` in a component makes the React Compiler skip it, and is read through `useSyncExternalStore`
+// so a server render, which never loads it, hydrates as "loading".
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; codeMirror: CodeMirrorModule }
@@ -146,10 +145,9 @@ export interface CodeMirrorTextProps {
    */
   firstLine?: number;
   /**
-   * `fill` (default): the editor fills the box its parent gives it, which needs a definite height (in a flex column,
-   * pass `className="min-h-0 flex-1"`). `fit`: it grows with its text up to 32rem, then scrolls. `compact`: the same,
-   * but it scrolls from 16rem, for an excerpt that sits among other content (a failed job's last lines of error
-   * output).
+   * `fill` (default) fills its parent, which needs a definite height (in a flex column, `className="min-h-0 flex-1"`);
+   * `fit` and `compact` grow with the text up to 32rem and 16rem, then scroll, `compact` for an excerpt among other
+   * content.
    */
   size?: "fill" | "fit" | "compact";
   /** Classes for the region's box in its parent. */
@@ -157,12 +155,9 @@ export interface CodeMirrorTextProps {
 }
 
 /**
- * A read-only text, such as a job's log, in the workspace file viewer's CodeMirror editor (the same theme and look as
- * `CodeMirrorViewer` on a JSON file, which reads a workspace file instead: its JSON colors, a fold gutter and line
- * numbers, the last two `aria-hidden` and so decorative for a screen reader), inside a named region that a screen
- * reader does not read aloud as it changes. Plain lines stay plain; a bracketed block in the text (JSON or a dump that
- * is not, such as Python's or Perl's) is colored and folds. It opens at the end of the text and keeps to
- * the end as the text grows, until the reader scrolls up (back at the bottom, it follows again).
+ * A read-only text, such as a job's log, in the file viewer's CodeMirror editor, in a named region a screen reader
+ * does not read aloud as it changes. It opens at the end and follows the text as it grows until the reader
+ * scrolls up.
  */
 export function CodeMirrorText({
   text,

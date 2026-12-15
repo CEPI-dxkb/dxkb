@@ -40,12 +40,9 @@ export function GridCard({
   fill = true,
 }: GridCardProps) {
   const [dragging, setDragging] = useState(false)
-  // dragenter/dragleave fire for every child crossed (the next child's enter before the last
-  // one's leave), so a leave into a node inside the card keeps the overlay, and the dragover or
-  // drop that follows confirms it. Only a leave to outside the card, a leave with no
-  // `relatedTarget` (out of the window, a removed child, or WebKit, which can leave it null), a
-  // drop, or the end of a drag that started in the page hides it; if the pointer is still over
-  // the card, its next dragover shows the overlay again.
+  // dragenter/dragleave fire for every child crossed, so only a leave to outside the card, a null
+  // `relatedTarget` (out of the window, a removed child, WebKit), a drop or `dragend` hides the
+  // overlay. A later dragover over the card shows it again.
   useEffect(() => {
     if (!dragging) return
     const end = () => {

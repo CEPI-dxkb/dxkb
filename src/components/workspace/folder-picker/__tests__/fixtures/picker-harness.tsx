@@ -29,10 +29,9 @@ export const pickerUser = { id: "alice", realm: "bvbrc" };
 export const pickerHome = "/alice@bvbrc/home";
 
 /**
- * jsdom has no Element.scrollTo, pointer capture, matchMedia or Web Animations API;
- * reporting reduced motion keeps column animations out of the component tests.
- * Called at the top of a test file, so it also clears the stored picker layout before
- * each test: jsdom's localStorage is shared by every test in a file.
+ * Stubs what jsdom lacks (`Element.scrollTo`, pointer capture, `matchMedia`, Web Animations), reporting reduced
+ * motion to keep column animations out. Call it at the top of a test file: it also clears the stored picker layout
+ * before each test, because jsdom's localStorage is shared across a file's tests.
  */
 export function stubPickerBrowserApis() {
   Element.prototype.scrollTo = vi.fn();

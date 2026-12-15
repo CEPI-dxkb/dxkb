@@ -21,16 +21,16 @@ export interface OutputRange {
 }
 
 /**
- * What `outputBlocks` reads from a job's output: the folds, keyed by the start of the line that opens each one, and
- * the blocks the highlighter colors, outermost only (a nested block is inside its parent), in document order and
- * disjoint. A block runs from its opening bracket through its closer (or from the `$VAR1` of a Perl dump's
- * `$VAR1 = {`), so the text before an opener on its line (`Parameters: {`) and after the last closer stays plain.
+ * What `outputBlocks` reads: the folds, keyed by the start of the line that opens each, and the outermost disjoint
+ * blocks the highlighter colors. A block runs from its opening bracket (or a Perl dump's `$VAR1`) through its
+ * closer, so surrounding text stays plain.
  */
 export interface OutputStructure {
   folds: Map<number, OutputRange>;
   blocks: OutputRange[];
 }
 
+// Parentheses are no brackets: prose holds `1)` and `(see below` too often.
 const bracketPairs: Partial<Record<string, string>> = { "{": "}", "[": "]" };
 /** What may stand before the closer that ends a fold on its line: indentation, commas and other closers (`}]`). */
 const beforeCloser = new Set([" ", "\t", ",", ")", "]", "}"]);
@@ -40,22 +40,9 @@ const perlHead = /^(\s*)\$\w+\s*=\s*$/;
 const structureByText = new WeakMap<Text, OutputStructure>();
 
 /**
- * The blocks of a job's output, read from the text itself in one pass and cached per text, so the fold gutter (which
- * asks for every drawn line) and the highlighter (which asks on every scroll) cost a lookup. Job output is mostly
- * plain lines with a dump of the job's parameters now and then, often not JSON (Python's `{'a': 'b'}`, Perl's
- * `$VAR1 = {` and `=>`), so brackets are matched as text, not by a parser:
- *
- * - A block opens at a line whose last character (trailing spaces aside) is a `{` or `[` outside a string: `{`,
- *   `"nested": [`, `$VAR1 = {`. A bracket mid-line (`unexpected { in query`) or before a trailing comment opens none.
- *   Parentheses are not brackets here at all: prose holds `1)` and `(see below` too often.
- * - It closes at the bracket that balances it, of its own kind; the brackets between must nest (`{` with `}`, `[` with
- *   `]`). The closer comes first on its line or after only commas and other closers (`}`, `},`, `}]`, `})`), and the
- *   fold ends before it, so it stays on screen beside the opener: `{…}`.
- * - A closer of the wrong kind, a block that never closes, or a closer after text on its line gives no block, so a
- *   stray bracket costs a fold (and its colors) and never folds or colors plain lines.
- * - Brackets inside a `"…"` or `'…'` string do not count, nor do those in a comment, from a `#` outside a string to
- *   the end of its line. A string ends with its line, so an apostrophe in prose ("don't") does not hide the rest of
- *   the log.
+ * The blocks of a job's output, cached per text so the fold gutter (asks for every drawn line) and the highlighter
+ * (asks on every scroll) cost a lookup. Brackets are matched as text: a stray one costs a fold and never folds or
+ * colors plain lines.
  */
 export function outputBlocks(doc: Text): OutputStructure {
   const cached = structureByText.get(doc);
@@ -74,6 +61,7 @@ export function outputBlocks(doc: Text): OutputStructure {
     const line = doc.line(number);
     const text = line.text;
     const last = text.trimEnd().length - 1;
+    // A string ends with its line, so an apostrophe in prose ("don't") cannot hide the rest of the log.
     let quote: string | null = null;
     let atLineStart = true;
     let index = 0;
@@ -89,6 +77,8 @@ export function outputBlocks(doc: Text): OutputStructure {
         // A comment (`# ] from a previous attempt`) to the end of its line, as `outputTokens` reads it.
         break;
       } else if (char === "{" || char === "[") {
+        // Only a bracket ending its line opens a block (`unexpected { in query` opens none), but every bracket is
+        // pushed so nesting still balances.
         const endsLine = index === last;
         const head = endsLine ? perlHead.exec(text.slice(0, index)) : null;
         open.push({
@@ -191,17 +181,9 @@ function stringEnd(text: string, index: number, to: number): number {
 }
 
 /**
- * The tokens the highlighter colors in `text[from, to)`, one line of a block (positions are offsets in `text`, which
- * may hold more of the line than the part to read, for the boundary checks):
- *
- * - a `'…'` or `"…"` string (backslash escapes; it ends at its line's end if it does not close);
- * - a key: a string, or a bare identifier, followed (spaces aside) by `:` or `=>`;
- * - a number (`-?\d+(\.\d+)?([eE][+-]?\d+)?`) that stands alone, so the digits of `k8`, `step_24` or `v1.2` are none;
- * - `true`/`false`/`True`/`False` (booleans) and `null`/`None`/`undef`/`NULL`;
- * - punctuation `{ } [ ] ( ) , : =>`, and a Perl variable, `$VAR1`.
- *
- * Anything else (a bare word that is not a constant, an `=`, a `->`) stays plain, and so does the rest of the line from
- * a `#` outside a string, a comment whose apostrophes ("the search's") must not color it as a string.
+ * The tokens the highlighter colors in `text[from, to)`, one line of a block: strings, keys, constants, punctuation
+ * and standalone numbers (`k8`, `step_24` and `v1.2` hold none). A `#` outside a string leaves the rest of its line
+ * plain, so a comment's apostrophe cannot start a string.
  */
 export function outputTokens(
   text: string,
@@ -288,9 +270,8 @@ function firstBlockAfter(blocks: OutputRange[], position: number): number {
 }
 
 /**
- * The tokens to color in `ranges` of `doc` (the editor's visible ranges: sorted, disjoint), in document order, at
- * document positions. Only the lines of a block are read (`outputBlocks`, cached per text), and only those inside the
- * ranges, so a scroll tokenizes the lines it shows, never the whole text. Nothing outside a block is colored.
+ * The tokens to color in `ranges` of `doc` (the visible ranges: sorted, disjoint), in document order. Only block
+ * lines inside the ranges are read, so a scroll tokenizes what it shows, never the whole text.
  */
 export function outputHighlights(
   doc: Text,
@@ -374,10 +355,9 @@ function buildDecorations(view: EditorView, marks: TokenMarks): DecorationSet {
 }
 
 /**
- * Colors the blocks of a job's output (`outputBlocks`) as the file viewer colors JSON, whether they are JSON or not,
- * with the classes of the editor's highlight style: a theme change (the loader reconfigures `highlightCompartment`)
- * recolors the drawn text in place. It reads the visible lines only, again when the text, the visible part or the
- * theme changes.
+ * Colors the blocks of a job's output (`outputBlocks`) as the file viewer colors JSON, with the editor's
+ * highlight-style classes, so a theme change (the loader reconfigures `highlightCompartment`) recolors in place.
+ * It reads the visible lines only, again when the text, viewport or theme changes.
  */
 const outputHighlighter = ViewPlugin.fromClass(
   class {
@@ -405,10 +385,9 @@ const outputHighlighter = ViewPlugin.fromClass(
 );
 
 /**
- * The structure of a job's output (`CodeMirrorText`): mostly plain lines with a structured block now and then (the
- * parameters the job script dumps, as JSON or not). Both its folds and its colors come from the same blocks,
- * `outputBlocks`, read from the text (no parser: a dump that is not JSON defeats the JSON parser's error recovery,
- * which then folds and colors the wrong lines). Plain lines, bracketed prefixes like `[117]` included, stay plain.
+ * Folds and colors for a job's output (`CodeMirrorText`), both from `outputBlocks`, which reads the text with no
+ * parser: a dump that is not JSON defeats a JSON parser's error recovery, which then folds and colors the wrong
+ * lines. Plain lines, bracketed prefixes like `[117]` included, stay plain.
  */
 export function outputStructure(): Extension[] {
   return [

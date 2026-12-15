@@ -15,10 +15,9 @@ interface WorkspaceTypeChipProps {
 }
 
 /**
- * The Workspace list's type icon in a tinted chip: the icon in its kind's `--file-*` colour on a
- * 12% tint of it, or muted on a faint foreground tint for the `neutral` kind and a given `icon`.
- * Decoration only (`aria-hidden`): the row reads the item's name. theme-contrast.test.ts reads
- * the tint shares from this file.
+ * The Workspace list's type icon in a tinted chip: the kind's `--file-*` colour on a 12% tint, or
+ * muted for `neutral` and a given `icon`. Decoration only (`aria-hidden`), as the row reads the
+ * name; theme-contrast.test.ts reads the tint shares from this file.
  */
 export function WorkspaceTypeChip({
   type = "",

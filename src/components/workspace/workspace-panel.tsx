@@ -87,11 +87,9 @@ export interface WorkspacePanelProps {
 }
 
 /**
- * The Workspace's details panel (plan §3.4), the body of the rail-and-panel card: one item's band
- * and its Preview, Details, Sharing and Folder usage sections, or a summary for several. With
- * nothing selected the shell shows its own prompt instead (`WorkspaceShell`'s `emptyPanel`), so
- * this draws nothing. Each item mounts its own sections, so a newly selected one starts with its
- * own open state and reads nothing the last one had open.
+ * The Workspace's details panel: one item's band and sections, or a summary for several. With
+ * nothing selected the shell's `emptyPanel` shows and this draws nothing; each item mounts its
+ * own sections (`key`), so a new selection starts with its own open state.
  */
 export function WorkspacePanel({
   selection,

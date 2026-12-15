@@ -10,13 +10,9 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
 /**
- * A one-line `GridToolbar`'s More trigger, drawn in its `end`: shown only under the toolbar's
- * `overflowBelow` width, where the `GridToolbarFoldable` controls hide. The consumer puts it in
- * the container that offers them (`GridToolbarOverflowMenu`, or a popover holding the same
- * control, as Jobs' Archived switch); its own module, so neither container's code comes with it.
- * While a folded control is on (`activeCount`), it carries a dot, as the folded search does, and
- * its name says so as Filters' does ("More filters, 1 active"). While a dialog one of its items
- * opened loads its chunk (`busy`), a spinner takes the ellipsis's place and it stays usable.
+ * A one-line `GridToolbar`'s More trigger, shown only under its `overflowBelow` width where the
+ * `GridToolbarFoldable` controls hide; its own module so neither container's code comes with it.
+ * While a folded control is on it shows a dot and an "N active" name; `busy` swaps the ellipsis for a spinner.
  */
 export function GridToolbarOverflowButton({
   label,

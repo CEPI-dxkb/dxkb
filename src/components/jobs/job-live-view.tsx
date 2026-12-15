@@ -89,9 +89,8 @@ function activeNote(appId: string): string {
 }
 
 /**
- * The last lines of a log, so the failure section does not hold the whole of it; the char cap starts at a line (a cut
- * that already starts one is kept whole). `firstLine` is the number of the first line shown in the whole log, so the
- * excerpt's gutter is true.
+ * The last lines of a log, capped in chars from a line start (a cut already at one is kept whole).
+ * `firstLine` numbers the first shown line in the whole log, so the excerpt's gutter is true.
  */
 export function condenseLog(text: string): { shown: string; firstLine: number } {
   const trimmed = text.trimEnd();
@@ -135,12 +134,9 @@ function layoutOf(task: JobListItem): JobResultLayout {
 }
 
 /**
- * The page's box, full width in both layouts. `flow` grows with its content and `main` scrolls; it holds the job's
- * header, the outcome (the active note, a failure, a result view that stays in the flow) and the logs, padded `p-4`.
- * `workspace` is the whole page body of a completed job whose registered view asks for it: a plain flex column with
- * no padding of its own, `flex-1` inside `main` (a flex column with a definite height), so it is exactly `main`'s
- * height, which the view's own flexed height and `size-full` panels resolve against. The view (built from
- * `JobWorkspaceShell`) brings its own header, gutters and Logs, so the Frame adds none.
+ * `flow` grows with its content while `main` scrolls; `workspace` is `flex-1` in `main`'s definite-height flex
+ * column, so the view's `size-full` panels resolve against it. The view brings its own header, gutters and Logs
+ * (`JobWorkspaceShell`), so the Frame pads only `flow`.
  */
 function Frame({
   layout,
@@ -259,9 +255,7 @@ function FailureStderr({ jobId }: { jobId: string }) {
     body = (
       <>
         <p>The last lines of its error output:</p>
-        {/* The file viewer's CodeMirror text (a named, `aria-live="off"` region whose text box Tab reaches), wrapped, in
-            the excerpt's box: it grows with the lines up to 16rem and then scrolls. Named for the excerpt, not
-            "Error output": the logs below name their error output region that, and two landmarks must not share a name. */}
+        {/* Named for the excerpt, not "Error output": the logs below own that region name, and two landmarks must not share one. */}
         <CodeMirrorText
           text={excerpt.shown}
           label="Last lines of the error output"
@@ -375,16 +369,9 @@ function StatusRefreshFailure({
 }
 
 /**
- * The job page: status, times and live logs while the task runs (polled by `useJobDetail` every 5 s while its
- * status is active), then the app's registered result view (`getJobResultView`) or its results folder once it
- * completes, or the error output when it fails. A completed job whose view registers `layout: "workspace"` gets the
- * view as the whole page body (it has its own header and Logs); every other state flows.
- *
- * The job's status is announced through one live region, `JobStatusAnnouncement`, rendered here first in every
- * state, so it is never remounted: a running job that completes swaps the flow page (with its header) for the
- * workspace view (with its own), which would replace any live region inside either header and drop the
- * announcement. The headers' status badges are therefore plain text, and the region says only a change of status
- * (never the status the page opened on).
+ * The job page: live status and logs while the task runs, then its registered result view, results folder or
+ * error output. `JobStatusAnnouncement` renders first in every state so it never remounts: swapping the flow
+ * header for the workspace view's own would otherwise drop the announcement.
  */
 export function JobLiveView({ jobId }: { jobId: string }) {
   const detail = useJobDetail(jobId);

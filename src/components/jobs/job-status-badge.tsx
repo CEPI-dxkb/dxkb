@@ -16,10 +16,9 @@ export function jobStatusLabel(status: string): string {
 }
 
 /**
- * A job's status as an outline badge, read as "Job status: …". It is plain text, not a live region: the job page
- * announces a change of status through its one `JobStatusAnnouncement`, which outlives the header this badge sits in.
- * The span is a flex box so the badge's own line box adds nothing to the line it sits in; a caller that needs space
- * around the badge passes it as `className` (the margin sits on this one span, with no wrapper of its own).
+ * A job's status as an outline badge, plain text, not a live region: the page announces changes through its one
+ * `JobStatusAnnouncement`, which outlives this badge's header. The span is `flex` so the badge's line box adds
+ * nothing to its line; a caller's spacing goes in `className`, on the span.
  */
 export function JobStatusBadge({
   status,
@@ -46,10 +45,9 @@ export function JobStatusBadge({
 }
 
 /**
- * The job page's one live region for the job's status (`role="status"`, polite, visually hidden). It is empty until
- * the status changes from the first one it is given (`undefined`, while the job loads, is not a status), then says
- * "Job status: …" for the current one, so a screen reader hears the job finish and never hears the status the page
- * opened on. Render it where it stays mounted across every state of the page.
+ * The job page's one live region for the job's status; it stays empty until the status changes from the first one
+ * given (`undefined` while loading is not a status), so a screen reader hears the job finish, not the opening status.
+ * Render it where it stays mounted.
  */
 export function JobStatusAnnouncement({
   status,

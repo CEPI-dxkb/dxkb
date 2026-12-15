@@ -61,9 +61,8 @@ export function isInlineEditTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * Why the Info pane's New folder and Upload are off, or null when both can be used.
- * Both buttons disable on, and explain with, this one value. An upload needs no reason:
- * its form takes the Info pane's place, so the buttons are not shown while it runs.
+ * Why the Info pane's New folder and Upload are off, or null when both can be used; both buttons disable on
+ * and explain with this one value. An upload needs no reason: its form takes the pane's place.
  */
 export function actionsUnavailableReason({
   folderPath,

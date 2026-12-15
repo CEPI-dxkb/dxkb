@@ -23,13 +23,9 @@ interface FolderPickerActionsProps {
 }
 
 /**
- * The Info pane's actions, the last thing in its scrolling body (`mt-auto` keeps them on
- * the bottom edge when the content above is short). From `md` up they stack full width:
- * New folder, Upload, then the Show files toggle. On a phone New folder and Upload share
- * a row and the toggle spans both columns (Upload alone spans the row when picking
- * files, which has no New folder). New folder and Upload are `soft` so they stand out
- * from the pane. The toggle stays `outline`: it is a view switch that only filters the
- * columns, so the reason that turns the other two off never applies to it.
+ * The Info pane's actions, last in its scrolling body (`mt-auto` keeps them on the bottom edge when the content
+ * above is short). The Show files toggle stays `outline` because it only filters the columns, so the reason that
+ * disables New folder and Upload never applies to it.
  */
 export function FolderPickerActions({
   showNewFolder,

@@ -48,9 +48,8 @@ interface GridStatusChipsProps<T extends string> {
 }
 
 /**
- * Status counts that double as a multi-select filter. A pressed chip shows a check and a deeper
- * tint. The label sits visually hidden below `@4xl`, where only the count and icon fit, but stays
- * the chip's accessible name.
+ * Status counts that double as a multi-select filter; a pressed chip shows a check and a deeper
+ * tint. Below `@4xl` the label is visually hidden but stays the chip's accessible name.
  */
 export function GridStatusChips<T extends string>({
   label,

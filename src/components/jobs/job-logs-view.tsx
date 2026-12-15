@@ -99,10 +99,9 @@ function LogBody({
 }
 
 /**
- * A job's Standard output and Error output (the last 64 KB of each) in one card, with the site's pill sub-tabs to
- * switch between them (as a taxon page's Experiments tab places "Experiments | Biosets": top left, right under the
- * header), a Wrap lines switch, and Copy and Download of the whole output. Mount it when the view is first shown, so
- * the outputs load when someone looks at them.
+ * A job's Standard output and Error output (the last 64 KB of each) in one card: pill sub-tabs to switch, a Wrap
+ * lines switch, and Copy and Download of the whole output. Mount it when first shown, so the outputs load only
+ * when someone looks.
  */
 export function JobLogsView({ jobId }: { jobId: string }) {
   const queryClient = useQueryClient();
@@ -113,9 +112,8 @@ export function JobLogsView({ jobId }: { jobId: string }) {
   const stderr = useJobOutput(jobId, "stderr", true);
   const outputs = { stdout, stderr };
 
-  // An output viewed earlier (in the Jobs panel) is cached for 60 s and may predate the job's last lines: refresh
-  // once, as `JobLogTail` does for a page that opens on a finished job. The first read these outputs just started
-  // is cancelled with it: the job has finished, and a read sent before that could be answered without its last lines.
+  // An output cached for 60 s from an earlier view may predate the job's last lines, so refresh once, as
+  // `JobLogTail` does; the first read just started is cancelled too, since it could be answered without them.
   useEffect(() => {
     void refetchFinalOutput(queryClient, jobId);
   }, [jobId, queryClient]);

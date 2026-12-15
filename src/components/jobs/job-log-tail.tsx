@@ -22,9 +22,9 @@ export type OutputType = "stdout" | "stderr";
 const logTailBytes = 65_536;
 
 /**
- * How long a section the reader just opened keeps being scrolled into view. Its panel grows over a 100 ms height
- * transition (and clips its content until it has grown), so one scroll at the moment of opening finds nothing to
- * scroll to; with `prefers-reduced-motion` there is no transition, but the panel still starts a frame at height 0.
+ * How long a just-opened section keeps being scrolled into view, because its panel grows over a 100 ms transition
+ * (and clips until grown), so a single scroll at opening finds nothing to reach. Reduced motion still starts the
+ * panel a frame at height 0.
  */
 export const revealWindowMs = 250;
 
@@ -65,10 +65,9 @@ function lineStartFrom(text: string, index: number): number {
 }
 
 /**
- * The last 64 KB of `text`, starting after the first line break inside the cut so no line shows half; a cut that
- * already starts a line (the character before it ends a line) is kept whole. Line breaks are those of
- * `lineNumberAt`. `firstLine` is the number of the first line shown in the whole text (1 when nothing is cut), so
- * the gutter numbers a tail truthfully. Shared with `JobLogsView`.
+ * The last 64 KB of `text`, starting after the first line break inside the cut (breaks as in `lineNumberAt`)
+ * unless the cut already starts a line. `firstLine` is the first shown line's number in the whole text, so the
+ * gutter is true; shared with `JobLogsView`.
  */
 export function tailLog(text: string): {
   shown: string;
@@ -151,16 +150,14 @@ function LogSection({
   const outputRetry = useRetryKeepingError(output, `${jobId}:${outputType}`);
   const label = outputLabels[outputType];
   const rootRef = useRef<HTMLDivElement>(null);
-  // The `performance.now()` until which this section may still be scrolled to, or 0 for never. The reader opening
-  // the section sets it (the default-open of an active job never does) and it stays until the output has loaded: the
-  // skeleton that stands in for it is shorter than the log that replaces it. An output that lands after the limit
-  // does not scroll the page (`revealLoadLimitMs`).
+  // Deadline (`performance.now()`, 0 for never) until which this section may be scrolled to: set only when the reader
+  // opens it (not by default-open) and held until the output loads, since the skeleton is shorter than the log.
+  // An output landing past `revealLoadLimitMs` does not scroll the page.
   const revealUntilRef = useRef(0);
   const settled = output.data !== undefined || Boolean(outputRetry.error);
 
-  // The logs sit at the end of the page, so an opened output can land below the fold of a page that now scrolls:
-  // bring the section (its toggle and its panel, so the toggle never scrolls out of sight above a long log)
-  // into view, and again once the output has loaded.
+  // The logs sit at the page's end, so bring the opened section (toggle and panel, so the toggle never scrolls
+  // out of sight above a long log) into view, and again once the output has loaded.
   useEffect(() => {
     const root = rootRef.current;
     if (!expanded || revealUntilRef.current === 0 || !root) return;
@@ -236,9 +233,9 @@ function LogSection({
 }
 
 /**
- * Refetches every output of `jobId` from scratch: a read still in flight is cancelled first, because it may have been
- * answered before the job's last lines were written and an invalidation alone would reuse it (TanStack starts a new
- * request in its place only for a query that already has data). Shared with `JobLogsView`.
+ * Refetches every output of `jobId`, cancelling reads in flight first: one answered before the job's last lines were
+ * written would otherwise be reused, since invalidation replaces an in-flight request only for a query that already
+ * has data. Shared with `JobLogsView`.
  */
 export async function refetchFinalOutput(
   queryClient: QueryClient,
@@ -266,9 +263,9 @@ export function JobLogTail({
   const wasActiveRef = useRef(true);
   const [openAtStart] = useState(active);
 
-  // Live polling stops at a terminal status and the output keeps a 60 s stale time, so the lines written last
-  // would be missed: refetch every output of this job once as it leaves the active statuses (or is first seen
-  // finished). This also refreshes the failure alert's stderr in `JobLiveView`, which shares the query key.
+  // Polling stops at a terminal status and the output has a 60 s stale time, which would miss the last lines, so
+  // refetch every output once as the job leaves the active statuses. That also refreshes `JobLiveView`'s failure
+  // alert, which shares the query key.
   useEffect(() => {
     if (wasActiveRef.current && !active) {
       void refetchFinalOutput(queryClient, jobId);

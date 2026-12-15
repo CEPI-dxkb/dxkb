@@ -5,11 +5,8 @@ import { JobDetailsFacts } from "./job-details-facts";
 import { JobDetailsParameters } from "./job-details-parameters";
 
 /**
- * The Job details view: one card, as tall as the view, split in two panes like the Logs view's card. The left pane
- * ("About this job") is a column of separate cards on a faint tint, each under the navbar menus' blue heading: Job
- * (service, owner), Timeline, Resources requested and Output folder (`JobDetailsFacts`). The right pane is the
- * submitted parameters with the Logs card's toolbar (`JobDetailsParameters`: Readable | JSON, Copy, Download). On a
- * phone the panes stack. The header already says the name, status, id, finish and run time.
+ * The Job details view: one card split into two panes like the Logs view's, the job's fact cards
+ * (`JobDetailsFacts`) beside the submitted parameters (`JobDetailsParameters`); the panes stack on a phone.
  */
 export function JobDetailsView({ task }: { task: JobListItem }) {
   return (

@@ -138,11 +138,9 @@ describe("FileTable look", () => {
     expect(mark?.className).not.toContain("opacity-0");
   });
 
-  // Firefox and WebKit paint a collapsed border under a positioned cell's background, so a header
-  // cell (positioned for its handles) draws its own column rule: an `::after` over a transparent
-  // border, where Chromium draws the border (the visual spec's Jobs captures).
-  // One opaque gray, the 20% rule Chromium blends over the card, so Firefox and WebKit (which
-  // would blend a translucent rule over the muted header fill instead) draw the same pixels.
+  // Firefox and WebKit paint a collapsed border under a positioned cell's background, so header cells
+  // draw their rule as an `::after` over a transparent border. It is one opaque gray, the 20% rule
+  // Chromium blends over the card, so all engines draw the same pixels.
   it("draws each grid header cell's column rule from the cell, in one opaque gray, over a transparent border", () => {
     renderLook();
 

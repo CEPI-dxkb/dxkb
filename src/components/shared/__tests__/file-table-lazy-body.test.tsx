@@ -19,11 +19,9 @@ import type { FileTableFeatures, FileTableHandle } from "../file-table";
 type FileTableModule = typeof import("../file-table");
 type FileTableWindowModule = typeof import("../file-table-window");
 
-// The virtualizer's module resolves only once a test opens the gate (or fails
-// it, as a chunk that cannot load does), so a table drawn before that shows the
-// plain phase. Each test starts with a fresh module registry, a fresh
-// mock (`vi.mock` would keep its first result for the whole file) and a closed
-// gate.
+// The virtualizer's module resolves only once a test opens or fails the gate, so a table drawn
+// before shows the plain phase. Each test gets a fresh module registry and mock (`vi.mock` would
+// keep its first result for the file) and a closed gate.
 interface Gate {
   promise: Promise<void>;
   open: () => void;
@@ -205,7 +203,7 @@ function Table({
   data: Job[];
   start?: number;
   leadingRowCount?: number;
-  /** As Jobs passes them (plan §8.1): the table's `aria-rowcount` and the first row's index. */
+  /** As Jobs passes them: the table's `aria-rowcount` and the first row's index. */
   rowIndexing?: { rowCount: number; firstRowIndex: number };
   tableRef?: Ref<FileTableHandle>;
   look?: FileTableLook;

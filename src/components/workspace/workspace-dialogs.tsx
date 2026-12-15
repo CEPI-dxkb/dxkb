@@ -55,10 +55,9 @@ interface WorkspaceDialogsProps {
 }
 
 /**
- * The Workspace's dialogs. Each mounts on its first open, when its code loads
- * (`lazy-workspace-dialogs.tsx`), and stays mounted with what it last showed, so a
- * close plays its exit without its text changing. The toolbar's dialogs (upload,
- * new folder, new workspace) hand focus back to whatever opened them.
+ * The Workspace's dialogs, each mounted on its first open (`lazy-workspace-dialogs.tsx`) and kept
+ * with what it last showed, so a close plays its exit without its text changing. The toolbar's
+ * dialogs hand focus back to whatever opened them.
  */
 export function WorkspaceDialogs({
   currentUserWorkspaceRoot,

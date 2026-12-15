@@ -43,9 +43,8 @@ interface MenuLink {
   href: string;
 }
 
-// The major CEPI taxa, linked by NCBI taxon id. `navbar-links.test.ts` checks the ids against
-// `virusFamilies`. Literal hrefs keep `@/lib/views/hrefs` (and the data-api modules behind it)
-// out of the navbar bundle that ships on every page.
+// The major CEPI taxa by NCBI taxon id (`navbar-links.test.ts` checks them against `virusFamilies`).
+// Literal hrefs keep `@/lib/views/hrefs` and the data-api modules out of the navbar bundle every page ships.
 const featuredVirusItems: MenuLink[] = [
   { title: "Bunyaviricetes", href: "/taxonomy/3151693" },
   { title: "Coronaviridae", href: "/taxonomy/11118" },
@@ -67,10 +66,8 @@ interface DataTypeLink extends MenuLink {
   id: string;
 }
 
-// The data-type list routes, in the order of the header search selector (`searchTypes` in
-// `@/constants/search-info`; `navbar-links.test.ts` checks that the two stay in step). Literal
-// hrefs for the same reason as the organism links above. `/genome` opens on recently completed
-// genomes and `/feature` on annotation=PATRIC: those are the list pages' own defaults.
+// The data-type routes in the header search selector's order (`searchTypes`; `navbar-links.test.ts`
+// keeps them in step), with literal hrefs as above. `/genome` and `/feature` open on their list pages' own defaults.
 const dataTypeItems: DataTypeLink[] = [
   { id: "genome", title: "Genomes", href: "/genome" },
   { id: "strain", title: "Strains", href: "/strain" },

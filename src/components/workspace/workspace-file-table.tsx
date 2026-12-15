@@ -77,10 +77,9 @@ interface WorkspaceDataTableProps {
   selectedPaths?: string[];
   onSelect?: (item: WorkspaceItem, modifiers?: SelectionModifiers) => void;
   /**
-   * Opens an item: a double-click or a click on its name link (`"pointer"`), or Enter on the
-   * cursor row (`"keyboard"`). A folder or a job result navigates (in a transition, so the table
-   * shows it is busy); the owner decides what any other item does (an Enter-opened preview moves
-   * focus to the details panel's heading).
+   * Opens an item: a double-click or name-link click (`"pointer"`), or Enter on the cursor row
+   * (`"keyboard"`). A folder or job result navigates in a transition (the table shows busy); the
+   * owner handles any other item (an Enter-opened preview moves focus to the panel heading).
    */
   onItemDoubleClick?: (item: WorkspaceItem, source: WorkspaceOpenSource) => void;
   onClearSelection?: () => void;
@@ -120,7 +119,7 @@ interface WorkspaceTableBodyProps extends DataRowHandlers {
   useSelectionMode: boolean;
   selectedPathSet: Set<string>;
   cursorPath: string | null;
-  /** The first body row's `aria-rowindex` (plan §8.1); unset, rows carry none. */
+  /** The first body row's `aria-rowindex`; unset, rows carry none. */
   firstRowIndex: number | undefined;
   /** The column definitions, which the rows compare (see `DataRow`). */
   columns: unknown;
@@ -393,10 +392,9 @@ export const WorkspaceDataTable = forwardRef<
     select(item, modifiers);
   };
 
-  // A checkbox toggles its item; with Shift it picks the range from the anchor and replaces the
-  // selection with it, as a Shift+click on a row does (`computeNextSelection`). Jobs' Shift on a
-  // checkbox adds the range to the selection instead (its `handleCheck`, as DataTable's do): the
-  // two grids differ here on purpose.
+  // A checkbox toggles its item; with Shift it replaces the selection with the range from the anchor,
+  // as a row's Shift+click does. Jobs' and DataTable's checkboxes add the range instead: the grids
+  // differ here on purpose.
   const handleCheck = (item: WorkspaceItem, shiftKey: boolean) => {
     setFocusedSpecialRow(null);
     select(
@@ -440,7 +438,7 @@ export const WorkspaceDataTable = forwardRef<
     />
   );
 
-  // Plan §8.1: the header, the special rows and the items, while items are drawn.
+  // The row count covers the header, the special rows and the items, while items are drawn.
   const indexesRows = useSelectionMode && !isLoading && items.length > 0;
   const ariaRowCount = indexesRows
     ? 1 + leadingRowCount + items.length
@@ -496,7 +494,7 @@ export const WorkspaceDataTable = forwardRef<
             : undefined
         }
         bare={bare}
-        // Hairline 36 px rows whatever the density preference (plan §3, Task 5.2b).
+        // Hairline 36 px rows whatever the density preference.
         look="files"
         ariaLabel="Workspace items"
         tabIndex={useSelectionMode ? 0 : undefined}

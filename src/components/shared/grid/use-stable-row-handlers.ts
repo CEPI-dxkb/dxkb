@@ -5,10 +5,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 type RowHandlers<T> = { [K in keyof T]-?: (...args: never[]) => void };
 
 /**
- * Row handlers that keep their identity for the caller's life and call the latest ones passed in.
- * A memoized grid row ignores its handlers (Jobs' `JobDataRow`, Workspace's `DataRow`), so it
- * redraws only when its own props change and still never acts on a list or a selection from
- * before a poll or a click. Pass the same keys on every render: the set is fixed at the first.
+ * Handlers that keep their identity and call the latest ones passed in, so a memoized grid row
+ * (`JobDataRow`, `DataRow`) redraws only on its own props yet never acts on a list or selection
+ * from before a poll or click. The key set is fixed at the first render.
  */
 export function useStableRowHandlers<T extends RowHandlers<T>>(handlers: T): T {
   const latestRef = useRef(handlers);

@@ -12,12 +12,8 @@ import type { JobListItem } from "@/types/workspace";
 import type { KillJobsDialogProps } from "./kill-jobs-dialog";
 
 /**
- * The Jobs page's parts that wait for a first use, so they stay out of
- * `/jobs`' first load: the details panel (its log sections and job details)
- * loads when the first job is selected, or earlier when the pointer enters the
- * list or the list takes focus, and the Kill dialog on its first open, or
- * earlier on the Kill tile's hover or focus, as the collection dialogs do
- * (`src/components/views/lazy-collection-dialogs.tsx`).
+ * The Jobs page's parts that load on first use, preloaded earlier by intent (pointer or focus on the list or
+ * the Kill tile), as the collection dialogs are (`src/components/views/lazy-collection-dialogs.tsx`).
  */
 
 // Drawn without Suspense (`lazyModule`), so a panel whose chunk is already in

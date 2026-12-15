@@ -16,6 +16,11 @@ export const buttonVariants = cva(
         // disabled one already has it.
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // `outline` takes its text color from where it sits, so inside a destructive
+        // `Alert` it reads red (2.25:1 on its own fill in bvbrc-dark): this one keeps
+        // the page's text color there.
+        "outline-foreground":
+          "border-border bg-background text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -51,8 +56,10 @@ export const buttonVariants = cva(
           "rounded-sm border-border text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         field:
           "border-input bg-background font-normal hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // Dark themes draw the lit state in the link color (`--primary` is a dark fill there,
+        // 2-3:1 as text); `theme-contrast.test.ts` holds the text at 4.5:1 on its own tint.
         "field-active":
-          "border-primary bg-primary/5 font-normal text-primary hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:text-foreground dark:hover:bg-input/50",
+          "border-primary bg-primary/5 font-normal text-primary hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-link dark:bg-link/10 dark:text-link dark:hover:bg-input/50 dark:hover:text-foreground",
         "ghost-accent":
           "rounded-full hover:bg-accent hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-foreground",
         "ghost-accent-primary":
@@ -132,6 +139,9 @@ export const buttonVariants = cva(
         xl: "h-12.5 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         // Tighter below the sm breakpoint, where the hamburger header's job pill shares a phone row.
         pill: "h-8 gap-1.5 rounded-full px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 sm:gap-2 sm:px-3",
+        // `sm`'s height and text on a round pill: a shortcut chip that fills a form when
+        // pressed (Influenza Search's Presets), set apart from `sm` choice chips.
+        shortcut: "h-7 gap-1 rounded-full px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
         "pill-lg":
           "h-12 gap-2 rounded-full pr-3 pl-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         text: "h-auto gap-1 rounded-sm p-0 align-baseline font-[inherit] text-[length:inherit]",

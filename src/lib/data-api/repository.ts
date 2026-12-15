@@ -48,7 +48,7 @@ import type {
   MemberResult,
   RowsResult,
 } from "./types";
-import { sortKeys } from "./types";
+import { defaultFacetLimit, sortKeys } from "./types";
 import { pageSize as defaultPageSize } from "./validation";
 
 interface RepositoryOptions {
@@ -410,6 +410,7 @@ export class ServerDataRepository {
             pageSize: 1,
             fields: [idField],
             facets: [field],
+            facetLimit: request.facetLimit,
           },
           signal,
         ),
@@ -437,7 +438,7 @@ export class ServerDataRepository {
     if (request.facets?.length)
       appendQuery(
         url,
-        `facet(${request.facets.join(",")},(mincount,1),(limit,100))`,
+        `facet(${request.facets.join(",")},(mincount,1),(limit,${String(request.facetLimit ?? defaultFacetLimit)}))`,
       );
     const payload = await this.request(
       endpoint,

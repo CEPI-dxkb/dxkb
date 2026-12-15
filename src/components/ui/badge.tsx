@@ -20,6 +20,16 @@ const badgeVariants = cva(
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline dark:text-link",
         accent: "bg-accent text-accent-foreground [a]:hover:bg-accent/80",
+        count:
+          "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
+        // A chip that is itself a button (`render={<button />}`), as
+        // ChipMultiSelect's chips (each removes itself) and its "+N" chip: it
+        // needs a hover and a disabled look of its own. It animates only its
+        // colors and focus ring: ChipMultiSelect hides a chip that no longer
+        // fits as `invisible absolute`, and the base's `transition-all` would
+        // keep it visible for 150ms, drawn over the first chip.
+        removable:
+          "max-w-full bg-secondary text-secondary-foreground transition-[color,background-color,border-color,box-shadow,opacity] hover:bg-secondary-hover disabled:opacity-50",
         // The count bubble on a rail tile. The ring matches the card the rail
         // sits on, so the bubble reads as cut out of the tile's corner.
         "selection-count":
@@ -38,6 +48,9 @@ const badgeVariants = cva(
         // A link chip with a leading avatar (wrap the avatar in a span: the
         // base forces a direct-child svg to 12px). Long names truncate.
         chip: "h-6 max-w-full gap-1.5 pr-2.5 pl-1",
+        // A chip inside a one-row field (ChipMultiSelect): the 20px height,
+        // tighter sides and 11px text, so five short values fit on the row.
+        field: "gap-0.5 px-1.5 text-2xs has-data-[icon=inline-end]:pr-1",
         bubble:
           "h-4.5 min-w-4.5 rounded-full px-1 text-3xs leading-none font-bold tabular-nums",
       },

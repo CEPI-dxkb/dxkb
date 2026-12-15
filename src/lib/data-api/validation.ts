@@ -28,7 +28,7 @@ import {
 } from "./limits";
 import { getResourceDefinition } from "./resources";
 import { validateRql } from "./rql";
-import { maxExportRows, sortKeys } from "./types";
+import { maxExportRows, maxFacetLimit, sortKeys } from "./types";
 import type { DataApiRequest, DataResource, DataSort } from "./types";
 
 export {
@@ -58,6 +58,7 @@ const requestSchema = z.discriminatedUnion("operation", [
     sort: sortSchema.optional(),
     fields: fieldListSchema.optional(),
     facets: fieldListSchema.optional(),
+    facetLimit: z.number().int().min(1).max(maxFacetLimit).optional(),
   }),
   z.object({
     operation: z.literal("member"),

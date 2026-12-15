@@ -11,7 +11,8 @@ import type {
 } from "./types";
 
 export const maxRqlLength = 8_000;
-const maxDepth = 12;
+/** The deepest operand `parseRql` accepts: the top expression is depth 0. */
+export const maxRqlDepth = 12;
 export const maxRqlInValues = 500;
 const operators = new Set([
   "and",
@@ -166,7 +167,7 @@ function parseExpression(
   input: string,
   depth: number,
 ): RqlExpression {
-  if (depth > maxDepth)
+  if (depth > maxRqlDepth)
     throw new DataApiValidationError("RQL nesting is too deep.");
   const match = /^([a-z_]+)\((.*)\)$/.exec(input.trim());
   if (!match) throw new DataApiValidationError("Malformed RQL expression.");

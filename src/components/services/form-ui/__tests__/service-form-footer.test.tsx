@@ -83,6 +83,17 @@ describe("ServiceFormFooter", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("serves a form that is not a TanStack form (a search, `form={null}`): no submission error, Submit enabled", async () => {
+    const onReset = vi.fn();
+    render(<ServiceFormFooter form={null} onReset={onReset} submitLabel="Search" />);
+
+    expect(screen.getByRole("button", { name: "Search" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute("type", "submit");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the failed submission above the row", async () => {
     server.use(
       http.post("*/api/services/app-service/submit", () =>

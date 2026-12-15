@@ -1,0 +1,870 @@
+src/app/advanced-search/influenza/influenza-search-chips.tsx
+  s_2b211ed1559d54::t_60dc0655fd575c 77
+src/components/ui/__tests__/button-variants.test.ts
+  s_2b211ed1559d54::t_af4658d6ce2c26 37,41
+docs/architecture.md
+  s_02eb576ae62a94::t_2ccf98ec45f7d4 439
+  s_02eb576ae62a94::t_2ab4215a64e78f 365
+  s_02eb576ae62a94::t_1182cdf53e89ff 266
+  s_2b211ed1559d54::t_dd21e901965a5d 453
+  s_6aa82662c29d6b::t_f761de1e32ea44 386
+  s_ba24b4c655c1f8::t_2609a8faa09e62 262
+  s_ba24b4c655c1f8::t_f978256038ce83 388,392
+  s_02eb576ae62a94::t_a69eb8525e5484 249,400
+  s_ba24b4c655c1f8::t_ea87513d23bee1 401
+  s_ba24b4c655c1f8::t_297f6e5702d62f 394
+  s_ba24b4c655c1f8::t_dde06354ce4af6 385,390
+  s_6aa82662c29d6b::t_964355861fbc4f 87,551
+  s_02eb576ae62a94::t_1cbecee3b014db 273
+  s_ba24b4c655c1f8::t_abba309a5e0646 259
+  s_2b211ed1559d54::t_e7022dcf5dfe23 91,244-248,250-253,257,267-268,270-272,291,293,303-340,364,366,389,433,444,505,509,511,531,534,538,549
+src/components/ui/button-variants.ts
+  s_ba24b4c655c1f8::t_5b15dab0d8d01c 79
+  s_6aa82662c29d6b::t_01c44860ea939c 14-16,18
+  s_ba24b4c655c1f8::t_5c417c9f5ce5dc 84-88,130
+  s_ba24b4c655c1f8::t_c495bcaa778d9e 110-112
+  s_2b211ed1559d54::t_dd898b8371b010 23
+  s_2b211ed1559d54::t_60dc0655fd575c 144
+  s_6aa82662c29d6b::t_dba205bdd15c63 113
+  s_ba24b4c655c1f8::t_60023df232e454 76-78
+  s_ba24b4c655c1f8::t_2ab50061f3ea83 131-134
+  s_2b211ed1559d54::t_420c2aaa649e78 28-30,32,34-37,80-83,89-96,126-127,129,135-137,152-153
+.claude/rules/testing.md
+  s_2b211ed1559d54::t_70c846d19e89d0 76-78,83,88,90,113
+AGENTS.md
+  s_2b211ed1559d54::t_3742950e98c61e 28,52,61,72,75,79,100-101,112,124-125
+docs/vaxpipe-gowe-submission.md
+  s_2b211ed1559d54::t_7de0321d29320d 124-126,135,159-162
+e2e/README.md
+  s_2b211ed1559d54::t_f7732667d98a8a 152,286,288,290-292,296-298,300
+e2e/a11y/routes.ts
+  s_2b211ed1559d54::t_3468d8b1e1b332 767-771
+e2e/a11y/scan-keys.ts
+  s_2b211ed1559d54::t_5160baf66fa730 38-39
+e2e/a11y/settle.ts
+  s_2b211ed1559d54::t_f0dc7eccd3708e 32-53
+e2e/fixtures/overrides/collection-pages.ts
+  s_2b211ed1559d54::t_cdde32c0b76637 1-55
+e2e/fixtures/overrides/index.ts
+  s_2b211ed1559d54::t_72f5f4b763a49a 59-63
+e2e/fixtures/overrides/jobs.ts
+  s_2b211ed1559d54::t_ff4be6dcd08922 3-7,110-130,162-163,167-170
+e2e/fixtures/overrides/msa.ts
+  s_2b211ed1559d54::t_78a8f89799982f 2,37
+e2e/fixtures/overrides/vaxpipe.ts
+  s_2b211ed1559d54::t_4e85980630caeb 35
+e2e/pages/action-rail.ts
+  s_2b211ed1559d54::t_0027c33a1b07d6 1-267
+e2e/pages/collection-toolbar.ts
+  s_2b211ed1559d54::t_d9b162cf81b95f 3,155-213,249-258,263-279
+e2e/pages/epitope-page.ts
+  s_2b211ed1559d54::t_0c8662629f1abf 62-70,72-78
+e2e/pages/experiment-page.ts
+  s_2b211ed1559d54::t_4db23ddce5f72b 1,3,8,13,22,26-33,35
+e2e/pages/genome-member-page.ts
+  s_2b211ed1559d54::t_0cb48504f34ed4 108-109,111
+e2e/pages/index.ts
+  s_2b211ed1559d54::t_f1b4a590df4bde 47
+e2e/pages/job-page.ts
+  s_2b211ed1559d54::t_1ec8ea50b00692 2-3,237,372-377,379-387,391-392,394-397,401-421,429,445-446,449-462
+e2e/pages/jobs-list-page.ts
+  s_2b211ed1559d54::t_dc0871bdc25ec8 4,17-22,33,35-39,47-65,100-104,106-107,109-184,197-206,230,232-239,241,269-273,278-301,303-306
+e2e/pages/msa-viewer-page.ts
+  s_2b211ed1559d54::t_983b4b291826c2 2,55
+e2e/pages/resource-collection-page.ts
+  s_2b211ed1559d54::t_98eb4b3cf5304e 2,6-10,13,23,60-61,69-87,125-137,139-140,143-147,149,154-162,165-176,185-186,189,194,199,214
+e2e/pages/taxon-interactions-page.ts
+  s_2b211ed1559d54::t_bb6714426bd935 376,379
+e2e/pages/taxon-page.ts
+  s_2b211ed1559d54::t_145df079f513d2 5,27,34,80,82,202
+e2e/pages/taxonomy-collection-page.ts
+  s_2b211ed1559d54::t_67baa8682434e5 2,7,11,51,54,62-65,71,74,79,84,104-105,116
+e2e/pages/vaxpipe-results.ts
+  s_2b211ed1559d54::t_f8a6c2d7324af8 3-4,10
+e2e/pages/vaxpipe-run-page.ts
+  s_2b211ed1559d54::t_cd1ca433353e3d 3,141
+e2e/pages/viral-genome-tree-page.ts
+  s_2b211ed1559d54::t_6d96628fbc2efa 4
+e2e/pages/workspace-page.ts
+  s_2b211ed1559d54::t_e04c1034ca13eb 4-5,9-15,19-23,27-33,35-38,40,42,44,46-47,49-50,52-54,68-102,106,110-116,124-133,140-180,190-263,275-285,287-296,301
+e2e/scripts/journeys/workspace-browse.ts
+  s_2b211ed1559d54::t_408ea29c556a3a 15-16,18-19,29
+e2e/scripts/journeys/workspace-upload.ts
+  s_2b211ed1559d54::t_184318473c5f76 17-18,20-21
+e2e/scripts/journeys/workspace-viewer.ts
+  s_2b211ed1559d54::t_bd2a331d337f72 17-18,20-21
+e2e/scripts/seed-account.ts
+  s_2b211ed1559d54::t_e285d35543841a 50-51,53-54,58-61,90-91,93-94
+e2e/support/regexp.ts
+  s_2b211ed1559d54::t_b3a002d32f93b5 1-4
+e2e/tests/a11y/deep-tier.spec.ts
+  s_2b211ed1559d54::t_906f4261507368 11,17-18,28,31,289-319,404-436,493,504-538
+e2e/tests/a11y/keyboard.spec.ts
+  s_2b211ed1559d54::t_1c1e248c44bbb1 11-14,18-20,243,257,306-330,333-394,396-458,460-633,652,664-665,667,670,673,675,678-679,681,689,753
+e2e/tests/blast-live-view.spec.ts
+  s_2b211ed1559d54::t_f0f7624b9bab42 345-346,349-350,357,361-366,776,832,834,838,857,860,862,864,931,939,946
+e2e/tests/collection-download.spec.ts
+  s_2b211ed1559d54::t_53c099ebc8a889 97-103
+e2e/tests/epitope-view.spec.ts
+  s_2b211ed1559d54::t_ad1c804f61c2bc 110-118
+e2e/tests/experiment-view.spec.ts
+  s_2b211ed1559d54::t_a10e3d50de4cea 25
+e2e/tests/fasta-dialog.spec.ts
+  s_2b211ed1559d54::t_ab3f4310379cf0 132-136
+e2e/tests/genome-view.spec.ts
+  s_2b211ed1559d54::t_76ab54a9d6bb28 10,79,88,200,210
+e2e/tests/jobs-lifecycle.spec.ts
+  s_2b211ed1559d54::t_f1d5c80f9b387e 63,172-175,223,225
+e2e/tests/jobs.spec.ts
+  s_2b211ed1559d54::t_1f5df2a79b3eb7 3,5,7,21,29-30,32-36,39-44,46,55-57,88,94,111,116-263
+e2e/tests/organisms/all.spec.ts
+  s_2b211ed1559d54::t_3bc561999a2273 68-69
+e2e/tests/organisms/taxon-list-data.spec.ts
+  s_2b211ed1559d54::t_11b67c87ddc178 163
+e2e/tests/resource-collection-density.spec.ts
+  s_2b211ed1559d54::t_7fc0e6817f730e 1-63
+e2e/tests/resource-collection-facets.spec.ts
+  s_2b211ed1559d54::t_8770b1f384a6ec 383-463,467-469
+e2e/tests/resource-collection-selection.spec.ts
+  s_2b211ed1559d54::t_d673edc835584e 4,6-7,9-10,12,72,77,81,89,97,124,141-142,146-155,176-178,204-397
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_2b211ed1559d54::t_bfa3509ef8a295 179
+e2e/tests/table-panel-geometry.spec.ts
+  s_2b211ed1559d54::t_cd21b8600ca494 1-276
+e2e/tests/taxonomy-view.spec.ts
+  s_2b211ed1559d54::t_2549aa6dfe645c 1-2,6,13-19,21,23,25,38-40,68
+e2e/tests/visual/visual.spec.ts
+  s_2b211ed1559d54::t_5bdfafaeef0699 9-14,59,61-81,98-101,105-107,111-114,116-120,131-133,145,148
+e2e/tests/workspace-browse.spec.ts
+  s_2b211ed1559d54::t_92151fef56d04b 9,135-137,165,180-181,205,265-349,364,366
+e2e/tests/workspace-files-look.spec.ts
+  s_2b211ed1559d54::t_1318f49e77711a 1-60
+e2e/tests/workspace-preferences.spec.ts
+  s_2b211ed1559d54::t_4b224acde13efc 21-22,24,26
+e2e/tests/workspace-rail.spec.ts
+  s_2b211ed1559d54::t_0824d2ea51f6b4 1-154
+e2e/tests/workspace-upload.spec.ts
+  s_2b211ed1559d54::t_10382e58cda412 7,54-116,136
+e2e/tests/workspace-viewer.spec.ts
+  s_2b211ed1559d54::t_f30e2296dbf512 65-67,111
+oxlint.config.mts
+  s_2b211ed1559d54::t_94fd9d27d47046 492-495,501
+src/__tests__/layout-scale.test.ts
+  s_2b211ed1559d54::t_63f9742094e202 283-290,292-333,335,371-387,407
+src/__tests__/public-workspaces-label.test.ts
+  s_2b211ed1559d54::t_961d309e0dd9b7 1-61
+src/__tests__/react-compiler-config.test.ts
+  s_2b211ed1559d54::t_cf7dea5b545d60 16-17
+src/__tests__/theme-contrast.test.ts
+  s_2b211ed1559d54::t_252f7b0b5e685a 3-4,322-956
+src/__tests__/workspace-lazy-imports.test.ts
+  s_2b211ed1559d54::t_c83eeca1e6ea4e 18-20,35-36,53,92-101
+src/app/(footer)/help/components/__tests__/help-topics.test.tsx
+  s_2b211ed1559d54::t_f27e6ffa9a3935 1-12
+src/app/(footer)/help/components/help-topics.tsx
+  s_2b211ed1559d54::t_adee88288cbf96 12,51
+src/app/api/services/app-service/jobs/enumerate-tasks-filtered/__tests__/route.test.ts
+  s_2b211ed1559d54::t_2f39a49146b948 9,15,152-292,362-396
+src/app/api/services/app-service/jobs/enumerate-tasks-filtered/route.ts
+  s_2b211ed1559d54::t_d219f3ba015a4e 5-9,69-70,83-89,92-98
+src/app/globals.css
+  s_2b211ed1559d54::t_66d1adb1de7845 96-98,205-231,328-355,416-444,798-805,809-811,814-822,833-837
+src/app/jobs/__tests__/error.test.tsx
+  s_2b211ed1559d54::t_6410dfb193eb4f 1-57
+src/app/jobs/error.tsx
+  s_2b211ed1559d54::t_de9905a658aedb 1-10
+src/app/jobs/page.tsx
+  s_2b211ed1559d54::t_3c1472e5411d4d 7-10,13-22
+src/app/services/(genomics)/similar-genome-finder/results-section.tsx
+  s_2b211ed1559d54::t_7a5919c33e58de 8,40,76
+src/app/services/(metagenomics)/metagenomic-binning/metagenomic-binning-parameters-card.tsx
+  s_2b211ed1559d54::t_ab9cc338039d95 81
+src/app/services/(protein-tools)/meta-cats/meta-cats-groups-grid.tsx
+  s_2b211ed1559d54::t_84daf57bb77ef3 6,31,51
+src/app/viewer/msa/[[...path]]/__tests__/msa-viewer.test.tsx
+  s_2b211ed1559d54::t_52a9497ab1ef22 802-804,927-929
+src/app/workspace/__tests__/error.test.tsx
+  s_2b211ed1559d54::t_e76ecfbd8296dd 1-59
+src/app/workspace/error.tsx
+  s_2b211ed1559d54::t_3e328c54c34f03 1-17
+src/app/workspace/layout.tsx
+  s_2b211ed1559d54::t_7f1f1eb65e4a89 31
+src/app/workspace/public/[username]/[...path]/page.tsx
+  s_2b211ed1559d54::t_91805db0d18dc0 6,20-21
+src/app/workspace/public/[username]/page.tsx
+  s_2b211ed1559d54::t_f55ee81aa103b2 6,19-20
+src/app/workspace/public/page.tsx
+  s_2b211ed1559d54::t_258c5a5363001e 5,8
+src/components/blast/__tests__/blast-hit-detail-panel.test.tsx
+  s_2b211ed1559d54::t_bb84a5e0f04838 94-98,157,160
+src/components/blast/__tests__/blast-hits-rail.test.tsx
+  s_2b211ed1559d54::t_dea7dccd8535c3 239,263-273,287-297,306-308,319,337,356,366,372,377,397,408-417,444,497-505,515-516,578-580
+src/components/blast/__tests__/blast-hits-table.test.tsx
+  s_2b211ed1559d54::t_18a98d43076e1a 22,24,28,234-249,449-450,772,1097-1115
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_2b211ed1559d54::t_c6bb4e696148ed 209,211-212,215,219,251,254-266,277-283,285-286,288-296,298-299,304-311,335,373-374,376,400-401,403-410,423-430,444-445,447-454,460,462-463,466,485-488,492-493,514,525-526,534-535,540,574,597,605-609,615-620,658,728-729,731,738,743-744,747,766,770-771
+src/components/blast/__tests__/blast-results-view.test.tsx
+  s_2b211ed1559d54::t_17facc1789cc23 302-303,517-519,523,910,1036,1038-1040,1042
+src/components/blast/blast-hits-table.tsx
+  s_2b211ed1559d54::t_c03f2f2614f7e2 12-13,22,409-424,432-437,471-473,528,533,548,550,555,557,571-572
+src/components/blast/blast-hits-workspace.tsx
+  s_2b211ed1559d54::t_8df371c7562f75 6,48-50,93-120,122-133,164-175
+src/components/detail-panel/__tests__/detail-rows.test.tsx
+  s_2b211ed1559d54::t_945107165bf6dd 1-79
+src/components/detail-panel/__tests__/index-exports.test.ts
+  s_2b211ed1559d54::t_4d696067a9a5c7 1-20
+src/components/detail-panel/__tests__/info-panel-search.test.tsx
+  s_2b211ed1559d54::t_9483c82efa6550 1-3,6,47-59,226-229,375-412,585-670
+src/components/detail-panel/__tests__/log-section.test.tsx
+  s_2b211ed1559d54::t_8af09c5fa10cf1 1-349
+src/components/detail-panel/__tests__/panel-band.test.tsx
+  s_2b211ed1559d54::t_d0deca5d140bf9 1-219
+src/components/detail-panel/detail-key-value.tsx
+  s_2b211ed1559d54::t_e24b5d619c852c 13-33,36,49-51
+src/components/detail-panel/detail-panel.tsx
+  s_2b211ed1559d54::t_aee4ff88615b6d 3-15,18-23
+src/components/detail-panel/detail-rows.tsx
+  s_2b211ed1559d54::t_4b3efb732d49ca 1-108
+src/components/detail-panel/index.ts
+  s_2b211ed1559d54::t_5cefbc4776cd5c 8-11
+src/components/detail-panel/info-panel.tsx
+  s_2b211ed1559d54::t_4b64a5954a8e79 17-32,41-45,47-59,79-86,89-181,185-190,197-199,204-205,313-314,341-342,374,430-431,474,512,538,563,672,708,745,764,797,831,892-902,904-905,907,916,1000-1004,1006-1007,1012-1014,1021
+src/components/detail-panel/log-section.tsx
+  s_2b211ed1559d54::t_eba15fa4dc215f 1-361
+src/components/detail-panel/panel-band-placeholder.tsx
+  s_2b211ed1559d54::t_7f710bf6d73ee6 1-43
+src/components/detail-panel/panel-band.tsx
+  s_2b211ed1559d54::t_b766c780490000 1-95
+src/components/detail-panel/panel-load-error.tsx
+  s_2b211ed1559d54::t_8ae9aa27e74a4e 1-37
+src/components/detail-panel/panel-section.tsx
+  s_2b211ed1559d54::t_fdfc4b11fb488a 3-4,6-10,12-27,31-39,41-44,46-47,49-53,55-75,77-81,84-94
+src/components/headers/page-header.tsx
+  s_2b211ed1559d54::t_a76292f125be2e 40,43-44,68
+src/components/interactions/__tests__/graph-columns.test.tsx
+  s_2b211ed1559d54::t_18a13b0a986c3c 51,54,58-59
+src/components/interactions/__tests__/interactions-graph-skeleton.test.tsx
+  s_2b211ed1559d54::t_37c7c206ae8817 14,20-22
+src/components/interactions/__tests__/interactions-graph.test.tsx
+  s_2b211ed1559d54::t_c9b86ba620fdf5 352-371,1693,1721-1723
+src/components/interactions/__tests__/interactions-shared-dataset.test.tsx
+  s_2b211ed1559d54::t_843c15df872d2c 41-42,329-338,532,909-911,1077,1111
+src/components/interactions/__tests__/interactions-subview-shell.test.tsx
+  s_2b211ed1559d54::t_3423f3b8a2fd9a 77,81,115,119,379-380,382
+src/components/interactions/graph-columns.tsx
+  s_2b211ed1559d54::t_249831f4ae592f 30-32,63
+src/components/interactions/graph-node-list.tsx
+  s_2b211ed1559d54::t_8f519f1ec5387f 17,152-153
+src/components/interactions/interactions-graph-skeleton.tsx
+  s_2b211ed1559d54::t_17a683f15cf924 35-37
+src/components/interactions/interactions-graph.tsx
+  s_2b211ed1559d54::t_536661c6da28c5 8-9,34-35,72-73,84-96,352,357-377,383,388,452,575
+src/components/interactions/interactions-subview-shell.tsx
+  s_2b211ed1559d54::t_7d7703dd224dbf 251-253,264
+src/components/jobs/__tests__/jobs-action-bar.test.tsx
+  s_2b211ed1559d54::t_77aa1132a207e8 1-2,6-9,16,20-87,90-99,104,107-111,115,118,122-166,179,182-184,187,190-193,196,199-237
+src/components/jobs/__tests__/jobs-browser-kill-chunk.test.tsx
+  s_2b211ed1559d54::t_abfd0e882fcbf3 2-9,11-13,15-19,22-25,27-34,36-44,46-56,58-101,105-114,117-120,122-126,128-129,131,133-140,142-144,147-151,154,156-157,159-160
+src/components/jobs/__tests__/jobs-browser-vaxpipe.test.tsx
+  s_2b211ed1559d54::t_1d6444dbb115b3 15,23,34-38,41-46,115-116,119-120,152,180-182,187-223,244,266,293-301,314,331-336,409,565,576,594,597-598,600,607,636,699,724
+src/components/jobs/__tests__/jobs-browser.test.tsx
+  s_2b211ed1559d54::t_e9ad9004d5411b 4,14,16,18-26,28-29,41-45,49-54,89,93,98,105-106,134,153-164,178,186,188-191,211,289,305,318,329,331,346,361,373-378,380-383,425-601,608,624-626,637,653-655,660-668,671,675-678,685-818,880,925,943,1020,1025,1051,1056,1081-2138
+src/components/jobs/__tests__/jobs-date-filter.test.tsx
+  s_2b211ed1559d54::t_40ecaa7dd1c88b 8,193-215
+src/components/jobs/__tests__/jobs-detail-panel.test.tsx
+  s_2b211ed1559d54::t_170bcd280f5220 7,43-58,126-143,175,182-351
+src/components/jobs/__tests__/jobs-filters-lazy.test.tsx
+  s_2b211ed1559d54::t_1b9f27b197c418 1-165
+src/components/jobs/__tests__/jobs-filters-url-roundtrip.test.tsx
+  s_2b211ed1559d54::t_8a8e399724bbc5 1-143
+src/components/jobs/__tests__/jobs-footer.test.tsx
+  s_2b211ed1559d54::t_aa7efe5b7fa034 1-198
+src/components/jobs/__tests__/jobs-lazy-parts.test.tsx
+  s_2b211ed1559d54::t_d28e801942b50c 1-471
+src/components/jobs/__tests__/jobs-polling-render.test.tsx
+  s_2b211ed1559d54::t_13636775f95602 1-250
+src/components/jobs/__tests__/jobs-table-cells.test.tsx
+  s_2b211ed1559d54::t_c7345717656f90 1-47
+src/components/jobs/__tests__/jobs-table-columns.test.tsx
+  s_2b211ed1559d54::t_00751964a1603d 5-6
+src/components/jobs/__tests__/jobs-toolbar.test.tsx
+  s_2b211ed1559d54::t_03f51d4cdbefbb 1-140
+src/components/jobs/__tests__/kill-jobs-dialog.test.tsx
+  s_2b211ed1559d54::t_179bb863e66011 1-82
+src/components/jobs/job-details-facts.tsx
+  s_2b211ed1559d54::t_9f438087d2374b 36
+src/components/jobs/job-details-parameters.tsx
+  s_2b211ed1559d54::t_b153b25e55e6a5 26
+src/components/jobs/job-logs-view.tsx
+  s_2b211ed1559d54::t_5eb6ce48d5df9f 17
+src/components/jobs/jobs-action-bar.tsx
+  s_2b211ed1559d54::t_ee580dcd2cb02b 3,5-13,15-18,21,24-34,37,41,43-47,51,54-56,60,62-64,68,70,74-81,87-94,100,102-103,107-119,121-140
+src/components/jobs/jobs-browser.tsx
+  s_2b211ed1559d54::t_2b3fe75b727759 3,5,29-30,32-35,38-39,41-53,55-74,87-91,104,114-124,135-142,194-204,206-209,214-238,241,243-244,247-249,252,255-257,260,262,266,269-275,279-307,311-312,316-317,323,327-332,334,336-342,344-346,355-361,367-393,401,405,408-416,418-432,434-446,473,516,521,544-545,555,571,607-608,612,622-623,653-674,676-684,686-687,689,691-697,699-706,709-744,749-750,754-756,760-762,765-768,812,837-840,845-868,873-874,876-898,901,904-906,911-951,953-978,980-1007,1009-1080,1085,1092,1095-1101,1105-1110,1113-1116,1118-1119,1121-1132,1155
+src/components/jobs/jobs-date-filter.tsx
+  s_2b211ed1559d54::t_daca0a6a6c2d75 6,23,174-177,236,239-242,244-249,252-254,262
+src/components/jobs/jobs-detail-panel.tsx
+  s_2b211ed1559d54::t_2ac409412103d8 4-5,7-17,20-29,31,33,37-50,52-64,66,70-72,74-102,104-123,125-144,148-160,162-168,172-175,177-192,195-216,218-254,258,262-277
+src/components/jobs/jobs-filters.tsx
+  s_2b211ed1559d54::t_a4313834f37bbd 1-147
+src/components/jobs/jobs-footer.tsx
+  s_2b211ed1559d54::t_6f84cef7992f8b 1,4-23,25,27,30-31,33-35,37-39,42-47,51-69,71-72,75-115,117-137,139-142,144-150,152-160,163-166,168-172,176-182,185,188-198,200-201,203-222,224-258
+src/components/jobs/jobs-table-cells.tsx
+  s_2b211ed1559d54::t_77acb2bf687850 1-82
+src/components/jobs/jobs-table-columns.tsx
+  s_2b211ed1559d54::t_41b76f5875537f 4,7,10-11,14-17,20-28,90-91
+src/components/jobs/jobs-toolbar.tsx
+  s_2b211ed1559d54::t_9f120f9c7ac9d4 3,5-9,12-17,19,24-25,34-35,37,46-47,55,60-63,65-69,71-77,79-89,91-117,120-124,126-164
+src/components/jobs/kill-jobs-dialog.tsx
+  s_2b211ed1559d54::t_63401f51919c2b 1-88
+src/components/jobs/lazy-jobs-parts.tsx
+  s_2b211ed1559d54::t_f9bf391fdb2cb0 1-102
+src/components/navbars/navbar-links.ts
+  s_2b211ed1559d54::t_d493bb62a46b39 1,349
+src/components/organisms/landing-shell/__tests__/landing-mobile-nav.test.tsx
+  s_2b211ed1559d54::t_b6facf63714f53 30-45
+src/components/organisms/landing-shell/landing-mobile-nav.tsx
+  s_2b211ed1559d54::t_75bb9ea52a791e 80-81,91
+src/components/search/__tests__/search-action-bar.test.tsx
+  s_2b211ed1559d54::t_e9cd2cdf1bf432 1,6-9,21,26,33-34,37-38,40,43-59,61-63,65-66,68,71-107,124-125,133,136-143,154-155,173-174,217,238,260,280,300,338-340,345-346,361,384-385,391-392,395-398,401-417,465-492,495-538
+src/components/search/__tests__/search-action-policy.test.tsx
+  s_2b211ed1559d54::t_f100512b557983 7-8,28-41,59,73-82,84-88,92-105,107-117,121-123,125-134,170-172,175,178,180,183-184,192,204,208,211-214,216-217,220,224-225,227,234,241,243,248,250-257,264-266,273,278,281-282,292-297,307-311,313,315-317,320,323,325-326,328,330-333,337-347,350-363,375,433-435,442
+src/components/search/search-action-bar.tsx
+  s_2b211ed1559d54::t_a5e0cbb2e3c807 9-10,12,27-31,35-38,44-49,58,62,64,74-79,81-99,101,106-110,120-129
+src/components/search/search-action-policy.ts
+  s_2b211ed1559d54::t_fcf5136b7788ad 15-16,45,54-59,62,74-76,96,105,113,132,140,153,164,173,188,197,213,224,232,249,257,265,273,281,289-290,298,306,314,323-324,332,340,354-358,370,374-396,398-399,401,406-410,412,414-418,420-422
+src/components/shared/__tests__/data-table-render-scope.test.tsx
+  s_2b211ed1559d54::t_5d95f8667047b8 6,25-26,55-56,59-60,83-88,146,226-291,409-512,648-653,655,666
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_2b211ed1559d54::t_aa8c84ec7f1136 6,81-82,88-104,121,420-425,815-1081,1099-1122,1354-1369,2428-2479
+src/components/shared/__tests__/data-table-virtualizer.test.tsx
+  s_2b211ed1559d54::t_54da2901ffcaf4 2,5-6,36-40,49,54-60,74,81-90
+src/components/shared/__tests__/data-table.test.ts
+  s_2b211ed1559d54::t_6d5e6635dc900f 1,4-7
+src/components/shared/__tests__/file-table-lazy-body.test.tsx
+  s_2b211ed1559d54::t_3908cfd2b1e504 1-609
+src/components/shared/__tests__/file-table-render-scope.test.tsx
+  s_2b211ed1559d54::t_b618d36af2193a 1-391
+src/components/shared/__tests__/file-table-virtualizer.test.tsx
+  s_2b211ed1559d54::t_11d121483f0b5e 1-334
+src/components/shared/__tests__/file-table.test.tsx
+  s_2b211ed1559d54::t_2fdb640d16a2a8 1-8,12,14,16-18,20,57,65-66,72,74-75,86,94-266,468,479,501,512,580,585,589,600,611-1031,1040,1052,1162-1184
+src/components/shared/__tests__/lazy-dialog.test.tsx
+  s_2b211ed1559d54::t_e3e826d0ba900d 1-180
+src/components/shared/data-table-footer.tsx
+  s_2b211ed1559d54::t_eb248123b3a1ab 1,60,62,64-66,69-98
+src/components/shared/data-table-header.tsx
+  s_2b211ed1559d54::t_1b917e61718448 3,15-18,37-38,89,94,126-131,133-138,155,196-210,247
+src/components/shared/data-table-utils.ts
+  s_2b211ed1559d54::t_a9af2a5665827f 25-34,36-39
+src/components/shared/data-table.tsx
+  s_2b211ed1559d54::t_f3608b2a812655 29,34,44,47-51,61,101-110,146-151,190-196,203,206-207,210,213,219,238-239,249-250,252,254,284-285,287-288,302,355,391,421,461-462,519-566,579,608-618,704-707,910-922,932,939-952,955-969,988,1027-1032,1052-1053,1055,1058-1068,1072,1076,1081-1082,1100,1104-1108,1113-1117,1119-1130,1147,1151-1156,1178,1229-1230,1233-1234,1236,1238,1244,1285,1287,1291-1293,1297-1301,1310,1312,1314-1315,1320-1325,1329,1331,1334-1335,1354-1357,1359-1402,1407-1421,1433,1437-1441,1444,1450,1457-1479,1502-1505,1507-1508,1526-1537,1544-1545,1554,1571,1579-1582,1595,1597,1601-1606,1629-1630,1634-1635,1639,1642-1643
+src/components/shared/file-table-header.tsx
+  s_2b211ed1559d54::t_c2ed0447d95ef3 1-269
+src/components/shared/file-table-virtualizer.ts
+  s_2b211ed1559d54::t_6236703b72c9d3 1-138
+src/components/shared/file-table-window.tsx
+  s_2b211ed1559d54::t_fc02ada277cbfd 1-326
+src/components/shared/file-table.tsx
+  s_2b211ed1559d54::t_8ab0866d5794bf 8,30-40,42-47,49-55,67-69,90-95,102,105-109,115-167,170,172-173,179-186,193,195,198-203,207-208,210-215,218-250,253-297,319-321,323-324,326-328,333-337,349-369,376-483,493,499-509,511-518,523,528-531,541-571,573-579,599-600,603-609,619,621,625-626,655-657,663,667-676,722-727,735,737,739,742-744,773-796,802-812,822-825,839,841,860-861,874-875,877-883,889,892-895,897-901,904-908,913,915-917,920,922-923,928-932,949-958,960-963,966-981,985-986,1003,1011-1012,1033-1035,1037,1039,1044-1054,1063-1064
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_2b211ed1559d54::t_f77bedacb94e98 1-925
+src/components/shared/grid/__tests__/action-rail.test.tsx
+  s_2b211ed1559d54::t_cb9e2512f9c823 1-293
+src/components/shared/grid/__tests__/grid-active-dot.test.tsx
+  s_2b211ed1559d54::t_5823f7abddb183 1-39
+src/components/shared/grid/__tests__/grid-card-drop.test.tsx
+  s_2b211ed1559d54::t_fa54d2d57ad7d0 1-162
+src/components/shared/grid/__tests__/grid-footer.test.tsx
+  s_2b211ed1559d54::t_d76f7191dad02d 1-209
+src/components/shared/grid/__tests__/grid-select-checkbox.test.tsx
+  s_2b211ed1559d54::t_a4ab3bc10d4d03 1-83
+src/components/shared/grid/__tests__/grid-sort-button.test.tsx
+  s_2b211ed1559d54::t_e8d9d292bd22ab 1-72
+src/components/shared/grid/__tests__/grid-status-chips.test.tsx
+  s_2b211ed1559d54::t_0c36d768d6d567 2-4,6-9,11-45,48,50-54,57
+src/components/shared/grid/__tests__/grid-toolbar-imports.test.ts
+  s_2b211ed1559d54::t_996018b8957cfa 1-28
+src/components/shared/grid/__tests__/grid-toolbar.test.tsx
+  s_2b211ed1559d54::t_dd317d9bd0f254 1-764
+src/components/shared/grid/__tests__/grid-updated-button.test.tsx
+  s_2b211ed1559d54::t_abdefd83f33cd2 1-158
+src/components/shared/grid/__tests__/use-grid-density.test.tsx
+  s_2b211ed1559d54::t_98f4980e257466 1-14
+src/components/shared/grid/__tests__/use-stable-row-handlers.test.tsx
+  s_2b211ed1559d54::t_2cfa77956d708c 1-35
+src/components/shared/grid/action-panel-shell.tsx
+  s_2b211ed1559d54::t_a4961af2fb4417 1-612
+src/components/shared/grid/action-rail.tsx
+  s_2b211ed1559d54::t_4c6a34ea411947 1-277
+src/components/shared/grid/grid-active-dot.tsx
+  s_2b211ed1559d54::t_119d2e4af71fb9 1-17
+src/components/shared/grid/grid-card.tsx
+  s_2b211ed1559d54::t_354d7c28315ff8 1-110
+src/components/shared/grid/grid-footer.tsx
+  s_2b211ed1559d54::t_b15140122e27e3 1-270
+src/components/shared/grid/grid-live-region.tsx
+  s_2b211ed1559d54::t_faa099a27ef725 1-15
+src/components/shared/grid/grid-select-checkbox.tsx
+  s_2b211ed1559d54::t_8868032321469d 1-56
+src/components/shared/grid/grid-sort-button.tsx
+  s_2b211ed1559d54::t_aa487ce9f8de75 1-59
+src/components/shared/grid/grid-status-chips.tsx
+  s_2b211ed1559d54::t_233382179ae53e 1-129
+src/components/shared/grid/grid-toolbar-overflow-button.tsx
+  s_2b211ed1559d54::t_d297553308ac70 1-56
+src/components/shared/grid/grid-toolbar-overflow.tsx
+  s_2b211ed1559d54::t_680e84cf130743 1-94
+src/components/shared/grid/grid-toolbar.tsx
+  s_2b211ed1559d54::t_5dededc1cd1683 1-437
+src/components/shared/grid/grid-updated-button.tsx
+  s_2b211ed1559d54::t_bd7772136e0e07 1-78
+src/components/shared/grid/use-grid-density.ts
+  s_2b211ed1559d54::t_d80bcdb7590395 1-13
+src/components/shared/grid/use-stable-row-handlers.ts
+  s_2b211ed1559d54::t_34e996a541e216 1-31
+src/components/shared/lazy-dialog.tsx
+  s_2b211ed1559d54::t_71a1cfe78c8ec2 1-101
+src/components/taxonomy/__tests__/taxonomy-tree-panel.test.tsx
+  s_2b211ed1559d54::t_a819c0bf403c32 1,111-112,123,125-133,137,142-149,156
+src/components/ui/__tests__/avatar-size.test.tsx
+  s_2b211ed1559d54::t_80badbdeb71ec4 1-44
+src/components/ui/__tests__/checkbox-indeterminate.test.tsx
+  s_2b211ed1559d54::t_d0af43337f18fc 1-20
+src/components/ui/__tests__/disabled-state.test.tsx
+  s_2b211ed1559d54::t_d8cebdc1a347b1 128,143-145
+src/components/ui/__tests__/table-variants.test.tsx
+  s_2b211ed1559d54::t_d8047e74818ad9 1-128
+src/components/ui/avatar.tsx
+  s_2b211ed1559d54::t_7161be48e044f2 14,21,43,49-51
+src/components/ui/badge.tsx
+  s_2b211ed1559d54::t_acccf66e75f810 33-42,54-55
+src/components/ui/checkbox.tsx
+  s_2b211ed1559d54::t_7412e34e8f35a8 6,10,18,27-28
+src/components/ui/command-shortcut-chip.tsx
+  s_2b211ed1559d54::t_4eaa7c6923b80c 1-21
+src/components/ui/command.tsx
+  s_2b211ed1559d54::t_ba591412487517 8
+src/components/ui/label.tsx
+  s_2b211ed1559d54::t_9ff7e7b8a3db70 12
+src/components/ui/select.tsx
+  s_2b211ed1559d54::t_79704d2bc4a4a0 40-42
+src/components/ui/table.tsx
+  s_2b211ed1559d54::t_f098a6fb252df6 25-29,45-53,92-99,107-123,137-139,147-165
+src/components/views/__tests__/collection-copy-dialog.test.tsx
+  s_2b211ed1559d54::t_63c84e7557c9f8 36-51
+src/components/views/__tests__/collection-dialog-first-open.test.tsx
+  s_2b211ed1559d54::t_d016237231e683 1-535
+src/components/views/__tests__/collection-dialogs-lazy-imports.test.ts
+  s_2b211ed1559d54::t_e3f4b22934cad2 1-44
+src/components/views/__tests__/collection-download-action.test.tsx
+  s_2b211ed1559d54::t_1730d4a6159630 1,37,54,97-98,121-134,143-145
+src/components/views/__tests__/collection-selection-actions-focus.test.tsx
+  s_2b211ed1559d54::t_7245effade0c27 125-127,252-254
+src/components/views/__tests__/collection-selection-actions.test.tsx
+  s_2b211ed1559d54::t_a6f1f9144f5114 98,166,317,340,348,367,376,378,383-388,392-444,463,495,521,531-555,602
+src/components/views/__tests__/fasta-viewer-dialog.test.tsx
+  s_2b211ed1559d54::t_2ff0f191b1360d 5,12,18
+src/components/views/__tests__/fixtures/resource-collection-mocks.tsx
+  s_2b211ed1559d54::t_861977e1bc5896 47-50,52-55,158,166,168-173
+src/components/views/__tests__/fixtures/search-action-bar-fake.tsx
+  s_2b211ed1559d54::t_34de73f749558e 2,8-9,44,50-51,59-76
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_2b211ed1559d54::t_a5cd7cdb5d57db 1,27,145-146,194-197,227,1059,1069
+src/components/views/__tests__/resource-collection-actions.test.tsx
+  s_2b211ed1559d54::t_cbc1234bb1bfb4 214-217,219,252,262,279,326-329,440
+src/components/views/__tests__/resource-collection-bioset-actions.test.tsx
+  s_2b211ed1559d54::t_5e631069acf6a6 9,175,228,429-431,703,710
+src/components/views/__tests__/resource-collection-clear-draft.test.tsx
+  s_2b211ed1559d54::t_555124e487cbb6 1-134
+src/components/views/__tests__/resource-collection-navigation-actions.test.tsx
+  s_2b211ed1559d54::t_696a68762030a3 358
+src/components/views/__tests__/resource-collection-render-scope.test.tsx
+  s_2b211ed1559d54::t_4fb655e994513c 1-6,12-14,16-25,27-115,118-142,144,146-149,151-161,163-168,172-174,176-177
+src/components/views/__tests__/resource-collection-selection-actions.test.tsx
+  s_2b211ed1559d54::t_34bf26dd2028bd 25,41-53,80-82,190-193,197-201,207,613,626-662,792,832,835,838,870-871,1148,1150-1154,1233,1237-1239,1265,1392,1399,1403,1507,1511,1520,1528,1532,1538,1636,1650,1687,1786
+src/components/views/__tests__/resource-collection-taxonomy-actions.test.tsx
+  s_2b211ed1559d54::t_b8fc14715c0698 186-188
+src/components/views/__tests__/resource-collection.test.tsx
+  s_2b211ed1559d54::t_da97a34e60e66f 1,3-7,13-19,25,27-31,36-43,47-48,106-121,135,216,222-224,290,308-319,359-374,937,939,954-985,2157-2165,2307-2776
+src/components/views/__tests__/resource-filter-bar-url-roundtrip.test.tsx
+  s_2b211ed1559d54::t_a0211dd0750fe6 12,162-191
+src/components/views/__tests__/resource-workspace.test.tsx
+  s_2b211ed1559d54::t_a12d42c34f7b86 2,10,23-26,166-168,186-190,198,200,248-258,260-278,295-299,309,311,314,316,318,333,342,357-359,430-450,463-466,480,483,491,504,510-512,546-621
+src/components/views/__tests__/selection-service-chooser.test.tsx
+  s_2b211ed1559d54::t_e4edbad8d03d53 35,98-110
+src/components/views/__tests__/taxonomy-service-chooser.test.tsx
+  s_2b211ed1559d54::t_afd682ff9cdf58 11,19-35
+src/components/views/collection-copy-dialog.tsx
+  s_2b211ed1559d54::t_3a39effa3202fc 13,17,108
+src/components/views/collection-download/collection-download-action.tsx
+  s_2b211ed1559d54::t_17501a9014db82 5-6,201-209,212
+src/components/views/collection-filters/__tests__/active-filter-pill.test.tsx
+  s_2b211ed1559d54::t_841a8b55cf02d6 4-5,154-258
+src/components/views/collection-filters/__tests__/collection-toolbar-lazy-imports.test.ts
+  s_2b211ed1559d54::t_72a2cffcfab3e1 1-45
+src/components/views/collection-filters/__tests__/columns-menu.test.tsx
+  s_2b211ed1559d54::t_bb2a31ce5162e7 5-7,28-42,49-50,376-398
+src/components/views/collection-filters/__tests__/filters-menu.test.tsx
+  s_2b211ed1559d54::t_583500c8745711 475-477
+src/components/views/collection-filters/__tests__/fixtures/toolbar-harness.tsx
+  s_2b211ed1559d54::t_3ca78384c2b529 44-53,60,141
+src/components/views/collection-filters/__tests__/lazy-columns-menu.test.tsx
+  s_2b211ed1559d54::t_5b9530c47e2531 1-235
+src/components/views/collection-filters/__tests__/toolbar-layout.test.tsx
+  s_2b211ed1559d54::t_68b06cb92731b0 2,40,43-44,47,50-51,54,57-60,75-76
+src/components/views/collection-filters/active-filter-pill.tsx
+  s_2b211ed1559d54::t_47fc30d40667f8 21,38-45,103-108,137,213-215,222,236,239,246,268,289-292
+src/components/views/collection-filters/collection-toolbar.tsx
+  s_2b211ed1559d54::t_371443a4fbdd21 3-4,6-9,24,62-63,89-92,135-139,141-146,148-154,157-269,272-273,275-277,302-307,311-312,314-316
+src/components/views/collection-filters/columns-menu-trigger.tsx
+  s_2b211ed1559d54::t_1f56b59aed51c0 1-120
+src/components/views/collection-filters/columns-menu.tsx
+  s_2b211ed1559d54::t_54995c8eefad13 13-21,24-25,28-31,46-52,56-60,74,99,410-418,420-434,436-443,445-476,479-480,482,484-556,558,560-576,578-627,696-725
+src/components/views/collection-filters/facet-value-list.tsx
+  s_2b211ed1559d54::t_b544f374a71a4a 16,223-224,245,254,346,415,417,446
+src/components/views/collection-filters/facet-values.ts
+  s_2b211ed1559d54::t_b3ddca7bf9c496 11-16
+src/components/views/collection-filters/filters-menu-trigger.tsx
+  s_2b211ed1559d54::t_61456a79fe4eeb 1-130
+src/components/views/collection-filters/filters-menu.tsx
+  s_2b211ed1559d54::t_1a030f62677528 12-13,28-37,39-42,44,46-49,54-61,86-90,93-102,104-121,136-137,189,199,260-268,271,343-345,411,420,443-452,454-464,467-473,475-542,544-546,548-556,558-566,568-577,579-592,594-596,598-599
+src/components/views/collection-filters/lazy-active-filter-pill.tsx
+  s_2b211ed1559d54::t_9bd7431351681b 3-4,6-22,25-39,41-43,45-60
+src/components/views/collection-filters/lazy-columns-menu.tsx
+  s_2b211ed1559d54::t_1e3068f9fdee6f 1-72
+src/components/views/collection-filters/lazy-filters-menu.tsx
+  s_2b211ed1559d54::t_5284f4632202d4 1-38
+src/components/views/collection-filters/lazy-filters-popover.tsx
+  s_2b211ed1559d54::t_5982678b2afedd 1-81
+src/components/views/collection-filters/menu-load-error.tsx
+  s_2b211ed1559d54::t_3d549bcb4848ef 1-47
+src/components/views/collection-filters/toolbar-layout.tsx
+  s_2b211ed1559d54::t_5604569a296ecc 8,10-12,20-22,31,33,35-36,46-47
+src/components/views/collection-filters/types.ts
+  s_2b211ed1559d54::t_dee9aa22de5bb0 1,26-28
+src/components/views/collection-selection-actions.tsx
+  s_2b211ed1559d54::t_d8149668863339 17-19,42,44-50,116-120,136-137,157,165,179-181,184-188,231,242-249,252-253,300,309,312,351-352,354-359,361,404-409,442-452,454-475,477
+src/components/views/fasta-viewer-dialog.tsx
+  s_2b211ed1559d54::t_a40db6eff03bc4 5,19-23
+src/components/views/lazy-collection-dialogs.tsx
+  s_2b211ed1559d54::t_f2c9d1f6160c09 1-116
+src/components/views/resource-collection-actions.tsx
+  s_2b211ed1559d54::t_d566fe2bac2cc8 27,31,71-75,103,112,124,133,143,152,161,170,179,188,197,206,215,224,332,595-599,612-617,667-668,674,677,737,780-781,786,790,915,923-927,937,940-944,951-952,969-976
+src/components/views/resource-collection.tsx
+  s_2b211ed1559d54::t_699779ef0eddc5 3,5,9-12,22,24-35,38,48,127-128,202-218,230-234,289,306-314,566-615,644-697,701,729-732,737-738,744-745,749-764,774-869,875-887,891-892,904,906-919,922,941,946,953-962,968-970,973,975-983,985
+src/components/views/resource-filter-bar.tsx
+  s_2b211ed1559d54::t_aec69ab0aecfb3 3-8,27-32,59-60,82,86-87,145-163,199,208-209
+src/components/views/resource-workspace.tsx
+  s_2b211ed1559d54::t_0ae61b3da081e2 3,6-8,12,20-21,27-28,39,45,57,65,69-72,80-97,99-100,102-105,107-109
+src/components/views/selection-service-chooser.tsx
+  s_2b211ed1559d54::t_7b8623a7215837 14,27,215
+src/components/views/taxonomy-service-chooser.tsx
+  s_2b211ed1559d54::t_6aabe9ba18e4c6 13,17,50
+src/components/workspace/__tests__/upload-dialog.test.tsx
+  s_2b211ed1559d54::t_c1d070f44ae2d8 21,54,107-145,395-424
+src/components/workspace/__tests__/workspace-action-bar.test.tsx
+  s_2b211ed1559d54::t_3af591da3d669d 1-2,4-10,13-99,102-171,174-212,215-220,223-240,243-251,253-254,256,259-283,285-288,290-293,295-296,299-422,425-437
+src/components/workspace/__tests__/workspace-breadcrumbs.test.tsx
+  s_2b211ed1559d54::t_0fd62cb2debd74 3,17,20,23
+src/components/workspace/__tests__/workspace-browser-dialog-chunks.test.tsx
+  s_2b211ed1559d54::t_4fe181cc3278bc 1-402
+src/components/workspace/__tests__/workspace-browser-dialogs.test.tsx
+  s_2b211ed1559d54::t_ceeb3e218a29d4 1-478
+src/components/workspace/__tests__/workspace-browser-errors.test.tsx
+  s_2b211ed1559d54::t_dba35e752965eb 2,12,23-27,124,131-135,138,152-153,179-193,204-212,348,392
+src/components/workspace/__tests__/workspace-browser-rendering.test.tsx
+  s_2b211ed1559d54::t_8631cf52c155d3 2-10,12,18,21-28,52-58,96,104-130,186-205,259-260,264,271,280,282,294,322,331,335,350-663,666,669-727,740-838,875-1040,1045-1046,1049,1053,1058-1242,1258-1261,1263-1310
+src/components/workspace/__tests__/workspace-crumbs.test.ts
+  s_2b211ed1559d54::t_df3a72574d42a1 1-102
+src/components/workspace/__tests__/workspace-dialogs-lazy-imports.test.ts
+  s_2b211ed1559d54::t_f51f28fd8d5498 1-109
+src/components/workspace/__tests__/workspace-dialogs.test.tsx
+  s_2b211ed1559d54::t_f01b39d7262d28 1-318
+src/components/workspace/__tests__/workspace-file-table-look.test.tsx
+  s_2b211ed1559d54::t_98ef9162c4322a 1-355
+src/components/workspace/__tests__/workspace-file-table-navigation.test.tsx
+  s_2b211ed1559d54::t_623fbab10d0f7f 1-2,4-5,8-10,12-14,25-36,61-85,104-158,161,213,216,221-815
+src/components/workspace/__tests__/workspace-filters-lazy.test.tsx
+  s_2b211ed1559d54::t_e59ea60dc43974 1-201
+src/components/workspace/__tests__/workspace-filters.test.tsx
+  s_2b211ed1559d54::t_a3518439405008 1-96
+src/components/workspace/__tests__/workspace-lazy-panel.test.tsx
+  s_2b211ed1559d54::t_12ae0c253cef41 1-331
+src/components/workspace/__tests__/workspace-mini-browser.test.tsx
+  s_2b211ed1559d54::t_b3a4444de04fc4 83,90,97,446-505
+src/components/workspace/__tests__/workspace-panel.test.tsx
+  s_2b211ed1559d54::t_c27d86057cd310 1-3,5,7,9-70,74-83,85-87,90,96,99,102,105-110,113-119,121-143,146-160,162-164,167-182,184-188,190-196,199-203,205-209,212-223,225-234,236-241,243-266,268-311,314-331,333-345,347-429
+src/components/workspace/__tests__/workspace-shell.test.tsx
+  s_2b211ed1559d54::t_b09e69717f0e4f 1-3,10-13,18,21,24-38,44,47-56,79-82,86-95,101-110,112-118,122,128-131,135,139-148,153,185,193,197-442
+src/components/workspace/__tests__/workspace-toolbar.test.tsx
+  s_2b211ed1559d54::t_196c2174eed9a7 1,3-7,10-15,18-19,26,39,44-48,51-57,61-217,221,226-234,236-273,275-286,289-321,324-325,327-330,333-334,336-337,339-340,343,345,349-351,354,358-456,458-472,474-492,494-527,530-533,536-559,561-617,619-625,627-659
+src/components/workspace/copy-to-dialog.tsx
+  s_2b211ed1559d54::t_a194bcfddc7f26 4,32-33,44,97-100
+src/components/workspace/delete-confirm-dialog.tsx
+  s_2b211ed1559d54::t_c2a947eef3701d 3,24-25,35,56
+src/components/workspace/download-options-dialog.tsx
+  s_2b211ed1559d54::t_e07ad9c11f1e10 4,34-35,204,208
+src/components/workspace/edit-type-dialog.tsx
+  s_2b211ed1559d54::t_c3eaaf48555ec5 4,30-31,141,145
+src/components/workspace/file-viewer/workspace-file-preview.tsx
+  s_2b211ed1559d54::t_96b403ed423c10 6-14
+src/components/workspace/folder-picker/__tests__/folder-picker-grid-look.test.tsx
+  s_2b211ed1559d54::t_2f4fccaa5048a5 1-134
+src/components/workspace/folder-picker/__tests__/folder-picker-info.test.tsx
+  s_2b211ed1559d54::t_ca6e7126557537 60,96
+src/components/workspace/folder-picker/folder-picker-column.tsx
+  s_2b211ed1559d54::t_e5cca4c232e334 29,235,245,269-270,272,284,313,318
+src/components/workspace/folder-picker/folder-picker-preview.tsx
+  s_2b211ed1559d54::t_67e12ed844cb30 24,46,56
+src/components/workspace/folder-picker/folder-picker-row.tsx
+  s_2b211ed1559d54::t_8f1e9a6bcea888 13,22-23,42,64-71,77-81,84,88,94,102,110
+src/components/workspace/job-metadata-card.tsx
+  s_2b211ed1559d54::t_567cacd8344b2a 25,246
+src/components/workspace/lazy-workspace-dialogs.tsx
+  s_2b211ed1559d54::t_04e78f509dbe38 1-141
+src/components/workspace/lazy-workspace-panel.tsx
+  s_2b211ed1559d54::t_3bf83621b8ef32 1-53
+src/components/workspace/upload-dialog.tsx
+  s_2b211ed1559d54::t_9a31fcaa6aabd7 11-12,20,42
+src/components/workspace/upload-panel.tsx
+  s_2b211ed1559d54::t_b476f7108d7c91 34-42,137-138,148,158-160,173-175,307,316-318,323,326,329,332-334
+src/components/workspace/workspace-action-bar.tsx
+  s_2b211ed1559d54::t_f728a65b7f140d 3,7-8,10-12,14,17,19-22,24,26,30-31,35,38-41,43,47-53,56-74,77,79-80,83-86,89-112,116,118,121-125,128-136,139-145,149,151-164,168-175,178-182,184-185,189-191,195-200,206,210-211,215-222,224-229,231-257
+src/components/workspace/workspace-breadcrumbs.tsx
+  s_2b211ed1559d54::t_df82568424e749 1-4,7,11-14,21-24,26-33,36-54
+src/components/workspace/workspace-browser-presentation.tsx
+  s_2b211ed1559d54::t_d4fcf838cc2b17 4-10,12-15,19,23,28-29,34,37-54,56-62,74,76-88,91-143,154,170-174,176,182,184,187-188,190-202,215-216,236,238-242,254,256,258-260,281-283,295,300-302,315,322-329,333-354,356-393,396-402,405-468,470
+src/components/workspace/workspace-browser.tsx
+  s_2b211ed1559d54::t_3239e78bd4295a 8-12,16-20,25-28,50-54,56,62-65,72-75,79-129,171-172,174-177,194-199,261,292,301,304,309-328,341,418-421,424-427,433-438,441-443,543,557-563,568-577,587-588,591-592,595-596,598-609,625,628,630,636-637,639,645-647,652-657,664-677,688,715-717,722,725-736
+src/components/workspace/workspace-dialogs.tsx
+  s_2b211ed1559d54::t_15c4b57a707c66 3,5-42,54,57-62,73,75-79,87-160
+src/components/workspace/workspace-file-table.tsx
+  s_2b211ed1559d54::t_836764b9f1b138 3-11,14,21,28-29,31-39,44-46,49-53,56-59,71-75,78-85,87-106,109,111-114,117-119,122-128,132-133,136-143,145-157,161,164-167,169,172,175-178,180-184,188,190-211,231,237-243,255-259,264,274,277,285,293,307,314,316,318-321,323-325,327-330,332,335-340,343-366,368,370-376,379-412,417-467,471-472,476-477,479,484,491-500,503-504,507-530,533-542,544-549
+src/components/workspace/workspace-filters.tsx
+  s_2b211ed1559d54::t_9bc5925ba36d8e 1-150
+src/components/workspace/workspace-footer.tsx
+  s_2b211ed1559d54::t_30af4daadc1477 1-90
+src/components/workspace/workspace-mini-browser-table.tsx
+  s_2b211ed1559d54::t_a1ec2b4176e71a 3,23-24,26-33,51-53,60-61,94,101-102,109-112,118,121-125,128-132,134-135,146-155,161-164,167-170,173-176,182,186-189,193,196-200,208-211,217-220,223-226,229-232
+src/components/workspace/workspace-mini-browser.tsx
+  s_2b211ed1559d54::t_3495f58a81ed74 20-23
+src/components/workspace/workspace-panel.tsx
+  s_2b211ed1559d54::t_ff20ab5e7d335d 3-5,7,10-19,28-30,32-34,36-57,59-129,131-305,308-312,314-360,363-364,371,374-380,384-392,394-417,419,421-443,445-465
+src/components/workspace/workspace-shell.tsx
+  s_2b211ed1559d54::t_2bf11c88315a53 3-8,12-13,15-33,37,39-40,42-49,52-58,61,63-67,69-70,72,75-105,108,110,112-117,119-120
+src/components/workspace/workspace-table-columns.tsx
+  s_2b211ed1559d54::t_33d4278d950e47 5-7,10-14,19-20,22,24-29,40-57,61-193,211-212,230,232-252,268,284-287,300-301,311,313-319,328-338,347-370
+src/components/workspace/workspace-table-rows.tsx
+  s_2b211ed1559d54::t_827ed6553377e6 3-8,12-13,15,18-22,25-34,37,39-43,46-47,50-55,59-60,64,66-73,80-84,86-87,89-98,100-102,105-109,124-130,133,137-148,151-161,164-184,187-192,194-196,199-200,205-208,211-213,217,219,224,229-235,238,240-253,257-258,260-263,267-268,270-276,281-284,291-319,323-324,327,331,333-334,342,344-352,354-355,358-361
+src/components/workspace/workspace-toolbar.tsx
+  s_2b211ed1559d54::t_f58c5515fae0b2 3-4,6-14,23-25,32-41,43-46,51,54-55,57-58,60,62,65-74,77-81,89-91,99-103,105-111,114,118-121,123-127,131-132,136-160,166-202,204-210,217,224-225,227-229,231-240,242-256,258-268,272-280,284,286,288-290,295-307,309-315,318-339,341,344-347,350,357-362,364-368,370-418,420-442
+src/components/workspace/workspace-type-chip.tsx
+  s_2b211ed1559d54::t_a6ad480e0ab5c4 1-45
+src/contexts/__tests__/workspace-dialog-context.test.tsx
+  s_2b211ed1559d54::t_eaaf5d8d629970 193-249
+src/contexts/workspace-dialog-context.tsx
+  s_2b211ed1559d54::t_ae42f8b4cafb55 18,22-29,32-37,47,53,56-58,60,63,65-67,69,71,73,75,77,80-82,85,87,91-108
+src/hooks/__tests__/use-settled-value.test.ts
+  s_2b211ed1559d54::t_5cd11c41102714 1-24
+src/hooks/__tests__/use-table-keyboard-navigation.test.tsx
+  s_2b211ed1559d54::t_ffdc0f5f9a714e 18-20,35-36,63-64,90-91,117-118,144-145,171-172,197-198,222-223,255-256,270-271,285-286,317-318,352-353,376-689
+src/hooks/services/jobs/__tests__/use-jobs-url-state.test.tsx
+  s_2b211ed1559d54::t_330fccc8cbd8d3 20,27,38-45,51,72,102,163,171,177-191
+src/hooks/services/jobs/use-jobs-data.ts
+  s_2b211ed1559d54::t_fb8272a44fe2a4 7,256-257,284-285,298,306
+src/hooks/services/jobs/use-jobs-url-state.ts
+  s_2b211ed1559d54::t_2e955efd50f591 23-27,30,49,55,57-58
+src/hooks/services/vaxpipe/__tests__/use-vaxpipe-run-jobs.test.ts
+  s_2b211ed1559d54::t_0a932ee10e4ec6 1-11,13-19,23-28,31-37,39-40,42-70
+src/hooks/services/vaxpipe/use-vaxpipe-run-jobs.ts
+  s_2b211ed1559d54::t_71c79a43e41d22 1-2,4,9-26,33-35,39-41
+src/hooks/services/workspace/__tests__/use-workspace-directory.test.tsx
+  s_2b211ed1559d54::t_f068aa5e8e8d89 47-60
+src/hooks/services/workspace/__tests__/use-workspace-filtered-items.test.tsx
+  s_2b211ed1559d54::t_21a9aa7c0b9f8a 3,6,119-145
+src/hooks/services/workspace/__tests__/use-workspace-navigation.test.tsx
+  s_2b211ed1559d54::t_a6726870b4e69b 147-148,156,163-203
+src/hooks/services/workspace/__tests__/use-workspace-selection.test.tsx
+  s_2b211ed1559d54::t_8009764a91dea4 120-163,492-513
+src/hooks/services/workspace/use-workspace-directory.ts
+  s_2b211ed1559d54::t_280d36cef65330 34-35,257
+src/hooks/services/workspace/use-workspace-filtered-items.ts
+  s_2b211ed1559d54::t_c685ef43afc6e6 4,8-13,21-22,25-26,34,48-52,60
+src/hooks/services/workspace/use-workspace-navigation.ts
+  s_2b211ed1559d54::t_b8fa31ed4ea2ce 5-8,11,20-24,34,47-48,50-51,55,57
+src/hooks/services/workspace/use-workspace-selection.ts
+  s_2b211ed1559d54::t_6f412b20a62594 14-15,30-31,36,59-62,120-138,156
+src/hooks/use-settled-value.ts
+  s_2b211ed1559d54::t_15b66d30053c71 1-15
+src/hooks/use-table-keyboard-navigation.ts
+  s_2b211ed1559d54::t_c873128fa8b0aa 5,9-11,22,24-47,52,61-65,74,76-77,79-85,87-97,99-116,118-127,129,131-132,134,136-137,139,141-183,187,189-192,198-199
+src/hooks/views/__tests__/use-resource-collection.test.ts
+  s_2b211ed1559d54::t_50b7cc9745bdf1 1409-1549
+src/hooks/views/use-resource-collection.ts
+  s_2b211ed1559d54::t_77f6cfbe41722d 15,143-147,150,154,182-183,185-187
+src/lib/__tests__/app-service-statuses.test.ts
+  s_2b211ed1559d54::t_269ccd91d31cbd 1-429
+src/lib/__tests__/clipboard.test.ts
+  s_2b211ed1559d54::t_099278cae81ba7 2,57-90
+src/lib/__tests__/lazy-module.test.tsx
+  s_2b211ed1559d54::t_696bc5b3888a0f 1-160
+src/lib/__tests__/relative-date.test.ts
+  s_2b211ed1559d54::t_82c7541c7872c2 1-37
+src/lib/__tests__/table-layout.test.ts
+  s_2b211ed1559d54::t_11c5d52edcff70 4,163-232
+src/lib/app-service.ts
+  s_2b211ed1559d54::t_8cb70fe19264b4 13-22,36,75-119,229-336
+src/lib/auth/sign-in-prompt.ts
+  s_2b211ed1559d54::t_cdca8c46a99bc5 4,96
+src/lib/clipboard.ts
+  s_2b211ed1559d54::t_adbc82f760fd1f 6-10,12-13,19-27
+src/lib/data-api/fasta-messages.ts
+  s_2b211ed1559d54::t_386664617a43fe 1-23
+src/lib/grid/__tests__/band-tones.test.ts
+  s_2b211ed1559d54::t_8493e86892085f 1-88
+src/lib/grid/__tests__/cursor.test.ts
+  s_2b211ed1559d54::t_423f89b79deb60 1-155
+src/lib/grid/__tests__/density.test.ts
+  s_2b211ed1559d54::t_9c3676698288bc 1-11
+src/lib/grid/__tests__/keyboard.test.ts
+  s_2b211ed1559d54::t_7469b0817f2dcb 1-63
+src/lib/grid/__tests__/live-message.test.ts
+  s_2b211ed1559d54::t_3864b49cdf0e50 1-47
+src/lib/grid/__tests__/selection.test.ts
+  s_2b211ed1559d54::t_3e7f6fa20f54d6 1-45
+src/lib/grid/band-tones.ts
+  s_2b211ed1559d54::t_f8931acc4f92cc 1-200
+src/lib/grid/cursor.ts
+  s_2b211ed1559d54::t_5c1a5a3ef589d6 1-107
+src/lib/grid/density.ts
+  s_2b211ed1559d54::t_b3f0b8415b1539 1-27
+src/lib/grid/key-hint.ts
+  s_2b211ed1559d54::t_9e5f2119552d5c 1-6
+src/lib/grid/keyboard.ts
+  s_2b211ed1559d54::t_920c684a1dfc09 1-63
+src/lib/grid/live-message.ts
+  s_2b211ed1559d54::t_0d0220a9f27f36 1-39
+src/lib/grid/row-attributes.ts
+  s_2b211ed1559d54::t_876777e205ce8a 1-25
+src/lib/grid/selection.ts
+  s_2b211ed1559d54::t_be871fd6438485 1-46
+src/lib/jobs/__tests__/external-runs.test.ts
+  s_2b211ed1559d54::t_de44037907ee97 107-121
+src/lib/jobs/__tests__/job-sort.test.ts
+  s_2b211ed1559d54::t_b2ca74fbdabc1e 1-50
+src/lib/jobs/__tests__/jobs-url-state.test.ts
+  s_2b211ed1559d54::t_a33102529f525b 3-4,27,42-77
+src/lib/jobs/__tests__/kill-recheck.test.ts
+  s_2b211ed1559d54::t_0bd355fb5e2ef3 1-50
+src/lib/jobs/__tests__/status-groups.test.ts
+  s_2b211ed1559d54::t_220ea7b8d8ce8b 1-130
+src/lib/jobs/__tests__/status-tone.test.ts
+  s_2b211ed1559d54::t_3204a42e274719 1-26
+src/lib/jobs/constants.ts
+  s_2b211ed1559d54::t_3f6880f878e22e 10,52-57
+src/lib/jobs/external-runs.ts
+  s_2b211ed1559d54::t_a679e9c4256e1c 31-32,37-38,45-48,51,55
+src/lib/jobs/job-sort.ts
+  s_2b211ed1559d54::t_65bebf3c36aa54 1-92
+src/lib/jobs/jobs-url-state.ts
+  s_2b211ed1559d54::t_7d9a937d0c5f01 1-7,19-20,26,32,74-76,111-113
+src/lib/jobs/kill-recheck.ts
+  s_2b211ed1559d54::t_e3dcd0b6a1023d 1-46
+src/lib/jobs/status-groups.ts
+  s_2b211ed1559d54::t_799118bc255554 1-137
+src/lib/jobs/status-tone.ts
+  s_2b211ed1559d54::t_bdcfeb66570647 1-32
+src/lib/lazy-module.ts
+  s_2b211ed1559d54::t_7228809fa1c052 1-105
+src/lib/relative-date.ts
+  s_2b211ed1559d54::t_fe38a0fcf0417a 1-52
+src/lib/services/workspace/__tests__/helpers-imports.test.ts
+  s_2b211ed1559d54::t_e58f7b11b7e3d0 1-20
+src/lib/services/workspace/__tests__/helpers.test.ts
+  s_2b211ed1559d54::t_2505a69b12efb7 9-10,21-22,125-127,130-134,136,138-145,443-450,555-565
+src/lib/services/workspace/__tests__/path-utils.test.ts
+  s_2b211ed1559d54::t_2e3849c67605b4 10,431-440,554-560
+src/lib/services/workspace/__tests__/sort-items.test.ts
+  s_2b211ed1559d54::t_d9df0334c6f638 1,4,7-8,10,12-14,16-39,42-46,49-52,55-58,61-64,67-90,93-98,100-104,106-109,112-152
+src/lib/services/workspace/__tests__/type-names.test.ts
+  s_2b211ed1559d54::t_1a4b803c926b6d 1-41
+src/lib/services/workspace/helpers.ts
+  s_2b211ed1559d54::t_8dc695f140b2a0 1,14,130,132-145,153-177
+src/lib/services/workspace/path-utils.ts
+  s_2b211ed1559d54::t_3591081502c9f7 7-12,22,239,244-248,281,293,306,330
+src/lib/services/workspace/picker-views.ts
+  s_2b211ed1559d54::t_e7803a9a5a3435 11,113
+src/lib/services/workspace/sort-items.ts
+  s_2b211ed1559d54::t_2b075c75628dbb 1-82
+src/lib/services/workspace/type-names.ts
+  s_2b211ed1559d54::t_a476f324d4f533 1-109
+src/lib/table-layout.ts
+  s_2b211ed1559d54::t_c16f340e2acab3 143-169
+src/lib/ui-preferences/__tests__/cookie.test.ts
+  s_2b211ed1559d54::t_f87601992929f1 83-112
+src/lib/ui-preferences/definitions.ts
+  s_2b211ed1559d54::t_470a623facc3db 3,30-31,106-109
+src/lib/ui-preferences/schemas.ts
+  s_2b211ed1559d54::t_ef3c84956a15a6 7,43-47,61
+src/lib/views/resource-singular-labels.ts
+  s_2b211ed1559d54::t_76d3baf9e303e0 1-28
+src/lib/workspace/table-selection.ts
+  s_2b211ed1559d54::t_93a786f797703a 10-11,54-61,79
+src/styles/themes/bvbrc-theme.css
+  s_2b211ed1559d54::t_4f587ef4d5e338 53-80,139-167
+src/styles/themes/violet-theme.css
+  s_2b211ed1559d54::t_7e66068289c617 53-80,137-166
+src/test-helpers/draw-all-virtualizer.ts
+  s_2b211ed1559d54::t_8f5a24744f1fb2 1-75
+src/test-helpers/file-table-body.ts
+  s_2b211ed1559d54::t_d5e5b62a0de840 1-14
+src/test-helpers/number-locale.ts
+  s_2b211ed1559d54::t_d5e53f0633652b 1-22
+src/test-helpers/resizable.ts
+  s_2b211ed1559d54::t_3d6014e55b85d1 3-19,28-41,43-47,50,58-85
+src/types/workspace-browser.ts
+  s_2b211ed1559d54::t_dc8ff0935c6032 5-11
+src/types/workspace.ts
+  s_2b211ed1559d54::t_6abf997114fd8c 121-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e90187663ee279a7c1d6add704790730cb5005be",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_2b211ed1559d54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94c73fa4-fec6-4544-9cf6-1ed3a8718232",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": null
+    },
+    "s_6aa82662c29d6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92faba0e-3383-4a2f-aef5-8504f77f5e1b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    },
+    "s_ba24b4c655c1f8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ff15b156-af77-410f-9362-cfac4f548f08",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

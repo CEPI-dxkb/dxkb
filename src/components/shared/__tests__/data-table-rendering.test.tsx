@@ -1255,7 +1255,9 @@ describe("DataTable Download Displayed Columns Only", () => {
     { id: "host_name", label: "Host Name", visible: true },
   ];
 
-  // Public ID is hidden through the Columns menu's state, as a user hides it.
+  // Public ID is hidden through the Columns menu's state, as a user hides it,
+  // and Host Name has been dragged before Strain Name, so the table's order is
+  // not the order the columns are declared in.
   function renderExportTable() {
     const onDownloadAll = vi.fn(() => Promise.resolve());
     const onDownloadSelected = vi.fn(() => Promise.resolve());
@@ -1272,6 +1274,7 @@ describe("DataTable Download Displayed Columns Only", () => {
         ]}
         columns={exportColumns}
         columnVisibility={{ public_id: false }}
+        columnOrder={["__select__", "host_name", "strain_name", "public_id"]}
         totalItems={1}
         resource="genome"
         selectedIds={["100.1"]}
@@ -1309,13 +1312,13 @@ describe("DataTable Download Displayed Columns Only", () => {
     );
 
     expect(onDownloadAll).toHaveBeenCalledWith("txt", [
-      "strain_name",
       "host_name",
+      "strain_name",
     ]);
     expect(onDownloadSelected).toHaveBeenCalledWith(
       "csv",
       ["100.1"],
-      ["strain_name", "host_name"],
+      ["host_name", "strain_name"],
     );
   });
 });

@@ -111,6 +111,8 @@ describe("InfoPanel — workspace variant", () => {
     });
   });
 
+  // Today's behaviour, which drops the error message; DXKBCORE-472 replaces the
+  // dash with the message and a Retry, and updates this test.
   it("shows a dash, and no counts, when disk usage cannot be read", async () => {
     renderPanel([makeItem()], {
       errors: { diskUsage: new Error("The workspace service did not respond.") },

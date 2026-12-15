@@ -99,6 +99,32 @@ describe("DataRepository", () => {
     });
   });
 
+  it("sends the facet limit a collection names, and none otherwise", async () => {
+    const requested = captureGateway("get", "/api/data/genome", () =>
+      HttpResponse.json({
+        rows: [],
+        total: 0,
+        facets: {},
+        page: 1,
+        pageSize: 1,
+      }),
+    );
+    const repository = new DataRepository();
+
+    await repository.collection("genome", { facets: ["season"] });
+    await repository.collection("genome", {
+      facets: ["season"],
+      facetLimit: 2_000,
+    });
+
+    expect(requested).toHaveLength(2);
+    const params = requested.map(({ request }) =>
+      Object.fromEntries(new URL(request.url).searchParams),
+    );
+    expect(params[0]).not.toHaveProperty("facetLimit");
+    expect(params[1]).toMatchObject({ facet: "season", facetLimit: "2000" });
+  });
+
   it("uses POST for selected rows", async () => {
     const requested = captureGateway("post", "/api/data/genome", () =>
       HttpResponse.json({ rows: [] }),

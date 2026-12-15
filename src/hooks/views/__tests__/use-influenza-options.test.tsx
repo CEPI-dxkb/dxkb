@@ -1,0 +1,491 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+
+import type { FacetBucket } from "@/lib/data-api/types";
+import { fluOptionKeys, type FluOptionKey } from "@/lib/influenza-search/option-lists";
+import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-search/types";
+import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness, createQueryClientWrapper } from "@/test-helpers/react";
+import { settleBackgroundWork } from "@/test-helpers/settle";
+
+import { useInfluenzaOptions } from "../use-influenza-options";
+
+const fluLineage = "in(taxon_lineage_ids,(2955291,2955465,2955935,2955744))";
+
+interface FacetRead {
+  resource: string;
+  field: string;
+  rql: string;
+  facetLimit: string | null;
+  pageSize: string | null;
+}
+
+type Answer = FacetBucket[] | Response | undefined;
+
+/** Answers each facet read the data gateway receives; a read the test names no answer for gets an empty list. */
+function serveFacets(answer: (read: FacetRead) => Answer = () => undefined) {
+  const reads: FacetRead[] = [];
+  for (const resource of ["genome", "genome_feature"]) {
+    server.use(
+      http.get(`/api/data/${resource}`, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const read: FacetRead = {
+          resource,
+          field: params.get("facet") ?? "",
+          rql: params.get("rql") ?? "",
+          facetLimit: params.get("facetLimit"),
+          pageSize: params.get("pageSize"),
+        };
+        reads.push(read);
+        const result = answer(read);
+        if (result instanceof Response) return result;
+        return HttpResponse.json({
+          rows: [],
+          total: 0,
+          facets: { [read.field]: result ?? [] },
+          page: 1,
+          pageSize: 1,
+        });
+      }),
+    );
+  }
+  return reads;
+}
+
+function bucket(value: string | number, count: number): FacetBucket {
+  return { value, count };
+}
+
+function state(patch: Partial<FluSearchState> = {}): FluSearchState {
+  return { ...defaultFluSearchState, ...patch };
+}
+
+function renderOptions(initial: FluSearchState = state()) {
+  return renderHook(({ current }: { current: FluSearchState }) => useInfluenzaOptions(current), {
+    initialProps: { current: initial },
+    wrapper: createQueryClientWrapper(),
+  });
+}
+
+async function listsSettled(result: { current: Record<FluOptionKey, { isLoading: boolean }> }) {
+  await waitFor(() => {
+    for (const key of fluOptionKeys) expect(result.current[key].isLoading, key).toBe(false);
+  });
+}
+
+function readsOf(reads: readonly FacetRead[], field: string): FacetRead[] {
+  return reads.filter((read) => read.field === field);
+}
+
+const genomeFields = [
+  "subtype",
+  "subtype",
+  "geographic_group",
+  "isolation_country",
+  "state_province",
+  "host_common_name",
+  "season",
+  "h1_clade_global",
+  "h1_clade_us",
+  "h3_clade",
+  "h5_clade",
+  "subclade",
+  "isolation_source",
+  "passage",
+];
+
+describe("useInfluenzaOptions", () => {
+  it("shows every list as loading at first, the protein-only ones aside", async () => {
+    serveFacets();
+
+    const { result } = renderOptions();
+
+    for (const key of fluOptionKeys) {
+      expect(result.current[key].options, key).toEqual([]);
+      expect(result.current[key].error, key).toBeNull();
+      expect(result.current[key].isLoading, key).toBe(key !== "gene" && key !== "product");
+    }
+    await listsSettled(result);
+  });
+
+  it("returns each list sorted, with its counts, from one read per list", async () => {
+    const reads = serveFacets((read) => {
+      if (read.field === "season")
+        return [bucket("24-25", 27_751), bucket("09-10", 4_653), bucket("25-26", 21_137)];
+      if (read.field === "geographic_group")
+        return [bucket("North America", 195_442), bucket("Africa", 6_761), bucket("Asia", 64_516)];
+      if (read.field === "passage") return [bucket("", 100), bucket("MDCK1", 9), bucket("Egg1", 12)];
+      return undefined;
+    });
+
+    const { result } = renderOptions();
+    await listsSettled(result);
+
+    expect(result.current.season.options).toEqual([
+      { value: "09-10", count: 4_653 },
+      { value: "24-25", count: 27_751 },
+      { value: "25-26", count: 21_137 },
+    ]);
+    expect(result.current.geographicGroup.options).toEqual([
+      { value: "Africa", count: 6_761 },
+      { value: "Asia", count: 64_516 },
+      { value: "North America", count: 195_442 },
+    ]);
+    expect(result.current.passage.options).toEqual([
+      { value: "Egg1", count: 12 },
+      { value: "MDCK1", count: 9 },
+    ]);
+    expect(result.current.stateProvince.options).toEqual([]);
+    expect(reads.map((read) => read.field).sort()).toEqual([...genomeFields].sort());
+  });
+
+  it("asks for a row at most and for every bucket the longest list needs", async () => {
+    const reads = serveFacets();
+
+    const { result } = renderOptions();
+    await listsSettled(result);
+
+    expect(reads).toHaveLength(genomeFields.length);
+    for (const read of reads) {
+      expect(read.pageSize, read.field).toBe("1");
+      expect(read.facetLimit, read.field).toBe("5000");
+    }
+  });
+
+  it("filters the junk out of the influenza A subtype list", async () => {
+    serveFacets((read) =>
+      read.field === "subtype" && read.rql === "eq(taxon_lineage_ids,2955291)"
+        ? [
+            bucket("H3N2", 119_795),
+            bucket("mixed", 2_347),
+            bucket("Mixed", 532),
+            bucket("H5N1", 35_430),
+            bucket("h5n1", 10),
+            bucket("H050", 1),
+            bucket("N1", 271),
+            bucket("2", 159),
+            bucket("H11N9/N2", 2),
+            bucket("H1N1pdm09", 149),
+            bucket("H10N7", 1_069),
+            bucket("H1N1", 93_844),
+          ]
+        : undefined,
+    );
+
+    const { result } = renderOptions();
+    await listsSettled(result);
+
+    expect(result.current.fullSubtype.options.map((option) => option.value)).toEqual([
+      "H1N1",
+      "H1N1pdm09",
+      "H3N2",
+      "H5N1",
+      "H10N7",
+    ]);
+    expect(result.current.fullSubtype.options[3]).toEqual({ value: "H5N1", count: 35_430 });
+  });
+
+  it("scopes the subtype and clade lists to influenza A, the B subtypes to influenza B, the rest to all four genera", async () => {
+    const reads = serveFacets((read) => {
+      if (read.field === "subtype" && read.rql === "eq(taxon_lineage_ids,2955465)")
+        return [bucket("Yamagata", 60), bucket("B", 7_982), bucket("Victoria", 68)];
+      return undefined;
+    });
+
+    const { result } = renderOptions();
+    await listsSettled(result);
+
+    const fluA = ["subtype", "h1_clade_global", "h1_clade_us", "h3_clade", "h5_clade", "subclade"];
+    for (const field of fluA)
+      expect(
+        readsOf(reads, field).map((read) => read.rql),
+        field,
+      ).toContain("eq(taxon_lineage_ids,2955291)");
+    expect(readsOf(reads, "subtype").map((read) => read.rql).sort()).toEqual([
+      "eq(taxon_lineage_ids,2955291)",
+      "eq(taxon_lineage_ids,2955465)",
+    ]);
+    for (const field of [
+      "geographic_group",
+      "state_province",
+      "season",
+      "isolation_source",
+      "passage",
+      "host_common_name",
+      "isolation_country",
+    ])
+      expect(readsOf(reads, field).map((read) => read.rql), field).toEqual([fluLineage]);
+    expect(result.current.fluBSubtype.options.map((option) => option.value)).toEqual([
+      "B",
+      "Victoria",
+      "Yamagata",
+    ]);
+  });
+
+  it("keeps every clade value, Not Available included", async () => {
+    serveFacets((read) =>
+      read.field === "h3_clade"
+        ? [bucket("Not Available", 3_842), bucket("K", 5_792), bucket("J.2", 4_001)]
+        : undefined,
+    );
+
+    const { result } = renderOptions();
+    await listsSettled(result);
+
+    expect(result.current.h3Clade.options.map((option) => option.value)).toEqual([
+      "J.2",
+      "K",
+      "Not Available",
+    ]);
+  });
+
+  it("scopes the host list by the host group and reloads it when the group changes", async () => {
+    const reads = serveFacets((read) => {
+      if (read.field !== "host_common_name") return undefined;
+      if (read.rql.includes("eq(host_group,Avian)")) return [bucket("Mallard Duck", 10_556), bucket("Chicken", 19_502)];
+      if (read.rql.includes("eq(host_group,Human)")) return [bucket("Human", 192_018)];
+      return [bucket("Human", 192_018), bucket("Pig", 40_713), bucket("Chicken", 19_502)];
+    });
+
+    const { result, rerender } = renderOptions();
+    await listsSettled(result);
+    expect(result.current.hostName.options.map((option) => option.value)).toEqual(["Chicken", "Human", "Pig"]);
+    const readsBefore = reads.length;
+
+    rerender({ current: state({ hostGroup: "Avian" }) });
+    expect(result.current.hostName.isLoading).toBe(true);
+    expect(result.current.hostName.options).toEqual([]);
+    await listsSettled(result);
+
+    expect(result.current.hostName.options).toEqual([
+      { value: "Chicken", count: 19_502 },
+      { value: "Mallard Duck", count: 10_556 },
+    ]);
+    expect(reads.slice(readsBefore)).toEqual([
+      expect.objectContaining({
+        field: "host_common_name",
+        rql: `and(${fluLineage},eq(host_group,Avian))`,
+      }),
+    ]);
+
+    rerender({ current: state({ hostGroup: "Human" }) });
+    await listsSettled(result);
+    expect(result.current.hostName.options).toEqual([{ value: "Human", count: 192_018 }]);
+
+    // Back to "Any": the unscoped list was kept, so nothing is read again.
+    rerender({ current: state({ hostGroup: "" }) });
+    await listsSettled(result);
+    expect(result.current.hostName.options).toHaveLength(3);
+    expect(reads.length).toBe(readsBefore + 2);
+  });
+
+  it("scopes the country list by the continent and reloads it when the continent changes", async () => {
+    const reads = serveFacets((read) => {
+      if (read.field !== "isolation_country") return undefined;
+      return read.rql.includes("eq(geographic_group,Europe)")
+        ? [bucket("Switzerland", 6_276), bucket("France", 7_233)]
+        : [bucket("USA", 179_944), bucket("China", 25_067)];
+    });
+
+    const { result, rerender } = renderOptions();
+    await listsSettled(result);
+    expect(result.current.isolationCountry.options.map((option) => option.value)).toEqual(["China", "USA"]);
+    const readsBefore = reads.length;
+
+    rerender({ current: state({ geographicGroup: "Europe" }) });
+    await listsSettled(result);
+
+    expect(result.current.isolationCountry.options.map((option) => option.value)).toEqual([
+      "France",
+      "Switzerland",
+    ]);
+    expect(reads.slice(readsBefore)).toEqual([
+      expect.objectContaining({
+        field: "isolation_country",
+        rql: `and(${fluLineage},eq(geographic_group,Europe))`,
+      }),
+    ]);
+  });
+
+  it("sends no new request when the virus types or any other field changes", async () => {
+    const reads = serveFacets();
+
+    const { result, rerender } = renderOptions();
+    await listsSettled(result);
+    const readsBefore = reads.length;
+
+    rerender({ current: state({ virusTypes: ["A", "B"], season: "24-25", fullSubtype: ["H5N1"] }) });
+    rerender({ current: state({ virusTypes: ["C"], stateProvince: "Texas", hostName: ["Chicken"] }) });
+    await act(async () => {
+      await settleBackgroundWork();
+    });
+
+    expect(reads).toHaveLength(readsBefore);
+  });
+
+  it("keeps a list for an hour: a second mount on the same client reads nothing", async () => {
+    const reads = serveFacets((read) => (read.field === "season" ? [bucket("24-25", 5)] : undefined));
+    const { queryClient, wrapper } = createQueryClientHarness();
+
+    const first = renderHook(() => useInfluenzaOptions(state()), { wrapper });
+    await listsSettled(first.result);
+    first.unmount();
+    const readsBefore = reads.length;
+
+    const second = renderHook(() => useInfluenzaOptions(state()), { wrapper });
+    expect(second.result.current.season.options).toEqual([{ value: "24-25", count: 5 }]);
+    expect(second.result.current.season.isLoading).toBe(false);
+    await act(async () => {
+      await settleBackgroundWork();
+    });
+
+    expect(reads).toHaveLength(readsBefore);
+    queryClient.clear();
+  });
+
+  describe("gene and product", () => {
+    it("send no request for a genome search", async () => {
+      const reads = serveFacets();
+
+      const { result } = renderOptions(state({ dataType: "genome" }));
+      await listsSettled(result);
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+
+      expect(reads.filter((read) => read.resource === "genome_feature")).toEqual([]);
+      expect(result.current.gene).toEqual({ options: [], isLoading: false, error: null });
+      expect(result.current.product).toEqual({ options: [], isLoading: false, error: null });
+    });
+
+    it("are read for a protein search, from the influenza CDS and mature-peptide features", async () => {
+      const reads = serveFacets((read) => {
+        if (read.field === "gene") return [bucket("PB2", 9), bucket("HA", 40), bucket("NA", 30)];
+        if (read.field === "product") return [bucket("Hemagglutinin", 12), bucket("Neuraminidase", 11)];
+        return undefined;
+      });
+
+      const { result } = renderOptions(state({ dataType: "protein" }));
+      expect(result.current.gene.isLoading).toBe(true);
+      expect(result.current.product.isLoading).toBe(true);
+      await listsSettled(result);
+
+      expect(result.current.gene.options).toEqual([
+        { value: "HA", count: 40 },
+        { value: "NA", count: 30 },
+        { value: "PB2", count: 9 },
+      ]);
+      expect(result.current.product.options.map((option) => option.value)).toEqual([
+        "Hemagglutinin",
+        "Neuraminidase",
+      ]);
+      const featureReads = reads.filter((read) => read.resource === "genome_feature");
+      expect(featureReads.map((read) => read.field).sort()).toEqual(["gene", "product"]);
+      for (const read of featureReads)
+        expect(read.rql).toBe(
+          "and(in(taxon_id,(11320,2955291,11520,2955465,11552,2955935,2955744)),in(feature_type,(CDS,mat_peptide)))",
+        );
+    });
+
+    it("start loading when the data type becomes protein, and read nothing more when it leaves", async () => {
+      const reads = serveFacets((read) => (read.field === "gene" ? [bucket("HA", 40)] : undefined));
+
+      const { result, rerender } = renderOptions(state({ dataType: "genome" }));
+      await listsSettled(result);
+
+      rerender({ current: state({ dataType: "protein" }) });
+      expect(result.current.gene.isLoading).toBe(true);
+      await listsSettled(result);
+      expect(result.current.gene.options).toEqual([{ value: "HA", count: 40 }]);
+
+      rerender({ current: state({ dataType: "genome" }) });
+      expect(result.current.gene.isLoading).toBe(false);
+      expect(reads.filter((read) => read.resource === "genome_feature")).toHaveLength(2);
+    });
+  });
+
+  describe("when a list cannot be read", () => {
+    it("surfaces that list's real message, and leaves the other lists whole", async () => {
+      serveFacets((read) => {
+        if (read.field === "season")
+          return HttpResponse.json(
+            { error: "Season index is rebuilding", code: "upstream_unavailable" },
+            { status: 503 },
+          );
+        if (read.field === "geographic_group") return [bucket("Asia", 64_516), bucket("Europe", 36_704)];
+        return undefined;
+      });
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+
+      expect(result.current.season).toEqual({
+        options: [],
+        isLoading: false,
+        error: "Season index is rebuilding",
+      });
+      expect(result.current.geographicGroup).toEqual({
+        options: [
+          { value: "Asia", count: 64_516 },
+          { value: "Europe", count: 36_704 },
+        ],
+        isLoading: false,
+        error: null,
+      });
+      for (const key of fluOptionKeys.filter((entry) => entry !== "season"))
+        expect(result.current[key].error, key).toBeNull();
+    });
+
+    it("keeps the gateway's own wording for an outage that answers with no message", async () => {
+      serveFacets((read) =>
+        read.field === "host_common_name"
+          ? new Response("<html>Maintenance</html>", { status: 502, statusText: "Bad Gateway" })
+          : undefined,
+      );
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+
+      expect(result.current.hostName.error).toBe(
+        "The BV-BRC data service is unavailable (HTTP 502 Bad Gateway).",
+      );
+      expect(result.current.hostName.options).toEqual([]);
+    });
+
+    it("condenses a long message instead of replacing it", async () => {
+      const long = `Upstream said: ${"slow ".repeat(120)}`;
+      serveFacets((read) =>
+        read.field === "passage" ? HttpResponse.json({ error: long, code: "upstream_error" }, { status: 500 }) : undefined,
+      );
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+
+      const message = result.current.passage.error ?? "";
+      expect(message.startsWith("Upstream said: slow slow")).toBe(true);
+      expect(message.endsWith("…")).toBe(true);
+      expect(message.length).toBeLessThan(long.length);
+      expect(message.length).toBeLessThanOrEqual(301);
+    });
+
+    it("fails a protein list on its own", async () => {
+      serveFacets((read) => {
+        if (read.field === "product")
+          return HttpResponse.json({ error: "Feature index timed out", code: "gateway_timeout" }, { status: 504 });
+        if (read.field === "gene") return [bucket("HA", 40)];
+        return undefined;
+      });
+
+      const { result } = renderOptions(state({ dataType: "protein" }));
+      await listsSettled(result);
+
+      expect(result.current.product.error).toBe("Feature index timed out");
+      expect(result.current.product.options).toEqual([]);
+      expect(result.current.gene).toEqual({
+        options: [{ value: "HA", count: 40 }],
+        isLoading: false,
+        error: null,
+      });
+    });
+  });
+});

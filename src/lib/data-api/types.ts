@@ -66,6 +66,15 @@ export function sortKeys(sort: DataSort): readonly SortKey[] {
   ];
 }
 
+/** How many buckets a facet counts unless the request names more. */
+export const defaultFacetLimit = 100;
+/**
+ * The most buckets one facet may ask for. Above the default for a field whose
+ * values a list has to show whole (a few thousand isolation sources), far below
+ * what makes a response heavy.
+ */
+export const maxFacetLimit = 5_000;
+
 export interface CollectionRequest {
   operation: "collection";
   rql?: string;
@@ -76,6 +85,8 @@ export interface CollectionRequest {
   sort?: DataSort;
   fields?: string[];
   facets?: string[];
+  /** Buckets counted per facet, `defaultFacetLimit` when absent, at most `maxFacetLimit`. */
+  facetLimit?: number;
 }
 
 export interface MemberRequest {

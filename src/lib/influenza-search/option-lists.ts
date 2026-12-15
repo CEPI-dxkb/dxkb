@@ -1,0 +1,180 @@
+/**
+ * Where each facet-driven option list of the Influenza Search form comes from:
+ * the Data API resource and field it counts, the RQL scope, and how its values
+ * are cleaned. Pure; `useInfluenzaOptions` runs the requests.
+ *
+ * The lists do not follow the selected virus types (so toggling A or B does not
+ * refetch, and Season shows every season). Two re-scope by a form field, as in
+ * the legacy page: Host by Host Group and Country by Continent.
+ */
+import type { CollectionRequest, FacetBucket } from "@/lib/data-api/types";
+import { maxFacetLimit } from "@/lib/data-api/types";
+import { rqlAnd, rqlEq } from "@/lib/views/rql";
+
+import {
+  cleanFacetOptions,
+  cleanSubtypeOptions,
+  type FluOption,
+} from "./option-cleanup";
+import { fluTaxonIds } from "./options";
+import type { FluSearchState } from "./types";
+
+export type { FluOption } from "./option-cleanup";
+
+/** The keys of `useInfluenzaOptions`' result: a form field each, `gene` and `product` for protein searches only. */
+export const fluOptionKeys = [
+  "fullSubtype",
+  "fluBSubtype",
+  "geographicGroup",
+  "isolationCountry",
+  "stateProvince",
+  "hostName",
+  "season",
+  "h1CladeGlobal",
+  "h1CladeUs",
+  "h3Clade",
+  "h5Clade",
+  "subclade",
+  "isolationSource",
+  "passage",
+  "gene",
+  "product",
+] as const;
+
+export type FluOptionKey = (typeof fluOptionKeys)[number];
+
+/** One list as the form reads it: `error` is the real, condensed message, never an empty `options` standing in for a failure. */
+export interface FluOptionList {
+  options: FluOption[];
+  isLoading: boolean;
+  error: string | null;
+}
+
+export type FluOptions = Record<FluOptionKey, FluOptionList>;
+
+type FluOptionResource = "genome" | "genome_feature";
+
+type FluOptionScope =
+  | "flu"
+  | "fluA"
+  | "fluB"
+  | "hostGroup"
+  | "continent"
+  | "protein";
+
+interface FluOptionSource {
+  resource: FluOptionResource;
+  /** The field whose values are counted. */
+  field: string;
+  scope: FluOptionScope;
+  clean: (options: readonly FluOption[]) => FluOption[];
+}
+
+export const fluOptionSources: Readonly<Record<FluOptionKey, FluOptionSource>> = {
+  fullSubtype: { resource: "genome", field: "subtype", scope: "fluA", clean: cleanSubtypeOptions },
+  fluBSubtype: { resource: "genome", field: "subtype", scope: "fluB", clean: cleanFacetOptions },
+  geographicGroup: { resource: "genome", field: "geographic_group", scope: "flu", clean: cleanFacetOptions },
+  isolationCountry: { resource: "genome", field: "isolation_country", scope: "continent", clean: cleanFacetOptions },
+  stateProvince: { resource: "genome", field: "state_province", scope: "flu", clean: cleanFacetOptions },
+  hostName: { resource: "genome", field: "host_common_name", scope: "hostGroup", clean: cleanFacetOptions },
+  season: { resource: "genome", field: "season", scope: "flu", clean: cleanFacetOptions },
+  h1CladeGlobal: { resource: "genome", field: "h1_clade_global", scope: "fluA", clean: cleanFacetOptions },
+  h1CladeUs: { resource: "genome", field: "h1_clade_us", scope: "fluA", clean: cleanFacetOptions },
+  h3Clade: { resource: "genome", field: "h3_clade", scope: "fluA", clean: cleanFacetOptions },
+  h5Clade: { resource: "genome", field: "h5_clade", scope: "fluA", clean: cleanFacetOptions },
+  subclade: { resource: "genome", field: "subclade", scope: "fluA", clean: cleanFacetOptions },
+  isolationSource: { resource: "genome", field: "isolation_source", scope: "flu", clean: cleanFacetOptions },
+  passage: { resource: "genome", field: "passage", scope: "flu", clean: cleanFacetOptions },
+  gene: { resource: "genome_feature", field: "gene", scope: "protein", clean: cleanFacetOptions },
+  product: { resource: "genome_feature", field: "product", scope: "protein", clean: cleanFacetOptions },
+};
+
+const idFields = {
+  genome: "genome_id",
+  genome_feature: "feature_id",
+} as const satisfies Record<FluOptionResource, string>;
+
+/**
+ * Buckets asked of every list: above the longest one (about 3,400 distinct
+ * isolation sources) so no list is cut, and a field with few values costs no
+ * more for the room.
+ */
+export const fluOptionFacetLimit = maxFacetLimit;
+
+const fluLineageClause = `in(taxon_lineage_ids,(${Object.values(fluTaxonIds).join(",")}))`;
+
+/**
+ * A feature has no `taxon_lineage_ids`, so protein lists match its `taxon_id`
+ * exactly, on the species ids plus the three legacy genus-level ids the legacy
+ * page matched (the same 42 genes and 191 products it listed).
+ */
+const fluFeatureTaxonIds = [11320, fluTaxonIds.A, 11520, fluTaxonIds.B, 11552, fluTaxonIds.C, fluTaxonIds.D];
+
+const proteinScopeClause = rqlAnd(
+  `in(taxon_id,(${fluFeatureTaxonIds.join(",")}))`,
+  "in(feature_type,(CDS,mat_peptide))",
+);
+
+/** Encoded like the search's own `eq` clauses (`build-query.ts`), so a value with a space or a comma scopes the same way it filters. */
+function eqClause(field: string, value: string): string {
+  return rqlEq(field, encodeURIComponent(value.trim()));
+}
+
+/** The group, or nothing when the form's select is on "Any". */
+function withValue(base: string, field: string, value: string): string {
+  return value.trim() === "" ? base : rqlAnd(base, eqClause(field, value));
+}
+
+function scopeRql(scope: FluOptionScope, state: FluSearchState): string {
+  switch (scope) {
+    case "flu":
+      return fluLineageClause;
+    case "fluA":
+      return `eq(taxon_lineage_ids,${String(fluTaxonIds.A)})`;
+    case "fluB":
+      return `eq(taxon_lineage_ids,${String(fluTaxonIds.B)})`;
+    case "hostGroup":
+      return withValue(fluLineageClause, "host_group", state.hostGroup);
+    case "continent":
+      return withValue(fluLineageClause, "geographic_group", state.geographicGroup);
+    case "protein":
+      return proteinScopeClause;
+  }
+}
+
+/** A list the form can show: the protein-only ones are not read for a genome search, so they cost no request. */
+export function fluOptionEnabled(key: FluOptionKey, state: FluSearchState): boolean {
+  return fluOptionSources[key].scope !== "protein" || state.dataType === "protein";
+}
+
+export interface FluOptionRequest {
+  resource: FluOptionResource;
+  request: Omit<CollectionRequest, "operation">;
+}
+
+/** One read per list, so a failed list does not take the others with it. */
+export function fluOptionRequest(key: FluOptionKey, state: FluSearchState): FluOptionRequest {
+  const source = fluOptionSources[key];
+  return {
+    resource: source.resource,
+    request: {
+      rql: scopeRql(source.scope, state),
+      pageSize: 1,
+      fields: [idFields[source.resource]],
+      facets: [source.field],
+      facetLimit: fluOptionFacetLimit,
+    },
+  };
+}
+
+/** The cleaned options of a list, from the buckets its read returned. */
+export function fluOptionsFromBuckets(
+  key: FluOptionKey,
+  buckets: readonly FacetBucket[] | undefined,
+): FluOption[] {
+  const options = (buckets ?? []).map((bucket) => ({
+    value: String(bucket.value),
+    count: bucket.count,
+  }));
+  return fluOptionSources[key].clean(options);
+}

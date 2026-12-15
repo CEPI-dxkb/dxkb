@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { genomeFields } from "@/constants/datafields/genome";
 import { featureGridDefaultOrder } from "@/lib/feature-view/query";
-import { dataResources } from "../types";
+import { dataResources, maxFacetLimit } from "../types";
 import { collectionQueryOptions, dataQueryKeys } from "../query-options";
 import { DataRepository } from "../client";
 import { resourceRegistry } from "../resources";
@@ -309,6 +310,43 @@ describe("data API contracts", () => {
         facets: ["genome_id"],
       }),
     ).toThrow(/cannot be used/);
+  });
+
+  it("counts the genome fields the Influenza Search lists, which no view filters on", () => {
+    expect(
+      validateDataApiRequest("genome", {
+        operation: "collection",
+        facets: ["subclade", "isolation_source"],
+      }),
+    ).toMatchObject({ facets: ["subclade", "isolation_source"] });
+    // The datafields entry stays `facet: false`, so the Genome list grows no
+    // filter for them.
+    expect(genomeFields.subclade.facet).toBe(false);
+    expect(genomeFields.isolation_source.facet).toBe(false);
+    expect(() =>
+      validateDataApiRequest("genome", {
+        operation: "collection",
+        facets: ["genome_name"],
+      }),
+    ).toThrow(/cannot be used/);
+  });
+
+  it("bounds the facet limit a collection may ask for", () => {
+    expect(
+      validateDataApiRequest("genome", {
+        operation: "collection",
+        facets: ["genus"],
+        facetLimit: maxFacetLimit,
+      }),
+    ).toMatchObject({ facetLimit: maxFacetLimit });
+    for (const facetLimit of [0, -1, 1.5, maxFacetLimit + 1])
+      expect(() =>
+        validateDataApiRequest("genome", {
+          operation: "collection",
+          facets: ["genus"],
+          facetLimit,
+        }),
+      ).toThrow();
   });
 
   it("enforces paging and bulk operation bounds", () => {

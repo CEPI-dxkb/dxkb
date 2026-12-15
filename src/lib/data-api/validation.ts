@@ -21,7 +21,7 @@ import {
 import { safeFileNameBase } from "./file-name";
 import { DataApiValidationError, getResourceDefinition } from "./resources";
 import { validateRql } from "./rql";
-import { maxExportRows, sortKeys } from "./types";
+import { maxExportRows, maxFacetLimit, sortKeys } from "./types";
 import type { DataApiRequest, DataResource, DataSort } from "./types";
 
 export { maxExportRows, maxRequestBytes } from "./types";
@@ -50,6 +50,7 @@ const requestSchema = z.discriminatedUnion("operation", [
     sort: sortSchema.optional(),
     fields: fieldListSchema.optional(),
     facets: fieldListSchema.optional(),
+    facetLimit: z.number().int().min(1).max(maxFacetLimit).optional(),
   }),
   z.object({
     operation: z.literal("member"),

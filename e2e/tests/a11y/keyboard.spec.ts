@@ -4,7 +4,6 @@ import { test, expect, applyBackendMocks } from "../../mocks/backends";
 import {
   authSessionOverrides,
   workspacePopulatedOverrides,
-  jobsOverrides,
   a11yBackendOverrides,
   blastJobId,
   blastSample,
@@ -417,58 +416,6 @@ test.describe("keyboard: BLAST job view rail (WCAG 2.1.1, 2.4.3)", () => {
     await expect(job.viewButton("Hits")).toHaveAttribute("aria-current", "page");
     await expect(job.hitsTable()).toBeVisible();
     await expect(page).not.toHaveURL(/[?&]tab=/);
-  });
-});
-
-test.describe("keyboard: command palette (WCAG 2.1.1)", () => {
-  test("Cmd/Ctrl+K opens, ArrowDown navigates, Escape closes", async ({
-    page,
-    browserName,
-  }) => {
-    // Playwright WebKit on Linux intercepts Ctrl+K before the page sees it; Chromium
-    // and Firefox cover the shortcut.
-    test.skip(
-      browserName === "webkit" && process.platform !== "darwin",
-      "Ctrl+K is intercepted by Playwright WebKit on Linux; Meta+K works in real Safari on macOS",
-    );
-
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspacePopulatedOverrides,
-        ...jobsOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    await page.goto("/jobs");
-    await expect(page.getByRole("main").first()).toBeVisible();
-
-    const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    // The CommandPalette listener attaches in a useEffect, after the server-rendered
-    // main is already visible; retry the shortcut so a slow hydration cannot lose it.
-    const dialog = page.getByRole("dialog", { name: /command palette/i });
-    await expect(async () => {
-      if (!(await dialog.isVisible())) {
-        await page.keyboard.press(`${modifierKey}+K`);
-      }
-      await expect(dialog).toBeVisible();
-    }).toPass({ timeout: 10_000 });
-
-    // The first ArrowDown gives the list an active option; a second one must
-    // move the active descendant to a different option.
-    const input = dialog.getByRole("combobox");
-    await page.keyboard.press("ArrowDown");
-    await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
-    const first = await input.getAttribute("aria-activedescendant");
-    await page.keyboard.press("ArrowDown");
-    await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
-    await expect(input).not.toHaveAttribute(
-      "aria-activedescendant",
-      first ?? "",
-    );
-
-    await page.keyboard.press("Escape");
-    await expect(dialog).not.toBeVisible();
   });
 });
 

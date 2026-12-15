@@ -4,7 +4,7 @@ import {
   emptyBackendFallbackOverrides,
   genomeFeatureScenarioOverrides,
 } from "../fixtures/overrides";
-import { CompareRegionPage } from "../pages";
+import { CompareRegionPage, Navbar } from "../pages";
 import { attachFocusTrail, recordFocusTrail } from "../support/focus-trail";
 import { failOnRuntimeErrors } from "../support/runtime-errors";
 
@@ -46,7 +46,8 @@ test.describe("Compare Region Viewer", () => {
     }
   });
 
-  test("the figure draws every genome and zooms from 1× to 20×", async ({
+  // The zoom limits and Fit are pinned in Vitest (compare-region-chart.test.tsx, compare-region-command-bar.test.tsx).
+  test("the figure asks for the feature's peg and draws every genome", async ({
     page,
   }) => {
     const compare = new CompareRegionPage(page);
@@ -59,20 +60,6 @@ test.describe("Compare Region Viewer", () => {
       "fig|1282460.2049.peg.1",
     );
     await compare.expectFigure(10);
-
-    await expect(compare.zoomLevel).toHaveText("1.0×");
-    await expect(compare.zoomOut).toBeDisabled();
-    await expect(compare.fit).toBeDisabled();
-
-    await compare.zoomInToLimit();
-    await expect(compare.zoomLevel).toHaveText("20×");
-    await expect(compare.zoomIn).toBeDisabled();
-    await expect(compare.zoomOut).toBeEnabled();
-
-    await compare.fit.click();
-    await expect(compare.zoomLevel).toHaveText("1.0×");
-    await expect(compare.zoomOut).toBeDisabled();
-    await expect(compare.zoomIn).toBeEnabled();
   });
 
   test("Compact draws the figure shorter at the same zoom, and a reload keeps it", async ({
@@ -388,6 +375,9 @@ test.describe("Compare Region Viewer", () => {
     const compare = new CompareRegionPage(page);
     await compare.goto(featureId);
     await compare.expectFigure(10);
+    // The session really is signed out, so the disabled sources below come from the panel
+    // reading it, not from a source the page never offers.
+    await expect(new Navbar(page).signInLink()).toBeVisible();
     await expect(compare.genomesMenu).toHaveAccessibleName(
       "Genomes: Reference & representative",
     );

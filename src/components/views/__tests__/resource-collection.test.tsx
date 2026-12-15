@@ -11,13 +11,25 @@ import { DownloadNameScopeProvider } from "../download-name-scope";
 import {
   projectedCollectionFields,
   ResourceCollection,
+  type ResourceCollectionProfile,
 } from "../resource-collection";
-import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
+import type { DataTableRow } from "@/components/shared/data-table";
+import {
+  biosetCollectionProfile,
+  experimentCollectionProfile,
+} from "@/lib/experiment-view/profile";
 import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view/profile";
 import { proteinFeatureCollectionProfile } from "@/lib/protein-feature-view/profile";
 import { serologyCollectionProfile } from "@/lib/serology-view/profile";
 import { surveillanceCollectionProfile } from "@/lib/surveillance-view/profile";
-import { interactionCollectionProfile } from "@/lib/views/child-resources";
+import { epitopeCollectionProfile } from "@/lib/epitope-view/profile";
+import { proteinStructureCollectionProfile } from "@/lib/protein-structure-view/profile";
+import { strainCollectionProfile } from "@/lib/strain-view/profile";
+import { validateDataApiRequest } from "@/lib/data-api/validation";
+import {
+  genomeSequenceCollectionProfile,
+  interactionCollectionProfile,
+} from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
@@ -259,6 +271,18 @@ function callToolbar(name: string, ...args: unknown[]) {
   act(() => {
     (filterBarProps[name] as (...callArgs: unknown[]) => void)(...args);
   });
+}
+
+/** One collection profile's projection, typed per profile (a union of profiles cannot infer `Row`). */
+function projectionCase<Row extends DataTableRow>(
+  profile: ResourceCollectionProfile<Row>,
+) {
+  return {
+    resource: profile.resource,
+    columnIds: profile.columns.map((column) => column.id),
+    fieldsFor: (visibility: Readonly<Record<string, boolean>>) =>
+      projectedCollectionFields(profile, visibility),
+  };
 }
 
 describe("ResourceCollection generic collection, export and filter behaviour", () => {
@@ -862,8 +886,9 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       { pdb_id: true },
     );
     expect(structureFields).toEqual(
-      expect.arrayContaining(["pdb_id", "genome_id", "feature_id"]),
+      expect.arrayContaining(["pdb_id", "genome_id", "patric_id"]),
     );
+    expect(structureFields).not.toContain("feature_id");
 
     const strainFields = projectedCollectionFields(
       {
@@ -877,6 +902,38 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       expect.arrayContaining(["id", "strain", "genome_ids"]),
     );
   });
+
+  it.each([
+    projectionCase(biosetCollectionProfile),
+    projectionCase(epitopeCollectionProfile),
+    projectionCase(experimentCollectionProfile),
+    projectionCase(featureCollectionProfile),
+    projectionCase(genomeAmrCollectionProfile),
+    projectionCase(genomeCollectionProfile),
+    projectionCase(genomeSequenceCollectionProfile),
+    projectionCase(interactionCollectionProfile),
+    projectionCase(proteinFeatureCollectionProfile),
+    projectionCase(proteinStructureCollectionProfile),
+    projectionCase(serologyCollectionProfile),
+    projectionCase(strainCollectionProfile),
+    projectionCase(surveillanceCollectionProfile),
+    projectionCase(taxonomyCollectionProfile),
+  ])(
+    "projects only fields the data route accepts for $resource",
+    ({ resource, columnIds, fieldsFor }) => {
+      // Every column shown, so the read carries each placeholder, dependency and
+      // selection field the collection can ask for.
+      const allColumns = Object.fromEntries(columnIds.map((id) => [id, true]));
+      for (const visibility of [allColumns, {}]) {
+        expect(() =>
+          validateDataApiRequest(resource, {
+            operation: "collection",
+            fields: fieldsFor(visibility),
+          }),
+        ).not.toThrow();
+      }
+    },
+  );
 
   it("hands the filter bar the facet states, the facet error's own message, and its retry", async () => {
     const user = userEvent.setup();

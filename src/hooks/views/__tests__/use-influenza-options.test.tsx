@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
@@ -589,6 +590,10 @@ describe("useInfluenzaOptions", () => {
   });
 
   describe("when a list cannot be read", () => {
+    afterEach(() => {
+      onlineManager.setOnline(true);
+    });
+
     it("surfaces that list's real message, and leaves the other lists whole", async () => {
       serveFacets((read) => {
         if (read.field === "season")
@@ -783,6 +788,48 @@ describe("useInfluenzaOptions", () => {
       await waitFor(() => {
         expect(result.current.season.isLoading).toBe(false);
       });
+    });
+
+    it("keeps a retry pressed while the browser is offline: the error stays and the Retry reads as running until the read answers", async () => {
+      let outage = true;
+      const reads = serveFacets((read) => {
+        if (read.field !== "season") return undefined;
+        return outage
+          ? HttpResponse.json({ error: "Season index is rebuilding", code: "upstream_unavailable" }, { status: 503 })
+          : [bucket("24-25", 27_751)];
+      });
+
+      const { result, queryClient } = renderOptions();
+      await listsSettled(result);
+      expect(result.current.season.error).toBe("Season index is rebuilding");
+
+      // Offline, TanStack holds the read back (`fetchStatus: "paused"`) and resets the query's error to null.
+      onlineManager.setOnline(false);
+      outage = false;
+      act(() => {
+        result.current.season.retry();
+      });
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+      const [seasonQuery] = queryClient.getQueryCache().findAll({ queryKey: ["influenza-options", "season"] });
+      expect(seasonQuery.state.fetchStatus).toBe("paused");
+      expect(seasonQuery.state.error).toBeNull();
+      expect(readsOf(reads, "season")).toHaveLength(1);
+
+      // The list still shows the failure it is retrying, not an empty list with no Retry.
+      expect(result.current.season.retrying).toBe(true);
+      expect(result.current.season.error).toBe("Season index is rebuilding");
+      expect(result.current.season.isLoading).toBe(false);
+
+      onlineManager.setOnline(true);
+
+      await waitFor(() => {
+        expect(result.current.season.options).toEqual([{ value: "24-25", count: 27_751 }]);
+      });
+      expect(readsOf(reads, "season")).toHaveLength(2);
+      expect(result.current.season.error).toBeNull();
+      expect(result.current.season.retrying).toBe(false);
     });
 
     it("drops a retry whose list changes scope while it runs: the old error and retrying do not carry over", async () => {

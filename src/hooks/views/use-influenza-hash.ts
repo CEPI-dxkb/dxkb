@@ -63,8 +63,10 @@ function writeFluHash(state: FluSearchState): { notice: string | null; refused: 
  *   entries). `replaceState` fires neither, so every event is external. The
  *   write pending then was made against another entry and is dropped; the
  *   restore goes through the same normalizer and writes nothing back. An
- *   address with no valid `fluSearch` (an unrelated anchor) leaves the form as
- *   it is.
+ *   address with no valid `fluSearch` (an unrelated anchor, or a bookmark that
+ *   does not parse) leaves the form as it is and writes nothing by itself, but
+ *   the address no longer holds the form's state: the next `saveNow` writes it
+ *   (Search, so Back returns to the form), whatever it was last in step with.
  * - Every later change of `state` is written after `fluHashDebounceMs` of calm.
  *   The restore itself writes nothing, and a form never edited leaves the
  *   address as it found it. Each write calls `onNotice` with its outcome: the
@@ -90,7 +92,10 @@ export function useInfluenzaHash(
   },
 ): (state: FluSearchState) => void {
   // The state the address holds, or was just given: a render with it writes nothing.
-  const syncedRef = useRef(state);
+  // `null` once the address holds no search of the form's (it moved to an unrelated
+  // anchor or a bookmark that does not parse): no state is then in step with it, so
+  // Search writes the form's again, and nothing is written until then or an edit.
+  const syncedRef = useRef<FluSearchState | null>(state);
 
   // The address is an external system the server never sees, so reading it is an
   // effect's job (after mount, and again on `hashchange` and `popstate`, below);
@@ -113,7 +118,11 @@ export function useInfluenzaHash(
     if (pendingWriteRef.current !== null) clearTimeout(pendingWriteRef.current);
     pendingWriteRef.current = null;
     const restored = readFluHash();
-    if (restored === null) return;
+    if (restored === null) {
+      // The form stays as it is, but the address no longer holds it.
+      syncedRef.current = null;
+      return;
+    }
     syncedRef.current = restored.state;
     applyRestored(restored);
   });

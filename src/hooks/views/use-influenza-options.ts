@@ -36,6 +36,8 @@ interface ListRead {
   options: FluOption[];
   isLoading: boolean;
   isFetching: boolean;
+  /** A read waiting for the browser to come back online: not fetching, and still without an answer. */
+  isPaused: boolean;
   /** The query's own error, unformatted: its identity tells a retry's answer from the failure it replaces. */
   error: unknown;
   refetch: () => void;
@@ -65,6 +67,7 @@ function readOf(key: FluOptionKey, result: OptionResult | undefined): ListRead {
     options: fluOptionsFromBuckets(key, result?.data?.facets[fluOptionSources[key].field]),
     isLoading: result?.isLoading ?? false,
     isFetching: result?.isFetching ?? false,
+    isPaused: result?.isPaused ?? false,
     error: result?.error ?? null,
     refetch: () => {
       void result?.refetch();
@@ -76,13 +79,15 @@ function readOf(key: FluOptionKey, result: OptionResult | undefined): ListRead {
  * Whether a Retry the user pressed is still waiting for its answer. TanStack
  * resets a query that never had data to `pending` when it reads again, so the
  * answer is a read that is no longer running whose error is gone or new; until
- * the read starts, the error is still the one the Retry replaces.
+ * the read starts, the error is still the one the Retry replaces. A read held
+ * back while the browser is offline (`isPaused`: not fetching, its error already
+ * reset) has no answer either, and goes on running until the browser is back.
  */
 function retryRunning(read: ListRead, rql: string | undefined, pending: PendingRetry | undefined) {
   return (
     pending !== undefined &&
     pending.rql === rql &&
-    (read.isFetching || (read.error !== null && read.error === pending.error))
+    (read.isFetching || read.isPaused || (read.error !== null && read.error === pending.error))
   );
 }
 

@@ -407,6 +407,62 @@ describe("InfluenzaSearch bookmark: following the address while mounted", () => 
     expect(new URLSearchParams(window.location.hash.slice(1)).get("section")).toBe("3");
   });
 
+  describe("an address that no longer holds the form's search", () => {
+    /** Search without an edit, returning the address the form had written when it navigated. */
+    async function searchAndReadAddress() {
+      let addressAtPush = "";
+      mockPush.mockImplementation(() => {
+        addressAtPush = window.location.hash;
+      });
+      const user = userEvent.setup();
+      await user.click(searchButton());
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      return addressAtPush;
+    }
+
+    it("writes the restored search beside an unrelated anchor when Search is pressed with no edit", async () => {
+      visit("");
+      renderAtCurrentAddress();
+      await navigateToHash(otherHash);
+      expectOtherForm();
+
+      await navigateToHash("#section=3");
+      const address = await searchAndReadAddress();
+
+      // Back returns to the form, not a blank one.
+      expect(parseFluHash(address)?.state).toEqual(expect.objectContaining({ virusTypes: ["B"], strainName: "B/Victoria/2/87" }));
+      expect(new URLSearchParams(address.slice(1)).get("section")).toBe("3");
+    });
+
+    it("writes the restored search over a bookmark that does not parse when Search is pressed with no edit", async () => {
+      visit("");
+      renderAtCurrentAddress();
+      await navigateToHash(otherHash);
+      expectOtherForm();
+
+      await navigateToHash(`#section=3&fluSearch=${encodeURIComponent("{not json")}`);
+      expect(parseFluHash(window.location.hash)).toBeNull();
+      const address = await searchAndReadAddress();
+
+      expect(parseFluHash(address)?.state).toEqual(expect.objectContaining({ virusTypes: ["B"], strainName: "B/Victoria/2/87" }));
+      expect(new URLSearchParams(address.slice(1)).get("section")).toBe("3");
+    });
+
+    it("still writes nothing by itself: an unedited form after the move leaves the address alone", async () => {
+      visit(ticketHash);
+      const replaceState = vi.spyOn(window.history, "replaceState");
+      renderAtCurrentAddress();
+      expectTicketForm();
+
+      await navigateToHash("#section=3");
+      await waitOutDebounce();
+
+      expectTicketForm();
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe("#section=3");
+    });
+  });
+
   it("stops following the address once the form unmounts", async () => {
     visit("");
     const onRestore = vi.fn();

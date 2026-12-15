@@ -181,7 +181,7 @@ describe("ResourceChildCollection with nothing to show", () => {
       within(alert).getByRole("button", { name: "Retry" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
-    expect(screen.getAllByText("Results unavailable")).not.toHaveLength(0);
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
     expect(screen.queryByText(/Showing 0-0 of 0 results/)).not.toBeInTheDocument();
     expect(screen.queryByText("No results")).not.toBeInTheDocument();
   });

@@ -1,0 +1,274 @@
+src/components/workspace/folder-picker/folder-picker-dialog.tsx
+  s_4295236e019add::t_b0ec418b8dc076 858
+src/components/shared/data-table.tsx
+  s_4295236e019add::t_d8d7b42ea3bb5c 1285-1287
+  s_4295236e019add::t_3c63eed4d5a1fa 831-833
+  s_4295236e019add::t_7239c538352295 900
+  s_4295236e019add::t_808959fb05968b 520-522
+  s_4295236e019add::t_d6f1a95f6f043a 1280
+  s_4295236e019add::t_5314d9cf76995f 123-125
+.claude/rules/testing.md
+  s_4295236e019add::t_28f713c382e334 142
+src/components/workspace/workspace-browser.tsx
+  s_4295236e019add::t_c2ee4ea4ee44b7 418-420
+src/components/shared/lazy-dialog.tsx
+  s_4295236e019add::t_1a6ad975b0a11b 39-41
+  s_4295236e019add::t_f138de1ab67889 38
+src/components/workspace/workspace-table-columns.tsx
+  s_4295236e019add::t_8c763f94f33668 172
+src/components/shared/grid/grid-select-checkbox.tsx
+  s_4295236e019add::t_1224db47b7e75f 11-13
+src/components/jobs/job-workspace-header.tsx
+  s_4295236e019add::t_0fd0a2610b93d0 46-48
+src/components/detail-panel/panel-section.tsx
+  s_4295236e019add::t_a5a0950d435999 86-87
+src/components/workspace/lazy-workspace-dialogs.tsx
+  s_4295236e019add::t_2e7fbf82bb6c02 13-14
+src/components/navbars/navbar-links.ts
+  s_4295236e019add::t_cea9d6e383b4c7 46-47
+  s_4295236e019add::t_d6b2f1dd5c424e 69-70
+src/components/workspace/workspace-dialogs.tsx
+  s_4295236e019add::t_00689a4acfc264 58-60
+DESIGN.md
+  s_4295236e019add::t_7a5910e1a05d69 846
+src/components/workspace/folder-picker/folder-picker-utils.ts
+  s_4295236e019add::t_4cc5e1aca3d4a8 64-65
+src/components/jobs/jobs-table-columns.tsx
+  s_4295236e019add::t_3d69c8c8bbc8cd 14-15
+src/components/shared/file-table.tsx
+  s_4295236e019add::t_176358ec0b036b 147-149
+  s_4295236e019add::t_cce2737e78ccee 886-888
+  s_4295236e019add::t_8dab7c6a5efa00 774-776
+  s_4295236e019add::t_bdab374f922c72 422-424
+  s_4295236e019add::t_cae7f9c13a75ec 153-155
+  s_4295236e019add::t_f25e49da995eeb 131-133
+  s_4295236e019add::t_99127dca0777de 389-391
+src/components/shared/grid/action-rail.tsx
+  s_4295236e019add::t_42af31bd95e39f 65-67
+  s_4295236e019add::t_8be4c408e8e218 144-145
+  s_4295236e019add::t_84011729f922bc 244-246
+src/components/shared/file-table-header.tsx
+  s_4295236e019add::t_cbdf34fd44014d 152-154
+  s_4295236e019add::t_a803483bb04134 91-93
+src/components/shared/__tests__/file-table-lazy-body.test.tsx
+  s_4295236e019add::t_be08293b0d8979 22-24
+  s_4295236e019add::t_9c9a952d99407b 206
+src/components/shared/grid/grid-card.tsx
+  s_4295236e019add::t_cedf3480ca28f6 43-45
+src/components/shared/grid/grid-toolbar-overflow-button.tsx
+  s_4295236e019add::t_3ea25359bf6eb8 13-15
+src/components/ui/card.tsx
+  s_4295236e019add::t_b1ffe4c28dfce8 15,17-18
+src/components/workspace/file-viewer/workspace-file-preview.tsx
+  s_4295236e019add::t_9cf4f1d45c7453 7-9
+src/components/workspace/folder-picker/__tests__/fixtures/picker-harness.tsx
+  s_4295236e019add::t_933ce0c037f11f 32-34
+src/components/headers/page-header.tsx
+  s_4295236e019add::t_b14a3770d0e379 22
+  s_4295236e019add::t_28311948279cdd 34-35
+  s_4295236e019add::t_003512c4cfda85 16
+src/components/detail-panel/panel-band-placeholder.tsx
+  s_4295236e019add::t_308b459df14911 4-6
+  s_4295236e019add::t_021cea06c49aac 12-13
+src/components/shared/grid/grid-toolbar-overflow.tsx
+  s_4295236e019add::t_5c2c78ed75698a 45-46
+AGENTS.md
+  s_4295236e019add::t_d95cbce7b0cee5 81
+  s_4295236e019add::t_0cc42a0ea204ff 48-54
+src/components/shared/file-table-window.tsx
+  s_4295236e019add::t_22e0c934af5fbe 109-111
+  s_4295236e019add::t_01fa589264ab9b 94-96
+  s_4295236e019add::t_cf6dc1ab0c067d 171-173
+  s_4295236e019add::t_3de4fafb87c4a6 19-21
+  s_4295236e019add::t_8dc6ff728966ea 101-102
+src/components/shared/grid/grid-status-chips.tsx
+  s_4295236e019add::t_f331e6fa12a6f2 51-52
+src/components/workspace/folder-picker/folder-picker-layout.ts
+  s_4295236e019add::t_c579cecabb810d 149-151
+  s_4295236e019add::t_1592b488765a19 9-10
+  s_4295236e019add::t_7f6ea96795437d 126-128
+  s_4295236e019add::t_05ff04d11d34c5 79-80
+src/components/shared/__tests__/file-table-virtualizer.test.tsx
+  s_4295236e019add::t_dbec8d380fd426 270-271
+src/components/jobs/__tests__/jobs-filters-url-roundtrip.test.tsx
+  s_4295236e019add::t_6efa26241e25c9 18-19
+src/components/workspace/workspace-type-chip.tsx
+  s_4295236e019add::t_a0fd0ddcf85161 18-20
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_4295236e019add::t_36bdedcf881a41 255-256
+src/components/jobs/job-log-tail.tsx
+  s_4295236e019add::t_a7f9aed1628bfe 25-27
+  s_4295236e019add::t_5a0a400a762abd 153-155
+  s_4295236e019add::t_6aba5c6dfd9ed0 68-70
+  s_4295236e019add::t_9c3384d725b8b6 159-160
+  s_4295236e019add::t_d2d291bae75dfb 236-238
+  s_4295236e019add::t_f7d45af698f214 266-268
+src/components/shared/grid/grid-live-region.tsx
+  s_4295236e019add::t_68d003f910d6e1 4-6
+src/components/jobs/jobs-table-cells.tsx
+  s_4295236e019add::t_06a07087edc398 31-33
+src/components/shared/grid/grid-toolbar.tsx
+  s_4295236e019add::t_62b9b5fe505756 209-210
+  s_4295236e019add::t_8c0ae355625e6c 103-105
+  s_4295236e019add::t_8f18b037be53e0 53-55
+src/components/jobs/jobs-filters.tsx
+  s_4295236e019add::t_4ff082bc2040de 55-57
+src/components/ui/table.tsx
+  s_4295236e019add::t_a86d1f06152032 106-108
+  s_4295236e019add::t_375b8ed8c1ea95 74-77
+  s_4295236e019add::t_5278b0e152b160 109
+  s_4295236e019add::t_d56a21c9c6e12f 91,93-94
+src/components/workspace/folder-picker/__tests__/folder-picker-dialog-resize.test.tsx
+  s_4295236e019add::t_e97b3f4062eed1 325-327
+src/components/jobs/job-logs-view.tsx
+  s_4295236e019add::t_8aa54f5736f969 102-104
+  s_4295236e019add::t_7122715aa99867 115-116
+src/components/shared/__tests__/file-table.test.tsx
+  s_4295236e019add::t_9c8949f5157ff4 141-143
+src/components/jobs/jobs-toolbar.tsx
+  s_4295236e019add::t_15540d93ddaec4 60-62
+src/components/workspace/file-viewer/viewers/theme-background.ts
+  s_4295236e019add::t_5323f89b519380 4-6
+src/components/workspace/workspace-file-table.tsx
+  s_4295236e019add::t_24d9c22c7d8efa 441
+  s_4295236e019add::t_799b3f53adc8f1 80-82
+  s_4295236e019add::t_54bae27e1850d4 395-397
+  s_4295236e019add::t_761dd057eec1a2 122
+  s_4295236e019add::t_8f90a9d8e429cd 497
+src/components/shared/grid/grid-updated-button.tsx
+  s_4295236e019add::t_d327b9386af6e3 64-65
+  s_4295236e019add::t_f16093b97c2463 18-19
+src/components/jobs/jobs-browser.tsx
+  s_4295236e019add::t_6fbf577548f5f1 218-219,403-405
+  s_4295236e019add::t_428b47b1037c8a 115-117
+  s_4295236e019add::t_5ad4c1c5c1f443 220
+  s_4295236e019add::t_32d599bd6d0fb7 654-656
+  s_4295236e019add::t_8f177031074c7d 417-418
+  s_4295236e019add::t_0be2c6a828d4bd 336
+src/components/workspace/folder-picker/folder-picker-actions.tsx
+  s_4295236e019add::t_b8e1ff515f8429 26-28
+README.md
+  s_4295236e019add::t_88992e2e9861a7 147
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-text.test.tsx
+  s_4295236e019add::t_82543780d46a8b 166-168
+src/components/workspace/file-viewer/viewers/codemirror-output.ts
+  s_4295236e019add::t_55d6ca3fb8b55a 273-274
+  s_4295236e019add::t_2140c4341dee54 80-81
+  s_4295236e019add::t_29baa34896dc58 33
+  s_4295236e019add::t_20c4f2027fdafc 24-26
+  s_4295236e019add::t_0b3f0cf66b97dd 64
+  s_4295236e019add::t_4e31275fe0eccf 388-390
+  s_4295236e019add::t_16c6fe4954eb47 43-45
+  s_4295236e019add::t_df2c2a87fb5bba 184-186
+  s_4295236e019add::t_e90cf615afcbc7 358-360
+src/components/jobs/job-live-view.tsx
+  s_4295236e019add::t_d47c120d9d309f 372-374
+  s_4295236e019add::t_d413a8c46ee2dd 92-93
+  s_4295236e019add::t_6fbf577548f5f1 139
+  s_4295236e019add::t_928a56d1431577 137-138
+  s_4295236e019add::t_3bc35c64769c08 258
+src/components/jobs/lazy-jobs-parts.tsx
+  s_4295236e019add::t_aa372841864c29 15-16
+src/components/workspace/file-viewer/viewers/codemirror-text.tsx
+  s_4295236e019add::t_508fd246081cc7 158-160
+  s_4295236e019add::t_5bb35f899e684b 24-26
+  s_4295236e019add::t_f06713db8322a8 148-150
+docs/architecture.md
+  s_4295236e019add::t_daa844207c65cd 20-32,120,390
+src/components/workspace/job-metadata-card.tsx
+  s_4295236e019add::t_00acae0074cfcc 79-80
+  s_4295236e019add::t_37357b962085ce 44-46
+  s_4295236e019add::t_5c9a317ce94a88 94
+src/components/workspace/workspace-browser-presentation.tsx
+  s_4295236e019add::t_100557e472f471 57-59
+src/components/workspace/workspace-table-rows.tsx
+  s_4295236e019add::t_2dbc91919b50c1 46,152
+  s_4295236e019add::t_1bd641aeb55a60 51-53
+src/components/jobs/job-details-view.tsx
+  s_4295236e019add::t_401e6067e86d13 8-9
+src/components/workspace/folder-picker/folder-picker-preview.tsx
+  s_4295236e019add::t_d4096f9cebb2f3 94-95
+src/components/jobs/__tests__/jobs-filters-lazy.test.tsx
+  s_4295236e019add::t_2a88035012b39d 18-19
+src/components/shared/grid/action-panel-shell.tsx
+  s_4295236e019add::t_0482c225c476ce 66-67
+  s_4295236e019add::t_9f1681e0f7a366 275
+  s_4295236e019add::t_ada5c341f184ce 32-33
+  s_4295236e019add::t_ed8c20d0c3040e 23-25
+  s_4295236e019add::t_aad028c4fe6865 140-141
+  s_4295236e019add::t_0aee247aa24a0b 317
+  s_4295236e019add::t_5842bf0a153444 231-233
+  s_4295236e019add::t_8e2cf52688bee7 65
+  s_4295236e019add::t_099a8f543cc3ab 442-444
+  s_4295236e019add::t_114440d9d5e9fb 257-258
+  s_4295236e019add::t_ef2a2eae8fada3 273-274
+  s_4295236e019add::t_8f14b2fdba57b0 428-430
+  s_4295236e019add::t_5a45865a7ed92e 312-313
+  s_4295236e019add::t_53bb7b284caf41 43-45
+  s_4295236e019add::t_d299b0154b5638 189-191
+src/components/workspace/workspace-toolbar.tsx
+  s_4295236e019add::t_545353fc88fbbd 204-206
+src/components/workspace/lazy-workspace-panel.tsx
+  s_4295236e019add::t_ab471e9834ae78 10-12
+src/components/workspace/folder-picker/folder-picker-dialog-resize.tsx
+  s_4295236e019add::t_197b5f8f5d8292 21-23
+src/components/jobs/job-status-badge.tsx
+  s_4295236e019add::t_52f06edfed7ae6 48
+  s_4295236e019add::t_9d393d0b8ab9c1 49-50
+  s_4295236e019add::t_6fbf577548f5f1 19-21
+src/components/workspace/workspace-panel.tsx
+  s_4295236e019add::t_ae842e007cd5d1 90-92
+src/components/detail-panel/log-section.tsx
+  s_4295236e019add::t_fed87fe1d67687 229-231
+  s_4295236e019add::t_4f97734f1c0928 160-162
+src/components/jobs/__tests__/job-log-tail.test.tsx
+  s_4295236e019add::t_7fd401adaa0c42 72-73
+src/components/shared/file-table-virtualizer.ts
+  s_4295236e019add::t_40b2929665006c 16-19
+src/components/navbars/desktop-navbar.tsx
+  s_4295236e019add::t_ee1ee15abbd771 255-257
+src/components/workspace/workspace-shell.tsx
+  s_4295236e019add::t_77d9accae36263 16-18
+  s_4295236e019add::t_d886e877aebd29 50-52
+  s_4295236e019add::t_79626a11427ef3 24-26
+src/components/ui/switch.tsx
+  s_4295236e019add::t_42563a8ed6e8ee 7-10
+src/components/shared/grid/use-stable-row-handlers.ts
+  s_4295236e019add::t_3054aa3f10adf4 8-10
+src/components/jobs/job-details-facts.tsx
+  s_4295236e019add::t_18be485883c016 258-259
+src/components/shared/grid/grid-active-dot.tsx
+  s_4295236e019add::t_0120ab64b2d20a 2-4
+src/components/workspace/file-viewer/viewers/codemirror-loader.ts
+  s_4295236e019add::t_0fcbf9e7da6dcc 195
+  s_4295236e019add::t_aa8d7ba7e4a0c3 424-426
+  s_4295236e019add::t_6fbf577548f5f1 196,227-229
+  s_4295236e019add::t_597f6c7ad5e6dc 468-470
+  s_4295236e019add::t_6f384b6b6877a6 238-240
+src/components/jobs/job-workspace-shell.tsx
+  s_4295236e019add::t_f9b0327650f8ae 53-55
+src/components/detail-panel/panel-band.tsx
+  s_4295236e019add::t_8d864d73a1f7ab 48-50
+  s_4295236e019add::t_58bb0e55f32e35 8-10
+src/components/detail-panel/detail-rows.tsx
+  s_4295236e019add::t_99af86f8062f8e 37-39
+  s_4295236e019add::t_d6540efd2502ff 10-12
+src/components/workspace/file-viewer/viewers/molstar-residues.ts
+  s_4295236e019add::t_6fbf577548f5f1 93-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "159bcba206aaa1ca97c47465c797153a971c7891",
+  "prompts": {},
+  "sessions": {
+    "s_4295236e019add": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98f65579-9b5e-4a1c-8e0c-098b224618e3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

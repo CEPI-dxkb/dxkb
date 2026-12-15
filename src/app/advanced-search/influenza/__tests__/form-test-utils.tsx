@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
 
-import { fluOptionKeys, type FluOptionKey, type FluOptions } from "@/lib/influenza-search/option-lists";
+import { mapFluOptions, type FluOptionKey, type FluOptions } from "@/lib/influenza-search/option-lists";
 
 import { InfluenzaSearch } from "../influenza-search";
 
@@ -20,16 +20,11 @@ export function optionValue(key: FluOptionKey): string {
  * the hook has its own MSW tests (`use-influenza-options.test.tsx`).
  */
 export function distinctOptions(): FluOptions {
-  return Object.fromEntries(
-    fluOptionKeys.map((key) => [
-      key,
-      {
-        options: [{ value: optionValue(key), count: 1 }],
-        isLoading: false,
-        error: key === "season" ? seasonError : null,
-      },
-    ]),
-  ) as FluOptions;
+  return mapFluOptions((key) => ({
+    options: [{ value: optionValue(key), count: 1 }],
+    isLoading: false,
+    error: key === "season" ? seasonError : null,
+  }));
 }
 
 /**

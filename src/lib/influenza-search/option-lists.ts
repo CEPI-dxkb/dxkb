@@ -9,8 +9,9 @@
  */
 import type { CollectionRequest, FacetBucket } from "@/lib/data-api/types";
 import { maxFacetLimit } from "@/lib/data-api/types";
-import { rqlAnd, rqlEq } from "@/lib/views/rql";
+import { rqlAnd } from "@/lib/views/rql";
 
+import { eqClause } from "./build-query";
 import {
   cleanFacetOptions,
   cleanSubtypeOptions,
@@ -52,6 +53,33 @@ export interface FluOptionList {
 }
 
 export type FluOptions = Record<FluOptionKey, FluOptionList>;
+
+/**
+ * A `FluOptions` holding `read(key)` for every key. Each key is written out, not
+ * looped over `fluOptionKeys` (`Object.fromEntries` types its result as a plain
+ * string-keyed record, which takes a cast to become `FluOptions`), so a key added
+ * to `fluOptionKeys` without a line here fails to compile.
+ */
+export function mapFluOptions(read: (key: FluOptionKey) => FluOptionList): FluOptions {
+  return {
+    fullSubtype: read("fullSubtype"),
+    fluBSubtype: read("fluBSubtype"),
+    geographicGroup: read("geographicGroup"),
+    isolationCountry: read("isolationCountry"),
+    stateProvince: read("stateProvince"),
+    hostName: read("hostName"),
+    season: read("season"),
+    h1CladeGlobal: read("h1CladeGlobal"),
+    h1CladeUs: read("h1CladeUs"),
+    h3Clade: read("h3Clade"),
+    h5Clade: read("h5Clade"),
+    subclade: read("subclade"),
+    isolationSource: read("isolationSource"),
+    passage: read("passage"),
+    gene: read("gene"),
+    product: read("product"),
+  };
+}
 
 type FluOptionResource = "genome" | "genome_feature";
 
@@ -116,14 +144,10 @@ const proteinScopeClause = rqlAnd(
   "in(feature_type,(CDS,mat_peptide))",
 );
 
-/** Encoded like the search's own `eq` clauses (`build-query.ts`), so a value with a space or a comma scopes the same way it filters. */
-function eqClause(field: string, value: string): string {
-  return rqlEq(field, encodeURIComponent(value.trim()));
-}
-
 /** The group, or nothing when the form's select is on "Any". */
 function withValue(base: string, field: string, value: string): string {
-  return value.trim() === "" ? base : rqlAnd(base, eqClause(field, value));
+  const clause = eqClause(field, value);
+  return clause === undefined ? base : rqlAnd(base, clause);
 }
 
 function scopeRql(scope: FluOptionScope, state: FluSearchState): string {

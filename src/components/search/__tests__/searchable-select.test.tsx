@@ -161,6 +161,17 @@ describe("SearchableSelect", () => {
     });
   });
 
+  it("lists a blank value only as Any", async () => {
+    const user = userEvent.setup();
+    render(<Harness options={[{ value: "", count: 40 }, { value: "Allantoic", count: 5 }]} />);
+
+    await user.click(box());
+
+    await waitFor(() => {
+      expect(optionNames()).toEqual(["Any", "Allantoic"]);
+    });
+  });
+
   it("keeps a value that is not among the options", () => {
     render(<Harness initial="Antarctica" />);
 

@@ -3,6 +3,18 @@ import {
   buildGatewayCollectionEnvelope,
   type FacetCount,
 } from "@/lib/e2e-fixtures/envelopes";
+import { genomeFeatureRecord, genomeRecord } from "@/lib/e2e-fixtures/records";
+
+/**
+ * The ids of the first row of the list a search opens: the genome, and the
+ * feature a Protein search lists, which the mocked Data API answers every read
+ * with. A spec or page object names a row from here, not by literal, so a
+ * change to the fixture records moves it along.
+ */
+export const influenzaListRowIds = {
+  genome: genomeRecord.genome_id,
+  feature: genomeFeatureRecord.feature_id,
+} as const;
 
 /**
  * What the Influenza Search form's option lists hold, by the Data API field
@@ -10,7 +22,7 @@ import {
  * so a spec picks from a list it can name; the blank bucket and `Mixed` are
  * the junk the real facets carry, which the form's cleaning drops.
  */
-export const influenzaFacetValues: Readonly<Record<string, FacetCount[]>> = {
+const influenzaFacetValues: Readonly<Record<string, FacetCount[]>> = {
   subtype: [
     { value: "H5N1", count: 35_430 },
     { value: "H3N2", count: 22_150 },

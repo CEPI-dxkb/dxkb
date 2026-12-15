@@ -1,5 +1,6 @@
 import "@/app/globals.css";
 
+import type { Result } from "axe-core";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, type RenderResult } from "vitest-browser-react";
@@ -118,23 +119,37 @@ interface State {
   ui: React.ReactNode;
   /** Brings the control into the state to scan once it is rendered. */
   prepare?: (screen: RenderResult) => Promise<void>;
-  /** Shows the destructive error text, which bvbrc-dark cannot draw legibly yet. */
-  showsError?: boolean;
 }
 
 /**
- * bvbrc-dark reuses the light themes' `--destructive` (src/styles/themes/
- * bvbrc-theme.css), which is 3.2:1 on its dark card, so every destructive text
- * in that theme fails, not just this one. Contrast is skipped only there and
- * only for the states that show an error, until the theme token is fixed.
+ * The inline error under a control (`ControlMessages`: `<id>-error`). bvbrc-dark
+ * reuses the light themes' `--destructive` (src/styles/themes/bvbrc-theme.css),
+ * which is 3.2:1 on its dark card, so every destructive text in that theme
+ * fails, not just this one. Only these nodes lose the contrast check there, and
+ * only in that theme, until the theme token is fixed; every other node and every
+ * other rule is still checked in that state.
  */
-const knownTokenGap = { theme: "bvbrc-dark", rules: { "color-contrast": { enabled: false } } };
+const errorMessageTargets = new Set(["#host-error", "#source-error"]);
+
+function withoutErrorContrastGap(violations: Result[]): Result[] {
+  return violations
+    .map((violation) =>
+      violation.id === "color-contrast"
+        ? {
+            ...violation,
+            nodes: violation.nodes.filter(
+              (node) => !node.target.some((target) => errorMessageTargets.has(String(target))),
+            ),
+          }
+        : violation,
+    )
+    .filter((violation) => violation.nodes.length > 0);
+}
 
 const states: State[] = [
   {
     label: "ChipMultiSelect closed with chips, help text and an error",
     ui: <ChipHarness initial={["Duck", "Human"]} error="Could not reach the Data API." />,
-    showsError: true,
   },
   {
     label: "ChipMultiSelect at its maximum",
@@ -158,7 +173,6 @@ const states: State[] = [
   {
     label: "SearchableSelect with an error",
     ui: <SelectHarness initial="" error="Could not reach the Data API." />,
-    showsError: true,
   },
   {
     label: "SearchableSelect open over 3,000 options",
@@ -180,11 +194,8 @@ describe("ChipMultiSelect and SearchableSelect — a11y", () => {
         document.documentElement.setAttribute("data-theme", theme);
         await state.prepare?.(screen);
         // The open list is portalled to the body.
-        const skipContrast = state.showsError === true && theme === knownTokenGap.theme;
-        const { blocking, warnings } = await runAxeOnContainer(
-          document.body,
-          skipContrast ? { rules: knownTokenGap.rules } : {},
-        );
+        const { blocking: found, warnings } = await runAxeOnContainer(document.body);
+        const blocking = theme === "bvbrc-dark" ? withoutErrorContrastGap(found) : found;
         if (warnings.length > 0) {
           console.warn(`[a11y] ${state.label}/${theme}: ${String(warnings.length)} warn-tier`);
         }

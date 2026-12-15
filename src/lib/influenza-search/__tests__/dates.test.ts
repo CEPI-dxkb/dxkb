@@ -525,6 +525,28 @@ describe("fluDateErrors", () => {
       expect(rowErrors(row({ column: "gc_content", kind: "numeric", from: "40.5", to: "45" }))).toEqual([]);
     });
 
+    it("takes a whole number up to the largest the Data API reads exactly, and no bigger", () => {
+      const range = "a whole number between -9,007,199,254,740,991 and 9,007,199,254,740,991";
+      expect(rowErrors(row({ column: "genome_length", kind: "numeric", from: "123456789012345" }))).toEqual([]);
+      expect(
+        rowErrors(row({ column: "genome_length", kind: "numeric", from: "9007199254740991", to: "9007199254740991" })),
+      ).toEqual([]);
+      expect(rowErrors(row({ column: "genome_length", kind: "numeric", from: "-9007199254740991" }))).toEqual([]);
+      expect(rowErrors(row({ column: "genome_length", kind: "numeric", from: "9007199254740992" }))).toEqual([
+        `Additional criteria row 1: Size From must be ${range}.`,
+      ]);
+      expect(rowErrors(row({ column: "taxon_id", kind: "numeric", from: "12345678901234567890" }))).toEqual([
+        `Additional criteria row 1: NCBI Taxon ID From must be ${range}.`,
+      ]);
+      // 22 digits would be written as 1e+21, which the Data API rejects.
+      expect(
+        rowErrors(row({ column: "genome_length", kind: "numeric", from: "1", to: "1000000000000000000000" })),
+      ).toEqual([`Additional criteria row 1: Size To must be ${range}.`]);
+      expect(rowErrors(row({ column: "genome_length", kind: "numeric", from: "-9007199254740992" }))).toEqual([
+        `Additional criteria row 1: Size From must be ${range}.`,
+      ]);
+    });
+
     it("reports a malformed date bound, and From later than To", () => {
       expect(rowErrors(row({ column: "completion_date", kind: "date", to: "2024-02-30" }))).toEqual([
         "Additional criteria row 1: Completion Date To must be YYYY, YYYY-MM or YYYY-MM-DD.",

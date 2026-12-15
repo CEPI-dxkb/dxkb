@@ -163,10 +163,39 @@ describe("cleanSubtypeOptions", () => {
     ).toEqual(options(["H5N1", 35_430]));
   });
 
-  it("keeps the higher count when one value arrives twice", () => {
+  it("adds the counts of a subtype that arrives padded, as the other lists do", () => {
     expect(
-      cleanSubtypeOptions(options(["H3N2", 4], ["H3N2", 9], ["H1N1", 2])),
-    ).toEqual(options(["H1N1", 2], ["H3N2", 9]));
+      cleanSubtypeOptions(options(["H3N2", 4], [" H3N2", 9], ["H1N1", 2])),
+    ).toEqual(options(["H1N1", 2], ["H3N2", 13]));
+  });
+
+  it("keeps the H1 to H19 and N1 to N11 subtypes, and unknown (x) in either place", () => {
+    const kept = [
+      "H1N1",
+      "H18N11",
+      "H17N10",
+      "H10N1",
+      "H9N9",
+      "H18",
+      "H19",
+      "H19N1",
+      "H1Nx",
+      "HxN11",
+      "HxNx",
+      "H18N11v",
+    ];
+
+    expect(
+      values(cleanSubtypeOptions(options(...kept.map((value): [string, number] => [value, 1])))).sort(),
+    ).toEqual([...kept].sort());
+  });
+
+  it("drops an H or N number outside the real subtypes: H0, H20, H91, N0, N12 and a leading zero", () => {
+    const dropped = ["H0N1", "H20", "H20N1", "H91", "H99N2", "H1N0", "H1N12", "H3N20", "H01N2", "H1N01"];
+
+    expect(
+      cleanSubtypeOptions(options(["H5N1", 35_430], ...dropped.map((value): [string, number] => [value, 1]))),
+    ).toEqual(options(["H5N1", 35_430]));
   });
 
   it("drops the empty string and trims what it keeps", () => {

@@ -125,6 +125,28 @@ describe("DataRepository", () => {
     expect(params[1]).toMatchObject({ facet: "season", facetLimit: "2000" });
   });
 
+  it("sends a facet limit of 0 as given, so the route rejects it instead of the client dropping it", async () => {
+    const requested = captureGateway("get", "/api/data/genome", () =>
+      HttpResponse.json({
+        rows: [],
+        total: 0,
+        facets: {},
+        page: 1,
+        pageSize: 1,
+      }),
+    );
+
+    await new DataRepository().collection("genome", {
+      facets: ["season"],
+      facetLimit: 0,
+    });
+
+    expect(requested).toHaveLength(1);
+    expect(
+      Object.fromEntries(new URL(requested[0].request.url).searchParams),
+    ).toMatchObject({ facet: "season", facetLimit: "0" });
+  });
+
   it("uses POST for selected rows", async () => {
     const requested = captureGateway("post", "/api/data/genome", () =>
       HttpResponse.json({ rows: [] }),

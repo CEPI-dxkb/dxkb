@@ -5,8 +5,10 @@
  *
  *   INFLUENZA_LIVE_API=1 npx vitest run src/lib/influenza-search/__tests__/dates-live.test.ts
  *
- * It asserts the ticket search (the "H5N1 Outbreak 2024" preset) still counts the
- * legacy page's 16,063 genomes. The count moves when BV-BRC loads new genomes.
+ * It asserts the Data API accepts the ticket search (the "H5N1 Outbreak 2024"
+ * preset) and still finds a plausible number of genomes. The count is not pinned:
+ * it moves when BV-BRC loads new genomes (16,063 on 2026-12-10, the figure the
+ * legacy page showed for the ticket).
  */
 import { http, passthrough } from "msw";
 
@@ -25,7 +27,7 @@ describe.skipIf(process.env.INFLUENZA_LIVE_API !== "1")("Influenza Search on the
     server.use(http.all("*", () => passthrough()));
   });
 
-  it("counts the legacy 16,063 genomes for the ticket search", async () => {
+  it("accepts the ticket search and finds a plausible number of genomes", async () => {
     const preset = fluPresets.find((entry) => entry.id === "h5n1_2024");
     if (!preset) throw new Error("missing preset h5n1_2024");
     const result = buildInfluenzaSearch(applyFluChange(defaultFluSearchState, preset.apply));
@@ -38,6 +40,7 @@ describe.skipIf(process.env.INFLUENZA_LIVE_API !== "1")("Influenza Search on the
       signal: AbortSignal.timeout(60_000),
     });
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Range")).toMatch(/\/16063$/);
+    const total = Number(/\/(\d+)$/.exec(response.headers.get("Content-Range") ?? "")?.[1]);
+    expect(total).toBeGreaterThan(10_000);
   }, 70_000);
 });

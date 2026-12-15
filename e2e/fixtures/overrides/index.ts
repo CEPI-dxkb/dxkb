@@ -71,7 +71,7 @@ export {
 } from "./msa";
 export { journeyOverrides } from "./journey";
 export {
-  influenzaFacetValues,
+  influenzaListRowIds,
   influenzaOptionOverrides,
 } from "./influenza-search";
 export {

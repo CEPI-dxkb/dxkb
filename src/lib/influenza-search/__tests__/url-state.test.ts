@@ -62,6 +62,26 @@ describe("parseFluHash", () => {
     expect(restored(looseHash)).toEqual(h5n1Outbreak());
   });
 
+  it("restores the first fluSearch when the hash has two", () => {
+    const first = ticketHash;
+    const second = legacyHash({ version: 1, dataType: "protein", virusTypes: ["B"], fields: {} });
+
+    expect(restored(`${first}&${second.slice(1)}`)).toEqual(h5n1Outbreak());
+    expect(restored(`${second}&${first.slice(1)}`).dataType).toBe("protein");
+  });
+
+  it("restores fluSearch among other params, before or after it", () => {
+    const param = ticketHash.slice(1);
+
+    expect(restored(`#view_tab=genomes&${param}&fluReturn=abc`)).toEqual(h5n1Outbreak());
+    expect(restored(`#top&${param}`)).toEqual(h5n1Outbreak());
+    expect(restored(`#${param}&top`)).toEqual(h5n1Outbreak());
+  });
+
+  it("restores nothing when another # follows the value, because the anchor is read as part of it", () => {
+    expect(parseFluHash(`${ticketHash}#top`)).toBeNull();
+  });
+
   it("restores the legacy + for a space", () => {
     const json = JSON.stringify({
       version: 1,
@@ -507,6 +527,16 @@ describe("serializeFluHash", () => {
       const params = new URLSearchParams(hash.slice(1));
       expect([...params.keys()]).toEqual(["fluSearch", "view_tab"]);
       expect(params.get("view_tab")).toBe("genomes");
+      expect(restored(hash)).toEqual(h5n1Outbreak());
+    });
+
+    it("writes one fluSearch when the current hash has two, in the first one's place", () => {
+      const { hash } = serializeFluHash(
+        h5n1Outbreak(),
+        "#fluSearch=%7B%7D&view_tab=genomes&fluSearch=%7B%22x%22%3A1%7D",
+      );
+      const params = new URLSearchParams(hash.slice(1));
+      expect([...params.keys()]).toEqual(["fluSearch", "view_tab"]);
       expect(restored(hash)).toEqual(h5n1Outbreak());
     });
 

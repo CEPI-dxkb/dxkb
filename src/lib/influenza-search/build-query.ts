@@ -48,11 +48,15 @@ function filled(values: readonly string[]): string[] {
 }
 
 /**
- * `rqlEq` escapes only `, ( )`. A value goes through `encodeURIComponent` first,
- * so a `%`, a quote or a backslash in it (a strain name, an isolation source) is
- * decoded back by the validator instead of breaking the clause.
+ * `field` equals the trimmed `value`; blank gives nothing. `rqlEq` escapes only
+ * `, ( )`. A value goes through `encodeURIComponent` first, so a `%`, a quote or
+ * a backslash in it (a strain name, an isolation source) is decoded back by the
+ * validator instead of breaking the clause. A `*` stays raw: the callers that
+ * must not search by wildcard reject it before they get here. The option lists'
+ * scopes (`option-lists.ts`) are written the same way, so a value scopes a list
+ * exactly as it filters.
  */
-function eqClause(field: string, value: string): string | undefined {
+export function eqClause(field: string, value: string): string | undefined {
   const text = value.trim();
   return text === "" ? undefined : rqlEq(field, encodeURIComponent(text));
 }
@@ -129,8 +133,7 @@ function exactTextClause(
 }
 
 /** The accessions on the genome's `genbank_accessions`; a protein search also matches them on the feature. */
-function accessionClause(state: FluSearchState, errors: ErrorList): string | undefined {
-  const accessions = parseAccessions(state.accessions);
+function accessionClause(accessions: readonly string[], errors: ErrorList): string | undefined {
   let valid = true;
   if (accessions.some((accession) => accession.includes("*"))) {
     errors.push("Accessions cannot contain '*'.");
@@ -146,14 +149,16 @@ function accessionClause(state: FluSearchState, errors: ErrorList): string | und
 }
 
 /**
- * The shared genome filters, in the legacy order (taxon through passage). The
- * date clauses are built only when `datesValid` (no `fluDateErrors`): they assume
- * well-formed dates.
+ * The shared genome filters, in the legacy order (taxon through passage).
+ * `accessions` is `parseAccessions(state.accessions)`, parsed once by the caller,
+ * which also needs it. The date clauses are built only when `datesValid` (no
+ * `fluDateErrors`): they assume well-formed dates.
  */
 function sharedGenomeClauses(
   state: FluSearchState,
   errors: ErrorList,
   datesValid: boolean,
+  accessions: readonly string[],
 ): string[] {
   return [
     taxonClause(state, errors),
@@ -175,7 +180,7 @@ function sharedGenomeClauses(
     eqClause("season", state.season),
     state.excludeDeprecated ? "ne(genome_status,Deprecated)" : undefined,
     exactTextClause("genome_name", "Strain name", state.strainName, errors),
-    accessionClause(state, errors),
+    accessionClause(accessions, errors),
     exactTextClause("bioproject_accession", "BioProject", state.bioproject, errors),
     datesValid
       ? submissionDateClause(state.submissionDateFrom.trim(), state.submissionDateTo.trim())
@@ -261,6 +266,12 @@ function advancedDepthError(advanced: string | undefined, enclosingLevels: numbe
   return "Too many alternating AND/OR criteria rows; remove some, or put rows with the same operator next to each other.";
 }
 
+/** `advancedDepthError`'s `enclosingLevels` on a genome search: the top `and(...)`. */
+const genomeSearchLevels = 1;
+
+/** And on a protein search: the top `and(...)`, `genome(...)` and the join's `and(...)`. */
+const proteinSearchLevels = 3;
+
 function tooLongError(length: number): string {
   return `This search is ${formatInteger(length)} characters long and the limit is ${formatInteger(maxRqlLength)}. Remove some filters or accessions.`;
 }
@@ -285,18 +296,20 @@ function finishSearch(target: "genome" | "feature", assembled: string): FluSearc
 }
 
 function buildGenomeSearch(state: FluSearchState): FluSearchResult {
-  // Date and additional-criteria errors come first, and no date clause is built while there are any.
+  // The errors come in this order: the dates and additional criteria, the shared
+  // filters, the length, the nesting depth. While there are date or criteria
+  // errors, no date clause and no criteria clause is built (they assume well-formed values).
   const errors: ErrorList = fluDateErrors(state);
   const datesValid = errors.length === 0;
   const advanced = datesValid ? advancedRowsClause(state.advanced) : undefined;
   const clauses = [
-    ...sharedGenomeClauses(state, errors, datesValid),
+    ...sharedGenomeClauses(state, errors, datesValid, parseAccessions(state.accessions)),
     state.completeGenome ? "eq(genome_status,Complete)" : undefined,
     lengthClause(state, errors),
     ...segmentClauses(state),
     advanced,
   ].filter(isDefined);
-  const depthError = advancedDepthError(advanced, 1);
+  const depthError = advancedDepthError(advanced, genomeSearchLevels);
   if (depthError !== undefined) errors.push(depthError);
   if (errors.length > 0) return { ok: false, errors };
   return finishSearch("genome", rqlAnd(...clauses));
@@ -318,16 +331,17 @@ function buildProteinSearch(state: FluSearchState): FluSearchResult {
   const errors: ErrorList = fluDateErrors(state);
   const datesValid = errors.length === 0;
   const advanced = datesValid ? advancedRowsClause(state.advanced) : undefined;
-  const genomeClauses = [...sharedGenomeClauses(state, errors, datesValid), advanced].filter(isDefined);
+  const accessions = parseAccessions(state.accessions);
+  const genomeClauses = [...sharedGenomeClauses(state, errors, datesValid, accessions), advanced].filter(isDefined);
   const length = lengthBounds("Protein length", state, errors);
-  const depthError = advancedDepthError(advanced, 3);
+  const depthError = advancedDepthError(advanced, proteinSearchLevels);
   if (depthError !== undefined) errors.push(depthError);
   if (errors.length > 0) return { ok: false, errors };
 
   // The accessions passed `accessionClause`'s checks, or the search stopped above.
   const clauses = [
     inClause("feature_type", proteinFeatureTypes),
-    oneOrManyClause("accession", parseAccessions(state.accessions)),
+    oneOrManyClause("accession", accessions),
     `genome(${rqlAnd(...genomeClauses)})`,
     eqClause("gene", state.gene),
     eqClause("product", state.product),

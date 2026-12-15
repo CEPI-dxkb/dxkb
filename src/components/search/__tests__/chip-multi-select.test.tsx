@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ChipMultiSelect } from "@/components/search/chip-multi-select";
 import type { SelectOption } from "@/components/search/option-filter";
+import { settleBackgroundWork } from "@/test-helpers/settle";
 
 const hosts: SelectOption[] = [
   { value: "Chicken", count: 120345 },
@@ -87,6 +88,39 @@ function statusTexts() {
   return screen
     .getAllByRole("status")
     .map((status) => status.textContent.replaceAll("\u2060", ""));
+}
+
+/** A parent that never applies a change itself; the buttons set the value from outside, like a restored bookmark. */
+function ExternalValueHarness() {
+  const [value, setValue] = useState(["Duck", "Human", "Swine"]);
+  return (
+    <div>
+      <label htmlFor="host">Host</label>
+      <ChipMultiSelect
+        id="host"
+        options={hosts}
+        value={value}
+        onChange={() => undefined}
+        ariaLabel="Host (select up to 5)"
+      />
+      <button
+        type="button"
+        onClick={() => {
+          setValue(["Duck"]);
+        }}
+      >
+        Set one
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setValue(["Duck", "Human"]);
+        }}
+      >
+        Set two
+      </button>
+    </div>
+  );
 }
 
 function optionTexts() {
@@ -438,6 +472,22 @@ describe("ChipMultiSelect", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Remove Turkey" })).toHaveFocus();
     });
+  });
+
+  it("drops a focus request the parent never applied once the value has moved on", async () => {
+    const user = userEvent.setup();
+    render(<ExternalValueHarness />);
+
+    // The removal leaves two values, but the parent keeps three.
+    await user.click(screen.getByRole("button", { name: "Remove Swine" }));
+    expect(chipNames()).toHaveLength(3);
+    // Someone else sets one value, then two: the two the request was waiting for.
+    await user.click(screen.getByRole("button", { name: "Set one" }));
+    await user.click(screen.getByRole("button", { name: "Set two" }));
+    await settleBackgroundWork();
+
+    expect(chipNames()).toEqual(["Remove Duck", "Remove Human"]);
+    expect(screen.getByRole("button", { name: "Set two" })).toHaveFocus();
   });
 
   it("renders at most 100 of thousands of options and narrows as the user types", async () => {

@@ -1,10 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { influenzaListRowIds } from "../fixtures/overrides";
 import { expectHydrated } from "./hydration";
 
 /** The form's path, and the legacy page's, which redirects to it. */
 export const influenzaSearchPath = "/advanced-search/influenza";
-export const legacyInfluenzaSearchPath = "/searches/InfluenzaSearch";
+const legacyInfluenzaSearchPath = "/searches/InfluenzaSearch";
 
 /** The `fluSearch` payload the ticket's bookmark carries (the legacy page's v1 hash). */
 export const ticketFluSearch = {
@@ -44,7 +45,6 @@ export class InfluenzaSearchPage {
   readonly page: Page;
   readonly heading: Locator;
   readonly searchButton: Locator;
-  readonly resetButton: Locator;
   readonly collectedFrom: Locator;
   readonly collectedTo: Locator;
   readonly strainName: Locator;
@@ -66,7 +66,6 @@ export class InfluenzaSearchPage {
     // The navbar has a Search button of its own.
     const main = page.getByRole("main");
     this.searchButton = main.getByRole("button", { name: "Search", exact: true });
-    this.resetButton = main.getByRole("button", { name: "Reset", exact: true });
     this.collectedFrom = page.getByRole("textbox", { name: "Collected From", exact: true });
     this.collectedTo = page.getByRole("textbox", { name: "Collected To", exact: true });
     this.strainName = page.getByRole("textbox", { name: "Strain Name", exact: true });
@@ -127,12 +126,6 @@ export class InfluenzaSearchPage {
       .getByRole("button", { name, exact: true });
   }
 
-  virusTypeChip(name: string): Locator {
-    return this.page
-      .getByRole("group", { name: /^Virus Type/ })
-      .getByRole("button", { name, exact: true });
-  }
-
   async choosePreset(name: string): Promise<void> {
     await this.presetChip(name).click();
     await expect(this.presetChip(name)).toHaveAttribute("aria-pressed", "true");
@@ -187,9 +180,9 @@ export class InfluenzaSearchPage {
     const rql = new URL(this.page.url()).searchParams.get("rql");
     expect(rql, "the list address carries an rql").not.toBeNull();
     await expect(
-      list === "genome"
-        ? this.page.getByRole("row", { name: /Select row 1282460\.2049/ })
-        : this.page.getByRole("cell", { name: "fig|1282460.2049.peg.1" }),
+      this.page.getByRole("row", {
+        name: `Select row ${influenzaListRowIds[list]}`,
+      }),
     ).toBeVisible();
     return rql ?? "";
   }

@@ -3,7 +3,9 @@
  * The facets come back as they are stored, junk included (a count of "1" for a
  * subtype, `mixed` beside `Mixed`, `H050`), so the lists are cleaned here and
  * never rewritten: a value shown is a value the data holds, spelled as it is,
- * so picking it finds the records it counted.
+ * so picking it finds the records it counted. The one exception is padding: the
+ * counts of values that differ only by it (` H3N2` and `H3N2`) are merged under
+ * the trimmed value, so a shown count can exceed what the trimmed `eq(...)` finds.
  */
 
 /** One facet value and the number of genomes (or features) holding it. */
@@ -13,11 +15,16 @@ export interface FluOption {
 }
 
 /**
- * An influenza A full subtype: H and N numbers (or `x` for unknown), then an
- * optional `pdm09` or swine-variant `v`. Case-sensitive on purpose, so `h5n1`
- * (10 genomes, beside 35,430 for `H5N1`) and `Mixed` do not pass.
+ * An influenza A full subtype: an H number 1 to 19 and an N number 1 to 11,
+ * either as `x` for unknown, then an optional `pdm09` or swine-variant `v`. The
+ * form's H Subtype list stops at H18 (the legacy list was hard-coded), but H19 is
+ * a real, recently described subtype that the data holds and the legacy Full
+ * Subtype list showed, so this data-driven list keeps it. Case-sensitive on
+ * purpose, so `h5n1` (10 genomes, beside 35,430 for `H5N1`) and `Mixed` do not
+ * pass, and a number outside the range or with a leading zero (`H91`, `H0N1`,
+ * `H01N2`: one genome each) is junk.
  */
-const fluASubtypePattern = /^H(\d{1,2}|x)(N(\d{1,2}|x))?(pdm09|v)?$/;
+const fluASubtypePattern = /^H([1-9]|1[0-9]|x)(N([1-9]|1[01]|x))?(pdm09|v)?$/;
 
 /** A fixed locale, so every visitor sees the same order. */
 const sortLocale = "en";
@@ -42,17 +49,8 @@ export function cleanFacetOptions(options: readonly FluOption[]): FluOption[] {
 
 /**
  * The influenza A full-subtype list: only values shaped like a subtype
- * (`H3N2`, `H1N1pdm09`, `H3`, `HxNx`), a value that arrives twice (compared
- * without case) keeps its higher count, then `cleanFacetOptions`.
+ * (`H3N2`, `H1N1pdm09`, `H3`, `HxNx`), then `cleanFacetOptions`.
  */
 export function cleanSubtypeOptions(options: readonly FluOption[]): FluOption[] {
-  const best = new Map<string, FluOption>();
-  for (const option of options) {
-    const value = option.value.trim();
-    if (!fluASubtypePattern.test(value)) continue;
-    const key = value.toLowerCase();
-    const known = best.get(key);
-    if (!known || option.count > known.count) best.set(key, { value, count: option.count });
-  }
-  return cleanFacetOptions([...best.values()]);
+  return cleanFacetOptions(options.filter((option) => fluASubtypePattern.test(option.value.trim())));
 }

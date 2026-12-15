@@ -10,6 +10,7 @@ import {
   fluOptionShown,
   fluOptionSources,
   fluOptionsFromBuckets,
+  mapFluOptions,
   type FluOptionKey,
   type FluOptionList,
   type FluOptions,
@@ -45,16 +46,12 @@ const notRead: FluOptionList = { options: [], isLoading: false, error: null };
  * cached options back when its control returns (the query key does not change).
  */
 function withHiddenLists(lists: FluOptions, shown: ReadonlySet<FluOptionKey>): FluOptions {
-  return Object.fromEntries(
-    fluOptionKeys.map((key) => [key, shown.has(key) ? lists[key] : notRead]),
-  ) as FluOptions;
+  return mapFluOptions((key) => (shown.has(key) ? lists[key] : notRead));
 }
 
 /** Module level, so TanStack Query recomputes it only when a list's result changes. */
 function combineOptionResults(results: OptionResult[]): FluOptions {
-  return Object.fromEntries(
-    fluOptionKeys.map((key, index) => [key, listOf(key, results[index])]),
-  ) as FluOptions;
+  return mapFluOptions((key) => listOf(key, results[fluOptionKeys.indexOf(key)]));
 }
 
 /**

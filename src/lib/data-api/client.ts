@@ -178,7 +178,7 @@ function collectionParams(request: CollectionRequest): URLSearchParams {
     );
   for (const field of request.fields ?? []) params.append("field", field);
   for (const facet of request.facets ?? []) params.append("facet", facet);
-  if (request.facetLimit)
+  if (request.facetLimit !== undefined)
     params.set("facetLimit", String(request.facetLimit));
   return params;
 }

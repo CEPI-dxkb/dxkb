@@ -41,7 +41,8 @@ function bookmarked(): FluSearchState | undefined {
   return parseFluHash(window.location.hash)?.state;
 }
 
-function renderForm() {
+/** Unlike `renderForm` in form-test-utils, leaves the address as the test set it with `visit`. */
+function renderAtCurrentAddress() {
   const user = userEvent.setup();
   render(<InfluenzaSearch />);
   return user;
@@ -91,7 +92,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
   it("restores the ticket's hash after mount: H5N1, both dates and Complete genome", () => {
     visit(ticketHash);
 
-    renderForm();
+    renderAtCurrentAddress();
 
     expectTicketForm();
     expect(noticeRegion()).toBeEmptyDOMElement();
@@ -100,7 +101,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
   it("restores the same hash typed with bare quotes and braces", () => {
     visit(ticketHashBare);
 
-    renderForm();
+    renderAtCurrentAddress();
 
     expectTicketForm();
   });
@@ -117,7 +118,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
     });
     visit(`#fluSearch=${encodeURIComponent(json)}`);
 
-    renderForm();
+    renderAtCurrentAddress();
 
     expect(screen.getByRole("checkbox", { name: "Exclude deprecated" })).not.toBeChecked();
     expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "true");
@@ -128,7 +129,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
 
   it("applies the bookmark once: a later edit is not undone by it", async () => {
     visit(ticketHash);
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.clear(screen.getByLabelText("Collected From"));
 
@@ -154,7 +155,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
     const before = window.location.href;
 
-    renderForm();
+    renderAtCurrentAddress();
     await waitOutDebounce();
 
     expectTicketForm();
@@ -172,7 +173,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
     const before = window.location.href;
 
-    renderForm();
+    renderAtCurrentAddress();
     await waitOutDebounce();
 
     expect(screen.getByLabelText("Collected From")).toHaveValue("");
@@ -198,7 +199,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
     it("restores as a genome search and says so in the status region", async () => {
       visit(segmentHash);
 
-      renderForm();
+      renderAtCurrentAddress();
 
       expect(noticeRegion()).toHaveTextContent(fluSegmentBookmarkNotice);
       expect(chip("Data Type", "Genome / Strain")).toHaveAttribute("aria-pressed", "true");
@@ -211,7 +212,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
     it("is a polite status, not an alert", () => {
       visit(segmentHash);
 
-      renderForm();
+      renderAtCurrentAddress();
 
       expect(noticeRegion()).toHaveTextContent(fluSegmentBookmarkNotice);
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -219,7 +220,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
 
     it("drops the notice with the next edit", async () => {
       visit(segmentHash);
-      const user = renderForm();
+      const user = renderAtCurrentAddress();
 
       await user.type(screen.getByLabelText("Strain Name"), "x");
 
@@ -240,7 +241,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
   it("writes an edit after the debounce, not before, keeping the restored fields", async () => {
     visit(ticketHash);
     const replaceState = vi.spyOn(window.history, "replaceState");
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.type(screen.getByLabelText("Strain Name"), "A/cattle");
 
@@ -264,7 +265,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
     visit("");
     const replaceState = vi.spyOn(window.history, "replaceState");
     const pushState = vi.spyOn(window.history, "pushState");
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.type(screen.getByLabelText("Strain Name"), "A/swine/Iowa");
     await waitFor(() => {
@@ -278,7 +279,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
 
   it("keeps the other hash params and the path and query", async () => {
     window.history.replaceState(null, "", `${formPath}?from=menu#section=3&other=a%20b`);
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.click(screen.getByRole("checkbox", { name: "Complete genome only" }));
 
@@ -295,7 +296,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
 
   it("clears fluSearch, and only it, when Reset brings the default state back", async () => {
     visit(`${ticketHash}&other=1`);
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.click(screen.getByRole("button", { name: "Reset" }));
 
@@ -307,7 +308,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
 
   it("leaves no hash at all when the default state is the only thing it held", async () => {
     visit(ticketHash);
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.click(screen.getByRole("button", { name: "Reset" }));
 
@@ -319,7 +320,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
 
   it("writes the lit preset's state, and clears it again when the preset is turned off", async () => {
     visit("");
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
     await waitFor(() => {
@@ -339,7 +340,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
       addressAtPush = window.location.hash;
     });
     const replaceState = vi.spyOn(window.history, "replaceState");
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.type(screen.getByLabelText("Strain Name"), "A/duck");
     await user.click(searchButton());
@@ -370,7 +371,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
 
     it("shows a notice in the status region and leaves fluSearch out of the address", async () => {
       visit(`${ticketHash}&other=1`);
-      const user = renderForm();
+      const user = renderAtCurrentAddress();
 
       await user.click(screen.getByLabelText("Accessions"));
       await user.paste(oversize);
@@ -386,7 +387,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
 
     it("writes again, and drops the notice, once the search fits", async () => {
       visit("");
-      const user = renderForm();
+      const user = renderAtCurrentAddress();
       await user.click(screen.getByLabelText("Accessions"));
       await user.paste(oversize);
       await waitFor(() => {
@@ -409,7 +410,7 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
       // What a browser throws is a DOMException (an Error there) named SecurityError.
       throw Object.assign(new Error("The operation is insecure."), { name: "SecurityError" });
     });
-    const user = renderForm();
+    const user = renderAtCurrentAddress();
 
     await user.type(screen.getByLabelText("Strain Name"), "A/x");
 

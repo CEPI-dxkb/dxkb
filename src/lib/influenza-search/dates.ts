@@ -7,6 +7,7 @@
  * `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; a From bound stands for the first day of its
  * period and a To bound for the last.
  */
+import { formatInteger } from "@/lib/number-format";
 import { escapeRqlValue, rqlAnd, rqlAnyOf } from "@/lib/views/rql";
 
 import { fluAdvancedField, type FluAdvancedField } from "./advanced-fields";
@@ -316,18 +317,30 @@ const kindDescriptions = {
   date: "a date range",
 } as const satisfies Record<FluAdvancedKind, string>;
 
+const safeIntegerRange = `a whole number between ${formatInteger(-Number.MAX_SAFE_INTEGER)} and ${formatInteger(Number.MAX_SAFE_INTEGER)}`;
+
+/** What a non-blank bound must be instead, or nothing when it is usable. */
+function boundShouldBe(text: string, integer: boolean): string | undefined {
+  if (text === "") return undefined;
+  if (!(integer ? integerPattern : decimalPattern).test(text)) return integer ? "a whole number" : "a number";
+  // `numberBound` writes the number, so past this a different one is searched: rounded, and as `1e+21` from 22 digits.
+  if (integer && !Number.isSafeInteger(Number(text))) return safeIntegerRange;
+  return undefined;
+}
+
 /**
  * An integer field takes whole numbers only: a decimal bound on one is HTTP 400
- * at the Data API, and the validator lets it through.
+ * at the Data API, and the validator lets it through. A whole number beyond
+ * `Number.MAX_SAFE_INTEGER` is refused too, rather than searched rounded.
  */
 function numberPairErrors(field: FluAdvancedField, from: string, to: string): string[] {
   const { label } = field;
   const integer = field.numberType !== "decimal";
-  const pattern = integer ? integerPattern : decimalPattern;
-  const expected = integer ? "a whole number" : "a number";
   const errors: string[] = [];
-  if (from !== "" && !pattern.test(from)) errors.push(`${label} From must be ${expected}.`);
-  if (to !== "" && !pattern.test(to)) errors.push(`${label} To must be ${expected}.`);
+  const fromShouldBe = boundShouldBe(from, integer);
+  const toShouldBe = boundShouldBe(to, integer);
+  if (fromShouldBe !== undefined) errors.push(`${label} From must be ${fromShouldBe}.`);
+  if (toShouldBe !== undefined) errors.push(`${label} To must be ${toShouldBe}.`);
   if (errors.length === 0 && from !== "" && to !== "" && Number(from) > Number(to)) {
     errors.push(`${label} From must not be greater than To.`);
   }

@@ -46,6 +46,8 @@ interface FocusRequest {
   target: "input" | "lastChip";
   /** How many values the change leaves; focus waits until `value` has them. */
   count: number;
+  /** How many values there were when it was asked for; any other length than this or `count` drops the request. */
+  from: number;
 }
 
 /**
@@ -74,7 +76,7 @@ export function ChipMultiSelect({
   const [open, setOpen] = useState(false);
   // A new object per request, so asking twice for the same target still runs the effect.
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
-  // The request already carried out, so a later change of `value` does not move focus again.
+  // The request already carried out or dropped, so a later change of `value` does not move focus.
   const doneRequest = useRef<FocusRequest | null>(null);
   // In order, without repeats: a repeated value would be one chip under two React keys.
   const selected = new Set(value);
@@ -85,7 +87,13 @@ export function ChipMultiSelect({
   // render of its own after the one that applied it.
   useEffect(() => {
     if (!focusRequest || doneRequest.current === focusRequest) return;
-    if (chips.length !== focusRequest.count) return;
+    if (chips.length !== focusRequest.count) {
+      // A parent that never applied the change would otherwise leave the request
+      // waiting for a value that someone else sets later; a length that is
+      // neither the one asked for nor the one it started from shows it moved on.
+      if (chips.length !== focusRequest.from) doneRequest.current = focusRequest;
+      return;
+    }
     const frame = requestAnimationFrame(() => {
       doneRequest.current = focusRequest;
       if (focusRequest.target === "input") {
@@ -119,14 +127,14 @@ export function ChipMultiSelect({
     if (nextValue.length >= max) {
       // The box is about to be disabled, which would drop focus to the page.
       setOpen(false);
-      setFocusRequest({ target: "lastChip", count: nextValue.length });
+      setFocusRequest({ target: "lastChip", count: nextValue.length, from: chips.length });
     }
   }
 
   function remove(removed: string) {
     const nextValue = chips.filter((item) => item !== removed);
     onChange(nextValue);
-    setFocusRequest({ target: "input", count: nextValue.length });
+    setFocusRequest({ target: "input", count: nextValue.length, from: chips.length });
   }
 
   return (

@@ -1,3 +1,6 @@
+// The `next/dist/...` imports below are Next's internals, not a semver-stable
+// API: a Next upgrade may move or change them, and this test then needs
+// updating with it.
 import loadCustomRoutes, { type Redirect } from "next/dist/lib/load-custom-routes";
 import { defaultConfig } from "next/dist/server/config-shared";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";

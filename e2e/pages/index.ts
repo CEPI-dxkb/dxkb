@@ -58,6 +58,5 @@ export { MsaViewerPage } from "./msa-viewer-page";
 export {
   InfluenzaSearchPage,
   influenzaSearchPath,
-  legacyInfluenzaSearchPath,
   ticketFluSearch,
 } from "./influenza-search-page";

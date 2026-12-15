@@ -82,6 +82,13 @@ function foldedRows(rows: FluAdvancedRow[]): FluAdvancedRow[] {
   return rows.length === 1 && isBlankRow(rows[0]) ? [] : rows;
 }
 
+/** The names of a row's buttons; the focus effect after a removal finds the button by its name. */
+const addRowLabel = "Add row";
+
+function removeRowLabel(number: number): string {
+  return `Remove row ${String(number)}`;
+}
+
 interface CriteriaRowProps {
   row: FluAdvancedRow;
   /** 1-based, for names ("Row 2 value"). */
@@ -231,8 +238,8 @@ function CriteriaRow({ row, number, onChange, onRemove, onAdd }: CriteriaRowProp
         </Select>
       </div>
       <CriteriaValues row={row} number={number} onChange={onChange} />
-      {onRemove && <ServiceAddButton icon={Minus} aria-label={`Remove row ${String(number)}`} onClick={onRemove} />}
-      {onAdd && <ServiceAddButton aria-label="Add row" onClick={onAdd} />}
+      {onRemove && <ServiceAddButton icon={Minus} aria-label={removeRowLabel(number)} onClick={onRemove} />}
+      {onAdd && <ServiceAddButton aria-label={addRowLabel} onClick={onAdd} />}
     </div>
   );
 }
@@ -254,7 +261,7 @@ function AdditionalCriteria({ state, onChange }: FluSectionProps) {
     const target = focusRow.current;
     if (target === null) return;
     focusRow.current = null;
-    const name = target === 0 ? "Add row" : `Remove row ${String(target + 1)}`;
+    const name = target === 0 ? addRowLabel : removeRowLabel(target + 1);
     rowsRef.current?.querySelector<HTMLElement>(`button[aria-label="${name}"]`)?.focus();
   });
 
@@ -323,9 +330,9 @@ export function FluAdvancedOptions({
         className="flex flex-col gap-4"
       >
         <ServiceCardHeader>
-          {/* The card title is a div; role and level make it the level-2 heading its siblings, the accordion items, are. */}
-          <ServiceCardTitle role="heading" aria-level={2}>
-            Advanced options
+          {/* The card title is a div, so the heading is its own element: the level-2 heading its siblings, the accordion items, are. */}
+          <ServiceCardTitle>
+            <h2>Advanced options</h2>
           </ServiceCardTitle>
           <ServiceCardDescription>
             Filter by BioProject, submission date, isolation source, and passage history.

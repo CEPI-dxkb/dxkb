@@ -34,6 +34,15 @@ describe("InfluenzaSearch heading outline", () => {
     ]);
   });
 
+  it("makes every section title a native heading, the card's included", () => {
+    renderForm();
+
+    for (const heading of screen.getAllByRole("heading", { level: 2 })) {
+      expect(heading.tagName).toBe("H2");
+      expect(heading).not.toHaveAttribute("aria-level");
+    }
+  });
+
   it("keeps the order for a protein search, whose Protein section replaces Required Segments", async () => {
     const user = renderForm();
     await user.click(chip("Virus Type", "Influenza C"));

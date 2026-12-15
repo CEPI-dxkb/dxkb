@@ -1,7 +1,7 @@
 import { parseRql, validateRql } from "@/lib/data-api/rql";
 import { featureListHref, genomeListHref } from "@/lib/views/hrefs";
 
-import { buildInfluenzaSearch, type FluSearchResult } from "../build-query";
+import { buildInfluenzaSearch, eqClause, type FluSearchResult } from "../build-query";
 import { applyFluChange } from "../normalize";
 import { fluPresets } from "../options";
 import { defaultFluSearchState, type FluSearchState } from "../types";
@@ -47,6 +47,27 @@ function buildErrors(patch: Partial<FluSearchState>): string[] {
   if (result.ok) throw new Error(`expected errors, got: ${result.rql}`);
   return result.errors;
 }
+
+describe("eqClause", () => {
+  it("writes one eq clause, trimming the value", () => {
+    expect(eqClause("host_group", "Human")).toBe("eq(host_group,Human)");
+    expect(eqClause("host_group", "  Human ")).toBe("eq(host_group,Human)");
+  });
+
+  it("writes nothing for a blank value", () => {
+    expect(eqClause("host_group", "")).toBeUndefined();
+    expect(eqClause("host_group", " \t ")).toBeUndefined();
+  });
+
+  it("encodes a space, comma, parenthesis, percent or quote, and leaves * for the callers that reject it", () => {
+    expect(eqClause("f", "Bar-headed Goose")).toBe("eq(f,Bar-headed%20Goose)");
+    expect(eqClause("f", "A,B")).toBe("eq(f,A%2CB)");
+    expect(eqClause("f", "(x)")).toBe("eq(f,%28x%29)");
+    expect(eqClause("f", "50%")).toBe("eq(f,50%25)");
+    expect(eqClause("f", '"q"')).toBe("eq(f,%22q%22)");
+    expect(eqClause("f", "a*b")).toBe("eq(f,a*b)");
+  });
+});
 
 describe("buildInfluenzaSearch, genome target", () => {
   it("builds the default Flu A search", () => {
@@ -532,6 +553,14 @@ describe("buildInfluenzaSearch, genome target", () => {
       ).toEqual(["Additional criteria row 1: Size From must be a whole number."]);
     });
 
+    it("reports a whole number too large to search exactly instead of rounding it", () => {
+      expect(
+        buildErrors({ advanced: [{ op: "AND", column: "genome_length", kind: "numeric", to: "12345678901234567890" }] }),
+      ).toEqual([
+        "Additional criteria row 1: Size To must be a whole number between -9,007,199,254,740,991 and 9,007,199,254,740,991.",
+      ]);
+    });
+
     describe("many rows", () => {
       const ops = ["AND", "OR"] as const;
       /** Rows whose operator changes every time, so each row nests the clause one level deeper. */
@@ -631,8 +660,8 @@ function buildProteinErrors(patch: Partial<FluSearchState>): string[] {
  * percent-encoded, so every parenthesis is RQL's own.
  */
 function joinedRql(rql: string): string {
+  expect(rql).toContain("genome(");
   const start = rql.indexOf("genome(") + "genome(".length;
-  expect(start).toBeGreaterThan("genome(".length - 1);
   let depth = 1;
   let index = start;
   for (; depth > 0; index += 1) {

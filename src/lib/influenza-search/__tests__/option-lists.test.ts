@@ -11,7 +11,9 @@ import {
   fluOptionRequest,
   fluOptionShown,
   fluOptionsFromBuckets,
+  mapFluOptions,
   type FluOptionKey,
+  type FluOptionList,
 } from "../option-lists";
 import { applyFluChange, fluFieldVisibility } from "../normalize";
 import { defaultFluSearchState, type FluSearchState } from "../types";
@@ -34,6 +36,15 @@ const genomeKeys = fluOptionKeys.filter((key) => key !== "gene" && key !== "prod
 function rqlOf(key: FluOptionKey, patch: Partial<FluSearchState> = {}): string | undefined {
   return fluOptionRequest(key, state(patch)).request.rql;
 }
+
+describe("mapFluOptions", () => {
+  it("gives every key the list read for that key, and no other", () => {
+    const lists = mapFluOptions((key): FluOptionList => ({ options: [{ value: key, count: 1 }], isLoading: false, error: null }));
+
+    expect(Object.keys(lists)).toEqual([...fluOptionKeys]);
+    for (const key of fluOptionKeys) expect(lists[key].options).toEqual([{ value: key, count: 1 }]);
+  });
+});
 
 describe("fluOptionRequest", () => {
   it("counts one field per list, a row at most, with room for the longest list", () => {

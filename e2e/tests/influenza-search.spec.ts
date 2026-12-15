@@ -45,7 +45,6 @@ test.describe("Influenza Search", () => {
     expect(rql).toContain("eq(genome_status,Complete)");
     // The address stays readable, not percent-encoded.
     expect(page.url()).toContain("/genome?rql=and(eq(taxon_lineage_ids,2955291)");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
   test("a Protein search opens the feature list with the genome filters joined", async ({
@@ -120,7 +119,7 @@ test.describe("Influenza Search", () => {
         await expect(form.excludeDeprecated).toBeChecked();
         await expect(form.removeChip("H5N1")).toBeVisible();
 
-        // The fragment survived the 308, and the restore itself rewrote nothing.
+        // The fragment survived the redirect.
         expect((await form.hashParams()).fluSearch).toEqual(ticketFluSearch);
       });
     }

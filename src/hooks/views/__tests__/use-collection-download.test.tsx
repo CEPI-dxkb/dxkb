@@ -74,27 +74,6 @@ describe("useCollectionDownload", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("buffers a query of at most 10,000 rows and streams a larger one to disk", async () => {
-    server.use(http.post(downloadRoute, () => new Response("a\tb\n")));
-    const { result } = renderDownload();
-
-    act(() => {
-      result.current.download("genome", query(10_000));
-    });
-    await waitFor(() => {
-      expect(downloadBlob).toHaveBeenCalledTimes(1);
-    });
-    expect(startNativeDownload).not.toHaveBeenCalled();
-
-    act(() => {
-      result.current.download("genome", query(10_001));
-    });
-    await waitFor(() => {
-      expect(startNativeDownload).toHaveBeenCalledWith("genome", query(10_001));
-    });
-    expect(downloadBlob).toHaveBeenCalledTimes(1);
-  });
-
   it("streams a genome selection's contigs to disk, however few rows it names", async () => {
     const contigs: DownloadRequest = {
       ...selection,

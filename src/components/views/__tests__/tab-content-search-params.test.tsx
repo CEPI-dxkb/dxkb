@@ -58,6 +58,14 @@ it("follows the URL while it names the rendered tab", () => {
   expect(screen.getByRole("status")).toHaveTextContent(
     "tab=genomes&collection_year=2024&biosets.page=2",
   );
+
+  // The URL then names another tab: the content holds the latest search it
+  // matched (page 2), not the first one or an earlier step.
+  setUrl("tab=taxa");
+  rerender(tabContent("genomes"));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "tab=genomes&collection_year=2024&biosets.page=2",
+  );
 });
 
 it("keeps the last matching search while the URL names another tab", () => {

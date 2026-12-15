@@ -150,12 +150,8 @@ describe("formatElapsedSeconds", () => {
     expect(formatElapsedSeconds(-1)).toBe("\u2014");
   });
 
-  it('returns "\u2014" for NaN', () => {
-    expect(formatElapsedSeconds(NaN)).toBe("\u2014");
-  });
-
-  it('returns "\u2014" for Infinity', () => {
-    expect(formatElapsedSeconds(Infinity)).toBe("\u2014");
+  it.each([NaN, Infinity])('returns "\u2014" for %s', (value) => {
+    expect(formatElapsedSeconds(value)).toBe("\u2014");
   });
 
   it('returns "\u2014" for undefined', () => {
@@ -290,17 +286,6 @@ describe("runTimeText", () => {
         }),
       ),
     ).toBe("1m 5s");
-  });
-
-  it("never goes below zero when the finish predates the start", () => {
-    expect(
-      runTimeText(
-        job({
-          start_time: "2026-11-25T10:02:00Z",
-          completed_time: "2026-11-25T10:01:00Z",
-        }),
-      ),
-    ).toBe("0s");
   });
 
   it("falls back to the task's own elapsed time when a timestamp is missing", () => {

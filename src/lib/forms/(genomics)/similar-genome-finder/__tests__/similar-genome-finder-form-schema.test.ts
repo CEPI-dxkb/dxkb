@@ -22,4 +22,27 @@ describe("similarGenomeFinderFormSchema", () => {
     const result = similarGenomeFinderFormSchema.safeParse(validPayload);
     expect(result.success).toBe(true);
   });
+  it("refuses a search with both Bacterial and Viral unticked", () => {
+    const result = similarGenomeFinderFormSchema.safeParse({
+      ...validPayload,
+      include_bacterial: false,
+      include_viral: false,
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["include_bacterial"],
+        message: "Please select at least one organism type",
+      }),
+    ]);
+  });
+
+  it.each([
+    { include_bacterial: true, include_viral: false },
+    { include_bacterial: false, include_viral: true },
+  ])("accepts a single organism type %o", (flags) => {
+    expect(
+      similarGenomeFinderFormSchema.safeParse({ ...validPayload, ...flags })
+        .success,
+    ).toBe(true);
+  });
 });

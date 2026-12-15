@@ -111,6 +111,28 @@ function waitPastRefocusTimers() {
   return new Promise((resolve) => setTimeout(resolve, 150));
 }
 
+/** The metadata answer that makes "myjob" a job result (so its listing is the dot folder's). */
+function mockJobResultMetadata() {
+  // Workspace.get row: name, type, parent, created, id, owner, size, userMeta, sysMeta.
+  vi.mocked(getWorkspaceMetadata).mockResolvedValue([
+    [
+      [
+        [
+          "myjob",
+          "job_result",
+          "/alice@bvbrc/home/",
+          "2024-01-01T00:00:00Z",
+          "job-1",
+          "alice@bvbrc",
+          0,
+          {},
+          { id: "1", app: { id: "GenomeAssembly2", label: "Genome Assembly" } },
+        ],
+      ],
+    ],
+  ]);
+}
+
 describe("WorkspaceBrowser rendering", () => {
   it("keeps sorting external to the file table", () => {
     const onSortChange = vi.fn();
@@ -912,6 +934,80 @@ describe("WorkspaceBrowser rendering", () => {
     });
   });
 
+  it("keeps the empty folder's Upload shortcut while the search holds only whitespace", async () => {
+    render(
+      <WorkspaceBrowser
+        mode="home"
+        username="alice@bvbrc"
+        path="docs"
+        workspaceGuideUrl="https://example.test/workspace-guide"
+      />,
+      {
+        wrapper: makeWrapper(
+          new InMemoryWorkspaceRepository({
+            directories: { "/alice@bvbrc/home/docs": [] },
+          }),
+        ),
+      },
+    );
+    await screen.findByText("This folder is empty", {}, { timeout: 5_000 });
+
+    fireEvent.change(screen.getByPlaceholderText(/search this folder/i), {
+      target: { value: "   " },
+    });
+
+    expect(
+      await screen.findByText("This folder is empty", {}, { timeout: 5_000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload a file" })).toBeInTheDocument();
+    expect(screen.queryByText(/No items match/)).toBeNull();
+  });
+
+  it("disables the footer's Updated button while the folder is read again", async () => {
+    let release: (() => void) | undefined;
+    class SlowRefresh extends InMemoryWorkspaceRepository {
+      reads = 0;
+      override async listDirectory(
+        ...args: Parameters<InMemoryWorkspaceRepository["listDirectory"]>
+      ): Promise<WorkspaceItem[]> {
+        this.reads += 1;
+        if (this.reads > 1) {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        }
+        return super.listDirectory(...args);
+      }
+    }
+    const repository = new SlowRefresh({
+      directories: {
+        "/alice@bvbrc/home": [{ name: "alpha.txt", type: "txt", size: 1 }],
+      },
+    });
+    render(
+      <WorkspaceBrowser
+        mode="home"
+        username="alice@bvbrc"
+        path=""
+        workspaceGuideUrl="https://example.test/workspace-guide"
+      />,
+      { wrapper: makeWrapper(repository) },
+    );
+    const row = await screen.findByRole("row", { name: /alpha\.txt/i }, { timeout: 5_000 });
+    const card = row.closest("[data-grid-card]") as HTMLElement;
+    const updated = () => within(card).getByRole("button", { name: /^Updated/ });
+    expect(updated()).not.toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(updated());
+
+    await waitFor(() => {
+      expect(updated()).toHaveAttribute("aria-disabled", "true");
+    });
+    fireEvent.click(updated());
+    expect(repository.reads).toBe(2);
+    release?.();
+  });
+
   it("says no item matches a search and clears the filters from the table", async () => {
     const repository = new InMemoryWorkspaceRepository({
       directories: {
@@ -1146,24 +1242,7 @@ describe("WorkspaceBrowser rendering", () => {
   });
 
   it("puts the job result card between the header and the table card on the page gutter", async () => {
-    // Workspace.get row: name, type, parent, created, id, owner, size, userMeta, sysMeta.
-    vi.mocked(getWorkspaceMetadata).mockResolvedValue([
-      [
-        [
-          [
-            "myjob",
-            "job_result",
-            "/alice@bvbrc/home/",
-            "2024-01-01T00:00:00Z",
-            "job-1",
-            "alice@bvbrc",
-            0,
-            {},
-            { id: "1", app: { id: "GenomeAssembly2", label: "Genome Assembly" } },
-          ],
-        ],
-      ],
-    ]);
+    mockJobResultMetadata();
     render(
       <WorkspaceBrowser
         mode="home"
@@ -1192,8 +1271,8 @@ describe("WorkspaceBrowser rendering", () => {
     ).not.toBeNull();
   });
 
-  // After the job card test, whose job metadata it reuses.
   it("shows every output of a job folder: search, Filters and Hidden files are off, and a dot-file is listed", async () => {
+    mockJobResultMetadata();
     const repository = new InMemoryWorkspaceRepository({
       directories: {
         "/alice@bvbrc/home/.myjob": [

@@ -301,12 +301,15 @@ function useWorkspaceBrowser({
     selectAll,
   } = useWorkspaceSelection({
     processedItems,
+    listedItems: items,
     panelManuallyHidden,
     setPanelExpanded,
   });
 
   // Bumped by an Enter-opened preview: the shell moves focus to the panel's heading.
   const [panelOpenRequest, setPanelOpenRequest] = useState(0);
+  // Bumped by every open of a file: its Preview section opens again if it was collapsed.
+  const [previewRequest, setPreviewRequest] = useState(0);
 
   // A file a viewer reads, opened (a double-click, or Enter on the cursor row): the details panel
   // opens at its Preview (`WorkspacePanel` previews a single viewable file), shown again if it was
@@ -319,6 +322,7 @@ function useWorkspaceBrowser({
     if (!alreadyAlone) handleSelectItem(item);
     setPanelManuallyHidden(false);
     setPanelExpanded(true);
+    setPreviewRequest((count) => count + 1);
     if (source === "keyboard") setPanelOpenRequest((count) => count + 1);
   };
 
@@ -660,7 +664,7 @@ function useWorkspaceBrowser({
         busyDialog: dialogPending ? toolbarDialog(activeDialog) : undefined,
       }}
       filtered={
-        !isJobResultView && (deferredSearchQuery !== "" || typeFilter !== "all")
+        !isJobResultView && (deferredSearchQuery.trim() !== "" || typeFilter !== "all")
       }
       onClearFilters={() => {
         setSearchQuery("");
@@ -710,6 +714,7 @@ function useWorkspaceBrowser({
       onClearSelection={clearSelection}
       onSelectAll={selectAll}
       panelOpenRequest={panelOpenRequest}
+      previewRequest={previewRequest}
     />
   );
 }

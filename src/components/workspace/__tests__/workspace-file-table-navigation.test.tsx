@@ -248,6 +248,40 @@ describe("opening an item", () => {
     expect(onPreview).toHaveBeenCalledWith(textFile, "pointer");
   });
 
+  it("a double-click on a file's type chip previews it, and one on a folder's icon opens it once", () => {
+    const onPreview = vi.fn();
+    render(
+      <WorkspaceGrid
+        items={[folder, textFile]}
+        path="Experiments"
+        onPreview={onPreview}
+      />,
+    );
+
+    const chip = rowOf("notes.txt").querySelector("[data-icon-action]") as HTMLElement;
+    fireEvent.doubleClick(chip);
+    expect(onPreview).toHaveBeenCalledTimes(1);
+    expect(onPreview).toHaveBeenCalledWith(textFile, "pointer");
+
+    const icon = rowOf("reads").querySelector("[data-icon-action]") as HTMLElement;
+    fireEvent.doubleClick(icon);
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  it("with Name hidden, the parent row draws its label in the first visible column", () => {
+    localStorage.setItem(
+      "dxkb-table-layout:v1:workspace",
+      JSON.stringify({ visibility: { name: false } }),
+    );
+    try {
+      render(<WorkspaceGrid items={[folder, textFile]} path="Experiments" />);
+      expect(screen.getByText("Parent folder")).toBeInTheDocument();
+      expect(screen.queryByText("notes.txt")).toBeNull();
+    } finally {
+      localStorage.removeItem("dxkb-table-layout:v1:workspace");
+    }
+  });
+
   it("Enter opens the cursor row as a double-click does, and goes up from the parent row", async () => {
     const user = userEvent.setup();
     const onPreview = vi.fn();
@@ -535,6 +569,25 @@ describe("selection", () => {
     expect(checkedRows()).toEqual(["Select row reads"]);
     expect(rowOf("Parent folder")).toHaveAttribute("data-active", "true");
     expect(rowOf("reads")).not.toHaveAttribute("data-active");
+  });
+
+  it("Shift+ArrowDown starts its range at the cursor row after a cursor-only move, or after Escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkspaceGrid items={[folder, textFile, binaryFile]} path="Experiments" />,
+    );
+
+    await user.click(rowOf("reads"));
+    await user.keyboard("{Escape}");
+    expect(checkedRows()).toEqual([]);
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(checkedRows()).toEqual(["Select row reads", "Select row notes.txt"]);
+
+    await user.keyboard("{Escape}");
+    await user.keyboard("{Control>}{ArrowUp}{/Control}");
+    expect(checkedRows()).toEqual([]);
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(checkedRows()).toEqual(["Select row reads", "Select row notes.txt"]);
   });
 
   it("Shift+Home and Shift+ArrowUp extend to the first item and stop there, beside the parent row", async () => {

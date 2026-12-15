@@ -478,4 +478,26 @@ describe("useWorkspaceSelection", () => {
 
     expect(result.current.selectedItems).toBe(selectionBefore);
   });
+
+  it("refreshes a selected item from the unfiltered listing when the filters exclude it", () => {
+    const before = makeItem({ name: "a.txt", path: "/a.txt", type: "txt" });
+    const after = makeItem({ name: "a.txt", path: "/a.txt", type: "contigs" });
+    const initialProps = {
+      ...defaultProps,
+      processedItems: [before],
+      listedItems: [before],
+    };
+    const { result, rerender } = renderHook(
+      (props) => useWorkspaceSelection(props),
+      { initialProps },
+    );
+    act(() => {
+      result.current.handleSelectItem(before);
+    });
+
+    // The Type filter now excludes the item, but the listing still holds its new type.
+    rerender({ ...defaultProps, processedItems: [], listedItems: [after] });
+
+    expect(result.current.primaryItem?.type).toBe("contigs");
+  });
 });

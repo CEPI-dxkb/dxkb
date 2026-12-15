@@ -232,6 +232,7 @@ describe("the Workspace table's panel preload", () => {
         onClearSelection={() => undefined}
         onSelectAll={() => undefined}
         panelOpenRequest={0}
+        previewRequest={0}
       />,
       { wrapper: makeWrapper() },
     );

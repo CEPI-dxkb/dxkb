@@ -312,6 +312,23 @@ describe("opening an item", () => {
     }
   });
 
+  it("with Name and Size hidden, the parent row's label goes in a column no breakpoint hides", () => {
+    localStorage.setItem(
+      "dxkb-table-layout:v1:workspace",
+      JSON.stringify({
+        visibility: { name: false, size: false },
+        order: ["ownerId", "createdAt", "members", "type", "name", "size"],
+      }),
+    );
+    try {
+      render(<WorkspaceGrid items={[folder]} path="Experiments" />);
+      const cell = screen.getByText("Parent folder").closest("td");
+      expect(cell?.className.split(" ")).not.toContain("hidden");
+    } finally {
+      localStorage.removeItem("dxkb-table-layout:v1:workspace");
+    }
+  });
+
   it("Enter opens the cursor row as a double-click does, and goes up from the parent row", async () => {
     const user = userEvent.setup();
     const onPreview = vi.fn();

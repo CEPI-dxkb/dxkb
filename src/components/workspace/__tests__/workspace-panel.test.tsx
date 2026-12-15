@@ -377,6 +377,12 @@ describe("WorkspacePanel", () => {
     expect(screen.getByText("3 members")).toBeInTheDocument();
   });
 
+  it("names another owner under Sharing without marking them as you", () => {
+    renderPanel([alignmentItem]);
+    expect(screen.getByText("bob – Owner")).toBeInTheDocument();
+    expect(screen.queryByText(/\(me\)/)).toBeNull();
+  });
+
   it.each([
     [
       "an HTML report in the in-app report page, with the browsed page as back",
@@ -398,8 +404,8 @@ describe("WorkspacePanel", () => {
     open.mockRestore();
   });
 
-  it("sums up a multiple selection: how many, their types and their size", () => {
-    renderPanel([
+  it("sums up a multiple selection: how many, their types and their size, without reading folder usage", async () => {
+    const { repository } = renderPanel([
       folderItem,
       textItem,
       { ...textItem, id: "b", name: "b.txt", path: "/alice@bvbrc/home/b.txt", size: 2036 },
@@ -413,6 +419,8 @@ describe("WorkspacePanel", () => {
     expect(rowValue("Size", section("Summary"))).toHaveTextContent(
       "2.0 KB in files, plus 1 folder",
     );
+    await settleBackgroundWork();
+    expect(repository.calls).toEqual([]);
   });
 
   it("draws nothing with nothing selected (the shell shows its own prompt)", () => {

@@ -21,14 +21,12 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent } from "@/components/ui/popover";
+import { PopoverContent } from "@/components/ui/popover";
 import type { GridDensity } from "@/lib/grid/density";
 import { cn } from "@/lib/utils";
 
 import {
-  ColumnsMenuTrigger,
   columnsCustomised,
-  useColumnsMenuState,
   type ColumnsMenuState,
 } from "./columns-menu-trigger";
 import { CheckMark, EmptyState } from "./facet-value-list";
@@ -43,17 +41,6 @@ const movedFlashMs = 700;
 
 function dropIndex(from: number, to: number) {
   return to > from ? to - 1 : to;
-}
-
-/** The Columns menu, drawn with the page: its state, its trigger and its popup. */
-export function ColumnsMenu(controls: CollectionColumnControls) {
-  const menu = useColumnsMenuState();
-  return (
-    <Popover open={menu.open} onOpenChange={menu.setOpen}>
-      <ColumnsMenuTrigger columns={controls.columns} />
-      <ColumnsMenuContent menu={menu} {...controls} />
-    </Popover>
-  );
 }
 
 /**

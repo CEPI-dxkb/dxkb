@@ -2,15 +2,15 @@
 
 import { useRef, useState } from "react";
 import { Columns3 } from "lucide-react";
+import { GridActiveDot } from "@/components/shared/grid/grid-active-dot";
 import { useGridToolbarFolds } from "@/components/shared/grid/grid-toolbar";
 import { PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { CollectionColumnOption } from "./types";
 
-// The Columns menu's state and trigger, without its popup (`columns-menu.tsx`): a caller that loads
-// the popup on first open (the Workspace, `lazy-columns-menu.tsx`) holds the state and draws the
-// trigger from the first paint, so the toolbar does not shift. The collection toolbar draws the
-// whole menu (`ColumnsMenu`) with the page.
+// The Columns menu's state and trigger, without its popup (`columns-menu.tsx`): the Workspace and
+// the collection toolbar load the popup on first open (`lazy-columns-menu.tsx`), so they hold the
+// state and draw the trigger from the first paint, and the toolbar does not shift.
 
 /** A row being dragged, as drawn: its ghost and the drop line, in px from the list's top. */
 export interface ColumnDrag {
@@ -114,13 +114,7 @@ export function ColumnsMenuTrigger({
       >
         {shownCount}/{columns.length}
       </span>
-      {customised && (
-        <span
-          aria-hidden="true"
-          title="Differs from the default columns"
-          className="absolute -top-0.5 -right-0.5 size-2 rounded-full border-2 border-background bg-primary"
-        />
-      )}
+      {customised && <GridActiveDot title="Differs from the default columns" />}
     </PopoverTrigger>
   );
 }

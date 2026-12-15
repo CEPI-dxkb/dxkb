@@ -373,7 +373,7 @@ describe("InfoPanel — header", () => {
       />,
     );
     expect(
-      screen.getByRole("heading", { level: 3, name: "ciprofloxacin" }),
+      screen.getByRole("heading", { level: 2, name: "ciprofloxacin" }),
     ).toBeInTheDocument();
   });
 
@@ -391,7 +391,7 @@ describe("InfoPanel — header", () => {
       render(
         <InfoPanel selectedIds={[id]} activeTab={activeTab} selectedRow={row} />,
       );
-      const heading = screen.getByRole("heading", { level: 3 });
+      const heading = screen.getByRole("heading", { level: 2 });
       expect(heading).toHaveAccessibleName(id);
       expect(heading).toHaveTextContent(id);
     },

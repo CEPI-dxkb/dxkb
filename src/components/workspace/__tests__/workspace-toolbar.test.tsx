@@ -455,7 +455,7 @@ describe("WorkspaceToolbar", () => {
   it("marks More actions, in its name too, while Hidden files is on, which it holds there", () => {
     renderToolbar({ showHiddenFiles: true });
     const trigger = screen.getByRole("button", { name: "More actions, 1 active" });
-    expect(trigger.querySelector("[data-slot='overflow-active']")).not.toBeNull();
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).not.toBeNull();
     // Shown only under 56rem, where Hidden files has left the row.
     expect(trigger).toHaveClass("@4xl:hidden");
   });
@@ -463,7 +463,7 @@ describe("WorkspaceToolbar", () => {
   it("leaves More actions plain while Hidden files is off, and at the shared root, which has no Hidden files", () => {
     renderToolbar({ showHiddenFiles: false });
     const trigger = screen.getByRole("button", { name: "More actions" });
-    expect(trigger.querySelector("[data-slot='overflow-active']")).toBeNull();
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).toBeNull();
   });
 
   it("leaves More actions plain in job results, which always show hidden files behind a disabled switch", () => {
@@ -474,13 +474,13 @@ describe("WorkspaceToolbar", () => {
       onUpload: undefined,
     });
     const trigger = screen.getByRole("button", { name: "More actions" });
-    expect(trigger.querySelector("[data-slot='overflow-active']")).toBeNull();
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).toBeNull();
   });
 
   it("leaves More actions plain at the shared root even while hidden files are shown", () => {
     renderToolbar({ isAtRoot: true, onNewWorkspace: vi.fn(), showHiddenFiles: true });
     const trigger = screen.getByRole("button", { name: "More actions" });
-    expect(trigger.querySelector("[data-slot='overflow-active']")).toBeNull();
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).toBeNull();
   });
 
   it("hands the focus back to More actions after a folded Upload's dialog closes, all from the keyboard", async () => {

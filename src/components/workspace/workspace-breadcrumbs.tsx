@@ -44,7 +44,7 @@ export function WorkspaceCrumbs(input: WorkspaceHeaderInput) {
 /** The page's h1: the current folder's name, or the place's own name at a root. */
 export function workspaceTitle(input: WorkspaceHeaderInput): string {
   if (input.mode === "root") return "Shared with me";
-  if (input.mode === "public" && input.path === "") return "Public workspaces";
+  if (input.mode === "public" && input.path === "") return "Public Workspaces";
   const steps = buildWorkspaceBreadcrumbs(input);
   // At a home root the user's name is the first step, with "home" (the current folder) after it.
   return input.path === ""

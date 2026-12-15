@@ -21,7 +21,7 @@ import {
   usePillOverflow,
   type FacetView,
 } from "./active-filter-pill";
-import { ColumnsMenu } from "./columns-menu";
+import { LazyColumnsMenu } from "./lazy-columns-menu";
 import { ExplicitRqlChip } from "./explicit-rql-chip";
 import { facetValueOptions } from "./facet-values";
 import {
@@ -304,7 +304,7 @@ export function CollectionToolbar(props: CollectionToolbarProps) {
       pills={pills}
       end={
         columns.length > 0 && (
-          <ColumnsMenu
+          <LazyColumnsMenu
             columns={columns}
             setColumns={setColumns}
             resetColumns={resetColumns}

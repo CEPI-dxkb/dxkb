@@ -267,16 +267,26 @@ describe("FileTable with the real virtualizer", () => {
     }
   });
 
-  it("blocks touch scrolling on the drag handle only", () => {
+  // The Reorder handle is a keyboard control (its arrows move the column); a pointer drags the
+  // whole cell. A surface over the handle takes the pointer in the cell's free area, so the handle
+  // is no pointer target beside the sort pill (axe "target-size"), and blocks a touch there from
+  // scrolling the table, which the pill and the cell's ancestors leave to the browser.
+  it("covers the Reorder handle with the drag surface, which alone blocks touch scrolling", () => {
     renderTable(jobs(3));
 
     const header = screen.getByRole("columnheader", { name: /Submit/ });
     const handle = within(header).getByRole("button", {
       name: "Reorder Submit column",
     });
-    expect(handle).toHaveClass("touch-none");
+    const surface = handle.nextElementSibling;
+    expect(surface).toHaveAttribute("data-slot", "grid-drag-surface");
+    expect(surface).toHaveAttribute("aria-hidden", "true");
+    expect(surface).toHaveClass("absolute", "inset-0", "touch-none");
+    expect(handle).toHaveClass("absolute", "inset-0");
+    expect(handle).not.toHaveClass("touch-none");
+    const pill = within(header).getByRole("button", { name: "Sort by Submit" });
     for (
-      let element = handle.parentElement;
+      let element: Element | null = pill;
       element && element !== header.parentElement;
       element = element.parentElement
     ) {

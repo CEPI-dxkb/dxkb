@@ -304,7 +304,7 @@ export function WorkspaceUploadPanel({
             <span className="pointer-events-none inline-flex h-9 items-center justify-center rounded-md bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground shadow-xs select-none">
               Select Files
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-grid-muted-foreground">
               or Drop files here.
             </span>
           </div>
@@ -313,20 +313,25 @@ export function WorkspaceUploadPanel({
           <span className="text-xs font-medium text-muted-foreground">
             File Selected
           </span>
+          {/* This header row and the drop zone above paint `--muted` over the dialog, where
+              `--muted-foreground` falls under 4.5:1, so their labels take the grid's muted text
+              (`theme-contrast.test.ts`, "the upload dialog"). */}
           <div className="overflow-hidden rounded-md border border-border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/50">
-                  <th className="px-2 py-1.5 text-left font-medium text-muted-foreground">
+                  <th className="px-2 py-1.5 text-left font-medium text-grid-muted-foreground">
                     File
                   </th>
-                  <th className="px-2 py-1.5 text-left font-medium text-muted-foreground">
+                  <th className="px-2 py-1.5 text-left font-medium text-grid-muted-foreground">
                     Type
                   </th>
-                  <th className="px-2 py-1.5 text-left font-medium text-muted-foreground">
+                  <th className="px-2 py-1.5 text-left font-medium text-grid-muted-foreground">
                     Size
                   </th>
-                  <th className="w-8" />
+                  <th className="w-8">
+                    <span className="sr-only">Remove</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

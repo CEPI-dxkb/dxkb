@@ -303,7 +303,7 @@ export const WorkspaceDataTable = forwardRef<
   const parentRowLabel =
     viewMode === "public"
       ? pathSegments.length <= 2
-        ? "Back to public workspaces"
+        ? "Back to Public Workspaces"
         : "Parent folder"
       : viewMode === "shared"
         ? pathSegments.length <= 2

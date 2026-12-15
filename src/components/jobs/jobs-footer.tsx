@@ -167,7 +167,7 @@ function JobsSelection({
   if (!selection || selection.count === 0) return null;
   return (
     <GridSelectionCount count={selection.count}>
-      <Button variant="link" size="text" onClick={selection.onClear}>
+      <Button variant="grid-link" size="text" onClick={selection.onClear}>
         Clear selection
       </Button>
     </GridSelectionCount>

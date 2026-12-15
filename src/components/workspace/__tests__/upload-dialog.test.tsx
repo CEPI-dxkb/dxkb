@@ -392,4 +392,34 @@ describe("UploadDialog", () => {
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it("names every column of the file list, the remove buttons' too", () => {
+    renderUploadDialog(undefined, [new File(["a"], "reads.fq")]);
+
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.map((header) => header.textContent)).toEqual([
+      "File",
+      "Type",
+      "Size",
+      "Remove",
+    ]);
+    for (const header of headers) {
+      expect(header).toHaveAccessibleName(header.textContent);
+    }
+  });
+
+  // `muted-foreground` was 4.23:1 on the header row's `bg-muted/50` and 4.42:1 on the drop zone's
+  // `bg-muted/30` in dxkb-light; theme-contrast.test.ts ("the upload dialog") checks the token.
+  it("labels the file list's header and the drop zone in the grid's muted text", () => {
+    renderUploadDialog();
+
+    for (const name of ["File", "Type", "Size"]) {
+      expect(screen.getByRole("columnheader", { name })).toHaveClass(
+        "text-grid-muted-foreground",
+      );
+    }
+    expect(screen.getByText("or Drop files here.")).toHaveClass(
+      "text-grid-muted-foreground",
+    );
+  });
 });

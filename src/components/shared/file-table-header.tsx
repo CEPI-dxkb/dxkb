@@ -130,7 +130,7 @@ export function DraggableTableHeader<T extends RowData>({
       data-column-id={header.column.id}
       aria-sort={ariaSort}
       aria-labelledby={labelId}
-      variant={look === "files" ? "files" : "divider-strong-muted"}
+      variant={look === "files" ? "files" : "grid"}
       className={className}
       style={style}
       onDragOver={(event) => {
@@ -157,8 +157,12 @@ export function DraggableTableHeader<T extends RowData>({
           under the label, a sibling of the pill, so that neither control sits
           inside the other. The cell takes its name from the pill or the label
           alone (`aria-labelledby`), so the handle's "Reorder … column" is not
-          read with every cell of the column, and only the handle stops a touch
-          from scrolling the table. */}
+          read with every cell of the column. The handle is a keyboard control:
+          the drag surface over it takes the pointer in the cell's free area, so
+          the handle is no second pointer target beside the pill (axe
+          "target-size": the strip the pill left uncovered was under 24 px in
+          narrow columns), and only the surface stops a touch from scrolling the
+          table. */}
       <div
         draggable
         onDragStart={(event) => {
@@ -184,7 +188,12 @@ export function DraggableTableHeader<T extends RowData>({
               onKeyboardReorder(header.column.id, 1);
             }
           }}
-          className="absolute inset-0 touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="absolute inset-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+        <span
+          aria-hidden
+          data-slot="grid-drag-surface"
+          className="absolute inset-0 touch-none"
         />
         {sortField ? (
           <span id={labelId} className="relative flex min-w-0">

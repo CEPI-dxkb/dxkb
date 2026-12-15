@@ -472,7 +472,7 @@ function SelectColumnHead({
   return (
     <TableHead
       data-column-id={columnId}
-      variant={look === "files" ? "files" : "divider-strong-muted"}
+      variant={look === "files" ? "files" : "grid"}
       className="sticky left-0 z-20 w-(--col-size) max-w-(--col-size) min-w-(--col-size) p-0"
       style={
         {

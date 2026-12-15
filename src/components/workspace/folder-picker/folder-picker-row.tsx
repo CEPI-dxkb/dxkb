@@ -66,17 +66,18 @@ export function FolderPickerRow({
         selected: isActive,
         active: isActive,
       })}
-      // A path row (the open folder in a parent column) is not the selection: a neutral fill.
+      // A path row (the open folder in a parent column) is not the selection: a neutral fill of its
+      // own (`--grid-open`), which reads apart from the stripe and stays put under the pointer.
       data-open={isSelected && !isActive ? "true" : undefined}
       title={item.path}
       onClick={interactive ? onSelect : undefined}
       onDoubleClick={interactive ? onCommit : undefined}
       onKeyDown={interactive ? onKeyDown : undefined}
       className={cn(
-        "relative flex h-(--grid-row-h) shrink-0 items-center gap-2 border-b bg-card px-2 text-sm outline-none select-none after:absolute after:inset-y-0 after:left-0 after:w-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[active=true]:after:bg-grid-active data-[open=true]:bg-grid-hover data-[parity=odd]:bg-grid-stripe data-[open=true]:data-[parity=odd]:bg-grid-hover data-[selected=true]:border-grid-selected-divider data-[selected=true]:bg-grid-selected data-[selected=true]:data-[parity=odd]:bg-grid-selected-stripe",
+        "relative flex h-(--grid-row-h) shrink-0 items-center gap-2 border-b bg-card px-2 text-sm outline-none select-none after:absolute after:inset-y-0 after:left-0 after:w-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[active=true]:after:bg-grid-active data-[open=true]:bg-grid-open data-[parity=odd]:bg-grid-stripe data-[open=true]:data-[parity=odd]:bg-grid-open data-[selected=true]:border-grid-selected-divider data-[selected=true]:bg-grid-selected data-[selected=true]:data-[parity=odd]:bg-grid-selected-stripe",
         !interactive && "text-grid-muted-foreground",
         interactive &&
-          "hover:bg-grid-hover data-[parity=odd]:hover:bg-grid-hover data-[selected=true]:hover:bg-grid-selected-stripe",
+          "hover:bg-grid-hover data-[open=true]:hover:bg-grid-open data-[parity=odd]:hover:bg-grid-hover data-[open=true]:data-[parity=odd]:hover:bg-grid-open data-[selected=true]:hover:bg-grid-selected-stripe",
         interactive && !isSelected && !isUsable && "text-grid-muted-foreground",
       )}
     >

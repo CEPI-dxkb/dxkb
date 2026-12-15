@@ -67,6 +67,11 @@ export class ActionRail {
     return this.tiles().getByRole("button", { name: railTileName(label) });
   }
 
+  /** The first tile in the rail, the next Tab stop after the panel toggle. */
+  firstTile(): Locator {
+    return this.tiles().getByRole("button").first();
+  }
+
   downloadTile(): Locator {
     return this.tile("Download");
   }

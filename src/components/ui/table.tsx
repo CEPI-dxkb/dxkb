@@ -27,7 +27,6 @@ const tableHeaderVariants = cva("[&_tr]:border-b", {
       grid: "bg-muted [&_tr]:border-0",
       // The Workspace file list's quiet header: on the card, no fill.
       files: "bg-card [&_tr]:border-0",
-      "sticky-surface": "bg-background shadow-sm [&_tr]:bg-background",
     },
   },
   defaultVariants: {
@@ -90,6 +89,14 @@ const tableDividerVariants = {
   "divider-strong": "border-r border-foreground/20",
 }
 
+// `info`, not `primary`: dark themes keep a dark primary that the tint would
+// swallow. The sorted tint is mixed into the muted fill rather than laid over
+// it, so it stays opaque: a sticky header cell (the first column) never shows
+// the scrolled headers through it. Mixed in sRGB, it paints the same colour as
+// `bg-info/12` over `bg-muted`.
+const dividerStrongMuted =
+  "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))] dark:aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))]"
+
 const tableHeadVariants = cva(
   "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground has-[[role=checkbox]]:pr-0",
   {
@@ -97,14 +104,19 @@ const tableHeadVariants = cva(
       variant: {
         default: "",
         ...tableDividerVariants,
-        // `info`, not `primary`: dark themes keep a dark primary that the tint
-        // would swallow. The sorted tint is mixed into the muted fill rather
-        // than laid over it, so it stays opaque: a sticky header cell (the
-        // first column) never shows the scrolled headers through it. Mixed in
-        // sRGB, it paints the same colour as `bg-info/12` over `bg-muted`.
-        "divider-strong-muted":
-          "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))] dark:aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))]",
-        surface: "bg-background",
+        "divider-strong-muted": dividerStrongMuted,
+        // The FileTable grid look's header (Jobs): `divider-strong-muted` in a
+        // collapsed-border table whose header cells are positioned (`relative`
+        // or `sticky`, for their handles; every call site positions the cell).
+        // Firefox and WebKit paint a collapsed border under a positioned
+        // cell's background, so the cell draws its column rule itself: an
+        // `::after` over the transparent border, 1px past the padding edge and
+        // through the header's bottom rule, the pixels Chromium paints the
+        // border on. `z-1` lifts it over the next cell's background. The rule
+        // is opaque: Chromium leaves the border's strip unfilled and blends its
+        // 20% over the card, while the other two would blend a translucent rule
+        // over the muted fill, so the mix gives one gray in all three engines.
+        grid: `${dividerStrongMuted} border-r-transparent after:pointer-events-none after:absolute after:top-0 after:-right-px after:-bottom-px after:z-1 after:w-px after:bg-[color-mix(in_srgb,var(--foreground)_20%,var(--card))]`,
         // The Workspace file list's quiet header: muted 12px labels on the card,
         // a hairline under the row, no column rule and no sorted tint (the sort
         // pill marks the sorted column).

@@ -205,7 +205,7 @@ describe("GridSearchInput", () => {
       </>,
     )
     const folded = screen.getByRole("button", { name: "Search" })
-    expect(folded.querySelector("[data-slot='search-active']")).toBeNull()
+    expect(folded.querySelector("[data-slot='grid-active-dot']")).toBeNull()
     await user.click(folded)
     const input = screen.getByRole("searchbox", { name: "Search" })
     expect(input).toHaveFocus()
@@ -230,7 +230,9 @@ describe("GridSearchInput", () => {
         <button type="button">Elsewhere</button>
       </>,
     )
-    expect(folded.querySelector("[data-slot='search-active']")).not.toBeNull()
+    const dots = folded.querySelectorAll("[data-slot='grid-active-dot']")
+    expect(dots).toHaveLength(1)
+    expect(dots[0]).toHaveAttribute("aria-hidden", "true")
   })
 
   it("marks a box focused by Tab or a click as open, so a narrow resize keeps it", () => {
@@ -433,7 +435,9 @@ describe("GridToolbar on one line", () => {
       />,
     )
     const trigger = screen.getByRole("button", { name: "More filters, 1 active" })
-    expect(trigger.querySelector("[data-slot='overflow-active']")).not.toBeNull()
+    const dots = trigger.querySelectorAll("[data-slot='grid-active-dot']")
+    expect(dots).toHaveLength(1)
+    expect(dots[0]).toHaveAttribute("aria-hidden", "true")
     // The trigger, and so its mark, shows only under the width where the controls fold.
     expect(trigger).toHaveClass("@sm:hidden")
 
@@ -445,7 +449,7 @@ describe("GridToolbar on one line", () => {
       />,
     )
     expect(screen.getByRole("button", { name: "More filters" })).toBe(trigger)
-    expect(trigger.querySelector("[data-slot='overflow-active']")).toBeNull()
+    expect(trigger.querySelector("[data-slot='grid-active-dot']")).toBeNull()
   })
 
   it("folds a GridToolbarFoldable at its own width when it names one, narrower than the toolbar's", () => {

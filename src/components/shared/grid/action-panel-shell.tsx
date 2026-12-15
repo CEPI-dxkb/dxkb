@@ -72,7 +72,7 @@ export function useStackedLayout(): boolean {
 }
 
 /**
- * Moves focus to the panel's heading (`PanelBand`'s `data-panel-heading` h3) for a toggle-open or
+ * Moves focus to the panel's heading (`PanelBand`'s `data-panel-heading` h2) for a toggle-open or
  * an open request, now if it is drawn, or once it is. A panel still loading (an `aria-busy`
  * placeholder: the cold Jobs chunk, a collection record being read) is waited for; one that
  * settles with no heading (an empty or multi-row panel) drops the request, as do focus moving

@@ -419,7 +419,7 @@ test.describe("a11y deep tier: jobs", () => {
     // those the job blocks disabled with their reasons.
     await jobs.rowCheckbox("job-running").click();
     await expect(
-      page.getByRole("heading", { level: 3, name: "job-running" }),
+      page.getByRole("heading", { level: 2, name: "job-running" }),
     ).toBeVisible();
     await awaitPanelLayoutCommitted(page);
     await forEachTheme(page, async (theme) => {

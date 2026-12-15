@@ -16,6 +16,10 @@ const dialogModule =
 const menuModule =
   /^@\/components\/views\/collection-filters\/(?:columns-menu|active-filter-pill|facet-value-list|facet-values|filters-menu)$/;
 
+// The details panel (its sections, the job and type panels) loads on the first selection or the
+// table's pointer enter or focus, through `lazy-workspace-panel.tsx`.
+const panelModule = /^@\/components\/workspace\/workspace-panel$/;
+
 function valueImportsIn(file: string, target: RegExp): string[] {
   const path = join(workspaceDir, file);
   return valueImportsMatching(readFileSync(path, "utf8"), join(path, ".."), target);
@@ -60,4 +64,12 @@ describe("Workspace first-load imports", () => {
       expect(valueImportsIn(file, menuModule)).toEqual([]);
     },
   );
+
+  it.each([
+    "workspace-shell.tsx",
+    "workspace-browser.tsx",
+    "workspace-browser-presentation.tsx",
+  ])("%s loads the details panel lazily", (file) => {
+    expect(valueImportsIn(file, panelModule)).toEqual([]);
+  });
 });

@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react"
 import { Ellipsis } from "lucide-react"
 
+import { GridActiveDot } from "@/components/shared/grid/grid-active-dot"
 import { useGridToolbarOverflowBelow } from "@/components/shared/grid/grid-toolbar"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -43,13 +44,7 @@ export function GridToolbarOverflowButton({
       {...props}
     >
       <Ellipsis aria-hidden />
-      {activeCount > 0 && (
-        <span
-          data-slot="overflow-active"
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 size-2 rounded-full border-2 border-background bg-primary"
-        />
-      )}
+      {activeCount > 0 && <GridActiveDot />}
     </Button>
   )
 }

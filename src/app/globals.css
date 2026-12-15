@@ -210,6 +210,7 @@
   --color-grid-link: var(--grid-link);
   --color-grid-muted-foreground: var(--grid-muted-foreground);
   --color-grid-hover: var(--grid-hover);
+  --color-grid-open: var(--grid-open);
   --color-rail-destructive: var(--rail-destructive);
   --color-rail-destructive-hover: var(--rail-destructive-hover);
   --color-rail-destructive-foreground: var(--rail-destructive-foreground);
@@ -332,6 +333,9 @@
   --grid-link: oklch(0.484 0.21 262.9);
   --grid-muted-foreground: oklch(0.471 0 0);
   --grid-hover: oklch(0.92 0 0);
+  /* The folder picker's open row: 1.10:1 from a plain and a striped row
+     (theme-contrast.test.ts). */
+  --grid-open: oklch(0.91 0 0);
   --rail-destructive: oklch(0.577 0.245 27.325);
   --rail-destructive-hover: oklch(0.52 0.215 27.3);
   --rail-destructive-foreground: oklch(1 0 0);
@@ -417,6 +421,9 @@
   --grid-link: oklch(0.71 0.14 254.6);
   --grid-muted-foreground: oklch(0.78 0 0);
   --grid-hover: oklch(0.269 0 0);
+  /* The folder picker's open row: 1.10:1 from a plain and a striped row
+     (theme-contrast.test.ts). */
+  --grid-open: oklch(0.29 0 0);
   --rail-destructive: oklch(0.584 0.191 22.2);
   --rail-destructive-hover: oklch(0.53 0.17 22.2);
   --rail-destructive-foreground: oklch(1 0 0);
@@ -794,6 +801,8 @@
   --grid-link: var(--service-link);
   --grid-muted-foreground: var(--service-muted-foreground);
   --grid-hover: color-mix(in oklab, var(--foreground) 6%, var(--service-card));
+  /* The literals sit 1.03 to 1.09 from the services stripe in the light themes. */
+  --grid-open: color-mix(in oklab, var(--foreground) 10%, var(--service-card));
 }
 
 /* bvbrc-light's --background is gray, so the fields' tier is set to white here,

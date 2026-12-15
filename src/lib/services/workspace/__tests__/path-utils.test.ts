@@ -446,7 +446,7 @@ describe("buildWorkspaceBreadcrumbs", () => {
       }),
     ).toEqual([
       {
-        label: "Public workspaces",
+        label: "Public Workspaces",
         href: undefined,
         icon: "public",
         muted: false,
@@ -481,7 +481,7 @@ describe("buildWorkspaceBreadcrumbs public and root modes", () => {
       }),
     ).toEqual([
       {
-        label: "Public workspaces",
+        label: "Public Workspaces",
         href: "/workspace/public",
         icon: "public",
         muted: true,

@@ -77,6 +77,8 @@ export function LandingMobileNav<Key extends string>({
               variant="floating"
               size="pill-lg"
               // Explicit name: the pill's opacity-0 on scroll-down makes axe treat its text as absent.
+              // It holds the visible words in order (WCAG 2.5.3), which the space between the two
+              // spans makes two words: a flex container draws no white-space-only text.
               aria-label={`${title}: ${active.label}`}
               {...triggerProps}
             >
@@ -86,7 +88,7 @@ export function LandingMobileNav<Key extends string>({
               />
               <span className="text-3xs font-bold tracking-widest text-background/50 uppercase">
                 {title}
-              </span>
+              </span>{" "}
               <span className="font-semibold">{active.label}</span>
               <ChevronUp
                 aria-hidden="true"

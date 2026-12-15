@@ -67,11 +67,11 @@ describe("workspaceCrumbs", () => {
       username: "",
       currentUsername: "demo",
     };
-    expect(workspaceTitle(publicRoot)).toBe("Public workspaces");
+    expect(workspaceTitle(publicRoot)).toBe("Public Workspaces");
     expect(workspaceCrumbs(publicRoot)).toEqual([]);
   });
 
-  it("starts a public trail at Public workspaces", () => {
+  it("starts a public trail at Public Workspaces", () => {
     expect(
       workspaceCrumbs({
         mode: "public",
@@ -79,7 +79,7 @@ describe("workspaceCrumbs", () => {
         username: "other@bvbrc",
         currentUsername: "demo",
       }).map((crumb) => crumb.label),
-    ).toEqual(["Public workspaces", "other@bvbrc", "data"]);
+    ).toEqual(["Public Workspaces", "other@bvbrc", "data"]);
   });
 
   it("walks a shared folder back through the current user's own root", () => {

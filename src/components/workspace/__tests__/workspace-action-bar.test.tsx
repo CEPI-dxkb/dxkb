@@ -203,9 +203,9 @@ describe("workspaceActionBlockedReason", () => {
       // Even on an item the user owns, and ahead of the tile's own reason.
       expect(
         workspaceActionBlockedReason(byId(id), [pdbItem], readOnly),
-      ).toBe("Public workspaces are read-only");
+      ).toBe("Public Workspaces are read-only");
       expect(workspaceActionBlockedReason(byId(id), [], readOnly)).toBe(
-        "Public workspaces are read-only",
+        "Public Workspaces are read-only",
       );
     }
   });
@@ -290,7 +290,7 @@ describe("WorkspaceActionBar", () => {
     for (const name of ["Copy", "Move", "Rename", "Edit type", "Favorite", "Share", "Delete"]) {
       expect(tile(name)).toHaveAttribute("aria-disabled", "true");
       expect(tile(name)).toHaveAccessibleDescription(
-        "Public workspaces are read-only",
+        "Public Workspaces are read-only",
       );
     }
     expect(tile(/^Download/)).not.toHaveAttribute("aria-disabled", "true");

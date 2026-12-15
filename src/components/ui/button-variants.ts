@@ -20,9 +20,16 @@ export const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        // The Kill and Delete rail tiles' solid fill, so a confirm matches the tile that opened its
+        // dialog: `text-destructive` on its own 10% tint was 3.58:1 on the dialog card
+        // (`theme-contrast.test.ts`, "destructive button").
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         link: "text-link underline-offset-4 hover:underline",
+        // A link in a grid's footer (Clear selection, Select all): `--link` is 4.12:1 on the
+        // footer's `--muted` in dxkb-light; `--grid-link` holds 4.5:1 there and on every row fill
+        // (`theme-contrast.test.ts`, "grid tokens").
+        "grid-link": "text-grid-link underline-offset-4 hover:underline",
         "ghost-destructive":
           "text-destructive hover:bg-muted hover:text-destructive/90 aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         "ghost-inverse":
@@ -124,9 +131,6 @@ export const buttonVariants = cva(
         pill: "h-8 gap-1.5 rounded-full px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 sm:gap-2 sm:px-3",
         "pill-lg":
           "h-12 gap-2 rounded-full pr-3 pl-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        pager:
-          "h-8 gap-1.5 px-2 py-0.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        inline: "h-8 gap-1.5 px-0",
         text: "h-auto gap-1 rounded-sm p-0 align-baseline font-[inherit] text-[length:inherit]",
         "menu-item":
           "h-auto gap-2 px-1.5 py-1 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",

@@ -250,10 +250,13 @@ export function ActionRail({
           bubble's `-right-0.5` fits inside the right one (see RailTile). The
           scrollbar is hidden, not reserved: the area still scrolls by wheel,
           touch and keyboard (a focused tile scrolls itself into view). Only
-          the stacked row keeps its themed scrollbar. */}
+          the stacked row keeps its themed scrollbar. Firefox makes an
+          overflowing scroll area a Tab stop of its own; `tabIndex={-1}` keeps
+          the first Tab from the toggle on the first tile. */}
       <div
         role="group"
         aria-label="Actions"
+        tabIndex={-1}
         className={cn(
           "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto px-1 py-2",
           narrow

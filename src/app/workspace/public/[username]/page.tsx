@@ -15,8 +15,8 @@ export async function generateMetadata({
   return {
     title: workspaceFolderTitle(
       [(await params).username],
-      "Public workspaces",
-      "Public workspaces",
+      "Public Workspaces",
+      "Public Workspaces",
     ),
   };
 }

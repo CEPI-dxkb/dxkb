@@ -58,6 +58,9 @@
   --grid-link: oklch(0.457 0.2 262.9);
   --grid-muted-foreground: oklch(0.445 0 0);
   --grid-hover: oklch(0.92 0 0);
+  /* The folder picker's open row: 1.10:1 from a plain and a striped row
+     (theme-contrast.test.ts). */
+  --grid-open: oklch(0.89 0 0);
   --rail-destructive: oklch(0.577 0.245 27.325);
   --rail-destructive-hover: oklch(0.52 0.215 27.3);
   --rail-destructive-foreground: oklch(1 0 0);
@@ -141,6 +144,9 @@
   --grid-link: oklch(0.75 0.13 254.6);
   --grid-muted-foreground: oklch(0.79 0 0);
   --grid-hover: oklch(0.32 0 0);
+  /* The folder picker's open row: 1.10:1 from a plain and a striped row
+     (theme-contrast.test.ts). */
+  --grid-open: oklch(0.34 0 0);
   --rail-destructive: oklch(0.577 0.245 27.325);
   --rail-destructive-hover: oklch(0.52 0.215 27.3);
   --rail-destructive-foreground: oklch(1 0 0);

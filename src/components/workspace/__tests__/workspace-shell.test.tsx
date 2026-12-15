@@ -18,7 +18,12 @@ import {
   resizeResizableGroups,
   stubResizableGeometry,
 } from "@/test-helpers/resizable";
+import { preloadWorkspacePanel } from "../lazy-workspace-panel";
 import { WorkspaceShell } from "../workspace-shell";
+
+// The details panel loads on demand; load it before the first test, so every test draws it from
+// its first render (the lazy load has its own tests, `workspace-lazy-panel.test.tsx`).
+beforeAll(() => preloadWorkspacePanel());
 
 // Every element 800px wide: the group is 1,600px (the library sums its panels), so the 72px
 // closed panel (the rail and its card) is a 4.5% share, and the row holds the table's 560px

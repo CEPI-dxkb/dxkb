@@ -41,15 +41,23 @@ interface ToolbarOptions {
   wrapper?: ComponentType<{ children: ReactNode }>;
 }
 
-export function renderToolbar({
+export function renderToolbar(options: ToolbarOptions = {}) {
+  const { element, spies, state } = toolbarHarness(options);
+  return { ...render(element, { wrapper: options.wrapper }), spies, state };
+}
+
+/**
+ * The toolbar element `renderToolbar` mounts, its spies and its live state, for a test
+ * that renders it another way (`renderToString`, for the server HTML).
+ */
+export function toolbarHarness({
   definitions = toolbarDefinitions,
   facets = toolbarFacets,
   statuses = {},
   filters: initialFilters = {},
   favorites: initialFavorites = ["genome_status", "host_name"],
   overrides = {},
-  wrapper,
-}: ToolbarOptions = {}) {
+}: Omit<ToolbarOptions, "wrapper"> = {}) {
   const spies = {
     setFieldFavorite: vi.fn<(field: string, favorite: boolean) => void>(),
     toggleValue: vi.fn<(field: string, value: string) => void>(),
@@ -130,5 +138,5 @@ export function renderToolbar({
     );
   }
 
-  return { ...render(<Harness />, { wrapper }), spies, state };
+  return { element: <Harness />, spies, state };
 }

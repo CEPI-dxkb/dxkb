@@ -1,20 +1,28 @@
+import type { Page } from "@playwright/test";
+import type { JsonOverride } from "../mocks/backends";
 import { applyBackendMocks, expect, test } from "../mocks/backends";
 import {
   emptyBackendFallbackOverrides,
+  taxonomyOfTwoResultsOverride,
   taxonomyScenarioOverrides,
 } from "../fixtures/overrides";
 import { TaxonomyCollectionPage } from "../pages";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test.describe("Taxonomy collection", () => {
-  test.beforeEach(async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [...taxonomyScenarioOverrides, ...emptyBackendFallbackOverrides],
-    });
+async function mockTaxonomy(page: Page, first: JsonOverride[] = []) {
+  await applyBackendMocks(page, {
+    overrides: [
+      ...first,
+      ...taxonomyScenarioOverrides,
+      ...emptyBackendFallbackOverrides,
+    ],
   });
+}
 
+test.describe("Taxonomy collection", () => {
   test("searches Taxa canonically and opens the selected Taxon", async ({ page }) => {
+    await mockTaxonomy(page);
     const taxonomyPage = new TaxonomyCollectionPage(page);
     await taxonomyPage.searchFromWelcome("influenza");
     await taxonomyPage.expectCollection("influenza");
@@ -27,6 +35,9 @@ test.describe("Taxonomy collection", () => {
   test("waits for a narrowed query's results before resolving every matching Taxon", async ({
     page,
   }) => {
+    // The footer offers every result only while there are more than the page
+    // shows.
+    await mockTaxonomy(page, [taxonomyOfTwoResultsOverride]);
     // Hold the narrowed query's rows so the previous rows and total are still on
     // screen. Registered after the mocks, so it is matched first.
     let releaseNarrowed!: () => void;

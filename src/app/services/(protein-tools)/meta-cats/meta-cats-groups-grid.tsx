@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { RowSelectionState, SortingState } from "@tanstack/react-table";
 import { DataTable } from "@/components/shared/data-table";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import { downloadResourceExport } from "@/components/views/resource-export";
 import type { AutoGroupItem } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats-form-schema";
 import {
@@ -27,6 +28,7 @@ export function MetaCatsGroupsGrid({
 }: MetaCatsGroupsGridProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pageIndex, setPageIndex] = useState(0);
+  const [density] = useGridDensity();
 
   const sortedRows = sortMetaCatsAutoGroups(rows, sorting);
   const pageCount = Math.max(
@@ -46,6 +48,7 @@ export function MetaCatsGroupsGrid({
     <div className="flex h-96 flex-col">
       <DataTable
         id="meta-cats-groups-grid"
+        density={density}
         resource={resource}
         idField="patric_id"
         columns={metaCatsGroupsGridColumns}

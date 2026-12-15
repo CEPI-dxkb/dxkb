@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { RowSelectionState, SortingState } from "@tanstack/react-table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { GridCard } from "@/components/shared/grid/grid-card";
 import { ResourceFilterBar } from "@/components/views/resource-filter-bar";
 import { ResourceWorkspace } from "@/components/views/resource-workspace";
 import type { BlastHitDetail } from "@/lib/blast/hit-details";
@@ -44,9 +45,9 @@ interface BlastHitsWorkspaceProps {
 }
 
 /**
- * The BLAST hits as a taxon page's collection tab lays a table out, in the shared `ResourceWorkspace`: the collection
- * toolbar (`ResourceFilterBar`: keyword, Filters, Columns) as its toolbar row, the hit table with a checkbox per row
- * and its "Showing …" footer under it, the action rail beside both, and the selected hit's details in the resizable
+ * The BLAST hits as a taxon page's collection tab lays a table out, in the shared `ResourceWorkspace`: one
+ * `GridCard` holding the collection toolbar (`ResourceFilterBar`: keyword, Filters, Columns) as its top strip, the
+ * notes and action error under it, and the hit table with a checkbox per row and its "Showing …" footer, the action rail beside both, and the selected hit's details in the resizable
  * panel at the right edge. The keyword and filters work on the loaded hits (`blast-hit-filters.ts`), and the Columns
  * control and the table share one `useHitTableLayout()`. It owns the table's sorting, selection, keyword and filters,
  * so the rail and the panel see the selected hits in table order, and the one alignment dialog that a row's button
@@ -89,53 +90,51 @@ export function BlastHitsWorkspace({
     alignmentKey === null ? null : (hitByKey.get(alignmentKey) ?? null);
 
   const toolbar = (
-    <div className="flex shrink-0 flex-col">
-      <ResourceFilterBar
-        layoutKey={hitTableLayoutKey}
-        keyword={keyword}
-        filters={filters}
-        facets={hitFacets(rows, keyword, filters)}
-        facetStatuses={Object.fromEntries(
-          hitFacetDefinitions.map(({ field }) => [
-            field,
-            detailsLoading && lookedUpFacetFields.has(field)
-              ? "loading"
-              : "ready",
-          ]),
-        )}
-        // The facets are counted from the loaded hits on every render, so there is nothing to fetch or prefetch.
-        onFacetsWanted={() => undefined}
-        onPrefetchFacets={() => undefined}
-        definitions={hitFacetDefinitions}
-        keywordPlaceholder="Search keywords…"
-        columns={tableLayout.columns}
-        setColumns={tableLayout.setColumns}
-        resetColumns={tableLayout.resetColumns}
-        onChange={(update) => {
-          // As a collection's loaded-keyword search does: a new keyword or filter starts a new selection.
-          setRowSelection({});
-          setKeyword(update.keyword ?? "");
-          setFilters(update.filters);
-        }}
-      />
-      {alerts || actionError ? (
-        <div className="flex flex-col gap-2 pr-1 pb-2">
-          {alerts}
-          {actionError ? (
-            <Alert variant="destructive">
-              <AlertTitle>Could not complete action</AlertTitle>
-              <AlertDescription>{actionError}</AlertDescription>
-            </Alert>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    <ResourceFilterBar
+      layoutKey={hitTableLayoutKey}
+      keyword={keyword}
+      filters={filters}
+      facets={hitFacets(rows, keyword, filters)}
+      facetStatuses={Object.fromEntries(
+        hitFacetDefinitions.map(({ field }) => [
+          field,
+          detailsLoading && lookedUpFacetFields.has(field)
+            ? "loading"
+            : "ready",
+        ]),
+      )}
+      // The facets are counted from the loaded hits on every render, so there is nothing to fetch or prefetch.
+      onFacetsWanted={() => undefined}
+      onPrefetchFacets={() => undefined}
+      definitions={hitFacetDefinitions}
+      keywordPlaceholder="Search keywords…"
+      columns={tableLayout.columns}
+      setColumns={tableLayout.setColumns}
+      resetColumns={tableLayout.resetColumns}
+      onChange={(update) => {
+        // As a collection's loaded-keyword search does: a new keyword or filter starts a new selection.
+        setRowSelection({});
+        setKeyword(update.keyword ?? "");
+        setFilters(update.filters);
+      }}
+    />
   );
+  const alertStrip =
+    alerts || actionError ? (
+      <div className="flex shrink-0 flex-col gap-1.5 border-b p-1.5">
+        {alerts}
+        {actionError ? (
+          <Alert variant="destructive">
+            <AlertTitle>Could not complete action</AlertTitle>
+            <AlertDescription>{actionError}</AlertDescription>
+          </Alert>
+        ) : null}
+      </div>
+    ) : null;
 
   return (
     <>
       <ResourceWorkspace
-        toolbar={toolbar}
         actionBar={
           <BlastHitsRail
             selectedRows={selectedRows}
@@ -162,16 +161,18 @@ export function BlastHitsWorkspace({
         hasSidePanel={selectedRows.length > 0}
         emptySelectionMessage="Select a hit to view details"
       >
-        <BlastHitsTable
-          rows={shownRows}
-          sorting={sorting}
-          onSortingChange={setSorting}
-          rowSelection={rowSelection}
-          onRowSelectionChange={setRowSelection}
-          onOpenAlignment={setAlignmentKey}
-          tableLayout={tableLayout}
-          narrowed={narrowed}
-        />
+        <GridCard toolbar={toolbar} alert={alertStrip}>
+          <BlastHitsTable
+            rows={shownRows}
+            sorting={sorting}
+            onSortingChange={setSorting}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            onOpenAlignment={setAlignmentKey}
+            tableLayout={tableLayout}
+            narrowed={narrowed}
+          />
+        </GridCard>
       </ResourceWorkspace>
       <BlastAlignmentDialog
         hit={alignmentHit}

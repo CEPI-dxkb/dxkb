@@ -24,9 +24,11 @@ import type { DataSort } from "@/lib/data-api/types";
 import { useCollectionDownload } from "@/hooks/views/use-collection-download";
 import { navigateReservedTab } from "@/lib/reserved-tab-navigation";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { fastaUnavailableMessage } from "@/lib/data-api/fasta-messages";
 import { fastaTypesOfRow } from "@/lib/feature-view/display";
 import { formatInteger } from "@/lib/number-format";
 import { genomeIdsFromStrains } from "@/lib/strain-view";
+import { resourceSingularLabels } from "@/lib/views/resource-singular-labels";
 import {
   idsFromRows,
   selectionFastaMaxIds,
@@ -66,12 +68,12 @@ import {
 import { CollectionDownloadAction } from "./collection-download/collection-download-action";
 import { CollectionSelectionActions } from "./collection-selection-actions";
 import {
-  FastaViewerDialog,
-  fastaUnavailableMessage,
-} from "./fasta-viewer-dialog";
+  LazyFastaViewerDialog,
+  LazyTaxonomyServiceChooser,
+  preloadCollectionDialog,
+} from "./lazy-collection-dialogs";
 import { openMemberTab } from "./open-member-tab";
 import type { SelectionServiceKind } from "./selection-service-chooser";
-import { TaxonomyServiceChooser } from "./taxonomy-service-chooser";
 import {
   exceedsReadLimit,
   type MatchingRowsRead,
@@ -97,7 +99,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "genome_ids",
     idKind: "genome",
-    singularLabel: "Strain",
+    singularLabel: resourceSingularLabels.strain,
     hasSelectableServices: true,
   },
   genome: {
@@ -106,7 +108,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "genome_id",
     idKind: "genome",
-    singularLabel: "Genome",
+    singularLabel: resourceSingularLabels.genome,
     hasSelectableServices: true,
   },
   genome_feature: {
@@ -118,7 +120,7 @@ const selectionActionsConfigByResource = {
     idField: "feature_id",
     idKind: "feature",
     genomeIdField: "genome_id",
-    singularLabel: "Feature",
+    singularLabel: resourceSingularLabels.genome_feature,
     hasSelectableServices: true,
   },
   genome_sequence: {
@@ -127,7 +129,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: ["features"],
     idField: "genome_id",
     idKind: "genome",
-    singularLabel: "Sequence",
+    singularLabel: resourceSingularLabels.genome_sequence,
     hasSelectableServices: true,
   },
   genome_amr: {
@@ -137,7 +139,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "genome_id",
     idKind: "genome",
-    singularLabel: "AMR Phenotype",
+    singularLabel: resourceSingularLabels.genome_amr,
     hasSelectableServices: false,
   },
   protein_feature: {
@@ -146,7 +148,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "genome_id",
     idKind: "genome",
-    singularLabel: "Domain or Motif",
+    singularLabel: resourceSingularLabels.protein_feature,
     hasSelectableServices: false,
   },
   protein_structure: {
@@ -155,7 +157,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "genome_id",
     idKind: "genome",
-    singularLabel: "Protein Structure",
+    singularLabel: resourceSingularLabels.protein_structure,
     hasSelectableServices: false,
   },
   sequence_feature: {
@@ -164,7 +166,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "id",
     idKind: "genome",
-    singularLabel: "Sequence Feature",
+    singularLabel: resourceSingularLabels.sequence_feature,
     hasSelectableServices: false,
   },
   epitope: {
@@ -173,7 +175,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "epitope_id",
     idKind: "genome",
-    singularLabel: "Epitope",
+    singularLabel: resourceSingularLabels.epitope,
     hasSelectableServices: false,
   },
   serology: {
@@ -182,7 +184,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "id",
     idKind: "genome",
-    singularLabel: "Serology",
+    singularLabel: resourceSingularLabels.serology,
     hasSelectableServices: false,
   },
   surveillance: {
@@ -191,7 +193,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "id",
     idKind: "genome",
-    singularLabel: "Surveillance",
+    singularLabel: resourceSingularLabels.surveillance,
     hasSelectableServices: false,
   },
   ppi: {
@@ -200,7 +202,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: ["feature_id_a", "feature_id_b"],
     idKind: "feature",
-    singularLabel: "Interaction",
+    singularLabel: resourceSingularLabels.ppi,
     hasSelectableServices: false,
   },
   experiment: {
@@ -209,7 +211,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: [],
     idField: "exp_id",
     idKind: "genome",
-    singularLabel: "Experiment",
+    singularLabel: resourceSingularLabels.experiment,
     hasSelectableServices: false,
   },
   bioset: {
@@ -218,7 +220,7 @@ const selectionActionsConfigByResource = {
     extraEnabledActionIds: ["biosets"],
     idField: "bioset_id",
     idKind: "genome",
-    singularLabel: "Bioset",
+    singularLabel: resourceSingularLabels.bioset,
     hasSelectableServices: false,
   },
 } as const satisfies Partial<
@@ -589,6 +591,11 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
 } {
   const [taxonomyServiceIds, setTaxonomyServiceIds] = useState<string[]>([]);
   const [isTaxonomyServiceOpen, setIsTaxonomyServiceOpen] = useState(false);
+  // Each dialog mounts from its first open on, so it keeps its close animation.
+  const [hasOpenedTaxonomyServices, setHasOpenedTaxonomyServices] =
+    useState(false);
+  // Redundant with `fastaView`; kept to match the other three gates.
+  const [hasOpenedFasta, setHasOpenedFasta] = useState(false);
   const pendingTaxonomyActionRef = useRef<SearchActionId | null>(null);
   /** SERVICES, which takes focus back when the Taxonomy chooser closes. */
   const taxonomyServicesButtonRef = useRef<HTMLButtonElement>(null);
@@ -655,8 +662,10 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     if (actionId === "services") {
       pendingTaxonomyActionRef.current = actionId;
       setLoadingActionIds([actionId]);
+      preloadCollectionDialog("taxonomyServices");
       try {
         setTaxonomyServiceIds(await resolveSelectedTaxonIds());
+        setHasOpenedTaxonomyServices(true);
         setIsTaxonomyServiceOpen(true);
       } catch (error) {
         if (!(error instanceof CancelledError)) {
@@ -763,9 +772,11 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     if (pendingFastaActionRef.current) return;
     pendingFastaActionRef.current = true;
     setLoadingActionIds(["fasta"]);
+    preloadCollectionDialog("fasta");
     try {
       const view = await readFeatureFastaView(resolveActionRows, fastaTypes);
       setFastaView(view);
+      setHasOpenedFasta(true);
       setIsFastaOpen(true);
     } catch (error) {
       if (!(error instanceof CancelledError)) {
@@ -897,6 +908,11 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       resolveActionRows={resolveActionRows}
       onError={onError}
       onOtherAction={dispatchAction}
+      onOtherActionIntent={(actionId) => {
+        if (actionId === "fasta" && offersFasta) {
+          preloadCollectionDialog("fasta");
+        }
+      }}
     />
   ) : (
     // Reached only for resources with no `selectionActionsConfigByResource`
@@ -908,14 +924,19 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
       loadingActionIds={loadingActionIds}
       actionRefs={{ services: taxonomyServicesButtonRef }}
       onAction={dispatchAction}
+      onActionIntent={(actionId) => {
+        if (profile.resource === "taxonomy" && actionId === "services") {
+          preloadCollectionDialog("taxonomyServices");
+        }
+      }}
     />
   );
 
   // Here, not in the action bar: a failed background refetch drops the bar,
   // which would take an open dialog with it.
   const fastaDialog =
-    offersFasta && fastaView ? (
-      <FastaViewerDialog
+    offersFasta && hasOpenedFasta && fastaView ? (
+      <LazyFastaViewerDialog
         open={isFastaOpen}
         onOpenChange={setIsFastaOpen}
         resource="genome_feature"
@@ -932,12 +953,14 @@ export function useResourceCollectionActions<Row extends DataTableRow>({
     actionBar: withDownloadTile(bar),
     actionDialogs:
       profile.resource === "taxonomy" ? (
-        <TaxonomyServiceChooser
-          open={isTaxonomyServiceOpen}
-          onOpenChange={setIsTaxonomyServiceOpen}
-          taxonIds={taxonomyServiceIds}
-          finalFocus={taxonomyServicesButtonRef}
-        />
+        hasOpenedTaxonomyServices ? (
+          <LazyTaxonomyServiceChooser
+            open={isTaxonomyServiceOpen}
+            onOpenChange={setIsTaxonomyServiceOpen}
+            taxonIds={taxonomyServiceIds}
+            finalFocus={taxonomyServicesButtonRef}
+          />
+        ) : null
       ) : (
         fastaDialog
       ),

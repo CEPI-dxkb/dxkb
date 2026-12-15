@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -37,14 +36,14 @@ import {
   selectionServicesMaxRows,
 } from "@/lib/views/collection-selection";
 import { serializeResourceRows } from "./resource-export";
+import type { CopyColumnMode } from "./collection-copy-dialog";
 import {
-  CollectionCopyDialog,
-  type CopyColumnMode,
-} from "./collection-copy-dialog";
-import {
-  SelectionServiceChooser,
-  type SelectionServiceKind,
-} from "./selection-service-chooser";
+  LazyCollectionCopyDialog,
+  LazySelectionServiceChooser,
+  LazySelectionToGroupDialog,
+  preloadCollectionDialog,
+} from "./lazy-collection-dialogs";
+import type { SelectionServiceKind } from "./selection-service-chooser";
 
 const groupTargetByKind = {
   genome: {
@@ -125,23 +124,8 @@ interface CollectionSelectionActionsProps {
   ) => Promise<Record<string, unknown>[]>;
   onError: (message: string | null) => void;
   onOtherAction?: (actionId: SearchActionId) => void;
-}
-
-// The group dialog loads on the group action's first run, preloaded while the
-// selection's IDs resolve.
-const SelectionToGroupDialog = dynamic(
-  () =>
-    import("@/components/workspace/selection-to-group-dialog").then(
-      (module) => module.SelectionToGroupDialog,
-    ),
-  { ssr: false },
-);
-
-// A failed load is left to the render, which reports it.
-function preloadGroupDialog(): void {
-  import("@/components/workspace/selection-to-group-dialog").catch(
-    () => undefined,
-  );
+  /** Pointer or focus on a tile of an `onOtherAction` action, for preloading its dialog. */
+  onOtherActionIntent?: (actionId: SearchActionId) => void;
 }
 
 /**
@@ -168,6 +152,7 @@ export function CollectionSelectionActions({
   resolveActionRows,
   onError,
   onOtherAction,
+  onOtherActionIntent,
 }: CollectionSelectionActionsProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -181,8 +166,10 @@ export function CollectionSelectionActions({
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [isCopyOpen, setIsCopyOpen] = useState(false);
   const [isServiceOpen, setIsServiceOpen] = useState(false);
+  // Each dialog mounts from its first open on, so it keeps its close animation.
+  const [hasOpenedCopy, setHasOpenedCopy] = useState(false);
+  const [hasOpenedServices, setHasOpenedServices] = useState(false);
   const [isGroupOpen, setIsGroupOpen] = useState(false);
-  // Mounted from the first open on, so it keeps its close animation.
   const [hasOpenedGroup, setHasOpenedGroup] = useState(false);
   const [loadingActionIds, setLoadingActionIds] = useState<SearchActionId[]>(
     [],
@@ -239,6 +226,8 @@ export function CollectionSelectionActions({
     }
     onError(null);
     if (actionId === "copyRows") {
+      preloadCollectionDialog("copy");
+      setHasOpenedCopy(true);
       setIsCopyOpen(true);
       return;
     }
@@ -285,6 +274,7 @@ export function CollectionSelectionActions({
           router.push(href);
         }
       } else if (actionId === "services") {
+        preloadCollectionDialog("services");
         setSelectionIds(
           await resolveSelectionIds({
             maxRows: selectionServicesMaxRows,
@@ -293,9 +283,10 @@ export function CollectionSelectionActions({
             advice: "Narrow the selection and try again.",
           }),
         );
+        setHasOpenedServices(true);
         setIsServiceOpen(true);
       } else if (opensGroup) {
-        preloadGroupDialog();
+        preloadCollectionDialog("group");
         setGroupIds(
           await resolveSelectionIds({
             maxRows: selectionGroupMaxRows,
@@ -413,27 +404,42 @@ export function CollectionSelectionActions({
         onAction={(actionId) => {
           void runAction(actionId);
         }}
+        onActionIntent={(actionId) => {
+          if (!actionIds.includes(actionId)) {
+            onOtherActionIntent?.(actionId);
+          } else if (actionId === "copyRows") {
+            preloadCollectionDialog("copy");
+          } else if (actionId === "services") {
+            preloadCollectionDialog("services");
+          } else if (actionId === "group" && isAuthenticated) {
+            preloadCollectionDialog("group");
+          }
+        }}
       />
-      <CollectionCopyDialog
-        open={isCopyOpen}
-        onOpenChange={setIsCopyOpen}
-        label={label}
-        selectedCount={selectedCount}
-        onCopy={copySelectedRows}
-        finalFocus={copyButtonRef}
-      />
-      <SelectionServiceChooser
-        open={isServiceOpen}
-        onOpenChange={setIsServiceOpen}
-        label={label}
-        ids={selectionIds}
-        kind={idKind}
-        workspaceUsername={user ? workspaceUsername(user) : undefined}
-        signInHref={signInHref}
-        finalFocus={servicesButtonRef}
-      />
+      {hasOpenedCopy && (
+        <LazyCollectionCopyDialog
+          open={isCopyOpen}
+          onOpenChange={setIsCopyOpen}
+          label={label}
+          selectedCount={selectedCount}
+          onCopy={copySelectedRows}
+          finalFocus={copyButtonRef}
+        />
+      )}
+      {hasOpenedServices && (
+        <LazySelectionServiceChooser
+          open={isServiceOpen}
+          onOpenChange={setIsServiceOpen}
+          label={label}
+          ids={selectionIds}
+          kind={idKind}
+          workspaceUsername={user ? workspaceUsername(user) : undefined}
+          signInHref={signInHref}
+          finalFocus={servicesButtonRef}
+        />
+      )}
       {user && hasOpenedGroup && (
-        <SelectionToGroupDialog
+        <LazySelectionToGroupDialog
           open={isGroupOpen}
           onOpenChange={setIsGroupOpen}
           finalFocus={groupButtonRef}

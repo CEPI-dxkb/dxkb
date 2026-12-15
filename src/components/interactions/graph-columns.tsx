@@ -27,9 +27,9 @@ interface GraphColumnsProps {
  * their pixel width when the window changes size, so the canvas takes the difference. Double-click
  * a handle to restore its column's default. The widths are saved as a device preference.
  *
- * Each slot must fill its panel (`h-full`): the panel is the sized box, not the content. A wrapper
- * draws the one frame around all three (it sits inset in the tab's fill region); the resize handles
- * draw the dividers, so a slot draws no outer border of its own.
+ * Each slot must fill its panel (`h-full`): the panel is the sized box, not the content. The Graph's
+ * `GridCard` draws the one frame around the toolbar and all three columns; the resize handles draw
+ * the dividers, so neither this nor a slot draws an outer border of its own.
  */
 export function GraphColumns({ list, canvas, details }: GraphColumnsProps) {
   // The library writes a panel's id straight into the DOM, so namespace it per instance.
@@ -60,7 +60,7 @@ export function GraphColumns({ list, canvas, details }: GraphColumnsProps) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <ResizablePanelGroup
         orientation="horizontal"
         className="min-h-0 flex-1"

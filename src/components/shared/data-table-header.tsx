@@ -12,6 +12,8 @@ import { clsx } from "cn";
 interface DataTableHeaderProps {
   table: DataTableInstance;
   columnSizes: ColumnSizes;
+  /** The body rows carry `aria-rowindex`, so the header row is row 1. */
+  rowIndexed?: boolean;
   /** The data column pinned beside the select column, if any. */
   stickyColumnId?: string;
   onColumnOrderChange?: DataTableProps["onColumnOrderChange"];
@@ -32,6 +34,7 @@ const reorderEdgeGuard = 12;
 export function DataTableHeader({
   table,
   columnSizes,
+  rowIndexed = false,
   stickyColumnId,
   onColumnOrderChange,
   resizingColumnId,
@@ -88,6 +91,7 @@ export function DataTableHeader({
         <TableRow
           key={headerGroup.id}
           variant="muted-header"
+          aria-rowindex={rowIndexed ? 1 : undefined}
           className="flex"
         >
           {headerGroup.headers.map((header) => {

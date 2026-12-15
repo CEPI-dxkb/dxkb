@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { SearchActionBar, notReady } from "../search-action-bar";
@@ -447,5 +447,72 @@ describe("SearchActionBar (taxonomy)", () => {
       );
     });
 
+    it("fires onActionIntent on a runnable tile's hover and keyboard focus", async () => {
+      const user = userEvent.setup();
+      const onActionIntent = vi.fn();
+      render(
+        <SearchActionBar
+          selectedCount={1}
+          searchType="taxonomy"
+          onActionIntent={onActionIntent}
+        />,
+      );
+      const overview = screen.getByRole("button", { name: "Taxon overview" });
+
+      await user.hover(overview);
+      expect(onActionIntent).toHaveBeenCalledTimes(1);
+      expect(onActionIntent).toHaveBeenLastCalledWith("taxonOverview");
+
+      act(() => {
+        overview.focus();
+      });
+      expect(onActionIntent).toHaveBeenCalledTimes(2);
+      expect(onActionIntent).toHaveBeenLastCalledWith("taxonOverview");
+    });
+
+    it("never fires onActionIntent for a blocked tile, whatever blocks it", async () => {
+      const user = userEvent.setup();
+      const onActionIntent = vi.fn();
+      const { unmount } = render(
+        <SearchActionBar
+          selectedCount={0}
+          searchType="taxonomy"
+          onActionIntent={onActionIntent}
+        />,
+      );
+      // Nothing selected: every tile is blocked ("Select rows first", or not
+      // ready yet).
+      for (const tile of screen.getAllByRole("button")) {
+        expect(isBlocked(tile)).toBe(true);
+        await user.hover(tile);
+        act(() => {
+          tile.focus();
+        });
+      }
+      expect(onActionIntent).not.toHaveBeenCalled();
+      unmount();
+
+      // A consumer's reason blocks Genomes; Group, beside it, still runs.
+      render(
+        <SearchActionBar
+          selectedCount={1}
+          searchType="strain"
+          enabledActions={["genomes", "group"]}
+          disabledActions={{
+            genomes: "No genomes are associated with this strain",
+          }}
+          onActionIntent={onActionIntent}
+        />,
+      );
+      const genomes = screen.getByRole("button", { name: /^genomes$/i });
+      await user.hover(genomes);
+      act(() => {
+        genomes.focus();
+      });
+      expect(onActionIntent).not.toHaveBeenCalled();
+
+      await user.hover(screen.getByRole("button", { name: /^group$/i }));
+      expect(onActionIntent).toHaveBeenCalledExactlyOnceWith("group");
+    });
   });
 });

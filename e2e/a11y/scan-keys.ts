@@ -35,6 +35,8 @@ export const nonRouteScanKeys: readonly string[] = [
   "jobs/empty",
   "jobs/failed-row",
   "search/no-results",
+  "collection-download/open",
+  "epitope/all-results-selected",
   "command-palette/open",
   "settings/error-toast",
   "interactions/graph",

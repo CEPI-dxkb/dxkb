@@ -441,7 +441,7 @@ describe("BlastHitsRail", () => {
 
     await user.click(screen.getByRole("button", { name: /^copy$/i }));
     await user.click(
-      screen.getByRole("button", { name: "All Columns (with headers)" }),
+      await screen.findByRole("button", { name: "All Columns (with headers)" }),
     );
 
     await waitFor(() => {

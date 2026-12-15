@@ -9,9 +9,9 @@ import { downloadBlob } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { fastaUnavailableMessage } from "@/lib/data-api/fasta-messages";
 import {
   FastaViewerDialog,
-  fastaUnavailableMessage,
   type FastaViewerDialogProps,
 } from "../fasta-viewer-dialog";
 

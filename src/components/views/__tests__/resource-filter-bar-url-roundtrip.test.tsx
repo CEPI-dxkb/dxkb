@@ -9,6 +9,7 @@ import {
 } from "@/lib/views/collection-state";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
+import { GridCard } from "@/components/shared/grid/grid-card";
 import { ResourceFilterBar } from "../resource-filter-bar";
 
 stubMenuLayout();
@@ -157,6 +158,36 @@ describe("ResourceFilterBar through the Genome URL state", () => {
       expect(addressFilters()[field]).toEqual([value]);
     },
   );
+
+  // A collection's layout: the bar is the kit's `GridToolbar` row (search, Filters, pills) at the
+  // top of the `GridCard` that holds the grid.
+  it("keeps a pick made in the grid card's GridToolbar and writes it to the URL", async () => {
+    const user = userEvent.setup();
+    render(
+      <GridCard toolbar={<Page />}>
+        <div role="region" aria-label="Genomes results table" tabIndex={0} />
+      </GridCard>,
+    );
+    const toolbar = screen.getByRole("toolbar", { name: "Filters" });
+    expect(toolbar.closest("[data-grid-card]")).not.toBeNull();
+    expect(
+      within(toolbar).getByRole("searchbox", { name: "Search keywords" }),
+    ).toBeInTheDocument();
+    await openFilters(user);
+    vi.useFakeTimers();
+
+    const value = pickableValue("isolation_country");
+    pick("Isolation Country", value);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    expect(valueOption("Isolation Country", value)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(addressFilters().isolation_country).toEqual([value]);
+  });
 
   it.each([
     ["Isolation Country first", ["Isolation Country", "State/Province"]],

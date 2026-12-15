@@ -372,15 +372,23 @@ describe("CollectionSelectionActions", () => {
   );
 
   it("drops COPY quietly when the query it waits for is replaced", async () => {
-    userEvent.setup();
+    const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    Object.assign(copyDialog, { onCopy: undefined });
     renderStrainActions({
       resolveActionRows: vi.fn(() => Promise.reject(new CancelledError())),
+    });
+
+    // The dialog mounts on the first COPY press.
+    await user.click(screen.getByRole("button", { name: /^copy$/i }));
+    await waitFor(() => {
+      expect(copyDialog.onCopy).toBeDefined();
     });
 
     await expect(copyDialog.onCopy?.("all", true)).resolves.toBeUndefined();
     expect(writeText).not.toHaveBeenCalled();
   });
+
 });
 
 describe("CollectionSelectionActions GENOMES id source", () => {

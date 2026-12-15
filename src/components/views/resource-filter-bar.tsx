@@ -1,6 +1,11 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import {
+  useImperativeHandle,
+  useOptimistic,
+  useTransition,
+  type Ref,
+} from "react";
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type {
@@ -18,6 +23,12 @@ import type {
   ExplicitRqlView,
 } from "./collection-filters/types";
 import type { ResourceCollectionFacet } from "./resource-collection";
+
+/** What the owner of a bar can ask of it besides props. */
+export interface ResourceFilterBarControl {
+  /** The toolbar's Clear all: the filters, and the keyword draft with its pending timer. */
+  clearAll: () => void;
+}
 
 export interface ResourceFilterBarProps extends CollectionColumnControls {
   layoutKey: string;
@@ -45,6 +56,8 @@ export interface ResourceFilterBarProps extends CollectionColumnControls {
     clearRql?: boolean;
     clearAll?: boolean;
   }) => void;
+  /** Lets the owner run the toolbar's Clear all (the empty state's Clear filters does). */
+  controlRef?: Ref<ResourceFilterBarControl>;
 }
 
 export function ResourceFilterBar({
@@ -66,9 +79,12 @@ export function ResourceFilterBar({
   keywordPlaceholder,
   flushKeywordOnUnmount = false,
   onChange,
+  controlRef,
   columns,
   setColumns,
   resetColumns,
+  density,
+  onDensityChange,
 }: ResourceFilterBarProps) {
   const hasExplicitRql = explicitRql !== undefined;
   // A pick is shown at once and kept while its write is in flight: `onChange`
@@ -126,6 +142,25 @@ export function ResourceFilterBar({
     });
   };
 
+  const clearAll = () => {
+    // The explicit rql has its own control (the chip's ×), so Clear all
+    // leaves it alone; it only carries on a replacement a pick started.
+    const clearRql = Boolean(pending?.clearRql);
+    // Also cancels a keyword still in its debounce, which would otherwise
+    // commit after the clear and undo it.
+    setKeywordDraft("");
+    startTransition(() => {
+      setPending({ filters: {}, clearRql });
+      onChange({
+        keyword: undefined,
+        filters: {},
+        clearRql,
+        clearAll: true,
+      });
+    });
+  };
+  useImperativeHandle(controlRef, () => ({ clearAll }));
+
   return (
     <CollectionToolbar
       keyword={keywordDraft}
@@ -161,21 +196,7 @@ export function ResourceFilterBar({
         );
       }}
       setFieldValues={setFieldValues}
-      clearAll={() => {
-        // The explicit rql has its own control (the chip's ×), so Clear all
-        // leaves it alone; it only carries on a replacement a pick started.
-        const clearRql = Boolean(pending?.clearRql);
-        setKeywordDraft("");
-        startTransition(() => {
-          setPending({ filters: {}, clearRql });
-          onChange({
-            keyword: undefined,
-            filters: {},
-            clearRql,
-            clearAll: true,
-          });
-        });
-      }}
+      clearAll={clearAll}
       canClear={
         Boolean(keywordDraft) || Object.keys(shownFilters).length > 0
       }
@@ -184,6 +205,8 @@ export function ResourceFilterBar({
       columns={columns}
       setColumns={setColumns}
       resetColumns={resetColumns}
+      density={density}
+      onDensityChange={onDensityChange}
     />
   );
 }

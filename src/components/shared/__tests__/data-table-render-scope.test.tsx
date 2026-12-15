@@ -3,6 +3,7 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import * as reactVirtual from "@tanstack/react-virtual";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { applyGridKey } from "@/lib/grid/cursor";
 import { createPendingNavigation } from "@/test-helpers/pending-navigation";
 import { DataTable, type DataTableProps } from "../data-table";
 import { DataTableFooter } from "../data-table-footer";
@@ -402,6 +403,110 @@ describe("DataTable modifier keys", () => {
     expect(formatCalls()).toBe(before);
     expect(vi.mocked(DataTableHeader).mock.calls).toHaveLength(headerRenders);
     expect(vi.mocked(DataTableFooter).mock.calls).toHaveLength(footerRenders);
+  });
+});
+
+/** An owner that keeps the cursor and the anchor, as `ResourceCollection` does. */
+function CursorOwner({ onRangeSelect }: { onRangeSelect?: (id: string) => void }) {
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [cursorId, setCursorId] = useState<string | null>(null);
+  const [anchorId, setAnchorId] = useState<string | null>(null);
+  const pageIds = rows.map((row) => row.genome_id);
+  return (
+    <>
+      <output data-testid="cursor">{cursorId}</output>
+      <output data-testid="anchor">{anchorId}</output>
+      <DataTable
+        id="cursor-owner"
+        data={rows}
+        columns={columns}
+        totalItems={rows.length}
+        resource="genome"
+        rowSelection={rowSelection}
+        onRowSelectionChange={setRowSelection}
+        cursorRowId={cursorId}
+        anchorRowId={anchorId}
+        onAnchorChange={(id) => {
+          setCursorId(id);
+          setAnchorId(id);
+        }}
+        onRangeSelect={(id) => {
+          setCursorId(id);
+          onRangeSelect?.(id);
+        }}
+        onKeyAction={(action, keyCursorId) => {
+          const effect = applyGridKey(action, {
+            pageIds,
+            cursorId: keyCursorId,
+            anchorId,
+            selectedIds: Object.keys(rowSelection),
+          });
+          if (!effect) return;
+          setCursorId(effect.cursorId);
+          setAnchorId(effect.anchorId);
+          if (effect.selection) {
+            setRowSelection(
+              Object.fromEntries(effect.selection.map((id) => [id, true])),
+            );
+          }
+        }}
+      />
+    </>
+  );
+}
+
+function pressOnGrid(key: string, init: { shiftKey?: boolean } = {}) {
+  fireEvent.keyDown(screen.getByRole("region"), { key, ...init });
+}
+
+describe("DataTable with an owner's anchor", () => {
+  it("ranges a Shift-click from where the arrows left the anchor", () => {
+    render(<CursorOwner />);
+    fireEvent.click(rowOf(1));
+    for (let step = 0; step < 4; step += 1) pressOnGrid("ArrowDown");
+    expect(selectedIndexes()).toEqual([5]);
+
+    fireEvent.click(rowOf(8), { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([5, 6, 7, 8]);
+    expect(screen.getByTestId("cursor")).toHaveTextContent("100.8");
+    expect(screen.getByTestId("anchor")).toHaveTextContent("100.5");
+  });
+
+  it("extends a Shift-click's range with Shift+Down from the same anchor", () => {
+    render(<CursorOwner />);
+    fireEvent.click(rowOf(2));
+    fireEvent.click(rowOf(4), { shiftKey: true });
+    expect(selectedIndexes()).toEqual([2, 3, 4]);
+
+    pressOnGrid("ArrowDown", { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([2, 3, 4, 5]);
+    expect(screen.getByTestId("cursor")).toHaveTextContent("100.5");
+    expect(screen.getByTestId("anchor")).toHaveTextContent("100.2");
+  });
+
+  it("ranges a Shift-click from the row a checkbox just unchecked", () => {
+    render(<CursorOwner />);
+    fireEvent.click(checkboxOf(3));
+    fireEvent.click(checkboxOf(1));
+    fireEvent.click(checkboxOf(3));
+    expect(selectedIndexes()).toEqual([1]);
+    expect(screen.getByTestId("anchor")).toHaveTextContent("100.3");
+
+    fireEvent.click(rowOf(6), { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([3, 4, 5, 6]);
+  });
+
+  it("reports a Shift-click on a checkbox as a range to its row", () => {
+    const onRangeSelect = vi.fn();
+    render(<CursorOwner onRangeSelect={onRangeSelect} />);
+    fireEvent.click(rowOf(3));
+    fireEvent.click(checkboxOf(6), { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([3, 4, 5, 6]);
+    expect(onRangeSelect).toHaveBeenCalledWith("100.6");
   });
 });
 

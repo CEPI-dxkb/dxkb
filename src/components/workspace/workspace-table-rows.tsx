@@ -9,7 +9,7 @@ import { isFolderType } from "@/lib/services/workspace/utils";
 import { columnClassMap } from "./workspace-table-columns";
 import { orderedCells } from "@/components/shared/file-table-utils";
 import {
-  useDataTableBody,
+  useFileTableBody,
   type FileTableFeatures,
 } from "@/components/shared/file-table";
 import { clsx } from "cn";
@@ -47,7 +47,8 @@ function SpecialRow({
       {cells.map((cell) => {
         const className = clsx(
           cell.id === "name" ? "pl-6" : "pl-2",
-           
+          // One row height: FileTable places the data rows below it by it.
+          "h-(--grid-row-h) py-0",
           cell.metaClassName,
         );
         return (
@@ -99,7 +100,7 @@ export function DataRow({
   onItemClick,
   onItemDoubleClick,
 }: DataRowProps) {
-  const { columnOrder } = useDataTableBody<WorkspaceItem>();
+  const { columnOrder } = useFileTableBody<WorkspaceItem>();
   const item = row.original;
   const isNavigable = isFolderType(item.type);
 
@@ -163,7 +164,8 @@ export function DataRow({
         const metaCls = cell.column.columnDef.meta?.className;
         const className = clsx(
           cell.column.id === "name" ? "pl-6" : "pl-2",
-          "overflow-hidden",
+          // One row height: FileTable's virtualizer places rows by it.
+          "h-(--grid-row-h) overflow-hidden py-0",
           metaCls ?? "",
         );
         return (

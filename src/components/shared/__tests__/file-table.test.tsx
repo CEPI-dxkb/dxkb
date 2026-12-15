@@ -1,11 +1,19 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import {
-  DataTable,
+  FileTable,
   type FileTableFeatures,
-  useDataTableBody,
+  useFileTableBody,
+  useFileTableColumnControls,
 } from "../file-table";
 
 interface Row {
@@ -43,7 +51,7 @@ function pointerDrag(
 }
 
 function Body() {
-  const { rows: tableRows } = useDataTableBody<Row>();
+  const { rows: tableRows } = useFileTableBody<Row>();
   return tableRows.map((row) => (
     <tr key={row.id}>
       <td>{row.original.name}</td>
@@ -58,7 +66,7 @@ beforeEach(() => {
 
 function renderTable() {
   return render(
-    <DataTable<Row>
+    <FileTable<Row>
       data={rows}
       columns={columns}
       defaultColumnOrder={["name", "size"]}
@@ -69,7 +77,7 @@ function renderTable() {
       layoutKey="test-files"
     >
       <Body />
-    </DataTable>,
+    </FileTable>,
   );
 }
 
@@ -278,7 +286,7 @@ describe("FileTable remembered layout", () => {
       JSON.stringify({ widths: { name: 300, size: 120 } }),
     );
     render(
-      <DataTable<Row>
+      <FileTable<Row>
         data={rows}
         columns={[...columns, { id: "owner", header: () => <OwnerHeader /> }]}
         defaultColumnOrder={["name", "size", "owner"]}
@@ -289,7 +297,7 @@ describe("FileTable remembered layout", () => {
         layoutKey="test-files"
       >
         <Body />
-      </DataTable>,
+      </FileTable>,
     );
     foreignWrite = JSON.stringify({ widths: { name: 300, size: 200 } });
     fireEvent.keyDown(
@@ -311,7 +319,7 @@ describe("FileTable remembered layout", () => {
 
     function renderThreeColumns() {
       const view = render(
-        <DataTable<Row>
+        <FileTable<Row>
           data={rows}
           columns={threeColumns}
           defaultColumnOrder={["name", "size", "owner"]}
@@ -322,7 +330,7 @@ describe("FileTable remembered layout", () => {
           layoutKey="test-files"
         >
           <Body />
-        </DataTable>,
+        </FileTable>,
       );
       Object.defineProperty(
         screen.getByRole("region", { name: "Data table" }),
@@ -390,16 +398,16 @@ describe("FileTable remembered layout", () => {
   });
 });
 
-describe("DataTable columnOrder identity", () => {
+describe("FileTable columnOrder identity", () => {
   it("keeps the same columnOrder array across a re-render with an unchanged layout", () => {
     localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
     const seen: string[][] = [];
     function Probe() {
-      seen.push(useDataTableBody<Row>().columnOrder);
+      seen.push(useFileTableBody<Row>().columnOrder);
       return null;
     }
     const table = () => (
-      <DataTable<Row>
+      <FileTable<Row>
         data={rows}
         columns={columns}
         defaultColumnOrder={["name", "size"]}
@@ -410,7 +418,7 @@ describe("DataTable columnOrder identity", () => {
         layoutKey="test-files"
       >
         <Probe />
-      </DataTable>
+      </FileTable>
     );
     const { rerender } = render(table());
     const first = seen[seen.length - 1];
@@ -418,6 +426,153 @@ describe("DataTable columnOrder identity", () => {
 
     rerender(table());
     expect(seen[seen.length - 1]).toBe(first);
+  });
+});
+
+describe("useFileTableColumnControls", () => {
+  const controlColumns = [
+    { id: "name", label: "Name" },
+    { id: "size", label: "Size" },
+  ];
+
+  function renderControls() {
+    return renderHook(() =>
+      useFileTableColumnControls("test-files", controlColumns),
+    );
+  }
+
+  it("lists every column in the saved order, with the columns the user hid", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ order: ["size", "name"], visibility: { size: false } }),
+    );
+    const { result } = renderControls();
+    expect(result.current.columns).toStrictEqual([
+      {
+        id: "size",
+        label: "Size",
+        visible: false,
+        defaultVisible: true,
+        defaultIndex: 1,
+      },
+      {
+        id: "name",
+        label: "Name",
+        visible: true,
+        defaultVisible: true,
+        defaultIndex: 0,
+      },
+    ]);
+  });
+
+  it("hides a column in the FileTable that shares its layout key", () => {
+    const { result } = renderControls();
+    renderTable();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(2);
+
+    act(() => {
+      result.current.setColumns({ visibility: { size: false } });
+    });
+
+    expect(storedLayout()).toStrictEqual({ visibility: { size: false } });
+    expect(
+      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toStrictEqual([expect.stringContaining("Name")]);
+    expect(result.current.columns.map((column) => column.visible)).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  it("stores only differences from the defaults, and resets both", () => {
+    const { result } = renderControls();
+
+    act(() => {
+      result.current.setColumns({
+        visibility: { size: false },
+        order: ["size", "name"],
+      });
+    });
+    expect(storedLayout()).toStrictEqual({
+      visibility: { size: false },
+      order: ["size", "name"],
+    });
+
+    act(() => {
+      result.current.setColumns({
+        visibility: { size: true },
+        order: ["name", "size"],
+      });
+    });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+
+    act(() => {
+      result.current.setColumns({ visibility: { name: false } });
+    });
+    act(() => {
+      result.current.resetColumns();
+    });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("keeps the saved widths when it writes", () => {
+    localStorage.setItem(storageKey, JSON.stringify({ widths: { name: 300 } }));
+    const { result } = renderControls();
+
+    act(() => {
+      result.current.setColumns({ visibility: { size: false } });
+    });
+
+    expect(storedLayout()).toStrictEqual({
+      widths: { name: 300 },
+      visibility: { size: false },
+    });
+  });
+});
+
+describe("FileTable stickyFirstColumn", () => {
+  function renderSticky() {
+    return render(
+      <FileTable<Row>
+        data={rows}
+        columns={columns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+        stickyFirstColumn
+      >
+        <Body />
+      </FileTable>,
+    );
+  }
+
+  const stickyHeaders = () =>
+    screen
+      .getAllByRole("columnheader")
+      .filter((cell) => cell.classList.contains("sticky"))
+      .map((cell) => cell.dataset.columnId);
+
+  it("pins the first visible column's header, following a reorder", () => {
+    localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
+    renderSticky();
+    expect(stickyHeaders()).toEqual(["size"]);
+  });
+
+  it("pins the next column when the first is hidden", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { name: false } }),
+    );
+    renderSticky();
+    expect(stickyHeaders()).toEqual(["size"]);
+  });
+
+  it("pins nothing by default", () => {
+    renderTable();
+    expect(stickyHeaders()).toEqual([]);
   });
 });
 
@@ -429,7 +584,7 @@ describe("FileTable column reordering", () => {
 
   function renderReorderable(layoutKey = "test-files", dndId = "table-a") {
     return render(
-      <DataTable<Row>
+      <FileTable<Row>
         data={rows}
         columns={threeColumns}
         defaultColumnOrder={["name", "size", "owner"]}
@@ -441,7 +596,7 @@ describe("FileTable column reordering", () => {
         dndId={dndId}
       >
         <Body />
-      </DataTable>,
+      </FileTable>,
     );
   }
 
@@ -549,6 +704,29 @@ describe("FileTable column reordering", () => {
     );
     expect(headerLabels()).toEqual(["Size", "Name", "Owner"]);
     expect(storedLayout()).toStrictEqual({ order: ["size", "name", "owner"] });
+  });
+
+  it("moves one visible column by keyboard, past a hidden one", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { size: false } }),
+    );
+    renderReorderable();
+    expect(headerLabels()).toEqual(["Name", "Owner"]);
+
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowRight" },
+    );
+
+    expect(headerLabels()).toEqual(["Owner", "Name"]);
+    expect(storedLayout()).toStrictEqual({
+      visibility: { size: false },
+      order: ["size", "owner", "name"],
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Moved Name column to position 2 of 2.",
+    );
   });
 
   it("ignores drops that did not originate from this table", () => {

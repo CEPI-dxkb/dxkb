@@ -13,6 +13,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+// jsdom lays nothing out, so the real virtualizer would draw no table rows.
+vi.mock("@tanstack/react-virtual", async () =>
+  (await import("@/test-helpers/draw-all-virtualizer")).drawAllVirtualizerMock(),
+);
+
 class ResizeObserverStub {
   observe() {
     return undefined;

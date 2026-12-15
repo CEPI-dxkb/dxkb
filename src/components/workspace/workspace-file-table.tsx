@@ -28,9 +28,11 @@ import {
   EmptyRow,
 } from "./workspace-table-rows";
 import {
-  DataTable,
-  type DataTableHandle,
-  useDataTableBody,
+  FileTable,
+  FileTableSpacer,
+  type FileTableHandle,
+  useFileTableBody,
+  useFileTableWindow,
 } from "@/components/shared/file-table";
 
 const defaultColumnOrder = [
@@ -70,7 +72,7 @@ export interface WorkspaceTableLoadError {
   onRetry: () => void;
 }
 
-export type WorkspaceDataTableHandle = DataTableHandle;
+export type WorkspaceDataTableHandle = FileTableHandle;
 
 function ErrorRow({
   colSpan,
@@ -128,7 +130,8 @@ function WorkspaceTableBody({
   onItemDoubleClick,
   loadError,
 }: WorkspaceTableBodyProps) {
-  const { rows, columnOrder, colSpan } = useDataTableBody<WorkspaceItem>();
+  const { rows, columnOrder, colSpan } = useFileTableBody<WorkspaceItem>();
+  const { virtualRows } = useFileTableWindow();
 
   return (
     <>
@@ -157,17 +160,26 @@ function WorkspaceTableBody({
           <EmptyRow colSpan={colSpan} />
         )
       ) : (
-        rows.map((row) => (
-          <DataRow
-            key={row.id}
-            row={row}
-            useSelectionMode={useSelectionMode}
-            isSelected={selectedPathSet.has(normalizePath(row.original.path))}
-            onSelect={onSelect}
-            onItemClick={onItemClick}
-            onItemDoubleClick={onItemDoubleClick}
-          />
-        ))
+        <>
+          <FileTableSpacer edge="top" />
+          {virtualRows.map((virtualRow) => {
+            const row = rows[virtualRow.index];
+            return (
+              <DataRow
+                key={row.id}
+                row={row}
+                useSelectionMode={useSelectionMode}
+                isSelected={selectedPathSet.has(
+                  normalizePath(row.original.path),
+                )}
+                onSelect={onSelect}
+                onItemClick={onItemClick}
+                onItemDoubleClick={onItemDoubleClick}
+              />
+            );
+          })}
+          <FileTableSpacer edge="bottom" />
+        </>
       )}
     </>
   );
@@ -204,11 +216,12 @@ export const WorkspaceDataTable = forwardRef<
   }
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const dataTableRef = useRef<DataTableHandle>(null);
+  const dataTableRef = useRef<FileTableHandle>(null);
   const isAtRoot = !path || path === "" || path === "/";
 
   useImperativeHandle(ref, () => ({
     focus: () => dataTableRef.current?.focus(),
+    scrollToRow: (index) => dataTableRef.current?.scrollToRow(index),
   }));
 
   const pathSegments = parsePathSegments(path);
@@ -307,7 +320,7 @@ export const WorkspaceDataTable = forwardRef<
       data-pending={isPending ? "" : undefined}
       className="h-full min-h-0 data-pending:opacity-60 motion-safe:transition-opacity"
     >
-      <DataTable<WorkspaceItem>
+      <FileTable<WorkspaceItem>
         ref={dataTableRef}
         data={items}
         columns={columns}
@@ -319,6 +332,8 @@ export const WorkspaceDataTable = forwardRef<
         onSort={handleSort}
         dndId="workspace-table-dnd"
         onKeyDown={handleKeyDown}
+        leadingRowCount={(showLeadingRow ? 1 : 0) + parentOffset}
+        cursorIndex={useSelectionMode ? getFocusedIndex() : undefined}
         ariaLabel="Workspace items"
         tabIndex={useSelectionMode ? 0 : undefined}
       >
@@ -336,7 +351,7 @@ export const WorkspaceDataTable = forwardRef<
           onItemDoubleClick={openItem}
           loadError={loadError}
         />
-      </DataTable>
+      </FileTable>
     </div>
   );
 });

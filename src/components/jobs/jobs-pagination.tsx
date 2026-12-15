@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { pageSizeOptions } from "@/lib/jobs/constants";
+import type { StatusReadCap } from "@/lib/jobs/status-groups";
 import { formatInteger } from "@/lib/number-format";
 
 const pageSizeItems = pageSizeOptions.map((size) => ({
@@ -31,6 +32,11 @@ interface JobsPaginationProps {
   totalOnPage: number;
   /** The list's length, which the range and the page count come from (BV-BRC's jobs and the merged-in runs). */
   totalTasks: number;
+  /**
+   * A Status filter's read cap (`readCapFor`): the pages stop at its rows, and a longer list says so,
+   * with the cap's advice, in place of the range.
+   */
+  readCap?: Pick<StatusReadCap, "rows" | "footerAdvice">;
   onPrevious: () => void;
   onNext: () => void;
   onPageSizeChange: (size: number) => void;
@@ -69,10 +75,14 @@ function rangeSummary(
   start: number,
   totalOnPage: number,
   total: number,
+  readCap: JobsPaginationProps["readCap"],
 ) {
   if (status === "loading") return "Loading jobs…";
   if (status === "error") return null;
   if (total === 0) return "No jobs found";
+  if (readCap !== undefined && total > readCap.rows) {
+    return `Showing the first ${formatInteger(readCap.rows)} of ${formatInteger(total)} jobs. ${readCap.footerAdvice}`;
+  }
   return (
     <>
       Showing {formatInteger(start + 1)}
@@ -88,21 +98,24 @@ export function JobsPagination({
   limit,
   totalOnPage,
   totalTasks,
+  readCap,
   onPrevious,
   onNext,
   onPageSizeChange,
   onPageChange,
 }: JobsPaginationProps) {
   const page = Math.floor(offset / limit) + 1;
-  const totalPages = Math.max(1, Math.ceil(totalTasks / limit));
+  const pageable =
+    readCap === undefined ? totalTasks : Math.min(totalTasks, readCap.rows);
+  const totalPages = Math.max(1, Math.ceil(pageable / limit));
   const hasPrevious = offset > 0;
-  const hasNext = offset + limit < totalTasks;
+  const hasNext = offset + limit < pageable;
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
     <div className="flex items-center justify-between p-2">
       <span className="text-xs text-muted-foreground">
-        {rangeSummary(status, offset, totalOnPage, totalTasks)}
+        {rangeSummary(status, offset, totalOnPage, totalTasks, readCap)}
       </span>
       <div className="flex items-center gap-1">
         <Select

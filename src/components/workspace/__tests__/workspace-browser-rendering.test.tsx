@@ -11,6 +11,11 @@ import { getWorkspaceMetadata } from "@/lib/services/workspace/shared";
 import type { UiPreferences } from "@/lib/ui-preferences/definitions";
 import { createUiPreferencesWrapper } from "@/test-helpers/react";
 
+// jsdom lays nothing out, so the real virtualizer would draw no table rows.
+vi.mock("@tanstack/react-virtual", async () =>
+  (await import("@/test-helpers/draw-all-virtualizer")).drawAllVirtualizerMock(),
+);
+
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({
     user: {
@@ -269,7 +274,7 @@ describe("WorkspaceBrowser rendering", () => {
     expect(
       screen
         .getByRole("button", { name: "Sort by Name" })
-        .querySelector(".lucide-arrow-up-down"),
+        .querySelector(".lucide-chevrons-up-down"),
     ).toBeInTheDocument();
   });
 

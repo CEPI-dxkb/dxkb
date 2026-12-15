@@ -7,8 +7,8 @@ import { statusConfig } from "@/lib/jobs/constants";
 import { getOutputName } from "@/lib/jobs/formatting";
 import { serviceDisplayName } from "@/lib/services/service-names";
 import type {
-  DataTableSort,
   FileTableFeatures,
+  FileTableSort,
 } from "@/components/shared/file-table";
 
 function StatusCell({ status }: { status: JobStatus }) {
@@ -133,8 +133,8 @@ const jobsColumns: ColumnDef<FileTableFeatures, JobListItem>[] = [
 ];
 
 export function useJobsColumns(
-  sort: DataTableSort,
-  onSortChange: (sort: DataTableSort) => void,
+  sort: FileTableSort,
+  onSortChange: (sort: FileTableSort) => void,
 ) {
   const handleSort = (field: string) => {
     if (sort.field === field) {

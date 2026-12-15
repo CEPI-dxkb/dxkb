@@ -26,14 +26,17 @@ import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs
 import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
 import {
-  DataTable,
-  type DataTableSort,
+  FileTable,
+  FileTableSpacer,
   type FileTableFeatures,
-  useDataTableBody,
+  type FileTableSort,
+  useFileTableBody,
+  useFileTableWindow,
 } from "@/components/shared/file-table";
 import { orderedCells } from "@/components/shared/file-table-utils";
 import { useTableKeyboardNavigation } from "@/hooks/use-table-keyboard-navigation";
 import { useJobsColumns } from "./jobs-table-columns";
+import type { JobStatusesUpdate } from "./jobs-filters";
 import { JobsToolbar } from "./jobs-toolbar";
 import { JobsActionBar } from "./jobs-action-bar";
 import { JobsPagination, type JobsListStatus } from "./jobs-pagination";
@@ -51,10 +54,12 @@ import { rerunJob } from "@/lib/rerun-utility";
 import {
   defaultJobsColumnOrder,
   activeJobStatuses,
-  queuedJobStatuses,
-  runningJobStatuses,
-  failedJobStatuses,
 } from "@/lib/jobs/constants";
+import {
+  rawStatusesFor,
+  readCapFor,
+  type JobStatusGroup,
+} from "@/lib/jobs/status-groups";
 import {
   addExternalRunCounts,
   compareJobsBy,
@@ -187,7 +192,8 @@ function JobDataRow({
         const metaCls = cell.column.columnDef.meta?.className;
         const className = clsx(
           cellIndex === 0 ? "pl-6" : "pl-2",
-          "overflow-hidden",
+          // One row height: the table's virtualizer places rows by it.
+          "h-(--grid-row-h) overflow-hidden py-0",
           metaCls ?? "",
         );
         return (
@@ -203,19 +209,20 @@ function JobDataRow({
 function JobsTableBody({
   selectedIds,
   searchQuery,
-  statusFilter,
+  statuses,
   serviceFilter,
   onSelect,
   onDoubleClick,
 }: {
   selectedIds: Set<string>;
   searchQuery: string;
-  statusFilter: string;
+  statuses: readonly JobStatusGroup[];
   serviceFilter: string;
   onSelect: JobDataRowProps["onSelect"];
   onDoubleClick: JobDataRowProps["onDoubleClick"];
 }) {
-  const { rows, colSpan, columnOrder } = useDataTableBody<JobListItem>();
+  const { rows, colSpan, columnOrder } = useFileTableBody<JobListItem>();
+  const { virtualRows } = useFileTableWindow();
 
   if (rows.length === 0) {
     return (
@@ -225,7 +232,7 @@ function JobsTableBody({
           className="py-12 pl-6 text-center"
         >
           <span className="text-muted-foreground">
-            {searchQuery || statusFilter !== "all" || serviceFilter !== "all"
+            {searchQuery || statuses.length > 0 || serviceFilter !== "all"
               ? "No jobs match your filters"
               : "No jobs found"}
           </span>
@@ -234,37 +241,48 @@ function JobsTableBody({
     );
   }
 
-  return rows.map((row) => (
-    <JobDataRow
-      key={row.id}
-      row={row}
-      columnOrder={columnOrder}
-      isSelected={selectedIds.has(row.original.id)}
-      onSelect={onSelect}
-      onDoubleClick={onDoubleClick}
-    />
-  ));
+  return (
+    <>
+      <FileTableSpacer edge="top" />
+      {virtualRows.map((virtualRow) => {
+        const row = rows[virtualRow.index];
+        return (
+          <JobDataRow
+            key={row.id}
+            row={row}
+            columnOrder={columnOrder}
+            isSelected={selectedIds.has(row.original.id)}
+            onSelect={onSelect}
+            onDoubleClick={onDoubleClick}
+          />
+        );
+      })}
+      <FileTableSpacer edge="bottom" />
+    </>
+  );
 }
-
-/** Filters that stand for several statuses (legacy groups queued + pending + init). */
-const statusFilterGroups: Partial<Record<string, readonly string[]>> = {
-  running: runningJobStatuses,
-  queued: queuedJobStatuses,
-  failed: failedJobStatuses,
-};
 
 function useJobsBrowser() {
   const router = useRouter();
 
   const [listState, setListState] = useJobsUrlState();
   const {
-    status: statusFilter,
+    statuses,
     service: serviceFilter,
     includeArchived,
     sort,
-    page,
+    page: requestedPage,
     pageSize,
   } = listState;
+  // The server filters BV-BRC's jobs by these statuses, and the runs are filtered here by the same
+  // ones. A filter spanning several backend statuses pages only through its cap's rows, so a page
+  // past them (a typed address) shows the cap's last page instead of the route's refusal; the
+  // address keeps the page it asked for, as it does for any page past the total.
+  const rawStatuses = rawStatusesFor(statuses);
+  const readCap = readCapFor(rawStatuses);
+  const page = readCap
+    ? Math.min(requestedPage, Math.ceil(readCap.rows / pageSize))
+    : requestedPage;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showJobNotFound, setShowJobNotFound] = useState(false);
 
@@ -339,6 +357,7 @@ function useJobsBrowser() {
   // bare dates on its server (in its own time zone, unverified).
   const pageRuns = filterExternalRuns(externalRuns, {
     service: serviceFilter,
+    statuses: rawStatuses,
     startTime,
     endTime,
   });
@@ -361,6 +380,7 @@ function useJobsBrowser() {
     app: serviceFilter !== "all" ? serviceFilter : undefined,
     startTime,
     endTime,
+    statuses,
     refetchInterval: hasActiveJobs ? 10_000 : 30_000,
   });
 
@@ -371,6 +391,7 @@ function useJobsBrowser() {
     sort.field,
     sort.direction,
     serviceFilter,
+    statuses,
     startTime,
     endTime,
   ]);
@@ -449,14 +470,6 @@ function useJobsBrowser() {
   const filteredJobs = jobs.filter((job) => {
     if (!job.id || !job.app) return false;
 
-    if (statusFilter !== "all") {
-      const group = statusFilterGroups[statusFilter];
-      const matches = group
-        ? group.includes(job.status)
-        : job.status === statusFilter;
-      if (!matches) return false;
-    }
-
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const outputName =
@@ -493,7 +506,7 @@ function useJobsBrowser() {
     });
   };
 
-  const handleSortChange = (next: DataTableSort) => {
+  const handleSortChange = (next: FileTableSort) => {
     setListState({ sort: next, page: 1 });
   };
   const { columns, handleSort } = useJobsColumns(sort, handleSortChange);
@@ -513,8 +526,9 @@ function useJobsBrowser() {
     clearSelection();
   };
 
-  const handleStatusFilterChange = (value: string) => {
-    setListState({ status: value, page: 1 });
+  const handleStatusesChange = (update: JobStatusesUpdate) => {
+    // Applied to the live URL, so a second toggle before the first renders keeps the first.
+    setListState((live) => ({ statuses: update(live.statuses), page: 1 }));
     clearSelection();
   };
 
@@ -665,8 +679,8 @@ function useJobsBrowser() {
           <JobsToolbar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            statusFilter={statusFilter}
-            onStatusFilterChange={handleStatusFilterChange}
+            statuses={statuses}
+            onStatusesChange={handleStatusesChange}
             serviceFilter={serviceFilter}
             onServiceFilterChange={handleServiceFilterChange}
             availableServices={availableServices}
@@ -681,6 +695,7 @@ function useJobsBrowser() {
             isRefreshing={isFetching}
             statusSummary={statusSummary}
             summaryError={toolbarSummaryError}
+            filtersSummaryError={summaryErrorMessage}
             dataUpdatedAt={dataUpdatedAt}
             dateFrom={dateFrom}
             dateTo={dateTo}
@@ -698,7 +713,7 @@ function useJobsBrowser() {
           ) : null}
           {listStatus !== "error" || jobs.length > 0 ? (
             <div className="min-h-0 flex-1">
-              <DataTable<JobListItem>
+              <FileTable<JobListItem>
                 data={filteredJobs}
                 columns={columns}
                 defaultColumnOrder={defaultJobsColumnOrder}
@@ -709,18 +724,19 @@ function useJobsBrowser() {
                 onSort={handleSort}
                 dndId="jobs-table-dnd"
                 onKeyDown={handleKeyDown}
+                cursorIndex={getFocusedIndex()}
                 ariaLabel="Jobs list"
                 tabIndex={0}
               >
                 <JobsTableBody
                   selectedIds={selectedIds}
                   searchQuery={searchQuery}
-                  statusFilter={statusFilter}
+                  statuses={statuses}
                   serviceFilter={serviceFilter}
                   onSelect={handleSelect}
                   onDoubleClick={handleDoubleClick}
                 />
-              </DataTable>
+              </FileTable>
             </div>
           ) : null}
         </div>
@@ -732,6 +748,7 @@ function useJobsBrowser() {
             limit={pageSize}
             totalOnPage={filteredJobs.length}
             totalTasks={merged.total}
+            readCap={readCap}
             onPrevious={handlePrevious}
             onNext={handleNext}
             onPageSizeChange={handlePageSizeChange}

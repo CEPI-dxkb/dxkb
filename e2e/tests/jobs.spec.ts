@@ -28,7 +28,7 @@ test.describe("jobs page", () => {
 
     const expectFiltersRestored = async () => {
       await jobs.expectUrlParams({ status: "completed", q: "assembly" });
-      await jobs.expectStatus("Completed");
+      await jobs.expectStatuses(["Completed"]);
       await jobs.expectSearch("assembly");
       await expect(jobs.rowById("job-001")).toBeVisible();
     };
@@ -69,13 +69,13 @@ test.describe("jobs page", () => {
 
     await page.goBack();
     await jobs.expectUrlParams({ status: "completed", sort: null });
-    await jobs.expectStatus("Completed");
+    await jobs.expectStatuses(["Completed"]);
     await jobs.expectSort("Start", "none");
     await jobs.expectSort("Submit", "descending");
 
     await page.goBack();
     await expect(page).toHaveURL(/\/jobs$/);
-    await jobs.expectStatus("All Status");
+    await jobs.expectStatuses([]);
   });
 
   test("a search is its own Back step after a filter change", async ({ page }) => {
@@ -92,11 +92,11 @@ test.describe("jobs page", () => {
 
     await page.goBack();
     await jobs.expectUrlParams({ status: "completed", q: null });
-    await jobs.expectStatus("Completed");
+    await jobs.expectStatuses(["Completed"]);
     await jobs.expectSearch("");
 
     await page.goBack();
     await expect(page).toHaveURL(/\/jobs$/);
-    await jobs.expectStatus("All Status");
+    await jobs.expectStatuses([]);
   });
 });

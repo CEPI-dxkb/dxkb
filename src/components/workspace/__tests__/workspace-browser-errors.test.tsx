@@ -20,6 +20,11 @@ const signedIn = vi.hoisted(() => ({
   },
 }));
 
+// jsdom lays nothing out, so the real virtualizer would draw no table rows.
+vi.mock("@tanstack/react-virtual", async () =>
+  (await import("@/test-helpers/draw-all-virtualizer")).drawAllVirtualizerMock(),
+);
+
 vi.mock("@/lib/auth/provider", () => ({
   useAuth: () => ({
     user: signedIn.user,

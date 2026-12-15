@@ -1,7 +1,5 @@
 "use client";
 
-
-
 import {
   Search,
   RefreshCw,
@@ -19,25 +17,17 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { serviceDisplayName } from "@/lib/services/service-names";
 import {
   failedJobStatuses,
   queuedJobStatuses,
   runningJobStatuses,
-  statusOptions,
   sumStatusCounts,
 } from "@/lib/jobs/constants";
+import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 import { JobsDateFilter } from "./jobs-date-filter";
+import { JobsFilters, type JobStatusesUpdate } from "./jobs-filters";
 
 function formatTimestamp(ts: number | undefined): string | null {
   if (!ts) return null;
@@ -47,8 +37,8 @@ function formatTimestamp(ts: number | undefined): string | null {
 interface JobsToolbarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  statusFilter: string;
-  onStatusFilterChange: (value: string) => void;
+  statuses: readonly JobStatusGroup[];
+  onStatusesChange: (update: JobStatusesUpdate) => void;
   serviceFilter: string;
   onServiceFilterChange: (value: string) => void;
   availableServices: string[];
@@ -63,6 +53,11 @@ interface JobsToolbarProps {
    * later refresh failed.
    */
   summaryError?: string;
+  /**
+   * The summary's failure for the Filters menu, condensed: kept even when the list's alert gives the
+   * same reason, since the open menu covers that alert.
+   */
+  filtersSummaryError?: string;
   dataUpdatedAt?: number;
   dateFrom: Date | undefined;
   dateTo: Date | undefined;
@@ -72,8 +67,8 @@ interface JobsToolbarProps {
 export function JobsToolbar({
   searchQuery,
   onSearchChange,
-  statusFilter,
-  onStatusFilterChange,
+  statuses,
+  onStatusesChange,
   serviceFilter,
   onServiceFilterChange,
   availableServices,
@@ -84,6 +79,7 @@ export function JobsToolbar({
   isRefreshing,
   statusSummary,
   summaryError,
+  filtersSummaryError,
   dataUpdatedAt,
   dateFrom,
   dateTo,
@@ -109,57 +105,16 @@ export function JobsToolbar({
       </InputGroup>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Select
-          items={[
-            { value: "all", label: "All Services" },
-            ...availableServices.map((s) => ({
-              value: s,
-              label: appSummary?.[s] != null
-                ? `${serviceDisplayName(s)} (${String(appSummary[s])})`
-                : serviceDisplayName(s),
-            })),
-          ]}
-          value={serviceFilter}
-          onValueChange={(value) => {
-            if (value != null) onServiceFilterChange(value);
-          }}
-        >
-          <SelectTrigger aria-label="Filter by service" className="w-68">
-            <SelectValue placeholder="Service" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectItem value="all">All Services</SelectItem>
-              {availableServices.map((app) => (
-                <SelectItem key={app} value={app}>
-                  {serviceDisplayName(app)}
-                  {appSummary?.[app] != null && ` (${String(appSummary[app])})`}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-
-        <Select
-          items={statusOptions}
-          value={statusFilter}
-          onValueChange={(value) => {
-            if (value != null) onStatusFilterChange(value);
-          }}
-        >
-          <SelectTrigger aria-label="Filter by status" className="w-40">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {statusOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <JobsFilters
+          statuses={statuses}
+          onStatusesChange={onStatusesChange}
+          service={serviceFilter}
+          onServiceChange={onServiceFilterChange}
+          services={availableServices}
+          statusSummary={statusSummary}
+          appSummary={appSummary}
+          summaryError={filtersSummaryError}
+        />
 
         <JobsDateFilter
           dateFrom={dateFrom}

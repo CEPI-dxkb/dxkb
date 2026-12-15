@@ -36,11 +36,22 @@ import {
   MenuSearch,
   RefreshHairline,
 } from "./facet-value-list";
-import { displayFacetValue, navigationTarget } from "./facet-values";
+import {
+  displayFacetValue,
+  facetOptionLabel,
+  navigationTarget,
+  type FacetValueOption,
+} from "./facet-values";
 
 export type FacetGroup = "favorite" | "other";
 
 type MenuFocus = "left" | "right";
+
+/** A picked value's label, as its own list shows it. */
+function valueLabel(options: readonly FacetValueOption[], value: string): string {
+  const option = options.find((item) => item.value === value);
+  return option ? facetOptionLabel(option) : displayFacetValue(value);
+}
 
 export function useFiltersMenuState(
   menuFields: readonly string[],
@@ -98,7 +109,14 @@ export type FiltersMenuState = ReturnType<typeof useFiltersMenuState>;
 
 type LeftRow =
   | { kind: "facet"; key: string; field: string; group: FacetGroup }
-  | { kind: "value"; key: string; field: string; value: string; count?: number };
+  | {
+      kind: "value";
+      key: string;
+      field: string;
+      value: string;
+      label: string;
+      count?: number;
+    };
 
 const favoritesExplanation =
   "Each data type (Genomes, Features, etc.) keeps its own set of favorites.";
@@ -123,6 +141,11 @@ interface FiltersMenuProps {
   facetsError?: string;
   facetsUnavailable: boolean;
   onPrefetchFacets: () => void;
+  /**
+   * A field that holds one value at a time: a pick replaces its value, and picking the value it
+   * holds clears it. Every field is multi-select by default.
+   */
+  isSingleValue?: (field: string) => boolean;
 }
 
 export function FiltersMenu({
@@ -142,6 +165,7 @@ export function FiltersMenu({
   facetsError,
   facetsUnavailable,
   onPrefetchFacets,
+  isSingleValue,
 }: FiltersMenuProps) {
   const leftInputRef = useRef<HTMLInputElement>(null);
   const rightInputRef = useRef<HTMLInputElement>(null);
@@ -194,7 +218,7 @@ export function FiltersMenu({
     for (const field of menuFields) {
       const matches = viewOf(field)
         .options.filter((option) =>
-          displayFacetValue(option.value).toLowerCase().includes(needle),
+          facetOptionLabel(option).toLowerCase().includes(needle),
         )
         .slice(0, maxValueRowsPerFacet);
       for (const option of matches) {
@@ -204,6 +228,7 @@ export function FiltersMenu({
           key: `v:${field}:${option.value}`,
           field,
           value: option.value,
+          label: facetOptionLabel(option),
           count: option.count,
         });
       }
@@ -264,9 +289,18 @@ export function FiltersMenu({
     leftInputRef.current?.focus();
   };
 
+  const pickValue = (field: string, value: string) => {
+    if (!isSingleValue?.(field)) {
+      toggleValue(field, value);
+      return;
+    }
+    const held = (filters[field] ?? []).includes(value);
+    setFieldValues(field, held ? [] : [value]);
+  };
+
   const toggleRowValue = (row: Extract<LeftRow, { kind: "value" }>) => {
     menu.setField(row.field);
-    toggleValue(row.field, row.value);
+    pickValue(row.field, row.value);
   };
 
   const onLeftKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -338,7 +372,9 @@ export function FiltersMenu({
       const applied = filters[row.field] ?? [];
       const favorite = favoriteFields.has(row.field);
       const current = row.field === shownField;
-      const appliedValues = applied.map(displayFacetValue);
+      // One view per row: for a collection, building it lists the field's counted values.
+      const options = applied.length > 0 ? viewOf(row.field).options : [];
+      const appliedValues = applied.map((value) => valueLabel(options, value));
       const rowLabel =
         applied.length > 0
           ? `${labelFor(row.field)}: ${appliedValues.join(", ")}`
@@ -404,7 +440,7 @@ export function FiltersMenu({
         {...common}
         role="option"
         aria-selected={selected}
-        aria-label={`${labelFor(row.field)}: ${displayFacetValue(row.value)}`}
+        aria-label={`${labelFor(row.field)}: ${row.label}`}
         onClick={() => {
           toggleRowValue(row);
         }}
@@ -413,7 +449,7 @@ export function FiltersMenu({
         <CheckMark checked={selected} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className={cn("truncate", selected && "font-medium")}>
-            {displayFacetValue(row.value)}
+            {row.label}
           </span>
           <span className="truncate text-3xs text-muted-foreground">
             {labelFor(row.field)}
@@ -565,8 +601,9 @@ export function FiltersMenu({
                 isSelected={(value) => shownView.values.includes(value)}
                 selectedCount={shownView.values.length}
                 onToggle={(value) => {
-                  toggleValue(shownView.field, value);
+                  pickValue(shownView.field, value);
                 }}
+                multiple={!isSingleValue?.(shownView.field)}
                 onClear={() => {
                   setFieldValues(shownView.field, []);
                 }}

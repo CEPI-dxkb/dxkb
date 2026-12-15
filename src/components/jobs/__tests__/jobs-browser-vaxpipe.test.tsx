@@ -29,6 +29,11 @@ vi.mock("next/navigation", async () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+// jsdom lays nothing out, so the real virtualizer would draw no table rows.
+vi.mock("@tanstack/react-virtual", async () =>
+  (await import("@/test-helpers/draw-all-virtualizer")).drawAllVirtualizerMock(),
+);
+
 stubResizableGeometry(800);
 
 // The page waits on three requests, and its rows stay skeleton cells until all three
@@ -164,13 +169,47 @@ describe("JobsBrowser with Vaxpipe runs", () => {
       expect(screen.getByText(/^running:/)).toHaveTextContent("running: 2");
     });
     expect(screen.getByText(/^failed:/)).toHaveTextContent("failed: 1");
-    expect(
-      screen.getByRole("combobox", { name: "Filter by service" }),
-    ).toHaveTextContent("Vaxpipe (2)");
     await waitFor(() => {
       expect(rowNames()).toEqual(["3ft7", "6xyz"]);
     });
     expect(requested[0]).toMatchObject({ app: "Vaxpipe" });
+
+    // The Filters menu opens on the picked service, which counts both runs.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filters, 1 active" }),
+    );
+    const vaxpipe = within(
+      await screen.findByRole("listbox", { name: "Service values" }),
+    ).getByRole("option", { name: /Vaxpipe/ });
+    expect(vaxpipe).toHaveAttribute("aria-selected", "true");
+    expect(vaxpipe).toHaveTextContent("2");
+  });
+
+  it("lists only the runs in the picked statuses, beside the server-filtered jobs", async () => {
+    history.replaceState(null, "", "/jobs?status=failed");
+    const requested: { statuses?: string[] }[] = [];
+    server.use(
+      http.post(summaryUrl, summary({ failed: 1 })),
+      http.post(listUrl, async ({ request }) => {
+        requested.push((await request.json()) as { statuses?: string[] });
+        return HttpResponse.json({ jobs: [], totalTasks: 0 });
+      }),
+      http.get(
+        runsUrl,
+        runsAnswer([
+          goweRun("sub_run1", "RUNNING", "2026-12-02T10:00:00Z", "3ft7"),
+          goweRun("sub_run2", "FAILED", "2026-12-02T09:00:00Z", "6xyz"),
+        ]),
+      ),
+    );
+
+    renderBrowser();
+
+    await waitFor(() => {
+      expect(rowNames()).toEqual(["6xyz"]);
+    });
+    expect(screen.getByText("Showing 1–1 of 1 jobs")).toBeInTheDocument();
+    expect(requested[0]).toMatchObject({ statuses: ["failed"] });
   });
 
   it("is the whole list when BV-BRC has no job, and says how many there are", async () => {

@@ -54,6 +54,23 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Legacy BV-BRC search pages that DXKB ports. `/searches/InfluenzaSearch`
+  // (alpha build) keeps its bookmarks in the URL fragment (`#fluSearch=...`);
+  // a 3xx whose `Location` has no fragment keeps the request's (RFC 9110
+  // 10.2.2; Fetch "HTTP-redirect fetch"), so the bookmark reaches the new page.
+  // Next matches a redirect source case-insensitively and strictly, and drops a
+  // trailing slash with its own internal redirect ahead of these, so one entry
+  // covers `/searches/influenzasearch/` as well (`next-config-redirects.test.ts`).
+  redirects() {
+    return [
+      {
+        source: "/searches/InfluenzaSearch",
+        destination: "/advanced-search/influenza",
+        permanent: true,
+      },
+    ];
+  },
+
   headers() {
     return [
       {

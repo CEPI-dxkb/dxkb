@@ -40,6 +40,9 @@ export const maxFluHashLength = 4000;
 export const fluSegmentBookmarkNotice =
   "Segment / sequence search is not available in DXKB yet; showing Genome / Strain.";
 
+/** Shown when `serializeFluHash` reports `tooLarge`: the address then holds no search (the legacy page kept it in history state, DXKB does not). */
+export const fluHashTooLargeNotice = "This search is too large to bookmark or share by URL.";
+
 const fluSearchParam = "fluSearch";
 /** The legacy page's internal "come back to this search" id; a write drops it. */
 const fluReturnParam = "fluReturn";
@@ -290,6 +293,15 @@ function restoredFields(fields: Record<string, unknown>): Partial<FluSearchState
   return { ...patch, segments };
 }
 
+/**
+ * The form shows no operator on the first row (nothing precedes it), so a first
+ * row that carries NOT or OR from a legacy or hand-made hash would act with no
+ * control to see or undo it. Its operator is AND.
+ */
+function withFirstRowAnd(rows: readonly FluAdvancedRow[]): FluAdvancedRow[] {
+  return rows.map((row, index) => (index === 0 && row.op !== "AND" ? { ...row, op: "AND" } : row));
+}
+
 /** What a bookmark restores from: the legacy page's blank form, where a missing Exclude deprecated is off. */
 const restoreBase: FluSearchState = { ...defaultFluSearchState, excludeDeprecated: false };
 
@@ -323,7 +335,7 @@ export function parseFluHash(hash: string): { state: FluSearchState; notice?: st
     dataType: isSegment ? "genome" : bookmark.dataType,
     virusTypes: bookmark.virusTypes.filter(isVirusType),
     accessions: bookmark.accessions,
-    advanced: bookmark.advanced.flatMap((entry) => restoredRow(entry) ?? []),
+    advanced: withFirstRowAnd(bookmark.advanced.flatMap((entry) => restoredRow(entry) ?? [])),
     showAdvanced: bookmark.showAdvanced,
   });
   return isSegment ? { state, notice: fluSegmentBookmarkNotice } : { state };

@@ -325,6 +325,29 @@ describe("parseFluHash", () => {
       ).toEqual(["AND", "AND", "AND"]);
     });
 
+    it("drops the operator of the first row: the form shows none there, so a hand-made NOT or OR must not act", () => {
+      expect(
+        advancedOf([
+          { op: "NOT", column: "host_group", type: "str", value: "Human" },
+          { op: "NOT", column: "host_name", type: "str", value: "Chicken" },
+        ]).map((row) => row.op),
+      ).toEqual(["AND", "NOT"]);
+      expect(
+        advancedOf([{ op: "OR", column: "host_group", type: "str", value: "Human" }]).map((row) => row.op),
+      ).toEqual(["AND"]);
+    });
+
+    it("takes the first row after the dropped ones as the first row", () => {
+      expect(
+        advancedOf([
+          { op: "AND", column: "", type: "str", value: "x" },
+          { op: "NOT", column: "not_a_field", type: "str", value: "x" },
+          { op: "NOT", column: "host_group", type: "str", value: "Human" },
+          { op: "NOT", column: "host_name", type: "str", value: "Chicken" },
+        ]).map((row) => row.op),
+      ).toEqual(["AND", "NOT"]);
+    });
+
     it("keeps a row whose value is empty, as legacy does", () => {
       expect(advancedOf([{ op: "AND", column: "host_group", type: "str", value: "" }])).toEqual([
         { op: "AND", column: "host_group", kind: "str", value: "" },

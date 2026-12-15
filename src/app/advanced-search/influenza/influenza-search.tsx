@@ -8,6 +8,7 @@ import { ServiceCardContent } from "@/components/services/form-ui/service-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { useInfluenzaHash } from "@/hooks/views/use-influenza-hash";
 import { useInfluenzaOptions } from "@/hooks/views/use-influenza-options";
 import { buildInfluenzaSearch } from "@/lib/influenza-search/build-query";
 import { applyFluChange, fluFieldVisibility } from "@/lib/influenza-search/normalize";
@@ -33,6 +34,8 @@ import {
  * The Influenza Search form (a port of the legacy BV-BRC `InfluenzaSearch`):
  * every edit goes through `applyFluChange`, so the state always obeys the
  * legacy clears, and Search opens the DXKB list `buildInfluenzaSearch` names.
+ * The state is also kept in the address as `#fluSearch=` (`useInfluenzaHash`),
+ * so a bookmark, the legacy page's URL and Back restore the filled form.
  */
 export function InfluenzaSearch() {
   const router = useRouter();
@@ -42,8 +45,14 @@ export function InfluenzaSearch() {
   const [errors, setErrors] = useState<readonly string[]>([]);
   // The open accordion items (all open at first); Reset opens Segments again.
   const [openSections, setOpenSections] = useState<string[]>([...fluAccordionSections]);
-  // The bookmark notices (oversized hash, restored segment bookmark) arrive with the hash wiring.
-  const [notice] = useState<string | null>(null);
+  // A bookmark restores once, after mount, whole: a preset chip, errors or open items are not part of it.
+  function restoreFromAddress(restored: FluSearchState) {
+    setState(restored);
+    setErrors([]);
+  }
+  // The status region's note: a restored segment bookmark, a search too large for an address, a refused write.
+  const [notice, setNotice] = useState<string | null>(null);
+  const saveNow = useInfluenzaHash(state, { onRestore: restoreFromAddress, onNotice: setNotice });
   const options = useInfluenzaOptions(state);
   const visibility = fluFieldVisibility(state);
 
@@ -63,6 +72,8 @@ export function InfluenzaSearch() {
 
   function handleSubmit(event: React.SubmitEvent) {
     event.preventDefault();
+    // Back must return to this form as it is now, not as it was 200 ms ago.
+    saveNow(state);
     const result = buildInfluenzaSearch(state);
     if (!result.ok) {
       setErrors(result.errors);

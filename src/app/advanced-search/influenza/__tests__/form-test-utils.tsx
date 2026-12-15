@@ -32,7 +32,13 @@ export function distinctOptions(): FluOptions {
   ) as FluOptions;
 }
 
+/**
+ * Renders the form at a clean address. The form keeps its state in the address
+ * (`#fluSearch=`, `useInfluenzaHash`) and jsdom keeps the address from one test
+ * to the next, so without this a test would restore what the one before it wrote.
+ */
 export function renderForm() {
+  window.history.replaceState(null, "", "/");
   const user = userEvent.setup();
   render(<InfluenzaSearch />);
   return user;

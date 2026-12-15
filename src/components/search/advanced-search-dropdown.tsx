@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   DropdownMenu,
@@ -8,6 +9,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import {
@@ -60,6 +62,11 @@ export function AdvancedSearchDropdown({
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
+        {/* A named search (its own page, from the legacy "Influenza Search"), not a data type: set apart, and a real link. */}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/advanced-search/influenza" />}>
+          Influenza
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

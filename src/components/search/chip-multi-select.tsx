@@ -138,11 +138,12 @@ function measureVisibleChips(
  * A type-ahead multi-select drawn as one fixed-height field: the chosen values
  * are chips inside it, before the text box, so choosing never adds a row. The
  * chips that do not fit collapse into a "+N" chip that opens the list, which
- * shows the chosen options first, checked (pressing one removes it), under a
- * "2 of 5 selected" line. Pressing a chip (or Backspace in the empty box)
- * removes it. At `max` the unchecked options are disabled and a note says why.
- * Values missing from `options` (a restored bookmark, a list still loading)
- * are kept and shown as they are.
+ * shows the options in their own order under a "2 of 5 selected" line, each
+ * chosen one checked where it is (pressing it removes it, and no row moves).
+ * Pressing a chip (or Backspace in the empty box) removes it. At `max` the
+ * unchecked options are disabled and a note says why. Values missing from
+ * `options` (a restored bookmark, a list still loading) are kept, shown as
+ * they are, and head the list, checked.
  */
 export function ChipMultiSelect({
   id,
@@ -238,26 +239,29 @@ export function ChipMultiSelect({
   // Until a new set of chips is measured, all of them are drawn (the field clips any overflow).
   const visibleCount = fit?.key === chipKey ? fit.count : chips.length;
   const hiddenCount = chips.length - visibleCount;
-  const pickable = filterOptions(
-    // An empty value (a facet's blank bucket) can't be picked, so it isn't listed.
-    options.filter((option) => option.value !== "" && !selected.has(option.value)),
-    query,
-    display.cap,
-  );
-  // The chosen values head the list (in chip order, those matching the query), checked.
-  // A chosen value keeps its keywords, so "usa" still finds a chosen United States.
-  const chosen = filterOptions(
-    chips.map((item) => {
-      const option = known.get(item);
-      return { value: item, label: labelOf(option, item), count: option?.count, keywords: option?.keywords };
-    }),
+  // An empty value (a facet's blank bucket) can't be picked, so it isn't listed.
+  const listable = options.filter((option) => option.value !== "");
+  // The options in their own order, a chosen one checked where it is, so a
+  // pick or a removal moves no row. The cap counts every row, chosen or not.
+  const listed = filterOptions(listable, query, display.cap);
+  // The chosen values the options lack (a restored bookmark, a list still
+  // loading) head the list (in chip order, those matching the query), checked,
+  // so they can be unchecked there too.
+  const listableValues = new Set(listable.map((option) => option.value));
+  const unlisted = filterOptions(
+    chips
+      .filter((item) => !listableValues.has(item))
+      .map((item) => {
+        const option = known.get(item);
+        return { value: item, label: labelOf(option, item), count: option?.count, keywords: option?.keywords };
+      }),
     query,
     max,
   );
   const items = [
-    ...chosen.shown,
-    ...pickable.shown,
-    ...trailingLoadMore(pickable.shown.length, pickable.total),
+    ...unlisted.shown,
+    ...listed.shown,
+    ...trailingLoadMore(listed.shown.length, listed.total),
   ];
   const ids = describedByIds(id);
   const summary = listSummary(chips.length, max);
@@ -269,25 +273,32 @@ export function ChipMultiSelect({
       return;
     }
     if (atMax) return;
-    dropHighlight();
+    // With nothing typed the list keeps its rows, its page and its highlight,
+    // so the next Enter toggles the same row again. A typed query clears, so
+    // the whole list replaces the matches under the highlight.
+    const clearsQuery = query.trim() !== "";
+    if (clearsQuery) dropHighlight();
     onChange([...chips, next]);
     setQuery("");
-    display.reset();
+    if (clearsQuery) display.reset();
   }
 
   /**
    * Base UI keeps an open list's highlight on a position, not on an option.
-   * A change of the chosen values reorders the list (they head it, and a pick
-   * clears the query), so the highlight would then sit on another option, and
-   * the next Enter would toggle that one. Committing the list once with no
-   * items drops the highlight (Base UI clears one past the end of its items),
-   * as typing does; the next commit, before the browser paints, lists the
-   * options again with none highlighted, and the empty commit writes no
-   * empty message into the list's live region (`quietEmpty`). Remounting the
-   * rows keeps the list's scroll position only while nothing reads layout
-   * between the empty commit and React's next one; the parent's `onChange`
-   * runs in that window (a synchronous `scrollTop` read right after a pick
-   * reset the list from 1472 to 0), so a caller's `onChange` must not read layout.
+   * Most changes of the chosen values move no row (a chosen option is checked
+   * in place), but two do: a pick that clears a typed query (the whole list
+   * replaces the matches) and the removal of a value the options lack (it
+   * heads the list, so every row under it moves up one). The highlight would
+   * then sit on another option, and the next Enter would toggle that one.
+   * Committing the list once with no items drops the highlight (Base UI
+   * clears one past the end of its items), as typing does; the next commit,
+   * before the browser paints, lists the options again with none
+   * highlighted, and the empty commit writes no empty message into the
+   * list's live region (`quietEmpty`). Remounting the rows keeps the list's
+   * scroll position only while nothing reads layout between the empty commit
+   * and React's next one; the parent's `onChange` runs in that window (a
+   * synchronous `scrollTop` read right after a pick reset the list from 1472
+   * to 0), so a caller's `onChange` must not read layout.
    */
   function dropHighlight() {
     if (!listOpen) return;
@@ -305,7 +316,8 @@ export function ChipMultiSelect({
 
   function remove(removed: string) {
     const nextValue = chips.filter((item) => item !== removed);
-    dropHighlight();
+    // Only a row at the head leaves the list; an option the list has stays, unchecked.
+    if (unlisted.shown.some((option) => option.value === removed)) dropHighlight();
     onChange(nextValue);
     setFocusRequest({ count: nextValue.length, from: chips.length });
   }
@@ -472,12 +484,12 @@ export function ChipMultiSelect({
         <OptionListPopup
           query={query}
           isLoading={isLoading}
-          shownCount={pickable.shown.length}
-          total={pickable.total}
+          shownCount={listed.shown.length}
+          total={listed.total}
           onLoadMore={display.loadMore}
           choices={{ selected, full: atMax, summary }}
           // The chosen values are listed while the rest load, so the empty-list message cannot say so.
-          note={isLoading && pickable.shown.length === 0 && chosen.shown.length > 0 ? loadingText : undefined}
+          note={isLoading && listed.shown.length === 0 && unlisted.shown.length > 0 ? loadingText : undefined}
           quietEmpty={droppingHighlight}
         />
       </Autocomplete>

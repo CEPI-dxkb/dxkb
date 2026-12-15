@@ -177,7 +177,7 @@ const states: State[] = [
     prepare: async (screen) => {
       await openList(screen, "Host (select up to 5)");
       await expect
-        .element(screen.getByRole("option", { name: "Load more 2,899 left" }))
+        .element(screen.getByRole("option", { name: "Load more 2,900 left" }))
         .toBeVisible();
     },
   },
@@ -186,7 +186,7 @@ const states: State[] = [
     ui: <ChipHarness initial={["Source 0001"]} options={manySources} />,
     prepare: async (screen) => {
       await openList(screen, "Host (select up to 5)");
-      const entry = screen.getByRole("option", { name: "Load more 2,899 left" });
+      const entry = screen.getByRole("option", { name: "Load more 2,900 left" });
       await entry.hover();
       await expect.element(entry).toHaveAttribute("data-highlighted");
     },

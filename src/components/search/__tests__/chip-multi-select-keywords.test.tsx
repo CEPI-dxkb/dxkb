@@ -122,7 +122,7 @@ describe("ChipMultiSelect option keywords", () => {
   });
 
   it.each([["us"], ["america"]])(
-    "lists a chosen United States for the keyword %j, ahead of the unchosen countries",
+    "lists a chosen United States, checked, for the keyword %j, which ranks it first",
     async (query) => {
       const user = userEvent.setup();
       render(<Harness initial={["USA"]} />);
@@ -132,6 +132,7 @@ describe("ChipMultiSelect option keywords", () => {
       const names = optionNames();
       expect(names[0]).toBe("United States218,100");
       expect(names.filter((name) => name.startsWith("United States"))).toHaveLength(1);
+      expect(screen.getByRole("option", { name: /^United States/ })).toHaveAttribute("aria-checked", "true");
     },
   );
 
@@ -144,17 +145,17 @@ describe("ChipMultiSelect option keywords", () => {
     expect(optionNames()).toEqual(["Canada11,183"]);
   });
 
-  it("lists a chosen United States, checked, while the query still names it", async () => {
+  it("lists a chosen United States, checked, in its place while the query still names it", async () => {
     const user = userEvent.setup();
     render(<Harness initial={["USA"]} />);
 
     await user.type(box(), "united");
 
-    // Chosen first (checked), then the rest: the chosen option is not offered twice.
+    // In its place among the matches, checked, and not offered twice.
     expect(optionNames()).toEqual([
-      "United States218,100",
       "United Arab Emirates52",
       "United Kingdom3,001",
+      "United States218,100",
     ]);
     expect(screen.getByRole("option", { name: /^United States/ })).toHaveAttribute(
       "aria-checked",

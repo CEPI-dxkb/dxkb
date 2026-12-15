@@ -1,0 +1,76 @@
+src/components/workspace/__tests__/workspace-browser-rendering.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 111-132,664-737,972,1002
+src/components/workspace/workspace-footer.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 84
+src/components/shared/grid/__tests__/grid-toolbar.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 238-266
+src/components/shared/grid/grid-toolbar.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 305-308,382-384,386
+src/components/workspace/workspace-browser-presentation.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 202-203,244,376
+src/lib/services/workspace/__tests__/path-utils.test.ts
+  s_02eb576ae62a94::t_4ce1aa79981cb2 430-439
+src/components/workspace/__tests__/workspace-filters.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 6,16-24
+  s_02eb576ae62a94::t_6c4451b3d5fdaa 25
+src/components/workspace/workspace-file-table.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 348-352
+src/components/workspace/__tests__/workspace-mini-browser.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 470-472
+src/components/workspace/workspace-filters.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 28-29
+src/components/workspace/workspace-browser.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 250,257-258,271,602,652
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 1,144-145
+src/components/workspace/__tests__/workspace-file-table-navigation.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 251-284,547-564
+  s_02eb576ae62a94::t_24550a58078270 565
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 670-695
+src/components/workspace/workspace-toolbar.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 165-176
+src/components/workspace/__tests__/workspace-panel.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 81,98,101,198-208
+  s_02eb576ae62a94::t_6b066fdab80530 209-210
+src/components/workspace/__tests__/upload-dialog.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 120-145
+src/components/workspace/upload-panel.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 173-175
+src/components/workspace/workspace-panel.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 85-86,101,113,128,134,139-143
+src/hooks/services/workspace/__tests__/use-workspace-selection.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 481-502
+src/hooks/services/workspace/use-workspace-selection.ts
+  s_02eb576ae62a94::t_4ce1aa79981cb2 14-15,36,59-62
+src/components/workspace/__tests__/workspace-toolbar.test.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 433-445
+src/components/workspace/workspace-shell.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 48-49,67,89
+src/lib/services/workspace/path-utils.ts
+  s_02eb576ae62a94::t_4ce1aa79981cb2 233,238-242,287,300,324
+src/lib/workspace/table-selection.ts
+  s_02eb576ae62a94::t_4ce1aa79981cb2 10-11,54-61,79
+src/components/workspace/workspace-table-rows.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 28-29,66-67,100,261-267
+src/components/workspace/__tests__/workspace-lazy-panel.test.tsx
+  s_02eb576ae62a94::t_5f673b07c3994e 235
+src/components/shared/grid/action-panel-shell.tsx
+  s_02eb576ae62a94::t_4ce1aa79981cb2 111-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "893524b2dd53613ebdf30eece45ca894e9c63fef",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

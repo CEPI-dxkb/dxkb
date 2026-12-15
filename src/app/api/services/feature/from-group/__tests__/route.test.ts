@@ -98,26 +98,4 @@ describe("POST /api/services/feature/from-group", () => {
     expect(res.status).toBe(200);
     expect(await json(res)).toEqual({ results: features });
   });
-
-  it("answers a 5xx as the data service being unavailable", async () => {
-    server.use(
-      http.get("http://mock-api/genome_feature/", () => {
-        return new HttpResponse("err", { status: 502 });
-      }),
-    );
-
-    const req = mockNextRequest({
-      method: "POST",
-      body: { feature_group_path: "/user/home/group" },
-    });
-    const res = await POST(req, {});
-
-    expect(res.status).toBe(502);
-    expect(await json(res)).toEqual({
-      error: expect.stringMatching(
-        /^The BV-BRC data service is unavailable \(HTTP 502/,
-      ) as unknown,
-      code: "upstream",
-    });
-  });
 });

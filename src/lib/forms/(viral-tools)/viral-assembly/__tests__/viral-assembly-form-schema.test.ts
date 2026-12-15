@@ -40,6 +40,45 @@ describe("viralAssemblyFormSchema", () => {
     ]);
   });
 
+  it("requires a single read library for the single input type", () => {
+    const result = viralAssemblyFormSchema.safeParse({
+      ...validPayload,
+      input_type: "single",
+      single_end_libs: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["single_end_libs"],
+        message: "At least one single read library must be provided",
+      }),
+    ]);
+  });
+
+  it("requires an SRA run for the srr_accession input type", () => {
+    const result = viralAssemblyFormSchema.safeParse({
+      ...validPayload,
+      input_type: "srr_accession",
+      srr_ids: [],
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["srr_ids"],
+        message: "At least one SRA run accession must be provided",
+      }),
+    ]);
+  });
+
+  it("does not ask for the other input types' libraries", () => {
+    expect(
+      viralAssemblyFormSchema.safeParse({
+        ...validPayload,
+        input_type: "srr_accession",
+        paired_end_libs: [],
+        srr_ids: ["SRR1234567"],
+      }).success,
+    ).toBe(true);
+  });
+
   it("safeParse rejects empty output_path", () => {
     const result = viralAssemblyFormSchema.safeParse({
       ...validPayload,

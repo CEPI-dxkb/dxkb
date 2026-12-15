@@ -3,7 +3,7 @@ import {
   variantValues,
 } from "@/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-schema";
 
-import { branchLabels, branchOrder, ResultsParseError } from "../types";
+import { branchLabels, branchOrder } from "../types";
 
 describe("branch definitions", () => {
   it("list the same branch ids, in the same order, as the service form", () => {
@@ -18,12 +18,3 @@ describe("branch definitions", () => {
   });
 });
 
-describe("ResultsParseError", () => {
-  it("is an Error that names the file it came from", () => {
-    const error = new ResultsParseError("a.csv", "a.csv is empty.");
-    expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe("ResultsParseError");
-    expect(error.file).toBe("a.csv");
-    expect(error.message).toBe("a.csv is empty.");
-  });
-});

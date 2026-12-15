@@ -264,4 +264,21 @@ describe("ensureUserWorkspace", () => {
     ).rejects.toBe(outage);
     expect(calls.filter((c) => c.method === "Workspace.create")).toHaveLength(1);
   });
+
+  it("rethrows an outage from the sub-folder batch instead of recording failures", async () => {
+    const outage = new UpstreamError({
+      status: 504,
+      code: "upstream_timeout",
+      message: "The BV-BRC workspace service did not respond (timed out after 30 s).",
+    });
+    const { port, calls } = createFakeRpc({
+      lsResult: lsResultWithSubfolders(homePath, []),
+      createErrors: { 0: outage },
+    });
+
+    await expect(
+      ensureUserWorkspace({ rpc: port, userId, realm }),
+    ).rejects.toBe(outage);
+    expect(calls.filter((c) => c.method === "Workspace.create")).toHaveLength(1);
+  });
 });

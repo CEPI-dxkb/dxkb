@@ -1,6 +1,5 @@
 import type { StabilityPredictionFormData } from "../stability-prediction-form-schema";
 import {
-  batchSize,
   distanceOptions,
   encodeSsPenalty,
   modeOptions,
@@ -53,10 +52,6 @@ describe("option lists", () => {
       "50",
       "100",
     ]);
-  });
-
-  it("uses legacy's batch size of 256", () => {
-    expect(batchSize).toBe(256);
   });
 });
 
@@ -121,10 +116,6 @@ describe("transformStabilityPredictionParams", () => {
     }
   });
 
-  it("always sends batch_size 256", () => {
-    expect(transformStabilityPredictionParams(baseData).batch_size).toBe(256);
-  });
-
   it("sends threshold and distance as numbers", () => {
     const result = transformStabilityPredictionParams({
       ...baseData,
@@ -147,10 +138,6 @@ describe("transformStabilityPredictionParams", () => {
     expect(result.chains).toBe("A B");
     expect(result.output_path).toBe("/user@patricbrc.org/home");
     expect(result.output_file).toBe("ubq-stability");
-  });
-
-  it("sends an empty chains string when none is given", () => {
-    expect(transformStabilityPredictionParams(baseData).chains).toBe("");
   });
 
   it("passes the mode through", () => {

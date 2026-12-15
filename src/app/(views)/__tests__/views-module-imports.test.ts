@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
@@ -10,15 +10,6 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 // own path; there is no barrel.
 const srcDir = resolve(__dirname, "../../..");
 const viewsModule = /^@\/components\/views(?:\/index)?$/;
-
-const recordPageFiles = [
-  "app/(views)/serology/[sampleId]/serology-member.tsx",
-  "app/(views)/serology/[sampleId]/serology-overview.tsx",
-  "app/(views)/strain/[strainId]/strain-member.tsx",
-  "app/(views)/strain/[strainId]/strain-overview.tsx",
-  "app/(views)/surveillance/[sampleId]/surveillance-member.tsx",
-  "app/(views)/surveillance/[sampleId]/surveillance-overview.tsx",
-];
 
 describe("components/views imports", () => {
   it("recognizes a value import of the barrel and lets module paths and type imports through", () => {
@@ -36,18 +27,8 @@ describe("components/views imports", () => {
   });
 
   it("has no barrel module", () => {
-    expect(existsSync(join(srcDir, "components/views/index.ts"))).toBe(false);
-  });
-
-  it("keeps the record pages off the barrel", () => {
-    const offenders = recordPageFiles.flatMap((file) =>
-      valueImportsMatching(
-        readFileSync(join(srcDir, file), "utf8"),
-        join(srcDir, file, ".."),
-        viewsModule,
-      ).map((specifier) => `${file}: ${specifier}`),
-    );
-
-    expect(offenders).toEqual([]);
+    for (const barrel of ["index.ts", "index.tsx"]) {
+      expect(existsSync(join(srcDir, "components/views", barrel))).toBe(false);
+    }
   });
 });

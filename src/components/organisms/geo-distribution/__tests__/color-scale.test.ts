@@ -234,6 +234,19 @@ describe("resolveCountryDataKey", () => {
     expect(resolveCountryDataKey("United States of America", data)).toBe("USA");
   });
 
+  it("falls back to normalized comparison for stray punctuation or case, returning the data's own key", () => {
+    const punctuated = { ...data, "Guinea-Bissau": 4 };
+
+    expect(resolveCountryDataKey("italy ", punctuated)).toBe("Italy");
+    expect(resolveCountryDataKey("Guinea Bissau", punctuated)).toBe(
+      "Guinea-Bissau",
+    );
+    // The key the hover reads meta by names the same country the count came from.
+    expect(lookupCountryCount("Guinea Bissau", punctuated)).toBe(
+      punctuated["Guinea-Bissau"],
+    );
+  });
+
   it("returns null when no match exists", () => {
     expect(resolveCountryDataKey("Atlantis", data)).toBeNull();
   });

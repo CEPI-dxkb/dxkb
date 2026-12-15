@@ -3,25 +3,23 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import SelectedItemsTable from "@/components/services/selected-items-table";
 
 describe("SelectedItemsTable", () => {
-  it("draws one white bordered box that keeps the caller's className", () => {
+  it("draws one box around the rows that keeps the caller's className", () => {
     const { container } = render(
       <SelectedItemsTable
-        items={[{ id: "a", name: "Genome A" }]}
+        items={[
+          { id: "a", name: "Genome A" },
+          { id: "b", name: "Genome B" },
+        ]}
         onRemove={vi.fn()}
         className="max-h-84 overflow-y-auto"
       />,
     );
 
-    const box = screen.getByText("Genome A").closest(".rounded-md");
-    expect(box).toHaveClass(
-      "overflow-auto",
-      "border",
-      "bg-background",
-      "max-h-84",
-      "overflow-y-auto",
-    );
-    expect(box).not.toHaveClass("p-4");
-    expect(container.querySelectorAll(".rounded-md")).toHaveLength(1);
+    const box = screen.getByText("Genome A").closest(".max-h-84");
+    expect(box).toHaveClass("overflow-y-auto");
+    // Both rows sit in that one box, and it is the table's only one.
+    expect(box).toContainElement(screen.getByText("Genome B"));
+    expect(container.querySelectorAll(".max-h-84")).toHaveLength(1);
   });
 
   it("stripes the rows on white and removes by id", () => {
@@ -43,21 +41,18 @@ describe("SelectedItemsTable", () => {
     expect(onRemove).toHaveBeenCalledWith("b");
   });
 
-  it("shows the empty message on the same white box", () => {
+  it("shows the caller's empty message inside the same box, and no rows", () => {
     render(
       <SelectedItemsTable
         items={[]}
         onRemove={vi.fn()}
         emptyMessage="No genomes selected"
+        className="max-h-84"
       />,
     );
 
     const message = screen.getByText("No genomes selected");
-    expect(message).toHaveClass(
-      "py-1.5",
-      "text-center",
-      "text-muted-foreground",
-    );
-    expect(message.parentElement).toHaveClass("bg-background");
+    expect(message.closest(".max-h-84")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove item" })).toBeNull();
   });
 });

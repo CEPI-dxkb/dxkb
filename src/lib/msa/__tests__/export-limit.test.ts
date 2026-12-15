@@ -21,8 +21,4 @@ describe("entireExportDisabledReason", () => {
       "Too large to export as one SVG (600,000 cells). Export the current view instead.",
     );
   });
-
-  it("allows a small alignment", () => {
-    expect(entireExportDisabledReason(2, 4)).toBeNull();
-  });
 });

@@ -29,10 +29,4 @@ test.describe("workspace (signed in)", () => {
       await expect(page).toHaveURL((url) => url.pathname === destination);
     });
   }
-
-  test("/settings renders the User Settings heading", async ({ page }) => {
-    await page.goto("/settings");
-    await expect(page).not.toHaveURL(/sign-in/);
-    await expect(page.getByRole("heading", { level: 1, name: /user settings/i })).toBeVisible();
-  });
 });

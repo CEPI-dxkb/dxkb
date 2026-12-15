@@ -13,6 +13,10 @@ describe("resolveViewer", () => {
     expect(resolveViewer("contigs", "SRR29455647.fasta")).toBe("text");
   });
 
+  it("resolves .fa to text via extension, whatever the workspace type", () => {
+    expect(resolveViewer("unspecified", "Ebola_GP.fa")).toBe("text");
+  });
+
   it("resolves .json to json via extension", () => {
     expect(resolveViewer("unknown", "data.json")).toBe("json");
   });

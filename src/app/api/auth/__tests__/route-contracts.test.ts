@@ -69,6 +69,13 @@ describe("auth route contracts", () => {
 
     expect(actions.signUp).toHaveBeenCalledWith(credentials);
     expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      user,
+      session: {
+        token: "",
+        expiresAt: new Date(sessionResult.data.expiresAt).toISOString(),
+      },
+    });
   });
 
   it("passes an empty object to action validation for malformed JSON", async () => {

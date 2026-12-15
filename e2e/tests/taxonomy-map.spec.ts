@@ -6,6 +6,7 @@ import {
   noCountyTaxonId,
   workspaceOverrides,
 } from "../fixtures/overrides";
+import { TaxonPage } from "../pages";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -77,10 +78,9 @@ async function openWorldMap(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/taxonomy/234");
 
-  const mapSection = page
-    .locator("[data-slot='card']")
-    .filter({ has: page.getByRole("heading", { level: 2, name: "Geographic Distribution" }) });
-  const svg = mapSection.getByRole("img", { name: "Genome distribution map" });
+  const taxon = new TaxonPage(page);
+  const mapSection = taxon.geoMapCard;
+  const svg = taxon.geoMap;
   const mapGroup = svg.locator(":scope > g");
   const worldPill = mapSection.getByRole("button", { name: "World" });
 
@@ -102,16 +102,13 @@ test.describe("taxonomy geographic distribution map", () => {
   test("renders the US choropleth, drills into a state, and lazy-loads the world view", async ({ page }) => {
     await page.goto("/taxonomy/234");
 
-    // Use [data-slot='card']: 'section' matches nested layout ancestors that contain
-    // this heading (strict-mode violation).
-    const mapSection = page
-      .locator("[data-slot='card']")
-      .filter({ has: page.getByRole("heading", { level: 2, name: "Geographic Distribution" }) });
+    const taxon = new TaxonPage(page);
+    const mapSection = taxon.geoMapCard;
     await expect(mapSection.getByRole("heading", { level: 2, name: "Geographic Distribution" })).toBeVisible();
     await expect(mapSection.getByRole("button", { name: "World" })).toBeVisible();
     await expect(mapSection.getByRole("button", { name: "United States" })).toBeVisible();
 
-    const svg = mapSection.getByRole("img", { name: "Genome distribution map" });
+    const svg = taxon.geoMap;
     await expect(svg).toBeVisible();
     const statePaths = svg.locator("path");
     await expect(statePaths.first()).toBeAttached();
@@ -286,10 +283,9 @@ test.describe("taxonomy geographic distribution map", () => {
     });
 
     await page.goto("/taxonomy/234");
-    const mapSection = page
-      .locator("[data-slot='card']")
-      .filter({ has: page.getByRole("heading", { level: 2, name: "Geographic Distribution" }) });
-    await expect(mapSection.getByRole("img", { name: "Genome distribution map" })).toBeVisible();
+    const taxon = new TaxonPage(page);
+    const mapSection = taxon.geoMapCard;
+    await expect(taxon.geoMap).toBeVisible();
 
     // counties-10m.json must not be fetched until a state is selected.
     await expect.poll(() => fetchedTopos.some((url) => url.endsWith("/maps/states-10m.json"))).toBe(true);
@@ -309,9 +305,8 @@ test.describe("taxonomy geographic distribution map", () => {
   test("disables the State pill and does not drill into a state when the taxon has no county data", async ({ page }) => {
     // The loopback answers this taxon's county pivots empty, as the Data API does.
     await page.goto(`/taxonomy/${noCountyTaxonId}`);
-    const mapSection = page
-      .locator("[data-slot='card']")
-      .filter({ has: page.getByRole("heading", { level: 2, name: "Geographic Distribution" }) });
+    const taxon = new TaxonPage(page);
+    const mapSection = taxon.geoMapCard;
 
     const statePill = mapSection.getByRole("button", { name: "State", exact: true });
     await expect(statePill).toBeDisabled();
@@ -319,8 +314,7 @@ test.describe("taxonomy geographic distribution map", () => {
       "County-level data is not available for this taxon.",
     );
 
-    const svg = mapSection.getByRole("img", { name: "Genome distribution map" });
-    const statePaths = svg.locator("path");
+    const statePaths = taxon.geoMap.locator("path");
     await expect.poll(async () => statePaths.count(), { timeout: 10_000 }).toBeGreaterThan(50);
     const baselineCount = await statePaths.count();
 

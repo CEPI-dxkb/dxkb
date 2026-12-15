@@ -18,9 +18,9 @@ test.describe("public routes (no auth)", () => {
   });
 
   for (const path of [
+    "/workspace",
     "/workspace/public",
     "/workspace/public/ARWattam@patricbrc.org/BV-BRC%20Workshop",
-    "/workspace/workshop",
   ]) {
     test(`${path} redirects to sign-in`, async ({ page }) => {
       await new SignInPage(page).gotoProtected(path);

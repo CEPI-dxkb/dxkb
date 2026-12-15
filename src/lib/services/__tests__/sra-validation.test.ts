@@ -1,0 +1,73 @@
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test-helpers/msw-server";
+import { requestSraValidation } from "../sra-validation";
+
+const route = "/api/services/sra-validation";
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+describe("requestSraValidation fallbacks", () => {
+  it("names the accession when an error answer carries no error text", async () => {
+    server.use(http.get(route, () => HttpResponse.json({}, { status: 400 })));
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: "Your input SRR000001 is not valid",
+    });
+  });
+
+  it("shows a string error as plain text", async () => {
+    server.use(
+      http.get(route, () =>
+        HttpResponse.json({ error: "<b>No such run</b>" }, { status: 404 }),
+      ),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: "No such run",
+    });
+  });
+
+  it("stringifies an error that is not a string", async () => {
+    server.use(
+      http.get(route, () =>
+        HttpResponse.json({ error: { code: 12 } }, { status: 500 }),
+      ),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: '{"code":12}',
+    });
+  });
+
+  it("reports unparseable XML in the status line", async () => {
+    server.use(
+      http.get(route, () => HttpResponse.json({ xml: "<EXPERIMENT_PACKAGE_SET><oops" })),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "error",
+      message: "Failed to parse XML response",
+    });
+  });
+
+  it("accepts a well-formed record with its runs", async () => {
+    server.use(
+      http.get(route, () =>
+        HttpResponse.json({
+          xml: '<EXPERIMENT_PACKAGE_SET><EXPERIMENT_PACKAGE><RUN_SET><RUN accession="SRR000001"/></RUN_SET></EXPERIMENT_PACKAGE></EXPERIMENT_PACKAGE_SET>',
+        }),
+      ),
+    );
+
+    await expect(requestSraValidation("SRR000001")).resolves.toEqual({
+      status: "valid",
+      result: { runs: ["SRR000001"], title: "" },
+    });
+  });
+});

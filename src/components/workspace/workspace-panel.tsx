@@ -82,6 +82,8 @@ export interface WorkspacePanelProps {
   favoritePaths?: string[];
   /** A public workspace: nothing here changes an item. */
   readOnly?: boolean;
+  /** Bumped by every open of a file: the Preview section opens if it was collapsed. */
+  previewRequest?: number;
 }
 
 /**
@@ -96,6 +98,7 @@ export function WorkspacePanel({
   memberCountByPath,
   favoritePaths,
   readOnly = false,
+  previewRequest = 0,
 }: WorkspacePanelProps) {
   if (selection.length > 1) return <SelectionSummary items={selection} />;
   const item = selection.at(0);
@@ -107,6 +110,7 @@ export function WorkspacePanel({
       memberCount={memberCountByPath?.[item.path]}
       favorite={favoritePaths?.includes(item.path) ?? false}
       readOnly={readOnly}
+      previewRequest={previewRequest}
     />
   );
 }
@@ -121,15 +125,22 @@ function ItemDetails({
   memberCount,
   favorite,
   readOnly,
+  previewRequest,
 }: {
   item: WorkspaceItem;
   memberCount: number | undefined;
   favorite: boolean;
   readOnly: boolean;
+  previewRequest: number;
 }) {
   // The page being browsed, so a report's Back returns to this view.
   const pathname = usePathname();
   const [previewOpen, setPreviewOpen] = useState(true);
+  const [seenPreviewRequest, setSeenPreviewRequest] = useState(previewRequest);
+  if (previewRequest !== seenPreviewRequest) {
+    setSeenPreviewRequest(previewRequest);
+    setPreviewOpen(true);
+  }
   const [usageOpen, setUsageOpen] = useState(false);
   const isPublic = item.permissions?.global === "r";
   const isShared = (memberCount ?? 0) > 1;

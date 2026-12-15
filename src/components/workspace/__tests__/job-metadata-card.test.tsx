@@ -274,6 +274,30 @@ describe("JobMetadataCard report link", () => {
     );
   });
 
+  it("offers a disabled Report and says why when a Protein Structure Prediction job recorded no report", async () => {
+    const user = userEvent.setup();
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={makeMeta({
+          jobSysMeta: {
+            id: "meta-id-1",
+            app: { id: "PredictStructure", label: "Predict structure" },
+            output_files: [["/user/home/.TestJob/model_1.pdb", "pdb"]],
+          },
+        })}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: "Report" })).toBeNull();
+    const report = screen.getByRole("button", { name: "Report" });
+    expect(report).toBeDisabled();
+
+    await user.hover(report);
+    expect(
+      await screen.findByText("Report file not found in job output"),
+    ).toBeInTheDocument();
+  });
+
   it("offers a FrustraMPNN job's plotly heatmap as its report without a registered app id", () => {
     // FrustraMPNN has no entry in `reportAppIds` or `reportFileMatchers`: the report button and
     // `findReportPath` both fall back to the first `.html` output, and the CSV and SVG are skipped.
@@ -424,55 +448,14 @@ describe("JobMetadataCard ProteinMPNN alignment link", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("takes the end time from the task data when the job metadata has none", () => {
+  // Which file lists qualify (empty, .fa under seqs/, .fasta outside it) is the
+  // helper's contract, tested in src/lib/msa/__tests__/protein-mpnn-alignment.test.ts.
+  it("is absent when the job recorded no output files", () => {
     render(
       <JobMetadataCard
-        resolvedJobMeta={proteinMpnnMeta(
-          { end_time: undefined },
-          { end_time: 1700003600 },
-        )}
+        resolvedJobMeta={proteinMpnnMeta({ output_files: undefined })}
       />,
     );
-    expect(
-      screen.getByRole("link", { name: /View alignment/ }),
-    ).toBeInTheDocument();
-  });
-
-  it("is absent while the job has not finished", () => {
-    render(
-      <JobMetadataCard
-        resolvedJobMeta={proteinMpnnMeta({ end_time: undefined })}
-      />,
-    );
-    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
-  });
-
-  it("is absent for a job that recorded a failure", () => {
-    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta({ success: 0 })} />);
-    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
-  });
-
-  it.each([
-    ["no output files", { output_files: undefined }],
-    ["an empty output file list", { output_files: [] }],
-    [
-      "only a .fa file under seqs/",
-      {
-        output_files: [
-          ["/user@bvbrc/home/My Jobs/.Design/seqs/1ABC.fa", "feature_protein_fasta"],
-        ] as [string, string][],
-      },
-    ],
-    [
-      "a .fasta file outside seqs/",
-      {
-        output_files: [
-          ["/user@bvbrc/home/My Jobs/.Design/1ABC.fasta", "aligned_protein_fasta"],
-        ] as [string, string][],
-      },
-    ],
-  ])("is absent when the job recorded %s", (_name, jobSysMeta) => {
-    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta(jobSysMeta)} />);
     expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
   });
 

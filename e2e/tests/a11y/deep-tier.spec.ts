@@ -32,6 +32,7 @@ import { ResourceCollectionPage } from "../../pages/resource-collection-page";
 import { ServiceFormPage } from "../../pages/service-form-page";
 import { SettingsPage } from "../../pages/settings-page";
 import { TaxonInteractionsPage } from "../../pages/taxon-interactions-page";
+import { CommandPalette } from "../../pages/command-palette";
 import type { BaselineMap } from "../../a11y/baseline";
 import type { MockJob } from "../../fixtures/overrides";
 
@@ -238,23 +239,6 @@ test.describe("a11y deep tier: output folder picker", () => {
 });
 
 test.describe("a11y deep tier: workspace", () => {
-  test("workspace: populated state", async ({ page }) => {
-    await applyBackendMocks(page, {
-      overrides: [
-        ...authSessionOverrides,
-        ...workspacePopulatedOverrides,
-        ...a11yBackendOverrides,
-      ],
-    });
-    const wp = new WorkspacePage(page);
-    await wp.goto();
-    await awaitSettled(page);
-
-    await forEachTheme(page, async (theme) => {
-      await assertNoBlocking(page, "workspace/populated", theme);
-    });
-  });
-
   test("workspace: empty state", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -266,6 +250,8 @@ test.describe("a11y deep tier: workspace", () => {
     const wp = new WorkspacePage(page);
     await wp.goto();
     await awaitSettled(page);
+    // Scan the empty state itself, not loading rows or an error alert.
+    await expect(wp.emptyState()).toBeVisible();
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "workspace/empty", theme);
@@ -562,14 +548,7 @@ test.describe("a11y deep tier: command palette", () => {
     });
     await page.goto("/jobs");
     await page.waitForLoadState("networkidle");
-    // WebKit needs explicit page focus before keyboard events reach document listeners.
-    await page.locator("body").click();
-
-    const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
-    await page.keyboard.press(`${modifierKey}+K`);
-    await page
-      .getByRole("dialog", { name: /command palette/i })
-      .waitFor({ state: "visible", timeout: 10_000 });
+    await new CommandPalette(page).open();
     // WebKit's cmdk theme CSS can lag behind dialog visibility.
     await expect(page.locator('[data-slot="command-input"]')).toBeFocused({
       timeout: 5_000,

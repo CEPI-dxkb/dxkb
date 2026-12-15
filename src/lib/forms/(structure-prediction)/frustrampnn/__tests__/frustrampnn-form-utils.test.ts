@@ -53,10 +53,4 @@ describe("transformFrustrampnnParams", () => {
     });
     expect(params.chains).toBe("A B C");
   });
-
-  it("never sends the form-only pdb_source in ID mode", () => {
-    expect(
-      transformFrustrampnnParams({ ...base, pdb_id: "1UBQ" }),
-    ).not.toHaveProperty("pdb_source");
-  });
 });

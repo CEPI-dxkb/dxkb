@@ -297,9 +297,15 @@ describe("fetchCombinedOrganismSummary", () => {
     answerSummaries(cellularPayload, virusesPayload);
     answerStructures(rootStructureCounts);
 
-    await expect(fetchCombinedOrganismSummary([10239])).resolves.toEqual(
-      await fetchOrganismSummary(10239),
-    );
+    const combined = await fetchCombinedOrganismSummary([10239]);
+    const single = await fetchOrganismSummary(10239);
+
+    // toEqual compares two promises as empty objects, so settle pdb first.
+    await expect(combined.pdb).resolves.toEqual(await single.pdb);
+    expect({ ...combined, pdb: undefined }).toEqual({
+      ...single,
+      pdb: undefined,
+    });
   });
 
   it("rejects with the failing root's original message when one root is down", async () => {

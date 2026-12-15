@@ -515,6 +515,17 @@ describe("buildInfluenzaSearch, genome target", () => {
       );
     });
 
+    it("negates a NOT row that is the first one filled, as it would any other", () => {
+      const { rql } = buildOk({
+        advanced: [
+          { op: "AND", column: "subtype", kind: "str", value: "" },
+          { op: "NOT", column: "host_group", kind: "str", value: "Human" },
+        ],
+      });
+      expect(rql).toContain("not(eq(host_group,Human))");
+      expect(rql).not.toMatch(/(?<!not\()eq\(host_group,Human\)/);
+    });
+
     it("reports a row error instead of searching", () => {
       expect(
         buildErrors({ advanced: [{ op: "AND", column: "genome_length", kind: "numeric", from: "big" }] }),

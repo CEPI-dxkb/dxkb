@@ -351,9 +351,32 @@ describe("advancedRowsClause", () => {
     ).toBe(ticketDateClause);
   });
 
-  it("ignores the first row's operator", () => {
-    expect(advancedRowsClause([{ ...human, op: "NOT" }])).toBe("eq(host_group,Human)");
+  it("negates the first filled row when it is NOT, like every other NOT row", () => {
+    expect(advancedRowsClause([{ ...human, op: "NOT" }])).toBe("not(eq(host_group,Human))");
+    expect(advancedRowsClause([{ ...human, op: "NOT" }, h5n1])).toBe(
+      "and(not(eq(host_group,Human)),eq(subtype,H5N1))",
+    );
+    expect(advancedRowsClause([{ ...human, op: "NOT" }, { ...h5n1, op: "OR" }])).toBe(
+      "or(not(eq(host_group,Human)),eq(subtype,H5N1))",
+    );
+    // The same negation the later rows get.
+    expect(advancedRowsClause([h5n1, { ...human, op: "NOT" }])).toBe(
+      "and(eq(subtype,H5N1),not(eq(host_group,Human)))",
+    );
+  });
+
+  it("negates the first filled row when empty rows come before it", () => {
+    const empty = row({ op: "AND", column: "subtype", kind: "str", value: "" });
+    expect(advancedRowsClause([empty, { ...human, op: "NOT" }])).toBe("not(eq(host_group,Human))");
+    expect(advancedRowsClause([empty, { ...human, op: "NOT" }, { ...h5n1, op: "OR" }])).toBe(
+      "or(not(eq(host_group,Human)),eq(subtype,H5N1))",
+    );
+  });
+
+  it("gives the first filled row's AND or OR nothing to join, so it changes nothing", () => {
+    expect(advancedRowsClause([{ ...human, op: "OR" }])).toBe("eq(host_group,Human)");
     expect(advancedRowsClause([{ ...human, op: "OR" }, h5n1])).toBe("and(eq(host_group,Human),eq(subtype,H5N1))");
+    expect(advancedRowsClause([{ ...human, op: "AND" }, h5n1])).toBe("and(eq(host_group,Human),eq(subtype,H5N1))");
   });
 
   it("makes OR a real two-operand or()", () => {

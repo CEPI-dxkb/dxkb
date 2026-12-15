@@ -991,6 +991,13 @@
   white-space: pre-wrap;
 }
 
+/* `<ServiceTextarea size="compact">`. The attribute selector outranks
+   `.service-card-textarea`, whose unlayered `min-h-48` a `min-h-*` utility on
+   the element cannot lower. */
+.service-card-textarea[data-size="compact"] {
+  @apply min-h-16;
+}
+
 /* No width here: an unlayered `w-full` would beat every call-site width, so
    ServiceSelectTrigger adds `w-full min-w-0` as utilities that tailwind-merge
    can override. */

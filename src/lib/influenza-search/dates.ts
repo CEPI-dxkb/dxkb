@@ -245,12 +245,19 @@ function advancedRowClause(row: FluAdvancedRow): string | undefined {
   }
 }
 
+/** The row's clause as the row asks for it: NOT negates that row on its own, AND and OR leave it as it is. */
+function operandOf(row: FluAdvancedRow, clause: string): string {
+  return row.op === "NOT" ? `not(${clause})` : clause;
+}
+
 /**
  * The "Additional criteria" rows as one clause (legacy `SearchBase` rows, with
- * the single-argument `or()` bug fixed). Empty rows are skipped. The rest combine
- * strictly left to right: the first row's operator is ignored, then each row
- * joins everything before it with AND (`and(acc,row)`), OR (`or(acc,row)`) or
- * NOT (`and(acc,not(row))`). A run of the same operator is written as one
+ * the single-argument `or()` bug fixed). Empty rows are skipped. A NOT row is
+ * negated on its own, the first filled row included (legacy negated each row
+ * alone); the first filled row's AND or OR has nothing to join, so it changes
+ * nothing. The rest combine strictly left to right: each row joins everything
+ * before it with AND (`and(acc,row)`), OR (`or(acc,row)`) or NOT
+ * (`and(acc,not(row))`). A run of the same operator is written as one
  * `and(...)` / `or(...)`, which reads the same and nests less (the validator
  * caps nesting).
  */
@@ -260,12 +267,12 @@ export function advancedRowsClause(rows: readonly FluAdvancedRow[]): string | un
   for (const row of rows) {
     const clause = advancedRowClause(row);
     if (clause === undefined) continue;
+    const operand = operandOf(row, clause);
     if (operands.length === 0) {
-      operands = [clause];
+      operands = [operand];
       continue;
     }
     const joiner = row.op === "OR" ? "or" : "and";
-    const operand = row.op === "NOT" ? `not(${clause})` : clause;
     if (operator !== undefined && operator !== joiner) {
       operands = [`${operator}(${operands.join(",")})`];
     }

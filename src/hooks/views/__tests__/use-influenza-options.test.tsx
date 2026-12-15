@@ -77,6 +77,20 @@ function readsOf(reads: readonly FacetRead[], field: string): FacetRead[] {
   return reads.filter((read) => read.field === field);
 }
 
+/** Influenza A and B with the advanced options open: every genome list's control is shown. */
+const everyGenomeList = state({ virusTypes: ["A", "B"], showAdvanced: true });
+
+/** The lists whose controls the default form hides, so it does not read them. */
+const hiddenByDefault: readonly FluOptionKey[] = [
+  "fluBSubtype",
+  "isolationSource",
+  "passage",
+  "gene",
+  "product",
+];
+
+const notRead = { options: [], isLoading: false, error: null };
+
 const genomeFields = [
   "subtype",
   "subtype",
@@ -95,7 +109,7 @@ const genomeFields = [
 ];
 
 describe("useInfluenzaOptions", () => {
-  it("shows every list as loading at first, the protein-only ones aside", async () => {
+  it("shows every list the default form shows as loading at first, and the hidden ones as not read", async () => {
     serveFacets();
 
     const { result } = renderOptions();
@@ -103,7 +117,7 @@ describe("useInfluenzaOptions", () => {
     for (const key of fluOptionKeys) {
       expect(result.current[key].options, key).toEqual([]);
       expect(result.current[key].error, key).toBeNull();
-      expect(result.current[key].isLoading, key).toBe(key !== "gene" && key !== "product");
+      expect(result.current[key].isLoading, key).toBe(!hiddenByDefault.includes(key));
     }
     await listsSettled(result);
   });
@@ -118,7 +132,7 @@ describe("useInfluenzaOptions", () => {
       return undefined;
     });
 
-    const { result } = renderOptions();
+    const { result } = renderOptions(everyGenomeList);
     await listsSettled(result);
 
     expect(result.current.season.options).toEqual([
@@ -142,7 +156,7 @@ describe("useInfluenzaOptions", () => {
   it("asks for a row at most and for every bucket the longest list needs", async () => {
     const reads = serveFacets();
 
-    const { result } = renderOptions();
+    const { result } = renderOptions(everyGenomeList);
     await listsSettled(result);
 
     expect(reads).toHaveLength(genomeFields.length);
@@ -192,7 +206,7 @@ describe("useInfluenzaOptions", () => {
       return undefined;
     });
 
-    const { result } = renderOptions();
+    const { result } = renderOptions(everyGenomeList);
     await listsSettled(result);
 
     const fluA = ["subtype", "h1_clade_global", "h1_clade_us", "h3_clade", "h5_clade", "subclade"];
@@ -307,15 +321,17 @@ describe("useInfluenzaOptions", () => {
     ]);
   });
 
-  it("sends no new request when the virus types or any other field changes", async () => {
+  it("sends no new request when a field that neither scopes nor shows a list changes", async () => {
     const reads = serveFacets();
 
     const { result, rerender } = renderOptions();
     await listsSettled(result);
     const readsBefore = reads.length;
 
-    rerender({ current: state({ virusTypes: ["A", "B"], season: "24-25", fullSubtype: ["H5N1"] }) });
-    rerender({ current: state({ virusTypes: ["C"], stateProvince: "Texas", hostName: ["Chicken"] }) });
+    rerender({ current: state({ virusTypes: ["A", "C"], season: "24-25", fullSubtype: ["H5N1"] }) });
+    rerender({
+      current: state({ virusTypes: ["A", "D"], stateProvince: "Texas", hostName: ["Chicken"], strainName: "A/x" }),
+    });
     await act(async () => {
       await settleBackgroundWork();
     });
@@ -341,6 +357,150 @@ describe("useInfluenzaOptions", () => {
 
     expect(reads).toHaveLength(readsBefore);
     queryClient.clear();
+  });
+
+  describe("only the lists whose controls are shown", () => {
+    const fluALists: readonly FluOptionKey[] = [
+      "fullSubtype",
+      "h1CladeGlobal",
+      "h1CladeUs",
+      "h3Clade",
+      "h5Clade",
+      "subclade",
+    ];
+    const fluAFields = ["h1_clade_global", "h1_clade_us", "h3_clade", "h5_clade", "subclade"];
+
+    function fluASubtypeReads(reads: readonly FacetRead[]) {
+      return reads.filter((read) => read.field === "subtype" && read.rql === "eq(taxon_lineage_ids,2955291)");
+    }
+
+    function fluBSubtypeReads(reads: readonly FacetRead[]) {
+      return reads.filter((read) => read.field === "subtype" && read.rql === "eq(taxon_lineage_ids,2955465)");
+    }
+
+    it("reads no influenza B subtype, source or passage list for the default form", async () => {
+      const reads = serveFacets();
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+
+      expect(fluBSubtypeReads(reads)).toEqual([]);
+      expect(readsOf(reads, "isolation_source")).toEqual([]);
+      expect(readsOf(reads, "passage")).toEqual([]);
+      for (const key of hiddenByDefault) expect(result.current[key], key).toEqual(notRead);
+    });
+
+    it("reads the influenza B subtypes once, when influenza B is chosen", async () => {
+      const reads = serveFacets((read) =>
+        read.field === "subtype" && read.rql === "eq(taxon_lineage_ids,2955465)" ? [bucket("Victoria", 68)] : undefined,
+      );
+
+      const { result, rerender } = renderOptions();
+      await listsSettled(result);
+      const readsBefore = reads.length;
+
+      rerender({ current: state({ virusTypes: ["A", "B"] }) });
+      expect(result.current.fluBSubtype.isLoading).toBe(true);
+      await listsSettled(result);
+
+      expect(reads.slice(readsBefore)).toEqual([
+        expect.objectContaining({ field: "subtype", rql: "eq(taxon_lineage_ids,2955465)" }),
+      ]);
+      expect(result.current.fluBSubtype.options).toEqual([{ value: "Victoria", count: 68 }]);
+    });
+
+    it("reads the source and passage lists once each, when the advanced options open", async () => {
+      const reads = serveFacets((read) => (read.field === "passage" ? [bucket("Egg1", 12)] : undefined));
+
+      const { result, rerender } = renderOptions();
+      await listsSettled(result);
+      const readsBefore = reads.length;
+
+      rerender({ current: state({ showAdvanced: true }) });
+      await listsSettled(result);
+
+      expect(reads.slice(readsBefore).map((read) => read.field).sort()).toEqual(["isolation_source", "passage"]);
+      expect(result.current.passage.options).toEqual([{ value: "Egg1", count: 12 }]);
+    });
+
+    it("reads the influenza A subtype and clade lists only once influenza A is chosen", async () => {
+      const reads = serveFacets();
+
+      const { result, rerender } = renderOptions(state({ virusTypes: ["C"] }));
+      await listsSettled(result);
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+
+      expect(fluASubtypeReads(reads)).toEqual([]);
+      for (const field of fluAFields) expect(readsOf(reads, field), field).toEqual([]);
+      for (const key of fluALists) expect(result.current[key], key).toEqual(notRead);
+      const readsBefore = reads.length;
+
+      rerender({ current: state({ virusTypes: ["A", "C"] }) });
+      await listsSettled(result);
+
+      expect(fluASubtypeReads(reads)).toHaveLength(1);
+      for (const field of fluAFields) expect(readsOf(reads, field), field).toHaveLength(1);
+      expect(reads.length - readsBefore).toBe(fluALists.length);
+    });
+
+    it("reads only the clade lists the subtype leaves shown", async () => {
+      const reads = serveFacets();
+
+      const { result } = renderOptions(state({ fullSubtype: ["H5N1"] }));
+      await listsSettled(result);
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+
+      expect(readsOf(reads, "h1_clade_global")).toEqual([]);
+      expect(readsOf(reads, "h1_clade_us")).toEqual([]);
+      expect(readsOf(reads, "h3_clade")).toEqual([]);
+      expect(readsOf(reads, "h5_clade")).toHaveLength(1);
+      expect(readsOf(reads, "subclade")).toHaveLength(1);
+      expect(result.current.h3Clade).toEqual(notRead);
+    });
+
+    it("reads the State list only while the State select is shown", async () => {
+      const reads = serveFacets((read) => (read.field === "state_province" ? [bucket("Texas", 9)] : undefined));
+
+      const { result, rerender } = renderOptions(state({ geographicGroup: "Europe" }));
+      await listsSettled(result);
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+      expect(readsOf(reads, "state_province")).toEqual([]);
+      expect(result.current.stateProvince).toEqual(notRead);
+
+      rerender({ current: state({ geographicGroup: "North America" }) });
+      await listsSettled(result);
+
+      expect(readsOf(reads, "state_province")).toHaveLength(1);
+      expect(result.current.stateProvince.options).toEqual([{ value: "Texas", count: 9 }]);
+    });
+
+    it("shows a hidden list as not read, and shows it again from the cache when its control returns", async () => {
+      const reads = serveFacets((read) => (read.field === "h3_clade" ? [bucket("K", 5_792)] : undefined));
+
+      const { result, rerender } = renderOptions();
+      await listsSettled(result);
+      expect(result.current.h3Clade.options).toEqual([{ value: "K", count: 5_792 }]);
+      const readsBefore = reads.length;
+
+      rerender({ current: state({ virusTypes: ["C"] }) });
+      expect(result.current.h3Clade).toEqual(notRead);
+
+      rerender({ current: state() });
+      expect(result.current.h3Clade).toEqual({ options: [{ value: "K", count: 5_792 }], isLoading: false, error: null });
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+      expect(reads).toHaveLength(readsBefore);
+    });
   });
 
   describe("gene and product", () => {
@@ -458,7 +618,7 @@ describe("useInfluenzaOptions", () => {
         read.field === "passage" ? HttpResponse.json({ error: long, code: "upstream_error" }, { status: 500 }) : undefined,
       );
 
-      const { result } = renderOptions();
+      const { result } = renderOptions(everyGenomeList);
       await listsSettled(result);
 
       const message = result.current.passage.error ?? "";

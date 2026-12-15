@@ -1,0 +1,444 @@
+import { screen, within } from "@testing-library/react";
+
+import type { FluOptionKey } from "@/lib/influenza-search/option-lists";
+import type { FluSearchState } from "@/lib/influenza-search/types";
+
+import {
+  chip,
+  distinctOptions,
+  listedOptions,
+  optionValue,
+  pushedRql as pushedRqlOf,
+  renderForm,
+  searchButton,
+  seasonError,
+  tabTo,
+} from "./form-test-utils";
+
+const { mockPush, optionStates } = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+  optionStates: [] as unknown[],
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
+// The option lists have their own MSW tests (use-influenza-options.test.tsx);
+// here every list is settled with a value of its own, and the state each render asks with is kept.
+vi.mock("@/hooks/views/use-influenza-options", () => ({
+  useInfluenzaOptions: (state: unknown) => {
+    optionStates.push(state);
+    return distinctOptions();
+  },
+}));
+
+function pushedRql(): string {
+  return pushedRqlOf(mockPush);
+}
+
+function lastOptionState(): FluSearchState {
+  return optionStates[optionStates.length - 1] as FluSearchState;
+}
+
+function expectDefaults() {
+  expect(chip("Data Type", "Genome / Strain")).toHaveAttribute("aria-pressed", "true");
+  expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "false");
+  expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["Influenza B", "Influenza C", "Influenza D"])
+    expect(chip("Virus Type", name)).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("checkbox", { name: "Exclude deprecated" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Complete genome only" })).not.toBeChecked();
+  expect(screen.getByLabelText("Collected From")).toHaveValue("");
+  expect(screen.getByLabelText("Collected To")).toHaveValue("");
+  expect(screen.getByLabelText("Strain Name")).toHaveValue("");
+  expect(screen.queryByRole("list", { name: /^Selected:/ })).not.toBeInTheDocument();
+  for (const preset of ["H5N1 Outbreak 2024", "H5N1 Avian 2.3.2.1e", "H5N1 Human 2.3.4.4b"])
+    expect(chip("Predefined search", preset)).toHaveAttribute("aria-pressed", "false");
+}
+
+describe("InfluenzaSearch", () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    optionStates.length = 0;
+  });
+
+  it("shows the page header with the legacy title and subtitle", () => {
+    renderForm();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Search Influenza Data" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Search influenza genomes, segments, sequences, and proteins using subtype, host, geography, date, and sequence metadata.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("starts on a genome search of influenza A without deprecated genomes, and offers no Segment type", () => {
+    renderForm();
+
+    expectDefaults();
+    const dataTypes = within(screen.getByRole("group", { name: "Data Type" })).getAllByRole("button");
+    // No Segment chip (the Required Segments accordion is not a data type).
+    expect(dataTypes.map((button) => button.textContent)).toEqual(["Genome / Strain", "Protein"]);
+    const notice = document.getElementById("flu-search-notice");
+    expect(notice).toHaveAttribute("role", "status");
+    expect(notice).toBeEmptyDOMElement();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("associates every label with its control", () => {
+    renderForm();
+
+    // Base UI draws a checkbox as a span beside a hidden input, and the label names both.
+    for (const label of ["Exclude deprecated", "Full collection dates only (YYYY-MM-DD)", "Complete genome only"])
+      expect(screen.getByRole("checkbox", { name: label }), label).toBeInTheDocument();
+    for (const label of [
+      "Host Group",
+      "Host",
+      "Continent",
+      "Country",
+      "State",
+      "Collected From",
+      "Collected To",
+      "Season",
+      "Strain Name",
+      "Genome length (bp)",
+      "Accessions",
+    ])
+      expect(screen.getByLabelText(label), label).toBeInTheDocument();
+    expect(screen.getByLabelText("Strain Name")).toHaveAttribute("placeholder", "e.g. A/cattle/Maryland/546/2024");
+    expect(screen.getByLabelText("Accessions")).toHaveAttribute("placeholder", "e.g. CY098641, CY098642");
+    expect(screen.getByLabelText("Accessions")).toHaveAccessibleDescription(
+      "GenBank sequence accessions, separated by commas, spaces, or newlines. Version suffixes are ignored.",
+    );
+    expect(screen.getByLabelText("Host")).toHaveAccessibleName("Host (select up to 5)");
+    expect(screen.getByLabelText("Country")).toHaveAccessibleName("Country (select up to 5)");
+    expect(screen.getByLabelText("Genome length (bp)")).toHaveAttribute("placeholder", "1600");
+    expect(screen.getByRole("textbox", { name: "Genome length (bp) to" })).toHaveAttribute("placeholder", "2400");
+  });
+
+  describe("predefined searches", () => {
+    it("fill the form, and Search opens the genome list for that query", async () => {
+      const user = renderForm();
+
+      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+
+      expect(chip("Predefined search", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByLabelText("Collected From")).toHaveValue("2024-01-01");
+      expect(screen.getByLabelText("Collected To")).toHaveValue("2026-12-31");
+      expect(screen.getByRole("checkbox", { name: "Complete genome only" })).toBeChecked();
+      expect(lastOptionState().fullSubtype).toEqual(["H5N1"]);
+
+      await user.click(searchButton());
+
+      const rql = pushedRql();
+      expect(rql).toContain("eq(subtype,H5N1)");
+      expect(rql).toContain("eq(genome_status,Complete)");
+      expect(rql).toContain("ne(genome_status,Deprecated)");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("start from a reset form: a second preset drops the first one's values", async () => {
+      const user = renderForm();
+
+      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+      await user.click(chip("Predefined search", "H5N1 Human 2.3.4.4b"));
+
+      expect(chip("Predefined search", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "false");
+      expect(chip("Predefined search", "H5N1 Human 2.3.4.4b")).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByLabelText("Collected From")).toHaveValue("");
+      expect(screen.getByRole("checkbox", { name: "Complete genome only" })).not.toBeChecked();
+      expect(screen.getByLabelText("Host Group")).toHaveValue("Human");
+      expect(screen.getByRole("button", { name: "Remove Human" })).toBeInTheDocument();
+      expect(lastOptionState()).toEqual(
+        expect.objectContaining({ hostGroup: "Human", hostName: ["Human"], h5Clade: "2.3.4.4b" }),
+      );
+    });
+
+    it("reset the form when the active one is pressed again", async () => {
+      const user = renderForm();
+
+      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+
+      expectDefaults();
+      expect(lastOptionState().fullSubtype).toEqual([]);
+    });
+  });
+
+  describe("data type", () => {
+    it("Protein hides Complete genome only, relabels the length range, and reports the builder's message on Search", async () => {
+      const user = renderForm();
+
+      await user.click(chip("Data Type", "Protein"));
+
+      expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("checkbox", { name: "Complete genome only" })).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Protein length (aa)")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Genome length (bp)")).not.toBeInTheDocument();
+
+      await user.click(searchButton());
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Protein search is not implemented yet.");
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("Complete genome only empties and disables the genome length range", async () => {
+      const user = renderForm();
+
+      await user.type(screen.getByLabelText("Genome length (bp)"), "1600");
+      await user.click(screen.getByRole("checkbox", { name: "Complete genome only" }));
+
+      expect(screen.getByLabelText("Genome length (bp)")).toHaveValue("");
+      expect(screen.getByLabelText("Genome length (bp)")).toBeDisabled();
+      expect(screen.getByRole("textbox", { name: "Genome length (bp) to" })).toBeDisabled();
+    });
+  });
+
+  describe("virus type", () => {
+    it("toggles each type on and off", async () => {
+      const user = renderForm();
+
+      await user.click(chip("Virus Type", "Influenza B"));
+      expect(chip("Virus Type", "Influenza B")).toHaveAttribute("aria-pressed", "true");
+      expect(lastOptionState().virusTypes).toEqual(["A", "B"]);
+
+      await user.click(chip("Virus Type", "Influenza A"));
+      expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "false");
+      expect(lastOptionState().virusTypes).toEqual(["B"]);
+    });
+
+    it("keeps the last selected type selected, without a state update", async () => {
+      const user = renderForm();
+      const rendersBefore = optionStates.length;
+
+      await user.click(chip("Virus Type", "Influenza A"));
+
+      expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "true");
+      expect(lastOptionState().virusTypes).toEqual(["A"]);
+      // Every state update re-renders the form (which asks the options hook again).
+      expect(optionStates).toHaveLength(rendersBefore);
+    });
+  });
+
+  describe("collection dates", () => {
+    it("marks a malformed date in place, and Search reports it without leaving the page", async () => {
+      const user = renderForm();
+      const from = screen.getByLabelText("Collected From");
+
+      await user.type(from, "2024-13");
+
+      expect(from).toHaveAttribute("aria-invalid", "true");
+      expect(from).toHaveAccessibleDescription("Enter YYYY, YYYY-MM, or YYYY-MM-DD");
+
+      await user.click(searchButton());
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Collected From must be YYYY, YYYY-MM or YYYY-MM-DD.");
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("accepts a year or a month, and Search reports a From later than To", async () => {
+      const user = renderForm();
+      const from = screen.getByLabelText("Collected From");
+      const to = screen.getByLabelText("Collected To");
+
+      await user.type(from, "2025");
+      await user.type(to, "2024-06");
+
+      expect(from).not.toHaveAttribute("aria-invalid");
+      expect(to).not.toHaveAttribute("aria-invalid");
+
+      await user.click(searchButton());
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Collected From must not be later than Collected To.");
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("clears the error list once a corrected search runs", async () => {
+      const user = renderForm();
+      const from = screen.getByLabelText("Collected From");
+
+      await user.type(from, "20x");
+      await user.click(searchButton());
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+
+      await user.clear(from);
+      await user.type(from, "2020");
+      await user.click(searchButton());
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(pushedRql()).toContain("collection_date");
+    });
+
+    it("drops the Search errors as soon as the form is edited", async () => {
+      const user = renderForm();
+
+      await user.type(screen.getByLabelText("Collected From"), "20x");
+      await user.click(searchButton());
+      expect(screen.getByRole("alert")).toHaveTextContent("Collected From must be YYYY, YYYY-MM or YYYY-MM-DD.");
+
+      // Any edit, not only one that fixes the date: the message describes a form that is gone.
+      await user.type(screen.getByLabelText("Strain Name"), "A");
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("writes a full date from the calendar", async () => {
+      const user = renderForm();
+      const to = screen.getByLabelText("Collected To");
+      await user.type(to, "2024-05-01");
+
+      await user.click(screen.getByRole("button", { name: "Pick Collected To date" }));
+      await user.click(await screen.findByRole("button", { name: /May 15, 2024/ }));
+
+      expect(to).toHaveValue("2024-05-15");
+    });
+  });
+
+  describe("option lists", () => {
+    // Each control lists the one value its own list holds (`distinctOptions`) and nothing else's.
+    const singleSelects: readonly (readonly [label: string, key: FluOptionKey])[] = [
+      ["Continent", "geographicGroup"],
+      ["State", "stateProvince"],
+      ["Season", "season"],
+      ["H1 Clade (Global)", "h1CladeGlobal"],
+      ["H1 Clade (US)", "h1CladeUs"],
+      ["H3 Clade", "h3Clade"],
+      ["H5 Clade", "h5Clade"],
+      ["Sub-clade", "subclade"],
+    ];
+    const multiSelects: readonly (readonly [label: string, key: FluOptionKey])[] = [
+      ["Host", "hostName"],
+      ["Country", "isolationCountry"],
+      ["Full Subtype", "fullSubtype"],
+    ];
+
+    it("gives each control the list that is its own", async () => {
+      const user = renderForm();
+
+      for (const [label, key] of singleSelects)
+        expect(await listedOptions(user, screen.getByLabelText(label)), label).toEqual([
+          "Any",
+          `${optionValue(key)}1`,
+        ]);
+      for (const [label, key] of multiSelects)
+        expect(await listedOptions(user, screen.getByLabelText(label)), label).toEqual([`${optionValue(key)}1`]);
+    });
+
+    it("gives the controls that appear with a virus type, a data type or the advanced options their own list", async () => {
+      const user = renderForm();
+
+      await user.click(chip("Virus Type", "Influenza B"));
+      expect(await listedOptions(user, screen.getByLabelText("Subtype"))).toEqual([
+        `${optionValue("fluBSubtype")}1`,
+      ]);
+
+      await user.click(chip("Data Type", "Protein"));
+      expect(await listedOptions(user, screen.getByLabelText("Gene"))).toEqual(["Any", `${optionValue("gene")}1`]);
+      expect(await listedOptions(user, screen.getByLabelText("Product"))).toEqual([
+        "Any",
+        `${optionValue("product")}1`,
+      ]);
+
+      await user.click(screen.getByRole("button", { name: "Show advanced" }));
+      expect(await listedOptions(user, screen.getByLabelText("Source"))).toEqual([
+        "Any",
+        `${optionValue("isolationSource")}1`,
+      ]);
+      expect(await listedOptions(user, screen.getByLabelText("Passage"))).toEqual([
+        "Any",
+        `${optionValue("passage")}1`,
+      ]);
+    });
+
+    it("puts a failed list's own message on its control and on no other", () => {
+      renderForm();
+
+      expect(screen.getByLabelText("Season")).toHaveAccessibleDescription(seasonError);
+      expect(screen.getByText(seasonError)).toBeInTheDocument();
+      expect(screen.getAllByText(seasonError)).toHaveLength(1);
+      for (const label of ["Continent", "State", "Host", "Country", "Full Subtype", "Sub-clade"])
+        expect(screen.getByLabelText(label), label).not.toHaveAccessibleDescription(seasonError);
+    });
+  });
+
+  describe("help texts", () => {
+    const helps = [
+      {
+        label: "Host",
+        text: "Select up to 5 hosts. If a Host Group is selected, leave Host empty to include all hosts in that group.",
+      },
+      {
+        label: "Country",
+        text: "Select up to 5 countries. Leave Country empty to include all countries in the selected continent, or all countries when no continent is selected.",
+      },
+      {
+        label: "H Subtype",
+        text: "Select up to 5 H subtypes. Selected H values match any one value; H and N filters combine. Full Subtype selections take precedence.",
+      },
+      {
+        label: "N Subtype",
+        text: "Select up to 5 N subtypes. Selected N values match any one value; H and N filters combine. Full Subtype selections take precedence.",
+      },
+      {
+        label: "Full Subtype",
+        text: "Select up to 5 full subtypes. Return records matching any selected subtype. These selections take precedence over separate H and N filters.",
+      },
+      {
+        label: "Subtype",
+        text: "Select up to 5 influenza B subtype values. Return records matching any selected value.",
+      },
+    ];
+
+    it.each(helps)("$label has an info button that shows its help on keyboard focus", async ({ label, text }) => {
+      const user = renderForm();
+      await user.click(chip("Virus Type", "Influenza B"));
+
+      const tooltip = { selector: '[data-slot="tooltip-content"]' };
+      expect(screen.queryByText(text, tooltip)).not.toBeInTheDocument();
+
+      // Tab stops are all it takes: no hover.
+      await tabTo(user, screen.getByRole("button", { name: `${label} help` }));
+
+      expect(await screen.findByText(text, tooltip)).toBeVisible();
+    });
+
+    it.each(helps)("$label's control reads its help text too", async ({ label, text }) => {
+      const user = renderForm();
+      await user.click(chip("Virus Type", "Influenza B"));
+
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(text);
+    });
+  });
+
+  it("gives Accessions a short box", () => {
+    renderForm();
+
+    const accessions = screen.getByLabelText("Accessions");
+    expect(accessions).toHaveAttribute("data-size", "compact");
+    expect(accessions).not.toHaveAttribute("rows");
+  });
+
+  it("Reset restores the defaults and clears the preset and the errors", async () => {
+    const user = renderForm();
+
+    await user.click(chip("Predefined search", "H5N1 Avian 2.3.2.1e"));
+    await user.click(chip("Data Type", "Protein"));
+    await user.click(chip("Virus Type", "Influenza C"));
+    await user.click(screen.getByRole("checkbox", { name: "Exclude deprecated" }));
+    await user.type(screen.getByLabelText("Strain Name"), "A/duck");
+    await user.type(screen.getByLabelText("Accessions"), "CY098641");
+    await user.click(searchButton());
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+
+    expectDefaults();
+    expect(screen.getByLabelText("Accessions")).toHaveValue("");
+    expect(screen.getByLabelText("Host Group")).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(lastOptionState()).toEqual(expect.objectContaining({ hostGroup: "", h5Clade: "", fullSubtype: [] }));
+  });
+});

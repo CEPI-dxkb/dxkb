@@ -16,6 +16,7 @@ import {
   cleanSubtypeOptions,
   type FluOption,
 } from "./option-cleanup";
+import type { FluFieldVisibility } from "./normalize";
 import { fluTaxonIds } from "./options";
 import type { FluSearchState } from "./types";
 
@@ -142,9 +143,54 @@ function scopeRql(scope: FluOptionScope, state: FluSearchState): string {
   }
 }
 
-/** A list the form can show: the protein-only ones are not read for a genome search, so they cost no request. */
+/**
+ * The data-type half of whether a list is read: the protein-only lists are not
+ * read for a genome search, so they cost no request. `fluOptionShown` adds the
+ * other half, whether the form shows the list's control.
+ */
 export function fluOptionEnabled(key: FluOptionKey, state: FluSearchState): boolean {
   return fluOptionSources[key].scope !== "protein" || state.dataType === "protein";
+}
+
+/**
+ * Whether the form shows the list's control, so the list is worth a request
+ * (`useInfluenzaOptions` reads only these). The legacy page read every list on
+ * load (14 facet reads); the others wait until their control appears. `visible`
+ * is `fluFieldVisibility(state)`, passed in so a caller asking about every list
+ * computes it once.
+ */
+export function fluOptionShown(
+  key: FluOptionKey,
+  state: FluSearchState,
+  visible: FluFieldVisibility,
+): boolean {
+  switch (key) {
+    case "fullSubtype":
+      return visible.fluA;
+    case "h1CladeGlobal":
+    case "h1CladeUs":
+      return visible.h1;
+    case "h3Clade":
+      return visible.h3;
+    case "h5Clade":
+      return visible.h5;
+    case "subclade":
+      return visible.clades;
+    case "fluBSubtype":
+      return visible.fluB;
+    case "stateProvince":
+      return visible.state;
+    case "isolationSource":
+    case "passage":
+      return state.showAdvanced;
+    case "geographicGroup":
+    case "isolationCountry":
+    case "hostName":
+    case "season":
+    case "gene":
+    case "product":
+      return fluOptionEnabled(key, state);
+  }
 }
 
 export interface FluOptionRequest {

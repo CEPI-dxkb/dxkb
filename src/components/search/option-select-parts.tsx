@@ -76,9 +76,9 @@ export function OptionListPopup({
 }
 
 /**
- * The help text (read with the input, not shown: the legacy form kept it in a
- * tooltip) and a list error, shown under the control in the destructive color
- * with the original message.
+ * The help text (read with the input, never shown here: the caller shows it
+ * as a tooltip on the label) and a list error, shown under the control in the
+ * destructive color with the original message.
  */
 export function ControlMessages({
   id,

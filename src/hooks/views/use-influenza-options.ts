@@ -5,15 +5,16 @@ import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { DataRepository } from "@/lib/data-api/client";
 import type { CollectionResult } from "@/lib/data-api/types";
 import {
-  fluOptionEnabled,
   fluOptionKeys,
   fluOptionRequest,
+  fluOptionShown,
   fluOptionSources,
   fluOptionsFromBuckets,
   type FluOptionKey,
   type FluOptionList,
   type FluOptions,
 } from "@/lib/influenza-search/option-lists";
+import { fluFieldVisibility } from "@/lib/influenza-search/normalize";
 import type { FluSearchState } from "@/lib/influenza-search/types";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
@@ -36,6 +37,19 @@ function listOf(key: FluOptionKey, result: OptionResult | undefined): FluOptionL
   };
 }
 
+/** What a list whose control is hidden reads as: nothing, and nothing pending. */
+const notRead: FluOptionList = { options: [], isLoading: false, error: null };
+
+/**
+ * A hidden list reads as not read even when the cache holds it, and gets its
+ * cached options back when its control returns (the query key does not change).
+ */
+function withHiddenLists(lists: FluOptions, shown: ReadonlySet<FluOptionKey>): FluOptions {
+  return Object.fromEntries(
+    fluOptionKeys.map((key) => [key, shown.has(key) ? lists[key] : notRead]),
+  ) as FluOptions;
+}
+
 /** Module level, so TanStack Query recomputes it only when a list's result changes. */
 function combineOptionResults(results: OptionResult[]): FluOptions {
   return Object.fromEntries(
@@ -50,23 +64,30 @@ function combineOptionResults(results: OptionResult[]): FluOptions {
  *
  * Each list is its own query, so one that fails reports its own error and
  * leaves the others as they are. Host reloads when `hostGroup` changes and
- * Country when `geographicGroup` does; no list follows the virus types, so
- * toggling one sends nothing. `gene` and `product` are read only for a
- * protein search. A list loading anew has no options until it arrives
- * (`isLoading`), as in the legacy form, which emptied Host while it reloaded.
+ * Country when `geographicGroup` does; no list's scope follows the virus
+ * types (they only show or hide lists). A list is read only while the form shows
+ * its control (`fluFieldVisibility`): the influenza A subtype and clade lists
+ * with their rows, the influenza B subtypes with influenza B, State with the
+ * State select, Source and Passage with the advanced options, and `gene` and
+ * `product` for a protein search; a hidden list reads as empty and not
+ * loading. A list loading anew has no options until it arrives (`isLoading`),
+ * as in the legacy form, which emptied Host while it reloaded.
  */
 export function useInfluenzaOptions(state: FluSearchState): FluOptions {
-  return useQueries({
+  const visible = fluFieldVisibility(state);
+  const shown = new Set(fluOptionKeys.filter((key) => fluOptionShown(key, state, visible)));
+  const lists = useQueries({
     queries: fluOptionKeys.map((key) => {
       const { resource, request } = fluOptionRequest(key, state);
       return {
         queryKey: ["influenza-options", key, request.rql] as const,
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           repository.collection(resource, request, signal),
-        enabled: fluOptionEnabled(key, state),
+        enabled: shown.has(key),
         staleTime: optionsStaleTime,
       };
     }),
     combine: combineOptionResults,
   });
+  return withHiddenLists(lists, shown);
 }

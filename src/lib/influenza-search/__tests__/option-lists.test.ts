@@ -9,13 +9,22 @@ import {
   fluOptionFacetLimit,
   fluOptionKeys,
   fluOptionRequest,
+  fluOptionShown,
   fluOptionsFromBuckets,
   type FluOptionKey,
 } from "../option-lists";
+import { applyFluChange, fluFieldVisibility } from "../normalize";
 import { defaultFluSearchState, type FluSearchState } from "../types";
 
 function state(patch: Partial<FluSearchState> = {}): FluSearchState {
   return { ...defaultFluSearchState, ...patch };
+}
+
+/** The keys whose lists the form reads for `patch` applied to the default form. */
+function shownKeys(patch: Partial<FluSearchState> = {}): FluOptionKey[] {
+  const form = applyFluChange(defaultFluSearchState, patch);
+  const visible = fluFieldVisibility(form);
+  return fluOptionKeys.filter((key) => fluOptionShown(key, form, visible));
 }
 
 const fluLineage = "in(taxon_lineage_ids,(2955291,2955465,2955935,2955744))";
@@ -149,6 +158,61 @@ describe("fluOptionEnabled", () => {
     for (const key of genomeKeys)
       for (const dataType of ["genome", "protein"] as const)
         expect(fluOptionEnabled(key, state({ dataType })), key).toBe(true);
+  });
+});
+
+describe("fluOptionShown", () => {
+  it("reads the lists the default form shows, and none of the hidden ones", () => {
+    expect(shownKeys()).toEqual([
+      "fullSubtype",
+      "geographicGroup",
+      "isolationCountry",
+      "stateProvince",
+      "hostName",
+      "season",
+      "h1CladeGlobal",
+      "h1CladeUs",
+      "h3Clade",
+      "h5Clade",
+      "subclade",
+    ]);
+  });
+
+  it("reads the influenza B subtypes only while influenza B is selected", () => {
+    expect(shownKeys()).not.toContain("fluBSubtype");
+    expect(shownKeys({ virusTypes: ["A", "B"] })).toContain("fluBSubtype");
+    expect(shownKeys({ virusTypes: ["B"] })).toContain("fluBSubtype");
+  });
+
+  it("reads the influenza A subtype and clade lists only while influenza A is selected", () => {
+    const fluALists = ["fullSubtype", "h1CladeGlobal", "h1CladeUs", "h3Clade", "h5Clade", "subclade"];
+    for (const key of fluALists) expect(shownKeys({ virusTypes: ["C"] }), key).not.toContain(key);
+    for (const key of fluALists) expect(shownKeys({ virusTypes: ["A", "C"] }), key).toContain(key);
+  });
+
+  it("reads only the clade lists the H restriction leaves shown", () => {
+    const keys = shownKeys({ fullSubtype: ["H5N1"] });
+    expect(keys).toEqual(expect.arrayContaining(["h5Clade", "subclade"]));
+    expect(keys).not.toContain("h1CladeGlobal");
+    expect(keys).not.toContain("h1CladeUs");
+    expect(keys).not.toContain("h3Clade");
+  });
+
+  it("reads the State list only while the State select is shown", () => {
+    expect(shownKeys({ geographicGroup: "Europe" })).not.toContain("stateProvince");
+    expect(shownKeys({ geographicGroup: "North America" })).toContain("stateProvince");
+  });
+
+  it("reads the source and passage lists only while the advanced options are open", () => {
+    for (const key of ["isolationSource", "passage"] as const) {
+      expect(shownKeys(), key).not.toContain(key);
+      expect(shownKeys({ showAdvanced: true }), key).toContain(key);
+    }
+  });
+
+  it("reads gene and product only for a protein search", () => {
+    expect(shownKeys()).not.toContain("gene");
+    expect(shownKeys({ dataType: "protein" })).toEqual(expect.arrayContaining(["gene", "product"]));
   });
 });
 

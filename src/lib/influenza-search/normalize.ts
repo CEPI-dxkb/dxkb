@@ -145,8 +145,10 @@ function withoutUndefined(patch: Partial<FluSearchState>): Partial<FluSearchStat
  * - Protein empties `segments` and `completeGenome`; any other type empties
  *   `gene` and `product`.
  * - "Complete genome only" on a genome search empties the length range.
- * - A clade field the H restriction hides is emptied, and `subclade` goes with
- *   the clade row only when A is off (a hidden row keeps it).
+ * - A clade field the H restriction hides is emptied, and so is `subclade`
+ *   with its row: every clade field, Sub-clade included, goes with the row that
+ *   hides it (the legacy form only hid a Sub-clade it kept, which kept
+ *   filtering the search with no control to clear it).
  * - `stateProvince` is emptied while the State select is hidden, which is
  *   whenever the United States is not a chosen country (so removing it from the
  *   countries clears the state).
@@ -198,6 +200,7 @@ export function applyFluChange(
     h1CladeUs: visible.h1 ? next.h1CladeUs : "",
     h3Clade: visible.h3 ? next.h3Clade : "",
     h5Clade: visible.h5 ? next.h5Clade : "",
+    subclade: visible.clades ? next.subclade : "",
     stateProvince: visible.state ? next.stateProvince : "",
     lengthFrom: visible.lengthDisabled ? "" : next.lengthFrom,
     lengthTo: visible.lengthDisabled ? "" : next.lengthTo,

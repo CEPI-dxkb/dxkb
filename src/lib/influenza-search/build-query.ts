@@ -51,10 +51,10 @@ function filled(values: readonly string[]): string[] {
  * `field` equals the trimmed `value`; blank gives nothing. `rqlEq` escapes only
  * `, ( )`. A value goes through `encodeURIComponent` first, so a `%`, a quote or
  * a backslash in it (a strain name, an isolation source) is decoded back by the
- * validator instead of breaking the clause. A `*` stays raw: the callers that
- * must not search by wildcard reject it before they get here. The option lists'
- * scopes (`option-lists.ts`) are written the same way, so a value scopes a list
- * exactly as it filters.
+ * validator instead of breaking the clause. A `*` stays raw, and a `?` (`%3F`)
+ * is read as a wildcard upstream: the callers that must not search by wildcard
+ * reject both before they get here. The option lists' scopes (`option-lists.ts`)
+ * are written the same way, so a value scopes a list exactly as it filters.
  */
 export function eqClause(field: string, value: string): string | undefined {
   const text = value.trim();
@@ -116,8 +116,10 @@ function subtypeClause(state: FluSearchState): string | undefined {
 /**
  * A free-text value is one exact value. `encodeURIComponent` leaves `*` raw, and
  * the Data API reads it as a wildcard (a lone `*` matches every genome, `A/swine*`
- * is a prefix search), so a `*` is an error rather than a silent broader search.
- * The legacy page stripped it.
+ * is a prefix search). `%3F`, which is what a `?` encodes to, is Solr's
+ * single-character wildcard too (`upstreamRql`, `src/lib/data-api/rql.ts`, relies
+ * on it), so `A?H5N1` is a pattern search. Either one is an error rather than a
+ * silent broader search. The legacy page stripped `*`.
  */
 function exactTextClause(
   field: string,
@@ -125,18 +127,23 @@ function exactTextClause(
   value: string,
   errors: ErrorList,
 ): string | undefined {
-  if (value.includes("*")) {
-    errors.push(`${label} cannot contain '*'.`);
+  if (hasWildcard(value)) {
+    errors.push(`${label} cannot contain '*' or '?'.`);
     return undefined;
   }
   return eqClause(field, value);
 }
 
+/** Whether the Data API would read `value` as a pattern: `*` or the single-character `?`. */
+function hasWildcard(value: string): boolean {
+  return value.includes("*") || value.includes("?");
+}
+
 /** The accessions on the genome's `genbank_accessions`; a protein search also matches them on the feature. */
 function accessionClause(accessions: readonly string[], errors: ErrorList): string | undefined {
   let valid = true;
-  if (accessions.some((accession) => accession.includes("*"))) {
-    errors.push("Accessions cannot contain '*'.");
+  if (accessions.some(hasWildcard)) {
+    errors.push("Accessions cannot contain '*' or '?'.");
     valid = false;
   }
   if (accessions.length > maxRqlInValues) {

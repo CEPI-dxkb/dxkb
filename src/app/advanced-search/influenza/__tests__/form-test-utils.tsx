@@ -3,11 +3,31 @@ import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
 
 import { mapFluOptions, type FluOptionKey, type FluOptions } from "@/lib/influenza-search/option-lists";
+import { applyFluChange } from "@/lib/influenza-search/normalize";
+import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-search/types";
+import { serializeFluHash } from "@/lib/influenza-search/url-state";
 
 import { InfluenzaSearch } from "../influenza-search";
 
-/** What the one list that fails shows under its control. */
-export const seasonError = "Season list failed to load: the Data API did not respond.";
+/** What a list that fails shows under its control. */
+export function listError(key: FluOptionKey): string {
+  return `${key} list failed to load: the Data API did not respond.`;
+}
+
+/** What the failed Season list shows under its control. */
+export const seasonError = listError("season");
+
+/**
+ * The `retry` each list of `distinctOptions` carries: one mock per list, so a test
+ * sees which list a Retry button reached.
+ */
+export const listRetries = mapFluOptions(() => ({
+  options: [],
+  isLoading: false,
+  error: null,
+  retry: vi.fn(),
+  retrying: false,
+}));
 
 /** The one value the mocked hook gives `key`'s list, so a control that lists it reads the right list. */
 export function optionValue(key: FluOptionKey): string {
@@ -15,15 +35,23 @@ export function optionValue(key: FluOptionKey): string {
 }
 
 /**
- * Every list settled, with one value of its own (its count is 1) and, for
- * `season`, a failure. The page's tests mock `useInfluenzaOptions` with this;
- * the hook has its own MSW tests (`use-influenza-options.test.tsx`).
+ * Every list settled, with one value of its own (its count is 1). The lists in
+ * `failing` also carry the error of a read the Data API did not answer, and the
+ * lists in `retrying` report a Retry that has no answer yet. The page's tests mock
+ * `useInfluenzaOptions` with this; the hook has its own MSW tests
+ * (`use-influenza-options.test.tsx`). A failed list shows an alert, so only a test of
+ * that asks for one: the Search errors are the one other alert on the page.
  */
-export function distinctOptions(): FluOptions {
+export function distinctOptions({
+  failing = [],
+  retrying = [],
+}: { failing?: readonly FluOptionKey[]; retrying?: readonly FluOptionKey[] } = {}): FluOptions {
   return mapFluOptions((key) => ({
     options: [{ value: optionValue(key), count: 1 }],
     isLoading: false,
-    error: key === "season" ? seasonError : null,
+    error: failing.includes(key) ? listError(key) : null,
+    retry: listRetries[key].retry,
+    retrying: retrying.includes(key),
   }));
 }
 
@@ -34,6 +62,19 @@ export function distinctOptions(): FluOptions {
  */
 export function renderForm() {
   window.history.replaceState(null, "", "/");
+  const user = userEvent.setup();
+  render(<InfluenzaSearch />);
+  return user;
+}
+
+/**
+ * Renders the form restored from the `#fluSearch=` bookmark of the default form with
+ * `patch` applied, so a control the form shows only for some searches is on the page
+ * without the clicks that bring it there.
+ */
+export function renderFormFromBookmark(patch: Partial<FluSearchState>) {
+  const { hash } = serializeFluHash(applyFluChange(defaultFluSearchState, patch), "");
+  window.history.replaceState(null, "", `/advanced-search/influenza${hash}`);
   const user = userEvent.setup();
   render(<InfluenzaSearch />);
   return user;

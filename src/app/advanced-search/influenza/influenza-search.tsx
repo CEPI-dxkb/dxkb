@@ -50,6 +50,26 @@ function keepClearOfBar(form: HTMLElement, target: EventTarget, bar: HTMLElement
 }
 
 /**
+ * Runs `done` once, when the press that just began ends. A mouse press focuses
+ * at its pointerdown, so it ends at its `pointerup`. A touch or pen tap
+ * focuses only after its `pointerup` (the compatibility `mousedown` that
+ * follows it), so it ends at its `click`. Either ends at `pointercancel` (a
+ * scroll gesture takes the pointer over). On the window, so a release outside
+ * the form ends it too, and in the capture phase, so a `stopPropagation` below
+ * cannot leave the flag standing.
+ */
+function afterPress(pointerType: string, done: () => void) {
+  const endType = pointerType === "mouse" ? "pointerup" : "click";
+  const end = () => {
+    window.removeEventListener(endType, end, { capture: true });
+    window.removeEventListener("pointercancel", end, { capture: true });
+    done();
+  };
+  window.addEventListener(endType, end, { capture: true });
+  window.addEventListener("pointercancel", end, { capture: true });
+}
+
+/**
  * The Influenza Search form (a port of the legacy BV-BRC `InfluenzaSearch`):
  * every edit goes through `applyFluChange`, so the state always obeys the
  * legacy clears, and Search opens the DXKB list `buildInfluenzaSearch` names.
@@ -66,8 +86,10 @@ export function InfluenzaSearch() {
   const [failedSearches, setFailedSearches] = useState(0);
   const errorsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  // Set by a press in the form (a popup's too, through React) and cleared by the next focus or key:
-  // focus that follows it came from the pointer, which `keepClearOfBar` must not scroll.
+  // Set by a press in the form (a popup's too, through React) and cleared by the next focus or key,
+  // or when the press ends (`afterPress`): the focus a press starts comes from the pointer, which
+  // `keepClearOfBar` must not scroll, but a press on something that takes no focus must not leave the
+  // flag up for a keyboard Tab that enters the form later.
   const pointerPressRef = useRef(false);
   useEffect(() => {
     if (failedSearches === 0) return;
@@ -75,9 +97,11 @@ export function InfluenzaSearch() {
     pointerPressRef.current = false;
     errorsRef.current?.focus();
   }, [failedSearches]);
-  // A bookmark restores once, after mount, whole: a preset chip or errors are not part of it.
+  // A bookmark restores whole, after mount and whenever the address changes under the form: the
+  // lit preset chip and the errors belong to the state it replaces, not to the bookmark.
   function restoreFromAddress(restored: FluSearchState) {
     setState(restored);
+    setActivePreset(null);
     setErrors([]);
   }
   // The status region's note: a restored segment bookmark, a search too large for an address, a refused write.
@@ -139,8 +163,11 @@ export function InfluenzaSearch() {
           where the browser ignores scroll padding when focus moves (WebKit). */}
       <form
         onSubmit={handleSubmit}
-        onPointerDown={() => {
+        onPointerDown={(event) => {
           pointerPressRef.current = true;
+          afterPress(event.pointerType, () => {
+            pointerPressRef.current = false;
+          });
         }}
         onKeyDown={() => {
           pointerPressRef.current = false;

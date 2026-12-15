@@ -49,3 +49,16 @@ describe("buttonVariants chip size", () => {
     }
   });
 });
+
+describe("buttonVariants outline-foreground", () => {
+  // A destructive `Alert` makes an `outline` button's inherited text red (2.25:1 on
+  // its own fill in bvbrc-dark); this variant is `outline` with the page's text color.
+  it("is outline plus the foreground text color, which outline leaves to its surroundings", () => {
+    const outline = buttonVariants({ variant: "outline" }).split(/\s+/);
+    const keeping = buttonVariants({ variant: "outline-foreground" }).split(/\s+/);
+
+    expect(outline).not.toContain("text-foreground");
+    expect(keeping).toContain("text-foreground");
+    for (const name of outline) expect(keeping, `outline's ${name}`).toContain(name);
+  });
+});

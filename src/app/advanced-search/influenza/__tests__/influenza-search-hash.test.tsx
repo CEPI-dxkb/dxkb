@@ -1,16 +1,16 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 
-import { fluHashDebounceMs } from "@/hooks/views/use-influenza-hash";
+import { fluHashDebounceMs, useInfluenzaHash } from "@/hooks/views/use-influenza-hash";
 import {
   fluHashTooLargeNotice,
   fluSegmentBookmarkNotice,
   fluStateNotice,
   parseFluHash,
 } from "@/lib/influenza-search/url-state";
-import type { FluSearchState } from "@/lib/influenza-search/types";
+import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-search/types";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { InfluenzaSearch } from "../influenza-search";
@@ -63,6 +63,45 @@ function noticeRegion() {
 /** Past the debounce, so a write that should have happened has. */
 async function waitOutDebounce() {
   await new Promise((resolve) => setTimeout(resolve, fluHashDebounceMs + 100));
+}
+
+/** Another search, to move the address to: influenza B only, a strain name and no dates. */
+const otherJson = JSON.stringify({
+  version: 1,
+  dataType: "genome",
+  virusTypes: ["B"],
+  fields: { excludeDeprecated: true, strainName: "B/Victoria/2/87" },
+  accessions: "",
+  advanced: [],
+  showAdvanced: false,
+});
+const otherHash = `#fluSearch=${encodeURIComponent(otherJson)}`;
+
+/**
+ * Moves the address to `hash` as the address bar or a Back between hash entries does: jsdom
+ * fires `hashchange` for the assignment, after it, so the act waits for the event.
+ */
+async function navigateToHash(hash: string) {
+  await act(async () => {
+    const changed = new Promise<void>((resolve) => {
+      window.addEventListener(
+        "hashchange",
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    window.location.hash = hash;
+    await changed;
+  });
+}
+
+function expectOtherForm() {
+  expect(screen.getByLabelText("Strain Name")).toHaveValue("B/Victoria/2/87");
+  expect(chip("Virus Type", "Influenza B")).toHaveAttribute("aria-checked", "true");
+  expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-checked", "false");
+  expect(screen.getByLabelText("Collected From")).toHaveValue("");
 }
 
 function expectTicketForm() {
@@ -276,6 +315,127 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
   });
 });
 
+describe("InfluenzaSearch bookmark: following the address while mounted", () => {
+  beforeEach(() => {
+    mockPush.mockReset();
+  });
+
+  it("shows another bookmark pasted into the address bar, writing nothing back, and writes the next edit on top of it", async () => {
+    visit(ticketHash);
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    const user = renderAtCurrentAddress();
+    expectTicketForm();
+
+    await navigateToHash(otherHash);
+
+    expectOtherForm();
+    await waitOutDebounce();
+    expect(replaceState).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe(otherHash);
+
+    await user.type(screen.getByLabelText("Strain Name"), "x");
+
+    await waitFor(() => {
+      expect(bookmarked()?.strainName).toBe("B/Victoria/2/87x");
+    });
+    expect(bookmarked()).toEqual(expect.objectContaining({ virusTypes: ["B"], collectionDateFrom: "" }));
+  });
+
+  it("follows Back and Forward between hash entries, which fire popstate", async () => {
+    visit(ticketHash);
+    renderAtCurrentAddress();
+    expectTicketForm();
+
+    // An entry change that fires no hashchange here, as a Back between pushed entries reports it.
+    window.history.replaceState(null, "", `${formPath}${otherHash}`);
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await Promise.resolve();
+    });
+
+    expectOtherForm();
+  });
+
+  it("drops the edit pending when the address changes, so it cannot overwrite the entry Back reached", async () => {
+    visit(ticketHash);
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    const user = renderAtCurrentAddress();
+    await user.type(screen.getByLabelText("Strain Name"), "A/late");
+
+    await navigateToHash(otherHash);
+    await waitOutDebounce();
+
+    expect(replaceState).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe(otherHash);
+    expectOtherForm();
+  });
+
+  it("clears the lit preset chip and the Search errors of the state it replaces", async () => {
+    visit("");
+    const user = renderAtCurrentAddress();
+    await user.click(chip("Presets", "H5N1 Outbreak 2024"));
+    await user.type(screen.getByLabelText("Strain Name"), "*");
+    await user.click(searchButton());
+    expect(chip("Presets", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("Strain name cannot contain");
+
+    await navigateToHash(otherHash);
+
+    expect(chip("Presets", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expectOtherForm();
+  });
+
+  it("leaves the form alone for an address with no search, yet still drops the pending write", async () => {
+    visit(ticketHash);
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    const user = renderAtCurrentAddress();
+    await user.type(screen.getByLabelText("Strain Name"), "A/kept");
+
+    await navigateToHash("#section=3");
+    await waitOutDebounce();
+
+    expect(screen.getByLabelText("Strain Name")).toHaveValue("A/kept");
+    expect(replaceState).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("#section=3");
+
+    // The next edit writes, beside the anchor.
+    await user.type(screen.getByLabelText("Strain Name"), "!");
+    await waitFor(() => {
+      expect(bookmarked()?.strainName).toBe("A/kept!");
+    });
+    expect(new URLSearchParams(window.location.hash.slice(1)).get("section")).toBe("3");
+  });
+
+  it("stops following the address once the form unmounts", async () => {
+    visit("");
+    const onRestore = vi.fn();
+    const onNotice = vi.fn();
+    const { unmount } = renderHook(() => useInfluenzaHash(defaultFluSearchState, { onRestore, onNotice }));
+
+    // While mounted it follows the address: this is what unmounting must end.
+    await navigateToHash(otherHash);
+    expect(onRestore).toHaveBeenCalled();
+    expect(onNotice).toHaveBeenCalled();
+    const restored = onRestore.mock.calls.length;
+    const noticed = onNotice.mock.calls.length;
+
+    unmount();
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    await navigateToHash(ticketHash);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitOutDebounce();
+
+    // The form's callbacks are not called again, and the address stays as the user set it.
+    expect(onRestore).toHaveBeenCalledTimes(restored);
+    expect(onNotice).toHaveBeenCalledTimes(noticed);
+    expect(replaceState).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe(ticketHash);
+  });
+});
+
 describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
   beforeEach(() => {
     mockPush.mockReset();
@@ -464,6 +624,50 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
     });
     // The form itself carries on.
     expect(screen.getByLabelText("Strain Name")).toHaveValue("A/x");
+  });
+
+  it("writes the edit at Search when the browser refused the debounced write, so Back restores it", async () => {
+    visit("");
+    let addressAtPush = "";
+    mockPush.mockImplementation(() => {
+      addressAtPush = window.location.hash;
+    });
+    // Safari throttles replaceState: the first write is refused, the next is allowed.
+    const replaceState = vi.spyOn(window.history, "replaceState").mockImplementationOnce(() => {
+      throw Object.assign(new Error("Attempt to use history.replaceState() more than 100 times per 10 seconds"), {
+        name: "SecurityError",
+      });
+    });
+    const user = renderAtCurrentAddress();
+
+    await user.type(screen.getByLabelText("Strain Name"), "A/duck");
+    await waitFor(() => {
+      expect(noticeRegion()).toHaveTextContent("Unable to save these selections in browser history");
+    });
+    expect(window.location.hash).toBe("");
+
+    // No further edit: Search itself writes the state the refused write left out of the address.
+    await user.click(searchButton());
+
+    expect(replaceState).toHaveBeenCalledTimes(2);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(parseFluHash(addressAtPush)?.state.strainName).toBe("A/duck");
+    expect(String(mockPush.mock.calls[0][0])).toContain("duck");
+    expect(noticeRegion()).toBeEmptyDOMElement();
+  });
+
+  it("does not write the same state twice once a write went through", async () => {
+    visit("");
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    const user = renderAtCurrentAddress();
+
+    await user.type(screen.getByLabelText("Strain Name"), "A/duck");
+    await waitFor(() => {
+      expect(bookmarked()?.strainName).toBe("A/duck");
+    });
+    await user.click(searchButton());
+
+    expect(replaceState).toHaveBeenCalledTimes(1);
   });
 
   it("debounces by the exported delay", () => {

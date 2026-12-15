@@ -239,12 +239,21 @@ describe("buildInfluenzaSearch, genome target", () => {
     });
 
     it("reports a * in the strain name instead of searching with a wildcard", () => {
-      expect(buildErrors({ strainName: "*" })).toEqual(["Strain name cannot contain '*'."]);
-      expect(buildErrors({ strainName: "A/swine*" })).toEqual(["Strain name cannot contain '*'."]);
+      expect(buildErrors({ strainName: "*" })).toEqual(["Strain name cannot contain '*' or '?'."]);
+      expect(buildErrors({ strainName: "A/swine*" })).toEqual(["Strain name cannot contain '*' or '?'."]);
+    });
+
+    it("reports a ? in the strain name, which the Data API reads as a single-character wildcard", () => {
+      expect(buildErrors({ strainName: "A?H5N1" })).toEqual(["Strain name cannot contain '*' or '?'."]);
+      expect(buildErrors({ strainName: "?" })).toEqual(["Strain name cannot contain '*' or '?'."]);
     });
 
     it("reports a * in the BioProject instead of searching with a wildcard", () => {
-      expect(buildErrors({ bioproject: "PRJNA*" })).toEqual(["BioProject cannot contain '*'."]);
+      expect(buildErrors({ bioproject: "PRJNA*" })).toEqual(["BioProject cannot contain '*' or '?'."]);
+    });
+
+    it("reports a ? in the BioProject", () => {
+      expect(buildErrors({ bioproject: "PRJNA?" })).toEqual(["BioProject cannot contain '*' or '?'."]);
     });
 
     it("trims values and skips empty ones", () => {
@@ -274,10 +283,15 @@ describe("buildInfluenzaSearch, genome target", () => {
     });
 
     it("reports a * in an accession instead of searching with a wildcard", () => {
-      expect(buildErrors({ accessions: "CY1*" })).toEqual(["Accessions cannot contain '*'."]);
+      expect(buildErrors({ accessions: "CY1*" })).toEqual(["Accessions cannot contain '*' or '?'."]);
       expect(buildErrors({ accessions: "CY098641, *" })).toEqual([
-        "Accessions cannot contain '*'.",
+        "Accessions cannot contain '*' or '?'.",
       ]);
+    });
+
+    it("reports a ? in an accession, which the Data API reads as a single-character wildcard", () => {
+      expect(buildErrors({ accessions: "CY09864?" })).toEqual(["Accessions cannot contain '*' or '?'."]);
+      expect(buildErrors({ accessions: "CY098641, ?" })).toEqual(["Accessions cannot contain '*' or '?'."]);
     });
 
     it("accepts exactly the most the validator allows", () => {
@@ -790,7 +804,8 @@ describe("buildInfluenzaSearch, protein target", () => {
     });
 
     it("reports an accession error once", () => {
-      expect(buildProteinErrors({ accessions: "CY1*" })).toEqual(["Accessions cannot contain '*'."]);
+      expect(buildProteinErrors({ accessions: "CY1*" })).toEqual(["Accessions cannot contain '*' or '?'."]);
+      expect(buildProteinErrors({ accessions: "CY1?" })).toEqual(["Accessions cannot contain '*' or '?'."]);
     });
 
     it("reports a search the doubled accession clauses make too long", () => {

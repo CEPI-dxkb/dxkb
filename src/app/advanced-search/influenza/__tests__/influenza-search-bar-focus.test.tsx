@@ -61,13 +61,123 @@ describe("InfluenzaSearch keeps keyboard focus clear of the pinned Reset/Search 
     const strain = screen.getByLabelText("Strain Name");
     stubRect(strain, underBar);
 
-    fireEvent.pointerDown(strain);
+    fireEvent.pointerDown(strain, { pointerType: "mouse" });
     act(() => {
       strain.focus();
     });
 
     expect(scrollBy).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["released over the form", () => screen.getByText("Search Type"), "pointerUp"],
+    ["released outside the form", () => document.body, "pointerUp"],
+    ["cancelled by the browser", () => document.body, "pointerCancel"],
+  ] as const)(
+    "scrolls a field that keyboard focus reaches later, after a mouse press on something that takes no focus %s",
+    (_name, endTarget, endEvent) => {
+      renderForm();
+      stubBar();
+      const strain = screen.getByLabelText("Strain Name");
+      stubRect(strain, underBar);
+
+      // A press on card text moves no focus, so no focus event clears the pointer flag.
+      fireEvent.pointerDown(screen.getByText("Search Type"), { pointerType: "mouse" });
+      fireEvent[endEvent](endTarget(), { pointerType: "mouse" });
+      expect(document.body).toHaveFocus();
+      act(() => {
+        strain.focus();
+      });
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 78);
+    },
+  );
+
+  it("still clears the flag when a descendant stops the pointerup from bubbling", () => {
+    renderForm();
+    stubBar();
+    const strain = screen.getByLabelText("Strain Name");
+    stubRect(strain, underBar);
+    const text = screen.getByText("Search Type");
+    text.addEventListener("pointerup", (event) => {
+      event.stopPropagation();
+    });
+
+    fireEvent.pointerDown(text, { pointerType: "mouse" });
+    fireEvent.pointerUp(text, { pointerType: "mouse" });
+    act(() => {
+      strain.focus();
+    });
+
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 78);
+  });
+
+  it("keeps the page still for the focus a mouse press starts, and the pointerup after it changes nothing", () => {
+    renderForm();
+    stubBar();
+    const strain = screen.getByLabelText("Strain Name");
+    stubRect(strain, underBar);
+
+    // The focus a mouse press starts comes with its pointerdown, ahead of the pointerup.
+    fireEvent.pointerDown(strain, { pointerType: "mouse" });
+    act(() => {
+      strain.focus();
+    });
+    fireEvent.pointerUp(strain, { pointerType: "mouse" });
+
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  // A touch or pen tap runs pointerdown, pointerup, and only then the compatibility mousedown
+  // that focuses: a scroll there would move the page under the finger before the click.
+  it.each(["touch", "pen"])("leaves the page still for the focus a %s tap starts after its pointerup", (pointerType) => {
+    renderForm();
+    stubBar();
+    const strain = screen.getByLabelText("Strain Name");
+    stubRect(strain, underBar);
+
+    fireEvent.pointerDown(strain, { pointerType });
+    fireEvent.pointerUp(strain, { pointerType });
+    act(() => {
+      strain.focus();
+    });
+    fireEvent.click(strain);
+
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "click",
+      (target: Element) => {
+        fireEvent.pointerUp(target, { pointerType: "touch" });
+        fireEvent.click(target);
+      },
+    ],
+    [
+      "pointercancel",
+      (target: Element) => {
+        fireEvent.pointerCancel(target, { pointerType: "touch" });
+      },
+    ],
+  ] as const)(
+    "scrolls a field that keyboard focus reaches later, after a touch press on something that takes no focus ends with a %s",
+    (_name, end) => {
+      renderForm();
+      stubBar();
+      const strain = screen.getByLabelText("Strain Name");
+      stubRect(strain, underBar);
+      const text = screen.getByText("Search Type");
+
+      fireEvent.pointerDown(text, { pointerType: "touch" });
+      end(text);
+      act(() => {
+        strain.focus();
+      });
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 78);
+    },
+  );
 
   it("ignores focus inside a popup portaled outside the form, though React bubbles it through the form", async () => {
     const user = renderForm();

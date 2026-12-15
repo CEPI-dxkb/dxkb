@@ -186,7 +186,9 @@ export function FluMultiSelectField({
   help: string;
   placeholder: string;
   value: readonly string[];
-  list: Pick<FluOptionList, "isLoading" | "error"> & { options: readonly SelectOption[] };
+  // A list the form fixes (the H and N subtypes) never fails, so it has nothing to retry.
+  list: Pick<FluOptionList, "isLoading" | "error"> &
+    Partial<Pick<FluOptionList, "retry" | "retrying">> & { options: readonly SelectOption[] };
   onChange: (next: string[]) => void;
 }) {
   return (
@@ -204,6 +206,8 @@ export function FluMultiSelectField({
         helpText={help}
         isLoading={list.isLoading}
         error={list.error}
+        onRetry={list.retry}
+        retrying={list.retrying}
         onChange={onChange}
       />
     </div>
@@ -256,6 +260,8 @@ export function FluGeographyFields({ state, onChange, options, visibility }: Flu
           ariaLabel="Continent"
           isLoading={options.geographicGroup.isLoading}
           error={options.geographicGroup.error}
+          onRetry={options.geographicGroup.retry}
+          retrying={options.geographicGroup.retrying}
           onChange={(geographicGroup) => {
             onChange({ geographicGroup });
           }}
@@ -283,6 +289,8 @@ export function FluGeographyFields({ state, onChange, options, visibility }: Flu
             ariaLabel="State"
             isLoading={options.stateProvince.isLoading}
             error={options.stateProvince.error}
+            onRetry={options.stateProvince.retry}
+            retrying={options.stateProvince.retrying}
             onChange={(stateProvince) => {
               onChange({ stateProvince });
             }}
@@ -300,11 +308,14 @@ export function FluGeographyFields({ state, onChange, options, visibility }: Flu
 const fullDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** The calendar's selected day: only a complete, real `YYYY-MM-DD` names one. */
-function pickedDay(value: string): Date | undefined {
+export function pickedDay(value: string): Date | undefined {
   const text = value.trim();
   const match = fullDatePattern.exec(text);
   if (!match || !isValidFluDate(text)) return undefined;
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  // `new Date(50, …)` is 1950: a year below 100 only keeps its century through `setFullYear`.
+  const day = new Date(2000, 0, 1);
+  day.setFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return day;
 }
 
 /** "Enter YYYY, YYYY-MM, or YYYY-MM-DD" applies to a filled box only. */
@@ -434,6 +445,8 @@ export function FluCollectionFields({ state, onChange, options }: FluOptionSecti
           ariaLabel="Season"
           isLoading={options.season.isLoading}
           error={options.season.error}
+          onRetry={options.season.retry}
+          retrying={options.season.retrying}
           onChange={(season) => {
             onChange({ season });
           }}

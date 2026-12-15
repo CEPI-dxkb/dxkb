@@ -5,7 +5,7 @@ import type { FacetBucket } from "@/lib/data-api/types";
 import { fluOptionKeys, type FluOptionKey } from "@/lib/influenza-search/option-lists";
 import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-search/types";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientHarness, createQueryClientWrapper } from "@/test-helpers/react";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useInfluenzaOptions } from "../use-influenza-options";
@@ -21,13 +21,15 @@ interface FacetRead {
 }
 
 type Answer = FacetBucket[] | Response | undefined;
+/** An answer a test may hold back until it is ready to give it. */
+type PendingAnswer = Answer | Promise<Answer>;
 
 /** Answers each facet read the data gateway receives; a read the test names no answer for gets an empty list. */
-function serveFacets(answer: (read: FacetRead) => Answer = () => undefined) {
+function serveFacets(answer: (read: FacetRead) => PendingAnswer = () => undefined) {
   const reads: FacetRead[] = [];
   for (const resource of ["genome", "genome_feature"]) {
     server.use(
-      http.get(`/api/data/${resource}`, ({ request }) => {
+      http.get(`/api/data/${resource}`, async ({ request }) => {
         const params = new URL(request.url).searchParams;
         const read: FacetRead = {
           resource,
@@ -37,7 +39,7 @@ function serveFacets(answer: (read: FacetRead) => Answer = () => undefined) {
           pageSize: params.get("pageSize"),
         };
         reads.push(read);
-        const result = answer(read);
+        const result = await answer(read);
         if (result instanceof Response) return result;
         return HttpResponse.json({
           rows: [],
@@ -61,10 +63,12 @@ function state(patch: Partial<FluSearchState> = {}): FluSearchState {
 }
 
 function renderOptions(initial: FluSearchState = state()) {
-  return renderHook(({ current }: { current: FluSearchState }) => useInfluenzaOptions(current), {
+  const { queryClient, wrapper } = createQueryClientHarness();
+  const rendered = renderHook(({ current }: { current: FluSearchState }) => useInfluenzaOptions(current), {
     initialProps: { current: initial },
-    wrapper: createQueryClientWrapper(),
+    wrapper,
   });
+  return { ...rendered, queryClient };
 }
 
 async function listsSettled(result: { current: Record<FluOptionKey, { isLoading: boolean }> }) {
@@ -90,7 +94,17 @@ const hiddenByDefault: readonly FluOptionKey[] = [
   "product",
 ];
 
-const notRead = { options: [], isLoading: false, error: null };
+/** A list as the form reads it, whatever its `retry` (a function of its own; the retry tests call it). */
+function listOf(list: {
+  options: readonly unknown[];
+  isLoading: boolean;
+  error: string | null;
+  retrying?: boolean;
+}): unknown {
+  return expect.objectContaining(list);
+}
+
+const notRead = listOf({ options: [], isLoading: false, error: null, retrying: false });
 
 const genomeFields = [
   "subtype",
@@ -503,7 +517,9 @@ describe("useInfluenzaOptions", () => {
       expect(result.current.h3Clade).toEqual(notRead);
 
       rerender({ current: state() });
-      expect(result.current.h3Clade).toEqual({ options: [{ value: "K", count: 5_792 }], isLoading: false, error: null });
+      expect(result.current.h3Clade).toEqual(
+        listOf({ options: [{ value: "K", count: 5_792 }], isLoading: false, error: null }),
+      );
       await act(async () => {
         await settleBackgroundWork();
       });
@@ -522,8 +538,8 @@ describe("useInfluenzaOptions", () => {
       });
 
       expect(reads.filter((read) => read.resource === "genome_feature")).toEqual([]);
-      expect(result.current.gene).toEqual({ options: [], isLoading: false, error: null });
-      expect(result.current.product).toEqual({ options: [], isLoading: false, error: null });
+      expect(result.current.gene).toEqual(notRead);
+      expect(result.current.product).toEqual(notRead);
     });
 
     it("are read for a protein search, from the influenza CDS and mature-peptide features", async () => {
@@ -587,19 +603,19 @@ describe("useInfluenzaOptions", () => {
       const { result } = renderOptions();
       await listsSettled(result);
 
-      expect(result.current.season).toEqual({
-        options: [],
-        isLoading: false,
-        error: "Season index is rebuilding",
-      });
-      expect(result.current.geographicGroup).toEqual({
-        options: [
-          { value: "Asia", count: 64_516 },
-          { value: "Europe", count: 36_704 },
-        ],
-        isLoading: false,
-        error: null,
-      });
+      expect(result.current.season).toEqual(
+        listOf({ options: [], isLoading: false, error: "Season index is rebuilding" }),
+      );
+      expect(result.current.geographicGroup).toEqual(
+        listOf({
+          options: [
+            { value: "Asia", count: 64_516 },
+            { value: "Europe", count: 36_704 },
+          ],
+          isLoading: false,
+          error: null,
+        }),
+      );
       for (const key of fluOptionKeys.filter((entry) => entry !== "season"))
         expect(result.current[key].error, key).toBeNull();
     });
@@ -649,11 +665,243 @@ describe("useInfluenzaOptions", () => {
 
       expect(result.current.product.error).toBe("Feature index timed out");
       expect(result.current.product.options).toEqual([]);
-      expect(result.current.gene).toEqual({
-        options: [{ value: "HA", count: 40 }],
-        isLoading: false,
-        error: null,
+      expect(result.current.gene).toEqual(
+        listOf({ options: [{ value: "HA", count: 40 }], isLoading: false, error: null }),
+      );
+    });
+
+    it("reads only the failed list again when its retry runs, and keeps every other list as loaded", async () => {
+      let seasonOutage = true;
+      const reads = serveFacets((read) => {
+        if (read.field === "season")
+          return seasonOutage
+            ? HttpResponse.json({ error: "Season index is rebuilding", code: "upstream_unavailable" }, { status: 503 })
+            : [bucket("24-25", 27_751)];
+        if (read.field === "geographic_group") return [bucket("Asia", 64_516)];
+        return undefined;
       });
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+      expect(result.current.season.error).toBe("Season index is rebuilding");
+      const readsBefore = reads.length;
+      const geographyReadsBefore = readsOf(reads, "geographic_group").length;
+
+      seasonOutage = false;
+      act(() => {
+        result.current.season.retry();
+      });
+
+      await waitFor(() => {
+        expect(result.current.season.options).toEqual([{ value: "24-25", count: 27_751 }]);
+      });
+      expect(result.current.season.error).toBeNull();
+      // One read, and it was Season's: no other list was reloaded.
+      expect(reads).toHaveLength(readsBefore + 1);
+      expect(readsOf(reads, "season")).toHaveLength(2);
+      expect(readsOf(reads, "geographic_group")).toHaveLength(geographyReadsBefore);
+      expect(result.current.geographicGroup.options).toEqual([{ value: "Asia", count: 64_516 }]);
+    });
+
+    it("reports its retry as running, with the error kept, until the read answers, for that list only", async () => {
+      let outage = true;
+      let release = () => {
+        // Replaced below by the resolver of the gate.
+      };
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      serveFacets(async (read) => {
+        if (read.field !== "season") return undefined;
+        if (outage)
+          return HttpResponse.json({ error: "Season index is rebuilding", code: "upstream_unavailable" }, { status: 503 });
+        await gate;
+        return [bucket("24-25", 27_751)];
+      });
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+      expect(result.current.season.error).toBe("Season index is rebuilding");
+      expect(result.current.season.retrying).toBe(false);
+
+      outage = false;
+      act(() => {
+        result.current.season.retry();
+      });
+
+      await waitFor(() => {
+        expect(result.current.season.retrying).toBe(true);
+      });
+      // Still the error, not a loading list, while it reads again.
+      expect(result.current.season.error).toBe("Season index is rebuilding");
+      expect(result.current.season.isLoading).toBe(false);
+      for (const key of fluOptionKeys.filter((entry) => entry !== "season"))
+        expect(result.current[key].retrying, key).toBe(false);
+
+      release();
+
+      await waitFor(() => {
+        expect(result.current.season.options).toEqual([{ value: "24-25", count: 27_751 }]);
+      });
+      expect(result.current.season.retrying).toBe(false);
+      expect(result.current.season.error).toBeNull();
+    });
+
+    it("reports no retry running once a retry has answered, so a later read of the list loads anew", async () => {
+      let release = () => {
+        // Replaced below by the resolver of the gate.
+      };
+      let gate: Promise<void> | null = null;
+      serveFacets(async (read) => {
+        if (read.field !== "season") return undefined;
+        if (gate) await gate;
+        return HttpResponse.json({ error: "Season index is rebuilding", code: "upstream_unavailable" }, { status: 503 });
+      });
+
+      const { result, queryClient } = renderOptions();
+      await listsSettled(result);
+      act(() => {
+        result.current.season.retry();
+      });
+      await waitFor(() => {
+        expect(result.current.season.retrying).toBe(false);
+      });
+      // The retry answered with the same failure as a new error; the list shows it, no retry running.
+      expect(result.current.season.error).toBe("Season index is rebuilding");
+
+      gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      void queryClient.invalidateQueries({ queryKey: ["influenza-options", "season"] });
+      await waitFor(() => {
+        expect(result.current.season.isLoading).toBe(true);
+      });
+      // Not the old error under a retry nobody pressed: a list loading anew.
+      expect(result.current.season.retrying).toBe(false);
+      expect(result.current.season.error).toBeNull();
+      release();
+      await waitFor(() => {
+        expect(result.current.season.isLoading).toBe(false);
+      });
+    });
+
+    it("drops a retry whose list changes scope while it runs: the old error and retrying do not carry over", async () => {
+      let release = () => {
+        // Replaced below by the resolver of the gate.
+      };
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let unscopedReads = 0;
+      serveFacets(async (read) => {
+        if (read.field !== "host_common_name") return undefined;
+        if (read.rql.includes("host_group")) {
+          await gate;
+          return [bucket("Mallard Duck", 10_556)];
+        }
+        unscopedReads += 1;
+        if (unscopedReads === 1)
+          return HttpResponse.json({ error: "Host index is rebuilding", code: "upstream_unavailable" }, { status: 503 });
+        await gate;
+        return [bucket("Human", 192_018)];
+      });
+
+      const { result, rerender } = renderOptions();
+      await listsSettled(result);
+      expect(result.current.hostName.error).toBe("Host index is rebuilding");
+
+      act(() => {
+        result.current.hostName.retry();
+      });
+      await waitFor(() => {
+        expect(result.current.hostName.retrying).toBe(true);
+      });
+      expect(result.current.hostName.error).toBe("Host index is rebuilding");
+
+      // The user picks a host group while the retry runs: the list is another query now.
+      rerender({ current: state({ hostGroup: "Avian" }) });
+
+      await waitFor(() => {
+        expect(result.current.hostName.retrying).toBe(false);
+      });
+      expect(result.current.hostName.error).toBeNull();
+      expect(result.current.hostName.isLoading).toBe(true);
+      expect(result.current.hostName.options).toEqual([]);
+
+      release();
+      await waitFor(() => {
+        expect(result.current.hostName.options).toEqual([{ value: "Mallard Duck", count: 10_556 }]);
+      });
+      expect(result.current.hostName.retrying).toBe(false);
+      expect(result.current.hostName.error).toBeNull();
+    });
+
+    it("drops a retry whose list is hidden while it runs: it reads as not read, and shows no stale error when shown again", async () => {
+      let release = () => {
+        // Replaced below by the resolver of the gate.
+      };
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let passageReads = 0;
+      serveFacets(async (read) => {
+        if (read.field !== "passage") return undefined;
+        passageReads += 1;
+        if (passageReads === 1)
+          return HttpResponse.json({ error: "Passage index is rebuilding", code: "upstream_unavailable" }, { status: 503 });
+        await gate;
+        return [bucket("P1", 12)];
+      });
+
+      const { result, rerender } = renderOptions(state({ showAdvanced: true }));
+      await listsSettled(result);
+      expect(result.current.passage.error).toBe("Passage index is rebuilding");
+
+      act(() => {
+        result.current.passage.retry();
+      });
+      await waitFor(() => {
+        expect(result.current.passage.retrying).toBe(true);
+      });
+
+      // The advanced options close while the retry runs: the list reads as not read.
+      rerender({ current: state({ showAdvanced: false }) });
+      await waitFor(() => {
+        expect(result.current.passage.retrying).toBe(false);
+      });
+      expect(result.current.passage).toEqual(
+        expect.objectContaining({ options: [], isLoading: false, error: null, retrying: false }),
+      );
+
+      // They open again before the read answers: a list loading anew, not the old error under a Retry nobody pressed.
+      rerender({ current: state({ showAdvanced: true }) });
+      expect(result.current.passage.retrying).toBe(false);
+      expect(result.current.passage.error).toBeNull();
+      expect(result.current.passage.isLoading).toBe(true);
+
+      release();
+      await waitFor(() => {
+        expect(result.current.passage.options).toEqual([{ value: "P1", count: 12 }]);
+      });
+      expect(result.current.passage.error).toBeNull();
+      expect(result.current.passage.retrying).toBe(false);
+    });
+
+    it("has a retry for a list that is not read that does nothing", async () => {
+      const reads = serveFacets();
+
+      const { result } = renderOptions();
+      await listsSettled(result);
+      const readsBefore = reads.length;
+
+      act(() => {
+        result.current.passage.retry();
+      });
+      await act(async () => {
+        await settleBackgroundWork();
+      });
+
+      expect(reads).toHaveLength(readsBefore);
     });
   });
 });

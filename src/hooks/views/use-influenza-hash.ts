@@ -24,11 +24,13 @@ function readFluHash(): { state: FluSearchState; notice: string | null } | null 
 /**
  * Writes `state` as the `fluSearch` param of the address (keeping the path, the
  * query and the other hash params) with `replaceState`, so typing adds no
- * history entry. Returns the notice to show: the state is too large for an
- * address, or the browser refused the write; `null` when it was written.
+ * history entry. Returns the notice to show (the state is too large for an
+ * address, or the browser refused the write; `null` when it was written) and
+ * whether the browser `refused` it, which leaves the address as it was, so the
+ * state is not in step with it and a later save must try again.
  * The default state removes the param. Browser only.
  */
-function writeFluHash(state: FluSearchState): string | null {
+function writeFluHash(state: FluSearchState): { notice: string | null; refused: boolean } {
   const { hash, tooLarge } = serializeFluHash(state, window.location.hash);
   if (hash !== window.location.hash) {
     const { pathname, search } = window.location;
@@ -36,10 +38,13 @@ function writeFluHash(state: FluSearchState): string | null {
       window.history.replaceState(null, "", `${pathname}${search}${hash}`);
     } catch (error) {
       const reason = formatUserFacingErrorMessage(error, unknownWriteFailure);
-      return `Unable to save these selections in browser history (${reason}). Back and bookmarks may not restore this search.`;
+      return {
+        notice: `Unable to save these selections in browser history (${reason}). Back and bookmarks may not restore this search.`,
+        refused: true,
+      };
     }
   }
-  return tooLarge ? fluHashTooLargeNotice : null;
+  return { notice: tooLarge ? fluHashTooLargeNotice : null, refused: false };
 }
 
 /**
@@ -52,15 +57,24 @@ function writeFluHash(state: FluSearchState): string | null {
  *   full). It is never read while rendering (the server has no address, so the
  *   first render is always the default form), and what it holds is kept even
  *   when an option list lacks it.
+ * - While the form stays mounted it follows the address the same way when the
+ *   document's fragment changes under it (`hashchange`, `popstate`: another
+ *   bookmark pasted into the address bar, Back or Forward between hash
+ *   entries). `replaceState` fires neither, so every event is external. The
+ *   write pending then was made against another entry and is dropped; the
+ *   restore goes through the same normalizer and writes nothing back. An
+ *   address with no valid `fluSearch` (an unrelated anchor) leaves the form as
+ *   it is.
  * - Every later change of `state` is written after `fluHashDebounceMs` of calm.
  *   The restore itself writes nothing, and a form never edited leaves the
  *   address as it found it. Each write calls `onNotice` with its outcome: the
  *   state does not fit an address, the browser refused, or `null`, which also
  *   drops the restore's note.
  * - The returned `saveNow(state)` writes at once (before Search navigates away,
- *   so Back returns to the filled form). A write left pending when the form
- *   unmounts is dropped, never flushed: by then the address may already be
- *   another page's.
+ *   so Back returns to the filled form). A write the browser refuses leaves the
+ *   state out of step with the address, so the next `saveNow` tries it again.
+ *   A write left pending when the form unmounts is dropped, never flushed: by
+ *   then the address may already be another page's.
  *
  * The form owns the notice and the state, so both callbacks are the form's:
  * `onNotice` must be stable (a state setter), as the write depends on it.
@@ -79,7 +93,8 @@ export function useInfluenzaHash(
   const syncedRef = useRef(state);
 
   // The address is an external system the server never sees, so reading it is an
-  // effect's job (once, after mount); the form's own setters take what it holds.
+  // effect's job (after mount, and again on `hashchange` and `popstate`, below);
+  // the form's own setters take what it holds.
   const applyRestored = useEffectEvent((restored: { state: FluSearchState; notice: string | null }) => {
     onNotice(restored.notice);
     onRestore(restored.state);
@@ -91,11 +106,36 @@ export function useInfluenzaHash(
     applyRestored(restored);
   }, []);
 
+  // The debounced write waiting, so an address change can cancel it.
+  const pendingWriteRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const followAddress = useEffectEvent(() => {
+    // A write pending was made against the entry the address just left.
+    if (pendingWriteRef.current !== null) clearTimeout(pendingWriteRef.current);
+    pendingWriteRef.current = null;
+    const restored = readFluHash();
+    if (restored === null) return;
+    syncedRef.current = restored.state;
+    applyRestored(restored);
+  });
+  useEffect(() => {
+    const follow = () => {
+      followAddress();
+    };
+    window.addEventListener("hashchange", follow);
+    window.addEventListener("popstate", follow);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+      window.removeEventListener("popstate", follow);
+    };
+  }, []);
+
   const saveNow = useCallback(
     (next: FluSearchState) => {
       if (next === syncedRef.current) return;
-      syncedRef.current = next;
-      onNotice(writeFluHash(next));
+      const { notice, refused } = writeFluHash(next);
+      // A refused write left the old address: the state stays unsynced, so Search writes it again.
+      if (!refused) syncedRef.current = next;
+      onNotice(notice);
     },
     [onNotice],
   );
@@ -103,10 +143,13 @@ export function useInfluenzaHash(
   useEffect(() => {
     if (state === syncedRef.current) return;
     const timeout = setTimeout(() => {
+      pendingWriteRef.current = null;
       saveNow(state);
     }, fluHashDebounceMs);
+    pendingWriteRef.current = timeout;
     return () => {
       clearTimeout(timeout);
+      if (pendingWriteRef.current === timeout) pendingWriteRef.current = null;
     };
   }, [state, saveNow]);
 

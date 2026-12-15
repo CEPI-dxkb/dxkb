@@ -132,6 +132,8 @@ function ProteinFields({ state, onChange, options }: FluOptionSectionProps) {
           ariaLabel="Gene"
           isLoading={options.gene.isLoading}
           error={options.gene.error}
+          onRetry={options.gene.retry}
+          retrying={options.gene.retrying}
           onChange={(gene) => {
             onChange({ gene });
           }}
@@ -146,6 +148,8 @@ function ProteinFields({ state, onChange, options }: FluOptionSectionProps) {
           ariaLabel="Product"
           isLoading={options.product.isLoading}
           error={options.product.error}
+          onRetry={options.product.retry}
+          retrying={options.product.retrying}
           onChange={(product) => {
             onChange({ product });
           }}
@@ -290,6 +294,8 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
               ariaLabel="H1 Clade (Global)"
               isLoading={options.h1CladeGlobal.isLoading}
               error={options.h1CladeGlobal.error}
+              onRetry={options.h1CladeGlobal.retry}
+              retrying={options.h1CladeGlobal.retrying}
               onChange={(h1CladeGlobal) => {
                 onChange({ h1CladeGlobal });
               }}
@@ -304,6 +310,8 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
               ariaLabel="H1 Clade (US)"
               isLoading={options.h1CladeUs.isLoading}
               error={options.h1CladeUs.error}
+              onRetry={options.h1CladeUs.retry}
+              retrying={options.h1CladeUs.retrying}
               onChange={(h1CladeUs) => {
                 onChange({ h1CladeUs });
               }}
@@ -321,6 +329,8 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
             ariaLabel="H3 Clade"
             isLoading={options.h3Clade.isLoading}
             error={options.h3Clade.error}
+            onRetry={options.h3Clade.retry}
+            retrying={options.h3Clade.retrying}
             onChange={(h3Clade) => {
               onChange({ h3Clade });
             }}
@@ -337,6 +347,8 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
             ariaLabel="H5 Clade"
             isLoading={options.h5Clade.isLoading}
             error={options.h5Clade.error}
+            onRetry={options.h5Clade.retry}
+            retrying={options.h5Clade.retrying}
             onChange={(h5Clade) => {
               onChange({ h5Clade });
             }}
@@ -352,6 +364,8 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
           ariaLabel="Sub-clade"
           isLoading={options.subclade.isLoading}
           error={options.subclade.error}
+          onRetry={options.subclade.retry}
+          retrying={options.subclade.retrying}
           onChange={(subclade) => {
             onChange({ subclade });
           }}

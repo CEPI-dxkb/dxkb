@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 
-import type { FluOptionKey } from "@/lib/influenza-search/option-lists";
+import { fluOptionKeys, type FluOptionKey } from "@/lib/influenza-search/option-lists";
 import type { FluSearchState } from "@/lib/influenza-search/types";
 import { featureListHref } from "@/lib/views/hrefs";
 
@@ -8,18 +8,22 @@ import {
   chip,
   chipRow,
   distinctOptions,
+  listRetries,
   listedOptions,
   optionValue,
   pushedRql as pushedRqlOf,
   renderForm,
+  renderFormFromBookmark,
   searchButton,
   seasonError,
   tabTo,
 } from "./form-test-utils";
 
-const { mockPush, optionStates } = vi.hoisted(() => ({
+const { mockPush, optionStates, failingLists, retryingLists } = vi.hoisted(() => ({
   mockPush: vi.fn(),
   optionStates: [] as unknown[],
+  failingLists: [] as FluOptionKey[],
+  retryingLists: [] as FluOptionKey[],
 }));
 
 vi.mock("next/navigation", () => ({
@@ -31,7 +35,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/views/use-influenza-options", () => ({
   useInfluenzaOptions: (state: unknown) => {
     optionStates.push(state);
-    return distinctOptions();
+    return distinctOptions({ failing: failingLists, retrying: retryingLists });
   },
 }));
 
@@ -63,6 +67,8 @@ describe("InfluenzaSearch", () => {
   beforeEach(() => {
     mockPush.mockClear();
     optionStates.length = 0;
+    failingLists.length = 0;
+    retryingLists.length = 0;
   });
 
   it("shows the page header with the legacy title and subtitle", () => {
@@ -425,6 +431,7 @@ describe("InfluenzaSearch", () => {
     });
 
     it("puts a failed list's own message on its control and on no other", () => {
+      failingLists.push("season");
       renderForm();
 
       expect(screen.getByLabelText("Season")).toHaveAccessibleDescription(seasonError);
@@ -432,6 +439,86 @@ describe("InfluenzaSearch", () => {
       expect(screen.getAllByText(seasonError)).toHaveLength(1);
       for (const label of ["Continent", "Host", "Country", "Full Subtype", "Sub-clade"])
         expect(screen.getByLabelText(label), label).not.toHaveAccessibleDescription(seasonError);
+    });
+
+    it("gives the failed list a Retry that reads that list again, and no other list one", async () => {
+      failingLists.push("season");
+      const user = renderForm();
+
+      const retryButtons = screen.getAllByRole("button", { name: "Retry" });
+      expect(retryButtons).toHaveLength(1);
+      expect(within(screen.getByRole("alert")).getByText(seasonError)).toBeInTheDocument();
+      await user.click(retryButtons[0]);
+
+      expect(listRetries.season.retry).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("every option list's Retry", () => {
+    // Every control that reads a list, by its label, with the list its Retry must read again.
+    const controls: readonly (readonly [label: string, key: FluOptionKey])[] = [
+      ["Continent", "geographicGroup"],
+      ["Country", "isolationCountry"],
+      ["State", "stateProvince"],
+      ["Host", "hostName"],
+      ["Season", "season"],
+      ["Full Subtype", "fullSubtype"],
+      ["Subtype", "fluBSubtype"],
+      ["H1 Clade (Global)", "h1CladeGlobal"],
+      ["H1 Clade (US)", "h1CladeUs"],
+      ["H3 Clade", "h3Clade"],
+      ["H5 Clade", "h5Clade"],
+      ["Sub-clade", "subclade"],
+      ["Gene", "gene"],
+      ["Product", "product"],
+      ["Source", "isolationSource"],
+      ["Passage", "passage"],
+    ];
+
+    it("covers every list", () => {
+      expect(controls.map(([, key]) => key).sort()).toEqual([...fluOptionKeys].sort());
+    });
+
+    it.each(controls)("%s: reads its own list again, and no other", async (label, key) => {
+      // Every control on the page at once: a protein search of influenza A and B, the United
+      // States chosen (it shows State) and the advanced options open.
+      failingLists.push(...fluOptionKeys);
+      const user = renderFormFromBookmark({
+        dataType: "protein",
+        virusTypes: ["A", "B"],
+        isolationCountry: ["USA"],
+        showAdvanced: true,
+      });
+
+      const control = screen.getByLabelText(label);
+      const alert = document.getElementById(`${control.id}-error`)?.closest<HTMLElement>('[role="alert"]');
+      expect(alert, `${label} has no error alert`).toBeTruthy();
+      expect(control).toHaveAccessibleDescription(new RegExp(`${key} list failed to load`));
+      await user.click(within(alert as HTMLElement).getByRole("button", { name: "Retry" }));
+
+      expect(listRetries[key].retry).toHaveBeenCalledTimes(1);
+      for (const other of fluOptionKeys.filter((entry) => entry !== key))
+        expect(listRetries[other].retry, `${other} must not be read again by ${label}`).not.toHaveBeenCalled();
+    });
+
+    it.each(controls)("%s: shows its own list's running retry, and no other control does", (label, key) => {
+      failingLists.push(...fluOptionKeys);
+      retryingLists.push(key);
+      renderFormFromBookmark({
+        dataType: "protein",
+        virusTypes: ["A", "B"],
+        isolationCountry: ["USA"],
+        showAdvanced: true,
+      });
+
+      const control = screen.getByLabelText(label);
+      const alert = document.getElementById(`${control.id}-error`)?.closest<HTMLElement>('[role="alert"]');
+      expect(alert, `${label} has no error alert`).toBeTruthy();
+      const busy = within(alert as HTMLElement).getByRole("button", { name: "Retrying…" });
+      expect(busy).toBeDisabled();
+      expect(busy).toHaveAttribute("aria-busy", "true");
+      // One running retry on the page: this control's.
+      expect(screen.getAllByRole("button", { name: "Retrying…" })).toEqual([busy]);
     });
   });
 
@@ -503,7 +590,7 @@ describe("InfluenzaSearch", () => {
     await user.type(screen.getByLabelText("Strain Name"), "A/duck*");
     await user.type(screen.getByLabelText("Accessions"), "CY098641");
     await user.click(searchButton());
-    expect(screen.getByRole("alert")).toHaveTextContent("Strain name cannot contain '*'.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Strain name cannot contain '*' or '?'.");
 
     await user.click(screen.getByRole("button", { name: "Reset" }));
 

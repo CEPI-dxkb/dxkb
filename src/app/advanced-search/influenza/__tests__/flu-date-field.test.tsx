@@ -2,7 +2,7 @@ import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { FluDateField } from "../influenza-search-sections";
+import { FluDateField, pickedDay } from "../influenza-search-sections";
 
 function DateFieldHarness({ initial = "" }: { initial?: string }) {
   const [value, setValue] = useState(initial);
@@ -62,5 +62,37 @@ describe("FluDateField calendar", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Collected From")).toHaveValue("2024-05-01");
+  });
+});
+
+describe("the calendar's selected day", () => {
+  it("is the day a complete date names, in its own year", () => {
+    const day = pickedDay("2024-06-15");
+
+    expect([day?.getFullYear(), day?.getMonth(), day?.getDate()]).toEqual([2024, 5, 15]);
+  });
+
+  it("keeps a year below 100, which `new Date(50, 5, 15)` would read as 1950", () => {
+    const day = pickedDay("0050-06-15");
+
+    expect([day?.getFullYear(), day?.getMonth(), day?.getDate()]).toEqual([50, 5, 15]);
+  });
+
+  it.each(["2024", "2024-06", "2024-02-30", "2024-6-15", ""])("is none for %j, which names no one day", (value) => {
+    expect(pickedDay(value)).toBeUndefined();
+  });
+
+  it("selects the day in the open calendar for a date it can show", async () => {
+    const { popup } = await openCalendar("2024-06-15");
+
+    expect(within(popup).getByRole("grid", { name: "June 2024" })).toBeInTheDocument();
+    expect(within(popup).getByRole("gridcell", { selected: true })).toHaveTextContent("15");
+  });
+
+  it("does not open the calendar on 1950 for the year 50, which it cannot show", async () => {
+    const { popup } = await openCalendar("0050-06-15");
+
+    expect(within(popup).queryByRole("grid", { name: "June 1950" })).not.toBeInTheDocument();
+    expect(within(popup).queryByRole("gridcell", { selected: true })).not.toBeInTheDocument();
   });
 });

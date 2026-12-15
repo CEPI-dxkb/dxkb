@@ -303,7 +303,7 @@ describe("clades follow the H restriction", () => {
     expect(h1.h5Clade).toBe("");
   });
 
-  it("hides the clade row, but keeps the sub-clade, when H1, H3 and H5 are all hidden", () => {
+  it("hides the clade row, and empties the sub-clade with it, when H1, H3 and H5 are all hidden", () => {
     const state = applyFluChange(defaultFluSearchState, {
       fullSubtype: ["H7N9"],
       subclade: "x",
@@ -316,7 +316,26 @@ describe("clades follow the H restriction", () => {
       clades: false,
     });
     expect(state.h5Clade).toBe("");
-    expect(state.subclade).toBe("x");
+    expect(state.subclade).toBe("");
+  });
+
+  it("empties a chosen sub-clade when a later subtype hides the whole clade row, and keeps it while one clade shows", () => {
+    const h5 = applyFluChange(defaultFluSearchState, { fullSubtype: ["H5N1"], subclade: "2.3.4.4b.1" });
+    expect(h5.subclade).toBe("2.3.4.4b.1");
+
+    const h2 = applyFluChange(h5, { fullSubtype: ["H2N2"] });
+
+    expect(h2.subclade).toBe("");
+    // Another subtype that shows a clade keeps the choice.
+    expect(applyFluChange(h5, { fullSubtype: ["H3N2"] }).subclade).toBe("2.3.4.4b.1");
+  });
+
+  it("drops the sub-clade of a restored bookmark whose subtype hides the clade row", () => {
+    // A legacy bookmark restores through `applyFluChange` from the blank form.
+    const restored = applyFluChange(defaultFluSearchState, { fullSubtype: ["H2N2"], subclade: "J.2" });
+
+    expect(restored.fullSubtype).toEqual(["H2N2"]);
+    expect(restored.subclade).toBe("");
   });
 
   it("hides every clade without influenza A", () => {

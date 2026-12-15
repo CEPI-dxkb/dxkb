@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AutocompleteContent,
   AutocompleteEmpty,
@@ -11,6 +12,7 @@ import {
   AutocompleteStatus,
 } from "@/components/ui/autocomplete";
 import { optionDisplayCap, optionLabel, type SelectOption } from "@/components/search/option-filter";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { formatInteger } from "@/lib/number-format";
 
 /** The placeholder and list message while the options load. */
@@ -119,7 +121,8 @@ export function OptionListPopup({
       <AutocompleteEmpty>
         {!quietEmpty && <p className="p-3 text-muted-foreground">{emptyMessage(isLoading, query)}</p>}
       </AutocompleteEmpty>
-      <AutocompleteList className="max-h-60 overflow-y-auto">
+      {/* Base UI runs the list with no selection mode, so it never says what the checked options mean. */}
+      <AutocompleteList className="max-h-60 overflow-y-auto" aria-multiselectable={choices ? true : undefined}>
         {(option: SelectOption) => {
           if (option === loadMoreOption) {
             const remaining = formatInteger(total - shownCount);
@@ -183,16 +186,23 @@ export function OptionListPopup({
 /**
  * The help text (read with the input, never shown here: the caller shows it
  * as a tooltip on the label) and a list error, shown under the control in the
- * destructive color with the original message.
+ * destructive color with the original message. With `onRetry` the error is a
+ * compact alert with a Retry button, as every other client error state is.
  */
 export function ControlMessages({
   id,
   helpText,
   error,
+  onRetry,
+  retrying = false,
 }: {
   id: string;
   helpText?: string;
   error?: string | null;
+  /** Reads the failed list again; without it the error is a bare line. */
+  onRetry?: () => void;
+  /** The retry is running: its button says so and waits. */
+  retrying?: boolean;
 }) {
   const ids = describedByIds(id);
   return (
@@ -202,7 +212,15 @@ export function ControlMessages({
           {helpText}
         </span>
       )}
-      {error && (
+      {error && onRetry && (
+        <Alert variant="destructive" size="sm" className="mt-2">
+          <AlertDescription>
+            <p id={ids.error}>{error}</p>
+            <QueryRetryButton retrying={retrying} onRetry={onRetry} size="xs" variant="outline-foreground" />
+          </AlertDescription>
+        </Alert>
+      )}
+      {error && !onRetry && (
         <p id={ids.error} className="mt-2 text-xs text-destructive">
           {error}
         </p>

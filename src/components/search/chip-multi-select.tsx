@@ -44,6 +44,10 @@ export interface ChipMultiSelectProps {
   isLoading?: boolean;
   /** Why the options could not be loaded; shown under the control, which stays usable. */
   error?: string | null;
+  /** Reads the failed list again; gives the error a Retry button. */
+  onRetry?: () => void;
+  /** The retry is running: its button says so and waits. */
+  retrying?: boolean;
   disabled?: boolean;
   /** The list button's name; defaults to "Show <ariaLabel> options". */
   triggerLabel?: string;
@@ -165,6 +169,8 @@ export function ChipMultiSelect({
   helpText,
   isLoading = false,
   error = null,
+  onRetry,
+  retrying,
   disabled = false,
   triggerLabel,
 }: ChipMultiSelectProps) {
@@ -541,7 +547,7 @@ export function ChipMultiSelect({
       <div id={ids.status} role="status" className="sr-only">
         {atMax && `Maximum ${String(max)} selected. Remove one to add another.`}
       </div>
-      <ControlMessages id={id} helpText={helpText} error={error} />
+      <ControlMessages id={id} helpText={helpText} error={error} onRetry={onRetry} retrying={retrying} />
     </div>
   );
 }

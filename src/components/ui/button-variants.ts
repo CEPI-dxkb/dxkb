@@ -13,6 +13,11 @@ export const buttonVariants = cva(
           "bg-primary text-primary-foreground hover:bg-primary-hover [a]:hover:bg-primary/80",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // `outline` takes its text color from where it sits, so inside a destructive
+        // `Alert` it reads red (2.25:1 on its own fill in bvbrc-dark): this one keeps
+        // the page's text color there.
+        "outline-foreground":
+          "border-border bg-background text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

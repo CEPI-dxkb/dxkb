@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { maxFacetLimit } from "@/lib/data-api/types";
 import { validateDataApiRequest } from "@/lib/data-api/validation";
@@ -39,7 +39,13 @@ function rqlOf(key: FluOptionKey, patch: Partial<FluSearchState> = {}): string |
 
 describe("mapFluOptions", () => {
   it("gives every key the list read for that key, and no other", () => {
-    const lists = mapFluOptions((key): FluOptionList => ({ options: [{ value: key, count: 1 }], isLoading: false, error: null }));
+    const lists = mapFluOptions((key): FluOptionList => ({
+      options: [{ value: key, count: 1 }],
+      isLoading: false,
+      error: null,
+      retry: vi.fn(),
+      retrying: false,
+    }));
 
     expect(Object.keys(lists)).toEqual([...fluOptionKeys]);
     for (const key of fluOptionKeys) expect(lists[key].options).toEqual([{ value: key, count: 1 }]);

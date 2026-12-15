@@ -53,17 +53,22 @@ export interface FluOptionList {
   options: FluOption[];
   isLoading: boolean;
   error: string | null;
+  /** Reads this list again (only this one); a no-op for a list that is not read. */
+  retry: () => void;
+  /** A `retry` is running: the list still holds its `error`, and shows it until the read answers. */
+  retrying: boolean;
 }
 
 export type FluOptions = Record<FluOptionKey, FluOptionList>;
 
 /**
- * A `FluOptions` holding `read(key)` for every key. Each key is written out, not
- * looped over `fluOptionKeys` (`Object.fromEntries` types its result as a plain
- * string-keyed record, which takes a cast to become `FluOptions`), so a key added
- * to `fluOptionKeys` without a line here fails to compile.
+ * A record holding `read(key)` for every key (a `FluOptions` when `read` gives
+ * lists). Each key is written out, not looped over `fluOptionKeys`
+ * (`Object.fromEntries` types its result as a plain string-keyed record, which
+ * takes a cast to become one), so a key added to `fluOptionKeys` without a line
+ * here fails to compile.
  */
-export function mapFluOptions(read: (key: FluOptionKey) => FluOptionList): FluOptions {
+export function mapFluOptions<T>(read: (key: FluOptionKey) => T): Record<FluOptionKey, T> {
   return {
     fullSubtype: read("fullSubtype"),
     fluBSubtype: read("fluBSubtype"),

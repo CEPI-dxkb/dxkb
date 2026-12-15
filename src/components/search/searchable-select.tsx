@@ -33,6 +33,10 @@ export interface SearchableSelectProps {
   isLoading?: boolean;
   /** Why the options could not be loaded; shown under the control, which stays usable. */
   error?: string | null;
+  /** Reads the failed list again; gives the error a Retry button. */
+  onRetry?: () => void;
+  /** The retry is running: its button says so and waits. */
+  retrying?: boolean;
   disabled?: boolean;
   /** The name of the empty choice, listed first. */
   anyLabel?: string;
@@ -55,6 +59,8 @@ export function SearchableSelect({
   ariaLabel,
   isLoading = false,
   error = null,
+  onRetry,
+  retrying,
   disabled = false,
   anyLabel = "Any",
   triggerLabel,
@@ -100,10 +106,14 @@ export function SearchableSelect({
           }
         }}
         open={open}
-        onOpenChange={(next) => {
+        onOpenChange={(next, details) => {
           setOpen(next);
           // Each opening starts again from the first page.
           display.reset();
+          // Enter on an emptied box only closes the list, and the blur that would commit
+          // the clear may never come. Not after a press on an option: it chose already,
+          // and this closure's `draft` is from before it.
+          if (!next && details.reason !== "item-press" && draft !== null && draft.trim() === "") choose("");
         }}
         openOnInputClick
         disabled={disabled}
@@ -139,7 +149,7 @@ export function SearchableSelect({
           onLoadMore={display.loadMore}
         />
       </Autocomplete>
-      <ControlMessages id={id} error={error} />
+      <ControlMessages id={id} error={error} onRetry={onRetry} retrying={retrying} />
     </div>
   );
 }

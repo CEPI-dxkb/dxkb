@@ -365,6 +365,8 @@ export function FluAdvancedOptions({
             ariaLabel="Source"
             isLoading={options.isolationSource.isLoading}
             error={options.isolationSource.error}
+            onRetry={options.isolationSource.retry}
+            retrying={options.isolationSource.retrying}
             onChange={(isolationSource) => {
               onChange({ isolationSource });
             }}
@@ -379,6 +381,8 @@ export function FluAdvancedOptions({
             ariaLabel="Passage"
             isLoading={options.passage.isLoading}
             error={options.passage.error}
+            onRetry={options.passage.retry}
+            retrying={options.passage.retrying}
             onChange={(passage) => {
               onChange({ passage });
             }}

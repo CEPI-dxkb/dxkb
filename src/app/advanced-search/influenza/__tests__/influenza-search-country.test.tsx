@@ -30,6 +30,8 @@ vi.mock("@/hooks/views/use-influenza-options", () => ({
             ]),
             isLoading: false,
             error: null,
+            retry: vi.fn(),
+            retrying: false,
           }
         : distinctOptions()[key],
     ),

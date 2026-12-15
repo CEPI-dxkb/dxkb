@@ -24,10 +24,28 @@ interface HarnessProps {
   isLoading?: boolean;
   error?: string | null;
   disabled?: boolean;
-  /** Applies each change this many milliseconds late, like a parent that commits through a timer. */
-  delayMs?: number;
+  /** Holds each change until the test releases it, like a parent that commits later. */
+  gate?: ChangeGate;
+  onRetry?: () => void;
+  retrying?: boolean;
   onChangeSpy?: (next: string[]) => void;
 }
+
+/** What a parent that applies changes late holds them in; `release` applies every change held so far. */
+function createChangeGate() {
+  const held: (() => void)[] = [];
+  return {
+    hold: (apply: () => void) => {
+      held.push(apply);
+    },
+    release: () => {
+      act(() => {
+        for (const apply of held.splice(0)) apply();
+      });
+    },
+  };
+}
+type ChangeGate = ReturnType<typeof createChangeGate>;
 
 function Harness({
   initial = [],
@@ -37,7 +55,9 @@ function Harness({
   isLoading,
   error,
   disabled,
-  delayMs,
+  gate,
+  onRetry,
+  retrying,
   onChangeSpy,
 }: HarnessProps) {
   const [value, setValue] = useState<string[]>(initial);
@@ -50,11 +70,11 @@ function Harness({
         value={value}
         onChange={(next) => {
           onChangeSpy?.(next);
-          if (delayMs === undefined) setValue(next);
+          if (gate === undefined) setValue(next);
           else
-            setTimeout(() => {
+            gate.hold(() => {
               setValue(next);
-            }, delayMs);
+            });
         }}
         max={max}
         placeholder="Add up to 5 hosts"
@@ -62,6 +82,8 @@ function Harness({
         helpText={helpText}
         isLoading={isLoading}
         error={error}
+        onRetry={onRetry}
+        retrying={retrying}
         disabled={disabled}
       />
       <button type="button">After</button>
@@ -1065,6 +1087,79 @@ describe("ChipMultiSelect", () => {
     expect(onChangeSpy).toHaveBeenLastCalledWith([]);
   });
 
+  describe("a list error with a retry", () => {
+    it("shows the message in an alert with a Retry button that the control is still described by", async () => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn();
+      render(
+        <Harness
+          options={[]}
+          initial={["Duck"]}
+          error="The Data API did not respond within 30 seconds."
+          onRetry={onRetry}
+        />,
+      );
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("The Data API did not respond within 30 seconds.");
+      expect(box()).toHaveAccessibleDescription("The Data API did not respond within 30 seconds.");
+      await user.click(within(alert).getByRole("button", { name: "Retry" }));
+
+      expect(onRetry).toHaveBeenCalledTimes(1);
+      // The control carries on meanwhile.
+      expect(chipNames()).toEqual(["Remove Duck"]);
+    });
+
+    it("keeps the message and shows Retrying… on a disabled, busy button while the retry runs", async () => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn();
+      render(
+        <Harness
+          options={[]}
+          initial={["Duck"]}
+          error="The Data API did not respond within 30 seconds."
+          onRetry={onRetry}
+          retrying
+        />,
+      );
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("The Data API did not respond within 30 seconds.");
+      expect(box()).toHaveAccessibleDescription("The Data API did not respond within 30 seconds.");
+      const button = within(alert).getByRole("button", { name: "Retrying…" });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
+      await user.click(button);
+      expect(onRetry).not.toHaveBeenCalled();
+    });
+
+    it("keeps the bare message, with no Retry button, when nothing can be retried", () => {
+      render(<Harness options={[]} initial={["Duck"]} error="The Data API did not respond within 30 seconds." />);
+
+      expect(screen.getByText("The Data API did not respond within 30 seconds.")).toBeVisible();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
+
+    it("shows no alert while the list has not failed, whatever its retry", () => {
+      render(<Harness initial={["Duck"]} onRetry={vi.fn()} />);
+
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
+  });
+
+  it("marks its listbox multiselectable, as its options carry aria-checked", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={["Duck"]} />);
+
+    await user.click(box());
+
+    const listbox = await screen.findByRole("listbox");
+    expect(listbox).toHaveAttribute("aria-multiselectable", "true");
+    expect(within(listbox).getByRole("option", { name: /Duck/ })).toHaveAttribute("aria-checked", "true");
+  });
+
   it("says it is loading and keeps the values already chosen", async () => {
     const user = userEvent.setup();
     render(<Harness options={[]} initial={["Duck"]} isLoading />);
@@ -1248,12 +1343,19 @@ describe("ChipMultiSelect", () => {
 
   it("moves focus only once a parent that applies changes late has applied them", async () => {
     const user = userEvent.setup();
-    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} delayMs={50} />);
+    const gate = createChangeGate();
+    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} gate={gate} />);
 
     await user.click(screen.getByRole("button", { name: "Remove Duck" }));
+    await settleBackgroundWork();
 
-    // The chip stays until the parent applies the removal, and focus waits for it.
+    // The chip stays until the parent applies the removal, and focus waits for it where it is.
     expect(screen.getByRole("button", { name: "Remove Duck" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Duck" })).toHaveFocus();
+    expect(box()).not.toHaveFocus();
+
+    gate.release();
+
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Remove Duck" })).toBeNull();
     });
@@ -1361,7 +1463,30 @@ describe("ChipMultiSelect", () => {
       expect(statusTexts()).toContain("Showing 200 of 1,000 matches.");
     });
 
-    it("chooses nothing when a press that began on another option ends on it", async () => {
+    it("chooses nothing when a press that began on another option is released on it", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness options={many} onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      const entry = await screen.findByRole("option", { name: /^Load more/ });
+      const pressed = await screen.findByRole("option", { name: "Source 0001" });
+      // Press on a real option, drag to the entry while holding, and release there.
+      await user.pointer([
+        { keys: "[MouseLeft>]", target: pressed },
+        { target: entry },
+        { keys: "[/MouseLeft]" },
+      ]);
+
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveValue("");
+      expect(screen.getAllByRole("option")).toHaveLength(101);
+    });
+
+    // user-event sends no mouse events after a cancelled pointerdown (the spec), so the test above never
+    // reaches the entry's own mouseup guard; an engine that still sends them (the guard exists for one) does.
+    it("chooses nothing when the mouseup of a press that began on another option reaches it", async () => {
       const user = userEvent.setup();
       const onChangeSpy = vi.fn();
       render(<Harness options={many} onChangeSpy={onChangeSpy} />);

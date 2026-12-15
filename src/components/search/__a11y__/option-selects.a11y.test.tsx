@@ -59,10 +59,12 @@ function ChipHarness({
   initial,
   options = hosts,
   error,
+  onRetry,
 }: {
   initial: string[];
   options?: readonly SelectOption[];
   error?: string;
+  onRetry?: () => void;
 }) {
   const [value, setValue] = useState(initial);
   return (
@@ -77,6 +79,7 @@ function ChipHarness({
         ariaLabel="Host (select up to 5)"
         helpText="Select up to 5 hosts."
         error={error}
+        onRetry={onRetry}
       />
     </Field>
   );
@@ -86,10 +89,12 @@ function SelectHarness({
   initial,
   options = hosts,
   error,
+  onRetry,
 }: {
   initial: string;
   options?: readonly SelectOption[];
   error?: string;
+  onRetry?: () => void;
 }) {
   const [value, setValue] = useState(initial);
   return (
@@ -102,6 +107,7 @@ function SelectHarness({
         onChange={setValue}
         ariaLabel="Source"
         error={error}
+        onRetry={onRetry}
       />
     </Field>
   );
@@ -148,10 +154,18 @@ function withoutErrorContrastGap(violations: Result[]): Result[] {
     .filter((violation) => violation.nodes.length > 0);
 }
 
+function noRetry() {
+  // Nothing to read again here; the scan only needs the button on the page.
+}
+
 const states: State[] = [
   {
     label: "ChipMultiSelect closed with chips, help text and an error",
     ui: <ChipHarness initial={["Duck", "Human"]} error="Could not reach the Data API." />,
+  },
+  {
+    label: "ChipMultiSelect closed with an error alert and a Retry button",
+    ui: <ChipHarness initial={["Duck", "Human"]} error="Could not reach the Data API." onRetry={noRetry} />,
   },
   {
     label: "ChipMultiSelect at its maximum",
@@ -198,6 +212,10 @@ const states: State[] = [
   {
     label: "SearchableSelect with an error",
     ui: <SelectHarness initial="" error="Could not reach the Data API." />,
+  },
+  {
+    label: "SearchableSelect with an error alert and a Retry button",
+    ui: <SelectHarness initial="" error="Could not reach the Data API." onRetry={noRetry} />,
   },
   {
     label: "SearchableSelect open over 3,000 options",

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
@@ -19,6 +19,8 @@ interface HarnessProps {
   options?: readonly SelectOption[];
   isLoading?: boolean;
   error?: string | null;
+  onRetry?: () => void;
+  retrying?: boolean;
   disabled?: boolean;
   anyLabel?: string;
   onChangeSpy?: (next: string) => void;
@@ -29,6 +31,8 @@ function Harness({
   options = continents,
   isLoading,
   error,
+  onRetry,
+  retrying,
   disabled,
   anyLabel,
   onChangeSpy,
@@ -48,6 +52,8 @@ function Harness({
         ariaLabel="Continent"
         isLoading={isLoading}
         error={error}
+        onRetry={onRetry}
+        retrying={retrying}
         disabled={disabled}
         anyLabel={anyLabel}
       />
@@ -135,6 +141,44 @@ describe("SearchableSelect", () => {
 
     expect(onChangeSpy).toHaveBeenLastCalledWith("");
     expect(box()).toHaveValue("");
+  });
+
+  it("commits an emptied box when Enter closes the open list, before the box is ever left", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    render(<Harness initial="Asia" onChangeSpy={onChangeSpy} />);
+
+    // Opening selects the text, so Backspace empties the box with the list still open.
+    await user.click(box());
+    await screen.findByRole("listbox");
+    await user.keyboard("{Backspace}");
+    expect(box()).toHaveValue("");
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+
+    // The first Enter only closes the list; the choice is "Any" now, not Asia again on a second Enter.
+    await waitFor(() => {
+      expect(screen.queryByRole("listbox")).toBeNull();
+    });
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenLastCalledWith("");
+    expect(box()).toHaveFocus();
+    expect(box()).toHaveValue("");
+  });
+
+  it("commits an option pressed after the box was emptied, not the emptied box", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    render(<Harness initial="Asia" onChangeSpy={onChangeSpy} />);
+
+    await user.click(box());
+    await screen.findByRole("listbox");
+    await user.keyboard("{Backspace}");
+    await user.click(await screen.findByRole("option", { name: /Europe/ }));
+
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenLastCalledWith("Europe");
+    expect(box()).toHaveValue("Europe");
   });
 
   it("puts the chosen value back when unfinished text is left behind", async () => {
@@ -328,7 +372,30 @@ describe("SearchableSelect", () => {
       expect(statusTexts()).toContain("Showing 200 of 1,000 matches.");
     });
 
-    it("chooses nothing when a press that began on another option ends on it", async () => {
+    it("chooses nothing when a press that began on another option is released on it", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness options={many} initial="Source 0005" onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      const entry = await screen.findByRole("option", { name: /^Load more/ });
+      const pressed = await screen.findByRole("option", { name: "Source 0001" });
+      // Press on a real option, drag to the entry while holding, and release there.
+      await user.pointer([
+        { keys: "[MouseLeft>]", target: pressed },
+        { target: entry },
+        { keys: "[/MouseLeft]" },
+      ]);
+
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveValue("Source 0005");
+      expect(screen.getAllByRole("option")).toHaveLength(102);
+    });
+
+    // user-event sends no mouse events after a cancelled pointerdown (the spec), so the test above never
+    // reaches the entry's own mouseup guard; an engine that still sends them (the guard exists for one) does.
+    it("chooses nothing when the mouseup of a press that began on another option reaches it", async () => {
       const user = userEvent.setup();
       const onChangeSpy = vi.fn();
       render(<Harness options={many} initial="Source 0005" onChangeSpy={onChangeSpy} />);
@@ -433,6 +500,15 @@ describe("SearchableSelect", () => {
     expect(box()).toHaveAttribute("placeholder", "Loading…");
   });
 
+  it("lists its options in a listbox that is not multiselectable", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(box());
+
+    expect(await screen.findByRole("listbox")).not.toHaveAttribute("aria-multiselectable");
+  });
+
   it("shows a list error under the control and stays usable", async () => {
     const user = userEvent.setup();
     render(<Harness options={[]} initial="Asia" error="Could not reach the Data API." />);
@@ -442,6 +518,53 @@ describe("SearchableSelect", () => {
     await user.click(box());
     await user.click(await screen.findByRole("option", { name: "Any" }));
     expect(box()).toHaveValue("");
+  });
+
+  describe("a list error with a retry", () => {
+    it("shows the message in an alert with a Retry button that the control is still described by", async () => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn();
+      render(<Harness options={[]} initial="Asia" error="Could not reach the Data API." onRetry={onRetry} />);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("Could not reach the Data API.");
+      expect(box()).toHaveAccessibleDescription("Could not reach the Data API.");
+      await user.click(within(alert).getByRole("button", { name: "Retry" }));
+
+      expect(onRetry).toHaveBeenCalledTimes(1);
+      // The control carries on meanwhile.
+      expect(box()).toHaveValue("Asia");
+    });
+
+    it("keeps the message and shows Retrying… on a disabled, busy button while the retry runs", async () => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn();
+      render(<Harness options={[]} initial="Asia" error="Could not reach the Data API." onRetry={onRetry} retrying />);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("Could not reach the Data API.");
+      expect(box()).toHaveAccessibleDescription("Could not reach the Data API.");
+      const button = within(alert).getByRole("button", { name: "Retrying…" });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
+      await user.click(button);
+      expect(onRetry).not.toHaveBeenCalled();
+    });
+
+    it("keeps the bare message, with no Retry button, when nothing can be retried", () => {
+      render(<Harness options={[]} initial="Asia" error="Could not reach the Data API." />);
+
+      expect(screen.getByText("Could not reach the Data API.")).toBeVisible();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
+
+    it("shows no alert while the list has not failed, whatever its retry", () => {
+      render(<Harness initial="Asia" onRetry={vi.fn()} />);
+
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
   });
 
   it("is disabled when `disabled` is set", () => {

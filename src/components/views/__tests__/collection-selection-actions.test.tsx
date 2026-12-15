@@ -389,6 +389,58 @@ describe("CollectionSelectionActions", () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it("copies the rows and counts them in its toast, formatted", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    vi.mocked(toast.success).mockClear();
+    Object.assign(copyDialog, { onCopy: undefined });
+    const rows = Array.from({ length: 1234 }, (_, index) => ({
+      strain: `strain-${String(index)}`,
+    }));
+    renderStrainActions({ resolveActionRows: vi.fn(() => Promise.resolve(rows)) });
+
+    await user.click(screen.getByRole("button", { name: /^copy$/i }));
+    await waitFor(() => {
+      expect(copyDialog.onCopy).toBeDefined();
+    });
+    await copyDialog.onCopy?.("all", false);
+
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText.mock.calls[0][0].split("\n")).toHaveLength(1234);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Copied 1,234 selected strains to your clipboard",
+    );
+  });
+
+  it("rejects, for its dialog to report, when the page has no clipboard", async () => {
+    const user = userEvent.setup();
+    vi.mocked(toast.success).mockClear();
+    Object.assign(copyDialog, { onCopy: undefined });
+    renderStrainActions({
+      resolveActionRows: vi.fn(() => Promise.resolve([{ strain: "a" }])),
+    });
+    await user.click(screen.getByRole("button", { name: /^copy$/i }));
+    await waitFor(() => {
+      expect(copyDialog.onCopy).toBeDefined();
+    });
+
+    // An insecure context has no `navigator.clipboard`.
+    vi.stubGlobal("navigator", {});
+    try {
+      const copied = copyDialog.onCopy?.("all", true);
+      await expect(copied).rejects.toThrow(
+        "Could not copy to the clipboard: the page has no clipboard access (it needs a secure connection)",
+      );
+      // The browser's own error stays attached, for devtools and logs.
+      await expect(copied).rejects.toHaveProperty(
+        "cause.message",
+        "the page has no clipboard access (it needs a secure connection)",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(toast.success).not.toHaveBeenCalled();
+  });
 });
 
 describe("CollectionSelectionActions GENOMES id source", () => {

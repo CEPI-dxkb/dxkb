@@ -40,6 +40,7 @@ import { useStableRowHandlers } from "@/components/shared/grid/use-stable-row-ha
 import { useTableKeyboardNavigation } from "@/hooks/use-table-keyboard-navigation";
 import { gridTableErrorMessage } from "@/components/shared/grid/grid-footer";
 import { gridKeyHint } from "@/lib/grid/key-hint";
+import type { GridLiveStatus } from "@/lib/grid/live-message";
 import { gridRowAttributes } from "@/lib/grid/row-attributes";
 import {
   headerCheckboxNext,
@@ -52,7 +53,7 @@ import { renderJobCell } from "./jobs-table-cells";
 import { toggleStatusGroup, type JobStatusesUpdate } from "./jobs-filters";
 import { JobsToolbar } from "./jobs-toolbar";
 import { JobsActionBar, type JobsActionId } from "./jobs-action-bar";
-import { JobsFooter, noJobsText, type JobsListStatus } from "./jobs-footer";
+import { JobsFooter, noJobsText } from "./jobs-footer";
 import {
   LazyJobDetailsPanel,
   LazyKillJobsDialog,
@@ -67,6 +68,7 @@ import {
   useStackedLayout,
 } from "@/components/shared/grid/action-panel-shell";
 import { GridCard } from "@/components/shared/grid/grid-card";
+import { GridLiveRegion } from "@/components/shared/grid/grid-live-region";
 import { jobsPanelIds } from "@/constants/jobs-panels";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
@@ -99,7 +101,6 @@ import {
   toLocalDateParam,
 } from "@/lib/jobs/jobs-url-state";
 import { nothingToKillText, recheckKillJobs } from "@/lib/jobs/kill-recheck";
-import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { clsx } from "cn";
 
@@ -186,52 +187,6 @@ function JobsRunsNote({
         ) : null}
       </AlertDescription>
     </Alert>
-  );
-}
-
-/**
- * The visually hidden line a screen reader hears as the list changes (a status chip, a filter, a
- * page; plan §8.5), as on the collection pages: a new read says it is loading, then its count. A
- * background poll keeps the text, so it says nothing; a failed read leaves the Alert to say what
- * failed. Its own component: formatting the count inside `useJobsBrowser` would let the React
- * Compiler treat the call as a possible change to the merged list, which drops the memoization of
- * everything the hook builds after it.
- */
-function resultCount(count: number, suffix: string): string {
-  return `${formatInteger(count)} ${count === 1 ? "result" : "results"}${suffix}`;
-}
-
-function JobsLiveRegion({
-  status,
-  retrying,
-  refreshing,
-  total,
-  searchMatches,
-}: {
-  status: JobsListStatus;
-  retrying: boolean;
-  /** Another read's rows stand in while this one loads. */
-  refreshing: boolean;
-  total: number;
-  /** The rows a search leaves on this page (it reads only the loaded page); unset without a search. */
-  searchMatches: number | undefined;
-}) {
-  const message =
-    status === "error"
-      ? retrying
-        ? "Retrying…"
-        : ""
-      : status === "loading"
-        ? "Loading results…"
-        : refreshing
-          ? "Refreshing results…"
-          : searchMatches === undefined
-            ? resultCount(total, "")
-            : resultCount(searchMatches, " on this page");
-  return (
-    <span className="sr-only" aria-live="polite">
-      {message}
-    </span>
   );
 }
 
@@ -608,7 +563,7 @@ function useJobsBrowser() {
     listIdentity,
   );
   const listError = listRetry.error;
-  const listStatus: JobsListStatus =
+  const listStatus: GridLiveStatus =
     listError && !hasListData ? "error" : jobsResult ? "ready" : "loading";
   const compare = compareJobsBy(sort);
   let merged: MergedJobs = { jobs: [], total: 0 };
@@ -991,7 +946,9 @@ function useJobsBrowser() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-flow px-gutter py-flow">
-      <JobsLiveRegion
+      {/* What a screen reader hears as the list changes (a status chip, a filter, a page; plan
+          §8.5), as on the collection pages. */}
+      <GridLiveRegion
         status={listStatus}
         retrying={listRetry.retrying}
         refreshing={isPlaceholderData}

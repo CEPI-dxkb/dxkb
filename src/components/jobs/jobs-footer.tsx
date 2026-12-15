@@ -20,11 +20,9 @@ import {
   type StatusReadCap,
 } from "@/lib/jobs/status-groups";
 import { jobGroupTones } from "@/lib/jobs/status-tone";
+import type { GridLiveStatus } from "@/lib/grid/live-message";
 import { formatInteger } from "@/lib/number-format";
 import { CirclePlaySpinner } from "@/lib/jobs/icons";
-
-/** While the list has not loaded (or failed with nothing to show), the total is a placeholder 0. */
-export type JobsListStatus = "loading" | "error" | "ready";
 
 const jobsNoun = { one: "job", many: "jobs" };
 
@@ -37,7 +35,8 @@ export function noJobsText(filtered: boolean): string {
 }
 
 interface JobsFooterProps {
-  status: JobsListStatus;
+  /** The list's state, as the live line reads it: until it is `ready`, the total is a placeholder 0. */
+  status: GridLiveStatus;
   offset: number;
   limit: number;
   /**

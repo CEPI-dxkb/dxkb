@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 import type { ResolvedPathObject } from "@/lib/services/workspace/types";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 import type {
@@ -150,7 +151,7 @@ function loadErrorTitle(view: WorkspaceBrowserView, path: string): string {
   const atRoot = path.split("/").filter(Boolean).length === 0;
   if (view.kind === "jobResult") return "Couldn't load these job results";
   if (view.kind === "public") {
-    return atRoot ? "Couldn't load Public Workspaces" : "Couldn't load this folder";
+    return atRoot ? `Couldn't load ${publicWorkspacesLabel}` : "Couldn't load this folder";
   }
   if (view.kind === "shared" && view.atRoot) return "Couldn't load your workspaces";
   if (view.kind === "home" && atRoot) return "Couldn't load your home folder";

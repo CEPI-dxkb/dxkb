@@ -140,3 +140,30 @@ export function sameOrder(
     left.length === right.length && left.every((id, index) => right[index] === id)
   );
 }
+
+/**
+ * The `TableLayout` patch a Columns menu change stores: a visibility change, over the visibility
+ * shown now, as its differences from the defaults; an order, unless it is the default one. Each is
+ * `undefined` (cleared) when back at the defaults, and a key the change leaves alone is left out,
+ * so the stored value stays.
+ */
+export function columnLayoutPatch(
+  defaults: {
+    visibility: Readonly<Record<string, boolean>>;
+    order: readonly string[];
+  },
+  currentVisibility: Readonly<Record<string, boolean>>,
+  change: { visibility?: Record<string, boolean>; order?: string[] },
+): Pick<TableLayout, "visibility" | "order"> {
+  return {
+    ...(change.visibility && {
+      visibility: diffBooleanOverrides(defaults.visibility, {
+        ...currentVisibility,
+        ...change.visibility,
+      }),
+    }),
+    ...(change.order && {
+      order: sameOrder(change.order, defaults.order) ? undefined : change.order,
+    }),
+  };
+}

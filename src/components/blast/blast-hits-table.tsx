@@ -19,8 +19,7 @@ import type { BlastHit } from "@/lib/blast/types";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
-  diffBooleanOverrides,
-  sameOrder,
+  columnLayoutPatch,
 } from "@/lib/table-layout";
 import { noop } from "@/lib/utils";
 import { featureHref, genomeHref } from "@/lib/views/hrefs";
@@ -430,6 +429,12 @@ const defaultVisibility: Record<string, boolean> = Object.fromEntries(
   defaultColumnOrder.map((id) => [id, true]),
 );
 
+/** What a Columns menu or header change is diffed against (`columnLayoutPatch`). */
+const columnDefaults = {
+  visibility: defaultVisibility,
+  order: defaultColumnOrder,
+};
+
 function columnLabelOf(id: string): string {
   return columnLabels.find((column) => column.id === id)?.label ?? id;
 }
@@ -463,19 +468,9 @@ export function useHitTableLayout() {
       visibility?: Record<string, boolean>;
       order?: string[];
     }) => {
-      updateLayout({
-        ...(change.visibility && {
-          visibility: diffBooleanOverrides(defaultVisibility, {
-            ...visibility,
-            ...change.visibility,
-          }),
-        }),
-        ...(change.order && {
-          order: sameOrder(change.order, defaultColumnOrder)
-            ? undefined
-            : change.order,
-        }),
-      });
+      updateLayout(
+        columnLayoutPatch(columnDefaults, visibility, change),
+      );
     },
     resetColumns: () => {
       updateLayout({ visibility: undefined, order: undefined });
@@ -550,17 +545,14 @@ export function BlastHitsTable({
       rowSelection={rowSelection}
       onRowSelectionChange={onRowSelectionChange}
       columnVisibility={visibility}
+      // The header hands over every column's visibility, so it goes over none.
       onColumnVisibilityChange={(next) => {
-        updateLayout({
-          visibility: diffBooleanOverrides(defaultVisibility, next),
-        });
+        updateLayout(columnLayoutPatch(columnDefaults, {}, { visibility: next }));
       }}
       columnOrder={[selectColumnId, ...order]}
       onColumnOrderChange={(next) => {
         const ids = next.filter((id) => id !== selectColumnId);
-        updateLayout({
-          order: sameOrder(ids, defaultColumnOrder) ? undefined : ids,
-        });
+        updateLayout(columnLayoutPatch(columnDefaults, {}, { order: ids }));
       }}
       savedColumnWidths={{ ...blastDefaultColumnWidths, ...layout.widths }}
       onColumnWidthsCommit={(widths) => {

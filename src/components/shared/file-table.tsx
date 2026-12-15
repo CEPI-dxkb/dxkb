@@ -36,8 +36,7 @@ import { gridKeyAction } from "@/lib/grid/keyboard";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
-  diffBooleanOverrides,
-  sameOrder,
+  columnLayoutPatch,
 } from "@/lib/table-layout";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { CollectionColumnControls } from "@/components/views/collection-filters/types";
@@ -279,18 +278,14 @@ export function useFileTableColumnControls(
       defaultVisible: true,
       defaultIndex: defaultOrder.indexOf(id),
     })),
-    setColumns: ({ visibility: shown, order }) => {
-      updateTableLayout((current) => ({
-        ...(shown && {
-          visibility: diffBooleanOverrides(defaultVisibility, {
-            ...applyBooleanOverrides(defaultVisibility, current.visibility),
-            ...shown,
-          }),
-        }),
-        ...(order && {
-          order: sameOrder(order, defaultOrder) ? undefined : order,
-        }),
-      }));
+    setColumns: (change) => {
+      updateTableLayout((current) =>
+        columnLayoutPatch(
+          { visibility: defaultVisibility, order: defaultOrder },
+          applyBooleanOverrides(defaultVisibility, current.visibility),
+          change,
+        ),
+      );
     },
     resetColumns: () => {
       updateTableLayout({ visibility: undefined, order: undefined });
@@ -573,10 +568,15 @@ function FileTableInner<T extends RowData>(
         : [selectColumnId, ...dataColumnOrder],
     [selectColumnId, dataColumnOrder],
   );
+  // An order-only change: the table keeps no visibility defaults, and none is read.
   const setColumnOrder = (next: string[]) => {
-    updateTableLayout({
-      order: sameOrder(next, defaultColumnOrder) ? undefined : next,
-    });
+    updateTableLayout(
+      columnLayoutPatch(
+        { visibility: {}, order: defaultColumnOrder },
+        {},
+        { order: next },
+      ),
+    );
   };
   const [liveColumnSizing, setLiveColumnSizing] = useState<
     Record<string, number>

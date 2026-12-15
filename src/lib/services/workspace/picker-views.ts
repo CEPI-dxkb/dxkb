@@ -8,7 +8,7 @@
 import type { WorkspaceItem } from "./domain";
 import { getJobResultDotPath, hasWriteAccess } from "./helpers";
 import { normalizePath } from "./mini-browser-items";
-import { sanitizePathSegment } from "./path-utils";
+import { publicWorkspacesLabel, sanitizePathSegment } from "./path-utils";
 import { knownUploadTypes } from "./types";
 import { isFolder, isFolderType, normalizeWorkspaceObjectType } from "./utils";
 import { workshopWorkspacePath } from "./workshop";
@@ -110,7 +110,7 @@ export const pickerViewOptions: readonly {
   { value: "home", label: "Home" },
   { value: "myWorkspaces", label: "My Workspaces" },
   { value: "shared", label: "Shared Workspaces" },
-  { value: "public", label: "Public Workspaces" },
+  { value: "public", label: publicWorkspacesLabel },
   { value: "workshop", label: "BV-BRC Workshop" },
   { value: "favorites", label: "Favorites" },
   { value: "recent", label: "Recently Used" },

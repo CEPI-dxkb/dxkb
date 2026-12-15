@@ -40,7 +40,11 @@ export const uiPreferenceSchemas: {
     [jobsPanelIds.main]: panelShare,
     [jobsPanelIds.details]: panelShare,
   }),
-  resourceDetailPanelSize: z.number().min(10).max(60),
+  // A percent of the workspace. The panel's minimum is 340 px, so a drag to it
+  // saves under 10% on a workspace wider than 3,400 px; any share the panel can
+  // hold must survive the round trip. A share too small for this screen opens
+  // at the minimum (`ActionPanelShell`).
+  resourceDetailPanelSize: z.number().min(1).max(60),
   interactionsGraphColumns: z.strictObject({
     list: z.number().min(graphColumnLimits.list.min).max(graphColumnLimits.list.max),
     details: z

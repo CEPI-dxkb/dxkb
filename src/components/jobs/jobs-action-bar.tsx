@@ -88,9 +88,8 @@ export function JobsActionBar({
           const button = (
             <Button
               key={action.id}
-              variant="secondary"
+              variant="rail"
               size="tile"
-              className="w-full whitespace-normal"
               disabled={disabled}
               onClick={() => { onAction(action.id, selection); }}
             >

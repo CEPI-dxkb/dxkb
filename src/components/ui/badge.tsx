@@ -22,6 +22,10 @@ const badgeVariants = cva(
         accent: "bg-accent text-accent-foreground [a]:hover:bg-accent/80",
         count:
           "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
+        // The count bubble on a rail tile. The ring matches the card the rail
+        // sits on, so the bubble reads as cut out of the tile's corner.
+        "selection-count":
+          "bg-primary text-primary-foreground shadow-sm ring-2 ring-card",
       },
       size: {
         default: "",
@@ -30,6 +34,8 @@ const badgeVariants = cva(
         // A link chip with a leading avatar (wrap the avatar in a span: the
         // base forces a direct-child svg to 12px). Long names truncate.
         chip: "h-6 max-w-full gap-1.5 pr-2.5 pl-1",
+        bubble:
+          "h-4.5 min-w-4.5 rounded-full px-1 text-3xs leading-none font-bold tabular-nums",
       },
     },
     defaultVariants: {

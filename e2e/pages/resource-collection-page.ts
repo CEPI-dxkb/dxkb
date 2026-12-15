@@ -1,9 +1,11 @@
 import { expect, type Page } from "@playwright/test";
+import { ActionRail } from "./action-rail";
 import { CollectionToolbar } from "./collection-toolbar";
 import { FastaViewerDialogPage } from "./fasta-viewer-dialog";
 
 export class ResourceCollectionPage {
   readonly toolbar: CollectionToolbar;
+  readonly rail: ActionRail;
 
   constructor(
     readonly page: Page,
@@ -13,6 +15,7 @@ export class ResourceCollectionPage {
     readonly detailText: string,
   ) {
     this.toolbar = new CollectionToolbar(page);
+    this.rail = new ActionRail(page);
   }
 
   async goto(keyword: string) {
@@ -50,7 +53,9 @@ export class ResourceCollectionPage {
 
   async expectSelectionPreserved() {
     await expect(this.page.getByText("1 selected", { exact: true })).toBeVisible();
-    await expect(this.page.getByRole("button", { name: "Hide" })).toBeVisible();
+    await expect(
+      this.page.getByRole("button", { name: "Hide details panel" }),
+    ).toBeVisible();
     await expect(this.page.getByText(this.detailText, { exact: true }).first()).toBeVisible();
   }
 
@@ -115,40 +120,32 @@ export class ResourceCollectionPage {
     );
   }
 
-  actionTile(label: string) {
-    return this.page.getByRole("button", { name: label, exact: true });
-  }
-
   actionDialog(name: string) {
     return this.page.getByRole("dialog", { name });
   }
 
   /**
    * Opens `tile`'s dialog, closes it with Escape and checks focus is back on
-   * the tile (GROUP and SERVICES are disabled while IDs resolve, which drops
-   * focus to the body).
+   * the tile (Group and Services are blocked while IDs resolve, and stay
+   * focusable meanwhile).
    */
   async expectEscapeReturnsFocusToTile(tile: string, dialog: string) {
-    await this.actionTile(tile).click();
+    await this.rail.tile(tile).click();
     const opened = this.actionDialog(dialog);
     await expect(opened).toBeVisible();
     await this.page.keyboard.press("Escape");
     await expect(opened).toBeHidden();
-    await expect(this.actionTile(tile)).toBeFocused();
+    await expect(this.rail.tile(tile)).toBeFocused();
   }
 
   /** The rail's FASTA tile: enabled on a Feature table, "Coming soon" elsewhere. */
   fastaTile() {
-    return this.actionTile("FASTA");
+    return this.rail.tile("FASTA");
   }
 
   /** The viewer the FASTA tile opens, found by (part of) its title. */
   fastaViewer(name: string | RegExp) {
     return new FastaViewerDialogPage(this.page, name);
-  }
-
-  downloadTile() {
-    return this.page.getByRole("button", { name: /^DOWNLOAD/ });
   }
 
   downloadPanel() {
@@ -158,7 +155,7 @@ export class ResourceCollectionPage {
   }
 
   async openDownload() {
-    await this.downloadTile().click();
+    await this.rail.downloadTile().click();
     await expect(this.downloadPanel()).toBeVisible();
   }
 

@@ -222,9 +222,8 @@ export function WorkspaceActionBar({
           const buttonEl = (
             <Button
               key={action.id}
-              variant="secondary"
+              variant="rail"
               size="tile"
-              className="w-full"
               disabled={disabled}
               onClick={() =>
                 action.id === "guide"

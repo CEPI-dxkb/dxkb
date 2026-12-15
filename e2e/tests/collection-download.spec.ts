@@ -94,7 +94,13 @@ test("downloads the selected Features as Protein FASTA, in selection order", asy
 
   await collection.rowCheckbox(second.feature_id).check();
   await collection.rowCheckbox(first.feature_id).check();
-  await expect(collection.downloadTile()).toHaveText(/^DOWNLOAD\s*2$/);
+  // The bubble shows the count; the name says it in words.
+  await expect(collection.rail.downloadTile()).toHaveAccessibleName(
+    "Download (2 selected)",
+  );
+  await expect(
+    collection.rail.downloadTile().getByText("2", { exact: true }),
+  ).toBeVisible();
   await collection.openDownload();
   await expect(collection.downloadScope("Selected")).toBeChecked();
   const sent = page.waitForRequest(

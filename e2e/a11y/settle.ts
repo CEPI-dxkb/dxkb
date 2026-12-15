@@ -29,9 +29,21 @@ export async function awaitPanelLayoutCommitted(
   if ((await page.locator(panelGroupSelector).count()) === 0) return;
   await page.waitForFunction(
     ([handleSel, groupSel]) => {
-      // A group with no handle counts as committed.
-      if (!document.querySelector(groupSel)) return true;
-      const handles = Array.from(document.querySelectorAll(handleSel));
+      // A group with no handle counts as committed, and so does a group that
+      // is not rendered (a hidden view's workspace, `display: none` above
+      // it): it has no geometry to commit. Its handle stays mounted, since a
+      // closed `ActionPanelShell` keeps its rail in the collapsed panel.
+      const groups = Array.from(document.querySelectorAll(groupSel));
+      if (groups.length === 0) return true;
+      // A group still in React's hidden streaming copy (`<div hidden
+      // id="S:n">`) is not a hidden view: it has yet to be swapped into
+      // place, so keep waiting rather than skip it.
+      if (groups.some((group) => group.closest('div[hidden][id^="S:"]'))) {
+        return false;
+      }
+      const handles = Array.from(document.querySelectorAll(handleSel)).filter(
+        (handle) => handle.closest(groupSel)?.getClientRects().length !== 0,
+      );
       if (handles.length === 0) return true;
 
       // Panel extent as a fraction of the group's total panel extent (height

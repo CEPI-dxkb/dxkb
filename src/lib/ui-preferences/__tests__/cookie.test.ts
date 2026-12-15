@@ -80,6 +80,28 @@ describe("compareRegionDensity", () => {
   });
 });
 
+describe("resourceDetailPanelSize", () => {
+  it("defaults to 30%", () => {
+    expect(parseUiPreference("resourceDetailPanelSize", undefined)).toBe(30);
+  });
+
+  it("keeps a share under 10%, the 340 px minimum on a workspace wider than 3,400 px", () => {
+    // 340 px of a 4,000 px workspace.
+    expect(parseUiPreference("resourceDetailPanelSize", "8.5")).toBe(8.5);
+    expect(parseUiPreference("resourceDetailPanelSize", "1")).toBe(1);
+    expect(parseUiPreference("resourceDetailPanelSize", "60")).toBe(60);
+  });
+
+  it.each([
+    ["zero", "0"],
+    ["under 1%", "0.5"],
+    ["over the 60% maximum", "61"],
+    ["a negative share", "-8"],
+  ])("rejects %s", (_label, raw) => {
+    expect(parseUiPreference("resourceDetailPanelSize", raw)).toBe(30);
+  });
+});
+
 describe("gridDensity", () => {
   it("defaults to compact and rejects unknown values", () => {
     expect(parseUiPreference("gridDensity", undefined)).toBe("compact");

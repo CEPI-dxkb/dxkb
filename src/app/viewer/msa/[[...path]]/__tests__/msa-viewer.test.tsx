@@ -799,7 +799,9 @@ describe("MsaViewer", () => {
       await reportReady(user);
 
       expect(screen.queryByText("Selected sequences")).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Show" }));
+      await user.click(
+        screen.getByRole("button", { name: "Show details panel" }),
+      );
 
       expect(
         screen.getByText("Shift + drag on the alignment to select sequences"),
@@ -922,7 +924,9 @@ describe("MsaViewer", () => {
         expect(screen.queryByText("Selected sequences")).not.toBeInTheDocument();
       });
       expect(screen.queryByRole("link", { name: "83332.13" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Show" })).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Show details panel" }),
+      ).toBeVisible();
     });
   });
 });

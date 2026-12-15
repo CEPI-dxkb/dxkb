@@ -218,7 +218,7 @@ const realCollectionResult = createResourceCollectionResult;
 
 async function downloadFromTile(format = "CSV", scope?: "Selected" | "All") {
   await userEvent.click(
-    await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+    await screen.findByRole("button", { name: /^Download/ }),
   );
   if (scope)
     await userEvent.click(
@@ -1050,7 +1050,7 @@ describe("ResourceChildCollection scope changes", () => {
       <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="proteins" />,
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+      await screen.findByRole("button", { name: /^Download/ }),
     );
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(
@@ -1060,7 +1060,7 @@ describe("ResourceChildCollection scope changes", () => {
 
     render(<GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="features" />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+      await screen.findByRole("button", { name: /^Download/ }),
     );
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(screen.getByRole("button", { name: "DNA FASTA" })).toBeVisible();

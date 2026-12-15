@@ -243,7 +243,7 @@ async function downloadFromTile(
   user: ReturnType<typeof userEvent.setup>,
   format?: string,
 ) {
-  await user.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+  await user.click(screen.getByRole("button", { name: /^Download/ }));
   if (format)
     await user.click(await screen.findByRole("button", { name: format }));
 }

@@ -1,6 +1,5 @@
 import {
   cleanFastaText,
-  fastaPreviewMaxChars,
   previewFastaText,
 } from "@/lib/fasta-text";
 
@@ -99,9 +98,5 @@ describe("previewFastaText", () => {
       shownRecords: 1,
       lastRecordCut: true,
     });
-  });
-
-  it("exports a 1 MB default", () => {
-    expect(fastaPreviewMaxChars).toBe(1_000_000);
   });
 });

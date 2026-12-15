@@ -25,35 +25,11 @@ interface ServiceCase {
     | "viral-tools";
 }
 
+// The h1 of every service with an Output Folder is checked by the every-service loop in
+// output-folder-picker.spec.ts, which opens each signed-in form; only the service
+// without one stays here.
 const services: ServiceCase[] = [
-  { slug: "blast", title: /blast/i, category: "genomics" },
-  { slug: "genome-alignment", title: /genome alignment/i, category: "genomics" },
-  { slug: "genome-annotation", title: /genome annotation/i, category: "genomics" },
-  { slug: "genome-assembly", title: /genome assembly/i, category: "genomics" },
-  { slug: "primer-design", title: /primer design/i, category: "genomics" },
   { slug: "similar-genome-finder", title: /similar genome finder/i, category: "genomics" },
-  { slug: "variation-analysis", title: /variation analysis/i, category: "genomics" },
-  { slug: "metagenomic-binning", title: /metagenomic binning/i, category: "metagenomics" },
-  { slug: "metagenomic-read-mapping", title: /metagenomic read mapping/i, category: "metagenomics" },
-  { slug: "taxonomic-classification", title: /taxonomic classification/i, category: "metagenomics" },
-  { slug: "mobile-element-detection", title: /mobile element detection/i, category: "metagenomics" },
-  { slug: "viral-genome-tree", title: /viral genome tree/i, category: "phylogenomics" },
-  { slug: "gene-protein-tree", title: /gene\s*\/\s*protein tree/i, category: "protein-tools" },
-  { slug: "meta-cats", title: /meta-cats/i, category: "protein-tools" },
-  { slug: "msa-snp-analysis", title: /msa\s*&\s*snp/i, category: "protein-tools" },
-  { slug: "proteome-comparison", title: /proteome comparison/i, category: "protein-tools" },
-  { slug: "vaxpipe", title: /vaxpipe/i, category: "protein-tools" },
-  { slug: "protein-structure-prediction", title: /protein structure prediction/i, category: "structure-prediction" },
-  { slug: "stabilinnator", title: /^StabiliNNator$/i, category: "structure-prediction" },
-  { slug: "frustrampnn", title: /frustrampnn/i, category: "structure-prediction" },
-  { slug: "proteinmpnn", title: /proteinmpnn/i, category: "structure-prediction" },
-  { slug: "stability-prediction", title: /thermompnn/i, category: "protein-tools" },
-  { slug: "fastq-utilities", title: /fastq utilities/i, category: "utilities" },
-  { slug: "influenza-ha-subtype", title: /ha subtype/i, category: "viral-tools" },
-  { slug: "sars-cov2-genome-analysis", title: /sars-cov-2 genome analysis/i, category: "viral-tools" },
-  { slug: "sars-cov2-wastewater-analysis", title: /sars-cov-2 wastewater/i, category: "viral-tools" },
-  { slug: "subspecies-classification", title: /subspecies classification/i, category: "viral-tools" },
-  { slug: "viral-assembly", title: /viral assembly/i, category: "viral-tools" },
 ];
 
 test.describe("services — smoke (form renders with h1)", () => {

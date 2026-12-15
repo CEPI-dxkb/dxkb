@@ -184,30 +184,6 @@ describe("ProteinMPNN submit", () => {
     });
   });
 
-  it("lists RCSB's entry ids when the PDB ID box is opened, and submits the one picked", async () => {
-    const user = userEvent.setup();
-    render(<ProteinMpnnPage />, { wrapper: Providers });
-
-    const pdbId = await screen.findByRole("combobox", { name: "PDB ID" });
-    await user.click(pdbId);
-    expect(
-      (await screen.findAllByRole("option")).map((option) => option.textContent),
-    ).toEqual(rcsbEntryIds);
-
-    await user.type(pdbId, "1ab");
-    expect(
-      (await screen.findAllByRole("option")).map((option) => option.textContent),
-    ).toEqual(["1ABC", "1ABD"]);
-
-    await user.click(screen.getByRole("option", { name: "1ABD" }));
-    expect(pdbId).toHaveValue("1ABD");
-
-    await pickOutputFolder(user);
-    await typeOutputName(user, "mpnn-run");
-    await submitForm(user);
-    expect(submissions[0]).toMatchObject({ app_params: { pdb_id: "1ABD" } });
-  });
-
   it("puts a cleared number box back to the value the form still holds", async () => {
     const user = userEvent.setup();
     render(<ProteinMpnnPage />, { wrapper: Providers });

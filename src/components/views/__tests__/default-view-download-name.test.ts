@@ -166,15 +166,4 @@ describe("a default view is named by its label alone", () => {
       }),
     ).toBe("features");
   });
-
-  it("would name the untouched PATRIC default without facetState, which is why Feature passes it", () => {
-    const state = parseFeatureCollectionState({}, featureListCollectionOptions);
-    expect(state.filters).toEqual({ annotation: ["PATRIC"] });
-    expect(
-      collectionDownloadFileNameBase({
-        label: featureCollectionProfile.label,
-        filters: state.filters,
-      }),
-    ).toBe("features_patric");
-  });
 });

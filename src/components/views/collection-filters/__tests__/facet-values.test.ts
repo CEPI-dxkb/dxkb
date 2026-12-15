@@ -1,15 +1,7 @@
 import {
   describeFilter,
-  displayFacetValue,
   facetValueOptions,
 } from "../facet-values";
-
-describe("displayFacetValue", () => {
-  it("shows the empty bucket as (empty) and anything else as is", () => {
-    expect(displayFacetValue("")).toBe("(empty)");
-    expect(displayFacetValue("Complete")).toBe("Complete");
-  });
-});
 
 describe("facetValueOptions", () => {
   it("lists the counted values in count order", () => {

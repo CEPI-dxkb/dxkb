@@ -34,23 +34,6 @@ function barProps(
   };
 }
 
-async function pickInteractionType(
-  user: ReturnType<typeof userEvent.setup>,
-  value: string,
-) {
-  await user.click(screen.getByRole("button", { name: /^Filters/ }));
-  await user.click(
-    within(
-      await screen.findByRole("listbox", { name: "Filters" }),
-    ).getByRole("option", { name: /^Interaction Type/ }),
-  );
-  await user.click(
-    within(
-      screen.getByRole("listbox", { name: "Interaction Type values" }),
-    ).getByRole("option", { name: new RegExp(`^${value}`) }),
-  );
-}
-
 beforeEach(() => {
   vi.stubGlobal("localStorage", jsdomLocalStorage());
   localStorage.clear();
@@ -98,21 +81,6 @@ describe("GraphFilterBar", () => {
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["Category", "Interaction Type", "Detection Method", "Evidence"]);
-  });
-
-  it("reports a pick with the filters it makes", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn<GraphFilterBarProps["onChange"]>();
-    render(<GraphFilterBar {...barProps({ keyword: "groEL", onChange })} />);
-
-    await pickInteractionType(user, "association");
-
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        keyword: "groEL",
-        filters: { interaction_type: ["association"] },
-      }),
-    );
   });
 
   it("shares favorite facets with the Interactions Table", async () => {

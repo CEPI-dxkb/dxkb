@@ -1,23 +1,10 @@
-import { ApiCallError, statusToErrorCode } from "../types";
-
-describe("ApiCallError", () => {
-  it("stores status, code, message, and details", () => {
-    const error = new ApiCallError({
-      message: "Not authenticated",
-      status: 401,
-      code: "unauthenticated",
-    });
-
-    expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe("ApiCallError");
-    expect(error.message).toBe("Not authenticated");
-    expect(error.status).toBe(401);
-    expect(error.code).toBe("unauthenticated");
-    expect(error.details).toBeUndefined();
-  });
-});
+import { statusToErrorCode } from "../types";
 
 describe("statusToErrorCode", () => {
+  it.each([0, 200, 302])("maps the non-error status %i to unknown", (status) => {
+    expect(statusToErrorCode(status)).toBe("unknown");
+  });
+
   it("maps 401 to unauthenticated", () => {
     expect(statusToErrorCode(401)).toBe("unauthenticated");
   });

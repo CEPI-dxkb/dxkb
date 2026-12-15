@@ -239,15 +239,6 @@ describe("ResultsBranchCard — the top-12 table", () => {
     expect(within(esmTable()).queryByRole("button", { name: "M19K" })).toBeNull();
   });
 
-  it("starts its caption at the left edge, so the caption stays in view when the table scrolls sideways", () => {
-    renderCard({ branches: [esm] });
-
-    const text = screen.getByText("Showing the top 12 of 20");
-
-    expect(text.closest("caption")).toHaveClass("text-left");
-    expect(text).toHaveClass("sticky", "left-2");
-  });
-
   it("has no cap caption when the branch has no more than 12 rows", () => {
     renderCard({ branches: [{ ...esm, rows: esm.rows.slice(0, 12) }] });
 

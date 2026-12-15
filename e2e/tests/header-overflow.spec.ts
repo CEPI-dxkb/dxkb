@@ -1,5 +1,3 @@
-import type { Page } from "@playwright/test";
-
 import { test, expect, applyBackendMocks } from "../mocks/backends";
 import {
   buildJobsOverrides,
@@ -13,6 +11,9 @@ import { Navbar } from "../pages";
 // 768 is the floor in DXKBCORE-376; 1023/1024 is the desktop switch (lg), 1280 the inline
 // search (xl), 1536 a wide desktop where even a signed-in header keeps the full label.
 const widths = [768, 1023, 1024, 1100, 1279, 1280, 1366, 1536];
+// header-height.spec.ts loads the signed-out header at 768, 1023, 1024, 1280 and 1536 and
+// makes these checks there, so the signed-out pass here takes only the widths in between.
+const signedOutWidths = [1100, 1279, 1366];
 const pages = ["/", "/organisms/bacteria"];
 
 // The "Advanced Search" button is about 59px with its label collapsed to an icon and about
@@ -37,13 +38,6 @@ const jobPillOverrides = buildJobsOverrides({
   jobs: [...mockLifecycleJobs, failedJob],
 });
 
-async function expectNoSidewaysScroll(page: Page, width: number) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow, `page scrolls sideways at ${String(width)}px`).toBeLessThanOrEqual(0);
-}
-
 test.describe("header never clips from 768px up (signed out)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -54,7 +48,7 @@ test.describe("header never clips from 768px up (signed out)", () => {
   });
 
   for (const path of pages) {
-    for (const width of widths) {
+    for (const width of signedOutWidths) {
       test(`${path} at ${String(width)}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(path);
@@ -64,7 +58,7 @@ test.describe("header never clips from 768px up (signed out)", () => {
         for (const link of [navbar.signInLink(), navbar.signUpLink()]) {
           await navbar.expectFullyInViewport(link);
         }
-        await expectNoSidewaysScroll(page, width);
+        await navbar.expectNoSidewaysScroll(width);
       });
     }
   }
@@ -109,7 +103,7 @@ test.describe("header never clips from 768px up (signed in)", () => {
         await expect(pill).toBeVisible();
         await navbar.expectFullyInViewport(pill);
         await navbar.expectFullyInViewport(navbar.accountMenu());
-        await expectNoSidewaysScroll(page, width);
+        await navbar.expectNoSidewaysScroll(width);
       });
     }
   }

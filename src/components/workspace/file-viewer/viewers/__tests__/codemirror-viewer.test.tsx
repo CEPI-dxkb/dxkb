@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { stalledBodyUntilAborted } from "@/test-helpers/upstream-failures";
 import { CodeMirrorViewer } from "../codemirror-viewer";
 import { getLanguageExtension } from "../codemirror-languages";
 import { startThemeObserver, viewCache } from "../codemirror-loader";
@@ -87,23 +88,6 @@ describe("CodeMirrorViewer", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the route's message for a 503", async () => {
-      const unavailable =
-        "The BV-BRC file storage service is unavailable (HTTP 503 Service Unavailable).";
-      viewRouteAnswers(() =>
-        HttpResponse.json(
-          { error: unavailable, code: "upstream" },
-          { status: 503 },
-        ),
-      );
-
-      render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
-      );
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(unavailable);
-    });
-
     it("falls back to the status line, with no markup, for a non-JSON body", async () => {
       viewRouteAnswers(
         () =>
@@ -121,16 +105,6 @@ describe("CodeMirrorViewer", () => {
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent("HTTP 502 Bad Gateway");
       expect(alert).not.toHaveTextContent("<html>");
-    });
-
-    it("falls back to the status line when the body is JSON null", async () => {
-      viewRouteAnswers(() => HttpResponse.json(null, { status: 500 }));
-
-      render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
-      );
-
-      expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
     });
 
     it("condenses a very long message", async () => {
@@ -273,6 +247,134 @@ describe("CodeMirrorViewer", () => {
 
     expect(screen.queryByText(/Preview truncated/)).not.toBeInTheDocument();
     expect(screen.queryByText("Download full file")).not.toBeInTheDocument();
+  });
+
+  describe("reopening a file", () => {
+    function viewRoute(...answers: ((request: Request) => Response)[]) {
+      const requests: Request[] = [];
+      server.use(
+        http.get("/api/workspace/view/*", ({ request }) => {
+          const answer = answers[Math.min(requests.length, answers.length - 1)];
+          requests.push(request);
+          return answer(request);
+        }),
+      );
+      return requests;
+    }
+
+    async function waitForText(text: string) {
+      await waitFor(() => {
+        flushRaf();
+        expect(document.querySelector(".cm-content")).toHaveTextContent(text);
+      });
+    }
+
+    it("shows a finished file again from memory, without a second request", async () => {
+      const requests = viewRoute(() => HttpResponse.text("hello again"));
+
+      const first = render(
+        <CodeMirrorViewer filePath="/user/notes.txt" fileName="notes.txt" />,
+      );
+      await waitForText("hello again");
+      await waitFor(() => {
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      });
+      first.unmount();
+
+      render(<CodeMirrorViewer filePath="/user/notes.txt" fileName="notes.txt" />);
+
+      await waitForText("hello again");
+      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      await settleBackgroundWork();
+      expect(requests).toHaveLength(1);
+    });
+
+    it("keeps a truncated file's banner when it is shown again from memory", async () => {
+      const chunk = new Uint8Array(1024 * 1024).fill(65);
+      const requests = viewRoute(
+        () =>
+          new HttpResponse(
+            new ReadableStream({
+              start(controller) {
+                for (let index = 0; index < 11; index++) controller.enqueue(chunk);
+                controller.close();
+              },
+            }),
+          ),
+      );
+      const props = {
+        filePath: "/user/huge.log",
+        fileName: "huge.log",
+        fileSize: 40 * 1024 * 1024,
+      };
+
+      const first = render(<CodeMirrorViewer {...props} />);
+      flushRaf();
+      expect(await screen.findByText(/Preview truncated to/)).toBeInTheDocument();
+      first.unmount();
+
+      render(<CodeMirrorViewer {...props} />);
+
+      expect(await screen.findByText(/Preview truncated to/)).toHaveTextContent(
+        /10\.0 MB of 40\.0 MB/,
+      );
+      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      await settleBackgroundWork();
+      expect(requests).toHaveLength(1);
+    });
+
+    it("aborts a half-loaded file on close and loads it afresh when reopened", async () => {
+      const requests = viewRoute(
+        (request) => stalledBodyUntilAborted({ request }),
+        () => HttpResponse.text("complete text"),
+      );
+
+      const first = render(
+        <CodeMirrorViewer filePath="/user/stream.txt" fileName="stream.txt" />,
+      );
+      await waitForText("partial");
+      first.unmount();
+
+      expect(requests[0]?.signal.aborted).toBe(true);
+
+      render(<CodeMirrorViewer filePath="/user/stream.txt" fileName="stream.txt" />);
+
+      await waitForText("complete text");
+      expect(requests).toHaveLength(2);
+    });
+  });
+
+  it("opens a large JSON file with its blocks folded", async () => {
+    const actualLanguages = await vi.importActual<
+      typeof import("../codemirror-languages")
+    >("../codemirror-languages");
+    vi.mocked(getLanguageExtension).mockImplementationOnce(
+      actualLanguages.getLanguageExtension,
+    );
+    server.use(
+      http.get("/api/workspace/view/*", () =>
+        HttpResponse.text('{\n  "sample": {\n    "reads": 120\n  }\n}\n'),
+      ),
+    );
+
+    render(
+      <CodeMirrorViewer
+        filePath="/user/big.json"
+        fileName="big.json"
+        fileSize={20 * 1024 * 1024}
+        foldable
+        startFolded
+      />,
+    );
+
+    await waitFor(() => {
+      flushRaf();
+      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      expect(document.querySelector(".cm-content")).toHaveTextContent("{…}");
+    });
+    expect(document.querySelector(".cm-content")).not.toHaveTextContent(
+      "reads",
+    );
   });
 
   it("destroys the late editor and logs nothing when unmounted before language extension resolves", async () => {

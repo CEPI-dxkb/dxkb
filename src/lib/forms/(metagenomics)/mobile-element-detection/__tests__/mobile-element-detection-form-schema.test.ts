@@ -1,7 +1,9 @@
 import {
   defaultMobileElementDetectionFormValues,
   mobileElementDetectionFormSchema,
+  mobileElementRecipeValues,
 } from "../mobile-element-detection-form-schema";
+import { mobileElementRecipes } from "../mobile-element-detection-form-utils";
 
 const contigs = {
   ...defaultMobileElementDetectionFormValues,
@@ -273,26 +275,19 @@ describe("mobileElementDetectionFormSchema", () => {
     ).toBe(true);
   });
 
-  it("accepts all 10 recipes and rejects others", () => {
-    for (const recipe of [
-      "auto",
-      "unicycler",
-      "spades",
-      "canu",
-      "meta-spades",
-      "plasmid-spades",
-      "single-cell",
-      "flye",
-      "meta-flye",
-      "megahit",
-    ])
+  it("accepts every recipe the dropdown offers, offers every recipe the schema accepts, and rejects others", () => {
+    for (const { value } of mobileElementRecipes)
       expect(
         mobileElementDetectionFormSchema.safeParse({
           ...reads,
-          recipe,
+          recipe: value,
           genome_size: 5_000_000,
         }).success,
+        value,
       ).toBe(true);
+    expect(mobileElementRecipes.map((recipe) => recipe.value).sort()).toEqual(
+      [...mobileElementRecipeValues].sort(),
+    );
     expect(
       mobileElementDetectionFormSchema.safeParse({ ...reads, recipe: "bogus" })
         .success,

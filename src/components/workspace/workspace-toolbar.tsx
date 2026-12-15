@@ -165,10 +165,12 @@ function ToolbarButton({
 
 /** A control that is off for a reason: the reason is its description and a tooltip beside it. */
 function WithReason({
+  label,
   reason,
   reasonId,
   children,
 }: {
+  label: string;
   reason?: string;
   reasonId: string;
   children: ReactNode;
@@ -179,12 +181,12 @@ function WithReason({
       <TooltipTrigger
         render={
           // A disabled control takes no focus, so the wrapper is the tab stop that opens the
-          // reason from the keyboard, and it carries the reason as its name.
+          // reason from the keyboard, and its name is the control and the reason.
           <span
             className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             tabIndex={0}
             role="group"
-            aria-label={reason}
+            aria-label={`${label}: ${reason}`}
           />
         }
       >
@@ -367,7 +369,7 @@ export function WorkspaceToolbar({
         />
       }
       filters={
-        <WithReason reason={reason} reasonId={filtersReasonId}>
+        <WithReason label="Filters" reason={reason} reasonId={filtersReasonId}>
           <WorkspaceFilters
             typeFilter={typeFilter}
             onTypeFilterChange={onTypeFilterChange}
@@ -380,7 +382,7 @@ export function WorkspaceToolbar({
       extras={
         isAtRoot ? undefined : (
           <GridToolbarFoldable>
-            <WithReason reason={reason} reasonId={hiddenReasonId}>
+            <WithReason label="Hidden files" reason={reason} reasonId={hiddenReasonId}>
               <div className="flex items-center gap-2">
                 <Switch
                   id={hiddenSwitchId}

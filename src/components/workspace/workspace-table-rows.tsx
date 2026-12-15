@@ -64,7 +64,13 @@ function SpecialRow({
   ariaRowIndex,
 }: SpecialRowProps) {
   // Name can be hidden: the chip and label go in the first visible data column.
-  const labelColumnId = columnOrder.find((id) => id !== workspaceSelectColumnId);
+  // A column hidden below a breakpoint would leave a narrow screen blank, so it comes last.
+  const dataColumns = columnOrder.filter((id) => id !== workspaceSelectColumnId);
+  const labelColumnId =
+    dataColumns.find(
+      (id) => !(columnClassMap[id] ?? "").split(" ").includes("hidden"),
+    ) ??
+    dataColumns[0];
   const cells = columnOrder.map((id) => ({
     id,
     metaClassName: columnClassMap[id] ?? "",

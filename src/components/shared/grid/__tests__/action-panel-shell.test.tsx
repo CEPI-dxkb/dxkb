@@ -667,6 +667,32 @@ describe("ActionPanelShell heading focus (plan §8.6)", () => {
     expect(heading()).toHaveFocus()
   })
 
+  it("scrolls the panel's scrollers to the top before an open request focuses the heading", () => {
+    let scrollTop = 240
+    const scrolled = (
+      <div
+        data-testid="scroller"
+        ref={(node) => {
+          if (node)
+            Object.defineProperty(node, "scrollTop", {
+              configurable: true,
+              get: () => scrollTop,
+              set: (value: number) => {
+                scrollTop = value
+              },
+            })
+        }}
+      >
+        {band}
+      </div>
+    )
+    const { rerender } = render(<FocusShell panel={scrolled} openRequest={0} />)
+    grid().focus()
+    rerender(<FocusShell panel={scrolled} openRequest={1} />)
+    expect(heading()).toHaveFocus()
+    expect(scrollTop).toBe(0)
+  })
+
   it("moves focus to the heading on an open request a controlled owner opens with (Enter preview)", () => {
     const { rerender } = render(<FocusShell open={false} openRequest={0} />)
     grid().focus()

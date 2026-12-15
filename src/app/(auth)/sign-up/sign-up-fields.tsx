@@ -3,7 +3,7 @@
 import { Eye, EyeOff, Lock, Mail, MessageCircle, User } from "lucide-react";
 import { useState } from "react";
 import type { SignupForm } from "./use-signup-form";
-import { RequiredFormLabel } from "@/components/forms/required-form-components";
+import { RequiredFormLabel } from "@/components/forms/required-form-label";
 import {
   InputGroup,
   InputGroupAddon,

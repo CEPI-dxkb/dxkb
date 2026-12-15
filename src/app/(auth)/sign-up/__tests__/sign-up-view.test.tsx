@@ -1,20 +1,17 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { SignupView } from "../sign-up-view";
 
-const searchParamsRef = vi.hoisted(() => ({
-  current: new URLSearchParams(),
-}));
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => searchParamsRef.current,
 }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const hardNavigate = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/hard-navigate", () => ({ hardNavigate }));
@@ -41,9 +38,22 @@ async function fillSignupForm() {
   return user;
 }
 
+// The page reads `?redirect=` on the server and passes these three values.
+function renderView(
+  props: { redirectTo?: string; prompt?: string | null; signInHref?: string } = {},
+) {
+  render(
+    <SignupView
+      redirectTo={props.redirectTo ?? "/"}
+      prompt={props.prompt ?? null}
+      signInHref={props.signInHref ?? "/sign-in"}
+    />,
+    { wrapper: createQueryClientWrapper() },
+  );
+}
+
 describe("SignupView", () => {
   beforeEach(() => {
-    searchParamsRef.current = new URLSearchParams();
     scrollIntoView.mockClear();
     server.use(
       http.post("*/api/auth/sign-up/email", () =>
@@ -56,7 +66,7 @@ describe("SignupView", () => {
   });
 
   it("reports the empty fields inline, with no native validation bubble", async () => {
-    render(<SignupView />, { wrapper: createQueryClientWrapper() });
+    renderView();
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -74,7 +84,7 @@ describe("SignupView", () => {
   });
 
   it("brings a failed sign-up's error into view and focuses it", async () => {
-    render(<SignupView />, { wrapper: createQueryClientWrapper() });
+    renderView();
     const user = await fillSignupForm();
 
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -88,7 +98,7 @@ describe("SignupView", () => {
   });
 
   it("brings the error back into view when the same failure repeats", async () => {
-    render(<SignupView />, { wrapper: createQueryClientWrapper() });
+    renderView();
     const user = await fillSignupForm();
     const submit = screen.getByRole("button", { name: "Create account" });
 
@@ -102,8 +112,8 @@ describe("SignupView", () => {
     expect(screen.getByRole("alert")).toHaveFocus();
   });
 
-  it("keeps the usual description and a bare sign-in link without a redirect", () => {
-    render(<SignupView />, { wrapper: createQueryClientWrapper() });
+  it("shows the usual description and the bare sign-in link it is given", () => {
+    renderView();
 
     expect(
       screen.getByText("Enter your information to create your account"),
@@ -114,11 +124,13 @@ describe("SignupView", () => {
     );
   });
 
-  it("names what the user was opening and carries the redirect to sign-in", () => {
-    searchParamsRef.current = new URLSearchParams({
-      redirect: "/workspace/home/Genome%20Groups",
+  it("shows the prompt and the sign-in link it is given", () => {
+    renderView({
+      redirectTo: "/workspace/home/Genome%20Groups",
+      prompt:
+        "To access your Genome Groups, you must sign in or create an account.",
+      signInHref: "/sign-in?redirect=/workspace/home/Genome%2520Groups",
     });
-    render(<SignupView />, { wrapper: createQueryClientWrapper() });
 
     expect(
       screen.getByText(
@@ -152,8 +164,7 @@ describe("SignupView", () => {
     });
 
     async function signUpWithRedirect(redirect: string) {
-      searchParamsRef.current = new URLSearchParams({ redirect });
-      render(<SignupView />, { wrapper: createQueryClientWrapper() });
+      renderView({ redirectTo: redirect });
       const user = await fillSignupForm();
       await user.click(screen.getByRole("button", { name: "Create account" }));
     }
@@ -190,6 +201,20 @@ describe("SignupView", () => {
           password_repeat: "correct-horse",
         }),
       ]);
+    });
+
+    // The toast is lazy, so the page change waits for it: asserted once the
+    // navigation has happened.
+    it("welcomes the new user with a toast before the page changes", async () => {
+      await signUpWithRedirect("/");
+
+      await waitFor(() => {
+        expect(hardNavigate).toHaveBeenCalledWith("/");
+      });
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+        "Account created successfully. Welcome to DXKB!",
+        { closeButton: true },
+      );
     });
 
     it("leaves for a same-site redirect with a full page load", async () => {

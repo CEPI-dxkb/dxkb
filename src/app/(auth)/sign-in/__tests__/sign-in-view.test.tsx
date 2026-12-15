@@ -7,14 +7,10 @@ import { createQueryClientWrapper } from "@/test-helpers/react";
 
 import { SigninView } from "../sign-in-view";
 
-const searchParamsRef = vi.hoisted(() => ({
-  current: new URLSearchParams(),
-}));
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => searchParamsRef.current,
 }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const hardNavigate = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/hard-navigate", () => ({ hardNavigate }));
@@ -23,13 +19,12 @@ vi.mock("@/lib/auth/hard-navigate", () => ({ hardNavigate }));
 const scrollIntoView = vi.fn();
 Element.prototype.scrollIntoView = scrollIntoView;
 
+// The page reads `?redirect=` on the server and passes these three values.
 describe("SigninView", () => {
-  beforeEach(() => {
-    searchParamsRef.current = new URLSearchParams();
-  });
-
-  it("keeps the usual description and a bare sign-up link without a redirect", () => {
-    render(<SigninView />, { wrapper: createQueryClientWrapper() });
+  it("shows the usual description and the bare sign-up link it is given", () => {
+    render(<SigninView redirectTo="/" prompt={null} signUpHref="/sign-up" />, {
+      wrapper: createQueryClientWrapper(),
+    });
 
     expect(
       screen.getByText("Enter your DXKB credentials to access your workspace"),
@@ -39,11 +34,15 @@ describe("SigninView", () => {
     ).toHaveAttribute("href", "/sign-up");
   });
 
-  it("names what the user was opening and carries the redirect to sign-up", () => {
-    searchParamsRef.current = new URLSearchParams({
-      redirect: "/services/blast",
-    });
-    render(<SigninView />, { wrapper: createQueryClientWrapper() });
+  it("shows the prompt and the sign-up link it is given", () => {
+    render(
+      <SigninView
+        redirectTo="/services/blast"
+        prompt="To access the BLAST service, you must sign in or create an account."
+        signUpHref="/sign-up?redirect=/services/blast"
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
 
     expect(
       screen.getByText(
@@ -61,9 +60,6 @@ describe("SigninView", () => {
   });
 
   it("leaves for the redirect with a full page load after signing in", async () => {
-    searchParamsRef.current = new URLSearchParams({
-      redirect: "/workspace/home",
-    });
     server.use(
       http.post("*/api/auth/sign-in/email", () =>
         HttpResponse.json({
@@ -72,7 +68,14 @@ describe("SigninView", () => {
         }),
       ),
     );
-    render(<SigninView />, { wrapper: createQueryClientWrapper() });
+    render(
+      <SigninView
+        redirectTo="/workspace/home"
+        prompt={null}
+        signUpHref="/sign-up?redirect=/workspace/home"
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
     const user = userEvent.setup();
 
     await user.type(

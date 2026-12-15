@@ -23,7 +23,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, AlertCircle } from "lucide-react";
 import { Mail, ArrowLeft } from "lucide-react";
 import { useAuthActions } from "@/lib/auth/provider";
-import { RequiredFormLabel } from "@/components/forms/required-form-components";
+import { RequiredFormLabel } from "@/components/forms/required-form-label";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const formSchema = z.object({

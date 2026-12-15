@@ -1,9 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
-
 import { SignInForm } from "@/components/auth/sign-in-form";
 import {
   Card,
@@ -13,13 +9,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { hardNavigate } from "@/lib/auth/hard-navigate";
-import { authLinkHref, signInPrompt } from "@/lib/auth/sign-in-prompt";
 
-function SigninCard() {
-  const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/";
-  const prompt = signInPrompt(redirectTo);
+export interface SigninViewProps {
+  /** The page's `?redirect=` (first value, `/` when absent); run through `safePostAuthDestination` before use. */
+  redirectTo: string;
+  /** What the visitor was opening, from `signInPrompt(redirectTo)`; `null` keeps the usual description. */
+  prompt: string | null;
+  /** Href of the "Sign up on DXKB" link, from `authLinkHref("/sign-up", redirectTo)`. */
+  signUpHref: string;
+}
 
+/** Both the prompt and the cross-link are computed on the server, so the view reads no search params. */
+export function SigninView({ redirectTo, prompt, signUpHref }: SigninViewProps) {
   return (
     <div className="flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
       <Card className="w-full max-w-md">
@@ -35,38 +36,10 @@ function SigninCard() {
           <SignInForm
             redirectTo={redirectTo}
             onSignedIn={hardNavigate}
-            signUpHref={authLinkHref("/sign-up", redirectTo)}
+            signUpHref={signUpHref}
           />
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-export function SigninView() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-          <Card className="w-full max-w-md">
-            <CardHeader className="mb-2 space-y-1">
-              <CardTitle variant="page" className="text-center">
-                Sign in to DXKB
-              </CardTitle>
-              <CardDescription className="text-center">
-                Loading...
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="size-6 animate-spin" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      }
-    >
-      <SigninCard />
-    </Suspense>
   );
 }

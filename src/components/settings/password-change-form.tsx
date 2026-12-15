@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
-import { RequiredFormLabel } from "@/components/forms/required-form-components";
+import { RequiredFormLabel } from "@/components/forms/required-form-label";
 import { PasswordInput } from "@/components/settings/password-input";
 
 import { useAuthActions } from "@/lib/auth/provider";

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
 import { useAuthActions } from "@/lib/auth/provider";
+import { showToast } from "@/lib/lazy-toast";
 
 import {
   Dialog,
@@ -41,8 +41,11 @@ export function SuLoginDialog({ open, onOpenChange }: SuLoginDialogProps) {
         setTargetUser("");
         setPassword("");
       })
-      .catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : "SU login failed");
+      .catch(async (error: unknown) => {
+        await showToast(
+          "error",
+          error instanceof Error ? error.message : "SU login failed",
+        );
       })
       .finally(() => {
         setIsSubmitting(false);

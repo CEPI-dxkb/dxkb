@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cleanCountryOptions,
   cleanFacetOptions,
   cleanSubtypeOptions,
   type FluOption,
@@ -202,5 +203,88 @@ describe("cleanSubtypeOptions", () => {
     expect(cleanSubtypeOptions(options(["", 40_448], [" H3N2 ", 7]))).toEqual(
       options(["H3N2", 7]),
     );
+  });
+});
+
+describe("cleanCountryOptions", () => {
+  const unitedStates = { label: "United States", keywords: ["USA", "US", "America"] };
+
+  it("shows the stored USA as United States, found by USA, US and America, with the value and count kept", () => {
+    expect(cleanCountryOptions(options(["USA", 218_100]))).toEqual([
+      { value: "USA", count: 218_100, ...unitedStates },
+    ]);
+  });
+
+  it("leaves every other country as the data spells it", () => {
+    const result = cleanCountryOptions(
+      options(["Viet Nam", 3_112], ["South Korea", 4_528], ["Czech Republic", 254], ["Canada", 11_183]),
+    );
+
+    expect(result).toEqual(
+      options(["Canada", 11_183], ["Czech Republic", 254], ["South Korea", 4_528], ["Viet Nam", 3_112]),
+    );
+    for (const option of result) {
+      expect(option).not.toHaveProperty("label");
+      expect(option).not.toHaveProperty("keywords");
+    }
+  });
+
+  it("sorts the United States by its name, between United Kingdom and Uruguay", () => {
+    expect(
+      values(
+        cleanCountryOptions(
+          options(
+            ["Uruguay", 20],
+            ["USA", 218_100],
+            ["Uzbekistan", 5],
+            ["United Kingdom", 3_001],
+            ["Uganda", 8],
+            ["United Arab Emirates", 52],
+            ["China", 27_947],
+          ),
+        ),
+      ),
+    ).toEqual([
+      "China",
+      "Uganda",
+      "United Arab Emirates",
+      "United Kingdom",
+      "USA",
+      "Uruguay",
+      "Uzbekistan",
+    ]);
+  });
+
+  it("drops the empty values, trims and merges padded spellings of USA like any other list", () => {
+    expect(
+      cleanCountryOptions(options(["", 179], ["USA", 100], ["USA ", 2], [" USA", 1], ["   ", 4])),
+    ).toEqual([{ value: "USA", count: 103, ...unitedStates }]);
+  });
+
+  it("does not rename a lowercase usa or any value that only looks like the United States", () => {
+    expect(cleanCountryOptions(options(["usa", 1], ["Usa", 2], ["US", 3]))).toEqual(
+      options(["US", 3], ["usa", 1], ["Usa", 2]),
+    );
+  });
+
+  it("keeps a country the data already spells United States apart from USA", () => {
+    const result = cleanCountryOptions(options(["United States", 9], ["USA", 218_100]));
+
+    // USA keeps its own name, so the two options never read the same.
+    expect(result).toEqual(options(["United States", 9], ["USA", 218_100]));
+  });
+
+  it("does not take a name from the object prototype for a value like constructor", () => {
+    expect(cleanCountryOptions(options(["constructor", 1], ["toString", 2]))).toEqual(
+      options(["constructor", 1], ["toString", 2]),
+    );
+  });
+
+  it("does not change its input", () => {
+    const input = options(["USA", 5], ["", 2], ["Canada", 3]);
+
+    cleanCountryOptions(input);
+
+    expect(input).toEqual(options(["USA", 5], ["", 2], ["Canada", 3]));
   });
 });

@@ -14,18 +14,16 @@ import { defaultFluSearchState, type FluSearchState } from "@/lib/influenza-sear
 
 import { FluAdvancedOptions } from "./influenza-search-advanced";
 import { FluCollapsibles, fluCollapsibleSections, type FluCollapsibleSection } from "./influenza-search-collapsibles";
+import { FluDataTypeChips, FluPresetChips, FluVirusTypeChips } from "./influenza-search-chips";
 import {
   FluAccessionsField,
   FluCard,
   FluCollectionFields,
-  FluDataTypeChips,
   FluExcludeDeprecated,
   FluGeographyFields,
   FluHostFields,
-  FluPresetChips,
   FluSearchErrors,
   FluStrainLengthFields,
-  FluVirusTypeChips,
 } from "./influenza-search-sections";
 
 /**

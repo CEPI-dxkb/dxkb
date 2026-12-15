@@ -6,6 +6,7 @@ import { featureListHref } from "@/lib/views/hrefs";
 
 import {
   chip,
+  chipRow,
   distinctOptions,
   listedOptions,
   optionValue,
@@ -43,11 +44,11 @@ function lastOptionState(): FluSearchState {
 }
 
 function expectDefaults() {
-  expect(chip("Data Type", "Genome / Strain")).toHaveAttribute("aria-pressed", "true");
-  expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "false");
-  expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "true");
+  expect(chip("Data Type", "Genome / Strain")).toHaveAttribute("aria-checked", "true");
+  expect(chip("Data Type", "Protein")).toHaveAttribute("aria-checked", "false");
+  expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-checked", "true");
   for (const name of ["Influenza B", "Influenza C", "Influenza D"])
-    expect(chip("Virus Type", name)).toHaveAttribute("aria-pressed", "false");
+    expect(chip("Virus Type", name)).toHaveAttribute("aria-checked", "false");
   expect(screen.getByRole("checkbox", { name: "Exclude deprecated" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "Complete genome only" })).not.toBeChecked();
   expect(screen.getByLabelText("Collected From")).toHaveValue("");
@@ -79,7 +80,7 @@ describe("InfluenzaSearch", () => {
     renderForm();
 
     expectDefaults();
-    const dataTypes = within(screen.getByRole("group", { name: "Data Type" })).getAllByRole("button");
+    const dataTypes = within(chipRow("Data Type")).getAllByRole("radio");
     // No Segment chip (the Required Segments section is not a data type).
     expect(dataTypes.map((button) => button.textContent)).toEqual(["Genome / Strain", "Protein"]);
     const notice = document.getElementById("flu-search-notice");
@@ -214,7 +215,7 @@ describe("InfluenzaSearch", () => {
       await user.click(screen.getByRole("checkbox", { name: "Complete genome only" }));
       await user.click(chip("Data Type", "Protein"));
 
-      expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("Data Type", "Protein")).toHaveAttribute("aria-checked", "true");
       expect(screen.queryByRole("checkbox", { name: "Complete genome only" })).not.toBeInTheDocument();
       expect(screen.getByLabelText("Protein length (aa)")).toBeInTheDocument();
       expect(screen.queryByLabelText("Genome length (bp)")).not.toBeInTheDocument();
@@ -245,11 +246,11 @@ describe("InfluenzaSearch", () => {
       const user = renderForm();
 
       await user.click(chip("Virus Type", "Influenza B"));
-      expect(chip("Virus Type", "Influenza B")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("Virus Type", "Influenza B")).toHaveAttribute("aria-checked", "true");
       expect(lastOptionState().virusTypes).toEqual(["A", "B"]);
 
       await user.click(chip("Virus Type", "Influenza A"));
-      expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "false");
+      expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-checked", "false");
       expect(lastOptionState().virusTypes).toEqual(["B"]);
     });
 
@@ -259,7 +260,7 @@ describe("InfluenzaSearch", () => {
 
       await user.click(chip("Virus Type", "Influenza A"));
 
-      expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-checked", "true");
       expect(lastOptionState().virusTypes).toEqual(["A"]);
       // Every state update re-renders the form (which asks the options hook again).
       expect(optionStates).toHaveLength(rendersBefore);

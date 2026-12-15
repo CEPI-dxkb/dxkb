@@ -8,10 +8,16 @@
  * the trimmed value, so a shown count can exceed what the trimmed `eq(...)` finds.
  */
 
-/** One facet value and the number of genomes (or features) holding it. */
+/**
+ * One facet value and the number of genomes (or features) holding it. `label`
+ * and `keywords` are what a control shows and finds it by when they differ from
+ * the stored `value` (the same two fields as `SelectOption`).
+ */
 export interface FluOption {
   value: string;
   count: number;
+  label?: string;
+  keywords?: readonly string[];
 }
 
 /**
@@ -29,8 +35,12 @@ const fluASubtypePattern = /^H([1-9]|1[0-9]|x)(N([1-9]|1[01]|x))?(pdm09|v)?$/;
 /** A fixed locale, so every visitor sees the same order. */
 const sortLocale = "en";
 
+function compareText(first: string, second: string): number {
+  return first.localeCompare(second, sortLocale, { numeric: true });
+}
+
 function compareValues(first: FluOption, second: FluOption): number {
-  return first.value.localeCompare(second.value, sortLocale, { numeric: true });
+  return compareText(first.value, second.value);
 }
 
 /**
@@ -53,4 +63,35 @@ export function cleanFacetOptions(options: readonly FluOption[]): FluOption[] {
  */
 export function cleanSubtypeOptions(options: readonly FluOption[]): FluOption[] {
   return cleanFacetOptions(options.filter((option) => fluASubtypePattern.test(option.value.trim())));
+}
+
+/**
+ * The countries the data stores under a short name, with the name the form
+ * shows and the other names that find it. The Data API holds the United States
+ * as `USA` only (every other country is spelled out, and no genome carries
+ * `United States`), so a search for "United States" found nothing. The stored
+ * value stays `USA`: it is what the RQL, the URL hash and old bookmarks carry.
+ */
+const countryNames: ReadonlyMap<string, { label: string; keywords: readonly string[] }> = new Map([
+  ["USA", { label: "United States", keywords: ["USA", "US", "America"] }],
+]);
+
+/**
+ * The country list: `cleanFacetOptions`, with the stored short names shown by
+ * their full name and sorted where that name falls ("United Kingdom", "United
+ * States", "Uruguay"). A name the data also spells out as a value of its own
+ * (a future `United States` bucket) is not borrowed, so two options never share
+ * a label; both stay pickable.
+ */
+export function cleanCountryOptions(options: readonly FluOption[]): FluOption[] {
+  const cleaned = cleanFacetOptions(options);
+  const stored = new Set(cleaned.map((option) => option.value));
+  return cleaned
+    .map((option) => {
+      const name = countryNames.get(option.value);
+      return name && !stored.has(name.label) ? { ...option, ...name } : option;
+    })
+    .sort((first, second) =>
+      compareText(first.label ?? first.value, second.label ?? second.value),
+    );
 }

@@ -10,10 +10,11 @@ import {
   describedByIds,
   joinIds,
   loadingText,
+  trailingLoadMore,
+  useDisplayCap,
 } from "@/components/search/option-select-parts";
 import {
   filterOptions,
-  optionDisplayCap,
   optionLabel,
   type SelectOption,
 } from "@/components/search/option-filter";
@@ -166,6 +167,7 @@ export function ChipMultiSelect({
   const triggerRef = useRef<HTMLSpanElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const display = useDisplayCap();
   const [fit, setFit] = useState<ChipFit | null>(null);
   // A new object per request, so asking twice still runs the effect.
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
@@ -174,8 +176,8 @@ export function ChipMultiSelect({
   // In order, without repeats: a repeated value would be one chip under two React keys.
   const selected = new Set(value);
   const chips = [...selected];
-  const labels = new Map(options.map((option) => [option.value, optionLabel(option)]));
-  const chipLabels = chips.map((item) => labels.get(item) ?? item);
+  const known = new Map(options.map((option) => [option.value, option]));
+  const chipLabels = chips.map((item) => labelOf(known.get(item), item));
   // A new measurement is needed whenever a chip, or the text on one, changes.
   const chipKey = chipLabels.join("\u0000");
 
@@ -235,15 +237,23 @@ export function ChipMultiSelect({
     // An empty value (a facet's blank bucket) can't be picked, so it isn't listed.
     options.filter((option) => option.value !== "" && !selected.has(option.value)),
     query,
-    optionDisplayCap,
+    display.cap,
   );
   // The chosen values head the list (in chip order, those matching the query), checked.
+  // A chosen value keeps its keywords, so "usa" still finds a chosen United States.
   const chosen = filterOptions(
-    chips.map((item) => ({ value: item, label: labels.get(item) ?? item, count: optionCount(options, item) })),
+    chips.map((item) => {
+      const option = known.get(item);
+      return { value: item, label: labelOf(option, item), count: option?.count, keywords: option?.keywords };
+    }),
     query,
     max,
   );
-  const items = [...chosen.shown, ...pickable.shown];
+  const items = [
+    ...chosen.shown,
+    ...pickable.shown,
+    ...trailingLoadMore(pickable.shown.length, pickable.total),
+  ];
   const ids = describedByIds(id);
   const summary = listSummary(chips.length, max);
 
@@ -256,6 +266,13 @@ export function ChipMultiSelect({
     if (atMax) return;
     onChange([...chips, next]);
     setQuery("");
+    display.reset();
+  }
+
+  /** Every opening and closing goes through here, so each opening starts again from the first page. */
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    display.reset();
   }
 
   function remove(removed: string) {
@@ -273,10 +290,13 @@ export function ChipMultiSelect({
         value={query}
         onValueChange={(next, details) => {
           if (details.reason === "item-press") pick(next);
-          else setQuery(next);
+          else {
+            setQuery(next);
+            display.reset();
+          }
         }}
         open={listOpen}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         openOnInputClick
         disabled={disabled}
       >
@@ -338,7 +358,7 @@ export function ChipMultiSelect({
                     title={chipLabels.slice(visibleCount).join(", ")}
                     onClick={() => {
                       inputRef.current?.focus();
-                      setOpen(true);
+                      changeOpen(true);
                     }}
                   >
                     {`+${String(hiddenCount)}`}
@@ -370,9 +390,10 @@ export function ChipMultiSelect({
                 event.preventDefault();
               } else if (event.key === "Tab" && listOpen) {
                 // Closes the list before the browser moves focus, so the chips
-                // are tabbable again (see their tabIndex) for Shift+Tab.
+                // are tabbable again (see their tabIndex) for Shift+Tab. Base UI
+                // sees no change afterwards, so `onOpenChange` never runs for this close.
                 flushSync(() => {
-                  setOpen(false);
+                  changeOpen(false);
                 });
               } else if (event.key === "Backspace" && query === "" && chips.length > 0) {
                 remove(chips[chips.length - 1]);
@@ -400,6 +421,7 @@ export function ChipMultiSelect({
           isLoading={isLoading}
           shownCount={pickable.shown.length}
           total={pickable.total}
+          onLoadMore={display.loadMore}
           choices={{ selected, full: atMax, summary }}
           // The chosen values are listed while the rest load, so the empty-list message cannot say so.
           note={isLoading && pickable.shown.length === 0 && chosen.shown.length > 0 ? loadingText : undefined}
@@ -423,6 +445,7 @@ function listSummary(count: number, max: number): string {
   return count >= max ? `${chosen}. Remove one to add another.` : chosen;
 }
 
-function optionCount(options: readonly SelectOption[], value: string): number | undefined {
-  return options.find((option) => option.value === value)?.count;
+/** The option's label, or the value as it is for one the list lacks (a restored bookmark). */
+function labelOf(option: SelectOption | undefined, value: string): string {
+  return option ? optionLabel(option) : value;
 }

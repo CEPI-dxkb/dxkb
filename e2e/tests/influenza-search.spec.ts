@@ -85,11 +85,20 @@ test.describe("Influenza Search", () => {
       form.optionList.getByRole("option", { name: /^Chicken/ }),
     ).toBeVisible();
     await form.pickOption(form.host, "Chi", "Chicken");
+
+    // The data stores the United States as "USA"; the form shows its full name
+    // and finds it by "united", while the chip and the search carry what is stored.
+    await form.pickOption(form.country, "united", "United States");
+    await expect(form.removeChip("United States")).toBeVisible();
+    await expect
+      .poll(async () => (await form.hashParams()).fluSearch?.fields)
+      .toMatchObject({ isolationCountry: ["USA"] });
     await form.search();
 
     const rql = await form.expectListRql();
     expect(rql).toContain("eq(subtype,H3N2)");
     expect(rql).toContain("eq(host_common_name,Chicken)");
+    expect(rql).toContain("eq(isolation_country,USA)");
   });
 
   test.describe("legacy bookmark", () => {

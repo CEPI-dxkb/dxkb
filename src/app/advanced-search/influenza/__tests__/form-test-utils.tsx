@@ -39,8 +39,21 @@ export function renderForm() {
   return user;
 }
 
-export function chip(group: string, name: string) {
-  return within(screen.getByRole("group", { name: new RegExp(`^${group}`) })).getByRole("button", { name });
+/** Each chip row selects differently, so each has its own roles: toggle buttons, a radio group, checkboxes. */
+const chipRoles = {
+  "Predefined search": { row: "group", chip: "button" },
+  "Data Type": { row: "radiogroup", chip: "radio" },
+  "Virus Type": { row: "group", chip: "checkbox" },
+} as const;
+
+/** The row of chips named `group` in the Search Type card. */
+export function chipRow(group: keyof typeof chipRoles) {
+  return screen.getByRole(chipRoles[group].row, { name: new RegExp(`^${group}`) });
+}
+
+/** A chip by its name: a preset is a toggle button, a data type a radio, a virus type a checkbox. */
+export function chip(group: keyof typeof chipRoles, name: string) {
+  return within(chipRow(group)).getByRole(chipRoles[group].chip, { name });
 }
 
 export function searchButton() {

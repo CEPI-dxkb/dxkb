@@ -13,6 +13,7 @@ import { rqlAnd } from "@/lib/views/rql";
 
 import { eqClause } from "./build-query";
 import {
+  cleanCountryOptions,
   cleanFacetOptions,
   cleanSubtypeOptions,
   type FluOption,
@@ -103,7 +104,7 @@ export const fluOptionSources: Readonly<Record<FluOptionKey, FluOptionSource>> =
   fullSubtype: { resource: "genome", field: "subtype", scope: "fluA", clean: cleanSubtypeOptions },
   fluBSubtype: { resource: "genome", field: "subtype", scope: "fluB", clean: cleanFacetOptions },
   geographicGroup: { resource: "genome", field: "geographic_group", scope: "flu", clean: cleanFacetOptions },
-  isolationCountry: { resource: "genome", field: "isolation_country", scope: "continent", clean: cleanFacetOptions },
+  isolationCountry: { resource: "genome", field: "isolation_country", scope: "continent", clean: cleanCountryOptions },
   stateProvince: { resource: "genome", field: "state_province", scope: "flu", clean: cleanFacetOptions },
   hostName: { resource: "genome", field: "host_common_name", scope: "hostGroup", clean: cleanFacetOptions },
   season: { resource: "genome", field: "season", scope: "flu", clean: cleanFacetOptions },

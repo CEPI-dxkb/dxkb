@@ -176,7 +176,19 @@ const states: State[] = [
     ui: <ChipHarness initial={["Source 0001"]} options={manySources} />,
     prepare: async (screen) => {
       await openList(screen, "Host (select up to 5)");
-      await expect.element(screen.getByText(/Showing 100 of 2,999 matches/)).toBeVisible();
+      await expect
+        .element(screen.getByRole("option", { name: "Load more, 2,899 remaining" }))
+        .toBeVisible();
+    },
+  },
+  {
+    label: "ChipMultiSelect open with Load more highlighted",
+    ui: <ChipHarness initial={["Source 0001"]} options={manySources} />,
+    prepare: async (screen) => {
+      await openList(screen, "Host (select up to 5)");
+      const entry = screen.getByRole("option", { name: "Load more, 2,899 remaining" });
+      await entry.hover();
+      await expect.element(entry).toHaveAttribute("data-highlighted");
     },
   },
   {
@@ -192,7 +204,19 @@ const states: State[] = [
     ui: <SelectHarness initial="" options={manySources} />,
     prepare: async (screen) => {
       await openList(screen, "Source");
-      await expect.element(screen.getByText(/Showing 100 of 3,000 matches/)).toBeVisible();
+      await expect
+        .element(screen.getByRole("option", { name: "Load more, 2,900 remaining" }))
+        .toBeVisible();
+    },
+  },
+  {
+    label: "SearchableSelect open with Load more highlighted",
+    ui: <SelectHarness initial="" options={manySources} />,
+    prepare: async (screen) => {
+      await openList(screen, "Source");
+      const entry = screen.getByRole("option", { name: "Load more, 2,900 remaining" });
+      await entry.hover();
+      await expect.element(entry).toHaveAttribute("data-highlighted");
     },
   },
 ];

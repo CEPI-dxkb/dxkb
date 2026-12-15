@@ -274,6 +274,35 @@ describe("fluOptionsFromBuckets", () => {
     ).toEqual(["K", "Not Available"]);
   });
 
+  it("shows the country list's USA as United States and keeps USA as the value", () => {
+    const options = fluOptionsFromBuckets("isolationCountry", [
+      { value: "USA", count: 218_100 },
+      { value: "United Kingdom", count: 3_001 },
+      { value: "China", count: 27_947 },
+      { value: "Uruguay", count: 20 },
+    ]);
+
+    expect(options).toEqual([
+      { value: "China", count: 27_947 },
+      { value: "United Kingdom", count: 3_001 },
+      { value: "USA", count: 218_100, label: "United States", keywords: ["USA", "US", "America"] },
+      { value: "Uruguay", count: 20 },
+    ]);
+  });
+
+  it("renames USA in the country list only: no other list labels a value", () => {
+    const buckets = [
+      { value: "USA", count: 12 },
+      { value: "H3N2", count: 3 },
+    ];
+
+    for (const key of fluOptionKeys.filter((candidate) => candidate !== "isolationCountry")) {
+      expect(fluOptionsFromBuckets(key, buckets).filter((option) => "label" in option || "keywords" in option)).toEqual(
+        [],
+      );
+    }
+  });
+
   it("reads a missing facet as an empty list and a number or boolean bucket as text", () => {
     expect(fluOptionsFromBuckets("passage", undefined)).toEqual([]);
     expect(

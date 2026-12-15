@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
@@ -616,23 +616,27 @@ describe("ChipMultiSelect", () => {
     await user.click(box());
 
     await waitFor(() => {
-      expect(screen.getAllByRole("option")).toHaveLength(100);
+      // The first 100 sources and "Load more".
+      expect(screen.getAllByRole("option")).toHaveLength(101);
     });
     const listbox = screen.getByRole("listbox");
-    expect(within(listbox).getAllByRole("option")).toHaveLength(100);
-    expect(statusTexts()).toContain("Showing 100 of 3,000 matches. Keep typing to narrow.");
+    expect(within(listbox).getAllByRole("option")).toHaveLength(101);
+    // The row shows "Load more 2,900 more" but is named without saying "more" twice.
+    const loadMoreEntry = screen.getAllByRole("option").at(-1);
+    expect(loadMoreEntry).toHaveTextContent("Load more 2,900 more");
+    expect(loadMoreEntry).toHaveAccessibleName("Load more, 2,900 remaining");
 
     await user.type(box(), "Source 2");
 
     await waitFor(() => {
-      expect(statusTexts()).toContain("Showing 100 of 1,000 matches. Keep typing to narrow.");
+      expect(screen.getByRole("option", { name: "Load more, 900 remaining" })).toBeVisible();
     });
-    expect(screen.getAllByRole("option")).toHaveLength(100);
+    expect(screen.getAllByRole("option")).toHaveLength(101);
 
-    // Exactly 100 matches: all of them are shown, so there is nothing to say.
+    // Exactly 100 matches: all of them are shown, so there is nothing more to load.
     await user.type(box(), "9");
     await waitFor(() => {
-      expect(screen.queryByText(/Keep typing to narrow/)).toBeNull();
+      expect(screen.queryByRole("option", { name: /^Load more/ })).toBeNull();
     });
     expect(screen.getAllByRole("option")).toHaveLength(100);
 
@@ -641,6 +645,176 @@ describe("ChipMultiSelect", () => {
       expect(optionTexts()).toEqual(
         Array.from({ length: 10 }, (_, index) => `Source 299${String(index)}`),
       );
+    });
+  });
+
+  describe("Load more", () => {
+    const many = Array.from({ length: 3000 }, (_, index) => ({
+      value: `Source ${String(index).padStart(4, "0")}`,
+    }));
+
+    function loadMore(remaining: string) {
+      return screen.queryByRole("option", { name: `Load more, ${remaining} remaining` });
+    }
+
+    /** The chips' names while the list is open, when Base UI hides everything outside it from assistive tech. */
+    function chipNamesBehindList() {
+      return screen
+        .queryAllByRole("button", { name: /^Remove /, hidden: true })
+        .map((chip) => chip.getAttribute("aria-label"));
+    }
+
+    it("renders the next 100 when pressed, keeping the list open, the query and the chips", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness options={many} initial={["Source 2999"]} onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      // "Source 1" matches Source 1000 to Source 1999.
+      await user.keyboard("Source 1");
+      await waitFor(() => {
+        expect(loadMore("900")).toBeVisible();
+      });
+      // Source 2999 is chosen and does not match, so only the first 100 matches and "Load more" are listed.
+      expect(screen.getAllByRole("option")).toHaveLength(101);
+
+      await user.click(loadMore("900") as HTMLElement);
+
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(201);
+      });
+      expect(loadMore("800")).toBeVisible();
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveValue("Source 1");
+      expect(box()).toHaveFocus();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      expect(chipNamesBehindList()).toEqual(["Remove Source 2999"]);
+      const names = screen.getAllByRole("option").map((option) => option.textContent);
+      expect(names[99]).toBe("Source 1099");
+      expect(names[100]).toBe("Source 1100");
+      expect(names[199]).toBe("Source 1199");
+      expect(statusTexts()).toContain("Showing 200 of 1,000 matches.");
+    });
+
+    it("chooses nothing when a press that began on another option ends on it", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness options={many} onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      const entry = await screen.findByRole("option", { name: /^Load more/ });
+      // Hovering highlights it, as it does while a press is dragged over it.
+      await user.hover(entry);
+      fireEvent.mouseUp(entry, { button: 0 });
+
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveValue("");
+      expect(screen.getAllByRole("option")).toHaveLength(101);
+    });
+
+    it("drops the entry once the last page is shown", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many.slice(0, 250)} />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: "Load more, 150 remaining" }));
+      await user.click(await screen.findByRole("option", { name: "Load more, 50 remaining" }));
+
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(250);
+      });
+      expect(screen.queryByRole("option", { name: /^Load more/ })).toBeNull();
+    });
+
+    it("is reached with the arrow keys and pressed with Enter without choosing it", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness options={many} onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(101);
+      });
+      await user.keyboard("{ArrowUp}");
+      expect(screen.getByRole("option", { name: /^Load more/ })).toHaveAttribute(
+        "data-highlighted",
+      );
+
+      await user.keyboard("{Enter}");
+
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(201);
+      });
+      expect(box()).toHaveAttribute("aria-expanded", "true");
+      expect(box()).toHaveFocus();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      expect(chipNamesBehindList()).toEqual([]);
+      // The highlight stays where Load more was: on the first option it added.
+      expect(screen.getAllByRole("option")[100]).toHaveAttribute("data-highlighted");
+      expect(screen.getAllByRole("option")[100]).toHaveTextContent("Source 0100");
+
+      // Enter on a real option still chooses it.
+      await user.keyboard("{Enter}");
+      expect(onChangeSpy).toHaveBeenCalledWith(["Source 0100"]);
+    });
+
+    it("is offered at the limit too, and still chooses nothing", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(
+        <Harness
+          options={many}
+          initial={["Source 0001", "Source 0002"]}
+          max={2}
+          onChangeSpy={onChangeSpy}
+        />,
+      );
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Load more/ }));
+
+      await waitFor(() => {
+        // The two chosen options, 200 more and "Load more".
+        expect(screen.getAllByRole("option")).toHaveLength(203);
+      });
+      expect(onChangeSpy).not.toHaveBeenCalled();
+      expect(chipNamesBehindList()).toEqual(["Remove Source 0001", "Remove Source 0002"]);
+    });
+
+    it("starts again from the first page after a new query and after the list is closed", async () => {
+      const user = userEvent.setup();
+      render(<Harness options={many} />);
+
+      await user.click(box());
+      await user.click(await screen.findByRole("option", { name: /^Load more/ }));
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(201);
+      });
+
+      await user.type(box(), "Source 2");
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(101);
+      });
+      await user.clear(box());
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(101);
+      });
+      expect(loadMore("2,900")).toBeVisible();
+
+      await user.click(screen.getByRole("option", { name: /^Load more/ }));
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(201);
+      });
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(screen.queryByRole("listbox")).toBeNull();
+      });
+
+      await user.click(box());
+      await waitFor(() => {
+        expect(screen.getAllByRole("option")).toHaveLength(101);
+      });
     });
   });
 
@@ -750,6 +924,40 @@ describe("ChipMultiSelect in a narrow field", () => {
 
     expect(chipNames()).toEqual(["Remove Chicken", "Remove Duck"]);
     expect(screen.queryByRole("button", { name: /more selected/ })).toBeNull();
+  });
+});
+
+describe("ChipMultiSelect with thousands of options in a narrow field", () => {
+  stubChipGeometry({ fieldWidth: 200 });
+
+  const many = Array.from({ length: 3000 }, (_, index) => ({
+    value: `Source ${String(index).padStart(4, "0")}`,
+  }));
+  const chosen = ["Source 0001", "Source 0002", "Source 0003", "Source 0004", "Source 0005"];
+
+  it("starts again from the first page when +N opens the list after Tab closed a longer one", async () => {
+    const user = userEvent.setup();
+    render(<Harness options={many} initial={chosen} />);
+    const more = await screen.findByRole("button", { name: "3 more selected, open list" });
+
+    await user.click(more);
+    await user.click(await screen.findByRole("option", { name: /^Load more/ }));
+    await waitFor(() => {
+      // The five chosen options, 200 more and "Load more".
+      expect(screen.getAllByRole("option")).toHaveLength(206);
+    });
+
+    // Tab closes the list without Base UI reporting a change, so the cap must reset here.
+    await user.keyboard("{Tab}");
+    await waitFor(() => {
+      expect(screen.queryByRole("listbox")).toBeNull();
+    });
+    await user.click(await screen.findByRole("button", { name: "3 more selected, open list" }));
+
+    // The five chosen options, 100 more and "Load more".
+    await waitFor(() => {
+      expect(screen.getAllByRole("option")).toHaveLength(106);
+    });
   });
 });
 

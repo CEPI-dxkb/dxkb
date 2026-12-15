@@ -8,10 +8,11 @@ import {
   describedByIds,
   joinIds,
   loadingText,
+  trailingLoadMore,
+  useDisplayCap,
 } from "@/components/search/option-select-parts";
 import {
   filterOptions,
-  optionDisplayCap,
   optionLabel,
   type SelectOption,
 } from "@/components/search/option-filter";
@@ -62,16 +63,21 @@ export function SearchableSelect({
   // What is typed; null while the box shows the chosen value.
   const [draft, setDraft] = useState<string | null>(null);
   const query = draft ?? "";
+  const display = useDisplayCap();
   const chosen = options.find((option) => option.value === value);
   const chosenLabel = chosen ? optionLabel(chosen) : value;
   // A facet's blank bucket would be a second "Any".
   const { shown, total } = filterOptions(
     options.filter((option) => option.value !== ""),
     query,
-    optionDisplayCap,
+    display.cap,
   );
   const anyOption: SelectOption = { value: "", label: anyLabel };
-  const items = query.trim() === "" ? [anyOption, ...shown] : shown;
+  const items = [
+    ...(query.trim() === "" ? [anyOption] : []),
+    ...shown,
+    ...trailingLoadMore(shown.length, total),
+  ];
   const ids = describedByIds(id);
 
   function choose(next: string) {
@@ -90,10 +96,15 @@ export function SearchableSelect({
           if (details.reason === "item-press") choose(next);
           else if (details.reason === "input-change" || details.reason === "input-clear") {
             setDraft(next);
+            display.reset();
           }
         }}
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          setOpen(next);
+          // Each opening starts again from the first page.
+          display.reset();
+        }}
         openOnInputClick
         disabled={disabled}
       >
@@ -125,6 +136,7 @@ export function SearchableSelect({
           isLoading={isLoading}
           shownCount={shown.length}
           total={total}
+          onLoadMore={display.loadMore}
         />
       </Autocomplete>
       <ControlMessages id={id} error={error} />

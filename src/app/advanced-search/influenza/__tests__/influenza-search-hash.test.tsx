@@ -121,9 +121,9 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
     renderAtCurrentAddress();
 
     expect(screen.getByRole("checkbox", { name: "Exclude deprecated" })).not.toBeChecked();
-    expect(chip("Data Type", "Protein")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("Virus Type", "Influenza B")).toHaveAttribute("aria-pressed", "true");
+    expect(chip("Data Type", "Protein")).toHaveAttribute("aria-checked", "true");
+    expect(chip("Virus Type", "Influenza A")).toHaveAttribute("aria-checked", "true");
+    expect(chip("Virus Type", "Influenza B")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByLabelText("Strain Name")).toHaveValue("A/Texas 37");
   });
 
@@ -202,7 +202,7 @@ describe("InfluenzaSearch bookmark: reading #fluSearch=", () => {
       renderAtCurrentAddress();
 
       expect(noticeRegion()).toHaveTextContent(fluSegmentBookmarkNotice);
-      expect(chip("Data Type", "Genome / Strain")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("Data Type", "Genome / Strain")).toHaveAttribute("aria-checked", "true");
       expect(screen.getByLabelText("Strain Name")).toHaveValue("A/Texas/50/2012");
       // The restore writes nothing, so nothing clears the notice by itself.
       await waitOutDebounce();

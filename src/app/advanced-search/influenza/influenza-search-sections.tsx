@@ -16,7 +16,6 @@ import {
 import { ServiceInput, ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { ServiceHelpLabel, ServiceLabel } from "@/components/services/form-ui/service-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,14 +32,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { isValidFluDate } from "@/lib/influenza-search/dates";
 import type { FluFieldVisibility } from "@/lib/influenza-search/normalize";
 import type { FluOptionList, FluOptions } from "@/lib/influenza-search/option-lists";
-import { fluHostGroups, fluPresets, fluVirusTypeLabels, type FluPreset } from "@/lib/influenza-search/options";
-import {
-  fluVirusTypes,
-  maxMultiSelect,
-  type FluDataType,
-  type FluSearchState,
-  type FluVirusType,
-} from "@/lib/influenza-search/types";
+import { fluHostGroups } from "@/lib/influenza-search/options";
+import { maxMultiSelect, type FluSearchState } from "@/lib/influenza-search/types";
 
 /** Every edit goes through `applyFluChange`, so a section only says what changed. */
 export type FluChange = (patch: Partial<FluSearchState>) => void;
@@ -86,126 +79,6 @@ export function FluCard({
       </ServiceCardHeader>
       <ServiceCardContent>{children}</ServiceCardContent>
     </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Chip groups
-// ---------------------------------------------------------------------------
-
-interface ChipItem {
-  key: string;
-  label: string;
-  pressed: boolean;
-  onPress: () => void;
-}
-
-/** A row of toggle chips named by the label above it. */
-function ChipGroup({
-  id,
-  label,
-  hint,
-  items,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  items: readonly ChipItem[];
-}) {
-  const labelId = `${id}-label`;
-  return (
-    <div className="service-card-row-item">
-      <span id={labelId} className="service-card-label">
-        {label}
-        {hint && <span className="font-normal text-muted-foreground">{` ${hint}`}</span>}
-      </span>
-      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
-        {items.map((item) => (
-          <Button
-            key={item.key}
-            type="button"
-            size="sm"
-            variant={item.pressed ? "field-active" : "field"}
-            aria-pressed={item.pressed}
-            onClick={item.onPress}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** The legacy "Predefined search" chips; the page owns which one is lit. */
-export function FluPresetChips({
-  activePreset,
-  onPick,
-}: {
-  activePreset: string | null;
-  onPick: (preset: FluPreset) => void;
-}) {
-  return (
-    <ChipGroup
-      id="flu-preset"
-      label="Predefined search"
-      items={fluPresets.map((preset) => ({
-        key: preset.id,
-        label: preset.label,
-        pressed: preset.id === activePreset,
-        onPress: () => {
-          onPick(preset);
-        },
-      }))}
-    />
-  );
-}
-
-/** Segment / Sequence is left out until DXKB has a sequence list to open (decision D2). */
-const dataTypeChoices: readonly { value: FluDataType; label: string }[] = [
-  { value: "genome", label: "Genome / Strain" },
-  { value: "protein", label: "Protein" },
-];
-
-export function FluDataTypeChips({ state, onChange }: FluSectionProps) {
-  return (
-    <ChipGroup
-      id="flu-data-type"
-      label="Data Type"
-      items={dataTypeChoices.map((choice) => ({
-        key: choice.value,
-        label: choice.label,
-        pressed: state.dataType === choice.value,
-        onPress: () => {
-          onChange({ dataType: choice.value });
-        },
-      }))}
-    />
-  );
-}
-
-/** The selection after pressing `type`, which is not the only one selected. */
-function toggledVirusTypes(selected: readonly FluVirusType[], type: FluVirusType): FluVirusType[] {
-  return selected.includes(type) ? selected.filter((entry) => entry !== type) : [...selected, type];
-}
-
-export function FluVirusTypeChips({ state, onChange }: FluSectionProps) {
-  return (
-    <ChipGroup
-      id="flu-virus-type"
-      label="Virus Type"
-      hint="(select one or more)"
-      items={fluVirusTypes.map((type) => ({
-        key: type,
-        label: fluVirusTypeLabels[type],
-        pressed: state.virusTypes.includes(type),
-        onPress: () => {
-          // The last selected type stays selected: nothing to change.
-          if (state.virusTypes.length === 1 && state.virusTypes.includes(type)) return;
-          onChange({ virusTypes: toggledVirusTypes(state.virusTypes, type) });
-        },
-      }))}
-    />
   );
 }
 
@@ -460,42 +333,47 @@ export function FluDateField({
       <ServiceLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
         {label}
       </ServiceLabel>
-      <InputGroup variant="filled">
-        <InputGroupInput
-          id={id}
-          value={value}
-          placeholder="YYYY-MM-DD"
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? hintId : undefined}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-        />
-        <InputGroupAddon align="inline-end">
-          <Popover open={open} onOpenChange={setOpen}>
+      {/* The popup is rendered outside InputGroup on purpose. It is portaled,
+          but React still bubbles its events through the component tree, and
+          InputGroupAddon focuses the text box on any click that is not on a
+          button: a click on the calendar's month or year select would move
+          focus away and close the select's list the moment it opens. */}
+      <Popover open={open} onOpenChange={setOpen}>
+        <InputGroup variant="filled">
+          <InputGroupInput
+            id={id}
+            value={value}
+            placeholder="YYYY-MM-DD"
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? hintId : undefined}
+            onChange={(event) => {
+              onChange(event.target.value);
+            }}
+          />
+          <InputGroupAddon align="inline-end">
             <PopoverTrigger
               render={<InputGroupButton size="icon-xs" aria-label={pickerLabel ?? `Pick ${label} date`} />}
             >
               <CalendarIcon aria-hidden="true" />
             </PopoverTrigger>
-            <PopoverContent size="flush" className="w-auto" align="end">
-              <Calendar
-                mode="single"
-                captionLayout="dropdown"
-                selected={picked}
-                defaultMonth={picked}
-                onSelect={(date) => {
-                  if (!date) return;
-                  onChange(format(date, "yyyy-MM-dd"));
-                  setOpen(false);
-                }}
-              />
-            </PopoverContent>
-          </Popover>
-        </InputGroupAddon>
-      </InputGroup>
+          </InputGroupAddon>
+        </InputGroup>
+        <PopoverContent size="flush" className="w-auto" align="end">
+          <Calendar
+            mode="single"
+            captionLayout="dropdown"
+            selected={picked}
+            defaultMonth={picked}
+            onSelect={(date) => {
+              if (!date) return;
+              onChange(format(date, "yyyy-MM-dd"));
+              setOpen(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
       {invalid && (
         <p id={hintId} className="text-xs text-destructive">
           Enter YYYY, YYYY-MM, or YYYY-MM-DD

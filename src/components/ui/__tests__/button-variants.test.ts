@@ -33,3 +33,19 @@ describe("buttonVariants field / field-active", () => {
     expect(classes.filter((name) => /^dark:hover:text-link\//.test(name))).toEqual([]);
   });
 });
+
+describe("buttonVariants chip size", () => {
+  // Influenza Search's Predefined search pills sit on a row of their own above the
+  // `sm` choice chips: the same height and text, a round shape to tell them apart.
+  it("is a round pill of sm's height and text size", () => {
+    const chip = buttonVariants({ size: "chip" }).split(/\s+/);
+    const small = buttonVariants({ size: "sm" }).split(/\s+/);
+
+    expect(chip).toContain("rounded-full");
+    expect(small).not.toContain("rounded-full");
+    for (const shared of ["h-7", "text-[0.8rem]"]) {
+      expect(chip).toContain(shared);
+      expect(small).toContain(shared);
+    }
+  });
+});

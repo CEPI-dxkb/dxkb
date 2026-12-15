@@ -53,6 +53,7 @@ export class InfluenzaSearchPage {
   readonly hostGroup: Locator;
   readonly host: Locator;
   readonly continent: Locator;
+  readonly country: Locator;
   readonly fullSubtype: Locator;
   /** The open option list of whichever select is open. */
   readonly optionList: Locator;
@@ -82,6 +83,10 @@ export class InfluenzaSearchPage {
     });
     this.continent = page.getByRole("combobox", {
       name: "Continent",
+      exact: true,
+    });
+    this.country = page.getByRole("combobox", {
+      name: "Country (select up to 5)",
       exact: true,
     });
     this.fullSubtype = page.getByRole("combobox", {
@@ -120,10 +125,11 @@ export class InfluenzaSearchPage {
     return this.presetGroup().getByRole("button", { name, exact: true });
   }
 
+  /** A Data Type chip: exactly one is checked, so the row is a radio group. */
   dataTypeChip(name: string): Locator {
     return this.page
-      .getByRole("group", { name: "Data Type" })
-      .getByRole("button", { name, exact: true });
+      .getByRole("radiogroup", { name: "Data Type" })
+      .getByRole("radio", { name, exact: true });
   }
 
   async choosePreset(name: string): Promise<void> {
@@ -134,7 +140,7 @@ export class InfluenzaSearchPage {
   async chooseDataType(name: string): Promise<void> {
     await this.dataTypeChip(name).click();
     await expect(this.dataTypeChip(name)).toHaveAttribute(
-      "aria-pressed",
+      "aria-checked",
       "true",
     );
   }

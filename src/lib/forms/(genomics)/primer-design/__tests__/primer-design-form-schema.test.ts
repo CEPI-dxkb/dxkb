@@ -73,4 +73,16 @@ describe("primerDesignFormSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+  it.each(["a/b", "a\\b"])("rejects a slash in the output name %s", (name) => {
+    const result = primerDesignFormSchema.safeParse({
+      ...validPayload,
+      output_file: name,
+    });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["output_file"],
+        message: "Output name cannot contain slashes",
+      }),
+    ]);
+  });
 });

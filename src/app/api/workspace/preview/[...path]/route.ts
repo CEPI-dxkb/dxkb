@@ -9,6 +9,15 @@ import {
 const defaultMaxBytes = 2 * 1024 * 1024;
 const maxBytesCap = 10 * 1024 * 1024; // matches client previewMaxBytes
 
+/** Parses the total entity size from an HTTP `Content-Range: bytes start-end/total` header. */
+function parseContentRangeTotal(header: string | null): number | null {
+  if (!header) return null;
+  const match = /^bytes\s+(?:\d+-\d+|\*)\/(\d+)$/i.exec(header.trim());
+  if (!match) return null;
+  const total = Number(match[1]);
+  return Number.isSafeInteger(total) && total >= 0 ? total : null;
+}
+
 /** Like the view route, but reads only the first `?maxBytes=N` bytes (rounded down to the last newline) and sets `X-Truncated: true` when cut. */
 export async function GET(
   request: NextRequest,
@@ -24,19 +33,30 @@ export async function GET(
       ? defaultMaxBytes
       : Math.min(Math.max(parsed, 1), maxBytesCap);
 
-    const result = await resolveWorkspaceDownload(segments);
+    const result = await resolveWorkspaceDownload(segments, {
+      rangeMaxBytes: maxBytes,
+    });
     if (result instanceof NextResponse) return result;
 
     const { shockResponse, filename, contentType } = result;
 
     const contentLength = shockResponse.headers.get("Content-Length");
-    const fileSize = contentLength ? Number(contentLength) : null;
+    const bodyLength = contentLength ? Number(contentLength) : null;
+    const isPartial = shockResponse.status === 206;
+    const totalSize = isPartial
+      ? parseContentRangeTotal(shockResponse.headers.get("Content-Range"))
+      : bodyLength;
 
-    if (fileSize !== null && fileSize <= maxBytes) {
+    const knownComplete =
+      totalSize !== null &&
+      totalSize <= maxBytes &&
+      (!isPartial || bodyLength === totalSize);
+
+    if (knownComplete) {
       const headers: Record<string, string> = {
         ...workspaceFileHeaders(filename, contentType),
         "Cache-Control": "private, max-age=300",
-        "Content-Length": String(fileSize),
+        "Content-Length": String(totalSize),
       };
       return new NextResponse(shockResponse.body, { status: 200, headers });
     }
@@ -78,6 +98,10 @@ export async function GET(
       reader.cancel().catch(() => {
         /* connection already closed */
       });
+    }
+
+    if (!truncated && isPartial && totalSize !== null && totalSize > bytesRead) {
+      truncated = true;
     }
 
     const combined = new Uint8Array(

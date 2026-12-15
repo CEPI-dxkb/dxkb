@@ -13,6 +13,10 @@ import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { PageHeader } from "@/components/headers/page-header";
 import { LandingMobileNav } from "@/components/organisms/landing-shell/landing-mobile-nav";
 import { LandingNav } from "@/components/organisms/landing-shell/landing-nav";
+import {
+  applyTabAvailabilityDelta,
+  type TabAvailabilityMap,
+} from "@/components/organisms/landing-shell/tab-availability-delta";
 import { PageHelpButton } from "@/components/views/page-help-button";
 import { resolveGuideUrl } from "@/lib/guides/guide-urls";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
@@ -44,11 +48,11 @@ export interface EntityViewShellProps<Key extends string = string> {
   metadataActions?: ReactNode;
   tabs: readonly EntityViewTab<Key>[];
   /**
-   * Tabs that replace `tabs` once they resolve, for a rail whose availability
-   * needs a slow lookup. Only the tab rail suspends on them, showing `tabs`
-   * meanwhile, so the header and content never wait. Must not reject.
+   * Availability deltas merged onto `tabs` once they resolve, for a rail whose
+   * availability needs a slow lookup. Only the tab rail suspends on them,
+   * showing `tabs` meanwhile, so the header and content never wait. Must not reject.
    */
-  streamedTabs?: Promise<readonly EntityViewTab<Key>[]>;
+  streamedAvailability?: Promise<TabAvailabilityMap<Key>>;
   activeTab: Key;
   defaultTab: Key;
   layout?: "scroll" | "fill";
@@ -69,13 +73,15 @@ function toNavItems<Key extends string>(tabs: readonly EntityViewTab<Key>[]) {
 }
 
 function ResolvedTabs<Key extends string>({
-  tabs,
+  baseTabs,
+  availability,
   children,
 }: {
-  tabs: Promise<readonly EntityViewTab<Key>[]>;
+  baseTabs: readonly EntityViewTab<Key>[];
+  availability: Promise<TabAvailabilityMap<Key>>;
   children: (tabs: readonly EntityViewTab<Key>[]) => ReactNode;
 }) {
-  return children(use(tabs));
+  return children(applyTabAvailabilityDelta(baseTabs, use(availability)));
 }
 
 export function EntityViewShell<Key extends string>({
@@ -87,7 +93,7 @@ export function EntityViewShell<Key extends string>({
   metadataSummary,
   metadataActions,
   tabs,
-  streamedTabs,
+  streamedAvailability,
   activeTab,
   defaultTab,
   layout = "scroll",
@@ -99,10 +105,10 @@ export function EntityViewShell<Key extends string>({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [optimisticTab, setOptimisticTab] = useOptimistic(activeTab);
-  // The static `tabs` carry the guide URLs; `streamedTabs` only change availability.
+  // The static `tabs` carry the guide URLs; `streamedAvailability` only changes availability.
   const guideUrl = resolveGuideUrl(tabs, optimisticTab, pageGuideUrl);
   const { collapsed: navCollapsed, toggle: toggleNav } = useViewNavCollapsed();
-  // The streamed tabs swap the mobile rail for a new one, so the shell holds
+  // The streamed availability swaps the mobile rail for a new one, so the shell holds
   // the sheet's open state and a sheet opened while they load stays open.
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -124,9 +130,11 @@ export function EntityViewShell<Key extends string>({
 
   // Each rail suspends on its own; the fallback is the same rail over `tabs`.
   const rail = (render: (shown: readonly EntityViewTab<Key>[]) => ReactNode) =>
-    streamedTabs ? (
+    streamedAvailability ? (
       <Suspense fallback={render(tabs)}>
-        <ResolvedTabs tabs={streamedTabs}>{render}</ResolvedTabs>
+        <ResolvedTabs baseTabs={tabs} availability={streamedAvailability}>
+          {render}
+        </ResolvedTabs>
       </Suspense>
     ) : (
       render(tabs)
@@ -155,8 +163,8 @@ export function EntityViewShell<Key extends string>({
             onChange={(key) => {
               navigate(key, shown);
             }}
-            open={streamedTabs ? mobileNavOpen : undefined}
-            onOpenChange={streamedTabs ? setMobileNavOpen : undefined}
+            open={streamedAvailability ? mobileNavOpen : undefined}
+            onOpenChange={streamedAvailability ? setMobileNavOpen : undefined}
           />
         ))}
       </div>

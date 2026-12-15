@@ -79,4 +79,36 @@ describe("GET /api/workspace/preview maxBytes clamp", () => {
       expect(await response.text()).toBe("0");
     },
   );
+
+  it("sends Range: bytes=0-<maxBytes> to Shock and handles 206 Partial Content", async () => {
+    const seenRanges: (string | null)[] = [];
+    const totalBytes = 3 * mebibyte;
+    const fullContent = line.repeat(totalBytes / line.length);
+    server.use(
+      http.post(workspaceApiUrl, () =>
+        HttpResponse.json({ id: 1, result: [[shockUrl]], jsonrpc: "2.0" }),
+      ),
+      http.get(shockUrl, ({ request }) => {
+        const range = request.headers.get("range");
+        seenRanges.push(range);
+        const match = /^bytes=0-(\d+)$/.exec(range ?? "");
+        const end = match ? Math.min(Number(match[1]), totalBytes - 1) : totalBytes - 1;
+        const slice = fullContent.slice(0, end + 1);
+        return new HttpResponse(slice, {
+          status: 206,
+          headers: {
+            "Content-Range": `bytes 0-${String(end)}/${String(totalBytes)}`,
+            "Content-Length": String(slice.length),
+          },
+        });
+      }),
+    );
+
+    const response = await preview(String(mebibyte));
+
+    expect(seenRanges).toEqual([`bytes=0-${String(mebibyte)}`]);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Truncated")).toBe("true");
+    expect((await response.arrayBuffer()).byteLength).toBe(mebibyte);
+  });
 });

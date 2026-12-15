@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import {
   describeUpstreamFailure,
   describeUpstreamResponse,
@@ -305,6 +307,73 @@ export function parseSolrFacetList(payload: Record<string, unknown>, field: stri
 export function buildGenomeFacetUrl(baseUrl: string, scope: GenomeScope, field: string, limit?: number): string {
   const limitClause = typeof limit === "number" && limit > 0 ? `,(limit,${String(limit)})` : "";
   return `${baseUrl}/genome/?${genomeScopeRql(scope)}&limit(1)&facet((field,${field})${limitClause},(mincount,1))`;
+}
+
+// Shared fetch limits so overlapping overview widgets (GeneraGrid + MetadataDistributions
+// on `genus`, and MetadataDistributions + GeoDistribution on `isolation_country`)
+// hit the same React.cache() key and execute one upstream Solr facet per render.
+export const sharedMetadataFacetFetchLimit = 200;
+export const sharedCountryFacetFetchLimit = 300;
+
+export function withOrganismRequestLabel(error: unknown, label: string): unknown {
+  if (error instanceof UpstreamError) {
+    return new UpstreamError(
+      {
+        status: error.status,
+        code: error.code,
+        message: `${label}: ${error.message}`,
+        source: error.source,
+        host: error.host,
+      },
+      { cause: error.cause },
+    );
+  }
+  if (error instanceof Error) {
+    return new Error(`${label}: ${error.message}`, { cause: error });
+  }
+  return error;
+}
+
+async function readGenomeFacet(
+  baseUrl: string,
+  scopeRql: string,
+  field: string,
+  limit: number | undefined,
+  signal?: AbortSignal,
+): Promise<{ name: string; count: number }[]> {
+  const limitClause = typeof limit === "number" && limit > 0 ? `,(limit,${String(limit)})` : "";
+  const url = `${baseUrl}/genome/?${scopeRql}&limit(1)&facet((field,${field})${limitClause},(mincount,1))`;
+  const payload = await fetchOrganismSolrJson(
+    url,
+    { source: `genome ${field} facet` },
+    signal,
+  );
+  return parseSolrFacetList(payload, field);
+}
+
+const cachedReadGenomeFacet = cache(
+  (baseUrl: string, scopeRql: string, field: string, limit: number | undefined) =>
+    readGenomeFacet(baseUrl, scopeRql, field, limit),
+);
+
+/**
+ * Reads a single genome field facet, deduplicating identical `(baseUrl, scope, field, limit)`
+ * calls within a single React server render via `React.cache()`.
+ * Callers passing an explicit `AbortSignal` bypass the shared cache so one caller's abort
+ * cannot cancel another caller's shared promise.
+ */
+export function fetchCachedGenomeFacet(
+  baseUrl: string,
+  scope: GenomeScope,
+  field: string,
+  limit: number | undefined,
+  signal?: AbortSignal,
+): Promise<{ name: string; count: number }[]> {
+  const scopeRql = genomeScopeRql(scope);
+  if (signal) {
+    return readGenomeFacet(baseUrl, scopeRql, field, limit, signal);
+  }
+  return cachedReadGenomeFacet(baseUrl, scopeRql, field, limit);
 }
 
 export function buildGenomeGeoFacetUrl(baseUrl: string, scope: GenomeScope, field: string, limit?: number): string {

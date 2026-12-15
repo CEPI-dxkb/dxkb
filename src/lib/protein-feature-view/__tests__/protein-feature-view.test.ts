@@ -2,8 +2,8 @@ import {
   parseProteinFeatureCollectionState,
   proteinFeatureCollectionProfile,
   proteinFeatureStructuralRql,
-  proteinFeatureViewRecordSchema,
 } from "@/lib/protein-feature-view";
+import { proteinFeatureViewRecordSchema } from "../schema";
 
 const facetFields = ["feature_type", "source", "classification", "evidence"];
 

@@ -183,6 +183,7 @@ export function JobDetailsPanel({ job }: { job: JobListItem }) {
           // are on its run page.
           <Link
             href={job.externalRun.href}
+            prefetch={false}
             className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}
           >
             Open run page

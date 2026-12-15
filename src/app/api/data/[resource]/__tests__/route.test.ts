@@ -120,10 +120,10 @@ afterEach(() => {
 });
 
 // The upstream `next.revalidate` init is asserted in `server-policy.test.ts`: it is not observable from an MSW handler.
-const sharedMemberCacheControl = `public, max-age=0, s-maxage=${String(anonymousMemberRevalidateSeconds)}`;
+const anonymousGetCacheControl = `public, max-age=60, s-maxage=${String(anonymousMemberRevalidateSeconds)}`;
 
 describe("data gateway cache policy", () => {
-  it("shares an anonymous member response for five minutes, with no token upstream", async () => {
+  it("shares an anonymous member response with public caching and no token upstream", async () => {
     const seen = captureUpstream("genome", () =>
       HttpResponse.json([{ genome_id: "1.1" }]),
     );
@@ -132,7 +132,7 @@ describe("data gateway cache policy", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe(
-      sharedMemberCacheControl,
+      anonymousGetCacheControl,
     );
     expect(response.headers.get("Vary")).toBe("Cookie");
     expect(seen).toEqual([
@@ -140,17 +140,21 @@ describe("data gateway cache policy", () => {
     ]);
   });
 
-  // An anonymous collection gets the private header: filtered URLs are near-unique, so caching them fills Next's data cache.
-  it("does not share an anonymous collection response", async () => {
-    captureUpstream("genome", () =>
+  it("shares an anonymous collection GET response with public caching and Vary: Cookie", async () => {
+    const seen = captureUpstream("genome", () =>
       HttpResponse.json({ response: { numFound: 0, docs: [] } }),
     );
 
     const response = await get("genome", { operation: "collection" });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Cache-Control")).toBe(
+      anonymousGetCacheControl,
+    );
     expect(response.headers.get("Vary")).toBe("Cookie");
+    expect(seen).toEqual([
+      expect.objectContaining({ authorization: null }),
+    ]);
   });
 
   it.each([
@@ -172,9 +176,28 @@ describe("data gateway cache policy", () => {
 
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(response.headers.get("Vary")).toBe("Cookie");
       expect(seen).toEqual([
         expect.objectContaining({ authorization: "secret" }),
       ]);
+    },
+  );
+
+  it.each([
+    ["selected", { operation: "selected", ids: ["1.1"] }],
+    ["export", { operation: "export", fields: ["genome_id"], limit: 100 }],
+  ])(
+    "keeps an anonymous POST %s response private",
+    async (_label, body) => {
+      captureUpstream("genome", () =>
+        HttpResponse.json([{ genome_id: "1.1" }]),
+      );
+
+      const response = await post({ body });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(response.headers.get("Vary")).toBe("Cookie");
     },
   );
 });

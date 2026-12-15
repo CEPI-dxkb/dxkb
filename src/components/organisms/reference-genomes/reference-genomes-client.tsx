@@ -20,6 +20,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ReferenceGenome } from "@/lib/services/organisms/reference-genomes";
 import { genomeHref } from "@/lib/views/hrefs";
 
+import {
+  expandReferenceGenomes,
+  type CompactReferenceGenomeRow,
+} from "./compact-reference-genomes";
+
 const rowHeight = 32;
 
 // Exported for the test that pins its memoized sort; the card is the only user.
@@ -301,16 +306,17 @@ function ShowingNote({
 }
 
 export function ReferenceGenomesClient({
-  rows,
+  rows: rawRows,
   counts,
   total,
   hrefs,
 }: {
-  rows: ReferenceGenome[];
+  rows: readonly (ReferenceGenome | CompactReferenceGenomeRow)[];
   counts: Record<string, number>;
   total: number;
   hrefs: ReferenceGenomesHrefs;
 }) {
+  const rows = expandReferenceGenomes(rawRows);
   const types = Object.keys(counts).sort();
   // `counts` are whole-taxon totals, so a partial list still knows both types
   // are present; with fewer than two, every All row would repeat the one type.

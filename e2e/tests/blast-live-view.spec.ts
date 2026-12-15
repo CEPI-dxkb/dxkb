@@ -644,31 +644,15 @@ test.describe("BLAST job workspace: views", () => {
         "Input feature group",
       ]);
 
+      // Its accessible name and the rows it lists are pinned in Vitest (job-details-view.test.tsx).
       const toggle = job.schedulerSettingsButton();
-      await expect(toggle).toHaveAccessibleName("Scheduler settings (6)");
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      // The scheduler's row only (a `dt`): the Other fields' nested policy object also has a "Constraint" label.
-      await expect(readable.locator("dt", { hasText: /^Constraint$/ })).toBeHidden();
+      const panel = await job.schedulerSettingsPanel();
+      await expect(panel).toBeHidden();
 
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      const panel = page.locator(`[id="${(await toggle.getAttribute("aria-controls")) ?? ""}"]`);
-      await expect(panel.getByRole("term")).toHaveText([
-        "Time limit",
-        "Memory",
-        "CPUs",
-        "Storage",
-        "Constraint",
-        "Control task",
-      ]);
-      await expect(panel.getByRole("definition")).toHaveText([
-        "2h",
-        "32 GB",
-        "8",
-        "None",
-        "sim",
-        "No",
-      ]);
+      await expect(panel).toBeVisible();
 
       // Keyboard: from the Readable tab, Tab reaches Copy, Download, the list's path links and then the disclosure,
       // a real button that Enter toggles. WebKit's Tab skips buttons and links (Safari's default), so it focuses it.
@@ -892,7 +876,7 @@ test.describe("BLAST hits workspace: rail and actions", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the Download tile saves the hit table as CSV or Text, every hit or only the selected ones", async ({
+  test("the Download tile saves the hit table as CSV or Text", async ({
     page,
   }) => {
     const job = await openCompletedJob(page);
@@ -915,10 +899,8 @@ test.describe("BLAST hits workspace: rail and actions", () => {
       "Hit to",
     ];
 
-    // Nothing selected: the tile offers every hit, and Selected waits for a selection.
-    const panel = await job.openDownload();
-    await expect(panel.getByRole("radio", { name: /^Selected 0/ })).toBeDisabled();
-    await expect(panel.getByRole("radio", { name: /^All 6/ })).toBeChecked();
+    // Which rows the tile offers (All or Selected) and their file names are pinned in Vitest (blast-hits-rail.test.tsx).
+    await job.openDownload();
 
     const csvSaved = await job.saveHitTable("CSV");
     expect(csvSaved.suggestedFilename()).toBe("blast-e2e-blast-hits.csv");
@@ -939,32 +921,6 @@ test.describe("BLAST hits workspace: rail and actions", () => {
     // extension.
     const tsvSaved = await job.saveHitTable("Text");
     expect(tsvSaved.suggestedFilename()).toBe("blast-e2e-blast-hits.txt");
-
-    // Two hits selected: the tile now defaults to them and writes only those, under their own file name.
-    await page.keyboard.press("Escape");
-    await expect(panel).toBeHidden();
-    await job.selectHit(topHit.queryId, topHit.subjectId);
-    await job.selectHit(secondHit.queryId, secondHit.subjectId);
-    await job.openDownload();
-    await expect(panel.getByRole("radio", { name: /^Selected 2/ })).toBeChecked();
-    const selectedSaved = await job.saveHitTable("CSV");
-    expect(selectedSaved.suggestedFilename()).toBe("blast-e2e-blast-hits-selected.csv");
-    const selectedLines = (await readFile(await selectedSaved.path(), "utf8"))
-      .split("\n")
-      .filter((line) => line !== "");
-    expect(selectedLines).toHaveLength(3);
-    const body = selectedLines.slice(1).join("\n");
-    expect(body).toContain(topHit.subjectId);
-    expect(body).toContain(secondHit.subjectId);
-
-    // All brings every hit back, whatever is selected.
-    await job.chooseDownloadRows("All");
-    const allSaved = await job.saveHitTable("CSV");
-    expect(allSaved.suggestedFilename()).toBe("blast-e2e-blast-hits.csv");
-    const allLines = (await readFile(await allSaved.path(), "utf8"))
-      .split("\n")
-      .filter((line) => line !== "");
-    expect(allLines).toHaveLength(7);
   });
 
   test("FEATURE and GENOME open the hit's pages in new tabs", async ({ page }) => {

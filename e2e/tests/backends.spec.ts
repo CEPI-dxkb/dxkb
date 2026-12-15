@@ -54,24 +54,6 @@ test.describe("applyBackendMocks", () => {
     await page.goto("about:blank");
   });
 
-  test("override fulfills a matching internal API request", async ({
-    page,
-    baseURL,
-  }) => {
-    const overrides: JsonOverride[] = [
-      {
-        url: "/api/services/taxonomy",
-        method: "GET",
-        body: { fixture: "taxonomy" },
-      },
-    ];
-    await applyBackendMocks(page, { overrides, strict: false });
-    await page.goto(baseURL ?? "/");
-    const result = await inPageFetch(page, "/api/services/taxonomy");
-    expect(result.status).toBe(200);
-    expect(result.body).toEqual({ fixture: "taxonomy" });
-  });
-
   test("override matches by regex and method", async ({ page, baseURL }) => {
     const overrides: JsonOverride[] = [
       {

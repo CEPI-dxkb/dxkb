@@ -1,5 +1,18 @@
 import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { MetadataLink, MetadataLinkButton } from "../metadata-link";
+
+vi.mock("next/link", () => ({
+  default: ({
+    prefetch,
+    children,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a data-prefetch={String(prefetch)} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 describe("MetadataLinkButton", () => {
   // `nativeButton={false}` keeps the accessible role "button" on the anchor
@@ -8,6 +21,7 @@ describe("MetadataLinkButton", () => {
     render(<MetadataLinkButton href="/genome/1">View</MetadataLinkButton>);
     const button = screen.getByRole("button", { name: "View" });
     expect(button).toHaveAttribute("href", "/genome/1");
+    expect(button).toHaveAttribute("data-prefetch", "false");
     expect(button).not.toHaveAttribute("target");
   });
 
@@ -40,6 +54,7 @@ describe("MetadataLink", () => {
     render(<MetadataLink href="/genome/1">1</MetadataLink>);
     const link = screen.getByRole("link", { name: "1" });
     expect(link).toHaveAttribute("href", "/genome/1");
+    expect(link).toHaveAttribute("data-prefetch", "false");
     expect(link).not.toHaveAttribute("target");
   });
 

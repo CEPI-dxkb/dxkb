@@ -20,7 +20,7 @@
   --p-accent: var(--primary);
   --p-accent-ink: var(--primary);
   --p-accent-weak: color-mix(in oklab, var(--primary) 14%, transparent);
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family: var(--font-sans, sans-serif);
 }
 
 :root

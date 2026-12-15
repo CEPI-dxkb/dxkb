@@ -38,7 +38,7 @@ describe("GET /api/services/app-service/jobs/[id]/stdout", () => {
     );
   });
 
-  it("returns plain text stdout output on success", async () => {
+  it("returns plain text stdout output with ETag and Cache-Control on success", async () => {
     const stdoutText = "Build started...\nAssembly complete.";
     mockAppService.fetchJobOutput.mockResolvedValue(stdoutText);
 
@@ -49,6 +49,8 @@ describe("GET /api/services/app-service/jobs/[id]/stdout", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/plain");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
+    expect(response.headers.get("ETag")).toMatch(/^W\/"[A-Za-z0-9_-]{22}"$/);
     expect(text).toBe(stdoutText);
     expect(mockAppService.fetchJobOutput).toHaveBeenCalledWith({
       job_id: "job-out",

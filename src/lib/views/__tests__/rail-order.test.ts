@@ -1,8 +1,6 @@
 import { genomeCollectionTabs } from "@/app/(views)/genome/genome-collection-tabs";
-import {
-  buildFeatureTabs,
-  featureViewRecordSchema,
-} from "@/lib/feature-view";
+import { buildFeatureTabs } from "@/lib/feature-view";
+import { featureViewRecordSchema } from "@/lib/feature-view/schema";
 import { buildGenomeTabs, type GenomeViewRecord } from "@/lib/genome-view";
 import { getCuratedLists } from "@/lib/taxon-view/curated-lists";
 import { buildTabContext } from "@/lib/taxon-view/tab-context";

@@ -38,14 +38,27 @@ describe("fetchOrganismGenera", () => {
     ]);
     expect(capturedAccepts).toEqual(["application/solr+json"]);
     expect(capturedUrls[0]).toContain("eq(taxon_lineage_ids,2)");
-    expect(capturedUrls[0]).toContain("facet((field,genus),(limit,24),(mincount,1))");
+    expect(capturedUrls[0]).toContain("limit(1)");
+    expect(capturedUrls[0]).toContain("facet((field,genus),(limit,200),(mincount,1))");
   });
 
-  it("throws on malformed SOLR facet shape", async () => {
+  it("slices the shared genus facet response down to the requested limit", async () => {
+    const flat = Array.from({ length: 30 }, (_, index) => [
+      `Genus${String(index + 1)}`,
+      30 - index,
+    ]).flat();
     server.use(
-      http.get(`${baseUrl}/genome/`, () => HttpResponse.json({ response: { numFound: 123 } })),
+      http.get(`${baseUrl}/genome/`, () =>
+        HttpResponse.json({
+          response: { numFound: 500 },
+          facet_counts: { facet_fields: { genus: flat } },
+        }),
+      ),
     );
 
-    await expect(fetchOrganismGenera(2)).rejects.toThrow("facet_counts");
+    const genera = await fetchOrganismGenera(2, 5);
+    expect(genera).toHaveLength(5);
+    expect(genera[0]).toEqual({ name: "Genus1", count: 30 });
+    expect(genera[4]).toEqual({ name: "Genus5", count: 26 });
   });
 });

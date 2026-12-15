@@ -1,6 +1,5 @@
 "use client";
 
-import Avatar from "boring-avatars";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import {
@@ -12,6 +11,7 @@ import {
 } from "react";
 
 import { organismAvatarColors } from "@/components/organisms/genera-grid/avatar-colors";
+import { OrganismAvatar } from "@/components/organisms/genera-grid/organism-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -119,11 +119,9 @@ export function FamilyPathogensToggle({
                   key={pathogen.href}
                   className="inline-flex rounded-full bg-card ring-2 ring-card group-hover/button:ring-muted group-aria-expanded/button:ring-muted"
                 >
-                  <Avatar
-                    aria-hidden
+                  <OrganismAvatar
                     size={20}
                     name={pathogen.name}
-                    variant="beam"
                     colors={organismAvatarColors}
                   />
                 </span>
@@ -184,11 +182,9 @@ export function FamilyPathogensDrawer({
                 render={<Link href={pathogen.href} title={pathogen.name} />}
               >
                 <span className="inline-flex shrink-0">
-                  <Avatar
-                    aria-hidden
+                  <OrganismAvatar
                     size={16}
                     name={pathogen.name}
-                    variant="beam"
                     colors={organismAvatarColors}
                   />
                 </span>

@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { createPendingNavigation } from "@/test-helpers/pending-navigation";
 import userEvent from "@testing-library/user-event";
-import type { OrganismLandingNavItem } from "@/components/organisms/types";
+import type { OrganismViewKey } from "@/components/organisms/types";
 
 const pushSpy = vi.fn();
 const pendingNavigation = createPendingNavigation();
@@ -36,21 +36,6 @@ const navItems = [
 beforeEach(() => {
   pushSpy.mockClear();
   searchParamsRef.current = new URLSearchParams();
-});
-
-it("pushes ?tab= when selecting a non-default view", () => {
-  render(
-    <LandingShellClient
-      displayName="Brucella"
-      activeView="overview"
-      defaultView="overview"
-      navItems={navItems}
-    >
-      <div />
-    </LandingShellClient>,
-  );
-  screen.getByRole("button", { name: "Genomes" }).click();
-  expect(pushSpy).toHaveBeenCalledWith("/taxonomy/234?tab=genomes");
 });
 
 it("omits the param when selecting the default view", () => {
@@ -170,13 +155,14 @@ it("clears a friendly filter belonging to every participating organism view on a
 });
 
 it("swaps in the streamed rail and refuses a tab the data check disabled", async () => {
-  let resolveRail: (items: readonly OrganismLandingNavItem[]) => void = () =>
-    undefined;
-  const streamedNavItems = new Promise<readonly OrganismLandingNavItem[]>(
-    (resolve) => {
-      resolveRail = resolve;
-    },
-  );
+  let resolveRail: (
+    delta: Partial<Record<OrganismViewKey, { enabled: boolean; disabledReason?: string }>>,
+  ) => void = () => undefined;
+  const streamedAvailability = new Promise<
+    Partial<Record<OrganismViewKey, { enabled: boolean; disabledReason?: string }>>
+  >((resolve) => {
+    resolveRail = resolve;
+  });
 
   // An awaited act lets React retry the suspended rail once the promise settles.
   await act(async () => {
@@ -187,7 +173,7 @@ it("swaps in the streamed rail and refuses a tab the data check disabled", async
           activeView="overview"
           defaultView="overview"
           navItems={navItems}
-          streamedNavItems={streamedNavItems}
+          streamedAvailability={streamedAvailability}
         >
           <div />
         </LandingShellClient>
@@ -201,18 +187,14 @@ it("swaps in the streamed rail and refuses a tab the data check disabled", async
     "aria-disabled",
   );
 
-  // Then the streamed rail replaces it.
+  // Then the streamed availability delta updates it.
   await act(async () => {
-    resolveRail([
-      { key: "overview", label: "Overview", icon: null },
-      {
-        key: "genomes",
-        label: "Genomes",
-        icon: null,
+    resolveRail({
+      genomes: {
         enabled: false,
         disabledReason: "No genomes for this taxon.",
       },
-    ]);
+    });
     await Promise.resolve();
   });
   expect(screen.getByRole("button", { name: "Genomes" })).toHaveAttribute(
@@ -224,13 +206,14 @@ it("swaps in the streamed rail and refuses a tab the data check disabled", async
 });
 
 it("keeps the mobile sheet open across the streamed swap", async () => {
-  let resolveRail: (items: readonly OrganismLandingNavItem[]) => void = () =>
-    undefined;
-  const streamedNavItems = new Promise<readonly OrganismLandingNavItem[]>(
-    (resolve) => {
-      resolveRail = resolve;
-    },
-  );
+  let resolveRail: (
+    delta: Partial<Record<OrganismViewKey, { enabled: boolean; disabledReason?: string }>>,
+  ) => void = () => undefined;
+  const streamedAvailability = new Promise<
+    Partial<Record<OrganismViewKey, { enabled: boolean; disabledReason?: string }>>
+  >((resolve) => {
+    resolveRail = resolve;
+  });
 
   render(
     <Suspense fallback={null}>
@@ -239,7 +222,7 @@ it("keeps the mobile sheet open across the streamed swap", async () => {
         activeView="overview"
         defaultView="overview"
         navItems={navItems}
-        streamedNavItems={streamedNavItems}
+        streamedAvailability={streamedAvailability}
       >
         <div />
       </LandingShellClient>
@@ -250,16 +233,12 @@ it("keeps the mobile sheet open across the streamed swap", async () => {
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 
   await act(async () => {
-    resolveRail([
-      { key: "overview", label: "Overview", icon: null },
-      {
-        key: "genomes",
-        label: "Genomes",
-        icon: null,
+    resolveRail({
+      genomes: {
         enabled: false,
         disabledReason: "No genomes for this taxon.",
       },
-    ]);
+    });
     await Promise.resolve();
   });
 

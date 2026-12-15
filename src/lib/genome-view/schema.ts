@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { genomeIdPattern } from "./id";
 
 const scalar = z.union([z.string(), z.number()]);
 const stringList = z.union([z.string(), z.array(z.string())]);
 
 export const genomeViewRecordSchema = z.looseObject({
-  genome_id: z.string().regex(/^\d+\.\d+$/),
+  genome_id: z.string().regex(genomeIdPattern),
   genome_name: z.string().optional(),
   strain: z.string().optional(),
   taxon_id: scalar.optional(),
@@ -37,6 +38,4 @@ export const genomeViewRecordSchema = z.looseObject({
 
 export type GenomeViewRecord = z.infer<typeof genomeViewRecordSchema>;
 
-export function isGenomeId(value: string): boolean {
-  return /^\d+\.\d+$/.test(value);
-}
+export { isGenomeId } from "./id";

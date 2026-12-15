@@ -2,16 +2,25 @@
 
 import dynamic from "next/dynamic";
 import { useUiPreference } from "@/lib/ui-preferences/provider";
-import { CopilotEdgeTab } from "./copilot-edge-tab";
 import { useCopilot } from "./copilot-provider";
-import { CopilotSideDock } from "./copilot-side-dock";
 
-// The window (and the chat in it) loads on first open, keeping it out of every route's bundle.
+// The surfaces load on first open/minimize, keeping their chat/session/dock JS out of every route's bundle.
 const CopilotFloatingWindow = dynamic(
   () =>
     import("./copilot-floating-window").then(
       (module) => module.CopilotFloatingWindow,
     ),
+  { ssr: false },
+);
+
+const CopilotSideDock = dynamic(
+  () =>
+    import("./copilot-side-dock").then((module) => module.CopilotSideDock),
+  { ssr: false },
+);
+
+const CopilotEdgeTab = dynamic(
+  () => import("./copilot-edge-tab").then((module) => module.CopilotEdgeTab),
   { ssr: false },
 );
 

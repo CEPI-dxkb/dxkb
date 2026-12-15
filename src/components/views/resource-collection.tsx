@@ -85,6 +85,82 @@ export interface ResourceCollectionProfile<Row extends DataTableRow> {
   layoutKey?: string;
 }
 
+const valueHrefPlaceholderPattern = /\{([^}]+)\}/g;
+
+/**
+ * Row fields read by `rowHref` or selection actions even when their own column
+ * is hidden. `valueHref` template placeholders (`{genome_id}`, `{feature_id_a}`,
+ * …) are extracted directly from each visible column.
+ */
+const rowHrefRequiredFields: Partial<Record<DataResource, readonly string[]>> =
+  {
+    protein_feature: ["feature_id", "patric_id"],
+    serology: ["sample_identifier", "test_type"],
+    surveillance: ["sample_identifier", "pathogen_test_type"],
+  };
+
+const selectionRequiredFields: Partial<
+  Record<DataResource, readonly string[]>
+> = {
+  bioset: ["exp_id"],
+  genome_amr: ["genome_id"],
+  genome_feature: ["genome_id"],
+  genome_sequence: ["genome_id"],
+  protein_feature: ["genome_id", "feature_id"],
+  protein_structure: ["genome_id", "feature_id"],
+  strain: ["genome_ids"],
+};
+
+const columnFieldDependencies: Partial<
+  Record<DataResource, Readonly<Record<string, readonly string[]>>>
+> = {
+  genome_feature: { product: ["feature_type"] },
+  protein_feature: { patric_id: ["feature_id"] },
+};
+
+/**
+ * Projects a collection read to the id field, currently visible columns, any
+ * `{field}` placeholders in visible column links, and any hidden fields read by
+ * cell renderers, row links, or selection actions.
+ */
+export function projectedCollectionFields<Row extends DataTableRow>(
+  profile: Pick<
+    ResourceCollectionProfile<Row>,
+    "resource" | "idField" | "columns" | "rowHref"
+  >,
+  columnVisibility: Readonly<Record<string, boolean>>,
+): string[] {
+  const fields = new Set<string>([profile.idField]);
+  const columnDeps = columnFieldDependencies[profile.resource];
+  for (const column of profile.columns) {
+    if (!columnVisibility[column.id]) continue;
+    fields.add(column.id);
+    if (column.valueHref) {
+      for (const match of column.valueHref.matchAll(
+        valueHrefPlaceholderPattern,
+      )) {
+        const placeholder = match[1];
+        if (placeholder && placeholder !== "value") fields.add(placeholder);
+      }
+    }
+    const deps = columnDeps?.[column.id];
+    if (deps) {
+      for (const dep of deps) fields.add(dep);
+    }
+  }
+  const selectionFields = selectionRequiredFields[profile.resource];
+  if (selectionFields) {
+    for (const field of selectionFields) fields.add(field);
+  }
+  if (profile.rowHref) {
+    const hrefFields = rowHrefRequiredFields[profile.resource];
+    if (hrefFields) {
+      for (const field of hrefFields) fields.add(field);
+    }
+  }
+  return [...fields];
+}
+
 function combinePredicates(...predicates: (string | undefined)[]) {
   const active = predicates.filter((predicate): predicate is string =>
     Boolean(predicate),
@@ -160,7 +236,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   loadedKeywordValue,
   onLoadedKeywordChange,
   keywordPlaceholder,
-  prefetchNextPage = true,
+  prefetchNextPage = false,
   onShowInGraph,
 }: ResourceCollectionProps<Row>) {
   const [actionError, setActionError] = useState<string | null>(null);
@@ -235,14 +311,25 @@ export function ResourceCollection<Row extends DataTableRow>({
       refinementRql,
     );
   };
+  const allColumnsVisible = Object.fromEntries(
+    profile.columns.map((column) => [column.id, true]),
+  );
+  // `keywordMode="loaded"` filters loaded row values client-side across every
+  // column (including hidden columns such as `host_name`), so only server- and
+  // refine-mode collections project down to currently visible columns.
+  const collectionFields = projectedCollectionFields(
+    profile,
+    keywordMode === "loaded" ? allColumnsVisible : columnVisibility,
+  );
   const requestState =
     keywordMode === "loaded" ? { ...state, keyword: undefined } : state;
   const collection = useResourceCollection({
     repository,
     resource: profile.resource,
     idField: profile.idField,
-    fields: profile.columns.map((column) => column.id),
-    detailFields: profile.detailFields,
+    fields: collectionFields,
+    detailFields:
+      profile.detailFields ?? profile.columns.map((column) => column.id),
     facetFields: shownFacetFields,
     prefetchNextPage,
     structuralRql,

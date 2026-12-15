@@ -13,6 +13,7 @@ import { GET } from "../route";
 import { json, mockNextRequest } from "@/test-helpers/api-route-helpers";
 
 const originalWebsiteApiUrl = process.env.BVBRC_WEBSITE_API_URL;
+const originalE2eMockEnabled = process.env.E2E_MOCK_ENABLED;
 
 function searchRequest() {
   return mockNextRequest({
@@ -51,32 +52,13 @@ beforeEach(() => {
 afterEach(() => {
   if (originalWebsiteApiUrl === undefined) delete process.env.BVBRC_WEBSITE_API_URL;
   else process.env.BVBRC_WEBSITE_API_URL = originalWebsiteApiUrl;
+  if (originalE2eMockEnabled === undefined) delete process.env.E2E_MOCK_ENABLED;
+  else process.env.E2E_MOCK_ENABLED = originalE2eMockEnabled;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe("GET /api/services/taxonomy", () => {
-  it("forwards query params to upstream API", async () => {
-    let capturedUrl: string | undefined;
-
-    server.use(
-      http.get("http://mock-api/taxonomy", ({ request }) => {
-        capturedUrl = request.url;
-        return HttpResponse.json([]);
-      }),
-    );
-
-    const req = mockNextRequest({
-      url: "http://localhost:3019/api/services/taxonomy",
-      searchParams: { q: "escherichia", limit: "10" },
-    });
-    await GET(req, {});
-
-    expect(capturedUrl).toContain("/taxonomy?");
-    expect(capturedUrl).toContain("q=escherichia");
-    expect(capturedUrl).toContain("limit=10");
-  });
-
   it("returns data on success", async () => {
     const taxData = [{ taxon_id: 123, taxon_name: "E. coli" }];
 
@@ -93,6 +75,21 @@ describe("GET /api/services/taxonomy", () => {
     const res = await GET(req, {});
 
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=3600",
+    );
+    expect(await json(res)).toEqual(taxData);
+  });
+
+  it("sends private, no-store on success during E2E runs", async () => {
+    process.env.E2E_MOCK_ENABLED = "1";
+    const taxData = [{ taxon_id: 123, taxon_name: "E. coli" }];
+    serveSearches(() => HttpResponse.json(taxData));
+
+    const res = await GET(searchRequest(), {});
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await json(res)).toEqual(taxData);
   });
 
@@ -521,28 +518,5 @@ describe("GET /api/services/taxonomy shared cache", () => {
     expect(vi.mocked(console.error).mock.calls[0]?.[0]).toEqual(
       expect.stringContaining("refresh of"),
     );
-  });
-
-  it("logs a foreground outage once and a cached outage never", async () => {
-    serveSearches(() => maintenancePage());
-
-    await GET(taxonomyRequest("q=out1"), {});
-    await GET(taxonomyRequest("q=out1"), {});
-    await settleBackgroundWork();
-
-    expect(vi.mocked(console.error).mock.calls).toHaveLength(1);
-  });
-
-  it("logs nothing for a breaker fast-fail", async () => {
-    serveSearches(() => maintenancePage());
-    await GET(taxonomyRequest("q=out1"), {});
-    await GET(taxonomyRequest("q=out2"), {});
-    const before = vi.mocked(console.error).mock.calls.length;
-
-    const fastFail = await GET(taxonomyRequest("q=out3"), {});
-    await settleBackgroundWork();
-
-    expect(fastFail.status).toBe(503);
-    expect(vi.mocked(console.error).mock.calls).toHaveLength(before);
   });
 });

@@ -90,6 +90,7 @@ export function WorkspaceBreadcrumbs({
             {breadcrumb.href ? (
               <Link
                 href={breadcrumb.href}
+                prefetch={false}
                 className={cn(
                   "flex min-w-0 items-center gap-1 font-medium transition-colors hover:text-foreground",
                   breadcrumb.muted

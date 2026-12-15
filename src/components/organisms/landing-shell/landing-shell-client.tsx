@@ -28,6 +28,10 @@ import { TabContentSearchParams } from "@/components/views/tab-content-search-pa
 import { LandingNav } from "./landing-nav";
 import { LandingMobileNav } from "./landing-mobile-nav";
 import { organismTabCollectionOptions } from "./organism-tab-collection-options";
+import {
+  applyTabAvailabilityDelta,
+  type TabAvailabilityMap,
+} from "./tab-availability-delta";
 import type {
   OrganismLandingNavItem,
   OrganismViewKey,
@@ -49,11 +53,11 @@ interface LandingShellClientProps {
   defaultView: OrganismViewKey;
   navItems: readonly OrganismLandingNavItem[];
   /**
-   * Nav items that replace `navItems` once they resolve, for a rail whose
-   * availability needs a slow lookup; only the rail suspends, showing
+   * Availability deltas merged onto `navItems` once they resolve, for a rail
+   * whose availability needs a slow lookup; only the rail suspends, showing
    * `navItems` meanwhile. Must not reject.
    */
-  streamedNavItems?: Promise<readonly OrganismLandingNavItem[]>;
+  streamedAvailability?: Promise<TabAvailabilityMap<OrganismViewKey>>;
   /** The header's parts; defaults to an "Organisms" header titled `displayName`. */
   header?: LandingHeaderProps;
   /** "scroll": the region scrolls (doc-style); "fill": a bounded box the view fills (table views own their scroll). */
@@ -64,13 +68,15 @@ interface LandingShellClientProps {
 }
 
 function ResolvedNavItems({
-  items,
+  baseItems,
+  availability,
   children,
 }: {
-  items: Promise<readonly OrganismLandingNavItem[]>;
+  baseItems: readonly OrganismLandingNavItem[];
+  availability: Promise<TabAvailabilityMap<OrganismViewKey>>;
   children: (items: readonly OrganismLandingNavItem[]) => ReactNode;
 }) {
-  return children(use(items));
+  return children(applyTabAvailabilityDelta(baseItems, use(availability)));
 }
 
 export function LandingShellClient({
@@ -78,7 +84,7 @@ export function LandingShellClient({
   activeView: serverActiveView,
   defaultView,
   navItems,
-  streamedNavItems,
+  streamedAvailability,
   header,
   layout = "scroll",
   tabParam,
@@ -131,9 +137,11 @@ export function LandingShellClient({
   const rail = (
     render: (shown: readonly OrganismLandingNavItem[]) => ReactNode,
   ) =>
-    streamedNavItems ? (
+    streamedAvailability ? (
       <Suspense fallback={render(navItems)}>
-        <ResolvedNavItems items={streamedNavItems}>{render}</ResolvedNavItems>
+        <ResolvedNavItems baseItems={navItems} availability={streamedAvailability}>
+          {render}
+        </ResolvedNavItems>
       </Suspense>
     ) : (
       render(navItems)
@@ -156,8 +164,8 @@ export function LandingShellClient({
             onChange={(view) => {
               handleViewChange(view, shown);
             }}
-            open={streamedNavItems ? mobileNavOpen : undefined}
-            onOpenChange={streamedNavItems ? setMobileNavOpen : undefined}
+            open={streamedAvailability ? mobileNavOpen : undefined}
+            onOpenChange={streamedAvailability ? setMobileNavOpen : undefined}
           />
         ))}
       </div>

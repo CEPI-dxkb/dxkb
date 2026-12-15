@@ -1,7 +1,6 @@
 import {
   biosetCollectionProfile,
   biosetStructuralRql,
-  biosetViewRecordSchema,
   experimentBiosetCollectionRql,
   experimentBiosetRql,
   experimentBiosetScopeRql,
@@ -10,13 +9,13 @@ import {
   experimentCollectionScopeRql,
   experimentSorts,
   experimentStructuralRql,
-  experimentViewRecordSchema,
   genomeExperimentRql,
   isExperimentId,
   parseExperimentCollectionState,
   parseExperimentCollectionTab,
   parseExperimentTab,
 } from "@/lib/experiment-view";
+import { biosetViewRecordSchema, experimentViewRecordSchema } from "../schema";
 import { validateRql } from "@/lib/data-api";
 
 describe("Experiment view", () => {

@@ -8,6 +8,7 @@ import {
 import { describeGoweFailures } from "@/test-helpers/gowe-route-failures";
 import { server } from "@/test-helpers/msw-server";
 import { neverRespond } from "@/test-helpers/upstream-failures";
+import { clearAccountCaches } from "@/lib/account-caches";
 import type { VaxpipeRunListItem } from "@/lib/vaxpipe/gowe-types";
 
 import { GET, POST } from "../route";
@@ -133,11 +134,13 @@ describe("GET /api/vaxpipe/submissions", () => {
     GET(mockNextRequest({ url: "http://localhost:3019/api/vaxpipe/submissions" }), {});
 
   beforeEach(() => {
+    clearAccountCaches();
     setTestSession({ token, userId: "u@bvbrc" });
     vi.stubEnv("GOWE_API_URL", goweUrl);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
   afterEach(() => {
+    clearAccountCaches();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
@@ -592,6 +595,168 @@ describe("GET /api/vaxpipe/submissions", () => {
     expect(((await response.json()) as { error: string }).error).toContain(
       "The GoWe workflow service",
     );
+  });
+
+  describe("per-user TTL cache", () => {
+    it("reuses a cached list within 10 s and refetches after TTL expiry", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      let calls = 0;
+      server.use(
+        http.get(listUrl, () => {
+          calls += 1;
+          return page([row(`sub_${String(calls)}`, "2026-12-01T00:00:00Z")], false);
+        }),
+      );
+
+      const first = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(first.runs.map((r) => r.id)).toEqual(["sub_1"]);
+      expect(calls).toBe(1);
+
+      vi.advanceTimersByTime(9_999);
+      const cached = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(cached.runs.map((r) => r.id)).toEqual(["sub_1"]);
+      expect(calls).toBe(1);
+
+      vi.advanceTimersByTime(1);
+      const refreshed = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(refreshed.runs.map((r) => r.id)).toEqual(["sub_2"]);
+      expect(calls).toBe(2);
+      vi.useRealTimers();
+    });
+
+    it("never shares cached runs across different users or tokens", async () => {
+      let calls = 0;
+      server.use(
+        http.get(listUrl, ({ request }) => {
+          calls += 1;
+          const auth = request.headers.get("authorization");
+          const owner = auth === token ? "u@bvbrc" : "other@bvbrc";
+          return page(
+            [row(`sub_${String(calls)}`, "2026-12-01T00:00:00Z", { submitted_by: owner })],
+            false,
+          );
+        }),
+      );
+
+      const userOne = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(userOne.runs.map((r) => r.id)).toEqual(["sub_1"]);
+
+      setTestSession({ token: "un=other@bvbrc|sig2", userId: "other@bvbrc" });
+      const userTwo = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(userTwo.runs.map((r) => r.id)).toEqual(["sub_2"]);
+      expect(calls).toBe(2);
+    });
+
+    it("invalidates the caller's cached list when POST submits a new run", async () => {
+      let listCalls = 0;
+      server.use(
+        http.get(listUrl, () => {
+          listCalls += 1;
+          return page([row(`sub_${String(listCalls)}`, "2026-12-01T00:00:00Z")], false);
+        }),
+        http.get(`${goweUrl}/workflows`, () =>
+          HttpResponse.json({
+            status: "ok",
+            data: [{ id: "wf_1", name: "vaxpipe" }],
+          }),
+        ),
+        http.post(`${goweUrl}/submissions`, () =>
+          HttpResponse.json({
+            status: "ok",
+            data: { id: "sub_new", workflow_id: "wf_1" },
+          }),
+        ),
+      );
+
+      const before = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(before.runs.map((r) => r.id)).toEqual(["sub_1"]);
+
+      const submitResponse = await POST(
+        mockNextRequest({
+          method: "POST",
+          url: "http://localhost:3019/api/vaxpipe/submissions",
+          body,
+        }),
+        {},
+      );
+      expect(submitResponse.status).toBe(200);
+
+      const after = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(after.runs.map((r) => r.id)).toEqual(["sub_2"]);
+      expect(listCalls).toBe(2);
+    });
+
+    it("does not repopulate the cache when an in-flight GET finishes after POST invalidation", async () => {
+      let listCalls = 0;
+      let releaseFirstList!: () => void;
+      const firstListStarted = new Promise<void>((resolve) => {
+        server.use(
+          http.get(listUrl, async () => {
+            listCalls += 1;
+            const callNumber = listCalls;
+            if (callNumber === 1) {
+              resolve();
+              await new Promise<void>((done) => {
+                releaseFirstList = done;
+              });
+              return page([row("sub_stale", "2026-12-01T00:00:00Z")], false);
+            }
+            return page([row("sub_fresh", "2026-12-02T00:00:00Z")], false);
+          }),
+          http.get(`${goweUrl}/workflows`, () =>
+            HttpResponse.json({
+              status: "ok",
+              data: [{ id: "wf_1", name: "vaxpipe" }],
+            }),
+          ),
+          http.post(`${goweUrl}/submissions`, () =>
+            HttpResponse.json({
+              status: "ok",
+              data: { id: "sub_new", workflow_id: "wf_1" },
+            }),
+          ),
+        );
+      });
+
+      const inFlightGet = invoke();
+      await firstListStarted;
+
+      const submitResponse = await POST(
+        mockNextRequest({
+          method: "POST",
+          url: "http://localhost:3019/api/vaxpipe/submissions",
+          body,
+        }),
+        {},
+      );
+      expect(submitResponse.status).toBe(200);
+
+      releaseFirstList();
+      const firstBody = (await (await inFlightGet).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(firstBody.runs.map((r) => r.id)).toEqual(["sub_stale"]);
+
+      const after = (await (await invoke()).json()) as {
+        runs: VaxpipeRunListItem[];
+      };
+      expect(after.runs.map((r) => r.id)).toEqual(["sub_fresh"]);
+      expect(listCalls).toBe(2);
+    });
   });
 
   describeGoweFailures({ method: "get", urls: [listUrl], invoke });

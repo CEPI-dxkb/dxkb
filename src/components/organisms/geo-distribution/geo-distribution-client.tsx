@@ -10,6 +10,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { OrganismGeoDistribution } from "@/lib/services/organisms/types";
 
 import {
+  expandGeoDistribution,
+  type CompactGeoDistribution,
+} from "./compact-geo";
+
+import {
   ChoroplethSvg,
   type ChoroplethHandle,
   type HoverPayload,
@@ -25,7 +30,7 @@ import { extractFeatures } from "./topology-utils";
 import type { GeoDistributionAccent, GeoMapState, GeoMapView } from "./types";
 
 interface GeoDistributionClientProps {
-  data: OrganismGeoDistribution;
+  data: OrganismGeoDistribution | CompactGeoDistribution;
   accent: GeoDistributionAccent;
 }
 
@@ -82,9 +87,10 @@ async function fetchTopoJson(url: string): Promise<TopologyLike> {
 }
 
 export function GeoDistributionClient({
-  data,
+  data: rawData,
   accent,
 }: GeoDistributionClientProps) {
+  const data = expandGeoDistribution(rawData);
   const [storedMapState, setMapState] = useState<GeoMapState>(() =>
     defaultMapState(data),
   );

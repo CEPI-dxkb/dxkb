@@ -6,9 +6,16 @@ import {
   mockNextRequest,
   setTestSession,
 } from "@/test-helpers/api-route-helpers";
+import { clearAccountCaches } from "@/lib/account-caches";
+import {
+  captureRunsListGeneration,
+  getCachedRunsList,
+  setCachedRunsList,
+} from "@/lib/vaxpipe/runs-list-cache";
 import { describeGoweFailures } from "@/test-helpers/gowe-route-failures";
 import { server } from "@/test-helpers/msw-server";
 
+import { GET as listSubmissions } from "../../../route";
 import { POST } from "../route";
 
 const goweUrl = "https://gowe.test/api/v1";
@@ -29,11 +36,13 @@ function invoke(id = "sub_root") {
 
 describe("POST /api/vaxpipe/submissions/[id]/cancel", () => {
   beforeEach(() => {
+    clearAccountCaches();
     setTestSession({ token, userId: "u@bvbrc" });
     vi.stubEnv("GOWE_API_URL", goweUrl);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
   afterEach(() => {
+    clearAccountCaches();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
@@ -130,6 +139,113 @@ describe("POST /api/vaxpipe/submissions/[id]/cancel", () => {
     const response = await invoke();
 
     expect(response.status).toBe(502);
+  });
+
+  it("invalidates the caller's cached runs list on successful cancel", async () => {
+    const generation = captureRunsListGeneration("u@bvbrc", token);
+    setCachedRunsList(
+      "u@bvbrc",
+      token,
+      { runs: [], hasMore: false },
+      generation,
+    );
+    expect(getCachedRunsList("u@bvbrc", token)).not.toBeNull();
+
+    server.use(
+      http.put(cancelUrl, () =>
+        ok({
+          id: "sub_root",
+          state: "CANCELLED",
+          steps_cancelled: 1,
+          tasks_cancelled: 1,
+        }),
+      ),
+    );
+
+    const response = await invoke();
+
+    expect(response.status).toBe(200);
+    expect(getCachedRunsList("u@bvbrc", token)).toBeNull();
+  });
+
+  it("prevents an in-flight GET from repopulating the cache after cancel invalidation", async () => {
+    let listCalls = 0;
+    let releaseFirstList!: () => void;
+    const firstListStarted = new Promise<void>((resolve) => {
+      server.use(
+        http.get(`${goweUrl}/submissions`, async () => {
+          listCalls += 1;
+          const callNumber = listCalls;
+          if (callNumber === 1) {
+            resolve();
+            await new Promise<void>((done) => {
+              releaseFirstList = done;
+            });
+            return HttpResponse.json({
+              status: "ok",
+              data: {
+                submissions: [
+                  {
+                    id: "sub_root",
+                    state: "RUNNING",
+                    workflow_name: "vaxpipe",
+                    submitted_by: "u@bvbrc",
+                    created_at: "2026-12-01T00:00:00Z",
+                  },
+                ],
+              },
+              pagination: { has_more: false },
+            });
+          }
+          return HttpResponse.json({
+            status: "ok",
+            data: {
+              submissions: [
+                {
+                  id: "sub_root",
+                  state: "CANCELLED",
+                  workflow_name: "vaxpipe",
+                  submitted_by: "u@bvbrc",
+                  created_at: "2026-12-01T00:00:00Z",
+                },
+              ],
+            },
+            pagination: { has_more: false },
+          });
+        }),
+        http.put(cancelUrl, () =>
+          ok({
+            id: "sub_root",
+            state: "CANCELLED",
+            steps_cancelled: 1,
+            tasks_cancelled: 1,
+          }),
+        ),
+      );
+    });
+
+    const inFlightGet = listSubmissions(
+      mockNextRequest({ url: "http://localhost:3019/api/vaxpipe/submissions" }),
+      {},
+    );
+    await firstListStarted;
+
+    const cancelResponse = await invoke();
+    expect(cancelResponse.status).toBe(200);
+
+    releaseFirstList();
+    await inFlightGet;
+
+    const refreshed = (await (
+      await listSubmissions(
+        mockNextRequest({ url: "http://localhost:3019/api/vaxpipe/submissions" }),
+        {},
+      )
+    ).json()) as { runs: { id: string; state: string }[] };
+    expect(refreshed.runs).toEqual([
+      expect.objectContaining({ id: "sub_root", state: "CANCELLED" }),
+    ]);
+    expect(listCalls).toBe(2);
   });
 
   describeGoweFailures({ method: "put", urls: [cancelUrl], invoke: () => invoke() });

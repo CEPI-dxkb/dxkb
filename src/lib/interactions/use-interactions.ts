@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 
 import {
   DataRepository,
@@ -51,7 +51,7 @@ export const interactionsGraphFields = [
 ] as const;
 
 const graphRowsSchema = z.array(ppiGraphRecordSchema);
-const graphTotalSchema = z.number().int().nonnegative();
+const graphTotalSchema = z.number().check(z.int(), z.nonnegative());
 const graphStaleTimeMs = 5 * 60 * 1_000;
 const repository = new DataRepository();
 

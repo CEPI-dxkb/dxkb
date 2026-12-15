@@ -1,24 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
-// Make framer-motion call onUpdate(1) and onComplete immediately so arcs render synchronously.
-vi.mock("framer-motion", () => ({
-  animate: vi.fn(
-    (
-      _from: number,
-      to: number,
-      opts: { onUpdate?: (v: number) => void; onComplete?: () => void } = {},
-    ) => {
-      opts.onUpdate?.(to);
-      opts.onComplete?.();
-      return { stop: vi.fn() };
-    },
-  ),
-}));
+import { stubMatchMedia } from "@/test-helpers/match-media";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-
-import { animate } from "framer-motion";
 
 import { DonutChart } from "../donut-chart";
 
@@ -27,18 +12,46 @@ const chartCenter = chartSize / 2;
 const outerRadius = 66;
 const popDistance = 8;
 
+let autoFlushRaf = true;
+let rafTime = 0;
+let nextRafId = 1;
+let rafQueue: { id: number; cb: FrameRequestCallback }[] = [];
+
+function stepRaf(timestamp: number) {
+  const pending = rafQueue;
+  rafQueue = [];
+  for (const entry of pending) {
+    entry.cb(timestamp);
+  }
+}
+
 beforeEach(() => {
+  autoFlushRaf = true;
+  rafTime = 0;
+  nextRafId = 1;
+  rafQueue = [];
+
   vi.spyOn(window, "requestAnimationFrame").mockImplementation(
     (cb: FrameRequestCallback) => {
-      cb(0);
-      return 0;
+      const id = nextRafId;
+      nextRafId += 1;
+      if (autoFlushRaf) {
+        rafTime += 500;
+        cb(rafTime);
+        return id;
+      }
+      rafQueue.push({ id, cb });
+      return id;
     },
   );
-  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(vi.fn());
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id: number) => {
+    rafQueue = rafQueue.filter((entry) => entry.id !== id);
+  });
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("DonutChart", () => {
@@ -557,21 +570,15 @@ describe("DonutChart", () => {
       mockSvgRect();
       const overlay = screen.getByTestId("chart-overlay");
 
-      // Hold the animation the legend toggle starts, to step its frames by hand.
-      const held: { update?: (t: number) => void; complete?: () => void } = {};
-      vi.mocked(animate).mockImplementationOnce(((
-        _from: number,
-        _to: number,
-        opts: { onUpdate?: (t: number) => void; onComplete?: () => void },
-      ) => {
-        held.update = opts.onUpdate;
-        held.complete = opts.onComplete;
-        return { stop: vi.fn() };
-      }) as unknown as typeof animate);
+      // Hold requestAnimationFrame callbacks so we can step the tween to mid-flight.
+      autoFlushRaf = false;
 
       fireEvent.click(screen.getByRole("button", { name: "Human: 10" }));
       act(() => {
-        held.update?.(0.5);
+        stepRaf(0); // outer layout rAF
+        stepRaf(0); // inner layout rAF -> starts tween
+        stepRaf(0); // tween start frame (t = 0)
+        stepRaf(70); // ~53% eased progress along cubic-bezier(0.22, 1, 0.36, 1)
       });
 
       fireEvent.mouseMove(overlay, ringPoint(45));
@@ -592,11 +599,58 @@ describe("DonutChart", () => {
       expect(push).not.toHaveBeenCalled();
 
       act(() => {
-        held.update?.(1);
-        held.complete?.();
+        stepRaf(500);
       });
       fireEvent.click(overlay, ringPoint(45));
       expect(push).toHaveBeenCalledExactlyOnceWith("/genomes?host=Mouse");
+    });
+
+    it("completes slice animation immediately under prefers-reduced-motion", () => {
+      stubMatchMedia(true);
+      autoFlushRaf = false;
+
+      render(
+        <DonutChart
+          title="Host"
+          data={[{ label: "Salmonella", value: 48185 }]}
+        />,
+      );
+
+      act(() => {
+        stepRaf(0); // outer rAF
+        stepRaf(0); // inner rAF -> reduced motion completes synchronously
+      });
+
+      expect(rafQueue).toHaveLength(0);
+      const path = document.querySelector("path");
+      expect(path).not.toBeNull();
+      expect(path?.getAttribute("d") ?? "").toMatch(/-66\s+0/);
+    });
+
+    it("cancels in-flight slice animation frames on unmount", () => {
+      autoFlushRaf = false;
+
+      const { unmount } = render(
+        <DonutChart
+          title="Host"
+          data={[
+            { label: "Human", value: 30 },
+            { label: "Bat", value: 10 },
+          ]}
+        />,
+      );
+
+      act(() => {
+        stepRaf(0); // outer rAF
+        stepRaf(0); // inner rAF
+        stepRaf(0); // start frame, schedules next frame
+      });
+      expect(rafQueue).toHaveLength(1);
+
+      unmount();
+
+      expect(window.cancelAnimationFrame).toHaveBeenCalled();
+      expect(rafQueue).toHaveLength(0);
     });
 
     it("exposes each slice as a link followed with Enter", () => {

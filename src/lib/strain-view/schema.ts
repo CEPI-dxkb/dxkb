@@ -1,34 +1,34 @@
 import { strainRecordSchema } from "@/lib/data-api";
-import { z } from "zod";
+import * as z from "@/lib/zod-mini";
 
 const scalar = z.union([z.string(), z.number(), z.boolean()]);
+const optionalString = z.optional(z.string());
+const optionalScalar = z.optional(scalar);
 
-export const strainViewRecordSchema = strainRecordSchema.extend({
-  taxon_id: scalar.optional(),
-  taxon_lineage_ids: z.union([scalar, z.array(scalar)]).optional(),
-  family: z.string().optional(),
-  genus: z.string().optional(),
-  species: z.string().optional(),
-  subtype: z.string().optional(),
-  h_type: scalar.optional(),
-  n_type: scalar.optional(),
-  segment_count: scalar.optional(),
-  status: z.string().optional(),
-  season: z.string().optional(),
-  host_group: z.string().optional(),
-  host_common_name: z.string().optional(),
-  host_name: z.string().optional(),
-  lab_host: z.string().optional(),
-  passage: z.string().optional(),
-  geographic_group: z.string().optional(),
-  isolation_country: z.string().optional(),
-  collection_year: scalar.optional(),
-  collection_date: z.string().optional(),
-  date_inserted: z.string().optional(),
+export const strainViewRecordSchema = z.extend(strainRecordSchema, {
+  taxon_id: optionalScalar,
+  taxon_lineage_ids: z.optional(z.union([scalar, z.array(scalar)])),
+  family: optionalString,
+  genus: optionalString,
+  species: optionalString,
+  subtype: optionalString,
+  h_type: optionalScalar,
+  n_type: optionalScalar,
+  segment_count: optionalScalar,
+  status: optionalString,
+  season: optionalString,
+  host_group: optionalString,
+  host_common_name: optionalString,
+  host_name: optionalString,
+  lab_host: optionalString,
+  passage: optionalString,
+  geographic_group: optionalString,
+  isolation_country: optionalString,
+  collection_year: optionalScalar,
+  collection_date: optionalString,
+  date_inserted: optionalString,
 });
 
 export type StrainViewRecord = z.infer<typeof strainViewRecordSchema>;
 
-export function isStrainId(value: string): boolean {
-  return value.length > 0 && value.length <= 1_000;
-}
+export { isStrainId } from "./id";

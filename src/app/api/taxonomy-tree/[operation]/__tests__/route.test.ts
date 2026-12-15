@@ -60,7 +60,9 @@ describe("taxonomy tree route", () => {
     await expect(json(response)).resolves.toEqual({
       rows: [{ taxon_id: "235", taxon_name: "Brucella abortus", genomes: 581 }],
     });
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=3600",
+    );
     expect(response.headers.get("Vary")).toBe("Cookie");
   });
 
@@ -86,9 +88,13 @@ describe("taxonomy tree route", () => {
 
     expect(response.status).toBe(200);
     await expect(json(response)).resolves.toEqual({ counts: { 235: 3 } });
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=300, s-maxage=3600",
+    );
+    expect(response.headers.get("Vary")).toBe("Cookie");
   });
 
-  it("forwards the session token to the upstream request", async () => {
+  it("forwards the session token to the upstream request and keeps the response private", async () => {
     setTestSession({ token: "bvbrc-token" });
     let authorization: string | null = null;
     server.use(
@@ -100,9 +106,11 @@ describe("taxonomy tree route", () => {
       }),
     );
 
-    await call("children", "?parentId=234");
+    const response = await call("children", "?parentId=234");
 
     expect(authorization).toBe("bvbrc-token");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("Vary")).toBe("Cookie");
   });
 
   it("rejects an unknown operation before it can mint a rate-limit bucket", async () => {

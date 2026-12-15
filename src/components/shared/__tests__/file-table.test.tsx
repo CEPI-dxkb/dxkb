@@ -420,3 +420,189 @@ describe("DataTable columnOrder identity", () => {
     expect(seen[seen.length - 1]).toBe(first);
   });
 });
+
+describe("FileTable column reordering", () => {
+  const threeColumns: ColumnDef<FileTableFeatures, Row>[] = [
+    ...columns,
+    { id: "owner", header: "Owner", accessorFn: () => "me" },
+  ];
+
+  function renderReorderable(layoutKey = "test-files", dndId = "table-a") {
+    return render(
+      <DataTable<Row>
+        data={rows}
+        columns={threeColumns}
+        defaultColumnOrder={["name", "size", "owner"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey={layoutKey}
+        dndId={dndId}
+      >
+        <Body />
+      </DataTable>,
+    );
+  }
+
+  function headerLabels() {
+    return screen
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent.trim());
+  }
+
+  it("reorders columns via drag-and-drop and persists to storage", () => {
+    renderReorderable();
+    expect(headerLabels()).toEqual(["Name", "Size", "Owner"]);
+
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+    const ownerHeader = screen.getByRole("columnheader", { name: /Owner/ });
+
+    const dataTransfer = {
+      effectAllowed: "",
+      dropEffect: "",
+      setData: vi.fn(),
+    };
+
+    fireEvent.dragStart(nameHandle, { dataTransfer });
+    expect(dataTransfer.setData).toHaveBeenCalledWith(
+      "text/plain",
+      "table-a:name",
+    );
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveClass(
+      "opacity-80",
+    );
+
+    fireEvent.dragOver(ownerHeader, { dataTransfer });
+    fireEvent.drop(ownerHeader, { dataTransfer });
+
+    expect(headerLabels()).toEqual(["Size", "Owner", "Name"]);
+    expect(storedLayout()).toStrictEqual({ order: ["size", "owner", "name"] });
+    expect(screen.getByRole("columnheader", { name: /Name/ })).not.toHaveClass(
+      "opacity-80",
+    );
+
+    // Dragging back to the default order removes the stored override.
+    fireEvent.dragStart(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+    );
+    fireEvent.dragOver(screen.getByRole("columnheader", { name: /Size/ }));
+    fireEvent.drop(screen.getByRole("columnheader", { name: /Size/ }));
+
+    expect(headerLabels()).toEqual(["Name", "Size", "Owner"]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("cancels drag state on dragEnd without changing order", () => {
+    renderReorderable();
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+    const nameHeader = screen.getByRole("columnheader", { name: /Name/ });
+
+    fireEvent.dragStart(nameHandle);
+    expect(nameHeader).toHaveClass("opacity-80");
+
+    fireEvent.dragEnd(nameHandle);
+    expect(nameHeader).not.toHaveClass("opacity-80");
+    expect(headerLabels()).toEqual(["Name", "Size", "Owner"]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("reorders columns via keyboard ArrowRight and ArrowLeft and clamps at edges", () => {
+    renderReorderable();
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+
+    // Already at index 0: ArrowLeft is a no-op.
+    fireEvent.keyDown(nameHandle, { key: "ArrowLeft" });
+    expect(headerLabels()).toEqual(["Name", "Size", "Owner"]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+
+    // Move right once.
+    fireEvent.keyDown(nameHandle, { key: "ArrowRight" });
+    expect(headerLabels()).toEqual(["Size", "Name", "Owner"]);
+    expect(storedLayout()).toStrictEqual({ order: ["size", "name", "owner"] });
+
+    // Move right to the end.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowRight" },
+    );
+    expect(headerLabels()).toEqual(["Size", "Owner", "Name"]);
+    expect(storedLayout()).toStrictEqual({ order: ["size", "owner", "name"] });
+
+    // Already at last index: ArrowRight is a no-op.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowRight" },
+    );
+    expect(headerLabels()).toEqual(["Size", "Owner", "Name"]);
+
+    // Move left once.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowLeft" },
+    );
+    expect(headerLabels()).toEqual(["Size", "Name", "Owner"]);
+    expect(storedLayout()).toStrictEqual({ order: ["size", "name", "owner"] });
+  });
+
+  it("ignores drops that did not originate from this table", () => {
+    renderReorderable();
+    const ownerHeader = screen.getByRole("columnheader", { name: /Owner/ });
+
+    fireEvent.dragOver(ownerHeader);
+    fireEvent.drop(ownerHeader);
+
+    expect(headerLabels()).toEqual(["Name", "Size", "Owner"]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("exposes screen-reader instructions via aria-describedby and announces keyboard reorders", () => {
+    renderReorderable();
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    expect(status).toHaveTextContent("");
+
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+    const sizeHandle = screen.getByRole("button", {
+      name: "Reorder Size column",
+    });
+    const instructionsId = nameHandle.getAttribute("aria-describedby");
+    expect(instructionsId).toBeTruthy();
+    expect(sizeHandle).toHaveAttribute("aria-describedby", instructionsId);
+    const instructions = document.getElementById(instructionsId ?? "");
+    expect(instructions).toHaveTextContent(
+      /use left and right arrow keys to reorder columns/i,
+    );
+
+    // No-op at edge leaves status empty.
+    fireEvent.keyDown(nameHandle, { key: "ArrowLeft" });
+    expect(status).toHaveTextContent("");
+
+    // Move right announces human-readable label, new position, and total count.
+    fireEvent.keyDown(nameHandle, { key: "ArrowRight" });
+    expect(status).toHaveTextContent("Moved Name column to position 2 of 3.");
+
+    // Move right again to the last position.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowRight" },
+    );
+    expect(status).toHaveTextContent("Moved Name column to position 3 of 3.");
+
+    // Move left announces the updated position.
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowLeft" },
+    );
+    expect(status).toHaveTextContent("Moved Name column to position 2 of 3.");
+  });
+});

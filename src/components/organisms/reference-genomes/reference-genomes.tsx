@@ -8,6 +8,7 @@ import {
 } from "@/lib/genome-view/value-links";
 import { fetchReferenceGenomes } from "@/lib/services/organisms/reference-genomes";
 
+import { compactReferenceGenomes } from "./compact-reference-genomes";
 import { LazyReferenceGenomesClient } from "./lazy-reference-genomes-client";
 
 export async function ReferenceGenomes({
@@ -33,7 +34,7 @@ export async function ReferenceGenomes({
   };
   return (
     <LazyReferenceGenomesClient
-      rows={rows}
+      rows={compactReferenceGenomes(rows)}
       counts={counts}
       total={total}
       hrefs={hrefs}

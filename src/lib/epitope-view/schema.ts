@@ -28,6 +28,4 @@ export const epitopeViewRecordSchema = z.looseObject({
 
 export type EpitopeViewRecord = z.infer<typeof epitopeViewRecordSchema>;
 
-export function isEpitopeId(value: string): boolean {
-  return value.length > 0 && value.length <= 1_000;
-}
+export { isEpitopeId } from "./id";

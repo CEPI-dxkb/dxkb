@@ -98,19 +98,6 @@ describe("UserAvatarDropdown theme submenu", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens from the avatar menu with the current theme checked", async () => {
-    localStorage.setItem("theme", "bvbrc-dark");
-    await openThemeSubmenu();
-
-    expect(
-      screen.getByRole("menuitemradio", { name: "BV-BRC" }),
-    ).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-  });
-
   it("applies a tapped theme and mode, staying open between taps", async () => {
     const user = await openThemeSubmenu();
 

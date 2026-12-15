@@ -1,3 +1,3 @@
 export * from "./profile";
 export * from "./query";
-export * from "./schema";
+export type { ProteinFeatureViewRecord } from "./schema";

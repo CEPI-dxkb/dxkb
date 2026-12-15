@@ -45,10 +45,4 @@ export const featureViewRecordSchema = z.looseObject({
 
 export type FeatureViewRecord = z.infer<typeof featureViewRecordSchema>;
 
-export function isFeatureId(value: string): boolean {
-  return value.length > 0 && value.length <= 1_000;
-}
-
-export function isPatricFeatureId(value: string): boolean {
-  return /^fig\|.+/.test(value);
-}
+export { isFeatureId, isPatricFeatureId } from "./id";

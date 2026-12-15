@@ -17,6 +17,7 @@ import {
   shortenTimeouts,
 } from "@/test-helpers/upstream-failures";
 import { allTermSearchTypes } from "@/constants/search-info";
+import { typeSearchSelectFields } from "@/lib/search/all-types-query";
 
 import { POST } from "../route";
 
@@ -103,16 +104,84 @@ describe("POST /api/data/search", () => {
     expect(seen[0].body.taxonomy).toEqual({
       dataType: "taxonomy",
       accept: "application/solr+json",
-      query:
-        "or(keyword(influenza),eq(other_names,%22influenza%22))&gt(genomes,1)&limit(10)&sort(-genomes)",
+      query: `or(keyword(influenza),eq(other_names,%22influenza%22))&gt(genomes,1)&select(${typeSearchSelectFields.taxonomy.join(",")})&limit(10)&sort(-genomes)`,
     });
     expect(seen[0].body.genome).toEqual({
       dataType: "genome",
       accept: "application/solr+json",
-      query:
-        "keyword(influenza)&ne(genome_status,Deprecated)&limit(10)&sort(+genome_status,+genome_quality,-score)",
+      query: `keyword(influenza)&ne(genome_status,Deprecated)&select(${typeSearchSelectFields.genome.join(",")})&limit(10)&sort(+genome_status,+genome_quality,-score)`,
     });
     expect(seen[0].authorization).toBeNull();
+  });
+
+  it("strips Solr responseHeader from every entry and clears docs on taxonGenomes counts", async () => {
+    let calls = 0;
+    captureUpstream(() => {
+      calls += 1;
+      return calls === 1
+        ? HttpResponse.json({
+            taxonomy: {
+              result: {
+                responseHeader: { status: 0, QTime: 12, params: { q: "*:*" } },
+                response: {
+                  numFound: 1,
+                  docs: [{ taxon_id: 11118, taxon_name: "Coronaviridae" }],
+                },
+              },
+            },
+            genome: {
+              result: {
+                responseHeader: { status: 0, QTime: 7, params: { q: "corona" } },
+                response: {
+                  numFound: 5,
+                  docs: [{ genome_id: "11118.1", genome_name: "CoV" }],
+                },
+              },
+            },
+          })
+        : HttpResponse.json({
+            "taxonGenomes:11118": {
+              result: {
+                responseHeader: { status: 0, QTime: 3 },
+                response: {
+                  numFound: 9_471_991,
+                  docs: [{ genome_id: "11118.1" }],
+                },
+              },
+            },
+          });
+    });
+
+    const response = await search({ keyword: "Coronaviridae" });
+    const body = await json<Record<string, unknown>>(response);
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
+      taxonomy: {
+        result: {
+          response: {
+            numFound: 1,
+            docs: [{ taxon_id: 11118, taxon_name: "Coronaviridae" }],
+          },
+        },
+      },
+      genome: {
+        result: {
+          response: {
+            numFound: 5,
+            docs: [{ genome_id: "11118.1", genome_name: "CoV" }],
+          },
+        },
+      },
+      "taxonGenomes:11118": {
+        result: {
+          response: {
+            numFound: 9_471_991,
+            docs: [],
+          },
+        },
+      },
+    });
   });
 
   it("searches with the signed-in user's token, as the lists it links to do", async () => {

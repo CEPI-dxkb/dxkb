@@ -63,8 +63,6 @@ export {
 } from "./circular-viewer";
 export { compareRegionScenarioOverrides } from "./compare-region";
 export {
-  msaMissingTreeError,
-  msaMissingTreePath,
   msaUnmatchedNewick,
   msaViewerOverrides,
   msaViewerUrl,
@@ -81,8 +79,6 @@ export {
   vaxpipe3ft7Overrides,
   vaxpipe3ft7RunSnapshot,
   vaxpipe3ft7Sample,
-  vaxpipeCancelOverrides,
-  vaxpipeCancelledSnapshot,
   vaxpipeCompletedSnapshot,
   vaxpipeManifestOverride,
   vaxpipeProgressedSnapshot,

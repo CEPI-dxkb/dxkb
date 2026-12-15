@@ -9,7 +9,10 @@ import {
   toAllTypesResults,
   typeSearchQuery,
 } from "../all-types-search";
-import { taxonGenomeCountQueries } from "../all-types-query";
+import {
+  taxonGenomeCountQueries,
+  typeSearchSelectFields,
+} from "../all-types-query";
 import { allTermSearchTypes } from "@/constants/search-info";
 import { DataRepositoryError } from "@/lib/data-api/client";
 import { keywordClauses } from "@/lib/data-api/rql";
@@ -29,37 +32,54 @@ import { server } from "@/test-helpers/msw-server";
 const searchRoute = `*${allTypesSearchPath}`;
 
 describe("typeSearchQuery", () => {
+  const selectClause = (id: keyof typeof typeSearchSelectFields) =>
+    `select(${typeSearchSelectFields[id].join(",")})`;
+
   it.each([
     [
       "taxonomy",
-      "or(keyword(influenza),eq(other_names,%22influenza%22))&gt(genomes,1)&limit(5)&sort(-genomes)",
+      `or(keyword(influenza),eq(other_names,%22influenza%22))&gt(genomes,1)&${selectClause("taxonomy")}&limit(5)&sort(-genomes)`,
     ],
     [
       "genome_feature",
-      "keyword(influenza)&ne(annotation,brc1)&ne(feature_type,source)&limit(5)&sort(+annotation,-score)",
+      `keyword(influenza)&ne(annotation,brc1)&ne(feature_type,source)&${selectClause("genome_feature")}&limit(5)&sort(+annotation,-score)`,
     ],
-    ["epitope", "keyword(influenza)&limit(5)&sort(-score)"],
-    ["strain", "keyword(influenza)&limit(5)&sort(-score)"],
+    ["epitope", `keyword(influenza)&${selectClause("epitope")}&limit(5)&sort(-score)`],
+    ["strain", `keyword(influenza)&${selectClause("strain")}&limit(5)&sort(-score)`],
   ])("builds the %s query", (id, expected) => {
     expect(typeSearchQuery(id, "influenza", 5)).toBe(expected);
+  });
+
+  it("projects every DXKB search type with valid RQL field names", () => {
+    for (const type of allTermSearchTypes) {
+      const query = typeSearchQuery(type.id, "influenza", 10);
+      const match = /&select\(([^)]+)\)&limit\(10\)/.exec(query);
+      expect(match, `expected select(...) for ${type.id}`).not.toBeNull();
+      const fields = match?.[1].split(",") ?? [];
+      expect(fields.length).toBeGreaterThan(0);
+      for (const field of fields) {
+        // RQL select() rejects digit-prefixed field names (e.g. strain segment columns).
+        expect(field).toMatch(/^[a-zA-Z_][a-zA-Z0-9_]*$/);
+      }
+    }
   });
 
   it.each([
     [
       "SARS-CoV-2",
-      "or(and(keyword(SARS),keyword(CoV),keyword(2)),eq(other_names,%22SARS%20CoV%202%22))&gt(genomes,1)&limit(5)&sort(-genomes)",
+      `or(and(keyword(SARS),keyword(CoV),keyword(2)),eq(other_names,%22SARS%20CoV%202%22))&gt(genomes,1)&${selectClause("taxonomy")}&limit(5)&sort(-genomes)`,
     ],
     [
       'SARS CoV "2"',
-      "or(and(keyword(SARS),keyword(CoV),keyword(%222%22)),eq(other_names,%22SARS%20CoV%202%22))&gt(genomes,1)&limit(5)&sort(-genomes)",
+      `or(and(keyword(SARS),keyword(CoV),keyword(%222%22)),eq(other_names,%22SARS%20CoV%202%22))&gt(genomes,1)&${selectClause("taxonomy")}&limit(5)&sort(-genomes)`,
     ],
     [
       "HIV-1",
-      "or(and(keyword(HIV),keyword(1)),eq(other_names,%22HIV%201%22))&gt(genomes,1)&limit(5)&sort(-genomes)",
+      `or(and(keyword(HIV),keyword(1)),eq(other_names,%22HIV%201%22))&gt(genomes,1)&${selectClause("taxonomy")}&limit(5)&sort(-genomes)`,
     ],
     [
       'HIV "1"',
-      "or(and(keyword(HIV),keyword(%221%22)),eq(other_names,%22HIV%201%22))&gt(genomes,1)&limit(5)&sort(-genomes)",
+      `or(and(keyword(HIV),keyword(%221%22)),eq(other_names,%22HIV%201%22))&gt(genomes,1)&${selectClause("taxonomy")}&limit(5)&sort(-genomes)`,
     ],
   ])(
     "also matches the Taxa card's %s against other names, where abbreviations live",
@@ -81,7 +101,7 @@ describe("typeSearchQuery", () => {
 
   it("leaves Deprecated genomes out of the Genomes count, as the list it links to does", () => {
     expect(typeSearchQuery("genome", "Coronaviridae", 10)).toBe(
-      "keyword(Coronaviridae)&ne(genome_status,Deprecated)&limit(10)&sort(+genome_status,+genome_quality,-score)",
+      `keyword(Coronaviridae)&ne(genome_status,Deprecated)&${selectClause("genome")}&limit(10)&sort(+genome_status,+genome_quality,-score)`,
     );
   });
 
@@ -113,7 +133,7 @@ describe("typeSearchQuery", () => {
       expect(listBase).toBe(nonDeprecatedGenomeClause);
       const cardClauses = typeSearchQuery("genome", keyword, 10)
         .split("&")
-        .filter((part) => !/^(limit|sort)\(/.test(part));
+        .filter((part) => !/^(select|limit|sort)\(/.test(part));
       expect(cardClauses).toEqual([
         rqlAnd(...keywordClauses(listState.keyword ?? "", "exact")),
         listBase,

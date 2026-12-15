@@ -4,6 +4,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   forwardRef,
   useImperativeHandle,
@@ -26,24 +27,6 @@ import {
   type Row,
   type RowData,
 } from "@tanstack/react-table";
-import {
-  DndContext,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  closestCenter,
-  type DragEndEvent,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
-import {
-  arrayMove,
-  SortableContext,
-  horizontalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { applyColumnOrder, sameOrder } from "@/lib/table-layout";
@@ -127,6 +110,31 @@ function columnSizeValue(size: number | undefined) {
   return size === undefined ? undefined : `${String(size)}px`;
 }
 
+function getColumnLabel(header: unknown, fallbackId: string): string {
+  return typeof header === "string" && header.length > 0 ? header : fallbackId;
+}
+
+function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: number): T[] {
+  const next = [...list];
+  const [removed] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, removed);
+  return next;
+}
+
+function setDragTransfer(
+  dataTransfer: DataTransfer | undefined,
+  payload: string,
+) {
+  if (!dataTransfer) return;
+  dataTransfer.effectAllowed = "move";
+  dataTransfer.setData("text/plain", payload);
+}
+
+function setDropEffect(dataTransfer: DataTransfer | undefined) {
+  if (!dataTransfer) return;
+  dataTransfer.dropEffect = "move";
+}
+
 export function useDataTableBody<T extends RowData>() {
   const context = useContext(DataTableBodyContext);
   if (!context) {
@@ -159,6 +167,15 @@ function DraggableTableHeader<T extends RowData>({
   size,
   widthSetting,
   isResizing,
+  isDragging,
+  dropEdge,
+  reorderInstructionsId,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onKeyboardReorder,
   onResizeStart,
   onSort,
   sort,
@@ -167,6 +184,15 @@ function DraggableTableHeader<T extends RowData>({
   size: number | undefined;
   widthSetting: number | undefined;
   isResizing: boolean;
+  isDragging: boolean;
+  dropEdge: "left" | "right" | null;
+  reorderInstructionsId: string;
+  onDragStart: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDragOver: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDragLeave: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDrop: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
+  onDragEnd: () => void;
+  onKeyboardReorder: (columnId: string, delta: -1 | 1) => void;
   onResizeStart: (
     columnId: string,
     event: React.PointerEvent<HTMLElement>,
@@ -174,22 +200,9 @@ function DraggableTableHeader<T extends RowData>({
   onSort: (field: string) => void;
   sort: DataTableSort;
 }) {
-  const {
-    attributes,
-    isDragging,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({
-    id: header.column.id,
-  });
-
   const meta = header.column.columnDef.meta;
   const style = {
     "--col-size": columnSizeValue(size),
-    "--drag-transform": CSS.Translate.toString(transform),
-    transition,
   } as CSSProperties;
 
   const isFirst = header.index === 0;
@@ -198,7 +211,7 @@ function DraggableTableHeader<T extends RowData>({
     meta?.headerClassName ?? (isFirst ? "pl-6" : "pl-2"),
     // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
     meta?.className ?? "",
-    "relative w-(--col-size) max-w-(--col-size) min-w-(--col-size) transform-(--drag-transform) whitespace-nowrap",
+    "relative w-(--col-size) max-w-(--col-size) min-w-(--col-size) whitespace-nowrap",
     // No z-index at rest: a positioned cell with one is a stacking context, so
     // the next cell's opaque background would paint over this cell's half of
     // the resize handle.
@@ -207,34 +220,70 @@ function DraggableTableHeader<T extends RowData>({
   const isLast = header.index === (header.headerGroup?.headers.length ?? 0) - 1;
 
   const sortField = meta?.sortField;
-  const label = header.column.columnDef.header as string;
+  const label = getColumnLabel(header.column.columnDef.header, header.column.id);
   const minSize = header.column.columnDef.minSize ?? 40;
   const maxSize = header.column.columnDef.maxSize ?? 1000;
   const resizeWithKeyboard = (delta: number) => {
-    const size = Math.min(
+    const nextSize = Math.min(
       maxSize,
       Math.max(minSize, header.column.getSize() + delta),
     );
     header.getContext().table.setColumnSizing((current) => ({
       ...current,
-      [header.column.id]: size,
+      [header.column.id]: nextSize,
     }));
   };
 
   return (
     <TableHead
-      ref={setNodeRef}
       colSpan={header.colSpan}
       data-column-id={header.column.id}
       variant="surface"
       className={className}
       style={style}
+      onDragOver={(event) => {
+        onDragOver(header.column.id, event);
+      }}
+      onDragLeave={(event) => {
+        onDragLeave(header.column.id, event);
+      }}
+      onDrop={(event) => {
+        onDrop(header.column.id, event);
+      }}
     >
+      {dropEdge && (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-y-1 z-20 w-0.5 bg-info",
+            dropEdge === "left" ? "left-0" : "right-0",
+          )}
+        />
+      )}
       <div className="relative flex w-full items-center gap-1 py-0">
         <div
-          className="inline-flex cursor-grab touch-none select-none active:cursor-grabbing"
-          {...attributes}
-          {...listeners}
+          role="button"
+          tabIndex={0}
+          draggable
+          aria-label={`Reorder ${label} column`}
+          aria-roledescription="sortable"
+          aria-describedby={reorderInstructionsId}
+          onDragStart={(event) => {
+            onDragStart(header.column.id, event);
+          }}
+          onDragEnd={onDragEnd}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              event.stopPropagation();
+              onKeyboardReorder(header.column.id, -1);
+            } else if (event.key === "ArrowRight") {
+              event.preventDefault();
+              event.stopPropagation();
+              onKeyboardReorder(header.column.id, 1);
+            }
+          }}
+          className="inline-flex cursor-grab touch-none rounded select-none focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
         >
           <FlexRender header={header} />
         </div>
@@ -443,21 +492,87 @@ function DataTableInner<T extends RowData>(
     enableColumnResizing: true,
   });
 
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      const oldIndex = columnOrder.indexOf(active.id as string);
-      const newIndex = columnOrder.indexOf(over.id as string);
-      if (oldIndex === -1 || newIndex === -1) return;
-      setColumnOrder(arrayMove(columnOrder, oldIndex, newIndex));
+  const reorderInstructionsId = useId();
+  const [reorderAnnouncement, setReorderAnnouncement] = useState("");
+  const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
+
+  const announceColumnMove = (columnId: string, newIndex: number) => {
+    const label = getColumnLabel(
+      table.getColumn(columnId)?.columnDef.header,
+      columnId,
+    );
+    setReorderAnnouncement(
+      `Moved ${label} column to position ${String(newIndex + 1)} of ${String(columnOrder.length)}.`,
+    );
+  };
+
+  const handleColumnDragStart = (
+    columnId: string,
+    event: React.DragEvent<HTMLElement>,
+  ) => {
+    if (pointerResize !== null) {
+      event.preventDefault();
+      return;
+    }
+    setDraggedColumn(columnId);
+    setDragTransfer(event.dataTransfer, `${dndId}:${columnId}`);
+  };
+
+  const handleColumnDragOver = (
+    columnId: string,
+    event: React.DragEvent<HTMLElement>,
+  ) => {
+    if (draggedColumn === null) return;
+    event.preventDefault();
+    setDropEffect(event.dataTransfer);
+    if (dragOverColumn !== columnId) {
+      setDragOverColumn(columnId);
     }
   };
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, {}),
-    useSensor(TouchSensor, {}),
-    useSensor(KeyboardSensor, {}),
-  );
+  const handleColumnDragLeave = (
+    columnId: string,
+    event: React.DragEvent<HTMLElement>,
+  ) => {
+    if (
+      dragOverColumn === columnId &&
+      !event.currentTarget.contains(event.relatedTarget as Node | null)
+    ) {
+      setDragOverColumn(null);
+    }
+  };
+
+  const handleColumnDrop = (
+    targetColumnId: string,
+    event: React.DragEvent<HTMLElement>,
+  ) => {
+    event.preventDefault();
+    const sourceColumnId = draggedColumn;
+    setDraggedColumn(null);
+    setDragOverColumn(null);
+    if (sourceColumnId === null || sourceColumnId === targetColumnId) return;
+    const oldIndex = columnOrder.indexOf(sourceColumnId);
+    const newIndex = columnOrder.indexOf(targetColumnId);
+    if (oldIndex === -1 || newIndex === -1) return;
+    setColumnOrder(moveItem(columnOrder, oldIndex, newIndex));
+    announceColumnMove(sourceColumnId, newIndex);
+  };
+
+  const handleColumnDragEnd = () => {
+    setDraggedColumn(null);
+    setDragOverColumn(null);
+  };
+
+  const handleKeyboardReorder = (columnId: string, delta: -1 | 1) => {
+    const oldIndex = columnOrder.indexOf(columnId);
+    const newIndex = oldIndex + delta;
+    if (oldIndex === -1 || newIndex < 0 || newIndex >= columnOrder.length) {
+      return;
+    }
+    setColumnOrder(moveItem(columnOrder, oldIndex, newIndex));
+    announceColumnMove(columnId, newIndex);
+  };
 
   useEffect(() => {
     const { resized, reset } = pendingWidthCommitRef.current;
@@ -594,70 +709,93 @@ function DataTableInner<T extends RowData>(
       )}
       onKeyDown={wrappedKeyDown}
     >
-      <DndContext
-        id={dndId}
-        collisionDetection={closestCenter}
-        modifiers={[restrictToHorizontalAxis]}
-        onDragEnd={handleColumnDragEnd}
-        sensors={sensors}
+      <p id={reorderInstructionsId} className="sr-only">
+        Use Left and Right arrow keys to reorder columns.
+      </p>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
       >
-        {/* No min-w-max: Chrome gives a fixed-layout table with a percentage
-            width a near-infinite max-content width. */}
-        <div className="relative">
-          <Table disableScrollWrapper className="table-fixed">
-            <TableHeader variant="sticky-surface" className="sticky top-0 z-20">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  <SortableContext
-                    items={columnOrder}
-                    strategy={horizontalListSortingStrategy}
+        {reorderAnnouncement}
+      </div>
+      {/* No min-w-max: Chrome gives a fixed-layout table with a percentage
+          width a near-infinite max-content width. */}
+      <div className="relative" data-dnd-id={dndId}>
+        <Table disableScrollWrapper className="table-fixed">
+          <TableHeader variant="sticky-surface" className="sticky top-0 z-20">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => {
+                  const columnId = header.column.id;
+                  const draggedIndex =
+                    draggedColumn === null
+                      ? -1
+                      : columnOrder.indexOf(draggedColumn);
+                  const targetIndex = columnOrder.indexOf(columnId);
+                  const dropEdge =
+                    dragOverColumn === columnId &&
+                    draggedColumn !== null &&
+                    draggedColumn !== columnId &&
+                    draggedIndex !== -1 &&
+                    targetIndex !== -1
+                      ? draggedIndex > targetIndex
+                        ? "left"
+                        : "right"
+                      : null;
+                  return (
+                    <DraggableTableHeader
+                      key={header.id}
+                      header={header}
+                      size={
+                        pointerResize?.widths?.[columnId] ??
+                        columnSizes[columnId]
+                      }
+                      widthSetting={
+                        pointerResize?.settings?.[columnId] ??
+                        columnSizes[columnId]
+                      }
+                      isResizing={pointerResize?.columnId === columnId}
+                      isDragging={draggedColumn === columnId}
+                      dropEdge={dropEdge}
+                      reorderInstructionsId={reorderInstructionsId}
+                      onDragStart={handleColumnDragStart}
+                      onDragOver={handleColumnDragOver}
+                      onDragLeave={handleColumnDragLeave}
+                      onDrop={handleColumnDrop}
+                      onDragEnd={handleColumnDragEnd}
+                      onKeyboardReorder={handleKeyboardReorder}
+                      onResizeStart={startPointerResize}
+                      onSort={onSort}
+                      sort={sort}
+                    />
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              (skeleton ?? <TableSkeleton columns={skeletonColumns} />)
+            ) : (
+              <DataTableBodyContext.Provider
+                value={
+                  {
+                    rows,
+                    columnOrder,
+                    colSpan,
+                  } as unknown as DataTableBodyContextValue<
+                    Record<string, unknown>
                   >
-                    {headerGroup.headers.map((header) => (
-                      <DraggableTableHeader
-                        key={header.id}
-                        header={header}
-                        size={
-                          pointerResize?.widths?.[header.column.id] ??
-                          columnSizes[header.column.id]
-                        }
-                        widthSetting={
-                          pointerResize?.settings?.[header.column.id] ??
-                          columnSizes[header.column.id]
-                        }
-                        isResizing={
-                          pointerResize?.columnId === header.column.id
-                        }
-                        onResizeStart={startPointerResize}
-                        onSort={onSort}
-                        sort={sort}
-                      />
-                    ))}
-                  </SortableContext>
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                (skeleton ?? <TableSkeleton columns={skeletonColumns} />)
-              ) : (
-                <DataTableBodyContext.Provider
-                  value={
-                    {
-                      rows,
-                      columnOrder,
-                      colSpan,
-                    } as unknown as DataTableBodyContextValue<
-                      Record<string, unknown>
-                    >
-                  }
-                >
-                  {children}
-                </DataTableBodyContext.Provider>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </DndContext>
+                }
+              >
+                {children}
+              </DataTableBodyContext.Provider>
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

@@ -161,7 +161,7 @@ describe.each(lookupCases)(
           code: "malformed_response",
         });
       } else {
-        await expect(rejection).rejects.toBeInstanceOf(z.ZodError);
+        await expect(rejection).rejects.toBeInstanceOf(z.core.$ZodError);
       }
     });
 

@@ -22,6 +22,8 @@ export const dataQueryKeys = {
     [...dataQueryKeys.resource(resource), "export", request] as const,
 };
 
+export const collectionStaleTimeMs = 60_000;
+
 export function collectionQueryOptions<
   Row extends Record<string, unknown> = Record<string, unknown>,
 >(
@@ -33,7 +35,7 @@ export function collectionQueryOptions<
     queryKey: dataQueryKeys.collection(resource, request),
     queryFn: ({ signal }) => repository.collection<Row>(resource, request, signal),
     placeholderData: keepPreviousData,
-    staleTime: 0,
+    staleTime: collectionStaleTimeMs,
   });
 }
 
@@ -136,6 +138,6 @@ export function facetCountQueryOptions(
       );
       return { ...result, facets: { [field]: result.facets[field] } };
     },
-    staleTime: 0,
+    staleTime: collectionStaleTimeMs,
   });
 }

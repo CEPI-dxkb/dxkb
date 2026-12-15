@@ -1,11 +1,9 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { siteTitle, siteTitleTemplate } from "@/lib/page-title";
-import { Geist, Geist_Mono } from "next/font/google";
 import { TailwindIndicator } from "@/components/ui/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "sonner";
-import { ErrorToastDefaults } from "@/components/error-toast-defaults";
+import { DeferredToaster } from "@/components/deferred-toaster";
 import { Providers } from "./providers";
 import { AuthBoundary } from "@/lib/auth/provider";
 import { getCurrentUser } from "@/lib/auth/server/actions";
@@ -16,18 +14,6 @@ import { CopilotDockShell } from "@/components/copilot/copilot-dock-shell";
 import { CopilotSurfaces } from "@/components/copilot/copilot-surfaces";
 import { UiPreferencesProvider } from "@/lib/ui-preferences/provider";
 import { readUiPreferences } from "@/lib/ui-preferences/server";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 /**
  * One title pattern (DXKBCORE-408): a page names itself, most specific first
@@ -52,7 +38,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} min-h-full`}
+      className="min-h-full"
       suppressHydrationWarning
     >
       <body className="min-h-screen">
@@ -71,15 +57,7 @@ export default async function RootLayout({
                 </CopilotProvider>
               </UiPreferencesProvider>
             </AuthBoundary>
-            <Toaster
-              richColors
-              position="top-right"
-              offset={{ top: "4.5rem" }}
-              duration={3000}
-              // A "\n" in a description is a line break, not a space.
-              toastOptions={{ classNames: { description: "whitespace-pre-line" } }}
-            />
-            <ErrorToastDefaults />
+            <DeferredToaster />
           </ThemeProvider>
           <TailwindIndicator />
         </Providers>

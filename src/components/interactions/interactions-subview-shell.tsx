@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CollectionToolbarLayoutProvider } from "@/components/views/collection-filters/toolbar-layout";
 import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
 import { useChildCollectionUrlState } from "@/hooks/views/use-child-collection-url-state";
-import { focusSelectionRef } from "@/lib/interactions/graph-selections";
+import { focusSelectionRef } from "@/lib/interactions/graph-selection-ref";
 import type {
   GNode,
   GraphCameraView,
@@ -35,7 +37,27 @@ import {
 import { scopedStructuralRql } from "@/lib/views/scoped-structural-rql";
 import { replaceQuery } from "@/lib/url";
 
-import { InteractionsGraph } from "./interactions-graph";
+function GraphLoading() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading graph"
+      className="flex min-h-0 flex-1 flex-col gap-2"
+    >
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="min-h-96 w-full flex-1" />
+    </div>
+  );
+}
+
+const LazyInteractionsGraph = dynamic(
+  () =>
+    import("./interactions-graph").then((module) => module.InteractionsGraph),
+  {
+    ssr: false,
+    loading: GraphLoading,
+  },
+);
 
 const tableUrlKey = "interactions";
 const buildGraphStructuralRql = interactionCollectionProfile.buildStructuralRql;
@@ -264,28 +286,30 @@ export function InteractionsSubviewShell({
           />
         </TabsContent>
         <TabsContent value="graph" className="flex min-h-0 flex-1 flex-col">
-          <InteractionsGraph
-            rql={graphRql}
-            scopeRql={scopedRql}
-            keywordValue={keyword}
-            onKeywordChange={handleKeywordChange}
-            filters={tableState.filters}
-            facetRql={facetRql}
-            onFilterChange={handleFilterChange}
-            focusId={focusId}
-            onFocusNode={handleFocusNode}
-            selection={
-              graphSelection
-                ? { ...graphSelection, onClear: handleClearShowInGraph }
-                : undefined
-            }
-            layout={layout}
-            onLayoutChange={handleLayoutChange}
-            selected={selected}
-            onSelectedChange={handleSelectedChange}
-            camera={camera}
-            onCameraChange={handleCameraChange}
-          />
+          {view === "graph" ? (
+            <LazyInteractionsGraph
+              rql={graphRql}
+              scopeRql={scopedRql}
+              keywordValue={keyword}
+              onKeywordChange={handleKeywordChange}
+              filters={tableState.filters}
+              facetRql={facetRql}
+              onFilterChange={handleFilterChange}
+              focusId={focusId}
+              onFocusNode={handleFocusNode}
+              selection={
+                graphSelection
+                  ? { ...graphSelection, onClear: handleClearShowInGraph }
+                  : undefined
+              }
+              layout={layout}
+              onLayoutChange={handleLayoutChange}
+              selected={selected}
+              onSelectedChange={handleSelectedChange}
+              camera={camera}
+              onCameraChange={handleCameraChange}
+            />
+          ) : null}
         </TabsContent>
       </CollectionToolbarLayoutProvider>
     </Tabs>

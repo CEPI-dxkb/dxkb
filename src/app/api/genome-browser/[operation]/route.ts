@@ -99,13 +99,23 @@ async function answer(
   if (blocked) return blocked;
 
   try {
-    return NextResponse.json(await readOperation(operation, request));
+    const data = await readOperation(operation, request);
+    const publicCache =
+      process.env.E2E_MOCK_ENABLED !== "1" && !(await readSession());
+    return NextResponse.json(data, {
+      headers: {
+        "Cache-Control": publicCache
+          ? "public, max-age=300, s-maxage=3600"
+          : "private, no-store",
+        Vary: "Cookie",
+      },
+    });
   } catch (error) {
     return dataApiErrorResponse(error);
   }
 }
 
-/** Every answer, failures included, depends on the caller's cookie, so the headers are applied at the one place responses leave (`GET`). */
+/** Failures and authenticated answers stay private; anonymous 200s carry public cache headers with `Vary: Cookie`. */
 function markPrivate(response: NextResponse): NextResponse {
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Vary", "Cookie");
@@ -116,5 +126,9 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ operation: string }> },
 ): Promise<NextResponse> {
-  return markPrivate(await answer(request, context));
+  const response = await answer(request, context);
+  if (!response.headers.has("Cache-Control")) {
+    return markPrivate(response);
+  }
+  return response;
 }

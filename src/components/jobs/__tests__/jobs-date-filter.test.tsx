@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import {
@@ -105,7 +105,9 @@ describe("JobsDateFilter applied filter", () => {
     await user.click(screen.getByRole("button", { name: /^Between/ }));
 
     expect(screen.getByRole("combobox")).toHaveTextContent("Between");
-    expect(selectedDays()).toEqual(["2026-09-08", "2026-09-09", "2026-09-10"]);
+    await waitFor(() => {
+      expect(selectedDays()).toEqual(["2026-09-08", "2026-09-09", "2026-09-10"]);
+    });
   });
 
   it("offers the condition it derived for a one-sided filter", async () => {
@@ -115,7 +117,9 @@ describe("JobsDateFilter applied filter", () => {
     await user.click(screen.getByRole("button", { name: /^On or before/ }));
 
     expect(screen.getByRole("combobox")).toHaveTextContent("On or before");
-    expect(selectedDays()).toEqual(["2026-09-10"]);
+    await waitFor(() => {
+      expect(selectedDays()).toEqual(["2026-09-10"]);
+    });
   });
 
   it("keeps the condition the user picked once the props come back", async () => {

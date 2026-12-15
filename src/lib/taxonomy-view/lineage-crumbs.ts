@@ -1,4 +1,5 @@
-import { isTaxonId, type TaxonomyViewRecord } from "./schema";
+import { isTaxonId } from "./id";
+import type { TaxonomyViewRecord } from "./schema";
 
 export interface LineageCrumb {
   taxonId: string;

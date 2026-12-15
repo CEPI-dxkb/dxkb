@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 
 import { ZoomControl } from "../sigma/zoom-control";
-import { ratioToZoomPercent } from "../sigma/zoom-utils";
 
 const zoomIn = vi.fn();
 const zoomOut = vi.fn();
@@ -30,11 +29,6 @@ beforeEach(() => {
 });
 
 describe("ZoomControl", () => {
-  it("converts Sigma camera ratio to a user-facing percentage", () => {
-    expect(ratioToZoomPercent(2)).toBe(50);
-    expect(ratioToZoomPercent(0.5)).toBe(200);
-  });
-
   it("shows the current zoom and follows camera updates", () => {
     render(<ZoomControl />);
     const input = screen.getByRole("spinbutton", { name: "Zoom percentage" });

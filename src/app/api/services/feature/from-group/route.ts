@@ -13,6 +13,14 @@ interface FeatureGroupBody {
   feature_group_path?: unknown;
 }
 
+const featureGroupSelectFields = [
+  "feature_id",
+  "patric_id",
+  "product",
+  "feature_type",
+  "genome_id",
+] as const;
+
 export const POST = withAuth(async (request: NextRequest, { token }) => {
   const body = (await request.json()) as FeatureGroupBody;
   const featureGroupPath: string =
@@ -25,7 +33,7 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
   // The path is encoded but FeatureGroup() itself must not be.
   const encodedPath = encodeURIComponent(featureGroupPath.trim());
 
-  const queryString = `?in(feature_id,FeatureGroup(${encodedPath}))&limit(1000,0)`;
+  const queryString = `?in(feature_id,FeatureGroup(${encodedPath}))&select(${featureGroupSelectFields.join(",")})&limit(1000,0)`;
   const url = `${getRequiredEnv("BVBRC_WEBSITE_API_URL")}/genome_feature/${queryString}`;
 
   const response = await fetchUpstream(

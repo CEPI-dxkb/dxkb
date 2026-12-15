@@ -36,12 +36,22 @@ describe("registry reconciliation", () => {
     );
   });
 
-  it("reads sortability from the registry, not from the field map it is handed", () => {
-    // `DataField.sortable` is folded into the registry, which `validateSort`
-    // enforces, so a contradicting flag here changes nothing.
+  it("reconciles sortability against registryFields when provided, overriding the field map", () => {
+    // When authoritative `registryFields` are supplied, a contradicting flag in
+    // the field map changes nothing.
     const derived = deriveFieldMetadata(
       map(field("comments", { sortable: true })),
-      { resource: "genome" },
+      { resource: "genome", registryFields: resourceRegistry.genome.fields },
+    );
+
+    expect(derived.columns[0].sortable).toBe(false);
+    expect(derived.sorts).toEqual([]);
+  });
+
+  it("keeps array-valued fields unsortable even when the field map marks them sortable", () => {
+    const derived = deriveFieldMetadata(
+      map(field("taxon_lineage_ids", { sortable: true })),
+      { resource: "strain" },
     );
 
     expect(derived.columns[0].sortable).toBe(false);
@@ -55,6 +65,7 @@ describe("column and sort derivation", () => {
     resource: DataResource;
     field: DataField;
     hiddenColumns?: "collapse" | "omit";
+    registryFields?: (typeof resourceRegistry)[DataResource]["fields"];
     column: { visible: boolean; sortable: boolean } | "omitted";
     sorted: boolean;
   }
@@ -100,7 +111,7 @@ describe("column and sort derivation", () => {
     {
       name: "a metadata-unsortable scalar keeps its column but drops the sort",
       resource: "genome",
-      field: field("comments"),
+      field: field("comments", { sortable: false }),
       column: { visible: true, sortable: false },
       sorted: false,
     },
@@ -141,9 +152,10 @@ describe("column and sort derivation", () => {
       sorted: false,
     },
     {
-      name: "a field absent from the registry is not sortable",
+      name: "a field absent from registryFields is not sortable",
       resource: "strain",
       field: field("no_such_strain_field"),
+      registryFields: resourceRegistry.strain.fields,
       column: { visible: true, sortable: false },
       sorted: false,
     },
@@ -153,6 +165,7 @@ describe("column and sort derivation", () => {
     const derived = deriveFieldMetadata(map(testCase.field), {
       resource: testCase.resource,
       hiddenColumns: testCase.hiddenColumns,
+      registryFields: testCase.registryFields,
     });
     const name = testCase.field.field;
 

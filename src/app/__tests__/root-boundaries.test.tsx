@@ -28,7 +28,7 @@ describe("root error.tsx", () => {
     const reset = vi.fn();
     render(<RootError error={serverError()} reset={reset} retry={retry} />);
 
-    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "Main" })).toBeInTheDocument();
     expect(await screen.findByText("footer")).toBeInTheDocument();
     const alert = screen.getByRole("alert");
     expect(

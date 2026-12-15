@@ -26,11 +26,25 @@ export function parseContentRangeTotal(header: string | null): number | null {
 }
 
 /**
+ * Fields read by the Taxa Tree table, tree state, and row InfoPanel.
+ */
+export const taxonChildrenSelectFields = [
+  "taxon_id",
+  "taxon_name",
+  "taxon_rank",
+  "parent_id",
+  "genomes",
+  "lineage_names",
+  "genetic_code",
+  "other_names",
+] as const;
+
+/**
  * The gt(genomes,1) filter is replicated verbatim for byte-parity with legacy;
  * SOLR returns some genomes:1 rows anyway.
  */
 export function taxonChildrenClause(parentId: number): string {
-  return `and(gt(genomes,1),eq(parent_id,${String(parentId)}))&sort(+taxon_name)`;
+  return `and(gt(genomes,1),eq(parent_id,${String(parentId)}))&select(${taxonChildrenSelectFields.join(",")})&sort(+taxon_name)`;
 }
 
 /**
@@ -38,7 +52,7 @@ export function taxonChildrenClause(parentId: number): string {
  * parent with no qualifying children out of the response.
  */
 export function taxonChildCountsClause(parentIds: number[]): string {
-  return `and(gt(genomes,1),in(parent_id,(${parentIds.join(",")})))&facet((field,parent_id),(mincount,1))&limit(1)`;
+  return `and(gt(genomes,1),in(parent_id,(${parentIds.join(",")})))&facet((field,parent_id),(mincount,1))&select(taxon_id)&limit(1)`;
 }
 
 function malformedFacets(detail: string): DataApiError {

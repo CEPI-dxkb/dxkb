@@ -20,7 +20,7 @@ export const outageServiceNamespaces = {
   ],
   workspace: ["workspace"],
   "app-service": ["app-service"],
-  data: ["data", "data-service", "bvbrc-website"],
+  data: ["data", "bvbrc-website"],
   gowe: ["gowe"],
 } as const satisfies Record<string, readonly string[]>;
 export type OutageService = keyof typeof outageServiceNamespaces;

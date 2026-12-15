@@ -35,7 +35,11 @@ export function MetadataLink({
   }
   if (classification === "internal") {
     return (
-      <Link href={href} className={cn(metadataLinkClassName, className)}>
+      <Link
+        href={href}
+        prefetch={false}
+        className={cn(metadataLinkClassName, className)}
+      >
         {children}
       </Link>
     );
@@ -66,7 +70,7 @@ export function MetadataLinkButton({
     return (
       <Button
         nativeButton={false}
-        render={<Link href={href} />}
+        render={<Link href={href} prefetch={false} />}
         size="sm"
       >
         {children}

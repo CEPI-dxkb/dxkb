@@ -9,15 +9,19 @@ import { GeoDistribution } from "../geo-distribution";
 const baseUrl = "https://bvbrc.test/api-for-website";
 
 // The map itself (d3, topology files) is covered in geo-distribution-client
-// tests; here it reports the data the server component handed it.
+// tests; here it reports the compact data the server component handed it.
 vi.mock("../geo-distribution-client", () => ({
   GeoDistributionClient: ({
     data,
   }: {
-    data: { countryData: Record<string, number> };
+    data: { countries: Record<string, readonly [number, ...unknown[]]> };
   }) => (
     <div data-testid="geo-distribution-client">
-      {JSON.stringify(data.countryData)}
+      {JSON.stringify(
+        Object.fromEntries(
+          Object.entries(data.countries).map(([name, entry]) => [name, entry[0]]),
+        ),
+      )}
     </div>
   ),
 }));

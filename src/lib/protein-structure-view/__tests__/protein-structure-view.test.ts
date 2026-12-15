@@ -11,10 +11,10 @@ import {
   parseProteinStructureMode,
   proteinStructureCollectionProfile,
   proteinStructureStructuralRql,
-  proteinStructureViewRecordSchema,
   resolveProteinStructureSources,
   featureProteinStructureRql,
 } from "@/lib/protein-structure-view";
+import { proteinStructureViewRecordSchema } from "../schema";
 import { aliasPath, valueImportsMatching } from "@/test-helpers/static-imports";
 
 describe("Protein Structure view contracts", () => {

@@ -2,11 +2,11 @@ import {
   epitopeAssayRql,
   epitopeCollectionProfile,
   epitopeStructuralRql,
-  epitopeViewRecordSchema,
   isEpitopeId,
   parseEpitopeCollectionState,
   parseEpitopeTab,
 } from "@/lib/epitope-view";
+import { epitopeViewRecordSchema } from "../schema";
 
 describe("Epitope view contracts", () => {
   it("preserves backend relevance order by default", () => {

@@ -5,6 +5,7 @@ import {
   PageHeaderCrumbs,
   PageHeaderDetails,
 } from "@/components/headers/page-header";
+import { diffTabAvailability } from "@/components/organisms/landing-shell/tab-availability-delta";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views/entity-view-shell";
 import { FastaDownloadButtons } from "@/components/views/fasta-download-buttons";
@@ -156,10 +157,13 @@ export function FeatureMember({
     );
   const tabs = featureRailTabs(feature, compareNow);
   // Never rejects: `resolveCompareRegionAvailability` answers a failed lookup
-  // with its reason.
-  const streamedTabs =
+  // with its reason. Stream only the availability delta so Lucide icons are
+  // never serialized twice over the RSC stream.
+  const streamedAvailability =
     compare instanceof Promise
-      ? compare.then((answer) => featureRailTabs(feature, answer))
+      ? compare.then((answer) =>
+          diffTabAvailability(tabs, buildFeatureTabs(feature, answer)),
+        )
       : undefined;
   // `name` is `featureDisplayName`; the identifiers that differ from it follow.
   const { name, details } = featureHeaderParts(feature);
@@ -200,7 +204,7 @@ export function FeatureMember({
         ) : undefined
       }
       tabs={tabs}
-      streamedTabs={streamedTabs}
+      streamedAvailability={streamedAvailability}
       activeTab={activeTab}
       defaultTab="overview"
       guideUrl={guideUrls.features}

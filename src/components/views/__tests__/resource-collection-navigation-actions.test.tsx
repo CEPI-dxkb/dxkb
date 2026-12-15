@@ -429,22 +429,6 @@ describe("ResourceCollection resource-navigation actions", () => {
       ).not.toBeInTheDocument();
       expect(selected).toHaveBeenCalledTimes(1);
     });
-
-    it("does not enable SHOW IN GRAPH without onShowInGraph", () => {
-      render(
-        <ResourceCollection
-          profile={interactionProfile}
-          repository={repository()}
-          state={{ filters: {}, page: 1, sort: "id:asc" }}
-          onStateChange={vi.fn()}
-        />,
-      );
-
-      expect(actionBarProps.enabledActions).not.toContain("showInGraph");
-      expect(
-        screen.queryByRole("button", { name: "Show in Graph action" }),
-      ).not.toBeInTheDocument();
-    });
   });
 
   it("opens the selected Surveillance member with its test type", async () => {

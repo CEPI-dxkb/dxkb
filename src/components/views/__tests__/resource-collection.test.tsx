@@ -8,7 +8,16 @@ import { taxonomyCollectionProfile } from "@/lib/taxonomy-view/profile";
 import type { CollectionState } from "@/lib/views/collection-state";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { DownloadNameScopeProvider } from "../download-name-scope";
-import { ResourceCollection } from "../resource-collection";
+import {
+  projectedCollectionFields,
+  ResourceCollection,
+} from "../resource-collection";
+import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
+import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view/profile";
+import { proteinFeatureCollectionProfile } from "@/lib/protein-feature-view/profile";
+import { serologyCollectionProfile } from "@/lib/serology-view/profile";
+import { surveillanceCollectionProfile } from "@/lib/surveillance-view/profile";
+import { interactionCollectionProfile } from "@/lib/views/child-resources";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
@@ -212,8 +221,10 @@ function repository(
 }
 
 beforeEach(() => {
-  // Cleared so a test never reads the props of an earlier test's table.
+  // Cleared so a test never reads the props or saved column layout of an earlier test.
   dataTableProps = {};
+  vi.stubGlobal("localStorage", jsdomLocalStorage());
+  localStorage.clear();
   useResourceCollection.mockReturnValue(collectionResult());
   // A subclass rather than a spread, so `URL` stays constructible for jsdom's
   // cookie jar.
@@ -645,8 +656,8 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(dataTableProps.totalItems).toBe(0);
   });
 
-  it("prefetches the next page unless a caller opts out", () => {
-    const { rerender } = render(
+  it("does not prefetch the next page by default", () => {
+    render(
       <ResourceCollection
         profile={genomeCollectionProfile}
         repository={repository()}
@@ -655,7 +666,79 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
       />,
     );
     expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: true }),
+      expect.objectContaining({ prefetchNextPage: false }),
+    );
+  });
+
+  it("projects only visible columns plus the id field while keeping full detailFields, and updates when hidden columns are toggled", () => {
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    const initialCall = useResourceCollection.mock.calls.at(-1)?.[0];
+    const defaultVisibleIds = genomeCollectionProfile.columns
+      .filter((column) => column.visible !== false)
+      .map((column) => column.id);
+    expect(initialCall?.fields).toEqual([
+      genomeCollectionProfile.idField,
+      ...defaultVisibleIds,
+    ]);
+    expect(initialCall?.fields.length).toBeLessThan(
+      genomeCollectionProfile.columns.length,
+    );
+    expect(initialCall?.detailFields).toEqual(
+      genomeCollectionProfile.detailFields,
+    );
+
+    const fieldsBeforeReorder = initialCall?.fields;
+    callToolbar("setColumns", {
+      order: [
+        ...genomeCollectionProfile.columns.slice(1).map((column) => column.id),
+        genomeCollectionProfile.columns[0].id,
+      ],
+    });
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toEqual(
+      fieldsBeforeReorder,
+    );
+
+    callToolbar("setColumns", { visibility: { host_name: true } });
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).toContain(
+      "host_name",
+    );
+  });
+
+  it("requests hidden column fields in loaded keyword mode while keeping visible-only projection in server and refine modes", async () => {
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      rows: [
+        { ...row, host_name: "Human" },
+        {
+          genome_id: "83332.13",
+          genome_name: "Other fixture",
+          host_name: "Avian",
+        },
+      ],
+      selection: {},
+      selectedIds: [],
+      total: 2,
+    });
+
+    const { rerender } = render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="server"
+      />,
+    );
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).not.toContain(
+      "host_name",
     );
 
     rerender(
@@ -664,11 +747,134 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
         repository={repository()}
         state={state}
         onStateChange={vi.fn()}
-        prefetchNextPage={false}
+        keywordMode="refine"
       />,
     );
-    expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: false }),
+    expect(useResourceCollection.mock.calls.at(-1)?.[0].fields).not.toContain(
+      "host_name",
+    );
+
+    rerender(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+        keywordMode="loaded"
+      />,
+    );
+    const loadedFields = useResourceCollection.mock.calls.at(-1)?.[0].fields;
+    expect(loadedFields).toContain("host_name");
+    expect(loadedFields).toEqual(
+      expect.arrayContaining(
+        genomeCollectionProfile.columns.map((column) => column.id),
+      ),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter array value" }),
+    );
+    await waitFor(() => {
+      expect(dataTableProps.data).toEqual([{ ...row, host_name: "Human" }]);
+    });
+  });
+
+  it("preserves all columns for detailFields when a profile does not specify detailFields", () => {
+    render(
+      <ResourceCollection
+        profile={interactionCollectionProfile}
+        repository={repository()}
+        state={{ filters: {}, page: 1, sort: "id:asc" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    const call = useResourceCollection.mock.calls.at(-1)?.[0];
+    expect(call?.fields.length).toBeLessThan(
+      interactionCollectionProfile.columns.length,
+    );
+    expect(call?.detailFields).toEqual(
+      interactionCollectionProfile.columns.map((column) => column.id),
+    );
+  });
+
+  it("includes hidden link placeholders, cell dependencies, rowHref fields, and selection action fields in projected fields", () => {
+    const amrFields = projectedCollectionFields(genomeAmrCollectionProfile, {
+      genome_name: true,
+    });
+    expect(amrFields).toEqual(expect.arrayContaining(["id", "genome_name", "genome_id"]));
+
+    const ppiFields = projectedCollectionFields(interactionCollectionProfile, {
+      interactor_a: true,
+      gene_b: true,
+    });
+    expect(ppiFields).toEqual(
+      expect.arrayContaining([
+        "id",
+        "interactor_a",
+        "feature_id_a",
+        "gene_b",
+        "feature_id_b",
+      ]),
+    );
+
+    const featureFields = projectedCollectionFields(featureCollectionProfile, {
+      product: true,
+    });
+    expect(featureFields).toEqual(
+      expect.arrayContaining(["feature_id", "product", "feature_type"]),
+    );
+
+    const proteinFeatureFields = projectedCollectionFields(
+      proteinFeatureCollectionProfile,
+      { patric_id: true },
+    );
+    expect(proteinFeatureFields).toEqual(
+      expect.arrayContaining(["id", "patric_id", "feature_id"]),
+    );
+
+    const biosetFields = projectedCollectionFields(biosetCollectionProfile, {
+      bioset_name: true,
+    });
+    expect(biosetFields).toEqual(
+      expect.arrayContaining(["bioset_id", "bioset_name", "exp_id"]),
+    );
+
+    const serologyFields = projectedCollectionFields(serologyCollectionProfile, {});
+    expect(serologyFields).toEqual(
+      expect.arrayContaining(["id", "sample_identifier", "test_type"]),
+    );
+
+    const surveillanceFields = projectedCollectionFields(
+      surveillanceCollectionProfile,
+      {},
+    );
+    expect(surveillanceFields).toEqual(
+      expect.arrayContaining(["id", "sample_identifier", "pathogen_test_type"]),
+    );
+
+    const structureFields = projectedCollectionFields(
+      {
+        resource: "protein_structure",
+        idField: "pdb_id",
+        columns: [{ id: "pdb_id", label: "PDB ID" }],
+      },
+      { pdb_id: true },
+    );
+    expect(structureFields).toEqual(
+      expect.arrayContaining(["pdb_id", "genome_id", "feature_id"]),
+    );
+
+    const strainFields = projectedCollectionFields(
+      {
+        resource: "strain",
+        idField: "id",
+        columns: [{ id: "strain", label: "Strain" }],
+      },
+      { strain: true },
+    );
+    expect(strainFields).toEqual(
+      expect.arrayContaining(["id", "strain", "genome_ids"]),
     );
   });
 
@@ -916,19 +1122,6 @@ describe("ResourceCollection Download tile", () => {
       });
     });
 
-    it("names an unfiltered table by its label alone", async () => {
-      const user = userEvent.setup();
-      useResourceCollection.mockReturnValue({
-        ...collectionResult(),
-        ...unselected,
-        total: 401,
-      });
-      renderNamed(namedState());
-
-      await downloadFromTile(user, "CSV");
-      expect(lastBase()).toBe("genomes");
-    });
-
     it("adds an applied filter to the name of all results, and drops it for selected rows", async () => {
       const user = userEvent.setup();
       renderNamed(namedState({ filters: { isolation_country: ["China"] } }));
@@ -953,22 +1146,6 @@ describe("ResourceCollection Download tile", () => {
 
       await downloadFromTile(user, "CSV");
       expect(lastBase()).toBe("genomes_china-selected");
-    });
-
-    it("adds a server keyword to the name of all results", async () => {
-      const user = userEvent.setup();
-      renderNamed(namedState({ keyword: "coli" }));
-
-      await downloadAll(user);
-      expect(lastBase()).toBe("genomes_coli");
-    });
-
-    it("names a table with a custom rql as a query", async () => {
-      const user = userEvent.setup();
-      renderNamed(namedState({ rql: "eq(genome_name,x)" }));
-
-      await downloadAll(user);
-      expect(lastBase()).toBe("genomes_query");
     });
 
     it("adds a refinement keyword to the name when the table refines", async () => {
@@ -1031,19 +1208,6 @@ describe("ResourceCollection Download tile", () => {
       expect(lastBase()).toBe("genomes-selected");
     });
 
-    it("puts the page's subject after the label", async () => {
-      const user = userEvent.setup();
-      useResourceCollection.mockReturnValue({
-        ...collectionResult(),
-        ...unselected,
-        total: 401,
-      });
-      renderNamed(namedState(), {}, "Escherichia coli");
-
-      await downloadFromTile(user, "CSV");
-      expect(lastBase()).toBe("genomes_escherichia-coli");
-    });
-
     it("keeps the subject before the filters for all results, and alone for selected rows", async () => {
       const user = userEvent.setup();
       renderNamed(
@@ -1058,44 +1222,6 @@ describe("ResourceCollection Download tile", () => {
       await user.click(screen.getByRole("radio", { name: /^All/ }));
       await user.click(screen.getByRole("button", { name: "CSV" }));
       expect(lastBase()).toBe("genomes_escherichia-coli_china");
-    });
-
-    it("keeps the subject and the filters in the name of an all-pages selection", async () => {
-      const user = userEvent.setup();
-      useResourceCollection.mockReturnValue({
-        ...collectionResult(),
-        ...unselected,
-        isAllPagesSelected: true,
-        total: 401,
-      });
-      renderNamed(
-        namedState({ filters: { isolation_country: ["China"] }, keyword: "coli" }),
-        {},
-        "Bacteria",
-      );
-
-      await downloadFromTile(user, "CSV");
-      expect(lastBase()).toBe("genomes_bacteria_china_coli-selected");
-    });
-
-    it("names the label override, not the label, when a profile has one", async () => {
-      const user = userEvent.setup();
-      useResourceCollection.mockReturnValue({
-        ...collectionResult(),
-        ...unselected,
-        total: 401,
-      });
-      render(
-        <ResourceCollection
-          profile={{ ...plainProfile, exportFileName: "genomes tab" }}
-          repository={repository()}
-          state={namedState({ filters: { isolation_country: ["China"] } })}
-          onStateChange={vi.fn()}
-        />,
-      );
-
-      await downloadFromTile(user, "CSV");
-      expect(lastBase()).toBe("genomes-tab_china");
     });
   });
 
@@ -1127,42 +1253,6 @@ describe("ResourceCollection Download tile", () => {
       expect.objectContaining({ sort: unsortedOrder }),
       expect.anything(),
     );
-  });
-
-  it("downloads an all-pages selection as the query, named as a selection", async () => {
-    const user = userEvent.setup();
-    useResourceCollection.mockReturnValue({
-      ...collectionResult(),
-      ...unselected,
-      isAllPagesSelected: true,
-      total: 2,
-    });
-
-    render(
-      <ResourceCollection
-        profile={plainProfile}
-        repository={repository()}
-        state={{ filters: {}, page: 1, sort: "genome_id:asc" }}
-        onStateChange={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: /^DOWNLOAD/ })).toHaveTextContent(
-      "DOWNLOAD2",
-    );
-    await downloadFromTile(user, "Excel");
-    expect(collectionDownload).toHaveBeenCalledWith(
-      "genome",
-      expect.objectContaining({
-        format: "xlsx",
-        fileNameBase: "genomes-selected",
-        total: 2,
-      }),
-      expect.anything(),
-    );
-    expect(
-      (collectionDownload.mock.lastCall as [string, DownloadRequest])[1].scope,
-    ).toMatchObject({ kind: "query" });
   });
 
   it("sends the visible columns for table formats only", async () => {

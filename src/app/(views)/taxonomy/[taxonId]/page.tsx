@@ -6,6 +6,7 @@ import { upstreamOutageMessage } from "@/components/errors/record-load-failure";
 import { taxonHeaderProps } from "@/components/organisms/taxon-header";
 import { upstreamServices } from "@/lib/api/upstream-failure";
 import { OrganismLandingShell } from "@/components/organisms/landing-shell/landing-shell";
+import { diffTabAvailability } from "@/components/organisms/landing-shell/tab-availability-delta";
 import { buildTaxonViews } from "@/components/organisms/taxon-views";
 import type {
   OrganismLandingConfig,
@@ -114,10 +115,11 @@ export default async function TaxonomyPage({ params, searchParams }: TaxonomyPag
   const phyloManifest = await phyloManifestPromise;
 
   const { config, navItems } = taxonomyViews(taxonId, taxon, phyloManifest);
-  // Never rejects. Streamed so the counts never hold the page: the rail first
-  // shows the policy gates alone, then the data check disables empty tabs.
-  const streamedViews = getSharedTabAvailability(taxonId).then((availability) =>
-    applyTabAvailability(navItems, availability),
+  // Never rejects. Streamed as an availability delta so the counts never hold
+  // the page and tab icons are never serialized a second time over RSC.
+  const streamedAvailability = getSharedTabAvailability(taxonId).then(
+    (availability) =>
+      diffTabAvailability(navItems, applyTabAvailability(navItems, availability)),
   );
 
   return (
@@ -126,7 +128,7 @@ export default async function TaxonomyPage({ params, searchParams }: TaxonomyPag
       views={navItems}
       activeViewKey={tab}
       tabParam={tab ?? null}
-      streamedViews={streamedViews}
+      streamedAvailability={streamedAvailability}
       header={taxonHeaderProps(taxon, config.displayName)}
     />
   );

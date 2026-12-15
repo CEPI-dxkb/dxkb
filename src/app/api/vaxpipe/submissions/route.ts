@@ -12,6 +12,12 @@ import {
   type GoweResult,
 } from "@/lib/vaxpipe/gowe-http";
 import { buildRunList } from "@/lib/vaxpipe/run-list";
+import {
+  captureRunsListGeneration,
+  getCachedRunsList,
+  invalidateRunsListCache,
+  setCachedRunsList,
+} from "@/lib/vaxpipe/runs-list-cache";
 import { submitVaxpipeRun } from "@/lib/vaxpipe/server";
 
 /** Pages of 100 read per list: GoWe's search also matches other users' runs (an admin sees everyone's), so the count a page can hold is not the user's. */
@@ -43,6 +49,14 @@ function submissionRows(data: unknown): unknown[] | null {
  * page that does not answer fails the list with the usual "did not respond".
  */
 export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
+  const cached = getCachedRunsList(userId, token);
+  if (cached) {
+    return NextResponse.json(cached, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+
+  const generation = captureRunsListGeneration(userId, token);
   const budget = AbortSignal.timeout(upstreamTimeoutMs.gowe);
   const signal = AbortSignal.any([request.signal, budget]);
   try {
@@ -100,10 +114,11 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
       // short.
       if (!addsRun) break;
     }
-    return NextResponse.json(
-      { runs: buildRunList(rows, { userId }), hasMore },
-      { headers: { "Cache-Control": "private, no-store" } },
-    );
+    const payload = { runs: buildRunList(rows, { userId }), hasMore };
+    setCachedRunsList(userId, token, payload, generation);
+    return NextResponse.json(payload, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Vaxpipe runs list failed:", error);
     return upstreamFailureResponse(error, upstreamServices.gowe);
@@ -115,7 +130,7 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
  * no Vaxpipe app. The body is the form's parameters, checked again here with the
  * form's own schema because the browser is not trusted to have run it.
  */
-export const POST = withAuth(async (request: NextRequest, { token }) => {
+export const POST = withAuth(async (request: NextRequest, { token, userId }) => {
   const body: unknown = await request.json().catch(() => null);
   const parsed = vaxpipeSubmitSchema.safeParse(body);
   if (!parsed.success) {
@@ -130,6 +145,7 @@ export const POST = withAuth(async (request: NextRequest, { token }) => {
 
   try {
     const submission = await submitVaxpipeRun(token, parsed.data);
+    invalidateRunsListCache(userId, token);
     return NextResponse.json({
       success: true,
       job: [{ id: submission.id }],

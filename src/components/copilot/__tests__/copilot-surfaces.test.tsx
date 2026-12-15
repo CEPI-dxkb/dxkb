@@ -17,13 +17,29 @@ import { CopilotSurfaces } from "../copilot-surfaces";
 import { fakeCopilot, type CopilotValue } from "./fixtures/fake-copilot";
 
 vi.mock("../copilot-provider", () => ({ useCopilot: vi.fn() }));
-// Both lazy surfaces (the panel in the side dock, the floating window) render as this stub: a
-// composer, and a control portaled out of the panel the way the header's menus are.
+// Both lazy chat bodies (the panel in the side dock, the floating window) render as this stub: a
+// composer, and a control portaled out of the panel the way the header's menus are. The dock and
+// edge tab themselves are tested synchronously here via their real components.
 vi.mock("next/dynamic", async () => {
   const { createPortal } = await import("react-dom");
   return {
-    default: () =>
-      function LazySurface(props: { variant?: string; minimized?: boolean }) {
+    default: (loader: () => Promise<unknown>) => {
+      const source = loader.toString();
+      if (source.includes("copilot-side-dock")) {
+        return function DynamicSideDock(
+          props: React.ComponentProps<typeof CopilotSideDock>,
+        ) {
+          return <CopilotSideDock {...props} />;
+        };
+      }
+      if (source.includes("copilot-edge-tab")) {
+        return function DynamicEdgeTab(
+          props: React.ComponentProps<typeof CopilotEdgeTab>,
+        ) {
+          return <CopilotEdgeTab {...props} />;
+        };
+      }
+      return function LazySurface(props: { variant?: string; minimized?: boolean }) {
         return (
           <div
             data-testid="lazy"
@@ -34,7 +50,8 @@ vi.mock("next/dynamic", async () => {
             {createPortal(<button type="button">Portaled menu item</button>, document.body)}
           </div>
         );
-      },
+      };
+    },
   };
 });
 

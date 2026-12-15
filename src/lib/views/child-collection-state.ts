@@ -1,4 +1,4 @@
-import { booleanFilterValues } from "@/lib/data-api/resources";
+import { booleanFilterValues } from "@/lib/data-api/errors";
 import {
   parseCollectionState,
   serializeCollectionState,

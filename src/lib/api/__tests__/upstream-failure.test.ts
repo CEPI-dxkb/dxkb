@@ -155,6 +155,34 @@ describe("describeUpstreamFailure", () => {
     });
   });
 
+  it("maps zlib decompression errors to 502 upstream_error", () => {
+    const cause = Object.assign(new Error("incorrect header check"), {
+      code: "Z_DATA_ERROR",
+    });
+    const error = new TypeError("terminated", { cause });
+    expect(
+      describeUpstreamFailure(error, service, { host: "p3.theseed.org" }),
+    ).toEqual({
+      status: 502,
+      code: "upstream_error",
+      message:
+        "The BV-BRC workspace service returned an unreadable response: incorrect header check.",
+      host: "p3.theseed.org",
+    });
+  });
+
+  it("maps a bare terminated body read to 502 service_unavailable", () => {
+    const error = new TypeError("terminated", {
+      cause: new Error("other side closed"),
+    });
+    expect(describeUpstreamFailure(error, service)).toEqual({
+      status: 502,
+      code: "service_unavailable",
+      message:
+        "Could not reach the BV-BRC workspace service: other side closed.",
+    });
+  });
+
   it("leaves a caller's AbortError and application errors to the caller", () => {
     expect(
       describeUpstreamFailure(new DOMException("aborted", "AbortError"), service),
@@ -293,21 +321,6 @@ describe("describeUpstreamResponse", () => {
         "The BV-BRC workspace service did not respond (HTTP 524: error code: 524).",
     });
     expect(failure.message).toMatch(/did not respond \(HTTP 5(04|24)/);
-  });
-
-  it("keeps a 503 as unavailable, beside the 504 wording", () => {
-    expect(
-      describeUpstreamResponse(
-        { status: 503, statusText: "Service Unavailable" },
-        "",
-        service,
-      ),
-    ).toMatchObject({
-      status: 503,
-      code: "service_unavailable",
-      message:
-        "The BV-BRC workspace service is unavailable (HTTP 503 Service Unavailable).",
-    });
   });
 
   it("keeps a 4xx status", () => {

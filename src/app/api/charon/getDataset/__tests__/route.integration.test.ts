@@ -23,11 +23,15 @@ function recordRemote(request: Request) {
   remoteRequests.push(`${request.method} ${prefix}`);
 }
 
-function request(prefix: string, type?: string) {
+function request(
+  prefix: string,
+  type?: string,
+  headers?: Record<string, string>,
+) {
   const url = new URL("http://localhost/api/charon/getDataset");
   url.searchParams.set("prefix", prefix);
   if (type !== undefined) url.searchParams.set("type", type);
-  return new NextRequest(url);
+  return new NextRequest(url, headers ? { headers } : undefined);
 }
 
 beforeEach(async () => {
@@ -173,4 +177,37 @@ describe("GET /api/charon/getDataset with the real store", () => {
       });
     },
   );
+
+  it("emits a weak ETag and answers 304 Not Modified when If-None-Match matches", async () => {
+    await writeFile(join(datasetDir, "Influenza-A-Virus_H3N2_HA.json"), main);
+
+    const first = await GET(
+      request("nextstrain-viewer/Influenza-A-Virus/H3N2/HA"),
+    );
+    const etag = first.headers.get("etag");
+
+    expect(first.status).toBe(200);
+    expect(etag).toMatch(/^W\/"[0-9a-f]{16}"$/);
+
+    const cached = await GET(
+      request("nextstrain-viewer/Influenza-A-Virus/H3N2/HA", undefined, {
+        "If-None-Match": etag ?? "",
+      }),
+    );
+    expect(cached.status).toBe(304);
+    expect(cached.body).toBeNull();
+    await expect(cached.text()).resolves.toBe("");
+    expect(cached.headers.get("etag")).toBe(etag);
+    expect(cached.headers.get("cache-control")).toBe(
+      "public, max-age=300, stale-while-revalidate=3600",
+    );
+
+    const mismatch = await GET(
+      request("nextstrain-viewer/Influenza-A-Virus/H3N2/HA", undefined, {
+        "If-None-Match": 'W/"0000000000000000"',
+      }),
+    );
+    expect(mismatch.status).toBe(200);
+    await expect(mismatch.text()).resolves.toBe(main);
+  });
 });

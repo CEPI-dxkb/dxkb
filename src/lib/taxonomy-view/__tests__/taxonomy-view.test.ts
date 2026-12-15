@@ -6,8 +6,8 @@ import {
   taxonomyFeaturesHref,
   taxonomyGenomesHref,
   taxonomyStructuralRql,
-  taxonomyViewRecordSchema,
 } from "@/lib/taxonomy-view";
+import { taxonomyViewRecordSchema } from "../schema";
 
 describe("Taxonomy view contract", () => {
   it("parses canonical collection state and composes multi-value facets", () => {

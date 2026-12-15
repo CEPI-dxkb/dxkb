@@ -2,8 +2,9 @@ import {
   LandingShellClient,
   type LandingHeaderProps,
 } from "./landing-shell-client";
+import type { TabAvailabilityMap } from "./tab-availability-delta";
 
-export type { LandingHeaderProps };
+export type { LandingHeaderProps, TabAvailabilityMap };
 import type {
   OrganismLandingConfig,
   OrganismLandingNavItem,
@@ -21,11 +22,11 @@ interface OrganismLandingShellProps {
   /** The header's parts (e.g. `taxonHeaderProps(...)`); defaults to an "Organisms" header. */
   header?: LandingHeaderProps;
   /**
-   * Views that replace `views` in the rail once they resolve (a data check
-   * that disables empty tabs). The active view is still chosen from `views`.
-   * Must not reject.
+   * Availability deltas merged onto `views` in the rail once they resolve
+   * (a data check that disables empty tabs). The active view is still chosen
+   * from `views`. Must not reject.
    */
-  streamedViews?: Promise<readonly OrganismLandingView[]>;
+  streamedAvailability?: Promise<TabAvailabilityMap<OrganismViewKey>>;
 }
 
 function toNavItems(
@@ -66,7 +67,7 @@ export function OrganismLandingShell({
   activeViewKey,
   tabParam,
   header,
-  streamedViews,
+  streamedAvailability,
 }: OrganismLandingShellProps) {
   const defaultView = config.defaultView ?? "overview";
   const requestedKey = isOrganismViewKey(activeViewKey, views) ? activeViewKey : defaultView;
@@ -86,7 +87,7 @@ export function OrganismLandingShell({
       activeView={activeView.key}
       defaultView={defaultView}
       navItems={navItems}
-      streamedNavItems={streamedViews?.then(toNavItems)}
+      streamedAvailability={streamedAvailability}
       header={header}
       layout={activeView.layout ?? "scroll"}
       tabParam={tabParam}

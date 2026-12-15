@@ -8,7 +8,8 @@ import {
   ownCompareRegionPeg,
   type CompareRegionAvailability,
 } from "./compare-region-peg";
-import { isPatricFeatureId, type FeatureViewRecord } from "./schema";
+import { isPatricFeatureId } from "./id";
+import type { FeatureViewRecord } from "./schema";
 
 async function findTwinPeg(rql: string): Promise<string | null> {
   const repository = await createServerDataRepository({ readScope: "query" });

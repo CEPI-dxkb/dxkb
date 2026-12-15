@@ -35,7 +35,7 @@ const unverifiedUser: AuthUser = {
 };
 
 describe("DesktopNavbar for a session the profile service could not verify", () => {
-  it("keeps the account menu and explains the outage instead of offering Sign In", () => {
+  it("keeps the account menu and explains the outage instead of offering Sign In", async () => {
     render(
       <AuthBoundary user={unverifiedUser}>
         <DesktopNavbar />
@@ -43,7 +43,7 @@ describe("DesktopNavbar for a session the profile service could not verify", () 
     );
 
     expect(
-      screen.getByRole("button", { name: "Account menu" }),
+      await screen.findByRole("button", { name: "Account menu" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Sign In" }),

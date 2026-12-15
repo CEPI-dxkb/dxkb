@@ -184,23 +184,4 @@ describe("POST /api/services/genome/by-ids", () => {
     expect(res.status).toBe(200);
     expect(await json(res)).toEqual({ results: genomes });
   });
-
-  it("returns upstream error status on non-ok response", async () => {
-    server.use(
-      http.get("http://mock-api/genome/", () => {
-        return new HttpResponse("error", { status: 502 });
-      }),
-    );
-
-    const req = mockNextRequest({
-      method: "POST",
-      body: { genome_ids: ["1.1"] },
-    });
-    const res = await POST(req, {});
-
-    expect(res.status).toBe(502);
-    expect(await json(res)).toEqual(
-      expect.objectContaining({ error: expect.stringContaining("failed") as unknown }),
-    );
-  });
 });

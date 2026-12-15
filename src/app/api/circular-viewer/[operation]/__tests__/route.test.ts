@@ -3,7 +3,12 @@ vi.mock("server-only", () => ({}));
 
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
-import { json, makeRouteContext, mockNextRequest } from "@/test-helpers/api-route-helpers";
+import {
+  json,
+  makeRouteContext,
+  mockNextRequest,
+  setTestSession,
+} from "@/test-helpers/api-route-helpers";
 import { GET } from "../route";
 
 let nextIpOctet = 10;
@@ -24,6 +29,13 @@ function expectPrivateNoStore(response: Response) {
   expect(response.headers.get("Vary")).toBe("Cookie");
 }
 
+function expectPublicCache(response: Response) {
+  expect(response.headers.get("Cache-Control")).toBe(
+    "public, max-age=300, s-maxage=3600",
+  );
+  expect(response.headers.get("Vary")).toBe("Cookie");
+}
+
 beforeEach(() => {
   process.env.NEXT_PUBLIC_DATA_API = "https://data.test";
 });
@@ -33,7 +45,27 @@ afterEach(() => {
 });
 
 describe("circular viewer route", () => {
-  it("answers a genome's sequences, never shared-cached", async () => {
+  it("answers an anonymous contigs read with public cache headers and Vary: Cookie", async () => {
+    server.use(
+      http.get("https://data.test/genome_sequence/", () =>
+        HttpResponse.json([
+          { sequence_id: "s1", accession: "NC_000962", length: 4411532, gc_content: 65.61, topology: "circular" },
+        ]),
+      ),
+    );
+    const response = await call("contigs", "genomeId=83332.12");
+    expect(response.status).toBe(200);
+    expectPublicCache(response);
+    expect(await json(response)).toEqual({
+      contigs: [
+        { accession: "NC_000962", sequenceId: "s1", length: 4411532, gcContent: 65.61, topology: "circular" },
+      ],
+      truncated: false,
+    });
+  });
+
+  it("keeps authenticated responses private", async () => {
+    setTestSession({ token: "secret-token", userId: "alice" });
     server.use(
       http.get("https://data.test/genome_sequence/", () =>
         HttpResponse.json([
@@ -44,12 +76,6 @@ describe("circular viewer route", () => {
     const response = await call("contigs", "genomeId=83332.12");
     expect(response.status).toBe(200);
     expectPrivateNoStore(response);
-    expect(await json(response)).toEqual({
-      contigs: [
-        { accession: "NC_000962", sequenceId: "s1", length: 4411532, gcContent: 65.61, topology: "circular" },
-      ],
-      truncated: false,
-    });
   });
 
   it("answers a specialty-gene track through its features", async () => {

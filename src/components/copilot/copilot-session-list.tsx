@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
 import { AlertCircle, MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -33,12 +32,46 @@ import {
 } from "@/lib/copilot/client";
 import type { CopilotSessionSummary } from "@/lib/copilot/types";
 
+const relativeTimeFormatter = new Intl.RelativeTimeFormat("en", {
+  numeric: "auto",
+});
+
+export function formatRelativeTime(date: Date, now = Date.now()): string {
+  const diffSeconds = Math.round((date.getTime() - now) / 1000);
+  const absSeconds = Math.abs(diffSeconds);
+  if (absSeconds < 45) {
+    return diffSeconds <= 0 ? "just now" : "in a moment";
+  }
+  const absMinutes = Math.round(absSeconds / 60);
+  if (absMinutes < 60) {
+    return relativeTimeFormatter.format(Math.round(diffSeconds / 60), "minute");
+  }
+  const absHours = Math.round(absSeconds / 3600);
+  if (absHours < 24) {
+    return relativeTimeFormatter.format(Math.round(diffSeconds / 3600), "hour");
+  }
+  const absDays = Math.round(absSeconds / 86_400);
+  if (absDays < 30) {
+    return relativeTimeFormatter.format(Math.round(diffSeconds / 86_400), "day");
+  }
+  const absMonths = Math.round(absDays / 30);
+  if (absMonths < 12) {
+    return relativeTimeFormatter.format(
+      Math.sign(diffSeconds) * absMonths,
+      "month",
+    );
+  }
+  const absYears = Math.round(absDays / 365);
+  return relativeTimeFormatter.format(
+    Math.sign(diffSeconds) * Math.max(1, absYears),
+    "year",
+  );
+}
+
 function when(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? null
-    : formatDistanceToNow(date, { addSuffix: true });
+  return Number.isNaN(date.getTime()) ? null : formatRelativeTime(date);
 }
 
 function RenameForm({

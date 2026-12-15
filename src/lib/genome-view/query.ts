@@ -1,13 +1,15 @@
 import {
   booleanFilterValues,
+  DataApiValidationError,
+} from "@/lib/data-api/errors";
+import { keywordQuery } from "@/lib/data-api/keyword-terms";
+import {
   keywordClauses,
   parseRql,
   serializeRql,
   validateRql,
-} from "@/lib/data-api";
-import { keywordQuery } from "@/lib/data-api/keyword-terms";
-import { DataApiValidationError } from "@/lib/data-api/resources";
-import type { RqlExpression } from "@/lib/data-api/rql";
+  type RqlExpression,
+} from "@/lib/data-api/rql";
 import {
   nonDeprecatedGenomeClause,
   type GenomeQueryScope,

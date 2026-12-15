@@ -106,9 +106,7 @@ describe("ResourceChildCollection paging to a page that is not loaded yet", () =
     const user = userEvent.setup();
     const { container } = renderInteractionsTable();
     await screen.findByText(/Showing 1-1 of 650 results/);
-    await waitFor(() => {
-      expect(requestedPages).toContain(2);
-    });
+    expect(requestedPages).toEqual([1]);
     expect(skeletons(container)).toHaveLength(0);
 
     await user.click(within(pager()).getByRole("button", { name: "3" }));
@@ -126,20 +124,65 @@ describe("ResourceChildCollection paging to a page that is not loaded yet", () =
     expect(screen.getByText(/Showing 401-401 of 650 results/)).toBeVisible();
   });
 
-  it("shows a prefetched page straight away, with no skeleton", async () => {
+  it("shows an already-loaded page straight away, with no skeleton", async () => {
     const user = userEvent.setup();
     const { container, client } = renderInteractionsTable();
     await screen.findByText(/Showing 1-1 of 650 results/);
-    await waitFor(() => {
-      expect(requestedPages).toContain(2);
-    });
+    expect(requestedPages).toEqual([1]);
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await screen.findByText(/Showing 201-201 of 650 results/);
     await waitFor(() => {
       expect(client.isFetching()).toBe(0);
     });
+    expect(requestedPages).toEqual([1, 2]);
 
-    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await user.click(screen.getByRole("button", { name: "Prev page" }));
 
-    expect(screen.getByText(/Showing 201-201 of 650 results/)).toBeVisible();
+    expect(screen.getByText(/Showing 1-1 of 650 results/)).toBeVisible();
     expect(skeletons(container)).toHaveLength(0);
+    expect(requestedPages).toEqual([1, 2]);
+  });
+});
+
+describe("ResourceChildCollection with nothing to show", () => {
+  it("says No results inside the table when the scope has no rows", async () => {
+    server.use(
+      http.get("/api/data/ppi", () =>
+        HttpResponse.json({
+          rows: [],
+          total: 0,
+          facets: {},
+          page: 1,
+          pageSize: resourceCollectionPageSize,
+        }),
+      ),
+    );
+    renderInteractionsTable();
+
+    expect(await screen.findByText("No results")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the table frame under an alert with the route's message and Retry when the read fails", async () => {
+    const timedOut =
+      "The BV-BRC Data API did not respond (timed out after 60 s).";
+    server.use(
+      http.get("/api/data/ppi", () =>
+        HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 }),
+      ),
+    );
+    renderInteractionsTable();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load interactions");
+    expect(alert).toHaveTextContent(timedOut);
+    expect(
+      within(alert).getByRole("button", { name: "Retry" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/Showing 0-0 of 0 results/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
   });
 });

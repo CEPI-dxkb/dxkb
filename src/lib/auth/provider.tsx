@@ -3,7 +3,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import * as authClient from "@/lib/auth/client";
 import { clearAccountCaches } from "@/lib/account-caches";
@@ -14,6 +13,19 @@ import type {
   SigninCredentials,
   SignupCredentials,
 } from "@/lib/auth/types";
+
+/**
+ * Lazy-load `sonner` outside any component or hook body so React Compiler
+ * compiles `AuthBoundary` and the auth hooks without skipping, while keeping
+ * `sonner` out of every route's initial client bundle.
+ */
+async function showToast(
+  kind: "success" | "error",
+  message: string,
+): Promise<void> {
+  const { toast } = await import("sonner");
+  toast[kind](message);
+}
 
 const AuthContext = createContext<AuthUser | null | undefined>(undefined);
 
@@ -88,9 +100,10 @@ export function useExitImpersonation() {
   return async () => {
     try {
       await exitImpersonation();
-      toast.success("Returned to your account");
+      await showToast("success", "Returned to your account");
     } catch (error) {
-      toast.error(
+      await showToast(
+        "error",
         formatPrefixedErrorMessage("Failed to exit impersonation", error),
       );
     }
@@ -103,9 +116,10 @@ export function useResendVerificationEmail(): () => Promise<void> {
   return async () => {
     try {
       await sendVerificationEmail();
-      toast.success("Verification email sent");
+      await showToast("success", "Verification email sent");
     } catch (error) {
-      toast.error(
+      await showToast(
+        "error",
         formatPrefixedErrorMessage("Failed to send verification email", error),
       );
     }

@@ -241,6 +241,17 @@ export const routes: RouteEntry[] = [
     pages: ["advanced-search/[type]/page.tsx"],
     unauthenticated: true,
   },
+  {
+    name: "advanced-search-influenza",
+    path: "/advanced-search/influenza",
+    pages: ["advanced-search/influenza/page.tsx"],
+    unauthenticated: true,
+    prepare: async (page) => {
+      await page
+        .getByRole("heading", { level: 1, name: "Search Influenza Data" })
+        .waitFor();
+    },
+  },
 
   {
     name: "taxonomy",

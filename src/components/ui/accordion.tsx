@@ -28,10 +28,17 @@ function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
 function AccordionTrigger({
   className,
   children,
+  headingLevel = 3,
   ...props
-}: AccordionPrimitive.Trigger.Props) {
+}: AccordionPrimitive.Trigger.Props & {
+  /** The header's heading level: 3 under a page's own h2s, 2 where the items follow the h1 directly (a form). */
+  headingLevel?: 2 | 3
+}) {
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header
+      className="flex"
+      render={headingLevel === 2 ? <h2 /> : <h3 />}
+    >
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(

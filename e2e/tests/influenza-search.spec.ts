@@ -1,0 +1,219 @@
+import { applyBackendMocks, expect, test } from "../mocks/backends";
+import {
+  emptyBackendFallbackOverrides,
+  genomeScenarioOverrides,
+  influenzaOptionOverrides,
+} from "../fixtures/overrides";
+import {
+  InfluenzaSearchPage,
+  influenzaSearchPath,
+  ticketFluSearch,
+} from "../pages";
+
+// The form and the list it opens are public.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+test.describe("Influenza Search", () => {
+  let form: InfluenzaSearchPage;
+
+  test.beforeEach(async ({ page }) => {
+    // The option lists first: they share `/api/data/genome` with the list the
+    // search opens, whose bundle would answer them with rows and no values.
+    await applyBackendMocks(page, {
+      overrides: [
+        ...influenzaOptionOverrides,
+        ...genomeScenarioOverrides,
+        ...emptyBackendFallbackOverrides,
+      ],
+    });
+    form = new InfluenzaSearchPage(page);
+  });
+
+  test("the H5N1 Outbreak 2024 preset searches the genome list", async ({
+    page,
+  }) => {
+    await form.goto();
+    await form.choosePreset("H5N1 Outbreak 2024");
+    await form.search();
+
+    const rql = await form.expectListRql();
+    expect(rql).toContain("eq(subtype,H5N1)");
+    expect(rql).toContain("eq(taxon_lineage_ids,2955291)");
+    expect(rql).toContain("eq(genome_status,Complete)");
+    // The address stays readable, not percent-encoded.
+    expect(page.url()).toContain("/genome?rql=and(eq(taxon_lineage_ids,2955291)");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
+  test("picks from the loaded option lists build the search", async () => {
+    await form.goto();
+
+    await form.fullSubtype.click();
+    await expect(
+      form.optionList.getByRole("option", { name: /^H5N1/ }),
+    ).toBeVisible();
+    // The facets' junk values are cleaned out of the list.
+    await expect(
+      form.optionList.getByRole("option", { name: /^Mixed/ }),
+    ).toHaveCount(0);
+    await form.pickOption(form.fullSubtype, "H3", "H3N2");
+    await expect(form.removeChip("H3N2")).toBeVisible();
+
+    await form.host.click();
+    await expect(
+      form.optionList.getByRole("option", { name: /^Chicken/ }),
+    ).toBeVisible();
+    await form.pickOption(form.host, "Chi", "Chicken");
+    await form.search();
+
+    const rql = await form.expectListRql();
+    expect(rql).toContain("eq(subtype,H3N2)");
+    expect(rql).toContain("eq(host_common_name,Chicken)");
+  });
+
+  test.describe("legacy bookmark", () => {
+    const ticketPayload = JSON.stringify(ticketFluSearch);
+    const bookmarks = [
+      // The hash as the ticket pastes it, and as a browser or a chat client leaves it.
+      { name: "as pasted", hash: `#fluSearch=${ticketPayload}` },
+      {
+        name: "percent-encoded",
+        hash: `#fluSearch=${encodeURIComponent(ticketPayload)}`,
+      },
+    ];
+
+    for (const bookmark of bookmarks) {
+      test(`/searches/InfluenzaSearch redirects and restores the form (${bookmark.name})`, async ({
+        page,
+      }) => {
+        await form.gotoLegacy(bookmark.hash);
+
+        await expect(page).toHaveURL(
+          new RegExp(`${influenzaSearchPath}#fluSearch=`),
+        );
+        // The restore runs one effect tick after hydration: wait for a restored value.
+        await expect(form.collectedFrom).toHaveValue("2024-01-01");
+        await expect(form.collectedTo).toHaveValue("2026-12-31");
+        await expect(form.completeGenome).toBeChecked();
+        await expect(form.excludeDeprecated).toBeChecked();
+        await expect(form.removeChip("H5N1")).toBeVisible();
+
+        // The fragment survived the 308, and the restore itself rewrote nothing.
+        expect((await form.hashParams()).fluSearch).toEqual(ticketFluSearch);
+      });
+    }
+
+    test("keeps the other hash params when an edit writes the bookmark", async () => {
+      await form.gotoLegacy(
+        `#other=1&fluSearch=${JSON.stringify(ticketFluSearch)}`,
+      );
+      await expect(form.collectedFrom).toHaveValue("2024-01-01");
+
+      await form.excludeDeprecated.click();
+      await expect(form.excludeDeprecated).not.toBeChecked();
+
+      // The write follows the edit after a debounce, with replaceState; the
+      // form writes a flag only while it is on, so "off" is the key leaving.
+      await expect
+        .poll(async () => (await form.hashParams()).fluSearch?.fields)
+        .not.toHaveProperty("excludeDeprecated");
+      const { fluSearch, others } = await form.hashParams();
+      expect(others).toEqual(["other"]);
+      expect(fluSearch?.fields).toMatchObject({
+        fullSubtype: ["H5N1"],
+        completeGenome: true,
+      });
+    });
+  });
+
+  test("Back from the results restores the form from the address", async ({
+    page,
+  }) => {
+    await form.goto();
+    await form.choosePreset("H5N1 Outbreak 2024");
+    // Searching right after an edit: Search writes the pending bookmark first.
+    await form.strainName.fill("A/cattle/Maryland/546/2024");
+    await form.search();
+    const rql = await form.expectListRql();
+    expect(rql).toContain("genome_name");
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(
+      new RegExp(`${influenzaSearchPath}#fluSearch=`),
+    );
+    await expect(form.strainName).toHaveValue("A/cattle/Maryland/546/2024");
+    await expect(form.collectedFrom).toHaveValue("2024-01-01");
+    await expect(form.completeGenome).toBeChecked();
+    await expect(form.removeChip("H5N1")).toBeVisible();
+  });
+
+  test.describe("focus", () => {
+    test("removing a chip returns focus to the box, and Backspace removes the last chip", async ({
+      page,
+    }) => {
+      await form.goto();
+      await form.pickOption(form.host, "Chi", "Chicken");
+      await form.pickOption(form.host, "Du", "Duck");
+      await expect(form.removeChip("Chicken")).toBeVisible();
+      await expect(form.removeChip("Duck")).toBeVisible();
+
+      await form.removeChip("Chicken").click();
+      await expect(form.removeChip("Chicken")).toHaveCount(0);
+      await expect(form.host).toBeFocused();
+
+      // Backspace in the empty box removes the last chip and keeps focus in it.
+      await form.host.fill("");
+      await page.keyboard.press("Backspace");
+      await expect(form.removeChip("Duck")).toHaveCount(0);
+      await expect(form.host).toBeFocused();
+    });
+
+    test("Tab out of an open multi-select closes the list and moves on", async ({
+      page,
+      browserName,
+    }) => {
+      await form.goto();
+      await form.pickOption(form.host, "Chi", "Chicken");
+      await form.pickOption(form.host, "Du", "Duck");
+      await form.host.click();
+      await expect(form.optionList).toBeVisible();
+
+      await page.keyboard.press("Tab");
+      await expect(form.optionList).toBeHidden();
+      await expect(form.host).not.toBeFocused();
+      if (browserName === "webkit") {
+        // WebKit's Tab skips buttons (Safari's default), so the chips are no
+        // stop: the next text box is.
+        await expect(form.continent).toBeFocused();
+      } else {
+        // The chips leave the tab order only while the list is open.
+        await expect(form.removeChip("Chicken")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(form.removeChip("Duck")).toBeFocused();
+      }
+    });
+
+    test("Tab out of an open searchable select closes the list without trapping focus", async ({
+      page,
+      browserName,
+    }) => {
+      await form.goto();
+      await form.hostGroup.click();
+      await expect(form.optionList).toBeVisible();
+
+      await page.keyboard.press("Tab");
+      await expect(form.optionList).toBeHidden();
+      await expect(form.hostGroup).not.toBeFocused();
+      if (browserName === "webkit") {
+        // Safari's default again: the Host label's help button is no stop.
+        await expect(form.host).toBeFocused();
+      } else {
+        // Focus moved on to the next control, not stuck in the box or lost to the body.
+        await expect(form.helpButton("Host")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(form.host).toBeFocused();
+      }
+    });
+  });
+});

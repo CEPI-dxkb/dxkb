@@ -323,7 +323,10 @@ export function FluAdvancedOptions({
         className="flex flex-col gap-4"
       >
         <ServiceCardHeader>
-          <ServiceCardTitle>Advanced options</ServiceCardTitle>
+          {/* The card title is a div; role and level make it the level-2 heading its siblings, the accordion items, are. */}
+          <ServiceCardTitle role="heading" aria-level={2}>
+            Advanced options
+          </ServiceCardTitle>
           <ServiceCardDescription>
             Filter by BioProject, submission date, isolation source, and passage history.
           </ServiceCardDescription>

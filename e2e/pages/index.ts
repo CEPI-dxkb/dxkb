@@ -55,3 +55,9 @@ export { VaxpipeRunPage, VaxpipeRunsPage } from "./vaxpipe-run-page";
 export { VaxpipePage } from "./vaxpipe-page";
 export { VaxpipeResults, minusSign } from "./vaxpipe-results";
 export { MsaViewerPage } from "./msa-viewer-page";
+export {
+  InfluenzaSearchPage,
+  influenzaSearchPath,
+  legacyInfluenzaSearchPath,
+  ticketFluSearch,
+} from "./influenza-search-page";

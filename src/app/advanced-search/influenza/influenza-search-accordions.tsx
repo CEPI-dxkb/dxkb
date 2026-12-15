@@ -304,7 +304,7 @@ export function FluAccordions({ openSections, onOpenSectionsChange, ...sectionPr
     <Accordion multiple value={[...openSections]} onValueChange={onOpenSectionsChange}>
       {visibility.proteinSection && (
         <AccordionItem value="protein">
-          <AccordionTrigger>Protein</AccordionTrigger>
+          <AccordionTrigger headingLevel={2}>Protein</AccordionTrigger>
           <AccordionContent>
             <PanelBody>
               <ProteinFields {...sectionProps} />
@@ -314,7 +314,7 @@ export function FluAccordions({ openSections, onOpenSectionsChange, ...sectionPr
       )}
       {visibility.segmentsSection && (
         <AccordionItem value="segments">
-          <AccordionTrigger>Required Segments</AccordionTrigger>
+          <AccordionTrigger headingLevel={2}>Required Segments</AccordionTrigger>
           <AccordionContent>
             <PanelBody>
               <SegmentFields {...sectionProps} />
@@ -324,7 +324,9 @@ export function FluAccordions({ openSections, onOpenSectionsChange, ...sectionPr
       )}
       {visibility.subtypeSection && (
         <AccordionItem value="subtype">
-          <AccordionTrigger>{visibility.fluA ? "Subtype and Classification" : "Subtype"}</AccordionTrigger>
+          <AccordionTrigger headingLevel={2}>
+            {visibility.fluA ? "Subtype and Classification" : "Subtype"}
+          </AccordionTrigger>
           <AccordionContent>
             <PanelBody>
               <SubtypeFields {...sectionProps} />

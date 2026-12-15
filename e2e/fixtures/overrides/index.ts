@@ -71,6 +71,10 @@ export {
 } from "./msa";
 export { journeyOverrides } from "./journey";
 export {
+  influenzaFacetValues,
+  influenzaOptionOverrides,
+} from "./influenza-search";
+export {
   vaxpipe3ft7Branches,
   vaxpipe3ft7FileName,
   vaxpipe3ft7Manifest,

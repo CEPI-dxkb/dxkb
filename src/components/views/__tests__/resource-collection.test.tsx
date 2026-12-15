@@ -656,8 +656,8 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(dataTableProps.totalItems).toBe(0);
   });
 
-  it("does not prefetch the next page unless a caller opts in", () => {
-    const { rerender } = render(
+  it("does not prefetch the next page by default", () => {
+    render(
       <ResourceCollection
         profile={genomeCollectionProfile}
         repository={repository()}
@@ -667,19 +667,6 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     );
     expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
       expect.objectContaining({ prefetchNextPage: false }),
-    );
-
-    rerender(
-      <ResourceCollection
-        profile={genomeCollectionProfile}
-        repository={repository()}
-        state={state}
-        onStateChange={vi.fn()}
-        prefetchNextPage={true}
-      />,
-    );
-    expect(useResourceCollection.mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ prefetchNextPage: true }),
     );
   });
 

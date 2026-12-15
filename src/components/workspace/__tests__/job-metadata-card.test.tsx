@@ -424,27 +424,14 @@ describe("JobMetadataCard ProteinMPNN alignment link", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it.each([
-    ["no output files", { output_files: undefined }],
-    ["an empty output file list", { output_files: [] }],
-    [
-      "only a .fa file under seqs/",
-      {
-        output_files: [
-          ["/user@bvbrc/home/My Jobs/.Design/seqs/1ABC.fa", "feature_protein_fasta"],
-        ] as [string, string][],
-      },
-    ],
-    [
-      "a .fasta file outside seqs/",
-      {
-        output_files: [
-          ["/user@bvbrc/home/My Jobs/.Design/1ABC.fasta", "aligned_protein_fasta"],
-        ] as [string, string][],
-      },
-    ],
-  ])("is absent when the job recorded %s", (_name, jobSysMeta) => {
-    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta(jobSysMeta)} />);
+  // Which file lists qualify (empty, .fa under seqs/, .fasta outside it) is the
+  // helper's contract, tested in src/lib/msa/__tests__/protein-mpnn-alignment.test.ts.
+  it("is absent when the job recorded no output files", () => {
+    render(
+      <JobMetadataCard
+        resolvedJobMeta={proteinMpnnMeta({ output_files: undefined })}
+      />,
+    );
     expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
   });
 

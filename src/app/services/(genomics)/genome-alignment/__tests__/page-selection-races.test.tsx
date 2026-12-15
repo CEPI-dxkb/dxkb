@@ -311,23 +311,24 @@ describe("GenomeAlignmentServicePage advanced options layout", () => {
 
     const toggle = screen.getByRole("switch", { name: "Manually Set Seed Weight" });
     const weightLabel = screen.getByText("Weight", { selector: "label" });
-    const grid = toggle.closest(".service-card-content-grid");
-    const toggleColumn = [...(grid?.children ?? [])].find((column) =>
-      column.contains(toggle),
-    );
-    const weightColumnBefore = [...(grid?.children ?? [])].find((column) =>
-      column.contains(weightLabel),
-    );
+
+    // The row that holds the toggle and the Weight label: two columns.
+    let row = toggle.parentElement;
+    while (row && !row.contains(weightLabel)) row = row.parentElement;
+    const columnOf = (el: Element) =>
+      [...(row?.children ?? [])].find((child) => child.contains(el));
+    const weightColumn = columnOf(weightLabel);
 
     await user.click(toggle);
 
     const slider = screen.getByText("Seed Weight", { selector: "label" });
-    expect(toggleColumn).toContainElement(slider);
-    expect(toggleColumn).not.toContainElement(weightLabel);
-    expect(grid?.children).toHaveLength(2);
-    expect(
-      [...(grid?.children ?? [])].find((column) => column.contains(weightLabel)),
-    ).toBe(weightColumnBefore);
+    // The slider opens in the toggle's column; Weight keeps its own column,
+    // and the slider is not a third column that pushes Weight to the next row.
+    expect(columnOf(slider)).toBeDefined();
+    expect(columnOf(slider)).toBe(columnOf(toggle));
+    expect(columnOf(weightLabel)).toBe(weightColumn);
+    expect(columnOf(weightLabel)).not.toBe(columnOf(toggle));
+    expect(row?.children).toHaveLength(2);
   });
 });
 

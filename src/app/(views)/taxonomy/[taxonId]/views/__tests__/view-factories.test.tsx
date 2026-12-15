@@ -363,7 +363,7 @@ describe("makeEpitopesView", () => {
     const EpitopesView = makeEpitopesView({ scope });
     const { getByTestId } = render(<EpitopesView />);
     const panel = getByTestId("epitope-resource-collection");
-    expect(panel.getAttribute("data-q")).toContain("1234");
+    expect(panel).toHaveAttribute("data-q", "eq(taxon_lineage_ids,1234)");
     expect(panel).toHaveAttribute("data-row-links", "false");
     expect(panel).toHaveAttribute("data-keyword-mode", "loaded");
   });

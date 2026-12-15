@@ -2,17 +2,12 @@
 
 import { format } from "date-fns";
 import { CalendarIcon, CircleAlert, HelpCircle } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 
 import { ChipMultiSelect } from "@/components/search/chip-multi-select";
 import type { SelectOption } from "@/components/search/option-filter";
 import { SearchableSelect } from "@/components/search/searchable-select";
-import {
-  ServiceCardContent,
-  ServiceCardDescription,
-  ServiceCardHeader,
-  ServiceCardTitle,
-} from "@/components/services/form-ui/service-card";
+import { ServiceCardContent, ServiceCardHeader, ServiceCardTitle } from "@/components/services/form-ui/service-card";
 import { ServiceInput, ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { ServiceHelpLabel, ServiceLabel } from "@/components/services/form-ui/service-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -57,25 +52,34 @@ export interface FluOptionSectionProps extends FluSectionProps {
  * `ServiceCardTitle`, `ServiceCardContent`). The title is a `div`, as on every
  * service page, so the outline's level-2 headings stay the Refine Search
  * sections'; the card is a group its title names, so a screen reader still hears
- * where a field sits.
+ * where a field sits. `titleAside` sits on the title's line, at its right end,
+ * and wraps under the title when the card is too narrow for both (the Search
+ * Type card's presets), so it costs the card no height on a wide screen.
  */
 export function FluCard({
   id,
   title,
-  description,
+  titleAside,
   children,
 }: {
   id: string;
   title: string;
-  description?: string;
+  titleAside?: ReactNode;
   children: ReactNode;
 }) {
   const titleId = `${id}-title`;
+  const cardTitle = <ServiceCardTitle id={titleId}>{title}</ServiceCardTitle>;
   return (
     <Card role="group" aria-labelledby={titleId}>
       <ServiceCardHeader>
-        <ServiceCardTitle id={titleId}>{title}</ServiceCardTitle>
-        {description && <ServiceCardDescription>{description}</ServiceCardDescription>}
+        {titleAside ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            {cardTitle}
+            {titleAside}
+          </div>
+        ) : (
+          cardTitle
+        )}
       </ServiceCardHeader>
       <ServiceCardContent>{children}</ServiceCardContent>
     </Card>
@@ -105,25 +109,46 @@ export function CheckboxField({
   );
 }
 
+/** The third column of the Data Type / Virus Type row: as tall as a chip (`h-7`) from `md`, so it centres on them. */
 export function FluExcludeDeprecated({ state, onChange }: FluSectionProps) {
   return (
-    <CheckboxField
-      id="flu-exclude-deprecated"
-      label="Exclude deprecated"
-      checked={state.excludeDeprecated}
-      onCheckedChange={(checked) => {
-        onChange({ excludeDeprecated: checked });
-      }}
-    />
+    <div className="flex items-center md:h-7">
+      <CheckboxField
+        id="flu-exclude-deprecated"
+        label="Exclude deprecated"
+        checked={state.excludeDeprecated}
+        onCheckedChange={(checked) => {
+          onChange({ excludeDeprecated: checked });
+        }}
+      />
+    </div>
   );
 }
 
 /**
- * A label with an info button: the help text opens as a tooltip on hover and on
- * keyboard focus (the button is a tab stop). The legacy form kept it in a
- * tooltip on the label too; the control also reads it through its own
- * `aria-describedby` (see `FluMultiSelectField`). The 16px icon sits in a 14px
+ * An info button named "<name> help": the help text opens as a tooltip on hover
+ * and on keyboard focus (the button is a tab stop). The 16px icon sits in a 14px
  * box (`-my-px`), the height of the plain labels, so the fields in a row line up.
+ */
+export function FluHelpTip({ name, help }: { name: string; help: string }) {
+  return (
+    <span className="-my-px flex">
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger type="button" aria-label={`${name} help`}>
+            <HelpCircle className="service-card-tooltip-icon" aria-hidden="true" />
+          </TooltipTrigger>
+          <TooltipContent className="max-w-sm">{help}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    </span>
+  );
+}
+
+/**
+ * A label with its info button (`FluHelpTip`). The legacy form kept the help in
+ * a tooltip on the label too; the control also reads it through its own
+ * `aria-describedby` (see `FluMultiSelectField`).
  */
 export function FluHelpLabel({
   htmlFor,
@@ -135,21 +160,7 @@ export function FluHelpLabel({
   children: string;
 }) {
   return (
-    <ServiceHelpLabel
-      htmlFor={htmlFor}
-      info={
-        <span className="-my-px flex">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger type="button" aria-label={`${children} help`}>
-                <HelpCircle className="service-card-tooltip-icon" aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-sm">{help}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </span>
-      }
-    >
+    <ServiceHelpLabel htmlFor={htmlFor} info={<FluHelpTip name={children} help={help} />}>
       {children}
     </ServiceHelpLabel>
   );
@@ -383,50 +394,65 @@ export function FluDateField({
   );
 }
 
+const fullCollectionDateLabel = "Full collection dates only (YYYY-MM-DD)";
+
+/**
+ * The date row: From, To, Season and the full-dates checkbox as its fourth
+ * column. The checkbox item has no label above it, so from `sm` it is pushed
+ * down by a label's height and its gap (14px + 8px, `sm:pt-5.5`) and its box is
+ * as tall as an input (`sm:h-8`): it stays level with the inputs even when an
+ * invalid date adds its hint under them. The visible label is shortened to fit
+ * the column; the rest of the wording follows it as screen-reader text, so the
+ * accessible name starts with what is shown, and the title holds the full text.
+ */
 export function FluCollectionFields({ state, onChange, options }: FluOptionSectionProps) {
   return (
-    <div className="space-y-4">
-      <div className="service-card-row">
-        <FluDateField
-          id="flu-collected-from"
-          label="Collected From"
-          value={state.collectionDateFrom}
-          onChange={(collectionDateFrom) => {
-            onChange({ collectionDateFrom });
-          }}
-        />
-        <FluDateField
-          id="flu-collected-to"
-          label="Collected To"
-          value={state.collectionDateTo}
-          onChange={(collectionDateTo) => {
-            onChange({ collectionDateTo });
-          }}
-        />
-        <div className="service-card-row-item">
-          <ServiceLabel htmlFor="flu-season">Season</ServiceLabel>
-          <SearchableSelect
-            id="flu-season"
-            options={options.season.options}
-            value={state.season}
-            placeholder="e.g. 57-58"
-            ariaLabel="Season"
-            isLoading={options.season.isLoading}
-            error={options.season.error}
-            onChange={(season) => {
-              onChange({ season });
-            }}
-          />
-        </div>
-      </div>
-      <CheckboxField
-        id="flu-full-collection-date"
-        label="Full collection dates only (YYYY-MM-DD)"
-        checked={state.fullCollectionDate}
-        onCheckedChange={(fullCollectionDate) => {
-          onChange({ fullCollectionDate });
+    <div className="service-card-row">
+      <FluDateField
+        id="flu-collected-from"
+        label="Collected From"
+        value={state.collectionDateFrom}
+        onChange={(collectionDateFrom) => {
+          onChange({ collectionDateFrom });
         }}
       />
+      <FluDateField
+        id="flu-collected-to"
+        label="Collected To"
+        value={state.collectionDateTo}
+        onChange={(collectionDateTo) => {
+          onChange({ collectionDateTo });
+        }}
+      />
+      <div className="service-card-row-item">
+        <ServiceLabel htmlFor="flu-season">Season</ServiceLabel>
+        <SearchableSelect
+          id="flu-season"
+          options={options.season.options}
+          value={state.season}
+          placeholder="e.g. 57-58"
+          ariaLabel="Season"
+          isLoading={options.season.isLoading}
+          error={options.season.error}
+          onChange={(season) => {
+            onChange({ season });
+          }}
+        />
+      </div>
+      <div className="service-card-row-item sm:pt-5.5">
+        <div className="flex items-center gap-2 sm:h-8">
+          <Checkbox
+            id="flu-full-collection-date"
+            checked={state.fullCollectionDate}
+            onCheckedChange={(fullCollectionDate) => {
+              onChange({ fullCollectionDate });
+            }}
+          />
+          <Label htmlFor="flu-full-collection-date" title={fullCollectionDateLabel}>
+            Full dates only <span className="sr-only">(full collection dates only, YYYY-MM-DD)</span>
+          </Label>
+        </div>
+      </div>
     </div>
   );
 }
@@ -537,11 +563,15 @@ export function FluAccessionsField({ state, onChange }: FluSectionProps) {
 // Search feedback
 // ---------------------------------------------------------------------------
 
-/** Why Search did not run: every message from `buildInfluenzaSearch`, as written. */
-export function FluSearchErrors({ errors }: { errors: readonly string[] }) {
+/**
+ * Why Search did not run: every message from `buildInfluenzaSearch`, as written.
+ * The page focuses it (`ref`, `tabIndex={-1}`) after a failed Search, the error
+ * summary pattern, so the user is taken to it from the pinned Search button.
+ */
+export function FluSearchErrors({ errors, ref }: { errors: readonly string[]; ref?: Ref<HTMLDivElement> }) {
   if (errors.length === 0) return null;
   return (
-    <Alert variant="destructive">
+    <Alert ref={ref} tabIndex={-1} variant="destructive">
       <CircleAlert aria-hidden="true" />
       <AlertTitle>This search cannot run yet</AlertTitle>
       <AlertDescription>

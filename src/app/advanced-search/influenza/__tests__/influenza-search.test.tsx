@@ -56,7 +56,7 @@ function expectDefaults() {
   expect(screen.getByLabelText("Strain Name")).toHaveValue("");
   expect(screen.queryByRole("list", { name: /^Selected:/ })).not.toBeInTheDocument();
   for (const preset of ["H5N1 Outbreak 2024", "H5N1 Avian 2.3.2.1e", "H5N1 Human 2.3.4.4b"])
-    expect(chip("Predefined search", preset)).toHaveAttribute("aria-pressed", "false");
+    expect(chip("Presets", preset)).toHaveAttribute("aria-pressed", "false");
 }
 
 describe("InfluenzaSearch", () => {
@@ -89,34 +89,34 @@ describe("InfluenzaSearch", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("groups the fields into named service cards, in the legacy order", () => {
+  it("groups the fields into three named service cards, in the legacy order", () => {
     renderForm();
 
     const card = (name: string) => screen.getByRole("group", { name });
-    const cards = ["Search Type", "Host and Geography", "Collection Date", "Strain and Sequence", "Refine Search"].map(
-      card,
-    );
+    const cards = ["Search Type", "Host, Geography and Date", "Refine Search"].map(card);
     for (const element of cards) expect(element).toHaveAttribute("data-slot", "card");
     // In page order.
     for (const [index, element] of cards.slice(1).entries())
       expect(cards[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(card("Search Type")).getByRole("group", { name: "Predefined search" })).toBeInTheDocument();
+    // The presets sit on the card's title line, named by their visible "Presets" label.
+    expect(within(card("Search Type")).getByRole("group", { name: "Presets" })).toBeInTheDocument();
     expect(within(card("Search Type")).getByRole("checkbox", { name: "Exclude deprecated" })).toBeInTheDocument();
-    for (const label of ["Host Group", "Host", "Continent", "Country"])
-      expect(within(card("Host and Geography")).getByLabelText(label), label).toBeInTheDocument();
-    // State joins them once the United States is a chosen country (influenza-search-state.test.tsx).
-    expect(within(card("Host and Geography")).queryByLabelText("State")).not.toBeInTheDocument();
-    for (const label of ["Collected From", "Collected To", "Season"])
-      expect(within(card("Collection Date")).getByLabelText(label), label).toBeInTheDocument();
-    for (const label of ["Strain Name", "Genome length (bp)", "Accessions"])
-      expect(within(card("Strain and Sequence")).getByLabelText(label), label).toBeInTheDocument();
-    for (const name of ["Required Segments", "Subtype and Classification", "Advanced options"])
-      expect(within(card("Refine Search")).getByRole("heading", { level: 2, name }), name).toBeInTheDocument();
+    for (const label of ["Host Group", "Host", "Continent", "Country", "Collected From", "Collected To", "Season"])
+      expect(within(card("Host, Geography and Date")).getByLabelText(label), label).toBeInTheDocument();
+    // The checkbox shows a short label; its name starts with that text (WCAG 2.5.3) and goes on with the full wording.
     expect(
-      within(card("Refine Search")).getByText(
-        "Advanced options stays closed until opened, and still filters with what it holds.",
-      ),
+      within(card("Host, Geography and Date")).getByRole("checkbox", {
+        name: "Full dates only (full collection dates only, YYYY-MM-DD)",
+      }),
     ).toBeInTheDocument();
+    // State joins them once the United States is a chosen country (influenza-search-state.test.tsx).
+    expect(within(card("Host, Geography and Date")).queryByLabelText("State")).not.toBeInTheDocument();
+    // Strain and Sequence is the Refine card's first plain section.
+    const strain = within(card("Refine Search")).getByRole("group", { name: "Strain and Sequence" });
+    for (const label of ["Strain Name", "Genome length (bp)", "Accessions"])
+      expect(within(strain).getByLabelText(label), label).toBeInTheDocument();
+    for (const name of ["Strain and Sequence", "Required Segments", "Subtype and Classification", "Advanced options"])
+      expect(within(card("Refine Search")).getByRole("heading", { level: 2, name }), name).toBeInTheDocument();
   });
 
   it("ends with the service forms' Reset and Search row", () => {
@@ -134,7 +134,11 @@ describe("InfluenzaSearch", () => {
     renderForm();
 
     // Base UI draws a checkbox as a span beside a hidden input, and the label names both.
-    for (const label of ["Exclude deprecated", "Full collection dates only (YYYY-MM-DD)", "Complete genome only"])
+    for (const label of [
+      "Exclude deprecated",
+      "Full dates only (full collection dates only, YYYY-MM-DD)",
+      "Complete genome only",
+    ])
       expect(screen.getByRole("checkbox", { name: label }), label).toBeInTheDocument();
     for (const label of [
       "Host Group",
@@ -164,9 +168,9 @@ describe("InfluenzaSearch", () => {
     it("fill the form, and Search opens the genome list for that query", async () => {
       const user = renderForm();
 
-      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+      await user.click(chip("Presets", "H5N1 Outbreak 2024"));
 
-      expect(chip("Predefined search", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("Presets", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByLabelText("Collected From")).toHaveValue("2024-01-01");
       expect(screen.getByLabelText("Collected To")).toHaveValue("2026-12-31");
       expect(screen.getByRole("checkbox", { name: "Complete genome only" })).toBeChecked();
@@ -184,11 +188,11 @@ describe("InfluenzaSearch", () => {
     it("start from a reset form: a second preset drops the first one's values", async () => {
       const user = renderForm();
 
-      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
-      await user.click(chip("Predefined search", "H5N1 Human 2.3.4.4b"));
+      await user.click(chip("Presets", "H5N1 Outbreak 2024"));
+      await user.click(chip("Presets", "H5N1 Human 2.3.4.4b"));
 
-      expect(chip("Predefined search", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "false");
-      expect(chip("Predefined search", "H5N1 Human 2.3.4.4b")).toHaveAttribute("aria-pressed", "true");
+      expect(chip("Presets", "H5N1 Outbreak 2024")).toHaveAttribute("aria-pressed", "false");
+      expect(chip("Presets", "H5N1 Human 2.3.4.4b")).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByLabelText("Collected From")).toHaveValue("");
       expect(screen.getByRole("checkbox", { name: "Complete genome only" })).not.toBeChecked();
       expect(screen.getByLabelText("Host Group")).toHaveValue("Human");
@@ -201,8 +205,8 @@ describe("InfluenzaSearch", () => {
     it("reset the form when the active one is pressed again", async () => {
       const user = renderForm();
 
-      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
-      await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+      await user.click(chip("Presets", "H5N1 Outbreak 2024"));
+      await user.click(chip("Presets", "H5N1 Outbreak 2024"));
 
       expectDefaults();
       expect(lastOptionState().fullSubtype).toEqual([]);
@@ -282,6 +286,27 @@ describe("InfluenzaSearch", () => {
 
       expect(screen.getByRole("alert")).toHaveTextContent("Collected From must be YYYY, YYYY-MM or YYYY-MM-DD.");
       expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("takes focus to the errors after a failed Search, and leaves it on Search after a successful one", async () => {
+      const user = renderForm();
+      const from = screen.getByLabelText("Collected From");
+
+      await user.type(from, "20x");
+      await user.click(searchButton());
+      // The error summary pattern: the pinned Search button may be far from where the errors render.
+      expect(screen.getByRole("alert")).toHaveFocus();
+
+      // Pressed again without an edit, the errors stay and take focus again.
+      await user.click(searchButton());
+      expect(screen.getByRole("alert")).toHaveFocus();
+
+      await user.clear(from);
+      await user.type(from, "2020");
+      await user.click(searchButton());
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(searchButton()).toHaveFocus();
     });
 
     it("accepts a year or a month, and Search reports a From later than To", async () => {
@@ -470,7 +495,7 @@ describe("InfluenzaSearch", () => {
   it("Reset restores the defaults and clears the preset and the errors", async () => {
     const user = renderForm();
 
-    await user.click(chip("Predefined search", "H5N1 Avian 2.3.2.1e"));
+    await user.click(chip("Presets", "H5N1 Avian 2.3.2.1e"));
     await user.click(chip("Data Type", "Protein"));
     await user.click(chip("Virus Type", "Influenza C"));
     await user.click(screen.getByRole("checkbox", { name: "Exclude deprecated" }));

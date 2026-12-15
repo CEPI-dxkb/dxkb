@@ -11,6 +11,7 @@ import {
   pushedRql as pushedRqlOf,
   renderForm,
   searchButton,
+  tabTo,
 } from "./form-test-utils";
 
 const { mockPush, optionStates } = vi.hoisted(() => ({
@@ -65,8 +66,23 @@ describe("InfluenzaSearch refine sections", () => {
 
       expect(section("Protein")).not.toBeInTheDocument();
       for (const name of ["Required Segments", "Subtype and Classification"]) expect(section(name), name).toBeInTheDocument();
-      expect(screen.getByText("Genomes must contain all selected segments.")).toBeVisible();
       expect(screen.getByLabelText("H Subtype")).toBeVisible();
+    });
+
+    it("keeps the Required Segments hint out of sight: it describes the group and shows in the help button on keyboard focus", async () => {
+      const user = renderForm();
+      const hint = "Genomes must contain all selected segments.";
+
+      // No visible copy on the page: only the screen-reader one.
+      expect(screen.getByText(hint)).toHaveClass("sr-only");
+      // A screen reader hears it with the group, since the tooltip is not read with it.
+      expect(screen.getByRole("group", { name: "Required Segments" })).toHaveAccessibleDescription(hint);
+      const help = within(section("Required Segments") as HTMLElement).getByRole("button", {
+        name: "Required Segments help",
+      });
+      await tabTo(user, help);
+
+      expect(await screen.findByText(hint, { selector: '[data-slot="tooltip-content"]' })).toBeVisible();
     });
 
     it("shows Protein, with Gene and Product, instead of Required Segments for a protein search", async () => {
@@ -231,14 +247,16 @@ describe("InfluenzaSearch refine sections", () => {
       expect(screen.queryByRole("combobox", { name: /^Influenza B subtype/ })).not.toBeInTheDocument();
     });
 
-    it("gives Full Subtype a row of its own, under H and N Subtype, so its five chips fit", () => {
+    it("puts H, N and Full Subtype on one row of three, in that order", () => {
       renderForm();
 
-      const rowOf = (label: string) => screen.getByLabelText(label).closest(".service-card-row");
-      expect(rowOf("H Subtype")).toBe(rowOf("N Subtype"));
-      const fullRow = rowOf("Full Subtype");
-      expect(fullRow).not.toBe(rowOf("H Subtype"));
-      expect(within(fullRow as HTMLElement).getAllByRole("combobox")).toHaveLength(1);
+      const row = screen.getByLabelText("H Subtype").closest(".service-card-row");
+      expect(screen.getByLabelText("Full Subtype").closest(".service-card-row")).toBe(row);
+      expect(within(row as HTMLElement).getAllByRole("combobox").map((box) => box.id)).toEqual([
+        "flu-h-subtype",
+        "flu-n-subtype",
+        "flu-full-subtype",
+      ]);
     });
 
     it("offers H1 to H18 and N1 to N11 as numbers, and stores the number", async () => {
@@ -274,7 +292,7 @@ describe("InfluenzaSearch refine sections", () => {
     it("follows a preset's full subtype: only the H5 clade and Sub-clade stay", async () => {
       const user = renderForm();
 
-      await user.click(chip("Predefined search", "H5N1 Avian 2.3.2.1e"));
+      await user.click(chip("Presets", "H5N1 Avian 2.3.2.1e"));
 
       expect(screen.getByLabelText("H5 Clade")).toHaveValue("2.3.2.1e");
       expect(screen.queryByLabelText("H3 Clade")).not.toBeInTheDocument();
@@ -296,7 +314,7 @@ describe("InfluenzaSearch refine sections", () => {
 
     it("empties the influenza A fields when A is left", async () => {
       const user = renderForm();
-      await user.click(chip("Predefined search", "H5N1 Avian 2.3.2.1e"));
+      await user.click(chip("Presets", "H5N1 Avian 2.3.2.1e"));
       expect(lastOptionState()).toEqual(expect.objectContaining({ fullSubtype: ["H5N1"], h5Clade: "2.3.2.1e" }));
 
       await user.click(chip("Virus Type", "Influenza B"));

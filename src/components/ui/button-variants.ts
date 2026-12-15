@@ -96,7 +96,7 @@ export const buttonVariants = cva(
         // Tighter below the sm breakpoint, where the hamburger header's job pill shares a phone row.
         pill: "h-8 gap-1.5 rounded-full px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 sm:gap-2 sm:px-3",
         // `sm`'s height and text on a round pill: a shortcut chip that fills a form when
-        // pressed (Influenza Search's Predefined search), set apart from `sm` choice chips.
+        // pressed (Influenza Search's Presets), set apart from `sm` choice chips.
         chip: "h-7 gap-1 rounded-full px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
         "pill-lg":
           "h-12 gap-2 rounded-full pr-3 pl-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",

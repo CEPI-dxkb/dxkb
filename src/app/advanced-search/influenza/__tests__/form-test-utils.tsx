@@ -41,7 +41,7 @@ export function renderForm() {
 
 /** Each chip row selects differently, so each has its own roles: toggle buttons, a radio group, checkboxes. */
 const chipRoles = {
-  "Predefined search": { row: "group", chip: "button" },
+  Presets: { row: "group", chip: "button" },
   "Data Type": { row: "radiogroup", chip: "radio" },
   "Virus Type": { row: "group", chip: "checkbox" },
 } as const;

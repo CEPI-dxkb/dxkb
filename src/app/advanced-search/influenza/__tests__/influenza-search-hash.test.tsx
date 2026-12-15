@@ -365,11 +365,11 @@ describe("InfluenzaSearch bookmark: writing #fluSearch=", () => {
     visit("");
     const user = renderAtCurrentAddress();
 
-    await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+    await user.click(chip("Presets", "H5N1 Outbreak 2024"));
     await waitFor(() => {
       expect(bookmarked()?.fullSubtype).toEqual(["H5N1"]);
     });
-    await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+    await user.click(chip("Presets", "H5N1 Outbreak 2024"));
 
     await waitFor(() => {
       expect(window.location.href).not.toContain("fluSearch");
@@ -476,7 +476,7 @@ describe("InfluenzaSearch bookmark: a round trip", () => {
     visit("");
     const user = userEvent.setup();
     const first = render(<InfluenzaSearch />);
-    await user.click(chip("Predefined search", "H5N1 Outbreak 2024"));
+    await user.click(chip("Presets", "H5N1 Outbreak 2024"));
     await user.type(screen.getByLabelText("Strain Name"), "A/cattle");
     await waitFor(() => {
       expect(bookmarked()?.strainName).toBe("A/cattle");

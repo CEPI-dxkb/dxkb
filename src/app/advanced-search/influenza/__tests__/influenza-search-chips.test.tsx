@@ -34,7 +34,7 @@ function setup(onState?: (state: FluSearchState) => void) {
   return user;
 }
 
-const presetRow = () => screen.getByRole("group", { name: "Predefined search" });
+const presetRow = () => screen.getByRole("group", { name: "Presets" });
 const dataTypeRow = () => screen.getByRole("radiogroup", { name: "Data Type" });
 const virusTypeRow = () => screen.getByRole("group", { name: /^Virus Type/ });
 const preset = (name: string) => within(presetRow()).getByRole("button", { name });
@@ -42,7 +42,7 @@ const dataType = (name: string) => within(dataTypeRow()).getByRole("radio", { na
 const virusType = (name: string) => within(virusTypeRow()).getByRole("checkbox", { name });
 
 describe("Search Type chips", () => {
-  describe("Predefined search (zero or one)", () => {
+  describe("Presets (zero or one)", () => {
     it("are toggle buttons, none pressed at first", () => {
       setup();
 

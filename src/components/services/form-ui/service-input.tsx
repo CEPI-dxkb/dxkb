@@ -12,8 +12,8 @@ export function ServiceInput({
 }
 
 /**
- * `compact` is a short box (a list of accessions): the base is 12rem tall at
- * least, and the text still grows it up to the same cap.
+ * `compact` is a short box (a list of accessions): two rows tall at least,
+ * where the base is 12rem, and the text still grows it up to the same cap.
  */
 export function ServiceTextarea({
   className,

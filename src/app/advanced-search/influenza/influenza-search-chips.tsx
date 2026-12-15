@@ -10,9 +10,9 @@ import { fluVirusTypes, type FluDataType, type FluVirusType } from "@/lib/influe
 
 import type { FluSectionProps } from "./influenza-search-sections";
 
-// The Search Type card's three rows of chips each select differently, and each
+// The Search Type card's three sets of chips each select differently, and each
 // reads differently at a glance:
-// - Predefined search, zero or one: round shortcut pills; the lit one is filled
+// - Presets, zero or one: round shortcut pills; the lit one is filled
 //   like a primary button (not `secondary`: violet-light paints that the card's
 //   own color) and ends in an X, since pressing it again clears the form.
 // - Data Type, exactly one: a radio group of choice chips, each with a radio dot.
@@ -46,7 +46,15 @@ function ChipRow({
   );
 }
 
-/** The legacy "Predefined search" chips; the page owns which one is lit. */
+const presetLabelId = "flu-preset-label";
+
+/**
+ * The legacy "Predefined search" chips, labelled "Presets"; the page owns which
+ * one is lit. They sit on the Search Type card's title line, so the label is
+ * beside them rather than above, centred on the chips, and wraps with them. The
+ * `mb-0!` beats `.service-card-label`'s unlayered `mb-2`, which only a label
+ * above a field wants.
+ */
 export function FluPresetChips({
   activePreset,
   onPick,
@@ -55,28 +63,33 @@ export function FluPresetChips({
   onPick: (preset: FluPreset) => void;
 }) {
   return (
-    <ChipRow id="flu-preset" label="Predefined search" role="group">
-      {fluPresets.map((preset) => {
-        const lit = preset.id === activePreset;
-        return (
-          <Button
-            key={preset.id}
-            type="button"
-            size="chip"
-            variant={lit ? "default" : "field"}
-            aria-pressed={lit}
-            onClick={() => {
-              onPick(preset);
-            }}
-          >
-            <Bookmark data-icon="inline-start" />
-            {preset.label}
-            {/* Decorative: the chip's name stays the preset's, and pressing it clears. */}
-            {lit && <XIcon data-icon="inline-end" />}
-          </Button>
-        );
-      })}
-    </ChipRow>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span id={presetLabelId} className="service-card-label mb-0!">
+        Presets
+      </span>
+      <div role="group" aria-labelledby={presetLabelId} className="flex flex-wrap gap-2">
+        {fluPresets.map((preset) => {
+          const lit = preset.id === activePreset;
+          return (
+            <Button
+              key={preset.id}
+              type="button"
+              size="chip"
+              variant={lit ? "default" : "field"}
+              aria-pressed={lit}
+              onClick={() => {
+                onPick(preset);
+              }}
+            >
+              <Bookmark data-icon="inline-start" />
+              {preset.label}
+              {/* Decorative: the chip's name stays the preset's, and pressing it clears. */}
+              {lit && <XIcon data-icon="inline-end" />}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

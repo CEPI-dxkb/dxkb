@@ -35,7 +35,7 @@ describe("buttonVariants field / field-active", () => {
 });
 
 describe("buttonVariants chip size", () => {
-  // Influenza Search's Predefined search pills sit on a row of their own above the
+  // Influenza Search's Presets pills sit on the card's title line, above the
   // `sm` choice chips: the same height and text, a round shape to tell them apart.
   it("is a round pill of sm's height and text size", () => {
     const chip = buttonVariants({ size: "chip" }).split(/\s+/);

@@ -28,6 +28,7 @@ describe("InfluenzaSearch heading outline", () => {
 
     expect(outline()).toEqual([
       "1 Search Influenza Data",
+      "2 Strain and Sequence",
       "2 Required Segments",
       "2 Subtype and Classification",
       "2 Advanced options",
@@ -46,8 +47,13 @@ describe("InfluenzaSearch heading outline", () => {
     // The disclosure pattern: the heading holds the button, so the button keeps its role and the heading its level.
     expect(within(advanced).getByRole("button", { name: "Advanced options" })).toHaveAttribute("aria-expanded", "false");
     const plain = headings.filter((heading) => heading !== advanced);
-    expect(plain.map((heading) => heading.textContent)).toEqual(["Required Segments", "Subtype and Classification"]);
+    expect(plain.map((heading) => heading.textContent)).toEqual([
+      "Strain and Sequence",
+      "Required Segments",
+      "Subtype and Classification",
+    ]);
     for (const heading of plain) {
+      // A help button (Required Segments') sits beside the heading, never inside it.
       expect(within(heading).queryByRole("button")).not.toBeInTheDocument();
       expect(screen.getByRole("group", { name: heading.textContent })).toContainElement(heading);
     }

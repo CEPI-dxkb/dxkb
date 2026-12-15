@@ -21,8 +21,11 @@ import type { FluSegment } from "@/lib/influenza-search/types";
 
 import {
   CheckboxField,
+  FluAccessionsField,
+  FluHelpTip,
   FluMultiSelectField,
   type FluOptionSectionProps,
+  FluStrainLengthFields,
 } from "./influenza-search-sections";
 
 // ---------------------------------------------------------------------------
@@ -77,16 +80,34 @@ export function FluCollapsibleSection({
  * take, `AssemblyAdvancedSection`), one size under the card title and heavier
  * than the 14px `font-medium` field labels beneath it, so only the rule no longer
  * has to say it is a heading; `leading-none` keeps the row as tight as a label's.
+ * `help` puts an info button (`FluHelpTip`) beside the title, and describes the
+ * group with a screen-reader copy of it (a tooltip is not read with the group).
  */
-function FluPlainSection({ title, children }: { title: string; children: ReactNode }) {
+function FluPlainSection({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   const titleId = useId();
+  const helpId = useId();
+  const heading = (
+    <h2 id={titleId} className="text-base leading-none font-semibold">
+      {title}
+    </h2>
+  );
   return (
-    <div role="group" aria-labelledby={titleId} className="space-y-4">
+    <div role="group" aria-labelledby={titleId} aria-describedby={help ? helpId : undefined} className="space-y-4">
+      {help && (
+        <span id={helpId} className="sr-only">
+          {help}
+        </span>
+      )}
       <ServiceLibraryHeader
         title={
-          <h2 id={titleId} className="text-base leading-none font-semibold">
-            {title}
-          </h2>
+          help ? (
+            <span className="flex items-center gap-1">
+              {heading}
+              <FluHelpTip name={title} help={help} />
+            </span>
+          ) : (
+            heading
+          )
         }
       />
       {children}
@@ -147,33 +168,30 @@ function SegmentFields({ state, onChange, visibility }: FluOptionSectionProps) {
   const shown = visibleSegments(visibility.naSegment);
   const allSelected = shown.every((segment) => state.segments.includes(segment));
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Genomes must contain all selected segments.</p>
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
+    <div className="flex flex-wrap gap-x-6 gap-y-2">
+      <CheckboxField
+        id="flu-segments-all"
+        label="Select all"
+        checked={allSelected}
+        onCheckedChange={(checked) => {
+          onChange({ segments: checked ? shown : [] });
+        }}
+      />
+      {shown.map((segment) => (
         <CheckboxField
-          id="flu-segments-all"
-          label="Select all"
-          checked={allSelected}
+          key={segment}
+          id={`flu-segment-${segment}`}
+          label={`${segment} (${String(fluSegmentNumbers[segment])})`}
+          checked={state.segments.includes(segment)}
           onCheckedChange={(checked) => {
-            onChange({ segments: checked ? shown : [] });
+            onChange({
+              segments: checked
+                ? [...state.segments, segment]
+                : state.segments.filter((entry) => entry !== segment),
+            });
           }}
         />
-        {shown.map((segment) => (
-          <CheckboxField
-            key={segment}
-            id={`flu-segment-${segment}`}
-            label={`${segment} (${String(fluSegmentNumbers[segment])})`}
-            checked={state.segments.includes(segment)}
-            onCheckedChange={(checked) => {
-              onChange({
-                segments: checked
-                  ? [...state.segments, segment]
-                  : state.segments.filter((entry) => entry !== segment),
-              });
-            }}
-          />
-        ))}
-      </div>
+      ))}
     </div>
   );
 }
@@ -195,50 +213,46 @@ const staticList = { isLoading: false, error: null } as const;
 function SubtypeFields({ state, onChange, options, visibility }: FluOptionSectionProps) {
   return (
     <div className="space-y-4">
+      {/* One row of three: at 1440px five full subtypes (H5N1 … H1N2v) show four chips and "+1". */}
       {visibility.fluA && (
-        <>
-          <div className="service-card-row">
-            <FluMultiSelectField
-              id="flu-h-subtype"
-              label="H Subtype"
-              ariaLabel="H subtype (select up to 5)"
-              help={hSubtypeHelp}
-              placeholder="Add up to 5"
-              value={state.haSubtype}
-              list={{ ...staticList, options: fluHaSubtypeOptions }}
-              onChange={(haSubtype) => {
-                onChange({ haSubtype });
-              }}
-            />
-            <FluMultiSelectField
-              id="flu-n-subtype"
-              label="N Subtype"
-              ariaLabel="N subtype (select up to 5)"
-              help={nSubtypeHelp}
-              placeholder="Add up to 5"
-              value={state.naSubtype}
-              list={{ ...staticList, options: fluNaSubtypeOptions }}
-              onChange={(naSubtype) => {
-                onChange({ naSubtype });
-              }}
-            />
-          </div>
-          {/* A row of its own: five full subtypes (H5N1 … H1N2v) need a 359px field to show without "+N". */}
-          <div className="service-card-row">
-            <FluMultiSelectField
-              id="flu-full-subtype"
-              label="Full Subtype"
-              ariaLabel="Full subtype (select up to 5)"
-              help={fullSubtypeHelp}
-              placeholder="Add up to 5"
-              value={state.fullSubtype}
-              list={options.fullSubtype}
-              onChange={(fullSubtype) => {
-                onChange({ fullSubtype });
-              }}
-            />
-          </div>
-        </>
+        <div className="service-card-row">
+          <FluMultiSelectField
+            id="flu-h-subtype"
+            label="H Subtype"
+            ariaLabel="H subtype (select up to 5)"
+            help={hSubtypeHelp}
+            placeholder="Add up to 5"
+            value={state.haSubtype}
+            list={{ ...staticList, options: fluHaSubtypeOptions }}
+            onChange={(haSubtype) => {
+              onChange({ haSubtype });
+            }}
+          />
+          <FluMultiSelectField
+            id="flu-n-subtype"
+            label="N Subtype"
+            ariaLabel="N subtype (select up to 5)"
+            help={nSubtypeHelp}
+            placeholder="Add up to 5"
+            value={state.naSubtype}
+            list={{ ...staticList, options: fluNaSubtypeOptions }}
+            onChange={(naSubtype) => {
+              onChange({ naSubtype });
+            }}
+          />
+          <FluMultiSelectField
+            id="flu-full-subtype"
+            label="Full Subtype"
+            ariaLabel="Full subtype (select up to 5)"
+            help={fullSubtypeHelp}
+            placeholder="Add up to 5"
+            value={state.fullSubtype}
+            list={options.fullSubtype}
+            onChange={(fullSubtype) => {
+              onChange({ fullSubtype });
+            }}
+          />
+        </div>
       )}
       {visibility.fluB && (
         <div className="service-card-row">
@@ -351,23 +365,31 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
 // The sections
 // ---------------------------------------------------------------------------
 
+/** The Required Segments hint, kept in the heading's help button. */
+const segmentsHelp = "Genomes must contain all selected segments.";
+
 /**
- * The Protein, Required Segments and Subtype and Classification sections, plain
- * and always open. Each shows by the form's own visibility (`fluFieldVisibility`),
- * so a data type or virus type that has no use for one leaves it out, and its
- * fields with it.
+ * The Strain and Sequence, Protein, Required Segments and Subtype and
+ * Classification sections, plain and always open. Strain and Sequence is always
+ * there; each other section shows by the form's own visibility
+ * (`fluFieldVisibility`), so a data type or virus type that has no use for one
+ * leaves it out, and its fields with it.
  */
 export function FluRefineSections(props: FluOptionSectionProps) {
-  const { visibility } = props;
+  const { state, onChange, visibility } = props;
   return (
     <>
+      <FluPlainSection title="Strain and Sequence">
+        <FluStrainLengthFields state={state} onChange={onChange} visibility={visibility} />
+        <FluAccessionsField state={state} onChange={onChange} />
+      </FluPlainSection>
       {visibility.proteinSection && (
         <FluPlainSection title="Protein">
           <ProteinFields {...props} />
         </FluPlainSection>
       )}
       {visibility.segmentsSection && (
-        <FluPlainSection title="Required Segments">
+        <FluPlainSection title="Required Segments" help={segmentsHelp}>
           <SegmentFields {...props} />
         </FluPlainSection>
       )}

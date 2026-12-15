@@ -991,11 +991,12 @@
   white-space: pre-wrap;
 }
 
-/* `<ServiceTextarea size="compact">`. The attribute selector outranks
+/* `<ServiceTextarea size="compact">`: two rows tall (two 20px lines, the 8px
+   padding and the 1px border). The attribute selector outranks
    `.service-card-textarea`, whose unlayered `min-h-48` a `min-h-*` utility on
    the element cannot lower. */
 .service-card-textarea[data-size="compact"] {
-  @apply min-h-16;
+  @apply min-h-14.5;
 }
 
 /* No width here: an unlayered `w-full` would beat every call-site width, so

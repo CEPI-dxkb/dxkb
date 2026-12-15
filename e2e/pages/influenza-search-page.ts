@@ -118,7 +118,7 @@ export class InfluenzaSearchPage {
   }
 
   private presetGroup(): Locator {
-    return this.page.getByRole("group", { name: "Predefined search" });
+    return this.page.getByRole("group", { name: "Presets" });
   }
 
   presetChip(name: string): Locator {

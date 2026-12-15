@@ -265,7 +265,8 @@ describe("layout spacing scale", () => {
   // layout's `service-container` carries `px-gutter py-6`).
   it("advanced-search/influenza/influenza-search.tsx stacks its cards on the flow gap", () => {
     const source = read("src/app/advanced-search/influenza/influenza-search.tsx");
-    expect(source).toContain('<form onSubmit={handleSubmit} className="service-form-section">');
+    // The form's own class list starts with it (the rest reserves room for the sticky bar).
+    expect(source).toMatch(/<form\s[\s\S]*?className="service-form-section[ "]/);
     const page = read("src/app/advanced-search/influenza/page.tsx");
     expect(page).not.toMatch(/className=/);
   });

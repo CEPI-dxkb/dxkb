@@ -27,6 +27,7 @@ export { CircularViewerPanelPage } from "./circular-viewer-panel";
 export { CompareRegionPage } from "./compare-region-page";
 export { ThemeSwitcher } from "./theme-switcher";
 export { Navbar } from "./navbar";
+export { CommandPalette } from "./command-palette";
 export { SiteChrome, type SiteFills } from "./site-chrome";
 export { SerologyPage } from "./serology-page";
 export { StrainPage } from "./strain-page";

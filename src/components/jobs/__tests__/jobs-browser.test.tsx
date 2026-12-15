@@ -1600,6 +1600,21 @@ describe("JobsBrowser page layout", () => {
 
     expect(panelShares()).toStrictEqual(["70", "30"]);
   });
+
+  it("draws its rows at the grids' shared density: compact by default, comfortable once picked on another grid", async () => {
+    const rowHeight = () =>
+      screen
+        .getByRole("region", { name: "Jobs list" })
+        .style.getPropertyValue("--grid-row-h");
+    const { unmount } = renderBrowser();
+    await screen.findByText("my assembly");
+    expect(rowHeight()).toBe("26px");
+    unmount();
+
+    renderBrowser({ gridDensity: "comfortable" });
+    await screen.findByText("my assembly");
+    expect(rowHeight()).toBe("32px");
+  });
 });
 
 describe("JobsBrowser on a phone (below md)", () => {

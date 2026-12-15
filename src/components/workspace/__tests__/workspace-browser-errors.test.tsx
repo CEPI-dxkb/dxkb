@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
-import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context";
 import { WorkspacePanelProvider } from "@/contexts/workspace-panel-context";
 import { recentWorkspaceFoldersStorageKey } from "@/lib/recent-workspace-folders";
 import { server } from "@/test-helpers/msw-server";
@@ -122,19 +121,21 @@ function makeWrapper() {
     return (
       <UiPreferencesWrapper>
         <QueryClientProvider client={queryClient}>
-          <WorkspacePanelProvider>
-            <WorkspaceDialogProvider>{children}</WorkspaceDialogProvider>
-          </WorkspacePanelProvider>
+          <WorkspacePanelProvider>{children}</WorkspacePanelProvider>
         </QueryClientProvider>
       </UiPreferencesWrapper>
     );
   };
 }
 
-function renderBrowser(path: string, username = "alice@bvbrc") {
+function renderBrowser(
+  path: string,
+  username = "alice@bvbrc",
+  mode: "home" | "public" = "home",
+) {
   return render(
     <WorkspaceBrowser
-      mode="home"
+      mode={mode}
       username={username}
       path={path}
       workspaceGuideUrl="https://example.test/workspace-guide"
@@ -173,6 +174,21 @@ describe("WorkspaceBrowser during a workspace outage", () => {
     expect(screen.queryByText("This folder is empty")).not.toBeInTheDocument();
     expect(screen.queryByText(/\(0 items\)/)).not.toBeInTheDocument();
     expect(proxy.methods).toContain("Workspace.ls");
+  });
+
+  it("names the Public Workspaces root in its load error, and a folder below it 'this folder'", async () => {
+    workspaceProxy({ ls: outage });
+
+    const root = renderBrowser("", "", "public");
+    expect(await screen.findByRole("alert", {}, { timeout: 5_000 })).toHaveTextContent(
+      "Couldn't load Public Workspaces",
+    );
+    root.unmount();
+
+    renderBrowser("bob@bvbrc/data", "bob@bvbrc", "public");
+    const alert = await screen.findByRole("alert", {}, { timeout: 5_000 });
+    expect(alert).toHaveTextContent("Couldn't load this folder");
+    expect(alert).not.toHaveTextContent("Public Workspaces");
   });
 
   it("shows the error row with Retry at home, without an item count or setup writes", async () => {

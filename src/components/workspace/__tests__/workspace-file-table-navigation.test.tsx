@@ -219,6 +219,36 @@ it("marks the table busy while a folder opened in selection mode is pending", ()
   expect(busy).toHaveAttribute("data-pending");
 });
 
+describe("the parent row", () => {
+  function renderPublic(path: string) {
+    render(
+      <WorkspaceDataTable
+        items={[folder]}
+        isLoading={false}
+        path={path}
+        username="alice"
+        viewMode="public"
+        sort={{ field: "name", direction: "asc" }}
+        onSortChange={vi.fn()}
+      />,
+    );
+  }
+
+  it("is named 'Back to Public Workspaces' in a user's public workspace", () => {
+    renderPublic("/bob@bvbrc/data");
+
+    expect(screen.getByText("Back to Public Workspaces")).toBeInTheDocument();
+    expect(screen.queryByText("Parent folder")).toBeNull();
+  });
+
+  it("is named 'Parent folder' deeper in a public workspace", () => {
+    renderPublic("/bob@bvbrc/data/reads");
+
+    expect(screen.getByText("Parent folder")).toBeInTheDocument();
+    expect(screen.queryByText("Back to Public Workspaces")).toBeNull();
+  });
+});
+
 describe("opening an item", () => {
   it("double-click navigates a folder and a job result, and previews a viewable file", () => {
     const onPreview = vi.fn();

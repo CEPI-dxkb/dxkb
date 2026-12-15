@@ -44,7 +44,11 @@ interface RailTileBaseProps
   selectedNote?: string
   /** An action in flight: shows a spinner and blocks the tile. */
   loading?: boolean
-  /** Shows the spinner but leaves the tile usable (a popover that stays open to follow a run). */
+  /**
+   * Shows the spinner but leaves the tile usable: a popover that stays open to follow a run, or a
+   * dialog whose code is still loading (`useDialogModulePending`, through a rail's
+   * `busyActionIds`).
+   */
   busy?: boolean
 }
 

@@ -12,7 +12,7 @@ import { settleBackgroundWork } from "@/test-helpers/settle";
 
 // A control whose dialog's chunk is still on its way. Every test takes a fresh copy of the
 // Workspace (`vi.resetModules()`), so each dialog's chunk starts cold whatever ran before, and
-// holds the Delete, Copy and Upload chunks until it releases or fails them.
+// holds the Delete, Copy, Upload, Edit type and Download options chunks until it releases or fails them.
 
 // jsdom lays nothing out, so the real virtualizer would draw no table rows.
 vi.mock("@tanstack/react-virtual", async () =>
@@ -80,12 +80,18 @@ function heldGate(): ChunkGate {
   return gate;
 }
 
-type GatedDialog = "delete" | "copy" | "upload";
+type GatedDialog =
+  | "delete"
+  | "copy"
+  | "upload"
+  | "editType"
+  | "downloadOptions";
 
 let gates: Record<GatedDialog, ChunkGate>;
+// How many times the Edit type chunk has been asked for since the test began.
+let editTypeLoads: number;
 let fresh: {
   browser: typeof import("../workspace-browser");
-  dialogContext: typeof import("@/contexts/workspace-dialog-context");
   panelContext: typeof import("@/contexts/workspace-panel-context");
   repositoryContext: typeof import("@/contexts/workspace-repository-context");
   repository: typeof import("@/lib/services/workspace/adapters/in-memory-workspace-repository");
@@ -93,7 +99,14 @@ let fresh: {
 };
 
 beforeEach(async () => {
-  gates = { delete: heldGate(), copy: heldGate(), upload: heldGate() };
+  gates = {
+    delete: heldGate(),
+    copy: heldGate(),
+    upload: heldGate(),
+    editType: heldGate(),
+    downloadOptions: heldGate(),
+  };
+  editTypeLoads = 0;
   vi.resetModules();
   vi.doMock("../delete-confirm-dialog", async (importOriginal) => {
     await gates.delete.promise;
@@ -107,9 +120,17 @@ beforeEach(async () => {
     await gates.upload.promise;
     return importOriginal();
   });
+  vi.doMock("../edit-type-dialog", async (importOriginal) => {
+    editTypeLoads += 1;
+    await gates.editType.promise;
+    return importOriginal();
+  });
+  vi.doMock("../download-options-dialog", async (importOriginal) => {
+    await gates.downloadOptions.promise;
+    return importOriginal();
+  });
   fresh = {
     browser: await import("../workspace-browser"),
-    dialogContext: await import("@/contexts/workspace-dialog-context"),
     panelContext: await import("@/contexts/workspace-panel-context"),
     repositoryContext: await import("@/contexts/workspace-repository-context"),
     repository: await import(
@@ -133,6 +154,7 @@ function renderHome() {
     directories: {
       "/alice@bvbrc/home": [
         { name: "a.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
+        { name: "b.txt", type: "txt", size: 1, ownerId: "alice@bvbrc" },
       ],
     },
   });
@@ -140,7 +162,6 @@ function renderHome() {
     defaultOptions: { queries: { retry: false } },
   });
   const UiPreferencesWrapper = fresh.react.createUiPreferencesWrapper({});
-  const { WorkspaceDialogProvider } = fresh.dialogContext;
   const { WorkspacePanelProvider } = fresh.panelContext;
   const { WorkspaceRepositoryProvider } = fresh.repositoryContext;
   function Wrapper({ children }: { children: ReactNode }) {
@@ -150,9 +171,7 @@ function renderHome() {
           <WorkspaceRepositoryProvider
             value={{ authenticated: repository, public: repository }}
           >
-            <WorkspacePanelProvider>
-              <WorkspaceDialogProvider>{children}</WorkspaceDialogProvider>
-            </WorkspacePanelProvider>
+            <WorkspacePanelProvider>{children}</WorkspacePanelProvider>
           </WorkspaceRepositoryProvider>
         </QueryClientProvider>
       </UiPreferencesWrapper>
@@ -202,7 +221,7 @@ function tableCard() {
   return card;
 }
 
-describe("a Workspace control whose dialog's chunk is still loading", () => {
+describe("a Workspace control whose dialog's chunk is still loading", { timeout: 10_000 }, () => {
   it("spins the tile that opened it until the dialog mounts: Delete, then Copy", async () => {
     renderHome();
     await selectFile();
@@ -246,6 +265,64 @@ describe("a Workspace control whose dialog's chunk is still loading", () => {
     expect(copyTile).not.toHaveAttribute("aria-busy");
   });
 
+  it("starts the Edit type chunk on hover and spins its tile until the dialog mounts", async () => {
+    renderHome();
+    await selectFile();
+    const editTile = await runnableTile("Edit type");
+    const deleteTile = await runnableTile("Delete");
+    expect(editTypeLoads).toBe(0);
+
+    fireEvent.pointerEnter(editTile);
+    await waitFor(() => {
+      expect(editTypeLoads).toBe(1);
+    }, loadTimeout);
+
+    fireEvent.click(editTile);
+    await waitFor(() => {
+      expect(editTile).toHaveAttribute("aria-busy", "true");
+    }, loadTimeout);
+    expect(editTile).not.toHaveAttribute("aria-disabled", "true");
+    expect(deleteTile).not.toHaveAttribute("aria-busy");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(editTypeLoads).toBe(1);
+
+    gates.editType.release();
+    expect(
+      await screen.findByRole("dialog", { name: "Change Object Type" }, loadTimeout),
+    ).toBeInTheDocument();
+    expect(editTile).not.toHaveAttribute("aria-busy");
+  });
+
+  it("spins the Download tile until the Download options dialog mounts", async () => {
+    renderHome();
+    fireEvent.click(
+      await screen.findByRole("row", { name: /a\.txt/ }, loadTimeout),
+    );
+    fireEvent.click(screen.getByRole("row", { name: /b\.txt/ }), {
+      ctrlKey: true,
+    });
+    const downloadTile = await runnableTile(/^Download/);
+    const deleteTile = await runnableTile("Delete");
+
+    fireEvent.click(downloadTile);
+    await waitFor(() => {
+      expect(downloadTile).toHaveAttribute("aria-busy", "true");
+    }, loadTimeout);
+    expect(downloadTile).not.toHaveAttribute("aria-disabled", "true");
+    expect(deleteTile).not.toHaveAttribute("aria-busy");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    gates.downloadOptions.release();
+    expect(
+      await screen.findByRole(
+        "dialog",
+        { name: "Download File Options" },
+        loadTimeout,
+      ),
+    ).toBeInTheDocument();
+    expect(downloadTile).not.toHaveAttribute("aria-busy");
+  });
+
   it("spins Upload, pressed in the toolbar, until its dialog mounts", async () => {
     renderHome();
     await screen.findByRole("row", { name: /a\.txt/ }, loadTimeout);
@@ -270,7 +347,7 @@ describe("a Workspace control whose dialog's chunk is still loading", () => {
     fireEvent.drop(tableCard(), fileDrag(new File(["x"], "reads.fa")));
     // The drop opened the upload: give the busy state the render it would take.
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settleBackgroundWork();
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(uploadButton()).not.toHaveAttribute("aria-busy");

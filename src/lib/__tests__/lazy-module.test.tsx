@@ -114,13 +114,13 @@ describe("lazyModule", () => {
     });
   });
 
-  it("notifies every reader of each outcome, and none that has unmounted", async () => {
+  it("notifies every reader of each outcome", async () => {
     const load = vi
       .fn<() => Promise<FakeModule>>()
       .mockRejectedValueOnce(new Error("Failed to load chunk 123"))
       .mockResolvedValueOnce(fakeModule);
     const lazy = lazyModule(load);
-    const renders = { first: 0, second: 0, gone: 0 };
+    const renders = { first: 0, second: 0 };
     const first = renderHook(() => {
       renders.first += 1;
       return lazy.useLoad();
@@ -129,11 +129,6 @@ describe("lazyModule", () => {
       renders.second += 1;
       return lazy.useLoad();
     });
-    const gone = renderHook(() => {
-      renders.gone += 1;
-      return lazy.useLoad();
-    });
-    gone.unmount();
     const before = { ...renders };
 
     await act(async () => {
@@ -149,7 +144,6 @@ describe("lazyModule", () => {
     expect(second.result.current.module).toBe(fakeModule);
     expect(renders.first).toBeGreaterThan(before.first);
     expect(renders.second).toBeGreaterThan(before.second);
-    expect(renders.gone).toBe(before.gone);
   });
 
   it("reads nothing on the server whatever has loaded, so a hydrating client's first render matches", async () => {

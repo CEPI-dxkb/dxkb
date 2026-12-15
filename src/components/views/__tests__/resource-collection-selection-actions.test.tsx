@@ -22,6 +22,7 @@ import {
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import {
   amrSelectionActionIds,
   copyAndServicesSelectionActionIds,
@@ -1233,6 +1234,9 @@ describe("useResourceCollectionActions SHOW IN GRAPH limits", () => {
   });
 
   it("asks for a narrower selection above the Graph's row bound", () => {
+    // A browser in another language still reads "10,000": the bound is written as the grids
+    // write counts.
+    stubNumberLocale("de-DE");
     const selectedIds = Array.from(
       { length: selectionGraphMaxRows + 1 },
       (_, index) => `ppi-${String(index)}`,

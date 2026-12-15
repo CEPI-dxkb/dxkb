@@ -16,7 +16,7 @@ describe("GridUpdatedButton", () => {
       />,
     );
     const button = screen.getByRole("button", { name: /^Updated/ });
-    expect(button).toHaveAttribute("data-testid", "jobs-last-updated");
+    expect(button).toHaveAttribute("data-testid", "grid-last-updated");
     expect(button).toHaveTextContent(new Date(updatedAt).toLocaleTimeString());
     expect(button).not.toHaveAttribute("aria-busy", "true");
     await userEvent.click(button);

@@ -38,7 +38,11 @@ import {
 } from "@/lib/strain-view/link-policy";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
 import { cleanProteinFeatureValue } from "@/lib/protein-feature-view/display";
-import { fieldNumberFormat, formatNumber } from "@/lib/number-format";
+import {
+  fieldNumberFormat,
+  formatInteger,
+  formatNumber,
+} from "@/lib/number-format";
 
 export interface InfoPanelProps {
   selectedIds: string[];
@@ -1014,7 +1018,7 @@ export function InfoPanel(props: InfoPanelProps) {
       ) : (
         <p className="truncate px-3 py-2 text-sm font-semibold">
           {props.isAllPagesSelected && props.totalItems
-            ? `All ${props.totalItems.toLocaleString()} rows selected`
+            ? `All ${formatInteger(props.totalItems)} rows selected`
             : `${String(selectedIds.length)} rows selected`}
         </p>
       )}

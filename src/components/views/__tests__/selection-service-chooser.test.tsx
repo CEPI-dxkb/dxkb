@@ -32,6 +32,7 @@ import {
   rerunPopupBlockedMessage,
   rerunWindowClosedMessage,
 } from "@/lib/rerun-utility";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { SelectionServiceChooser } from "../selection-service-chooser";
 
 const genomeIds = ["641501.3", "641501.4"];
@@ -93,6 +94,19 @@ describe("SelectionServiceChooser", () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it("writes the selection's count as the grids do, whatever the browser's locale", () => {
+    stubNumberLocale("de-DE");
+    renderChooser(vi.fn(), {
+      ids: Array.from({ length: 1200 }, (_, index) => `641501.${String(index)}`),
+    });
+
+    expect(
+      screen.getByText(
+        "Open a supported service with 1,200 genomes from the current selection.",
+      ),
+    ).toBeInTheDocument();
+  });
 
   it("keeps the selected genomes for direct BLAST when signed out", async () => {
     const onOpenChange = vi.fn();

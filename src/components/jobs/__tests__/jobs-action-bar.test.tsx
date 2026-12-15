@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { JobListItem } from "@/types/workspace";
 import { JobsActionBar } from "../jobs-action-bar";
@@ -205,7 +205,7 @@ describe("JobsActionBar for a run that is not a BV-BRC job", () => {
 describe("JobsActionBar intent", () => {
   it.each(["pointerEnter", "focus"] as const)(
     "reports the Kill tile's %s, so its dialog can load before the press",
-    async (event) => {
+    (event) => {
       const onActionIntent = vi.fn();
       render(
         <JobsActionBar
@@ -215,14 +215,13 @@ describe("JobsActionBar intent", () => {
         />,
       );
 
-      const { fireEvent } = await import("@testing-library/react");
       fireEvent[event](tile("Kill (1 selected)"));
 
       expect(onActionIntent).toHaveBeenCalledWith("kill");
     },
   );
 
-  it("reports nothing for a blocked Kill tile", async () => {
+  it("reports nothing for a blocked Kill tile", () => {
     const onActionIntent = vi.fn();
     render(
       <JobsActionBar
@@ -232,7 +231,6 @@ describe("JobsActionBar intent", () => {
       />,
     );
 
-    const { fireEvent } = await import("@testing-library/react");
     fireEvent.pointerEnter(tile("Kill"));
     fireEvent.focus(tile("Kill"));
 

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { expectHydrated } from "./hydration";
 import { ServiceFormPage } from "./service-form-page";
+import { escapeRegExp } from "../support/regexp";
 
 const viralGenomeTreeInputs = {
   genomeGroup: { label: "Genome Group", addButton: "Add genome group" },
@@ -12,10 +13,6 @@ const viralGenomeTreeInputs = {
 } as const;
 
 export type ViralGenomeTreeInput = keyof typeof viralGenomeTreeInputs;
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * Page object for the Input card. The selector labels are not tied to their

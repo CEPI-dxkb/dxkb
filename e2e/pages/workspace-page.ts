@@ -1,6 +1,7 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
 import { awaitPanelLayoutCommitted } from "../a11y/settle";
+import { escapeRegExp } from "../support/regexp";
 import { ActionRail } from "./action-rail";
 import { ErrorAlert } from "./error-alert";
 import { PanelSplit } from "./panel-split";
@@ -157,7 +158,7 @@ export class WorkspacePage {
   /** A type in the open Type filter, by the label the list's Type column shows ("JSON"); its count follows. */
   typeOption(label: string): Locator {
     return this.page.getByRole("option", {
-      name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+      name: new RegExp(`^${escapeRegExp(label)}\\b`),
     });
   }
 
@@ -255,9 +256,11 @@ export class WorkspacePage {
   }
 
   /**
-   * Waits for the panel group to stop moving: it collapses the details panel
-   * from a client effect, and a click in that window loses its `mouseup`
-   * target so the dialog never opens.
+   * Waits for the side-by-side panel group to stop moving: it collapses the
+   * details panel from a client effect, and a click in that window loses its
+   * `mouseup` target so the dialog never opens. Below `md` the stacked shell
+   * has no committed geometry to wait for, so this returns at once there and
+   * promises nothing about stability.
    */
   private async awaitToolbarStable(): Promise<void> {
     await awaitPanelLayoutCommitted(this.page);

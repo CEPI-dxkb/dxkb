@@ -520,6 +520,19 @@ describe("theme contrast: panel tones", () => {
     },
   );
 
+  // The neutral tint is read from the frame module (`panel-band-placeholder.tsx`), so the band
+  // must draw its strip from it.
+  it("PanelBand draws its strip from bandFrame", () => {
+    const source = readFileSync(
+      join(repoRoot, "src/components/detail-panel/panel-band.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(
+      /import\s*\{[^}]*\bbandFrame\b[^}]*\}\s*from\s*"\.\/panel-band-placeholder"/,
+    );
+    expect(source).toMatch(/\bcn\([^)]*\bbandFrame\b/);
+  });
+
   // A chip sits on the band, so its tint is painted over the band's tint.
   it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
     "%s keeps chip text readable on a chip tint over a band tint",
@@ -873,9 +886,8 @@ describe("theme contrast: the upload dialog", () => {
     expect(mutedShares()).toEqual([0.3, 0.5]);
     const source = readSource(panelFile);
     expect(source).toContain("text-grid-muted-foreground");
-    // The two labels axe measured, now on the grid token (`upload-dialog.test.tsx` checks the
-    // rendered header cells and drop hint).
-    expect(source).not.toMatch(/<th[^>]*text-muted-foreground/);
+    // The two labels axe measured are on the grid token; `upload-dialog.test.tsx` checks the
+    // rendered header cells and drop hint.
   });
 
   it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(

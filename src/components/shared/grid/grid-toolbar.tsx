@@ -212,9 +212,10 @@ function assignRef(
 
 /**
  * The ids an `aria-describedby` lists (a disabled reason's, then the hint's), or `undefined` for
- * none. Kept out of the component: written inline as a ternary inside a `||` operand
- * (`[a ? x : undefined, …].filter(Boolean).join(" ") || undefined`), it made the React Compiler
- * skip the whole component ("Unexpected terminal kind 'ternary' for logical test block").
+ * none. Kept out of the component: written inline as two ternaries inside a `||` operand
+ * (`[a ? x : undefined, b ? y : undefined].filter(Boolean).join(" ") || undefined`), it made the
+ * React Compiler skip the whole component ("Unexpected terminal kind 'ternary' for logical test
+ * block"); one ternary there compiles.
  */
 function describedByIds(...ids: (string | undefined)[]): string | undefined {
   const present = ids.filter((id) => id !== undefined)

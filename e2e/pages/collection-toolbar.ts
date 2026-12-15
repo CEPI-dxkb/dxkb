@@ -1,8 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { escapeRegExp } from "../support/regexp";
 
 /**
  * A resource collection's one-row filter toolbar (`role=toolbar` "Filters"),

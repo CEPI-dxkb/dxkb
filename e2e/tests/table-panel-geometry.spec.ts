@@ -89,10 +89,10 @@ for (const size of [
 
       // Jobs may open with its panel open: close it first, then open it.
       await jobs.rail.setPanelOpen(false);
-      const closed = await measure(firstRow, jobs.toolbar());
+      const closed = await measure(firstRow, jobs.toolbar);
       await jobs.rail.setPanelOpen(true);
       await expect(jobs.rail.body()).toBeVisible();
-      const open = await measure(firstRow, jobs.toolbar());
+      const open = await measure(firstRow, jobs.toolbar);
 
       expect(closed.firstRowY).toBeDefined();
       expect(open).toEqual(closed);
@@ -221,16 +221,14 @@ test.describe("the search placeholder fits its box", () => {
     }
   });
 
-  test("workspace: records whether \"Search this folder\" fits (not asserted)", async ({ page }) => {
+  test("workspace: at phone width, beside the open panel at 1280x720 and 1024x768, and in a 264px toolbar (the 224px one is recorded)", async ({
+    page,
+  }) => {
     await applyBackendMocks(page, {
       overrides: [...workspacePopulatedOverrides, ...journeyOverrides],
     });
     const workspace = new WorkspacePage(page);
-    const fits: Record<string, PlaceholderFit & { fits: boolean }> = {};
-    const measure = async (where: string) => {
-      const fit = await placeholderFit(workspace.searchInput);
-      fits[where] = { ...fit, fits: fit.textWidth <= fit.room };
-    };
+    const fits: Record<string, PlaceholderFit> = {};
     const open = async (size: { width: number; height: number }) => {
       await page.setViewportSize(size);
       await workspace.goto();
@@ -239,7 +237,7 @@ test.describe("the search placeholder fits its box", () => {
     };
 
     await open({ width: 390, height: 844 });
-    await measure("390x844");
+    fits["390x844"] = await placeholderFit(workspace.searchInput);
     for (const size of [
       { width: 1280, height: 720 },
       { width: 1024, height: 768 },
@@ -247,15 +245,32 @@ test.describe("the search placeholder fits its box", () => {
       await open(size);
       await workspace.showDetailsPanel();
       await expect(workspace.detailsPanel).toBeVisible();
-      await measure(`${String(size.width)}x${String(size.height)} panel open`);
+      fits[`${String(size.width)}x${String(size.height)} panel open`] =
+        await placeholderFit(workspace.searchInput);
     }
+
+    await cardWithToolbar(page, 264);
+    fits["264px toolbar"] = await placeholderFit(workspace.searchInput);
+    expect(fits["264px toolbar"].toolbar).toBe(264);
+
+    // A known limit, recorded and not asserted: a 224-263px toolbar draws the box but leaves the
+    // input 60-99px, under the 99.7px "Search this folder" takes. Stacked, the toolbar is the
+    // viewport less 18px (372px at 390px), so only a 242-281px viewport gives it, below the 320px
+    // WCAG reflow width (1.4.10), as on Jobs.
     await cardWithToolbar(page, 224);
-    await measure("narrowest");
+    await expect(workspace.searchInput).toBeVisible();
+    const narrowest = await placeholderFit(workspace.searchInput);
+    expect(narrowest.toolbar).toBe(224);
 
     test.info().annotations.push({
       type: "workspace placeholder fit",
-      description: JSON.stringify(fits),
+      description: JSON.stringify({ ...fits, narrowest }),
     });
-    expect(Object.keys(fits)).toHaveLength(4);
+    for (const [where, fit] of Object.entries(fits)) {
+      expect(fit.placeholder).toBe("Search this folder");
+      expect(fit.textWidth, `"Search this folder" at ${where}`).toBeLessThanOrEqual(
+        fit.room,
+      );
+    }
   });
 });

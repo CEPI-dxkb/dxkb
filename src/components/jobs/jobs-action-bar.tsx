@@ -104,7 +104,7 @@ export function JobsActionBar({
 }: JobsActionBarProps) {
   return (
     <TooltipProvider>
-      <div className="flex flex-col items-center gap-1">
+      <div className="flex flex-col items-center gap-1 max-md:flex-row">
         {actionConfig.map((action) => {
           const disabledReason = action.disabledReason(selection);
           const counted = action.counts === true && disabledReason === null;

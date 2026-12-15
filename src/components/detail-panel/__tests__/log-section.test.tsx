@@ -240,15 +240,18 @@ describe("LogSection", () => {
 
     rerender(<LogSection {...props} open />);
 
-    const added = drawn
-      .takeRecords()
-      .flatMap((record) => Array.from(record.addedNodes))
-      .flatMap((node) =>
+    const records = drawn.takeRecords();
+    drawn.disconnect();
+    const rowsIn = (nodes: Node[]) =>
+      nodes.flatMap((node) =>
         node instanceof Element
           ? [...(node.matches("li") ? [node] : []), ...node.querySelectorAll("li")]
           : [],
       );
-    drawn.disconnect();
+    const added = rowsIn(records.flatMap((record) => Array.from(record.addedNodes)));
+    // A row drawn and removed in the same act would not show in the surviving count.
+    const removed = rowsIn(records.flatMap((record) => Array.from(record.removedNodes)));
+    expect(removed).toHaveLength(0);
     expect(added).toHaveLength(4);
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
     expect(

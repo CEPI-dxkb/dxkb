@@ -124,7 +124,8 @@ const selectionRequiredFields: Partial<
   genome_feature: ["genome_id"],
   genome_sequence: ["genome_id"],
   protein_feature: ["genome_id", "feature_id"],
-  protein_structure: ["genome_id", "feature_id"],
+  // protein_structure has no feature_id; the Feature action reads patric_id.
+  protein_structure: ["genome_id", "patric_id"],
   strain: ["genome_ids"],
 };
 

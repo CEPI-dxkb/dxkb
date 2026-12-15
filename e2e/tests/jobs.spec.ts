@@ -151,11 +151,15 @@ test.describe("jobs page at phone width", () => {
 
     // The tiles lie in a row inside the rail, so Kill is within the panel instead of clipped below it.
     const viewTile = await jobs.actionButton("View").boundingBox();
-    const killTile = await page.getByRole("button", { name: /^Kill/ }).boundingBox();
+    const killLocator = jobs.killTileAnyState();
+    const killTile = await killLocator.boundingBox();
     const railBox = await jobs.stackedDetailsPanel.boundingBox();
     if (!viewTile || !killTile || !railBox) throw new Error("A rail tile is not rendered");
     expect(Math.abs(killTile.y - viewTile.y)).toBeLessThanOrEqual(1);
     expect(killTile.y + killTile.height).toBeLessThanOrEqual(railBox.y + railBox.height + 1);
+    // The tile row scrolls sideways in the 390px rail, so Kill can still be reached.
+    await killLocator.scrollIntoViewIfNeeded();
+    await expect(killLocator).toBeInViewport();
 
     // The toggle closes it again.
     await jobs.rail.setPanelOpen(false);

@@ -290,6 +290,11 @@ export class JobsListPage {
     return this.page.getByRole("button", { name: /^Kill \([\d,]+ selected\)$/ });
   }
 
+  /** The rail's Kill tile in any state: disabled it is named "Kill", so it matches by prefix. */
+  killTileAnyState(): Locator {
+    return this.page.getByRole("button", { name: /^Kill/ });
+  }
+
   /** The dialog Kill opens, which asks before any job is stopped ("Kill this job?"). */
   killDialog(): Locator {
     return this.page.getByRole("alertdialog");

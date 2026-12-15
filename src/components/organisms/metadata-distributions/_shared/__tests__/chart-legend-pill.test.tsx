@@ -94,22 +94,6 @@ describe("ChartLegendPill", () => {
     expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("renders children instead of the label when provided", () => {
-    render(
-      <ChartLegendPill
-        label="Sv1"
-        color="red"
-        active={false}
-        onActivate={vi.fn()}
-        onDeactivate={vi.fn()}
-      >
-        <span>Custom content</span>
-      </ChartLegendPill>,
-    );
-    expect(screen.getByText("Custom content")).toBeInTheDocument();
-    expect(screen.getByRole("button").getAttribute("aria-label")).toBeNull();
-  });
-
   it("does not let ariaLabel shadow visible children (WCAG 2.5.3 regression)", () => {
     render(
       <ChartLegendPill

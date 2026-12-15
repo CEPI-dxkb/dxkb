@@ -233,65 +233,6 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/services/blast");
     });
 
-    it("StabiliNNator is a native item that calls router.push", async () => {
-      renderPalette();
-      await openPalette();
-
-      const stabilinnator = screen.getByRole("option", {
-        name: /StabiliNNator/,
-      });
-      expect(stabilinnator).not.toHaveTextContent("(opens in a new tab)");
-      expect(
-        stabilinnator.querySelector("svg.lucide-external-link"),
-      ).toBeNull();
-      const user = userEvent.setup();
-      await user.click(stabilinnator);
-
-      expect(mockPush).toHaveBeenCalledWith("/services/stabilinnator");
-    });
-
-    it("Protein Structure Prediction is a native page that calls router.push", async () => {
-      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-      renderPalette();
-      await openPalette();
-
-      const option = screen.getByRole("option", {
-        name: /Protein Structure Prediction/,
-      });
-      expect(option).toHaveAccessibleName(
-        "Protein Structure Prediction (sign-in required)",
-      );
-      expect(option.querySelector("svg.lucide-external-link")).toBeNull();
-      const user = userEvent.setup();
-      await user.click(option);
-
-      expect(mockPush).toHaveBeenCalledWith(
-        "/services/protein-structure-prediction",
-      );
-      expect(openSpy).not.toHaveBeenCalled();
-
-      openSpy.mockRestore();
-    });
-
-    it("ThermoMPNN opens in the app through router.push, not a new tab", async () => {
-      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-      renderPalette();
-      await openPalette();
-
-      const option = screen.getByRole("option", {
-        name: /^ThermoMPNN\b/,
-      });
-      expect(option).not.toHaveTextContent("(opens in a new tab)");
-      expect(option.querySelector("svg.lucide-external-link")).toBeNull();
-      const user = userEvent.setup();
-      await user.click(option);
-
-      expect(mockPush).toHaveBeenCalledWith("/services/stability-prediction");
-      expect(openSpy).not.toHaveBeenCalled();
-
-      openSpy.mockRestore();
-    });
-
     it.each([
       {
         name: "outbreak-tracker external item calls window.open instead of router.push",

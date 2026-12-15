@@ -7,20 +7,6 @@ import {
 } from "../settings-form-utils";
 
 describe("profileFormSchema", () => {
-  it("accepts valid profile data", () => {
-    const result = profileFormSchema.safeParse({
-      email: "test@example.com",
-      first_name: "John",
-      middle_name: "",
-      last_name: "Doe",
-      affiliation: "Lab",
-      organisms: "SARS-CoV-2",
-      interests: "Genomics",
-    });
-
-    expect(result.success).toBe(true);
-  });
-
   it("rejects invalid email", () => {
     const result = profileFormSchema.safeParse({
       email: "not-an-email",

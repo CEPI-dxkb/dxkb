@@ -363,7 +363,7 @@ describe("makeEpitopesView", () => {
     const EpitopesView = makeEpitopesView({ scope });
     const { getByTestId } = render(<EpitopesView />);
     const panel = getByTestId("epitope-resource-collection");
-    expect(panel.getAttribute("data-q")).toContain("1234");
+    expect(panel).toHaveAttribute("data-q", "eq(taxon_lineage_ids,1234)");
     expect(panel).toHaveAttribute("data-row-links", "false");
     expect(panel).toHaveAttribute("data-keyword-mode", "loaded");
   });
@@ -532,6 +532,30 @@ describe("composite scope queries", () => {
       "eq(taxon_id,12637)",
     );
   });
+
+  it.each([
+    ["a lineage taxon", scope],
+    [
+      "a composite without the Viruses root",
+      {
+        kind: "composite" as const,
+        displayName: "Fungi",
+        roots: [{ ...fakeTaxon, taxonId: 4751, lineageIds: [2759, 4751] }],
+      },
+    ],
+  ])(
+    "shows no sequence feature table when %s resolves to no curated SFVT cohort",
+    (_name, noCohortScope) => {
+      const View = makeSfvtView({
+        scope: noCohortScope,
+        sfvtTaxonIds: new Set([12637, 2955291]),
+      });
+      const { container } = render(<View />);
+
+      expect(screen.queryByTestId("taxon-data-panel")).toBeNull();
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 
   it("applies the composite clause to experiments", () => {
     const View = makeExperimentsView({ scope: compositeScope });

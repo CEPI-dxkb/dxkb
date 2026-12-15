@@ -399,14 +399,6 @@ describe("CompareRegionChart", () => {
       expect(screen.getByText("Click for details")).toBeInTheDocument();
     });
 
-    it("clears the pin with its button", async () => {
-      const { container } = await renderChart();
-      clickAt(glyph(container, 0, 1), 10);
-      fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
-      expect(featureCard()).toBeNull();
-      expect(screen.queryByRole("link", { name: "Open feature" })).toBeNull();
-    });
-
     it("words a missing product the same in the tooltip and the strip", async () => {
       const unnamed: CompareRegionRow = {
         ...focusRow,

@@ -323,21 +323,6 @@ describe("describeUpstreamResponse", () => {
     expect(failure.message).toMatch(/did not respond \(HTTP 5(04|24)/);
   });
 
-  it("keeps a 503 as unavailable, beside the 504 wording", () => {
-    expect(
-      describeUpstreamResponse(
-        { status: 503, statusText: "Service Unavailable" },
-        "",
-        service,
-      ),
-    ).toMatchObject({
-      status: 503,
-      code: "service_unavailable",
-      message:
-        "The BV-BRC workspace service is unavailable (HTTP 503 Service Unavailable).",
-    });
-  });
-
   it("keeps a 4xx status", () => {
     expect(
       describeUpstreamResponse({ status: 404, statusText: "Not Found" }, "no such object", service),

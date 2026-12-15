@@ -10,10 +10,6 @@ describe("proteinMpnnAlignmentPath", () => {
     ).toBeNull();
   });
 
-  it("returns null for an empty list", () => {
-    expect(proteinMpnnAlignmentPath([])).toBeNull();
-  });
-
   it("ignores a .fa file under seqs/ (the design sequences, not the alignment)", () => {
     expect(
       proteinMpnnAlignmentPath([

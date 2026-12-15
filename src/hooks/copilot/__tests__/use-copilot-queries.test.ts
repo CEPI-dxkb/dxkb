@@ -1,8 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { copilotQueryKeys } from "@/lib/copilot/client";
 import { server } from "@/test-helpers/msw-server";
-import { reloadCopilotSession } from "../use-copilot-queries";
+import { createQueryClientWrapper } from "@/test-helpers/react";
+import { reloadCopilotSession, useCopilotSessions } from "../use-copilot-queries";
 
 const sessionId = "11111111-2222-3333-4444-555555555555";
 
@@ -127,5 +129,68 @@ describe("reloadCopilotSession", () => {
       queryClient.getQueryData<{ messages: unknown[] }>(key)?.messages,
     ).toHaveLength(2);
     releaseFirst();
+  });
+});
+
+describe("useCopilotSessions", () => {
+  function summaries(ids: string[]) {
+    return ids.map((id) => ({
+      sessionId: id,
+      title: `Chat ${id}`,
+      createdAt: null,
+      lastModified: null,
+      messageCount: 1,
+      executionMode: "plan",
+      activeJobId: null,
+    }));
+  }
+
+  it("asks for the next page from the number of chats loaded so far, and stops when the server has no more", async () => {
+    // Pages shorter than the page size: the offset counts what arrived, not pages × limit.
+    const pages = [
+      { sessions: summaries(["a", "b", "c"]), total: 6, hasMore: true },
+      { sessions: summaries(["d", "e"]), total: 6, hasMore: true },
+      { sessions: summaries(["f"]), total: 6, hasMore: false },
+    ];
+    const requested: { limit: string | null; offset: string | null }[] = [];
+    server.use(
+      http.get("*/api/copilot/sessions", ({ request }) => {
+        const url = new URL(request.url);
+        requested.push({
+          limit: url.searchParams.get("limit"),
+          offset: url.searchParams.get("offset"),
+        });
+        return HttpResponse.json(pages[requested.length - 1]);
+      }),
+    );
+
+    const { result } = renderHook(() => useCopilotSessions(true), {
+      wrapper: createQueryClientWrapper(),
+    });
+
+    const loadedChats = () =>
+      result.current.data?.pages.flatMap((page) =>
+        page.sessions.map((chat) => chat.sessionId),
+      );
+
+    await waitFor(() => {
+      expect(loadedChats()).toEqual(["a", "b", "c"]);
+    });
+    expect(result.current.hasNextPage).toBe(true);
+    await act(() => result.current.fetchNextPage());
+    await waitFor(() => {
+      expect(loadedChats()).toHaveLength(5);
+    });
+    await act(() => result.current.fetchNextPage());
+    await waitFor(() => {
+      expect(result.current.hasNextPage).toBe(false);
+    });
+
+    expect(requested).toEqual([
+      { limit: "20", offset: "0" },
+      { limit: "20", offset: "3" },
+      { limit: "20", offset: "5" },
+    ]);
+    expect(loadedChats()).toEqual(["a", "b", "c", "d", "e", "f"]);
   });
 });

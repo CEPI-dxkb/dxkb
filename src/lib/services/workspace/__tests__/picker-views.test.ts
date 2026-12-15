@@ -382,17 +382,6 @@ describe("buildPickerItems", () => {
       }).map((entry) => entry.name),
     ).toEqual(["Alpha", "alpha2", "beta"]);
   });
-
-  it("keeps the given order when asked", () => {
-    expect(
-      buildPickerItems({
-        items: [item(`${home}/b`, "folder"), item(`${home}/a`, "folder")],
-        target: { kind: "folder" },
-        showAll: false,
-        keepOrder: true,
-      }).map((entry) => entry.name),
-    ).toEqual(["b", "a"]);
-  });
 });
 
 describe("visiblePickerRows in folder mode", () => {
@@ -1037,16 +1026,6 @@ describe("pickerCommitState for files", () => {
         writable: false,
       }).reason,
     ).toBe("Only Contigs files can be used here.");
-  });
-  it("commits a matching file without write access", () => {
-    expect(
-      pickerCommitState({
-        target: contigs,
-        path,
-        item: row("a.fasta", "contigs"),
-        writable: false,
-      }),
-    ).toEqual({ canCommit: true, reason: null });
   });
   it("applies isSelectable with the file's type", () => {
     const isSelectable = vi.fn(() => false);

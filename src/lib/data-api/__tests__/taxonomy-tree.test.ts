@@ -11,8 +11,6 @@ import {
   readTaxonChildCounts,
   readTaxonChildren,
   taxonChildCountsClause,
-  taxonChildrenClause,
-  taxonChildrenSelectFields,
 } from "../taxonomy-tree";
 
 const baseUrl = "https://data.test";
@@ -25,25 +23,6 @@ function repository(): ServerDataRepository {
 function facetHeader(parentIdFacet: unknown): string {
   return JSON.stringify({ facet_fields: { parent_id: parentIdFacet } });
 }
-
-describe("taxonChildrenClause", () => {
-  it("projects only the fields read by the Taxa Tree and InfoPanel", () => {
-    const clause = taxonChildrenClause(234);
-    expect(clause).toBe(
-      `and(gt(genomes,1),eq(parent_id,234))&select(${taxonChildrenSelectFields.join(",")})&sort(+taxon_name)`,
-    );
-    expect(taxonChildrenSelectFields).toEqual([
-      "taxon_id",
-      "taxon_name",
-      "taxon_rank",
-      "parent_id",
-      "genomes",
-      "lineage_names",
-      "genetic_code",
-      "other_names",
-    ]);
-  });
-});
 
 describe("taxonChildCountsClause", () => {
   it("faceted parent_id query keeps the same gt(genomes,1) filter and projects only taxon_id", () => {

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { waitForMountEffects } from "./hydration";
+
 /** react-msaview's default geometry: rows 16 px tall, columns 12 px wide. */
 const rowHeight = 16;
 const colWidth = 12;
@@ -63,6 +65,15 @@ export class MsaViewerPage {
   async waitForViewer(): Promise<void> {
     await expect(this.canvas).toBeVisible({ timeout: 30_000 });
     await expect(this.zoomIn).toBeEnabled();
+  }
+
+  /**
+   * Waits until any read the page's effects start on mount has been sent. A
+   * check that no read was sent goes after this, never after a network-idle
+   * wait, which also passes on a page that has not started its reads yet.
+   */
+  async waitForMountEffects(): Promise<void> {
+    await waitForMountEffects(this.page);
   }
 
   /** The text beside the file name: "Protein alignment · 6 sequences × 40 columns". */

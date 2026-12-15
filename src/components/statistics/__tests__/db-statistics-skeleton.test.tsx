@@ -1,23 +1,19 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import DBStatisticsSkeleton from "@/components/statistics/db-statistics-skeleton";
+import { dbStatisticsDefinitions } from "@/lib/services/statistics";
 
 describe("DBStatisticsSkeleton", () => {
-  it("renders 8 placeholder cells inside the same outer wrapper as the real section", () => {
-    const { container } = render(<DBStatisticsSkeleton />);
+  it("renders one placeholder cell per statistic inside the same frame as the real section", () => {
+    render(<DBStatisticsSkeleton />);
 
-    const section = container.querySelector("section");
-    expect(section).not.toBeNull();
-    expect(section?.className).toContain("py-12");
-    expect(section?.className).toContain("bg-primary");
-
-    const grid = container.querySelector(".grid");
-    expect(grid).not.toBeNull();
-    expect(grid?.className).toContain("grid-cols-2");
-    expect(grid?.className).toContain("lg:grid-cols-4");
-
-    const placeholders = container.querySelectorAll('[data-testid="db-statistics-skeleton-cell"]');
-    expect(placeholders).toHaveLength(8);
+    // The real section's shell titles the frame, so the loaded page does not jump.
+    expect(
+      screen.getByRole("heading", { name: "Database Statistics" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByTestId("db-statistics-skeleton-cell")).toHaveLength(
+      dbStatisticsDefinitions.length,
+    );
   });
 });

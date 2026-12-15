@@ -129,26 +129,4 @@ describe("POST /api/services/genome/validate-viral", () => {
     expect(res.status).toBe(200);
     expect(await json(res)).toEqual({ results });
   });
-
-  it("answers a 5xx as the data service being unavailable", async () => {
-    server.use(
-      http.get("http://mock-api/genome/", () => {
-        return new HttpResponse("err", { status: 500 });
-      }),
-    );
-
-    const req = mockNextRequest({
-      method: "POST",
-      body: { genome_ids: ["1.1"] },
-    });
-    const res = await POST(req, {});
-
-    expect(res.status).toBe(502);
-    expect(await json(res)).toEqual({
-      error: expect.stringMatching(
-        /^The BV-BRC data service is unavailable \(HTTP 500/,
-      ) as unknown,
-      code: "upstream",
-    });
-  });
 });

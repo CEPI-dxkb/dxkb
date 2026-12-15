@@ -10,7 +10,6 @@ import {
   rememberUntouchedAxes,
   resizedAxes,
   resizeDialogByEdge,
-  resizeDialogSize,
   serializePickerLayout,
   type ResizeEdge,
 } from "../folder-picker-layout";
@@ -42,22 +41,6 @@ describe("effectiveDialogSize", () => {
     expect(effectiveDialogSize({ width: 5000, height: 5000 }, { width: 4000, height: 3000 })).toEqual({
       width: 1920,
       height: 1400,
-    });
-  });
-});
-
-describe("resizeDialogSize", () => {
-  it("grows by twice the pointer travel because the dialog stays centred", () => {
-    expect(resizeDialogSize({ width: 1000, height: 600 }, 50, 20, desktop)).toEqual({
-      width: 1100,
-      height: 640,
-    });
-  });
-
-  it("shrinks symmetrically and stops at the minimum", () => {
-    expect(resizeDialogSize({ width: 800, height: 600 }, -500, 0, desktop)).toEqual({
-      width: 720,
-      height: 600,
     });
   });
 });

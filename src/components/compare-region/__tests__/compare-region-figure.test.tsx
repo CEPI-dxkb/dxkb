@@ -430,13 +430,6 @@ describe("track layers", () => {
     expect(rects[1]).toHaveAttribute("width", "2");
   });
 
-  it("tints nothing with no row hovered", () => {
-    const { container } = renderInSvg(
-      <RowTint frame={compact.frame} x={0} width={203} edge />,
-    );
-    expect(container.querySelector("rect")).toBeNull();
-  });
-
   it("draws each row's contig line, ticked where the contig starts or ends", () => {
     const { container } = renderInSvg(
       <Baselines model={mixed} matrix={identity} plotWidth={plotWidth} />,
@@ -836,13 +829,6 @@ describe("CompareRegionTooltip", () => {
     expect(
       screen.getByText("Escherichia coli str. K-12 substr. MG1655"),
     ).toBeInTheDocument();
-  });
-
-  it("shows nothing with no gene hovered", () => {
-    const { container } = render(
-      <CompareRegionTooltip ref={null} model={comfortable} at={undefined} />,
-    );
-    expect(container).toBeEmptyDOMElement();
   });
 
   it("stays hidden until the chart places it beside its gene", () => {

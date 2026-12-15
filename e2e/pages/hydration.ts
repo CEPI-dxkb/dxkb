@@ -1,4 +1,6 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { Navbar } from "./navbar";
 
 /**
  * Waits until React has attached `handler` (`"onClick"`, ...) on every
@@ -29,4 +31,26 @@ export async function expectHydrated(
       { message },
     )
     .toBe(true);
+}
+
+/**
+ * Waits until the page has hydrated (the header's account menu trigger, which
+ * renders at every width, has its handler), then a frame and a task more, so
+ * the effects components run on mount have run: listeners they attach are
+ * listening, and reads they start have been sent.
+ */
+export async function waitForMountEffects(page: Page): Promise<void> {
+  await expectHydrated(
+    new Navbar(page).accountMenu(),
+    "onClick",
+    "the page has hydrated",
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 0);
+        });
+      }),
+  );
 }

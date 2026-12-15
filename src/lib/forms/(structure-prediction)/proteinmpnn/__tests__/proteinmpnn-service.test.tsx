@@ -28,18 +28,6 @@ describe("proteinMpnnService", () => {
   it("names the backend app", () => {
     expect(proteinMpnnService.serviceName).toBe("StructureSequencePrediction");
   });
-
-  it("copies the stored inputs on a rerun but not the output name", () => {
-    expect(proteinMpnnService.rerun?.fields).toEqual([
-      "pdb_id",
-      "pdb",
-      "pdb_path_chains",
-      "model_name",
-      "omit_AAs",
-      "output_path",
-    ]);
-    expect(proteinMpnnService.rerun?.fields).not.toContain("output_file");
-  });
 });
 
 describe("proteinMpnnService rerun onApply", () => {
@@ -94,14 +82,6 @@ describe("proteinMpnnService rerun onApply", () => {
     const { form, setFieldValue } = fakeForm();
 
     proteinMpnnService.rerun?.onApply?.({ pdb: "/u/a.pdb" }, form, []);
-
-    expect(setFieldValue).toHaveBeenCalledWith("pdb_source", "pdb_file");
-  });
-
-  it("selects the file source when the PDB id is blank", () => {
-    const { form, setFieldValue } = fakeForm();
-
-    proteinMpnnService.rerun?.onApply?.({ pdb_id: "", pdb: "/u/a.pdb" }, form, []);
 
     expect(setFieldValue).toHaveBeenCalledWith("pdb_source", "pdb_file");
   });

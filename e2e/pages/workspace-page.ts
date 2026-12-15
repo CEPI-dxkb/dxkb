@@ -21,6 +21,11 @@ export class WorkspacePage {
   readonly panels: PanelSplit;
   readonly notFoundDialog: Locator;
 
+  /** The empty-folder message, shown once the listing has loaded with no rows. */
+  emptyState(): Locator {
+    return this.page.getByText("This folder is empty");
+  }
+
   constructor(page: Page) {
     this.page = page;
     this.notFoundDialog = page.getByRole("alertdialog", {

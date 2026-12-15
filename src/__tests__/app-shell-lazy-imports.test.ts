@@ -15,7 +15,7 @@ const shellModules: [file: string, heavy: RegExp][] = [
   ],
   [
     "components/navbars/mobile-navbar.tsx",
-    /^@\/components\/navbars\/mobile-sheet-navigation$/,
+    /^@\/components\/navbars\/(?:mobile-nav-sheet|mobile-sheet-navigation)$/,
   ],
 ];
 
@@ -43,6 +43,13 @@ describe("app shell lazy imports", () => {
         palette,
       ),
     ).toEqual(["./command-palette-body", "@/components/ui/command"]);
+    expect(
+      valueImportsMatching(
+        'import { MobileNavSheet } from "@/components/navbars/mobile-nav-sheet";',
+        fromDir,
+        sheet,
+      ),
+    ).toHaveLength(1);
     expect(
       valueImportsMatching(
         'import { MobileSheetNavigation } from "@/components/navbars/mobile-sheet-navigation";',

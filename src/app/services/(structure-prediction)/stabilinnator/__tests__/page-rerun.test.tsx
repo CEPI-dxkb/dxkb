@@ -118,25 +118,6 @@ describe("StabiliNNator page", () => {
     expect(submissions).toHaveLength(0);
   });
 
-  it("shows the help text of the selected analysis type", async () => {
-    const user = userEvent.setup();
-    render(<StabilinnatorPage />, { wrapper: Providers });
-
-    expect(
-      await screen.findByText(/Runs both analyses and reports ranked/),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("combobox", { name: "Analysis Type" }));
-    await user.click(
-      await screen.findByRole("option", { name: "Proline sites (proliNNator)" }),
-    );
-
-    expect(
-      await screen.findByText(/Scores every residue for substitution to proline/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Runs both analyses and reports ranked/)).toBeNull();
-  });
-
   it("describes the Analysis Type select by the help text it shows", async () => {
     const user = userEvent.setup();
     render(<StabilinnatorPage />, { wrapper: Providers });

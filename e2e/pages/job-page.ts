@@ -324,6 +324,16 @@ export class JobPage {
   }
 
   /**
+   * The Scheduler settings disclosure's panel, hidden while the disclosure is closed. It has no role or name of its
+   * own, so it is the element the button's `aria-controls` names.
+   */
+  async schedulerSettingsPanel(): Promise<Locator> {
+    const panelId = await this.schedulerSettingsButton().getAttribute("aria-controls");
+    if (!panelId) throw new Error("The Scheduler settings button names no panel");
+    return this.page.locator(`[id="${panelId}"]`);
+  }
+
+  /**
    * The Readable list's "Other fields (<count>)" disclosure button, after Scheduler settings: the task's fields the
    * page shows nowhere else (absent when it has none).
    */
@@ -387,15 +397,6 @@ export class JobPage {
     const panel = this.downloadPanel();
     await expect(panel).toBeVisible();
     return panel;
-  }
-
-  /** Picks the rows the Download tile writes: the selected hits, or all of them. */
-  async chooseDownloadRows(rows: "Selected" | "All"): Promise<void> {
-    const radio = this.downloadPanel()
-      .getByRole("radiogroup", { name: "Rows to download" })
-      .getByRole("radio", { name: new RegExp(`^${rows}`) });
-    await radio.check();
-    await expect(radio).toBeChecked();
   }
 
   /** Presses a format in the open Download popover ("Text", "CSV") and returns the file the browser saves. */

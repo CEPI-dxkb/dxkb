@@ -78,6 +78,18 @@ export class ArchaeopteryxPage {
     await section.getByRole("button", { name: "Download…", exact: true }).click();
   }
 
+  /**
+   * The formats the open Download menu offers, in order: each item's first text, without the
+   * description after it.
+   */
+  downloadMenuItems(): Promise<string[]> {
+    return this.page
+      .locator(".aptx-node-menu button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.firstChild?.textContent ?? ""),
+      );
+  }
+
   async download(format: string): Promise<Download> {
     await this.openDownloadMenu();
     const download = this.page.waitForEvent("download");

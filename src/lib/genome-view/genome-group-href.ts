@@ -1,4 +1,4 @@
-import { maxRqlInValues } from "@/lib/data-api/rql";
+import { maxRqlInValues } from "@/lib/data-api/limits";
 import { isOpenableListHref } from "@/lib/views/collection-selection";
 import { genomesHrefFromIds } from "@/lib/views/hrefs";
 

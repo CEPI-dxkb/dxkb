@@ -427,6 +427,16 @@ describe("buildWorkspaceBreadcrumbs", () => {
     ]);
   });
 
+  it("keeps a home folder named like the user's account in full", () => {
+    const steps = buildWorkspaceBreadcrumbs({
+      mode: "home",
+      path: "alice@bvbrc",
+      username: "alice@bvbrc",
+      currentUsername: "alice",
+    });
+    expect(steps.at(-1)?.label).toBe("alice@bvbrc");
+  });
+
   it("describes public and shared roots with their navigation policy", () => {
     expect(
       buildWorkspaceBreadcrumbs({

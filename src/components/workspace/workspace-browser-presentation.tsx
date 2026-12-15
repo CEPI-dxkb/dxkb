@@ -198,6 +198,8 @@ interface WorkspaceBrowserPresentationProps {
   onSelectAll: () => void;
   /** Bumped by an Enter-opened preview: the details panel's heading takes focus. */
   panelOpenRequest: number;
+  /** Bumped by every open of a file: the panel's Preview section opens if it was collapsed. */
+  previewRequest: number;
 }
 
 export function WorkspaceBrowserPresentation({
@@ -238,6 +240,7 @@ export function WorkspaceBrowserPresentation({
   onClearSelection,
   onSelectAll,
   panelOpenRequest,
+  previewRequest,
 }: WorkspaceBrowserPresentationProps) {
   const isJobResultView = view.kind === "jobResult";
   const breadcrumbMode =
@@ -369,6 +372,7 @@ export function WorkspaceBrowserPresentation({
           favoritePaths={isJobResultView ? undefined : favoritePaths}
           readOnly={view.kind === "public"}
           openRequest={panelOpenRequest}
+          previewRequest={previewRequest}
         >
           <GridCard
             toolbar={

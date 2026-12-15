@@ -427,6 +427,16 @@ describe("buildWorkspaceBreadcrumbs", () => {
     ]);
   });
 
+  it("keeps a home folder named like the user's account in full", () => {
+    const steps = buildWorkspaceBreadcrumbs({
+      mode: "home",
+      path: "alice@bvbrc",
+      username: "alice@bvbrc",
+      currentUsername: "alice",
+    });
+    expect(steps.at(-1)?.label).toBe("alice@bvbrc");
+  });
+
   it("describes public and shared roots with their navigation policy", () => {
     expect(
       buildWorkspaceBreadcrumbs({
@@ -436,7 +446,7 @@ describe("buildWorkspaceBreadcrumbs", () => {
       }),
     ).toEqual([
       {
-        label: "Public Workspaces",
+        label: "Public workspaces",
         href: undefined,
         icon: "public",
         muted: false,
@@ -471,7 +481,7 @@ describe("buildWorkspaceBreadcrumbs public and root modes", () => {
       }),
     ).toEqual([
       {
-        label: "Public Workspaces",
+        label: "Public workspaces",
         href: "/workspace/public",
         icon: "public",
         muted: true,

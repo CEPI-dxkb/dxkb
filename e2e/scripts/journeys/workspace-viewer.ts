@@ -14,8 +14,11 @@ export const drive: JourneyDriver = async (page, env) => {
   await page.goto(
     `${env.baseURL}/workspace/${encodeURIComponent(userId)}/home/e2e-fixtures`,
   );
+  // The page header's h1 (the folder name, or the username at a root,
+  // where the header shows no crumb trail).
   await page
-    .getByRole("navigation", { name: /workspace path/i })
+    .getByRole("main")
+    .getByRole("heading", { level: 1 })
     .waitFor({ state: "visible", timeout: 30_000 });
 
   const row = page

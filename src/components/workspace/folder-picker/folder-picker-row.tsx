@@ -10,6 +10,7 @@ import {
   isPickerItemNavigable,
   type PickerTarget,
 } from "@/lib/services/workspace/picker-views";
+import { gridRowAttributes } from "@/lib/grid/row-attributes";
 import { cn } from "@/lib/utils";
 
 interface FolderPickerRowProps {
@@ -18,6 +19,8 @@ interface FolderPickerRowProps {
   rowKey: string;
   interactive: boolean;
   index: number;
+  /** The row's place in its column, which sets the stripe. */
+  rowIndex: number;
   folderVariant: FolderIconVariant;
   showOwner: boolean;
   isSelected: boolean;
@@ -36,6 +39,7 @@ export function FolderPickerRow({
   rowKey,
   interactive,
   index,
+  rowIndex,
   folderVariant,
   showOwner,
   isSelected,
@@ -57,37 +61,36 @@ export function FolderPickerRow({
       data-picker-row=""
       data-picker-col={index}
       data-picker-path={rowKey}
+      {...gridRowAttributes({
+        index: rowIndex,
+        selected: isActive,
+        active: isActive,
+      })}
+      // A path row (the open folder in a parent column) is not the selection: a neutral fill.
+      data-open={isSelected && !isActive ? "true" : undefined}
       title={item.path}
       onClick={interactive ? onSelect : undefined}
       onDoubleClick={interactive ? onCommit : undefined}
       onKeyDown={interactive ? onKeyDown : undefined}
       className={cn(
-        "flex h-7 shrink-0 items-center gap-2 rounded-md px-2 text-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
-        !interactive && "text-muted-foreground",
-        interactive && !isSelected && "hover:bg-muted/70",
-        interactive && !isSelected && !isUsable && "text-muted-foreground",
-        isActive && "bg-primary text-primary-foreground",
-        isSelected && !isActive && "bg-muted text-foreground",
+        "relative flex h-(--grid-row-h) shrink-0 items-center gap-2 border-b bg-card px-2 text-sm outline-none select-none after:absolute after:inset-y-0 after:left-0 after:w-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[active=true]:after:bg-grid-active data-[open=true]:bg-grid-hover data-[parity=odd]:bg-grid-stripe data-[open=true]:data-[parity=odd]:bg-grid-hover data-[selected=true]:border-grid-selected-divider data-[selected=true]:bg-grid-selected data-[selected=true]:data-[parity=odd]:bg-grid-selected-stripe",
+        !interactive && "text-grid-muted-foreground",
+        interactive &&
+          "hover:bg-grid-hover data-[parity=odd]:hover:bg-grid-hover data-[selected=true]:hover:bg-grid-selected-stripe",
+        interactive && !isSelected && !isUsable && "text-grid-muted-foreground",
       )}
     >
-      <WorkspaceItemIcon
-        type={item.type}
-        variant={folderVariant}
-        className={isActive ? "text-primary-foreground" : undefined}
-      />
+      <WorkspaceItemIcon type={item.type} variant={folderVariant} />
       <span className="min-w-0 flex-1 truncate">{item.name}</span>
       {showOwner ? (
         <span
-          className={cn(
-            "max-w-20 shrink-0 truncate text-2xs",
-            isActive ? "text-primary-foreground/80" : "text-muted-foreground",
-          )}
+          className="max-w-20 shrink-0 truncate text-2xs text-grid-muted-foreground"
         >
           {formatOwner(item.ownerId ?? "")}
         </span>
       ) : null}
       {!navigable && item.size > 0 ? (
-        <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-2xs text-grid-muted-foreground tabular-nums">
           {formatFileSize(item.size)}
         </span>
       ) : null}
@@ -95,10 +98,7 @@ export function FolderPickerRow({
         <>
           <Lock
             aria-hidden
-            className={cn(
-              "size-3 shrink-0",
-              isActive ? "text-primary-foreground/80" : "text-muted-foreground",
-            )}
+            className="size-3 shrink-0 text-grid-muted-foreground"
           />
           <span className="sr-only">(read-only)</span>
         </>
@@ -106,10 +106,7 @@ export function FolderPickerRow({
       {navigable ? (
         <ChevronRight
           aria-hidden
-          className={cn(
-            "size-3.5 shrink-0",
-            isActive ? "text-primary-foreground/80" : "text-muted-foreground",
-          )}
+          className="size-3.5 shrink-0 text-grid-muted-foreground"
         />
       ) : null}
     </div>

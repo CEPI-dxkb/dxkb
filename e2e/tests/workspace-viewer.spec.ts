@@ -62,7 +62,9 @@ test.describe("workspace viewer", () => {
     await workspace.goto();
     await workspace.selectFile("config.json");
 
-    await expect(page.getByTitle(/open in new tab/i)).toBeVisible();
+    await expect(
+      workspace.detailsPanel.getByRole("button", { name: "Open in new tab" }),
+    ).toBeVisible();
     await expect(page.locator(".cm-content")).toContainText("hello");
   });
 
@@ -106,6 +108,7 @@ test.describe("workspace viewer via recorded HAR replay", () => {
     );
 
     const workspace = new WorkspacePage(page);
+    await workspace.waitForBrowser();
     await expect(workspace.breadcrumbs).toBeVisible();
 
     await expect(workspace.rowByName("readme.txt").first()).toBeVisible();

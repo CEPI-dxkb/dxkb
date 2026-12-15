@@ -4,7 +4,7 @@ import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
 import { getRequiredEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "Public Workspaces",
+  title: "Public workspaces",
 };
 
 export default async function PublicWorkspacesPage() {

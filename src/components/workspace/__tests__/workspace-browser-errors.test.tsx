@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
@@ -185,6 +185,15 @@ describe("WorkspaceBrowser during a workspace outage", () => {
     expect(alert).toHaveTextContent(timedOut);
     expect(screen.queryByText("This folder is empty")).not.toBeInTheDocument();
     expect(screen.queryByText(/\(0 items\)/)).not.toBeInTheDocument();
+    // The outage keeps the card: the Alert in its strip, the table with one body row saying
+    // what failed (the message is the Alert's alone), and the footer's "Results unavailable".
+    const card = alert.closest("[data-grid-card]") as HTMLElement;
+    expect(card).not.toBeNull();
+    const table = within(card).getByRole("table");
+    expect(within(table).getByText("Folder could not be loaded.")).toBeInTheDocument();
+    expect(table).not.toHaveTextContent(timedOut);
+    expect(within(card).getByText("Results unavailable")).toBeInTheDocument();
+    expect(within(card).queryByText(/\d+ items?$/)).not.toBeInTheDocument();
 
     const lsCalls = () => proxy.methods.filter((method) => method === "Workspace.ls").length;
     expect(lsCalls()).toBe(1);
@@ -320,7 +329,7 @@ describe("WorkspaceBrowser Retry keeps the error on screen", () => {
   async function retryAndExpectKeptError(lsCalls: () => number, clickRefresh = false) {
     await screen.findByRole("alert", {}, { timeout: 5_000 });
     fireEvent.click(
-      screen.getByRole("button", { name: clickRefresh ? /^refresh$/i : "Retry" }),
+      screen.getByRole("button", { name: clickRefresh ? /^Updated/ : "Retry" }),
     );
     await waitFor(() => {
       expect(lsCalls()).toBe(2);
@@ -364,7 +373,7 @@ describe("WorkspaceBrowser Retry keeps the error on screen", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
 
-  it("keeps the error the same way on the toolbar Refresh", async () => {
+  it("keeps the error the same way on the footer's Updated button", async () => {
     const { held, lsCalls } = failThenHold();
     renderBrowser("");
 

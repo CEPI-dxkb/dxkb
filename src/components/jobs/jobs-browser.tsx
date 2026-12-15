@@ -737,7 +737,9 @@ function useJobsBrowser() {
     setSelectedIds((prev) => toggleId(prev, job.id));
   };
 
-  // A checkbox toggles its job, and Shift adds the range from the anchor, as DataTable's do.
+  // A checkbox toggles its job, and Shift adds the range from the anchor, as DataTable's do. The
+  // Workspace table's Shift on a checkbox replaces the selection with the range instead (its
+  // `handleCheck`, Workspace's own rule): the two grids differ here on purpose.
   const handleCheck = (job: JobListItem, shiftKey: boolean) => {
     const anchorId = anchorIdRef.current;
     if (shiftKey && anchorId !== null && anchorId !== job.id) {
@@ -899,7 +901,7 @@ function useJobsBrowser() {
 
   const { handleKeyDown } = useTableKeyboardNavigation<JobListItem>({
     items: filteredJobs,
-    getFocusedIndex: () => cursorIndex,
+    cursorIndex,
     onSelect: selectAlone,
     onEnter: handleDoubleClick,
     onExtend: (job) => {

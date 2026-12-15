@@ -18,6 +18,7 @@ const targetPath = "/alice@bvbrc/home";
 
 function renderUploadDialog(
   repository = new InMemoryWorkspaceRepository(),
+  initialFiles?: File[],
 ) {
   const QueryWrapper = createQueryClientWrapper();
   let listings = 0;
@@ -50,6 +51,7 @@ function renderUploadDialog(
       open
       onOpenChange={onOpenChange}
       targetPath={targetPath}
+      initialFiles={initialFiles}
       onUploadComplete={onUploadComplete}
     />,
     { wrapper: Wrapper },
@@ -100,6 +102,45 @@ describe("UploadDialog", () => {
     expect(screen.getByRole("dialog", { name: "Upload" })).toBeInTheDocument();
     expect(screen.getByText(targetPath)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start Upload" })).toBeDisabled();
+  });
+
+  it("opens with its initial files listed once", () => {
+    const first = new File(["a"], "reads.fq");
+    renderUploadDialog(undefined, [first, new File(["b"], "reads.fq"), new File(["c"], "more.fq")]);
+
+    expect(screen.getAllByText("reads.fq")).toHaveLength(1);
+    expect(screen.getAllByText("more.fq")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Start Upload" })).toBeEnabled();
+
+    chooseFile("extra.fq");
+    expect(screen.getAllByText("reads.fq")).toHaveLength(1);
+    expect(screen.getByText("extra.fq")).toBeInTheDocument();
+  });
+
+  it("adds the files of a second pick, though the browser empties the live list when the input is cleared", () => {
+    renderUploadDialog();
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("No file input");
+    const pick = (name: string) => {
+      const live = [new File(["a"], name)];
+      // Chromium and WebKit empty the FileList in place when `value` is cleared.
+      Object.defineProperty(input, "value", {
+        configurable: true,
+        get: () => "",
+        set: () => {
+          live.length = 0;
+        },
+      });
+      fireEvent.change(input, { target: { files: live } });
+    };
+
+    pick("first.fq");
+    pick("second.fq");
+    pick("third.fq");
+
+    expect(screen.getByText("first.fq")).toBeInTheDocument();
+    expect(screen.getByText("second.fq")).toBeInTheDocument();
+    expect(screen.getByText("third.fq")).toBeInTheDocument();
   });
 
   // jsdom's File cannot be serialized by Node's fetch, so the multipart POST is out of

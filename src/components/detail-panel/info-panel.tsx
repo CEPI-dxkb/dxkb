@@ -1,5 +1,3 @@
-import { useWorkspaceDu } from "@/hooks/services/workspace/use-workspace-du";
-
 import { genomeFields } from "@/constants/datafields/genome";
 import { genomeSequenceFields } from "@/constants/datafields/genome_sequence";
 import { genomeAmrFields } from "@/constants/datafields/genome_amr";
@@ -34,131 +32,29 @@ import { viewIcons } from "@/components/views/view-icons";
 import { resourceSingularLabels } from "@/lib/views/resource-singular-labels";
 import { isLinkValue, resolveLink } from "./metadata-link-policy";
 import { MetadataLink, MetadataLinkButton } from "./metadata-link";
-import { formatOwner, formatFileSize } from "@/lib/services/workspace/helpers";
-import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import {
   isStrainAccessionField,
   strainAccessionUrlTemplate,
 } from "@/lib/strain-view/link-policy";
-import { getItemFullPath } from "./info-panel-utils";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
 import { cleanProteinFeatureValue } from "@/lib/protein-feature-view/display";
 import { fieldNumberFormat, formatNumber } from "@/lib/number-format";
-import { WorkspaceItemHeader } from "@/components/workspace/workspace-item-header";
-import { WorkspaceItemDetails } from "@/components/workspace/workspace-item-details";
 
-export type InfoPanelProps =
-  | {
-      variant: "workspace";
-      selection: WorkspaceItem[];
-      onClose?: () => void;
-      onAction?: (actionId: string, selection: WorkspaceItem[]) => void;
-    }
-  | {
-      variant?: "search";
-      selectedIds: string[];
-      activeTab: string;
-      selectedRow?: Record<string, unknown> | null;
-      isLoading?: boolean;
-      isAllPagesSelected?: boolean;
-      totalItems?: number;
-      /**
-       * Leave out a section with no field values instead of showing "None
-       * available".
-       */
-      hideEmptySections?: boolean;
-      hideHeader?: boolean;
-    };
-
-function WorkspaceItemDetailContent({
-  workspaceItem,
-  onClose,
-}: {
-  workspaceItem: WorkspaceItem;
-  onClose?: () => void;
-  onAction?: (actionId: string, selection: WorkspaceItem[]) => void;
-}) {
-  const fullPath = getItemFullPath(workspaceItem);
-
-  const {
-    data: diskUsage,
-    isPending: isDiskUsageLoading,
-    error: diskUsageError,
-  } = useWorkspaceDu(fullPath || null);
-
-  return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <WorkspaceItemHeader item={workspaceItem} onClose={onClose} />
-
-      <WorkspaceItemDetails item={workspaceItem}>
-        <div>
-          <dt className="text-muted-foreground">Workspace Members</dt>
-          <dd>
-            {formatOwner(workspaceItem.ownerId ?? "")}
-            {workspaceItem.permissions?.user === "o"
-              ? " (me) – Owner"
-              : " – Owner"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Disk Usage</dt>
-          <dd>
-            {isDiskUsageLoading
-              ? "Loading…"
-              : diskUsageError
-                ? "—"
-                : formatFileSize(diskUsage.sizeBytes, { showZero: true })}
-          </dd>
-        </div>
-        {diskUsage !== undefined && (
-          <>
-            <div>
-              <dt className="text-muted-foreground">Files</dt>
-              <dd>{diskUsage.files.toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Folders</dt>
-              <dd>{diskUsage.folders.toLocaleString()}</dd>
-            </div>
-          </>
-        )}
-      </WorkspaceItemDetails>
-    </div>
-  );
+export interface InfoPanelProps {
+  selectedIds: string[];
+  activeTab: string;
+  selectedRow?: Record<string, unknown> | null;
+  isLoading?: boolean;
+  isAllPagesSelected?: boolean;
+  totalItems?: number;
+  /**
+   * Leave out a section with no field values instead of showing "None
+   * available".
+   */
+  hideEmptySections?: boolean;
+  hideHeader?: boolean;
 }
 
-export function InfoPanel(props: InfoPanelProps) {
-  if (props.variant === "workspace") {
-    const { selection } = props;
-    const isMultiSelect = selection.length > 1;
-    const hasSingleSelection = selection.length === 1;
-
-    return (
-      <div className="flex size-full flex-col overflow-hidden">
-        {isMultiSelect ? (
-          <div className="px-4 py-2">
-            <DetailPanel.Header
-              title={`${String(selection.length)} items selected`}
-            />
-            <DetailPanel.EmptyState message="Select a single item to view details" />
-          </div>
-        ) : hasSingleSelection ? (
-          <WorkspaceItemDetailContent
-            workspaceItem={selection[0]}
-            onClose={props.onClose}
-            onAction={props.onAction}
-          />
-        ) : (
-          <div className="px-4 py-2">
-            <DetailPanel.EmptyState message="Select an item to view details" />
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return renderSearchInfoPanel(props);
-}
 
 /** A row's stored value for the panel, without the Data API's "undefined <feature_type>" Feature product placeholder or Domains and Motifs' lone "-" InterPro ID (which would otherwise link to `/InterPro/-/`). */
 function detailValue(
@@ -274,9 +170,8 @@ function SearchDetailRows({ fields }: { fields: SearchDetailField[] }) {
   );
 }
 
-function renderSearchInfoPanel(
-  props: Exclude<InfoPanelProps, { variant: "workspace" }>,
-) {
+/** A search result's record in its collection's details panel (the Workspace has its own, `WorkspacePanel`). */
+export function InfoPanel(props: InfoPanelProps) {
   const { selectedIds, activeTab, selectedRow, isLoading } = props;
 
   if (selectedIds.length === 1 && isLoading) {

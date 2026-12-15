@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,8 @@ export interface EditTypeDialogProps {
   item: WorkspaceItem | null;
   onConfirm: (newType: string) => Promise<void>;
   isUpdating: boolean;
+  /** Where focus goes when it closes: the rail tile that opened it. */
+  finalFocus?: RefObject<HTMLElement | null>;
 }
 
 // State lives inside the form so closing the dialog unmounts it and a reopen starts fresh.
@@ -135,10 +138,11 @@ export function EditTypeDialog({
   item,
   onConfirm,
   isUpdating,
+  finalFocus,
 }: EditTypeDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" finalFocus={finalFocus}>
         {item && (
           <EditTypeForm
             item={item}

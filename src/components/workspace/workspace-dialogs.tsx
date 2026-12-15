@@ -1,13 +1,45 @@
 "use client";
 
+import type { RefObject } from "react";
 import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
-import { CopyToDialog } from "./copy-to-dialog";
-import { CreateFolderDialog } from "./create-folder-dialog";
-import { CreateWorkspaceDialog } from "./create-workspace-dialog";
-import { DeleteConfirmDialog } from "./delete-confirm-dialog";
-import { DownloadOptionsDialog } from "./download-options-dialog";
-import { EditTypeDialog } from "./edit-type-dialog";
-import { UploadDialog } from "./upload-dialog";
+import type { WorkspaceActionId } from "./workspace-action-bar";
+import {
+  LazyCopyToDialog,
+  LazyCreateFolderDialog,
+  LazyCreateWorkspaceDialog,
+  LazyDeleteConfirmDialog,
+  LazyDownloadOptionsDialog,
+  LazyEditTypeDialog,
+  LazyUploadDialog,
+  preloadWorkspaceDialog,
+  type WorkspaceDialogKind,
+} from "./lazy-workspace-dialogs";
+
+type TileRef = RefObject<HTMLButtonElement | null>;
+
+/** The rail tiles that open a dialog: each dialog hands focus back to the tile that opened it. */
+export interface WorkspaceDialogTiles {
+  download: TileRef;
+  copy: TileRef;
+  move: TileRef;
+  editType: TileRef;
+  delete: TileRef;
+}
+
+// The dialog each rail tile opens (Download opens one only for a folder or several items).
+const tileDialogs: Partial<Record<WorkspaceActionId, WorkspaceDialogKind>> = {
+  download: "downloadOptions",
+  copy: "copy",
+  move: "copy",
+  editType: "editType",
+  delete: "delete",
+};
+
+/** Starts loading the dialog a rail tile opens, if it opens one: called on the tile's hover and focus. */
+export function preloadTileDialog(actionId: WorkspaceActionId): void {
+  const kind = tileDialogs[actionId];
+  if (kind) preloadWorkspaceDialog(kind);
+}
 
 interface WorkspaceDialogsProps {
   currentUserWorkspaceRoot: string;
@@ -19,8 +51,15 @@ interface WorkspaceDialogsProps {
   onCreateWorkspace: (name: string) => Promise<void>;
   onEditTypeConfirm: (newType: string) => Promise<void>;
   onRefetch: () => void;
+  tileRefs: WorkspaceDialogTiles;
 }
 
+/**
+ * The Workspace's dialogs. Each mounts on its first open, when its code loads
+ * (`lazy-workspace-dialogs.tsx`), and stays mounted with what it last showed, so a
+ * close plays its exit without its text changing. The toolbar's dialogs (upload,
+ * new folder, new workspace) hand focus back to whatever opened them.
+ */
 export function WorkspaceDialogs({
   currentUserWorkspaceRoot,
   currentDirectoryPath,
@@ -31,8 +70,13 @@ export function WorkspaceDialogs({
   onCreateWorkspace,
   onEditTypeConfirm,
   onRefetch,
+  tileRefs,
 }: WorkspaceDialogsProps) {
-  const { state: { activeDialog }, dispatch } = useWorkspaceDialog();
+  const {
+    state: { activeDialog, opened },
+    dispatch,
+  } = useWorkspaceDialog();
+  const activeType = activeDialog?.type;
 
   const closeDialog = (open: boolean) => {
     if (!open) dispatch({ type: "CLOSE" });
@@ -40,57 +84,80 @@ export function WorkspaceDialogs({
 
   return (
     <>
-      <CopyToDialog
-        open={activeDialog?.type === "copy"}
-        onOpenChange={closeDialog}
-        sourceItems={activeDialog?.type === "copy" ? activeDialog.items : []}
-        currentUserWorkspaceRoot={currentUserWorkspaceRoot}
-        onConfirm={onCopyConfirm}
-        isCopying={activeDialog?.type === "copy" && isDialogLoading}
-        mode={activeDialog?.type === "copy" ? activeDialog.mode : "copy"}
-      />
-      <EditTypeDialog
-        open={activeDialog?.type === "editType"}
-        onOpenChange={closeDialog}
-        item={activeDialog?.type === "editType" ? activeDialog.item : null}
-        onConfirm={(newType) => onEditTypeConfirm(newType)}
-        isUpdating={activeDialog?.type === "editType" && isDialogLoading}
-      />
-      <CreateFolderDialog
-        open={activeDialog?.type === "createFolder"}
-        onOpenChange={closeDialog}
-        onCreateFolder={onCreateFolder}
-        isCreating={activeDialog?.type === "createFolder" && isDialogLoading}
-      />
-      <CreateWorkspaceDialog
-        open={activeDialog?.type === "createWorkspace"}
-        onOpenChange={closeDialog}
-        onCreateWorkspace={onCreateWorkspace}
-        isCreating={activeDialog?.type === "createWorkspace" && isDialogLoading}
-      />
-      <UploadDialog
-        open={activeDialog?.type === "upload"}
-        onOpenChange={closeDialog}
-        targetPath={currentDirectoryPath}
-        onUploadComplete={() => {
-          onRefetch();
-          dispatch({ type: "CLOSE" });
-        }}
-      />
-      <DownloadOptionsDialog
-        open={activeDialog?.type === "downloadOptions"}
-        onOpenChange={closeDialog}
-        paths={activeDialog?.type === "downloadOptions" ? activeDialog.paths : []}
-        defaultArchiveName={activeDialog?.type === "downloadOptions" ? activeDialog.defaultName : ""}
-      />
-      <DeleteConfirmDialog
-        open={activeDialog?.type === "delete"}
-        onOpenChange={closeDialog}
-        isDeleting={activeDialog?.type === "delete" && isDialogLoading}
-        pendingDeleteSelection={activeDialog?.type === "delete" ? activeDialog.items : []}
-        nonEmptyFolderPathsInDelete={activeDialog?.type === "delete" ? activeDialog.nonEmptyPaths : []}
-        onConfirmDelete={() => { void onConfirmDelete(); }}
-      />
+      {opened.copy && (
+        <LazyCopyToDialog
+          open={activeType === "copy"}
+          onOpenChange={closeDialog}
+          sourceItems={opened.copy.items}
+          currentUserWorkspaceRoot={currentUserWorkspaceRoot}
+          onConfirm={onCopyConfirm}
+          isCopying={activeType === "copy" && isDialogLoading}
+          mode={opened.copy.mode}
+          finalFocus={
+            opened.copy.mode === "move" ? tileRefs.move : tileRefs.copy
+          }
+        />
+      )}
+      {opened.editType && (
+        <LazyEditTypeDialog
+          open={activeType === "editType"}
+          onOpenChange={closeDialog}
+          item={opened.editType.item}
+          onConfirm={onEditTypeConfirm}
+          isUpdating={activeType === "editType" && isDialogLoading}
+          finalFocus={tileRefs.editType}
+        />
+      )}
+      {opened.createFolder && (
+        <LazyCreateFolderDialog
+          open={activeType === "createFolder"}
+          onOpenChange={closeDialog}
+          onCreateFolder={onCreateFolder}
+          isCreating={activeType === "createFolder" && isDialogLoading}
+        />
+      )}
+      {opened.createWorkspace && (
+        <LazyCreateWorkspaceDialog
+          open={activeType === "createWorkspace"}
+          onOpenChange={closeDialog}
+          onCreateWorkspace={onCreateWorkspace}
+          isCreating={activeType === "createWorkspace" && isDialogLoading}
+        />
+      )}
+      {opened.upload && (
+        <LazyUploadDialog
+          open={activeType === "upload"}
+          onOpenChange={closeDialog}
+          targetPath={currentDirectoryPath}
+          initialFiles={opened.upload.files}
+          onUploadComplete={() => {
+            onRefetch();
+            dispatch({ type: "CLOSE" });
+          }}
+        />
+      )}
+      {opened.downloadOptions && (
+        <LazyDownloadOptionsDialog
+          open={activeType === "downloadOptions"}
+          onOpenChange={closeDialog}
+          paths={opened.downloadOptions.paths}
+          defaultArchiveName={opened.downloadOptions.defaultName}
+          finalFocus={tileRefs.download}
+        />
+      )}
+      {opened.delete && (
+        <LazyDeleteConfirmDialog
+          open={activeType === "delete"}
+          onOpenChange={closeDialog}
+          isDeleting={activeType === "delete" && isDialogLoading}
+          pendingDeleteSelection={opened.delete.items}
+          nonEmptyFolderPathsInDelete={opened.delete.nonEmptyPaths}
+          onConfirmDelete={() => {
+            void onConfirmDelete();
+          }}
+          finalFocus={tileRefs.delete}
+        />
+      )}
     </>
   );
 }

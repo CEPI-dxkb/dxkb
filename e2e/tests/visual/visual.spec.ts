@@ -68,15 +68,28 @@ test.describe("visual regression", () => {
   });
 
   test("workspace browser matches snapshot", async ({ page }) => {
+    // A fixed clock, so a listing's relative dates ("2 months ago") and the
+    // footer's Updated time read the same on every run; the Updated time is
+    // masked as well, since it is drawn in the host's time zone.
+    await page.clock.setFixedTime(new Date("2026-05-01T12:00:00Z"));
     await page.goto("/workspace");
     await page.waitForURL(/\/workspace\/[^/]+\/home/, { timeout: 10_000 });
     const workspace = new WorkspacePage(page);
-    await expect(workspace.breadcrumbs).toBeVisible();
+    // The header's h1 replaces the loading skeleton; the home root has no
+    // ancestor trail to wait for.
+    await workspace.waitForBrowser();
     // The listing loads client-side, so it also rules out the pre-hydration
     // state Firefox used to snapshot.
     await expect(page.getByText("This folder is empty")).toBeVisible();
+    await expect(workspace.refreshButton).toHaveAccessibleName(
+      /^Updated \d/,
+    );
     await expectNothingLoading(page);
-    await expect(page).toHaveScreenshot("workspace.png", { fullPage: true });
+    await expect(page).toHaveScreenshot("workspace.png", {
+      fullPage: true,
+      // The footer's Updated button, which the Workspace shares with Jobs (`GridUpdatedButton`).
+      mask: [page.getByTestId("jobs-last-updated")],
+    });
   });
 
   test("genome-assembly form matches snapshot", async ({ page }) => {

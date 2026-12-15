@@ -268,37 +268,49 @@ describe("layout spacing scale", () => {
     expect(source.match(/gap-flow/g) ?? []).toHaveLength(2);
   });
 
-  // The title/breadcrumb band above each full-bleed table stacks its rows on the
-  // `flow` gap inside the `gutter` side padding and 12px of vertical padding; the
-  // cards and dialogs nearby keep their own `p-4`.
-  it.each<[string, string[]]>([
-    [
+  // The Workspace page: the header card sits on the gutter with the flow offset under the
+  // navbar; the row under it holds the table card and the rail-and-panel card (the
+  // `ActionPanelShell` card), on the gutter both sides and one flow above and below, as the Jobs
+  // row is; the loading skeleton reserves the header card's height and lays out the same row
+  // (the table card beside the closed rail card), so the page does not jump when it loads.
+  it("pins the Workspace header, table row and skeleton call sites", () => {
+    const source = read(
       "src/components/workspace/workspace-browser-presentation.tsx",
-      [
-        'className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
-        'className="@container min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
-      ],
-    ],
-  ])("%s keeps its toolbar band on the gutter and flow tokens", (file, bands) => {
-    const source = read(file);
-    for (const band of bands) expect(source).toContain(band);
-    // One class string holding both `space-y-4` and `p-4` is the old 16px band.
+    );
+    expect(source).toContain(
+      '<div className="min-w-0 shrink-0 px-gutter pt-flow">',
+    );
+    // The resizable group's parent: so the rail card's right edge meets the header card's, and
+    // the row ends one flow above the viewport's bottom edge.
+    // Twice: the loaded row and the loading skeleton's, which mirrors it.
+    expect(
+      source.split(
+        '<div className="flex min-h-0 flex-1 overflow-hidden px-gutter py-flow">',
+      ),
+    ).toHaveLength(3);
+    // The skeleton's closed rail card beside its table card: the shell's 1px separator, then a
+    // 70px card 2px from it (an 80px row when stacked), as `ActionPanelShell` draws it closed.
+    expect(source).toContain(
+      '<div className="w-px shrink-0 bg-border max-md:hidden" />',
+    );
+    expect(source).toContain(
+      '<Skeleton className="shrink-0 rounded-lg max-md:h-20 md:ml-0.5 md:w-17.5" />',
+    );
+    // The old full-bleed skeleton (no gutter, no card, a toolbar bar outside the table) is gone.
+    expect(source).not.toContain("min-h-[calc(100vh-12rem)]");
+    expect(source).not.toContain('<Skeleton className="h-11 w-full rounded" />');
+    // The table card is the shell's main content, with no gutter wrapper of its own.
+    expect(source).not.toContain(
+      '<div className="flex min-h-0 flex-1 flex-col px-gutter pb-flow">',
+    );
+    expect(source).not.toContain('<div className="min-h-0 flex-1 pt-flow">');
+    expect(source).toContain('<div className="shrink-0 px-gutter pt-flow">');
+    expect(source).toContain(
+      '<Skeleton className="h-17.5 w-full rounded-lg sm:h-19.5" />',
+    );
+    // The old 16px band and the unpadded job card wrapper are gone.
     expect(source).not.toMatch(/"[^"]*\bspace-y-4\b[^"]*\bp-4\b[^"]*"/);
-    expect(source).not.toMatch(/"[^"]*\bp-4\b[^"]*\bspace-y-4\b[^"]*"/);
-  });
-
-  // The blocks that sit under a band (the job result card, the load error, the
-  // skeleton table) inset by the band's gutter, so their edge lines up with its text.
-  it.each<[string, string, string]>([
-    [
-      "src/components/workspace/workspace-browser-presentation.tsx",
-      '<div className="px-gutter">',
-      '<div className="px-4">',
-    ],
-  ])("%s insets the block under its band by the gutter", (file, wrapper, oldWrapper) => {
-    const source = read(file);
-    expect(source).toContain(wrapper);
-    expect(source).not.toContain(oldWrapper);
+    expect(source).not.toContain('<div className="px-4">');
   });
 
   // The Genome Browser tab sits in the shell's fill region, which supplies the

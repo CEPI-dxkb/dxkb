@@ -4,6 +4,12 @@ import type { ListPermissionsResult, WorkspaceItem } from "./domain";
 import type { WorkspaceViewMode } from "@/types/workspace-browser";
 import { encodePathSegment, safeDecode } from "@/lib/url";
 
+/**
+ * The place's name, everywhere it is named: crumbs, titles, menus and the messages that mention
+ * it. Here, not in a `"use client"` module, so the server pages' metadata gets the value.
+ */
+export const publicWorkspacesLabel = "Public Workspaces";
+
 export type WorkspaceBreadcrumbViewMode = WorkspaceViewMode | "root";
 
 export interface WorkspaceBreadcrumbDescriptor {
@@ -13,7 +19,7 @@ export interface WorkspaceBreadcrumbDescriptor {
   muted?: boolean;
 }
 
-interface WorkspaceNavigationInput {
+export interface WorkspaceNavigationInput {
   mode: WorkspaceViewMode;
   path: string;
   username: string;
@@ -230,11 +236,16 @@ function segmentCrumbs(
   segments: string[],
   currentUsername: string | undefined,
   hrefFor: (index: number) => string,
+  accountFirst: boolean,
 ): WorkspaceBreadcrumbDescriptor[] {
   return segments.map((segment, index) => {
     const isLast = index === segments.length - 1;
     return {
-      label: formatBreadcrumbLabel(segment, currentUsername),
+      // Only an account segment shortens to the user name; a folder keeps its own name.
+      label: formatBreadcrumbLabel(
+        segment,
+        accountFirst && index === 0 ? currentUsername : undefined,
+      ),
       href: isLast ? undefined : hrefFor(index),
       muted: !isLast,
     };
@@ -267,7 +278,7 @@ export function buildWorkspaceBreadcrumbs({
   if (mode === "public") {
     return [
       {
-        label: "Public Workspaces",
+        label: publicWorkspacesLabel,
         href: segments.length === 0 ? undefined : "/workspace/public",
         icon: "public",
         muted: segments.length > 0,
@@ -279,6 +290,7 @@ export function buildWorkspaceBreadcrumbs({
           `/workspace/public/${buildEncodedSegmentPath(
             segments.slice(0, index + 1),
           )}`,
+        true,
       ),
     ];
   }
@@ -291,6 +303,7 @@ export function buildWorkspaceBreadcrumbs({
       index === 0 && myRoot
         ? `/workspace/${encodeWorkspaceSegment(myRoot)}`
         : `/workspace/${buildEncodedSegmentPath(segments.slice(0, index + 1))}`,
+      true,
     );
   }
 
@@ -314,6 +327,7 @@ export function buildWorkspaceBreadcrumbs({
       currentUsername,
       (index) =>
         `${homeBase}/${buildEncodedSegmentPath(segments.slice(0, index + 1))}`,
+      false,
     ),
   ];
 }

@@ -95,6 +95,7 @@ vi.mock("@/components/workspace/selection-to-group-dialog", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { toast } from "sonner";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { CollectionSelectionActions } from "../collection-selection-actions";
 import {
   featureCollectionSelectionActionIds,
@@ -162,7 +163,7 @@ describe("CollectionSelectionActions", () => {
     await user.click(screen.getByRole("button", { name: /^services$/i }));
 
     const groupButton = screen.getByRole("button", { name: /^group$/i });
-    expect(groupButton).toBeDisabled();
+    expect(groupButton).toHaveAttribute("aria-disabled", "true");
     await user.click(groupButton);
     expect(resolveActionRows).toHaveBeenCalledTimes(1);
     expect(resolveActionRows).toHaveBeenCalledWith(
@@ -313,7 +314,7 @@ describe("CollectionSelectionActions", () => {
       ),
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(
@@ -336,7 +337,7 @@ describe("CollectionSelectionActions", () => {
       onError,
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
@@ -344,7 +345,7 @@ describe("CollectionSelectionActions", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /^services$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^services$/i })).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it.each(["services", "group"])(
@@ -363,7 +364,7 @@ describe("CollectionSelectionActions", () => {
       await user.click(button);
 
       await waitFor(() => {
-        expect(button).toBeEnabled();
+        expect(button).not.toHaveAttribute("aria-disabled", "true");
       });
       expect(onError).not.toHaveBeenCalledWith(expect.any(String));
       expect(screen.queryByTestId("selection-services")).not.toBeInTheDocument();
@@ -372,14 +373,74 @@ describe("CollectionSelectionActions", () => {
   );
 
   it("drops COPY quietly when the query it waits for is replaced", async () => {
-    userEvent.setup();
+    const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    Object.assign(copyDialog, { onCopy: undefined });
     renderStrainActions({
       resolveActionRows: vi.fn(() => Promise.reject(new CancelledError())),
     });
 
+    // The dialog mounts on the first COPY press.
+    await user.click(screen.getByRole("button", { name: /^copy$/i }));
+    await waitFor(() => {
+      expect(copyDialog.onCopy).toBeDefined();
+    });
+
     await expect(copyDialog.onCopy?.("all", true)).resolves.toBeUndefined();
     expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("copies the rows and counts them in its toast, formatted", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    vi.mocked(toast.success).mockClear();
+    Object.assign(copyDialog, { onCopy: undefined });
+    const rows = Array.from({ length: 1234 }, (_, index) => ({
+      strain: `strain-${String(index)}`,
+    }));
+    renderStrainActions({ resolveActionRows: vi.fn(() => Promise.resolve(rows)) });
+
+    await user.click(screen.getByRole("button", { name: /^copy$/i }));
+    await waitFor(() => {
+      expect(copyDialog.onCopy).toBeDefined();
+    });
+    await copyDialog.onCopy?.("all", false);
+
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText.mock.calls[0][0].split("\n")).toHaveLength(1234);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Copied 1,234 selected strains to your clipboard",
+    );
+  });
+
+  it("rejects, for its dialog to report, when the page has no clipboard", async () => {
+    const user = userEvent.setup();
+    vi.mocked(toast.success).mockClear();
+    Object.assign(copyDialog, { onCopy: undefined });
+    renderStrainActions({
+      resolveActionRows: vi.fn(() => Promise.resolve([{ strain: "a" }])),
+    });
+    await user.click(screen.getByRole("button", { name: /^copy$/i }));
+    await waitFor(() => {
+      expect(copyDialog.onCopy).toBeDefined();
+    });
+
+    // An insecure context has no `navigator.clipboard`.
+    vi.stubGlobal("navigator", {});
+    try {
+      const copied = copyDialog.onCopy?.("all", true);
+      await expect(copied).rejects.toThrow(
+        "Could not copy to the clipboard: the page has no clipboard access (it needs a secure connection)",
+      );
+      // The browser's own error stays attached, for devtools and logs.
+      await expect(copied).rejects.toHaveProperty(
+        "cause.message",
+        "the page has no clipboard access (it needs a secure connection)",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });
 
@@ -399,7 +460,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
     );
     renderFeatureActions({ resolveActionRows });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(
@@ -431,7 +492,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       onError,
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
@@ -457,7 +518,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       onError,
     });
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
@@ -465,6 +526,31 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("writes the resolved count as the grids do, whatever the browser's locale", async () => {
+    stubNumberLocale("de-DE");
+    const user = userEvent.setup();
+    const onError = vi.fn();
+    renderFeatureActions({
+      resolveActionRows: vi.fn(() =>
+        Promise.resolve(
+          Array.from({ length: 1200 }, (_, index) => ({
+            feature_id: `fig|11320.${String(index)}.peg.1`,
+            genome_id: `11320.${String(index)}`,
+          })),
+        ),
+      ),
+      onError,
+    });
+
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(
+        "This selection resolves to 1,200 genome IDs; Genomes supports at most 500. Narrow the selection or create a Genome Group.",
+      );
+    });
   });
 
   it("keeps the Feature rail's GROUP on feature IDs", async () => {
@@ -513,7 +599,7 @@ describe("CollectionSelectionActions GENOMES id source", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^ggenomes$/i }));
+    await user.click(screen.getByRole("button", { name: /^genomes$/i }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(

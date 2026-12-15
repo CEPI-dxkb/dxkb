@@ -1,4 +1,6 @@
 import { expect, type Download, type Locator, type Page } from "@playwright/test";
+import { railTileName } from "./action-rail";
+import { escapeRegExp } from "../support/regexp";
 
 /** Scroll geometry of an element, as the browser lays it out. */
 export interface ScrollMetrics {
@@ -18,10 +20,6 @@ export interface VerticalScroller {
 
 /** The views of a completed BLAST job's page, by their rail labels. */
 export type JobView = "Hits" | "Logs" | "Job details";
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * Page object for the job page (`/jobs/<id>`): the flow page while the job runs or fails (header with "Back to jobs",
@@ -236,7 +234,7 @@ export class JobPage {
   logToken(line: string, token: string, label = "Standard output"): Locator {
     return this.logLine(line, label)
       .locator("span")
-      .filter({ hasText: new RegExp(`^${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
+      .filter({ hasText: new RegExp(`^${escapeRegExp(token)}$`) });
   }
 
   /** The computed text color of `locator`'s element, to tell a colored token from plain text. */
@@ -371,19 +369,54 @@ export class JobPage {
     return this.hitsRegion().getByRole("table");
   }
 
-  /** The action rail beside the table: the Hide/Show toggle, then the Download tile and the selection actions. */
+  /**
+   * The whole action rail, inside the collapsible detail panel (`ActionPanelShell`): the "Hide details panel" /
+   * "Show details panel" toggle, then the tiles. Kept on its `data-slot` because the DOM gives the whole rail no
+   * role: the `role=group` "Actions" (`railTiles`) holds only the tiles, with the toggle above it, and the
+   * `complementary` region is the panel body. A layout or Tab-order check that must include the toggle uses this.
+   */
   rail(): Locator {
-    return this.hitsWorkspace().getByRole("complementary");
+    return this.hitsWorkspace().locator("[data-slot='action-rail']");
+  }
+
+  /** The rail's tiles: the Download tile and the selection actions, in their `role=group` "Actions". */
+  railTiles(): Locator {
+    return this.hitsWorkspace().getByRole("group", {
+      name: "Actions",
+      exact: true,
+    });
   }
 
   /**
-   * One rail tile by its label (`SERVICES`, `Hide`, `DOWNLOAD`). A tile's name is its letter badge ("F FEATURES"),
-   * its label and, for the Download tile, the selection count ("DOWNLOAD 2"), hence the pattern.
+   * The detail panel's toggle, above the tiles' group: "Hide details panel" while the panel is `open`, "Show details
+   * panel" while it is closed.
+   */
+  panelToggle(open: boolean): Locator {
+    return this.hitsWorkspace().getByRole("button", {
+      name: open ? "Hide details panel" : "Show details panel",
+      exact: true,
+    });
+  }
+
+  /**
+   * One rail tile by its label (`Services`, `Download`), in the tiles' group. A tile's name is its label (a letter
+   * tile's letter is hidden) and, for the Download tile with a selection, the count ("Download (2 selected)"), hence
+   * the pattern. The panel toggle is `panelToggle`.
    */
   railAction(name: string): Locator {
-    return this.rail().getByRole("button", {
-      name: new RegExp(`^(?:[A-Z]\\s*)?${escapeRegExp(name)}(?:\\s*\\d+)?$`, "i"),
-    });
+    return this.railTiles().getByRole("button", { name: railTileName(name) });
+  }
+
+  /**
+   * The open tooltip that says `text`. Found by its popup, not the text alone: a blocked tile also carries its
+   * reason in a screen-reader-only description, and two tiles can share a reason. Kept on the popup's `data-slot`
+   * because Base UI's tooltip popup has no `role=tooltip` (the reason reaches assistive technology through the
+   * tile's description instead), so no role finds it.
+   */
+  tooltip(text: string): Locator {
+    return this.page
+      .locator("[data-slot='tooltip-content']")
+      .filter({ has: this.page.getByText(text, { exact: true }) });
   }
 
   /** The Download tile's popover ("Download BLAST hits"): Selected n or All, then the formats. */
@@ -393,7 +426,7 @@ export class JobPage {
 
   /** Opens the Download tile and returns its popover. */
   async openDownload(): Promise<Locator> {
-    await this.railAction("DOWNLOAD").click();
+    await this.railAction("Download").click();
     const panel = this.downloadPanel();
     await expect(panel).toBeVisible();
     return panel;
@@ -409,14 +442,24 @@ export class JobPage {
   }
 
   /**
-   * The detail panel: the workspace's resizable panel that does not hold the hit table (the other holds the table and
-   * the rail). It has no role or name of its own, so it is found by the split's `data-panel`, not by position. Absent
-   * while it is hidden.
+   * The detail panel's body (`<aside aria-label="Details">`), beside the rail inside the collapsible detail panel.
+   * Absent while the panel is closed: the panel then shrinks to the rail alone.
    */
   detailPanel(): Locator {
-    return this.hitsWorkspace()
-      .locator("[data-panel]")
-      .filter({ hasNot: this.hitsRegion() });
+    return this.hitsWorkspace().getByRole("complementary", {
+      name: "Details",
+      exact: true,
+    });
+  }
+
+  /**
+   * The card the collapsible detail panel draws (`rounded-lg border`): the rail, then the body while open. It stays
+   * mounted while closed, at the rail's width. Its edges are what the page shows (the resizable panel's own box,
+   * around it, also takes the card's left margin). The card has no role (the `complementary` region is only the
+   * body), so it is found by its `data-slot`.
+   */
+  railCard(): Locator {
+    return this.hitsWorkspace().locator("[data-slot='action-panel-card']");
   }
 
   /**

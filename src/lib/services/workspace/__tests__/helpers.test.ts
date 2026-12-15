@@ -6,7 +6,8 @@ import {
   formatOwner,
   getDotPathRelative,
   hasWriteAccess,
-  sortItems,
+  canEditWorkspaceItem,
+  formatMemberCount,
   dedupeKeepOrder,
   getJobResultDotPath,
   getSiblingJobResultPathForDotFolder,
@@ -17,6 +18,8 @@ import {
   getNonEmptyFolderPaths,
   ensureDestinationWriteAccess,
   namedObjectConfirmation,
+  ownerAvatarTone,
+  ownerDisplayName,
 } from "@/lib/services/workspace/helpers";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
@@ -119,60 +122,27 @@ describe("hasWriteAccess", () => {
   });
 });
 
-describe("sortItems", () => {
-  const folder = makeItem({ name: "zFolder", type: "folder", size: 0, timestamp: 100 });
-  const jobResult = makeItem({ name: "aJob", type: "job_result", size: 0, timestamp: 200 });
-  const fileA = makeItem({ name: "alpha.txt", type: "contigs", size: 500, timestamp: 300 });
-  const fileB = makeItem({ name: "beta.txt", type: "reads", size: 100, timestamp: 150 });
-
-  it("sorts names case-insensitively with natural numbers, upper before lower, text before digits", () => {
-    const names = ["file10", "file2", "beta", "Alpha", "alpha", "1386.5", "Beta"];
-    const sorted = sortItems(
-      names.map((name) => makeItem({ name, type: "contigs" })),
-      { field: "name", direction: "asc" },
-    );
-    expect(sorted.map((i) => i.name)).toEqual([
-      "Alpha",
-      "alpha",
-      "Beta",
-      "beta",
-      "file2",
-      "file10",
-      "1386.5",
-    ]);
+describe("canEditWorkspaceItem", () => {
+  it.each(["o", "a", "w"])("lets the user edit with their own %s permission", (user) => {
+    expect(canEditWorkspaceItem(makeItem({ permissions: { user } }))).toBe(true);
   });
 
-  it("treats job_result as folder-like (sorted before files)", () => {
-    const sorted = sortItems([fileA, jobResult, folder], { field: "name", direction: "asc" });
-    expect(sorted[0].type).toMatch(/folder|job_result/);
-    expect(sorted[1].type).toMatch(/folder|job_result/);
-    expect(sorted[2].name).toBe("alpha.txt");
+  it("ignores a global write permission and refuses a read-only user", () => {
+    expect(
+      canEditWorkspaceItem(makeItem({ permissions: { user: "r", global: "w" } })),
+    ).toBe(false);
+    expect(canEditWorkspaceItem(makeItem({ permissions: undefined }))).toBe(false);
   });
+});
 
-  it("sorts by name descending", () => {
-    const sorted = sortItems([fileA, fileB], { field: "name", direction: "desc" });
-    expect(sorted[0].name).toBe("beta.txt");
-    expect(sorted[1].name).toBe("alpha.txt");
-  });
-
-  it("sorts by size", () => {
-    const sorted = sortItems([fileA, fileB], { field: "size", direction: "asc" });
-    expect(sorted[0].name).toBe("beta.txt");
-    expect(sorted[1].name).toBe("alpha.txt");
-  });
-
-  it("sorts by createdAt (timestamp)", () => {
-    const sorted = sortItems([fileA, fileB], { field: "createdAt", direction: "asc" });
-    expect(sorted[0].name).toBe("beta.txt");
-    expect(sorted[1].name).toBe("alpha.txt");
-  });
-
-  it("reverses text-before-digit order when direction is desc", () => {
-    const textGroup = makeItem({ name: "Bacillus anthracis", type: "genome_group", size: 0, timestamp: 0 });
-    const digitGroup = makeItem({ name: "1386.5504", type: "genome_group", size: 0, timestamp: 0 });
-    const sorted = sortItems([textGroup, digitGroup], { field: "name", direction: "desc" });
-    expect(sorted[0].name).toBe("1386.5504");
-    expect(sorted[1].name).toBe("Bacillus anthracis");
+describe("formatMemberCount", () => {
+  it.each([
+    [0, "—"],
+    [1, "Only me"],
+    [3, "3 members"],
+    [1234, "1,234 members"],
+  ])("formats %d as %s", (count, text) => {
+    expect(formatMemberCount(count)).toBe(text);
   });
 });
 
@@ -470,20 +440,14 @@ describe("validateWorkspaceObjectTypes", () => {
   });
 });
 
-describe("sortItems - additional fields", () => {
-  const fileA = makeItem({ name: "alpha.txt", type: "contigs", ownerId: "zack@test.com" });
-  const fileB = makeItem({ name: "beta.txt", type: "reads", ownerId: "alice@test.com" });
-
-  it("sorts by ownerId ascending", () => {
-    const sorted = sortItems([fileA, fileB], { field: "ownerId", direction: "asc" });
-    expect(sorted[0].ownerId).toBe("alice@test.com");
-    expect(sorted[1].ownerId).toBe("zack@test.com");
-  });
-
-  it("sorts by type ascending", () => {
-    const sorted = sortItems([fileA, fileB], { field: "type", direction: "asc" });
-    expect(sorted[0].type).toBe("contigs");
-    expect(sorted[1].type).toBe("reads");
+describe("ownerDisplayName", () => {
+  it("reads \"me\" for the signed-in user's own items, the name without its realm otherwise", () => {
+    expect(ownerDisplayName("zack@bvbrc", "zack@bvbrc")).toBe("me");
+    expect(ownerDisplayName("alice@bvbrc", "zack@bvbrc")).toBe("alice");
+    expect(ownerDisplayName("alice@bvbrc", undefined)).toBe("alice");
+    expect(ownerDisplayName("", "zack@bvbrc")).toBe("—");
+    // An empty signed-in id is no one: an item with no owner is not "me".
+    expect(ownerDisplayName("", "")).toBe("—");
   });
 });
 
@@ -585,6 +549,17 @@ describe("formatOwner", () => {
 
   it("returns em-dash for empty string", () => {
     expect(formatOwner("")).toBe("—");
+  });
+});
+
+describe("ownerAvatarTone", () => {
+  it.each([
+    ["demo@bvbrc", "info"],
+    ["alice@bvbrc", "teal"],
+    ["bob@bvbrc", "violet"],
+    ["bob@patricbrc.org", "success"],
+  ])("%s gets the %s avatar tone", (owner, tone) => {
+    expect(ownerAvatarTone(owner)).toBe(tone);
   });
 });
 

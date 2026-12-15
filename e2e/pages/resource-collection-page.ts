@@ -1,9 +1,16 @@
 import { expect, type Page } from "@playwright/test";
+import { ActionRail } from "./action-rail";
 import { CollectionToolbar } from "./collection-toolbar";
 import { FastaViewerDialogPage } from "./fasta-viewer-dialog";
 
+/** A count as the app writes it (`formatInteger`): "401", "4,434,422". */
+function formatCount(count: number): string {
+  return count.toLocaleString("en-US");
+}
+
 export class ResourceCollectionPage {
   readonly toolbar: CollectionToolbar;
+  readonly rail: ActionRail;
 
   constructor(
     readonly page: Page,
@@ -13,6 +20,7 @@ export class ResourceCollectionPage {
     readonly detailText: string,
   ) {
     this.toolbar = new CollectionToolbar(page);
+    this.rail = new ActionRail(page);
   }
 
   async goto(keyword: string) {
@@ -49,13 +57,32 @@ export class ResourceCollectionPage {
   }
 
   async expectSelectionPreserved() {
-    await expect(this.page.getByText("1 selected", { exact: true })).toBeVisible();
-    await expect(this.page.getByRole("button", { name: "Hide" })).toBeVisible();
+    await expect(this.selectionCount(1)).toBeVisible();
+    await expect(this.rail.toggle()).toHaveAccessibleName("Hide details panel");
     await expect(this.page.getByText(this.detailText, { exact: true }).first()).toBeVisible();
   }
 
   rowCheckbox(id: string) {
     return this.page.getByRole("checkbox", { name: `Select row ${id}` });
+  }
+
+  /** The results row whose select checkbox is named for `id`. */
+  row(id: string) {
+    return this.tableRegion()
+      .getByRole("row")
+      .filter({
+        has: this.page.getByRole("checkbox", {
+          name: `Select row ${id}`,
+          exact: true,
+        }),
+      });
+  }
+
+  /** The footer's count of selected rows ("1 selected"). */
+  selectionCount(count: number) {
+    return this.page.getByText(`${formatCount(count)} selected`, {
+      exact: true,
+    });
   }
 
   /**
@@ -95,28 +122,58 @@ export class ResourceCollectionPage {
     );
   }
 
-  async selectAllResults(total: number) {
-    await this.page
-      .getByRole("button", {
-        name: `Select all ${String(total)} results across all pages`,
-      })
-      .click();
-  }
-
-  allResultsSelectedCount(total: number) {
-    return this.page.getByText(`All ${String(total)} selected`, {
+  /**
+   * The footer's offer to select every result, beside the selection count once
+   * the whole page is selected and more results exist ("Select all 401
+   * results").
+   */
+  selectAllResultsButton(total: number) {
+    return this.page.getByRole("button", {
+      name: `Select all ${formatCount(total)} results`,
       exact: true,
     });
   }
 
-  allResultsSelectedNotice(total: number) {
-    return this.page.getByText(
-      `All ${String(total)} results are selected across all pages.`,
-    );
+  /** Takes the footer's offer; the whole page must be selected first. */
+  async selectAllResults(total: number) {
+    await this.selectAllResultsButton(total).click();
+    await expect(this.allResultsSelectedCount(total)).toBeVisible();
   }
 
-  actionTile(label: string) {
-    return this.page.getByRole("button", { name: label, exact: true });
+  /**
+   * The footer's read-out while every result is selected ("All 401
+   * selected"). The header checkbox draws no caption of its own here, so the
+   * text is the footer's alone.
+   */
+  allResultsSelectedCount(total: number) {
+    return this.page.getByText(`All ${formatCount(total)} selected`, {
+      exact: true,
+    });
+  }
+
+  /**
+   * The keyboard cursor's row: the arrows move it, Space toggles it and Enter
+   * opens it in the detail panel. The cursor has no ARIA state of its own
+   * (focus stays on the scroll region, and the cursor is not the selection),
+   * so it is found by the `data-active` attribute `gridRowAttributes` sets on
+   * it, which the cursor marker is drawn from.
+   */
+  cursorRow() {
+    return this.tableRegion().locator('tbody tr[data-active="true"]');
+  }
+
+  /** The open detail panel's body (the rail's `body()`). */
+  detailPanel() {
+    return this.rail.body();
+  }
+
+  /** The title heading of the detail panel's band: the record's name or ID. */
+  panelHeading(name: string) {
+    return this.detailPanel().getByRole("heading", {
+      level: 2,
+      name,
+      exact: true,
+    });
   }
 
   actionDialog(name: string) {
@@ -125,30 +182,26 @@ export class ResourceCollectionPage {
 
   /**
    * Opens `tile`'s dialog, closes it with Escape and checks focus is back on
-   * the tile (GROUP and SERVICES are disabled while IDs resolve, which drops
-   * focus to the body).
+   * the tile (Group and Services are blocked while IDs resolve, and stay
+   * focusable meanwhile).
    */
   async expectEscapeReturnsFocusToTile(tile: string, dialog: string) {
-    await this.actionTile(tile).click();
+    await this.rail.tile(tile).click();
     const opened = this.actionDialog(dialog);
     await expect(opened).toBeVisible();
     await this.page.keyboard.press("Escape");
     await expect(opened).toBeHidden();
-    await expect(this.actionTile(tile)).toBeFocused();
+    await expect(this.rail.tile(tile)).toBeFocused();
   }
 
   /** The rail's FASTA tile: enabled on a Feature table, "Coming soon" elsewhere. */
   fastaTile() {
-    return this.actionTile("FASTA");
+    return this.rail.tile("FASTA");
   }
 
   /** The viewer the FASTA tile opens, found by (part of) its title. */
   fastaViewer(name: string | RegExp) {
     return new FastaViewerDialogPage(this.page, name);
-  }
-
-  downloadTile() {
-    return this.page.getByRole("button", { name: /^DOWNLOAD/ });
   }
 
   downloadPanel() {
@@ -158,7 +211,7 @@ export class ResourceCollectionPage {
   }
 
   async openDownload() {
-    await this.downloadTile().click();
+    await this.rail.downloadTile().click();
     await expect(this.downloadPanel()).toBeVisible();
   }
 

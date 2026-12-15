@@ -8,6 +8,12 @@ export function displayFacetValue(value: string): string {
 export interface FacetValueOption {
   value: string;
   count?: number;
+  /** What the lists show for the value (a display name); `displayFacetValue(value)` by default. */
+  label?: string;
+}
+
+export function facetOptionLabel(option: FacetValueOption): string {
+  return option.label ?? displayFacetValue(option.value);
 }
 
 /**

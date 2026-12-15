@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { stubMenuLayout } from "@/test-helpers/menu-layout";
-import { ColumnsMenu } from "../columns-menu";
+import { Popover } from "@/components/ui/popover";
+import { ColumnsMenuContent } from "../columns-menu";
+import { ColumnsMenuTrigger, useColumnsMenuState } from "../columns-menu-trigger";
 import type { CollectionColumnControls, CollectionColumnOption } from "../types";
 
 stubMenuLayout();
@@ -23,14 +25,29 @@ const defaultColumns: CollectionColumnOption[] = [
 
 type ColumnChange = Parameters<CollectionColumnControls["setColumns"]>[0];
 
-function renderColumnsMenu(initial: CollectionColumnOption[] = defaultColumns) {
+/** The menu as an owner draws it: its state, the trigger and the popup. */
+function ColumnsMenuHarness(controls: CollectionColumnControls) {
+  const menu = useColumnsMenuState();
+  return (
+    <Popover open={menu.open} onOpenChange={menu.setOpen}>
+      <ColumnsMenuTrigger columns={controls.columns} />
+      <ColumnsMenuContent menu={menu} {...controls} />
+    </Popover>
+  );
+}
+
+function renderColumnsMenu(
+  initial: CollectionColumnOption[] = defaultColumns,
+  overrides: Partial<CollectionColumnControls> = {},
+) {
   const setColumns = vi.fn<(change: ColumnChange) => void>();
   const resetColumns = vi.fn<() => void>();
 
   function Harness() {
     const [columns, setState] = useState(initial);
     return (
-      <ColumnsMenu
+      <ColumnsMenuHarness
+        {...overrides}
         columns={columns}
         setColumns={(change) => {
           setColumns(change);
@@ -355,5 +372,28 @@ describe("ColumnsMenu", () => {
     expect(search).toHaveValue("");
     expect(search).toHaveFocus();
     expect(screen.getAllByRole("option")).toHaveLength(5);
+  });
+
+  it("switches density from the Columns popover", async () => {
+    const user = userEvent.setup();
+    const onDensityChange = vi.fn();
+    renderColumnsMenu(defaultColumns, { density: "compact", onDensityChange });
+    await user.click(screen.getByRole("button", { name: /columns/i }));
+    expect(
+      await screen.findByRole("dialog", { name: "Columns and density" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Compact" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(await screen.findByRole("button", { name: "Comfortable" }));
+    expect(onDensityChange).toHaveBeenCalledWith("comfortable");
+  });
+
+  it("offers no density switch without a density", async () => {
+    const user = userEvent.setup();
+    renderColumnsMenu();
+    await openColumns(user);
+    expect(screen.queryByRole("button", { name: "Comfortable" })).toBeNull();
   });
 });

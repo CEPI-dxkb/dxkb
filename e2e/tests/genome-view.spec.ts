@@ -7,6 +7,7 @@ import {
   taxonGenomesScenarioOverrides,
 } from "../fixtures/overrides";
 import {
+  ActionRail,
   CollectionToolbar,
   GenomeMemberPage,
   Navbar,
@@ -75,7 +76,7 @@ test.describe("Genome view", () => {
       name: "Select row 1282460.2049",
     });
     const detailHeading = page.getByRole("heading", {
-      level: 3,
+      level: 2,
       name: "Middle East respiratory syndrome-related coronavirus isolate",
     });
     await expect(row).toBeVisible();
@@ -84,7 +85,7 @@ test.describe("Genome view", () => {
       await expect(detailHeading).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 10_000 });
     await expect(
-      page.getByRole("button", { name: /^G\s*GENOME$/i }),
+      new ActionRail(page).tile("Genome"),
     ).toBeEnabled();
     await expect(
       page.getByRole("button", { name: "General Info" }),
@@ -196,7 +197,7 @@ test.describe("Genome view", () => {
     await row.click();
     await expect(
       page.getByRole("heading", {
-        level: 3,
+        level: 2,
         name: "Middle East respiratory syndrome-related coronavirus isolate",
       }),
     ).toBeVisible();
@@ -206,7 +207,7 @@ test.describe("Genome view", () => {
 
     const genomePage = await Promise.all([
       page.context().waitForEvent("page"),
-      page.getByRole("button", { name: /^G\s*GENOME$/i }).click(),
+      new ActionRail(page).tile("Genome").click(),
     ]).then(([opened]) => opened);
     await applyBackendMocks(genomePage, {
       overrides: [...genomeViewOverrides],

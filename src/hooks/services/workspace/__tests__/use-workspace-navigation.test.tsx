@@ -144,7 +144,8 @@ describe("useWorkspaceNavigation", () => {
     );
   });
 
-  it("handleItemDoubleClick ignores non-folder/non-job types", () => {
+  it("handleItemDoubleClick previews a file a viewer reads, without navigating", () => {
+    const onPreview = vi.fn();
     const regularFile = makeItem({
       name: "data.csv",
       path: "/testuser/data.csv",
@@ -152,13 +153,54 @@ describe("useWorkspaceNavigation", () => {
     });
 
     const { result } = renderHook(() =>
-      useWorkspaceNavigation(defaultProps),
+      useWorkspaceNavigation({ ...defaultProps, onPreview }),
     );
 
     act(() => {
       result.current.handleItemDoubleClick(regularFile);
     });
 
+    expect(onPreview).toHaveBeenCalledTimes(1);
+    expect(onPreview).toHaveBeenCalledWith(regularFile, "pointer");
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockClearSelection).not.toHaveBeenCalled();
+  });
+
+  it("handleItemDoubleClick tells the preview whether Enter opened the file", () => {
+    const onPreview = vi.fn();
+    const regularFile = makeItem({
+      name: "data.csv",
+      path: "/testuser/data.csv",
+      type: "csv",
+    });
+    const { result } = renderHook(() =>
+      useWorkspaceNavigation({ ...defaultProps, onPreview }),
+    );
+
+    act(() => {
+      result.current.handleItemDoubleClick(regularFile, "keyboard");
+    });
+
+    expect(onPreview).toHaveBeenCalledWith(regularFile, "keyboard");
+  });
+
+  it("handleItemDoubleClick does nothing for a file no viewer reads", () => {
+    const onPreview = vi.fn();
+    const binaryFile = makeItem({
+      name: "reads.bam",
+      path: "/testuser/reads.bam",
+      type: "unspecified",
+    });
+
+    const { result } = renderHook(() =>
+      useWorkspaceNavigation({ ...defaultProps, onPreview }),
+    );
+
+    act(() => {
+      result.current.handleItemDoubleClick(binaryFile);
+    });
+
+    expect(onPreview).not.toHaveBeenCalled();
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });

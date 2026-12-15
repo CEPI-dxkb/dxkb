@@ -6,6 +6,7 @@ import { biosetCollectionProfile } from "@/lib/experiment-view/profile";
 import type { useResourceCollection as useResourceCollectionHook } from "@/hooks/views/use-resource-collection";
 import { ResourceCollection } from "../resource-collection";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 
 const { useResourceCollection } = vi.hoisted(() => ({
   useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
@@ -171,7 +172,7 @@ describe("ResourceCollection Bioset actions", () => {
     expect(actionBarProps).toMatchObject({
       enabledActions: ["services", "biosets"],
     });
-    expect(screen.getByRole("button", { name: /^DOWNLOAD/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Download/ })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Biosets action" }));
     expect(selected).not.toHaveBeenCalled();
     // Reserved as `about:blank`: `noopener` makes `window.open` return null,
@@ -224,7 +225,7 @@ describe("ResourceCollection Bioset actions", () => {
     const biosetsButton = screen.getByRole("button", {
       name: "Biosets action",
     });
-    expect(biosetsButton).toBeDisabled();
+    expect(biosetsButton).toHaveAttribute("aria-disabled", "true");
     await user.click(biosetsButton);
     expect(open).not.toHaveBeenCalled();
   });
@@ -425,6 +426,9 @@ describe("ResourceCollection Bioset actions", () => {
     });
 
     it("applies the row limit to the current query's total and closes the reserved tab", async () => {
+      // A browser in another language still reads "10,001": the counts are written as the grids
+      // write them.
+      stubNumberLocale("de-DE");
       const user = userEvent.setup();
       const { close, links } = reservedTab();
       const exportAll = renderAllPagesBiosets({
@@ -696,14 +700,14 @@ describe("ResourceCollection Bioset actions", () => {
 
     const button = screen.getByRole("button", { name: "Biosets action" });
     await user.click(button);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
     await user.click(button);
     expect(exportAll).toHaveBeenCalledOnce();
     expect(open).toHaveBeenCalledOnce();
 
     rejectExport?.(new Error("lookup failed"));
     await waitFor(() => {
-      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute("aria-disabled", "true");
     });
     expect(close).toHaveBeenCalledOnce();
 

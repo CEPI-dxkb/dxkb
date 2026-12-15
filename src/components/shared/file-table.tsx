@@ -5,6 +5,7 @@ import React, {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   forwardRef,
   useImperativeHandle,
@@ -18,21 +19,40 @@ import {
   columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
-  FlexRender,
   metaHelper,
   tableFeatures,
   useTable,
   type ColumnDef,
-  type Header,
   type Row,
   type RowData,
 } from "@tanstack/react-table";
-import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { applyColumnOrder, sameOrder } from "@/lib/table-layout";
+import {
+  fileTableRowHeightPx,
+  type FileTableLook,
+  type GridDensity,
+} from "@/lib/grid/density";
+import { gridKeyAction } from "@/lib/grid/keyboard";
+import {
+  applyBooleanOverrides,
+  applyColumnOrder,
+  columnLayoutPatch,
+} from "@/lib/table-layout";
 import { useTableLayout } from "@/hooks/use-table-layout";
-import { resizeColumns, type ColumnResizeStart } from "./column-resize";
+import type { CollectionColumnControls } from "@/components/views/collection-filters/types";
+import {
+  resizeColumns,
+  stretchedColumnWidths,
+  type ColumnResizeStart,
+} from "./column-resize";
 import { followPointer } from "./pointer-drag";
+import { DraggableTableHeader, getColumnLabel } from "./file-table-header";
+import {
+  FileTableWindowBody,
+  preloadFileTableVirtualizer,
+  useFileTableWindow,
+  type FileTableScrollToRow,
+} from "./file-table-window";
 import {
   Table,
   TableBody,
@@ -44,7 +64,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { clsx } from "cn";
 
-export interface DataTableSort {
+export { useFileTableWindow, type FileTableWindow } from "./file-table-window";
+
+export interface FileTableSort {
   field: string;
   direction: "asc" | "desc";
 }
@@ -65,54 +87,213 @@ const fileTableFeatures = tableFeatures({
 
 export type FileTableFeatures = typeof fileTableFeatures;
 
-export interface DataTableProps<T extends RowData> {
+/**
+ * The columns the user saved in `useTableLayout(layoutKey)` decide what shows:
+ * their order, their widths, and the ones they hid (`visibility`), which the
+ * Columns menu writes through `useFileTableColumnControls`.
+ */
+export interface FileTableProps<T extends RowData> {
   data: T[];
   columns: ColumnDef<FileTableFeatures, T>[];
   defaultColumnOrder: string[];
   layoutKey: string;
   isLoading: boolean;
   getRowId: (row: T) => string;
-  sort: DataTableSort;
+  sort: FileTableSort;
   onSort: (field: string) => void;
   dndId?: string;
+  /**
+   * The body: rows from `useFileTableBody()`, drawn for the window
+   * `useFileTableWindow()` holds, between `<FileTableSpacer edge="top" />` and
+   * `<FileTableSpacer edge="bottom" />`. Every row is one `--grid-row-h` tall.
+   */
   children: ReactNode;
   skeleton?: ReactNode;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   ariaLabel?: string;
   tabIndex?: number;
+  /** Row height; the owner reads the preference (`useGridDensity`). Default compact. */
+  density?: GridDensity;
+  /**
+   * `grid` (the default): the data grid, with stripes, column rules, a muted
+   * header and the density's row height. `files`: the Workspace file list,
+   * with hairline rows, a quiet header on the card and 36 px rows whatever
+   * `density` says (`fileTableRowHeightPx`); the owner draws its rows with
+   * `TableRow`/`TableCell variant="files"`.
+   */
+  look?: FileTableLook;
+  /**
+   * Pins the first visible column's header; the owner pins that column's
+   * cells. Ignored with a `selectColumn`, which is always pinned instead.
+   */
+  stickyFirstColumn?: boolean;
+  /**
+   * A row checkbox column, drawn first whatever order the layout saved. Its
+   * id names a column in `columns` that `defaultColumnOrder` leaves out: it
+   * cannot be moved, resized, hidden or saved. Its header is pinned to the left
+   * edge and draws `header` (the page checkbox); the owner draws its cells,
+   * pinned the same way (`TableCell variant="sticky-select"`).
+   */
+  selectColumn?: FileTableSelectColumn;
+  /** Rows the body draws above the data rows (Workspace's leading and parent rows). */
+  leadingRowCount?: number;
+  /**
+   * The keyboard cursor's index in `data`, negative for none (the cursor is on
+   * a leading row, or nowhere). Unset, the arrows scroll nothing; set, the
+   * frame after an ArrowUp or ArrowDown scrolls the cursor row into view.
+   */
+  cursorIndex?: number;
+  /** For an owner that draws the frame (a `GridCard`): no border or rounding of its own. */
+  bare?: boolean;
+  /**
+   * Plan §8.1, for an owner whose `onKeyDown` runs the grid keys (`gridKeyAction`): the id of the
+   * visually hidden `gridKeyHint` the owner draws beside the table, set as the region's
+   * `aria-describedby`. The owner draws the hint, not FileTable, so a table without the grid keys
+   * carries none of its code in its first load.
+   */
+  ariaDescribedBy?: string;
+  /**
+   * Plan §8.1, for an owner that draws one page of a longer list: the whole list's row count plus
+   * the header row, set as the table's `aria-rowcount`, with the header row's `aria-rowindex` 1.
+   * The owner gives each drawn row its `aria-rowindex` (the page's start + 2 + its index in
+   * `data`), so a screen reader reads "row 412 of 1,240" though the body holds one window of one
+   * page. Leave it unset while no data rows are drawn (the skeleton or an empty row).
+   */
+  ariaRowCount?: number;
 }
 
-export interface DataTableHandle {
+export interface FileTableSelectColumn {
+  id: string;
+  header: ReactNode;
+}
+
+export interface FileTableHandle {
   focus: () => void;
+  /** Scrolls a row (by its index in `data`) into view; a negative index scrolls to the top. */
+  scrollToRow: (index: number) => void;
 }
 
 export interface TableSkeletonColumn {
   id: string;
   isFirst?: boolean;
+  /** Drawn empty (the select column). */
+  blank?: boolean;
+}
+
+/** A column as the Columns menu lists it, in its default place. */
+export interface FileTableColumn {
+  id: string;
+  label: string;
 }
 
 type FileTableColumnSizes = Record<string, number>;
 
 /**
  * Body rows carry no widths: fixed layout takes every column's width from the
- * header row.
+ * header row. `columnOrder` holds the visible columns only.
  */
-interface DataTableBodyContextValue<T extends RowData> {
+interface FileTableBodyContextValue<T extends RowData> {
   rows: Row<FileTableFeatures, T>[];
   columnOrder: string[];
+  /**
+   * A spanning cell's `colSpan`: the visible columns the page lays out.
+   * Spanning one a breakpoint class hides (`hidden md:table-cell`) adds an
+   * empty column to the fixed layout, which pushes the cell's content off the
+   * table's middle.
+   */
   colSpan: number;
 }
 
-const DataTableBodyContext =
-  createContext<DataTableBodyContextValue<Record<string, unknown>> | null>(null);
+const FileTableBodyContext =
+  createContext<FileTableBodyContextValue<Record<string, unknown>> | null>(null);
 
-function columnSizeValue(size: number | undefined) {
-  return size === undefined ? undefined : `${String(size)}px`;
+export function useFileTableBody<T extends RowData>() {
+  const context = useContext(FileTableBodyContext);
+  if (!context) {
+    throw new Error("useFileTableBody must be used within FileTable");
+  }
+  return context as FileTableBodyContextValue<T>;
 }
 
-function getColumnLabel(header: unknown, fallbackId: string): string {
-  return typeof header === "string" && header.length > 0 ? header : fallbackId;
+/**
+ * Stands in for the data rows outside the window, above (`top`) or below
+ * (`bottom`) it; nothing while there are none.
+ */
+export function FileTableSpacer({ edge }: { edge: "top" | "bottom" }) {
+  const { paddingTop, paddingBottom } = useFileTableWindow();
+  const height = edge === "top" ? paddingTop : paddingBottom;
+  if (height <= 0) return null;
+  return (
+    <tr aria-hidden>
+      {edge === "top" ? (
+        <td
+          className="h-(--pad-top) p-0"
+          style={{ "--pad-top": `${String(height)}px` } as CSSProperties}
+        />
+      ) : (
+        <td
+          className="h-(--pad-bottom) p-0"
+          style={{ "--pad-bottom": `${String(height)}px` } as CSSProperties}
+        />
+      )}
+    </tr>
+  );
 }
+
+/** Hidden ids, sorted, as one string: a stable memo key for the saved visibility. */
+function hiddenColumnsKey(visibility: Record<string, boolean> | undefined) {
+  return JSON.stringify(
+    Object.entries(visibility ?? {})
+      .filter(([, visible]) => !visible)
+      .map(([id]) => id)
+      .sort(),
+  );
+}
+
+/**
+ * The Columns menu's controls for a FileTable: the toolbar sits outside the
+ * table, so this reads and writes the same shared store,
+ * `useTableLayout(layoutKey)`. Every column is listed; one hidden only by a
+ * breakpoint class shows as visible.
+ */
+export function useFileTableColumnControls(
+  layoutKey: string,
+  columns: FileTableColumn[],
+): CollectionColumnControls {
+  const [tableLayout, updateTableLayout] = useTableLayout(layoutKey);
+  const defaultOrder = columns.map((column) => column.id);
+  const defaultVisibility = Object.fromEntries(
+    defaultOrder.map((id) => [id, true]),
+  );
+  const visibility = applyBooleanOverrides(
+    defaultVisibility,
+    tableLayout.visibility,
+  );
+  const labels = new Map(columns.map((column) => [column.id, column.label]));
+  return {
+    columns: applyColumnOrder(defaultOrder, tableLayout.order).map((id) => ({
+      id,
+      label: labels.get(id) ?? id,
+      visible: visibility[id],
+      defaultVisible: true,
+      defaultIndex: defaultOrder.indexOf(id),
+    })),
+    setColumns: (change) => {
+      updateTableLayout((current) =>
+        columnLayoutPatch(
+          { visibility: defaultVisibility, order: defaultOrder },
+          applyBooleanOverrides(defaultVisibility, current.visibility),
+          change,
+        ),
+      );
+    },
+    resetColumns: () => {
+      updateTableLayout({ visibility: undefined, order: undefined });
+    },
+  };
+}
+
+const skeletonRowCount = 30;
 
 function moveItem<T>(list: readonly T[], fromIndex: number, toIndex: number): T[] {
   const next = [...list];
@@ -135,229 +316,25 @@ function setDropEffect(dataTransfer: DataTransfer | undefined) {
   dataTransfer.dropEffect = "move";
 }
 
-export function useDataTableBody<T extends RowData>() {
-  const context = useContext(DataTableBodyContext);
-  if (!context) {
-    throw new Error("useDataTableBody must be used within DataTable");
-  }
-  return context as DataTableBodyContextValue<T>;
-}
-
-function SortIcon({
-  field,
-  currentSort,
+function TableSkeleton({
+  columns,
+  look,
 }: {
-  field: string;
-  currentSort: DataTableSort;
+  columns?: TableSkeletonColumn[];
+  look: FileTableLook;
 }) {
-  if (currentSort.field !== field) {
-    return (
-      <ArrowUpDown className="ml-1 inline-block size-3 align-middle text-muted-foreground/50" />
-    );
-  }
-  return currentSort.direction === "asc" ? (
-    <ArrowUp className="ml-1 inline-block size-3 align-middle" />
-  ) : (
-    <ArrowDown className="ml-1 inline-block size-3 align-middle" />
-  );
-}
-
-function DraggableTableHeader<T extends RowData>({
-  header,
-  size,
-  widthSetting,
-  isResizing,
-  isDragging,
-  dropEdge,
-  reorderInstructionsId,
-  onDragStart,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onDragEnd,
-  onKeyboardReorder,
-  onResizeStart,
-  onSort,
-  sort,
-}: {
-  header: Header<FileTableFeatures, T>;
-  size: number | undefined;
-  widthSetting: number | undefined;
-  isResizing: boolean;
-  isDragging: boolean;
-  dropEdge: "left" | "right" | null;
-  reorderInstructionsId: string;
-  onDragStart: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
-  onDragOver: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
-  onDragLeave: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
-  onDrop: (columnId: string, event: React.DragEvent<HTMLElement>) => void;
-  onDragEnd: () => void;
-  onKeyboardReorder: (columnId: string, delta: -1 | 1) => void;
-  onResizeStart: (
-    columnId: string,
-    event: React.PointerEvent<HTMLElement>,
-  ) => void;
-  onSort: (field: string) => void;
-  sort: DataTableSort;
-}) {
-  const meta = header.column.columnDef.meta;
-  const style = {
-    "--col-size": columnSizeValue(size),
-  } as CSSProperties;
-
-  const isFirst = header.index === 0;
-  const className = clsx(
-    // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
-    meta?.headerClassName ?? (isFirst ? "pl-6" : "pl-2"),
-    // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
-    meta?.className ?? "",
-    "relative w-(--col-size) max-w-(--col-size) min-w-(--col-size) whitespace-nowrap",
-    // No z-index at rest: a positioned cell with one is a stacking context, so
-    // the next cell's opaque background would paint over this cell's half of
-    // the resize handle.
-    isDragging && "z-20 opacity-80",
-  );
-  const isLast = header.index === (header.headerGroup?.headers.length ?? 0) - 1;
-
-  const sortField = meta?.sortField;
-  const label = getColumnLabel(header.column.columnDef.header, header.column.id);
-  const minSize = header.column.columnDef.minSize ?? 40;
-  const maxSize = header.column.columnDef.maxSize ?? 1000;
-  const resizeWithKeyboard = (delta: number) => {
-    const nextSize = Math.min(
-      maxSize,
-      Math.max(minSize, header.column.getSize() + delta),
-    );
-    header.getContext().table.setColumnSizing((current) => ({
-      ...current,
-      [header.column.id]: nextSize,
-    }));
-  };
-
-  return (
-    <TableHead
-      colSpan={header.colSpan}
-      data-column-id={header.column.id}
-      variant="surface"
-      className={className}
-      style={style}
-      onDragOver={(event) => {
-        onDragOver(header.column.id, event);
-      }}
-      onDragLeave={(event) => {
-        onDragLeave(header.column.id, event);
-      }}
-      onDrop={(event) => {
-        onDrop(header.column.id, event);
-      }}
-    >
-      {dropEdge && (
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-1 z-20 w-0.5 bg-info",
-            dropEdge === "left" ? "left-0" : "right-0",
-          )}
-        />
-      )}
-      <div className="relative flex w-full items-center gap-1 py-0">
-        <div
-          role="button"
-          tabIndex={0}
-          draggable
-          aria-label={`Reorder ${label} column`}
-          aria-roledescription="sortable"
-          aria-describedby={reorderInstructionsId}
-          onDragStart={(event) => {
-            onDragStart(header.column.id, event);
-          }}
-          onDragEnd={onDragEnd}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft") {
-              event.preventDefault();
-              event.stopPropagation();
-              onKeyboardReorder(header.column.id, -1);
-            } else if (event.key === "ArrowRight") {
-              event.preventDefault();
-              event.stopPropagation();
-              onKeyboardReorder(header.column.id, 1);
-            }
-          }}
-          className="inline-flex cursor-grab touch-none rounded select-none focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
-        >
-          <FlexRender header={header} />
-        </div>
-        {sortField && (
-          <button
-            type="button"
-            onClick={() => {
-              onSort(sortField);
-            }}
-            className="cursor-pointer rounded p-0.5 select-none hover:bg-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            aria-label={`Sort by ${label}`}
-          >
-            <SortIcon field={sortField} currentSort={sort} />
-          </button>
-        )}
-      </div>
-      {header.column.getCanResize() && (
-        // A child of the cell, not its content box, so it spans the full header
-        // height; the last column's hit area stays inside so the table does not
-        // overflow its scroll box.
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={`Resize ${label} column`}
-          aria-valuemin={minSize}
-          aria-valuemax={maxSize}
-          aria-valuenow={widthSetting}
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft") {
-              event.preventDefault();
-              resizeWithKeyboard(-10);
-            } else if (event.key === "ArrowRight") {
-              event.preventDefault();
-              resizeWithKeyboard(10);
-            }
-          }}
-          onPointerDown={(event) => {
-            onResizeStart(header.column.id, event);
-          }}
-          onDoubleClick={() => {
-            header.column.resetSize();
-          }}
-          className={cn(
-            "group/resize absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none select-none focus-visible:outline-2 focus-visible:outline-primary",
-            !isLast && "translate-x-1/2",
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-y-2 transition-colors",
-              isLast ? "right-0" : "left-1/2 -translate-x-1/2",
-              isResizing
-                ? "w-0.5 bg-info"
-                : "w-px bg-border group-hover/resize:w-0.5 group-hover/resize:bg-info/50 group-focus-visible/resize:w-0.5 group-focus-visible/resize:bg-info",
-            )}
-          />
-        </div>
-      )}
-    </TableHead>
-  );
-}
-
-const skeletonRowHeight = "h-9";
-const skeletonRowCount = 30;
-
-function TableSkeleton({ columns }: { columns?: TableSkeletonColumn[] }) {
+  // The file list's loading rows are hairline rows, as its data rows are.
+  const rowVariant = look === "files" ? "files" : "default";
+  const cellVariant = look === "files" ? "files" : "default";
   if (!columns || columns.length === 0) {
     return (
       <>
         {Array.from({ length: skeletonRowCount }).map((_, i) => (
-          <TableRow key={i}>
-            <TableCell className={`pl-6 text-left ${skeletonRowHeight}`}>
+          <TableRow key={i} variant={rowVariant}>
+            <TableCell
+              variant={cellVariant}
+              className="h-(--grid-row-h) py-0 pl-6 text-left"
+            >
               <Skeleton className="h-4 w-full max-w-48" />
             </TableCell>
           </TableRow>
@@ -369,26 +346,141 @@ function TableSkeleton({ columns }: { columns?: TableSkeletonColumn[] }) {
   return (
     <>
       {Array.from({ length: skeletonRowCount }).map((_, i) => (
-        <TableRow key={i}>
-          {columns.map((col) => (
-            <TableCell
-              key={col.id}
-              className={clsx(
-                col.isFirst ? "pl-6" : "pl-2",
-                "overflow-hidden",
-                skeletonRowHeight,
-              )}
-            >
-              <Skeleton className="h-4 w-full" />
-            </TableCell>
-          ))}
+        <TableRow key={i} variant={rowVariant}>
+          {columns.map((col) =>
+            col.blank ? (
+              <TableCell
+                key={col.id}
+                variant={cellVariant}
+                className="h-(--grid-row-h) p-0"
+              />
+            ) : (
+              <TableCell
+                key={col.id}
+                variant={cellVariant}
+                className={clsx(
+                  col.isFirst ? "pl-6" : "pl-2",
+                  "h-(--grid-row-h) overflow-hidden py-0",
+                )}
+              >
+                <Skeleton className="h-4 w-full" />
+              </TableCell>
+            ),
+          )}
         </TableRow>
       ))}
     </>
   );
 }
 
-function DataTableInner<T extends RowData>(
+/** The ids of the header cells CSS hides (a breakpoint class such as `hidden md:table-cell`), space-joined. */
+function cssHiddenColumnIds(element: HTMLElement): string {
+  return [...element.querySelectorAll<HTMLElement>("th[data-column-id]")]
+    .filter((cell) => getComputedStyle(cell).display === "none")
+    .map((cell) => cell.dataset.columnId)
+    .join(" ");
+}
+
+interface LaidOutBox {
+  /** 0 unless asked for (`measureWidth`). */
+  width: number;
+  /** `cssHiddenColumnIds`: the columns the browser does not lay out. */
+  cssHidden: string;
+}
+
+const unmeasuredBox: LaidOutBox = { width: 0, cssHidden: "" };
+
+/**
+ * The header columns CSS hides and, with `measureWidth`, the element's
+ * `clientWidth`, followed while it resizes (a breakpoint is crossed only by a
+ * resize) and read again when `columnsKey` (the visible columns) changes;
+ * zero and none without an element. Without `measureWidth` a resize redraws
+ * the table only when it changes the hidden columns.
+ */
+function useLaidOutBox(
+  element: HTMLElement | null,
+  columnsKey: string,
+  measureWidth: boolean,
+): LaidOutBox {
+  const [box, setBox] = useState<LaidOutBox>(unmeasuredBox);
+  useLayoutEffect(() => {
+    if (!element) return;
+    const measure = () => {
+      const width = measureWidth ? element.clientWidth : 0;
+      const cssHidden = cssHiddenColumnIds(element);
+      setBox((current) =>
+        current.width === width && current.cssHidden === cssHidden
+          ? current
+          : { width, cssHidden },
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element, columnsKey, measureWidth]);
+  return element ? box : unmeasuredBox;
+}
+
+/**
+ * Each visible column's width at rest when one of them cannot be resized:
+ * that one at its size, the rest scaled to fill `containerWidth`
+ * (`stretchedColumnWidths`, which a drag's preview also draws). Undefined
+ * when none is fixed or the box is unmeasured (0). The caller passes only the
+ * columns the browser lays out: Workspace's table hides some by breakpoint.
+ */
+function restingColumnWidths(
+  columns: { id: string; getSize: () => number; getCanResize: () => boolean }[],
+  containerWidth: number,
+): FileTableColumnSizes | undefined {
+  if (containerWidth <= 0) return undefined;
+  const fixed = columns.map((column) => !column.getCanResize());
+  if (!fixed.some(Boolean)) return undefined;
+  const widths = stretchedColumnWidths(
+    columns.map((column) => column.getSize()),
+    containerWidth,
+    fixed,
+  );
+  return Object.fromEntries(
+    columns.map((column, index) => [column.id, widths[index]]),
+  );
+}
+
+/**
+ * The select column's header: the owner's page checkbox, pinned to the left
+ * edge, with no sort, reorder or resize handle.
+ */
+function SelectColumnHead({
+  columnId,
+  size,
+  look,
+  children,
+}: {
+  columnId: string;
+  size: number | undefined;
+  look: FileTableLook;
+  children: ReactNode;
+}) {
+  return (
+    <TableHead
+      data-column-id={columnId}
+      variant={look === "files" ? "files" : "grid"}
+      className="sticky left-0 z-20 w-(--col-size) max-w-(--col-size) min-w-(--col-size) p-0"
+      style={
+        {
+          "--col-size": size === undefined ? undefined : `${String(size)}px`,
+        } as CSSProperties
+      }
+    >
+      <div className="flex items-center justify-center">{children}</div>
+    </TableHead>
+  );
+}
+
+function FileTableInner<T extends RowData>(
   {
     data,
     columns,
@@ -398,26 +490,45 @@ function DataTableInner<T extends RowData>(
     getRowId,
     sort,
     onSort,
-    dndId = "data-table-dnd",
+    dndId = "file-table-dnd",
     children,
     skeleton,
     onKeyDown,
     ariaLabel = "Data table",
     tabIndex,
-  }: DataTableProps<T>,
-  ref: React.Ref<DataTableHandle>,
+    density = "compact",
+    look = "grid",
+    stickyFirstColumn = false,
+    leadingRowCount = 0,
+    cursorIndex,
+    selectColumn,
+    bare = false,
+    ariaDescribedBy,
+    ariaRowCount,
+  }: FileTableProps<T>,
+  ref: React.Ref<FileTableHandle>,
 ) {
-  const tableContainerRef = useRef<HTMLDivElement>(null);
+  // State rather than a ref so the body re-renders once it exists: React runs
+  // the body's layout effects before this element's ref attaches, so a ref
+  // would be null when the virtualizer looks for its scroll element.
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const headerRef = useRef<HTMLTableSectionElement>(null);
+  const scrollToRowRef = useRef<FileTableScrollToRow | null>(null);
   const [tableLayout, updateTableLayout] = useTableLayout(layoutKey);
   // Explicit memo: the compiler leaves this unmemoized and a new array
   // re-renders every row.
   // Keyed on serialized ids because any layout save re-parses storage and
-  // yields a new `order` array.
+  // yields new `order` and `visibility` objects.
   const defaultOrderKey = JSON.stringify(defaultColumnOrder);
   const savedOrderKey = tableLayout.order
     ? JSON.stringify(tableLayout.order)
     : null;
-  const columnOrder = useMemo(
+  const hiddenKey = hiddenColumnsKey(tableLayout.visibility);
+  // Every column, hidden ones included, so a reorder keeps a hidden column's
+  // place.
+  const allColumnOrder = useMemo(
     () =>
       applyColumnOrder(
         JSON.parse(defaultOrderKey) as string[],
@@ -427,10 +538,45 @@ function DataTableInner<T extends RowData>(
       ),
     [defaultOrderKey, savedOrderKey],
   );
+  const columnVisibility = useMemo(
+    () =>
+      Object.fromEntries(
+        (JSON.parse(hiddenKey) as string[]).map((id) => [id, false]),
+      ),
+    [hiddenKey],
+  );
+  const selectColumnId = selectColumn?.id;
+  // What the table holds: the select column, which no layout saves, first.
+  const tableColumnOrder = useMemo(
+    () =>
+      selectColumnId === undefined
+        ? allColumnOrder
+        : [selectColumnId, ...allColumnOrder],
+    [selectColumnId, allColumnOrder],
+  );
+  // The visible data columns, the ones a drag can reorder.
+  const dataColumnOrder = useMemo(
+    () => allColumnOrder.filter((id) => !(id in columnVisibility)),
+    [allColumnOrder, columnVisibility],
+  );
+  // The visible columns: what the header, the body cells (`orderedCells`) and
+  // the skeleton draw.
+  const columnOrder = useMemo(
+    () =>
+      selectColumnId === undefined
+        ? dataColumnOrder
+        : [selectColumnId, ...dataColumnOrder],
+    [selectColumnId, dataColumnOrder],
+  );
+  // An order-only change: the table keeps no visibility defaults, and none is read.
   const setColumnOrder = (next: string[]) => {
-    updateTableLayout({
-      order: sameOrder(next, defaultColumnOrder) ? undefined : next,
-    });
+    updateTableLayout(
+      columnLayoutPatch(
+        { visibility: {}, order: defaultColumnOrder },
+        {},
+        { order: next },
+      ),
+    );
   };
   const [liveColumnSizing, setLiveColumnSizing] = useState<
     Record<string, number>
@@ -450,8 +596,16 @@ function DataTableInner<T extends RowData>(
   });
 
   useImperativeHandle(ref, () => ({
-    focus: () => tableContainerRef.current?.focus(),
+    focus: () => scrollElement?.focus(),
+    scrollToRow: (index) => scrollToRowRef.current?.(index),
   }));
+
+  // The virtualizer's chunk starts loading as the table mounts (most often
+  // behind its skeleton, beside the list's own fetch), so it has usually
+  // arrived by the time the rows do; until then the body draws the first rows.
+  useEffect(() => {
+    void preloadFileTableVirtualizer();
+  }, []);
 
   const table = useTable({
     features: fileTableFeatures,
@@ -462,13 +616,14 @@ function DataTableInner<T extends RowData>(
       maxSize: 1000,
     },
     state: {
-      columnOrder,
+      columnOrder: tableColumnOrder,
       columnSizing,
+      columnVisibility,
     },
     onColumnOrderChange: (updater) => {
       const next =
-        typeof updater === "function" ? updater(columnOrder) : updater;
-      setColumnOrder(next);
+        typeof updater === "function" ? updater(tableColumnOrder) : updater;
+      setColumnOrder(next.filter((id) => id !== selectColumnId));
     },
     onColumnSizingChange: (updater) => {
       const next =
@@ -497,14 +652,26 @@ function DataTableInner<T extends RowData>(
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
 
-  const announceColumnMove = (columnId: string, newIndex: number) => {
+  // Positions count the visible data columns, the ones a reorder can move
+  // (never the select column).
+  const announceColumnMove = (columnId: string, visibleIndex: number) => {
     const label = getColumnLabel(
       table.getColumn(columnId)?.columnDef.header,
       columnId,
     );
     setReorderAnnouncement(
-      `Moved ${label} column to position ${String(newIndex + 1)} of ${String(columnOrder.length)}.`,
+      `Moved ${label} column to position ${String(visibleIndex + 1)} of ${String(dataColumnOrder.length)}.`,
     );
+  };
+
+  // Moves a column to another's place among all the columns, so the hidden
+  // ones keep theirs.
+  const moveColumn = (columnId: string, targetColumnId: string) => {
+    const oldIndex = allColumnOrder.indexOf(columnId);
+    const newIndex = allColumnOrder.indexOf(targetColumnId);
+    if (oldIndex === -1 || newIndex === -1) return false;
+    setColumnOrder(moveItem(allColumnOrder, oldIndex, newIndex));
+    return true;
   };
 
   const handleColumnDragStart = (
@@ -552,11 +719,12 @@ function DataTableInner<T extends RowData>(
     setDraggedColumn(null);
     setDragOverColumn(null);
     if (sourceColumnId === null || sourceColumnId === targetColumnId) return;
-    const oldIndex = columnOrder.indexOf(sourceColumnId);
-    const newIndex = columnOrder.indexOf(targetColumnId);
-    if (oldIndex === -1 || newIndex === -1) return;
-    setColumnOrder(moveItem(columnOrder, oldIndex, newIndex));
-    announceColumnMove(sourceColumnId, newIndex);
+    if (moveColumn(sourceColumnId, targetColumnId)) {
+      announceColumnMove(
+        sourceColumnId,
+        dataColumnOrder.indexOf(targetColumnId),
+      );
+    }
   };
 
   const handleColumnDragEnd = () => {
@@ -564,14 +732,16 @@ function DataTableInner<T extends RowData>(
     setDragOverColumn(null);
   };
 
+  // One step past the next visible column, whatever hidden ones lie between.
   const handleKeyboardReorder = (columnId: string, delta: -1 | 1) => {
-    const oldIndex = columnOrder.indexOf(columnId);
+    const oldIndex = dataColumnOrder.indexOf(columnId);
     const newIndex = oldIndex + delta;
-    if (oldIndex === -1 || newIndex < 0 || newIndex >= columnOrder.length) {
+    if (oldIndex === -1 || newIndex < 0 || newIndex >= dataColumnOrder.length) {
       return;
     }
-    setColumnOrder(moveItem(columnOrder, oldIndex, newIndex));
-    announceColumnMove(columnId, newIndex);
+    if (moveColumn(columnId, dataColumnOrder[newIndex])) {
+      announceColumnMove(columnId, newIndex);
+    }
   };
 
   useEffect(() => {
@@ -600,10 +770,45 @@ function DataTableInner<T extends RowData>(
     updateTableLayout,
   ]);
 
+  // One row height for every reader: the root's `--grid-row-h` (the rows,
+  // the skeleton and the owner's cells) and the window's placement.
+  const rowHeight = fileTableRowHeightPx(look, density);
+
+  // The cursor as of the last commit, for the frame after an arrow key.
+  const cursorIndexRef = useRef(cursorIndex);
+  useLayoutEffect(() => {
+    cursorIndexRef.current = cursorIndex;
+  });
+
+  // A column that cannot be resized (the select column) keeps its width while
+  // the others stretch to fill the box, which the browser's fixed layout would
+  // not do, so the box's width is measured while one shows. The columns CSS
+  // hides are always read: the resting widths and the body's `colSpan` leave
+  // them out.
+  const hasFixedColumn = table
+    .getVisibleLeafColumns()
+    .some((column) => !column.getCanResize());
+  const laidOutBox = useLaidOutBox(
+    scrollElement,
+    columnOrder.join(" "),
+    hasFixedColumn,
+  );
+
   // Computed after the hooks above: the React Compiler does not cache a value
   // whose computation spans a hook call.
   const columnSizes: FileTableColumnSizes = Object.fromEntries(
     table.getAllFlatColumns().map((col) => [col.id, col.getSize()]),
+  );
+  // The widths drawn at rest: the settings as shares of the box, with the
+  // fixed columns at their size, as a drag's preview draws them
+  // (`resizeColumns`), so nothing moves on release. Without a fixed column
+  // (or before the box is measured) the browser stretches the settings itself.
+  const cssHiddenIds = new Set(laidOutBox.cssHidden.split(" "));
+  const restingWidths = restingColumnWidths(
+    table
+      .getVisibleLeafColumns()
+      .filter((column) => !cssHiddenIds.has(column.id)),
+    laidOutBox.width,
   );
 
   // Only columns the browser lays out take part: `hidden md:table-cell` hides
@@ -613,9 +818,11 @@ function DataTableInner<T extends RowData>(
     columnId: string,
     event: React.PointerEvent<HTMLElement>,
   ) => {
-    const container = tableContainerRef.current;
     const rendered = new Set(
-      [...(container?.querySelectorAll<HTMLElement>("th[data-column-id]") ?? [])]
+      [
+        ...(scrollElement?.querySelectorAll<HTMLElement>("th[data-column-id]") ??
+          []),
+      ]
         .filter((cell) => getComputedStyle(cell).display !== "none")
         .map((cell) => cell.dataset.columnId),
     );
@@ -629,8 +836,9 @@ function DataTableInner<T extends RowData>(
       sizes: leafColumns.map((column) => column.getSize()),
       minSizes: leafColumns.map((column) => column.columnDef.minSize ?? 40),
       maxSizes: leafColumns.map((column) => column.columnDef.maxSize ?? 1000),
+      fixed: leafColumns.map((column) => !column.getCanResize()),
       index,
-      containerWidth: container?.clientWidth ?? 0,
+      containerWidth: scrollElement?.clientWidth ?? 0,
     };
     const startX = event.clientX;
     let settings: Record<string, number> = {};
@@ -649,6 +857,8 @@ function DataTableInner<T extends RowData>(
         });
       },
       onEnd: (released) => {
+        // A fixed column has no setting (`columnWidthSettings`), so the select
+        // column saves nothing.
         if (released && Object.keys(settings).length > 0) {
           const committed = settings;
           updateTableLayout((current) => ({
@@ -661,52 +871,65 @@ function DataTableInner<T extends RowData>(
     if (started) setPointerResize({ columnId });
   };
 
-  // Separate values so the body context is cached on them and keeps its
-  // identity through a resize (`table` changes on every state update).
+  // Separate values so the body context keeps its identity through a resize
+  // (`table` changes on every state update).
   const rows = table.getRowModel().rows;
-  const colSpan = table.getAllLeafColumns().length;
+  const colSpan =
+    columnOrder.filter((id) => !cssHiddenIds.has(id)).length ||
+    columnOrder.length;
+  const bodyContext = useMemo(
+    () => ({ rows, columnOrder, colSpan }),
+    [rows, columnOrder, colSpan],
+  );
 
   const skeletonColumns: TableSkeletonColumn[] = columnOrder.map(
     (id, index) => ({
       id,
       isFirst: index === 0,
+      blank: id === selectColumnId,
     }),
   );
+  const stickyColumnId =
+    stickyFirstColumn && selectColumnId === undefined
+      ? columnOrder.at(0)
+      : undefined;
 
+  // The owner moves its cursor in `onKeyDown`; by the next frame that render
+  // has committed, so the row scrolled to is the cursor's new one. Only an
+  // arrow pressed on the region or a row moves the cursor (`gridKeyAction`'s
+  // key sources, plan §8.3): one on a header's Reorder handle, a resize separator
+  // or a row checkbox is that control's own and leaves the body where it is.
   const wrappedKeyDown = (e: React.KeyboardEvent) => {
     onKeyDown?.(e);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      const direction = e.key;
-      requestAnimationFrame(() => {
-        const container = tableContainerRef.current;
-        if (!container) return;
-        const selected = container.querySelectorAll('tr[aria-selected="true"]');
-        if (selected.length > 0) {
-          const target =
-            direction === "ArrowDown"
-              ? selected[selected.length - 1]
-              : selected[0];
-          target.scrollIntoView({ block: "center" });
-        } else {
-          const firstRow = container.querySelector("tbody tr");
-          firstRow?.scrollIntoView({ block: "center" });
-        }
-      });
-    }
+    if (gridKeyAction(e)?.kind !== "move") return;
+    requestAnimationFrame(() => {
+      const index = cursorIndexRef.current;
+      if (index !== undefined) scrollToRowRef.current?.(index);
+    });
   };
 
   return (
     <div
-      ref={tableContainerRef}
+      ref={setScrollElement}
       role="region"
+      // Where Escape from the details panel returns focus (`ActionPanelShell`), when it can take
+      // focus; without a tabIndex the shell's toggle takes it.
+      data-grid-region={tabIndex === undefined ? undefined : ""}
       tabIndex={tabIndex}
       aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
       className={cn(
-        "scrollbar-themed h-full min-h-0 overflow-auto rounded-md border outline-none",
+        "scrollbar-themed h-full min-h-0 overflow-auto outline-none",
+        !bare && "rounded-md border",
         // A drag outruns its handle when the column stops at its minimum or
         // maximum width, so the resize cursor stays until release.
         pointerResize && "cursor-col-resize select-none **:cursor-col-resize",
       )}
+      style={
+        {
+          "--grid-row-h": `${String(rowHeight)}px`,
+        } as CSSProperties
+      }
       onKeyDown={wrappedKeyDown}
     >
       <p id={reorderInstructionsId} className="sr-only">
@@ -723,17 +946,44 @@ function DataTableInner<T extends RowData>(
       {/* No min-w-max: Chrome gives a fixed-layout table with a percentage
           width a near-infinite max-content width. */}
       <div className="relative" data-dnd-id={dndId}>
-        <Table disableScrollWrapper className="table-fixed">
-          <TableHeader variant="sticky-surface" className="sticky top-0 z-20">
+        <Table
+          disableScrollWrapper
+          className="table-fixed"
+          aria-rowcount={ariaRowCount}
+        >
+          <TableHeader
+            ref={headerRef}
+            variant={look === "files" ? "files" : "grid"}
+            className="sticky top-0 z-20"
+          >
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow
+                key={headerGroup.id}
+                aria-rowindex={ariaRowCount === undefined ? undefined : 1}
+              >
                 {headerGroup.headers.map((header) => {
                   const columnId = header.column.id;
+                  if (columnId === selectColumnId) {
+                    return (
+                      <SelectColumnHead
+                        key={header.id}
+                        columnId={columnId}
+                        size={
+                          pointerResize?.widths?.[columnId] ??
+                          restingWidths?.[columnId] ??
+                          columnSizes[columnId]
+                        }
+                        look={look}
+                      >
+                        {selectColumn?.header}
+                      </SelectColumnHead>
+                    );
+                  }
                   const draggedIndex =
                     draggedColumn === null
                       ? -1
-                      : columnOrder.indexOf(draggedColumn);
-                  const targetIndex = columnOrder.indexOf(columnId);
+                      : dataColumnOrder.indexOf(draggedColumn);
+                  const targetIndex = dataColumnOrder.indexOf(columnId);
                   const dropEdge =
                     dragOverColumn === columnId &&
                     draggedColumn !== null &&
@@ -750,6 +1000,7 @@ function DataTableInner<T extends RowData>(
                       header={header}
                       size={
                         pointerResize?.widths?.[columnId] ??
+                        restingWidths?.[columnId] ??
                         columnSizes[columnId]
                       }
                       widthSetting={
@@ -757,6 +1008,8 @@ function DataTableInner<T extends RowData>(
                         columnSizes[columnId]
                       }
                       isResizing={pointerResize?.columnId === columnId}
+                      sticky={columnId === stickyColumnId}
+                      look={look}
                       isDragging={draggedColumn === columnId}
                       dropEdge={dropEdge}
                       reorderInstructionsId={reorderInstructionsId}
@@ -777,21 +1030,28 @@ function DataTableInner<T extends RowData>(
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              (skeleton ?? <TableSkeleton columns={skeletonColumns} />)
+              (skeleton ?? (
+                <TableSkeleton columns={skeletonColumns} look={look} />
+              ))
             ) : (
-              <DataTableBodyContext.Provider
+              <FileTableBodyContext.Provider
                 value={
-                  {
-                    rows,
-                    columnOrder,
-                    colSpan,
-                  } as unknown as DataTableBodyContextValue<
+                  bodyContext as unknown as FileTableBodyContextValue<
                     Record<string, unknown>
                   >
                 }
               >
-                {children}
-              </DataTableBodyContext.Provider>
+                <FileTableWindowBody
+                  rows={rows}
+                  scrollElement={scrollElement}
+                  headerRef={headerRef}
+                  rowHeight={rowHeight}
+                  leadingRowCount={leadingRowCount}
+                  scrollToRowRef={scrollToRowRef}
+                >
+                  {children}
+                </FileTableWindowBody>
+              </FileTableBodyContext.Provider>
             )}
           </TableBody>
         </Table>
@@ -800,6 +1060,6 @@ function DataTableInner<T extends RowData>(
   );
 }
 
-export const DataTable = forwardRef(DataTableInner) as <T extends RowData>(
-  props: DataTableProps<T> & { ref?: React.Ref<DataTableHandle> },
+export const FileTable = forwardRef(FileTableInner) as <T extends RowData>(
+  props: FileTableProps<T> & { ref?: React.Ref<FileTableHandle> },
 ) => React.ReactElement;

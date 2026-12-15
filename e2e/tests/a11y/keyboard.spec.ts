@@ -8,9 +8,16 @@ import {
   blastJobId,
   blastSample,
   buildBlastJobOverrides,
+  buildEpitopePageOverrides,
+  buildJobsOverrides,
+  epitopePageRows,
+  mockLifecycleJobs,
 } from "../../fixtures/overrides";
 import { WorkspacePage } from "../../pages/workspace-page";
 import { JobPage } from "../../pages/job-page";
+import { JobsListPage } from "../../pages/jobs-list-page";
+import { ActionRail } from "../../pages/action-rail";
+import { ResourceCollectionPage } from "../../pages/resource-collection-page";
 import { SignInPage } from "../../pages/sign-in-page";
 
 async function assertFocusVisible(
@@ -233,6 +240,7 @@ test.describe("keyboard: BLAST alignment dialog (WCAG 2.1.1, 2.1.2, 2.4.3)", () 
 interface FocusStop {
   tag: string;
   type: string;
+  role: string;
   label: string;
 }
 
@@ -246,6 +254,7 @@ async function focusStop(page: Page): Promise<FocusStop> {
     return {
       tag: el?.tagName ?? "",
       type: el?.getAttribute("type") ?? "",
+      role: el?.getAttribute("role") ?? "",
       label,
     };
   });
@@ -294,18 +303,334 @@ async function tabInto(
   );
 }
 
-test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
-  test("Tab reaches a row checkbox, Space selects it, Hide toggles the panel and SERVICES is reachable", async ({
+/**
+ * Presses `key` (Tab or Shift+Tab) until `target` itself has focus (not an element inside it); names the stops it
+ * passed when it never does.
+ */
+async function pressUntilFocused(
+  page: Page,
+  key: "Tab" | "Shift+Tab",
+  what: string,
+  target: Locator,
+  maxPresses = 120,
+): Promise<void> {
+  const visited: string[] = [];
+  for (let press = 0; press < maxPresses; press++) {
+    await page.keyboard.press(key);
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    const stop = await focusStop(page);
+    visited.push(`${stop.tag}:${stop.label}`);
+  }
+  throw new Error(
+    `${key} never reached ${what} in ${String(maxPresses)} presses; it passed:\n${visited.join("\n")}`,
+  );
+}
+
+test.describe("keyboard: collection grid cursor (WCAG 2.1.1, 2.4.3)", () => {
+  test("Tab reaches the epitope results, the arrows move the cursor, Space toggles its row, Enter opens it with focus on the panel heading, Escape returns focus to the table with the panel open, and a second Escape clears the selection", async ({
     page,
-    browserName,
   }) => {
-    // Tab walks past the table's checkboxes in Playwright WebKit (it stops on the buttons around them, never on an
-    // input), so the walk cannot reach a row there; Chromium and Firefox cover it.
-    test.skip(
-      browserName === "webkit",
-      "Tab does not stop on checkboxes in Playwright WebKit",
+    await applyBackendMocks(page, {
+      overrides: [...buildEpitopePageOverrides(), ...a11yBackendOverrides],
+    });
+    const [first, second] = epitopePageRows;
+    const collection = new ResourceCollectionPage(
+      page,
+      "epitope",
+      "epitope",
+      first.epitope_id,
+      first.epitope_sequence,
+    );
+    await collection.goto("influenza");
+    const region = collection.tableRegion();
+    const cursorCheckbox = collection.cursorRow().getByRole("checkbox");
+
+    // The toolbar comes first; the scroll region itself is the table's first Tab stop, and its keys drive the
+    // cursor.
+    await tabInto(page, "the epitope results table", region);
+    await expect(region).toBeFocused();
+    await assertFocusVisible(page);
+    await expect(collection.cursorRow()).toHaveCount(0);
+
+    // The first ArrowDown puts the cursor on the first row, the second moves it to the next; each selects its row
+    // alone, and focus stays on the region.
+    await page.keyboard.press("ArrowDown");
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${first.epitope_id}`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await expect(collection.cursorRow()).toHaveCount(1);
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${second.epitope_id}`,
+    );
+    await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
+    await expect(collection.rowCheckbox(first.epitope_id)).not.toBeChecked();
+    await expect(region).toBeFocused();
+
+    // Space toggles the cursor's row (off, here) and leaves the cursor on it.
+    await page.keyboard.press("Space");
+    await expect(collection.rowCheckbox(second.epitope_id)).not.toBeChecked();
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${second.epitope_id}`,
     );
 
+    // Enter opens the cursor's row in the detail panel, selecting it, and moves focus to the panel's heading.
+    await page.keyboard.press("Enter");
+    await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
+    await expect(collection.panelHeading(second.epitope_id)).toBeFocused();
+
+    // Escape from the panel moves focus back to the region, one level up: the panel stays open and the row
+    // selected.
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expect(collection.panelHeading(second.epitope_id)).toBeVisible();
+    await expect(collection.rowCheckbox(second.epitope_id)).toBeChecked();
+
+    // Back on the region, Escape clears the selection and keeps the cursor where it was.
+    await page.keyboard.press("Escape");
+    await expect(collection.rowCheckbox(second.epitope_id)).not.toBeChecked();
+    await expect(collection.selectionCount(1)).toHaveCount(0);
+    await expect(cursorCheckbox).toHaveAccessibleName(
+      `Select row ${second.epitope_id}`,
+    );
+  });
+});
+
+test.describe("keyboard: jobs list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
+  test("Tab reaches the jobs list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the page, Escape clears, Show focuses the panel's heading and Escape returns to the list, and Kill asks first with focus back on its tile", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildJobsOverrides({ jobs: mockLifecycleJobs }),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const killRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/kill")) {
+        killRequests.push(request.url());
+      }
+    });
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    // Newest submitted first: queued (08:00), running (07:50), completed (06:00).
+    const [queued, running, completed] = mockLifecycleJobs.map((job) => job.id);
+    await jobs.waitForJob(completed);
+    const region = jobs.listRegion();
+    const expectChecked = async (checked: readonly string[]) => {
+      for (const id of [queued, running, completed]) {
+        await expect(jobs.rowCheckbox(id)).toBeChecked({
+          checked: checked.includes(id),
+        });
+      }
+    };
+
+    // The toolbar comes first; the scroll region itself is the table's first Tab stop, and its keys drive the
+    // cursor and the selection.
+    await tabInto(page, "the jobs list", region);
+    await expect(region).toBeFocused();
+    await assertFocusVisible(page);
+    await expectChecked([]);
+
+    // The first ArrowDown selects the first row alone, the next moves on to the second; focus stays on the region.
+    await page.keyboard.press("ArrowDown");
+    await expectChecked([queued]);
+    await page.keyboard.press("ArrowDown");
+    await expectChecked([running]);
+    await expect(region).toBeFocused();
+
+    // Shift+ArrowUp extends the selection from the anchor (running) to the row above.
+    await page.keyboard.press("Shift+ArrowUp");
+    await expectChecked([queued, running]);
+
+    // Space toggles the cursor's row (queued, which Shift moved the cursor to) out, and keeps the other.
+    await page.keyboard.press("Space");
+    await expectChecked([running]);
+
+    // Ctrl/Cmd+A adds the whole page; Escape clears the selection and keeps the cursor.
+    await page.keyboard.press("ControlOrMeta+a");
+    await expectChecked([queued, running, completed]);
+    await page.keyboard.press("Escape");
+    await expectChecked([]);
+    await page.keyboard.press("ArrowDown");
+    await expectChecked([running]);
+
+    // The panel toggle tops the rail. Hide keeps focus on it; Show moves focus to the panel's heading, and Escape
+    // from there returns it to the list with the panel still open and the selection kept.
+    await pressUntilFocused(page, "Tab", "the panel toggle", jobs.rail.toggle());
+    await expect(jobs.rail.toggle()).toHaveAccessibleName("Hide details panel");
+    await page.keyboard.press("Enter");
+    await expect(jobs.rail.body()).toBeHidden();
+    await expect(jobs.rail.toggle()).toBeFocused();
+    await expect(jobs.rail.toggle()).toHaveAccessibleName("Show details panel");
+    await page.keyboard.press("Enter");
+    await expect(jobs.panelHeading()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expect(jobs.rail.body()).toBeVisible();
+    await expectChecked([running]);
+
+    // Tab walks on to the rail. The tile before Kill is blocked for every job, and stays a Tab stop that says why.
+    await pressUntilFocused(page, "Tab", "the Kill tile", jobs.killTile());
+    await expect(jobs.killTile()).toHaveAccessibleName("Kill (1 selected)");
+    await page.keyboard.press("Shift+Tab");
+    const reportTile = page.getByRole("button", {
+      name: "Report issue",
+      exact: true,
+    });
+    await expect(reportTile).toBeFocused();
+    await expect(reportTile).toHaveAttribute("aria-disabled", "true");
+    await expect(reportTile).toHaveAccessibleDescription("Coming soon");
+    await page.keyboard.press("Tab");
+    await expect(jobs.killTile()).toBeFocused();
+
+    // Enter opens the dialog that asks first, with focus inside it; Escape closes it without a kill and returns
+    // focus to the tile.
+    await page.keyboard.press("Enter");
+    const dialog = jobs.killDialog();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Kill this job?");
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(jobs.killTile()).toBeFocused();
+    expect(killRequests).toEqual([]);
+    await expectChecked([running]);
+  });
+});
+
+test.describe("keyboard: workspace list (WCAG 2.1.1, 2.1.2, 2.4.3)", () => {
+  test("Tab reaches the file list, the arrows select a row, Shift extends, Space toggles, Ctrl/Cmd+A adds the folder, Escape clears, Delete asks first (the lazy dialog's first mount) with focus back on its tile, and Escape from the tile or from an Enter-opened preview returns to the list", async ({
+    page,
+  }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...workspacePopulatedOverrides,
+        ...a11yBackendOverrides,
+      ],
+    });
+    const deleteRequests: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        request.url().endsWith("/api/services/workspace") &&
+        (request.postData() ?? "").includes('"Workspace.delete"')
+      ) {
+        deleteRequests.push(request.url());
+      }
+    });
+    const wp = new WorkspacePage(page);
+    await wp.goto();
+    // Folders first, then files, each by name.
+    const names = ["Analysis", "Datasets", "logo.png", "notes.json", "sample.fastq"];
+    await expect(wp.rowByName("sample.fastq")).toBeVisible();
+    const region = wp.listRegion();
+    const expectSelected = async (selected: readonly string[]) => {
+      for (const name of names) {
+        await expect(wp.rowByName(name)).toHaveAttribute(
+          "aria-selected",
+          String(selected.includes(name)),
+        );
+      }
+    };
+
+    // The toolbar comes first; the scroll region itself is the table's first Tab stop after the toolbar's last
+    // control, and its keys drive the cursor and the selection.
+    await wp.newFolderButton.focus();
+    await tabInto(page, "the workspace list", region);
+    await expect(region).toBeFocused();
+    await assertFocusVisible(page);
+    await expectSelected([]);
+
+    // The home folder's leading row ("View All Workspaces") comes first: it holds the cursor, never the selection.
+    // The next ArrowDown selects the first item alone, the one after moves on; focus stays on the region.
+    await page.keyboard.press("ArrowDown");
+    await expectSelected([]);
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["Analysis"]);
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["Datasets"]);
+    await expect(region).toBeFocused();
+
+    // Shift+ArrowUp extends the selection from the anchor (Datasets) to the row above.
+    await page.keyboard.press("Shift+ArrowUp");
+    await expectSelected(["Analysis", "Datasets"]);
+
+    // Space toggles the cursor's row (Analysis, which Shift moved the cursor to) out, and keeps the other.
+    await page.keyboard.press("Space");
+    await expectSelected(["Datasets"]);
+
+    // Ctrl/Cmd+A adds the whole folder; Escape clears the selection and keeps the cursor.
+    await page.keyboard.press("ControlOrMeta+a");
+    await expectSelected(names);
+    await page.keyboard.press("Escape");
+    await expectSelected([]);
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["Datasets"]);
+
+    // Tab walks on to the rail. The tile before Delete (Share) is blocked for every item, and stays a Tab stop
+    // that says why.
+    const deleteTile = wp.tile("Delete");
+    await pressUntilFocused(page, "Tab", "the Delete tile", deleteTile);
+    await expect(deleteTile).toHaveAttribute("aria-disabled", "false");
+    await page.keyboard.press("Shift+Tab");
+    const shareTile = wp.tile("Share");
+    await expect(shareTile).toBeFocused();
+    await expect(shareTile).toHaveAttribute("aria-disabled", "true");
+    await expect(shareTile).toHaveAccessibleDescription(
+      "Feature to be implemented later",
+    );
+    await page.keyboard.press("Tab");
+    await expect(deleteTile).toBeFocused();
+
+    // Enter opens the dialog that asks first: its first mount on this page (the tile preloaded its code when it
+    // took focus, so this is not a cold chunk load), with focus inside it. Escape closes it without a delete and
+    // returns focus to the tile.
+    await page.keyboard.press("Enter");
+    const dialog = wp.deleteDialog();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Datasets");
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(deleteTile).toBeFocused();
+    expect(deleteRequests).toEqual([]);
+    await expectSelected(["Datasets"]);
+
+    // Escape on a tile returns focus to the list, where the cursor is where it was.
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expectSelected(["Datasets"]);
+
+    // Enter on a file a viewer reads opens its preview with focus on the panel's heading, once the panel's chunk
+    // lands; Escape from there returns focus to the list with the panel still open and the file still selected.
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expectSelected(["notes.json"]);
+    await page.keyboard.press("Enter");
+    const heading = wp.detailsPanel.getByRole("heading", {
+      level: 2,
+      name: "notes.json",
+    });
+    await expect(heading).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(region).toBeFocused();
+    await expect(heading).toBeVisible();
+    await expectSelected(["notes.json"]);
+  });
+});
+
+test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
+  test("Tab reaches a row checkbox, Space selects it, Hide details panel toggles the panel and Services is reachable", async ({
+    page,
+  }) => {
     await applyBackendMocks(page, {
       overrides: [
         ...authSessionOverrides,
@@ -324,8 +649,7 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
       page,
       "a row checkbox",
       (candidate) =>
-        candidate.tag === "INPUT" &&
-        candidate.type === "checkbox" &&
+        candidate.role === "checkbox" &&
         candidate.label.startsWith("Select row "),
     );
     const [queryId, subjectId] = rowStop.label.replace("Select row ", "").split(" ");
@@ -337,23 +661,24 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
     await expect(job.hitCheckbox(queryId, subjectId)).toBeChecked();
     await expect(job.detailPanel()).toBeVisible();
 
-    // The rail follows the table in the tab order, and its first stop is Hide; Enter closes and reopens the panel.
+    // The rail follows the table in the tab order, and its first stop is the panel toggle; Enter closes and reopens
+    // the panel, and focus stays on the toggle (the rail stays mounted in the closed panel).
     await tabInto(page, "the action rail", job.rail());
-    await expect(job.railAction("Hide")).toBeFocused();
+    await expect(job.panelToggle(true)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(job.detailPanel()).toHaveCount(0);
-    await expect(job.railAction("Show")).toBeFocused();
+    await expect(job.panelToggle(false)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(job.detailPanel()).toBeVisible();
-    await expect(job.railAction("Hide")).toBeFocused();
+    await expect(job.panelToggle(true)).toBeFocused();
 
-    // A selection enables SERVICES, which Tab reaches and Enter opens, and Escape closes it with focus back.
+    // A selection enables Services, which Tab reaches and Enter opens, and Escape closes it with focus back.
     await tabUntil(
       page,
-      "SERVICES",
-      (stop) => stop.tag === "BUTTON" && stop.label.endsWith("SERVICES"),
+      "Services",
+      (stop) => stop.tag === "BUTTON" && stop.label === "Services",
     );
-    await expect(job.railAction("SERVICES")).toBeFocused();
+    await expect(job.railAction("Services")).toBeFocused();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", {
       name: "Use selected BLAST hits in a service",
@@ -361,7 +686,7 @@ test.describe("keyboard: BLAST hits workspace (WCAG 2.1.1, 2.4.3)", () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(job.railAction("SERVICES")).toBeFocused();
+    await expect(job.railAction("Services")).toBeFocused();
   });
 });
 
@@ -425,7 +750,7 @@ test.describe("keyboard: collection Download tile (WCAG 2.1.1, 2.1.2)", () => {
   }) => {
     await applyBackendMocks(page, { overrides: [...a11yBackendOverrides] });
     await page.goto("/genome?keyword=influenza");
-    const tile = page.getByRole("button", { name: /^DOWNLOAD/ });
+    const tile = new ActionRail(page).downloadTile();
     await expect(tile).toBeVisible();
 
     await tile.focus();

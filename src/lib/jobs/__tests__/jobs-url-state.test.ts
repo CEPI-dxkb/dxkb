@@ -1,5 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { useJobsColumns } from "@/components/jobs/jobs-table-columns";
+import { jobStatusGroups } from "@/lib/jobs/status-groups";
+import { toQueryString } from "@/lib/url";
 import {
   defaultJobsUrlState,
   jobsUrlParamNames,
@@ -22,7 +24,7 @@ describe("jobs URL state", () => {
   });
 
   it.each([
-    ["an unknown status", "status=bogus", { status: "all" }],
+    ["an unknown status", "status=bogus", { statuses: [] }],
     ["page 0", "page=0", { page: 1 }],
     ["a non-numeric page", "page=two", { page: 1 }],
     ["an unsupported page size", "pageSize=7", { pageSize: 200 }],
@@ -35,6 +37,42 @@ describe("jobs URL state", () => {
     ["an impossible date", "from=2026-02-30", { dateFrom: undefined }],
   ])("ignores %s", (_label, query, expected) => {
     expect(parse(query)).toMatchObject(expected);
+  });
+
+  const subsets = Array.from({ length: 1 << jobStatusGroups.length }, (_, mask) =>
+    jobStatusGroups.filter((_, index) => (mask >> index) & 1),
+  );
+
+  it.each(subsets)(
+    "round-trips statuses %j with defaults omitted",
+    (...statuses) => {
+      const state = { ...defaultJobsUrlState, statuses };
+      const params = serializeJobsUrlState(state);
+      expect(parseJobsUrlState(params)).toEqual(state);
+      expect(params.has("status")).toBe(statuses.length > 0);
+    },
+  );
+
+  it("writes the statuses as a repeated key in canonical order", () => {
+    expect(
+      toQueryString(
+        serializeJobsUrlState({
+          ...defaultJobsUrlState,
+          statuses: ["failed", "running"],
+        }),
+      ),
+    ).toBe("status=running&status=failed");
+  });
+
+  it.each([
+    // An old single-value link.
+    ["status=failed", ["failed"]],
+    // The old default.
+    ["status=all", []],
+    ["status=failed&status=failed&status=queued", ["queued", "failed"]],
+    ["status=bogus&status=running", ["running"]],
+  ])("parses %s", (query, statuses) => {
+    expect(parse(query).statuses).toEqual(statuses);
   });
 
   it("owns exactly the param names it writes", () => {

@@ -11,20 +11,30 @@ export const buttonVariants = cva(
         // 3.03:1 over the card.
         default:
           "bg-primary text-primary-foreground hover:bg-primary-hover [a]:hover:bg-primary/80",
+        // `data-disabled:` gives a `focusableWhenDisabled` button (no native `disabled`, so neither
+        // `disabled:opacity-50` nor the base `:disabled` cursor reach it) the disabled look; a natively
+        // disabled one already has it.
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         // `outline` takes its text color from where it sits, so inside a destructive
         // `Alert` it reads red (2.25:1 on its own fill in bvbrc-dark): this one keeps
         // the page's text color there.
         "outline-foreground":
-          "border-border bg-background text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border bg-background text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        // The Kill and Delete rail tiles' solid fill, so a confirm matches the tile that opened its
+        // dialog: `text-destructive` on its own 10% tint was 3.58:1 on the dialog card
+        // (`theme-contrast.test.ts`, "destructive button").
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         link: "text-link underline-offset-4 hover:underline",
+        // A link in a grid's footer (Clear selection, Select all): `--link` is 4.12:1 on the
+        // footer's `--muted` in dxkb-light; `--grid-link` holds 4.5:1 there and on every row fill
+        // (`theme-contrast.test.ts`, "grid tokens").
+        "grid-link": "text-grid-link underline-offset-4 hover:underline",
         "ghost-destructive":
           "text-destructive hover:bg-muted hover:text-destructive/90 aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         "ghost-inverse":
@@ -63,6 +73,27 @@ export const buttonVariants = cva(
           "border-input bg-background text-muted-foreground hover:bg-primary/15 hover:text-primary active:bg-primary/25 enabled:cursor-pointer dark:bg-input/30 dark:hover:bg-primary/40 dark:hover:text-foreground dark:active:bg-primary/55",
         "menu-item":
           "rounded-md border-none hover:bg-secondary-hover hover:text-secondary-foreground focus:bg-secondary-hover focus:text-secondary-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-foreground",
+        // The sort button in a grid header: a pill that fills with the info
+        // tint while its column is sorted (`data-sorted`).
+        "grid-sort":
+          "rounded-full text-foreground hover:bg-foreground/10 data-sorted:border-info/50 data-sorted:bg-info/15 data-sorted:font-semibold data-sorted:shadow-xs data-sorted:hover:bg-info/15 dark:data-sorted:bg-info/25 dark:data-sorted:hover:bg-info/25",
+        // The Workspace file list's quiet header: muted labels, and the sorted
+        // column marked by weight rather than a fill.
+        "grid-sort-quiet":
+          "rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground data-sorted:font-semibold data-sorted:text-foreground",
+        // The action rail's tiles; the disabled look is Base UI's `data-disabled`
+        // (a blocked tile stays focusable, so `:disabled` never matches).
+        rail: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
+        "rail-destructive":
+          "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:ring-destructive/40 data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
+        // A toggle chip in a grid footer (the Jobs status counts). `data-tone` tints the rest state;
+        // `aria-pressed` deepens it, and the stacked selector outranks the rest one;
+        // `hover:not-aria-pressed:` outranks the tone's border, so hover shows on a toned chip. A
+        // pressed chip gets no hover border: it already draws its strongest border, so hover keeps
+        // it. Pairs with `size="chip"`: without it the chip renders as an `h-8 rounded-lg` button.
+        // The text stays `text-foreground` on every fill (`theme-contrast.test.ts`, "status chips").
+        "status-chip":
+          "border-foreground/15 bg-foreground/5 text-foreground hover:not-aria-pressed:border-foreground/40 aria-pressed:border-foreground/50 aria-pressed:bg-foreground/15 aria-pressed:font-semibold aria-pressed:shadow-xs data-[tone=destructive]:border-destructive/35 data-[tone=destructive]:bg-destructive/10 aria-pressed:data-[tone=destructive]:border-destructive aria-pressed:data-[tone=destructive]:bg-destructive/25 data-[tone=info]:border-info/35 data-[tone=info]:bg-info/10 aria-pressed:data-[tone=info]:border-info aria-pressed:data-[tone=info]:bg-info/25 data-[tone=success]:border-tone-success/40 data-[tone=success]:bg-tone-success/12 aria-pressed:data-[tone=success]:border-tone-success aria-pressed:data-[tone=success]:bg-tone-success/30 data-[tone=warning]:border-warning/45 data-[tone=warning]:bg-warning/12 aria-pressed:data-[tone=warning]:border-warning aria-pressed:data-[tone=warning]:bg-warning/30",
         banner:
           "hover:bg-accent/90 hover:text-accent-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:hover:text-primary-foreground",
       },
@@ -76,6 +107,10 @@ export const buttonVariants = cva(
         "header-icon":
           "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-1.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg sm:px-2.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        // Inherits the grid's font size and line height (text-xs compact,
+        // text-sm comfortable) instead of the base `text-sm`.
+        "grid-sort":
+          "h-5.5 max-w-full gap-1 px-1.5 text-[length:inherit] leading-[inherit] [&_svg:not([class*='size-'])]:size-3.5",
         icon: "size-8",
         "icon-2xs":
           "size-5 rounded-[min(var(--radius-md),8px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
@@ -88,31 +123,34 @@ export const buttonVariants = cva(
         pile: "h-8 gap-1.5 rounded-full pr-2 pl-1.5 [&_svg:not([class*='size-'])]:size-4",
         toolbar:
           "h-8 gap-1.5 rounded px-2 py-1 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        // Folds to a square icon button below @3xl; the label goes in `<span
-        // data-label>`, which turns `sr-only` so it stays the accessible name.
+        // The Workspace's folder actions: `toolbar` from @3xl, a square icon button below it; the
+        // label goes in `<span data-label>`, which turns `sr-only` so it stays the accessible name.
         foldable:
-          "size-8 gap-1.5 *:data-label:sr-only @3xl:w-auto @3xl:px-2.5 @3xl:has-data-[icon=inline-start]:pl-2 @3xl:*:data-label:not-sr-only",
-        tile: "h-15 flex-col gap-1 px-2.5 font-normal has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        "panel-toggle":
-          "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] font-normal in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        rail: "h-auto gap-0 rounded-[min(var(--radius-md),12px)] px-1 py-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+          "size-8 gap-1.5 rounded text-xs *:data-label:sr-only @3xl:w-auto @3xl:px-2 @3xl:*:data-label:not-sr-only",
+        // The rail tile: a 60 px square. `relative` anchors the count bubble.
+        // `px-0.5` leaves a 54 px text area inside the 1 px border, which holds
+        // the widest one-word label ("Download", 53 px in the macOS system
+        // font); a longer word needs a `labelBreak` (see `RailTile`).
+        tile: "relative size-15 flex-col gap-1 rounded-lg px-0.5 text-2xs leading-tight font-medium whitespace-normal [&_svg:not([class*='size-'])]:size-5",
+        // The action rail's panel toggle (the tiles are `variant="rail"` with `size="tile"`).
+        "rail-toggle":
+          "h-auto gap-0 rounded-[min(var(--radius-md),12px)] px-1 py-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         nav: "h-8 gap-1.5 px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-disabled:text-muted-foreground aria-[current=page]:font-semibold",
         xl: "h-12.5 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         // Tighter below the sm breakpoint, where the hamburger header's job pill shares a phone row.
         pill: "h-8 gap-1.5 rounded-full px-2 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 sm:gap-2 sm:px-3",
         // `sm`'s height and text on a round pill: a shortcut chip that fills a form when
         // pressed (Influenza Search's Presets), set apart from `sm` choice chips.
-        chip: "h-7 gap-1 rounded-full px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
+        shortcut: "h-7 gap-1 rounded-full px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
         "pill-lg":
           "h-12 gap-2 rounded-full pr-3 pl-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        pager:
-          "h-8 gap-1.5 px-2 py-0.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        inline: "h-8 gap-1.5 px-0",
         text: "h-auto gap-1 rounded-sm p-0 align-baseline font-[inherit] text-[length:inherit]",
         "menu-item":
           "h-auto gap-2 px-1.5 py-1 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         banner:
           "h-auto gap-1 rounded-[min(var(--radius-md),12px)] px-2 py-0.5 text-xs font-bold in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        // The footer's status chip: a 24 px pill.
+        chip: "h-6 gap-1 rounded-full px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",
         "option-sm": "h-8 w-full gap-2 rounded-md px-2 text-left font-normal",
       },
     },

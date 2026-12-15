@@ -122,11 +122,9 @@ describe("CollectionSelectionActions dialog focus", () => {
       const trigger = screen.getByRole("button", { name: action });
 
       await user.click(trigger);
-      // Disabled while the IDs resolve, so focus has dropped to the body.
-      expect(trigger).toBeDisabled();
-      await waitFor(() => {
-        expect(document.body).toHaveFocus();
-      });
+      // Blocked while the IDs resolve, yet the tile stays focusable.
+      expect(trigger).toHaveAttribute("aria-disabled", "true");
+      expect(trigger).toHaveFocus();
 
       await act(async () => {
         rows.release([{ genome_ids: ["1.1", "1.2"] }]);
@@ -251,11 +249,9 @@ describe("useResourceCollectionActions FASTA dialog focus", () => {
     const fasta = screen.getByRole("button", { name: /^fasta$/i });
 
     await user.click(fasta);
-    // Disabled while the rows resolve, so focus has dropped to the body.
-    expect(fasta).toBeDisabled();
-    await waitFor(() => {
-      expect(document.body).toHaveFocus();
-    });
+    // Blocked while the rows resolve, yet the tile stays focusable.
+    expect(fasta).toHaveAttribute("aria-disabled", "true");
+    expect(fasta).toHaveFocus();
 
     await act(async () => {
       rows.release([{ feature_id: "PATRIC.1", na_length: 4 }]);

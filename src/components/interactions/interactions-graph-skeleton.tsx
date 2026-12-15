@@ -32,9 +32,9 @@ export function InteractionsGraphSkeleton({
   onLayoutChange,
 }: InteractionsGraphSkeletonProps) {
   return (
-    // The same frame as the loaded graph's `GraphColumns`: one rounded border around the three
-    // columns, with a 1px divider where each resize handle will be.
-    <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+    // The same box as the loaded graph's `GraphColumns`, inside the same `GridCard` frame: the
+    // three columns, with a 1px divider where each resize handle will be.
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <div className="flex w-60 shrink-0 flex-col border-r bg-card">
         <div className="border-b p-3">
           <GraphLegend />

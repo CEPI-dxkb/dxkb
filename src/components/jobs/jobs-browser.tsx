@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FlexRender, type Row } from "@tanstack/react-table";
+import type { Row } from "@tanstack/react-table";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, TriangleAlert } from "lucide-react";
@@ -26,20 +26,52 @@ import { useVaxpipeRunJobs } from "@/hooks/services/vaxpipe/use-vaxpipe-run-jobs
 import { isGoweNotConfigured } from "@/lib/vaxpipe/gowe-types";
 import { useDebouncedDraft } from "@/hooks/use-debounced-draft";
 import {
-  DataTable,
-  type DataTableSort,
+  FileTable,
+  FileTableSpacer,
   type FileTableFeatures,
-  useDataTableBody,
+  type FileTableHandle,
+  type FileTableSort,
+  useFileTableBody,
+  useFileTableWindow,
 } from "@/components/shared/file-table";
 import { orderedCells } from "@/components/shared/file-table-utils";
+import { GridSelectCheckbox } from "@/components/shared/grid/grid-select-checkbox";
+import { useStableRowHandlers } from "@/components/shared/grid/use-stable-row-handlers";
 import { useTableKeyboardNavigation } from "@/hooks/use-table-keyboard-navigation";
-import { useJobsColumns } from "./jobs-table-columns";
+import { gridTableErrorMessage } from "@/components/shared/grid/grid-footer";
+import { gridKeyHint } from "@/lib/grid/key-hint";
+import type { GridLiveStatus } from "@/lib/grid/live-message";
+import { gridRowAttributes } from "@/lib/grid/row-attributes";
+import {
+  headerCheckboxNext,
+  pageCheckState,
+  rangeIds,
+  toggleId,
+} from "@/lib/grid/selection";
+import { jobsSelectColumnId, useJobsColumns } from "./jobs-table-columns";
+import { renderJobCell } from "./jobs-table-cells";
+import { toggleStatusGroup, type JobStatusesUpdate } from "./jobs-filters";
 import { JobsToolbar } from "./jobs-toolbar";
-import { JobsActionBar } from "./jobs-action-bar";
-import { JobsPagination, type JobsListStatus } from "./jobs-pagination";
-import { JobDetailsPanel } from "./jobs-detail-panel";
-import { JobsShell } from "./jobs-shell";
-import { DetailPanel } from "@/components/detail-panel";
+import { JobsActionBar, type JobsActionId } from "./jobs-action-bar";
+import { JobsFooter, noJobsText } from "./jobs-footer";
+import {
+  LazyJobDetailsPanel,
+  LazyKillJobsDialog,
+  preloadJobDetailsPanel,
+  preloadKillJobsDialog,
+  useKillJobsDialogPending,
+} from "./lazy-jobs-parts";
+import { DetailEmptyState } from "@/components/detail-panel/detail-empty-state";
+import { PageHeader } from "@/components/headers/page-header";
+import {
+  ActionPanelShell,
+  useStackedLayout,
+} from "@/components/shared/grid/action-panel-shell";
+import { GridCard } from "@/components/shared/grid/grid-card";
+import { GridLiveRegion } from "@/components/shared/grid/grid-live-region";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
+import { jobsPanelIds } from "@/constants/jobs-panels";
+import { useUiPreference } from "@/lib/ui-preferences/provider";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useKeptQueryError } from "@/hooks/services/jobs/use-kept-query-error";
@@ -51,10 +83,12 @@ import { rerunJob } from "@/lib/rerun-utility";
 import {
   defaultJobsColumnOrder,
   activeJobStatuses,
-  queuedJobStatuses,
-  runningJobStatuses,
-  failedJobStatuses,
 } from "@/lib/jobs/constants";
+import {
+  rawStatusesFor,
+  readCapFor,
+  type JobStatusGroup,
+} from "@/lib/jobs/status-groups";
 import {
   addExternalRunCounts,
   compareJobsBy,
@@ -67,6 +101,7 @@ import {
   fromLocalDateParam,
   toLocalDateParam,
 } from "@/lib/jobs/jobs-url-state";
+import { nothingToKillText, recheckKillJobs } from "@/lib/jobs/kill-recheck";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { clsx } from "cn";
 
@@ -75,6 +110,17 @@ const jobsErrorFallback = "The job list could not be loaded. Please try again.";
 const summaryErrorFallback = "The job summary could not be loaded.";
 
 const runsErrorFallback = "The Vaxpipe runs could not be loaded.";
+
+/**
+ * Below `md` the details panel stacks under the list, full width, as on the Workspace and the
+ * collections (the Workspace's stacked sizes). Its own panel id gives the library's layout cache a
+ * key of its own, so the stacked split never strands the side-by-side one, and it is never saved
+ * (the group is not resizable there).
+ */
+const stackedPanel = {
+  id: "jobs-details-stacked",
+  bounds: { defaultSize: "45%", minSize: "25%", maxSize: "60%" },
+};
 
 function JobsLoadError({
   error,
@@ -86,16 +132,14 @@ function JobsLoadError({
   onRetry: () => void;
 }) {
   return (
-    <div className="px-gutter">
-      <Alert variant="destructive">
-        <AlertCircle />
-        <AlertTitle>Could not load jobs</AlertTitle>
-        <AlertDescription>
-          <p>{formatUserFacingErrorMessage(error, jobsErrorFallback)}</p>
-          <QueryRetryButton retrying={retrying} onRetry={onRetry} />
-        </AlertDescription>
-      </Alert>
-    </div>
+    <Alert variant="destructive">
+      <AlertCircle />
+      <AlertTitle>Could not load jobs</AlertTitle>
+      <AlertDescription>
+        <p>{formatUserFacingErrorMessage(error, jobsErrorFallback)}</p>
+        <QueryRetryButton retrying={retrying} onRetry={onRetry} />
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -147,75 +191,159 @@ function JobsRunsNote({
   );
 }
 
-interface JobDataRowProps {
+interface JobRowHandlers {
+  onRowClick: (
+    job: JobListItem,
+    modifiers: { ctrlOrMeta: boolean; shift: boolean },
+  ) => void;
+  /** The row's checkbox, or its cell around it, was pressed. */
+  onCheck: (job: JobListItem, shiftKey: boolean) => void;
+  onDoubleClick: (job: JobListItem) => void;
+}
+
+interface JobDataRowProps extends JobRowHandlers {
   row: Row<FileTableFeatures, JobListItem>;
+  /** The row's place in the list, for its stripe. */
+  index: number;
+  /** Its place in the whole list, header first (`JobsTableBody`'s `firstRowIndex` + `index`). */
+  ariaRowIndex: number | undefined;
   // See orderedCells: the compiled row caches its cells on `row`, which a column reorder does not
   // replace.
   columnOrder: string[];
   isSelected: boolean;
-  onSelect: (job: JobListItem, modifiers?: { ctrlOrMeta: boolean }) => void;
-  onDoubleClick: (job: JobListItem) => void;
+  /** The keyboard cursor is on this row (the marker on its checkbox cell). */
+  isActive: boolean;
 }
 
-function JobDataRow({
+/**
+ * A row redraws only when its job object, its place (on the page or in the whole list), its
+ * selection, the cursor on it or the visible columns change, so a poll that brought no change
+ * redraws no cell (structural sharing keeps an unchanged job's object, and `useVaxpipeRunJobs` an
+ * unchanged run's row). It ignores `row`, a new object whenever the table gets new data (every
+ * poll), whose cells the job and `columnOrder` already decide (`renderJobCell`; widths live on the
+ * header row), and the handlers, which `JobsTableBody` keeps for its life while they call the
+ * latest ones.
+ */
+function areJobRowPropsEqual(
+  previous: JobDataRowProps,
+  next: JobDataRowProps,
+) {
+  return (
+    previous.row.original === next.row.original &&
+    previous.index === next.index &&
+    previous.ariaRowIndex === next.ariaRowIndex &&
+    previous.isSelected === next.isSelected &&
+    previous.isActive === next.isActive &&
+    previous.columnOrder === next.columnOrder
+  );
+}
+
+const JobDataRow = memo(function JobDataRow({
   row,
+  index,
+  ariaRowIndex,
   columnOrder,
   isSelected,
-  onSelect,
+  isActive,
+  onRowClick,
+  onCheck,
   onDoubleClick,
 }: JobDataRowProps) {
+  const job = row.original;
   return (
     <TableRow
+      variant="grid"
+      {...gridRowAttributes({ index, selected: isSelected, active: isActive })}
+      aria-rowindex={ariaRowIndex}
       className="cursor-pointer"
-      selectionIndicator
-      data-state={isSelected ? "selected" : undefined}
       onClick={(e) => {
-        onSelect(row.original, {
+        onRowClick(job, {
           ctrlOrMeta: e.ctrlKey || e.metaKey,
+          shift: e.shiftKey,
         });
       }}
       onDoubleClick={() => {
-        onDoubleClick(row.original);
+        onDoubleClick(job);
       }}
       onMouseDown={(e) => {
-        if (e.shiftKey || e.ctrlKey || e.metaKey) e.preventDefault();
+        // A modified click picks rows: no text selection, and the list keeps the keyboard.
+        if (e.shiftKey || e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          e.currentTarget
+            .closest<HTMLElement>('[role="region"]')
+            ?.focus({ preventScroll: true });
+        }
       }}
       aria-selected={isSelected}
     >
-      {orderedCells(row, columnOrder).map((cell, cellIndex) => {
+      {orderedCells(row, columnOrder).map((cell) => {
+        if (cell.column.id === jobsSelectColumnId) {
+          return (
+            <TableCell
+              key={cell.id}
+              variant="sticky-select"
+              className="sticky left-0 z-1 h-(--grid-row-h) p-0"
+              // The cell around the box toggles it too, and a double-click
+              // there picks rows rather than opening the job.
+              onClick={(e) => {
+                e.stopPropagation();
+                onCheck(job, e.shiftKey);
+              }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <div className="flex items-center justify-center">
+                <GridSelectCheckbox
+                  label={`Select row ${job.id}`}
+                  checked={isSelected}
+                  onToggle={(shiftKey) => {
+                    onCheck(job, shiftKey);
+                  }}
+                />
+              </div>
+            </TableCell>
+          );
+        }
         // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
         const metaCls = cell.column.columnDef.meta?.className;
         const className = clsx(
-          cellIndex === 0 ? "pl-6" : "pl-2",
-          "overflow-hidden",
+          // One row height: the table's virtualizer places rows by it.
+          "h-(--grid-row-h) overflow-hidden py-0 pl-2",
           metaCls ?? "",
         );
         return (
-          <TableCell key={cell.id} className={className}>
-            <FlexRender cell={cell} />
+          <TableCell key={cell.id} variant="grid" className={className}>
+            {renderJobCell(job, cell.column.id)}
           </TableCell>
         );
       })}
     </TableRow>
   );
-}
+}, areJobRowPropsEqual);
 
 function JobsTableBody({
   selectedIds,
-  searchQuery,
-  statusFilter,
-  serviceFilter,
-  onSelect,
+  cursorId,
+  filtered,
+  failed,
+  firstRowIndex,
+  onRowClick,
+  onCheck,
   onDoubleClick,
-}: {
+}: JobRowHandlers & {
   selectedIds: Set<string>;
-  searchQuery: string;
-  statusFilter: string;
-  serviceFilter: string;
-  onSelect: JobDataRowProps["onSelect"];
-  onDoubleClick: JobDataRowProps["onDoubleClick"];
+  cursorId: string | null;
+  /** A search or a filter is set: an empty list reads as the footer does (`noJobsText`). */
+  filtered: boolean;
+  /** The list failed: an empty table says so, never "No jobs found". */
+  failed: boolean;
+  /** The first row's `aria-rowindex` in the whole list (plan §8.1); unset, rows carry none. */
+  firstRowIndex: number | undefined;
 }) {
-  const { rows, colSpan, columnOrder } = useDataTableBody<JobListItem>();
+  const { rows, colSpan, columnOrder } = useFileTableBody<JobListItem>();
+  const { virtualRows } = useFileTableWindow();
+  const handlers = useStableRowHandlers({ onRowClick, onCheck, onDoubleClick });
 
   if (rows.length === 0) {
     return (
@@ -224,49 +352,98 @@ function JobsTableBody({
           colSpan={colSpan}
           className="py-12 pl-6 text-center"
         >
-          <span className="text-muted-foreground">
-            {searchQuery || statusFilter !== "all" || serviceFilter !== "all"
-              ? "No jobs match your filters"
-              : "No jobs found"}
-          </span>
+          {failed ? (
+            <span className="text-destructive">{gridTableErrorMessage}</span>
+          ) : (
+            <span className="text-muted-foreground">
+              {noJobsText(filtered)}
+            </span>
+          )}
         </TableCell>
       </TableRow>
     );
   }
 
-  return rows.map((row) => (
-    <JobDataRow
-      key={row.id}
-      row={row}
-      columnOrder={columnOrder}
-      isSelected={selectedIds.has(row.original.id)}
-      onSelect={onSelect}
-      onDoubleClick={onDoubleClick}
-    />
-  ));
+  return (
+    <>
+      <FileTableSpacer edge="top" />
+      {virtualRows.map((virtualRow) => {
+        const row = rows[virtualRow.index];
+        return (
+          <JobDataRow
+            key={row.id}
+            row={row}
+            index={virtualRow.index}
+            ariaRowIndex={
+              firstRowIndex === undefined
+                ? undefined
+                : firstRowIndex + virtualRow.index
+            }
+            columnOrder={columnOrder}
+            isSelected={selectedIds.has(row.original.id)}
+            isActive={row.original.id === cursorId}
+            onRowClick={handlers.onRowClick}
+            onCheck={handlers.onCheck}
+            onDoubleClick={handlers.onDoubleClick}
+          />
+        );
+      })}
+      <FileTableSpacer edge="bottom" />
+    </>
+  );
 }
-
-/** Filters that stand for several statuses (legacy groups queued + pending + init). */
-const statusFilterGroups: Partial<Record<string, readonly string[]>> = {
-  running: runningJobStatuses,
-  queued: queuedJobStatuses,
-  failed: failedJobStatuses,
-};
 
 function useJobsBrowser() {
   const router = useRouter();
 
   const [listState, setListState] = useJobsUrlState();
   const {
-    status: statusFilter,
+    statuses,
     service: serviceFilter,
     includeArchived,
     sort,
-    page,
+    page: requestedPage,
     pageSize,
   } = listState;
+  // The server filters BV-BRC's jobs by these statuses, and the runs are filtered here by the same
+  // ones. A filter spanning several backend statuses pages only through its cap's rows, so a page
+  // past them (a typed address) shows the cap's last page instead of the route's refusal; the
+  // address keeps the page it asked for, as it does for any page past the total.
+  const rawStatuses = rawStatusesFor(statuses);
+  const readCap = readCapFor(rawStatuses);
+  const page = readCap
+    ? Math.min(requestedPage, Math.ceil(readCap.rows / pageSize))
+    : requestedPage;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // The keyboard cursor (its marker, and where the arrows move from) and the
+  // anchor a Shift range runs from: the last row picked alone or toggled.
+  const [cursorId, setCursorId] = useState<string | null>(null);
+  const anchorIdRef = useRef<string | null>(null);
+  const tableRef = useRef<FileTableHandle>(null);
+  // Side by side, the panel opens by default and stays until the toggle (or a drag down to the
+  // rail) closes it. Stacked below `md`, the shell's own rule runs instead: closed at mount, a
+  // selection opens it and clearing the selection closes it; this state is left as it was.
+  const [panelOpen, setPanelOpen] = useState(true);
+  const stacked = useStackedLayout();
+  const [panelLayout, setPanelLayout] = useUiPreference("jobsPanelLayout");
+  // The rows follow the grids' one density, which a collection's Columns menu sets; Jobs has no
+  // control of its own. The preferences are one context, so this hook already re-renders on every
+  // pick, and the rows take their height from `--grid-row-h`, so a pick redraws no cell.
+  const [density] = useGridDensity();
   const [showJobNotFound, setShowJobNotFound] = useState(false);
+  // The jobs Kill asked about, kept while the dialog closes so its text does not change.
+  // `stopped`: jobs it asked about before that a later read shows have stopped (`confirmKill`).
+  const [killDialog, setKillDialog] = useState<{
+    open: boolean;
+    jobs: JobListItem[];
+    stopped: JobListItem[];
+  }>({ open: false, jobs: [], stopped: [] });
+  // The dialog mounts on the first Kill press and stays, so it keeps its close animation.
+  const [hasOpenedKill, setHasOpenedKill] = useState(false);
+  // Where the dialog hands focus back when it closes.
+  const killTileRef = useRef<HTMLButtonElement>(null);
+  // Kill spins from the press until its dialog mounts (or its failure dialog opens).
+  const killChunkLoading = useKillJobsDialogPending(killDialog.open);
 
   // The search box shows a draft: Next applies URL writes inside a transition, which a controlled
   // text input cannot follow.
@@ -293,6 +470,7 @@ function useJobsBrowser() {
   }
   const clearSelection = () => {
     setSelectedIds(new Set());
+    anchorIdRef.current = null;
   };
 
   // Vaxpipe runs are GoWe's, not BV-BRC jobs: they are read apart and merged into the rows and the
@@ -335,10 +513,12 @@ function useJobsBrowser() {
   const hasActiveJobs = activeJobStatuses.some(
     (s) => (bvbrcStatusSummary?.[s] ?? 0) > 0,
   );
+  const pollSeconds = hasActiveJobs ? 10 : 30;
   // The runs are filtered here by the local date they were submitted on, while BV-BRC applies the
   // bare dates on its server (in its own time zone, unverified).
   const pageRuns = filterExternalRuns(externalRuns, {
     service: serviceFilter,
+    statuses: rawStatuses,
     startTime,
     endTime,
   });
@@ -361,7 +541,8 @@ function useJobsBrowser() {
     app: serviceFilter !== "all" ? serviceFilter : undefined,
     startTime,
     endTime,
-    refetchInterval: hasActiveJobs ? 10_000 : 30_000,
+    statuses,
+    refetchInterval: pollSeconds * 1000,
   });
 
   const listIdentity = JSON.stringify([
@@ -371,6 +552,7 @@ function useJobsBrowser() {
     sort.field,
     sort.direction,
     serviceFilter,
+    statuses,
     startTime,
     endTime,
   ]);
@@ -386,7 +568,7 @@ function useJobsBrowser() {
     listIdentity,
   );
   const listError = listRetry.error;
-  const listStatus: JobsListStatus =
+  const listStatus: GridLiveStatus =
     listError && !hasListData ? "error" : jobsResult ? "ready" : "loading";
   const compare = compareJobsBy(sort);
   let merged: MergedJobs = { jobs: [], total: 0 };
@@ -422,12 +604,12 @@ function useJobsBrowser() {
   }
   const jobs = merged.jobs;
 
-  // The toolbar skips noting a failed summary when the list's own alert already gives the same
-  // reason.
+  // The footer's chips skip noting a failed summary when the list's own alert already gives the
+  // same reason.
   const summaryErrorMessage = summaryError
     ? formatUserFacingErrorMessage(summaryError, summaryErrorFallback)
     : undefined;
-  const toolbarSummaryError =
+  const footerSummaryError =
     summaryErrorMessage &&
     !(
       listError != null &&
@@ -437,6 +619,8 @@ function useJobsBrowser() {
       : undefined;
 
   const killMutation = useKillJob();
+  // Refresh waits while either list is being read: a second read would start beside the first.
+  const listsReading = isFetching || runsQuery.isFetching;
   const cancelRunMutation = useCancelVaxpipeRunById();
 
   // Keep the selected service in the list so the filter still names it when the summary failed.
@@ -448,14 +632,6 @@ function useJobsBrowser() {
 
   const filteredJobs = jobs.filter((job) => {
     if (!job.id || !job.app) return false;
-
-    if (statusFilter !== "all") {
-      const group = statusFilterGroups[statusFilter];
-      const matches = group
-        ? group.includes(job.status)
-        : job.status === statusFilter;
-      if (!matches) return false;
-    }
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -474,48 +650,122 @@ function useJobsBrowser() {
     return true;
   });
 
-  const selectedJobs = filteredJobs.filter((job) => selectedIds.has(job.id));
+  // An empty list then says the filters matched nothing, in the table and the footer alike.
+  const filtered =
+    searchQuery !== "" ||
+    statuses.length > 0 ||
+    serviceFilter !== "all" ||
+    dateFrom !== undefined ||
+    dateTo !== undefined;
 
-  const handleSelect = (
-    job: JobListItem,
-    modifiers?: { ctrlOrMeta: boolean },
-  ) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (modifiers?.ctrlOrMeta) {
-        if (next.has(job.id)) next.delete(job.id);
-        else next.add(job.id);
-      } else {
-        next.clear();
-        next.add(job.id);
-      }
-      return next;
-    });
+  // Plan §8.1: the key hint the region names in `aria-describedby`, the table's row count and the
+  // first row's index, header first. Left out while the skeleton, an empty row or another read's
+  // rows (`isPlaceholderData`: placed for another page, not at this page's offset) stand in for
+  // the rows; a total the page outruns (a list that grew since it was counted) is raised to the
+  // rows drawn.
+  const keyHintId = useId();
+  const indexesRows =
+    listStatus !== "loading" && !isPlaceholderData && filteredJobs.length > 0;
+  const ariaRowCount = indexesRows
+    ? Math.max(merged.total, offset + filteredJobs.length) + 1
+    : undefined;
+  const firstRowIndex = indexesRows ? offset + 2 : undefined;
+
+  // Every count, range and action reads the selected jobs the list shows, never `selectedIds`.
+  const selectedJobs = filteredJobs.filter((job) => selectedIds.has(job.id));
+  const filteredIds = filteredJobs.map((job) => job.id);
+  const cursorIndex = cursorId === null ? -1 : filteredIds.indexOf(cursorId);
+
+  /** Selects one job alone and makes it the cursor and the anchor. */
+  const selectAlone = (job: JobListItem) => {
+    anchorIdRef.current = job.id;
+    setCursorId(job.id);
+    setSelectedIds(new Set([job.id]));
   };
 
-  const handleSortChange = (next: DataTableSort) => {
+  // A click picks the job alone, Ctrl/⌘ toggles it, and Shift picks the range from the anchor.
+  const handleRowClick = (
+    job: JobListItem,
+    modifiers: { ctrlOrMeta: boolean; shift: boolean },
+  ) => {
+    const anchorId = anchorIdRef.current;
+    if (modifiers.shift && anchorId !== null) {
+      const range = rangeIds(filteredIds, anchorId, job.id);
+      if (range.length > 0) {
+        setSelectedIds(new Set(range));
+        setCursorId(job.id);
+        return;
+      }
+    }
+    if (!modifiers.ctrlOrMeta) {
+      selectAlone(job);
+      return;
+    }
+    anchorIdRef.current = job.id;
+    setCursorId(job.id);
+    setSelectedIds((prev) => toggleId(prev, job.id));
+  };
+
+  // A checkbox toggles its job, and Shift adds the range from the anchor, as DataTable's do. The
+  // Workspace table's Shift on a checkbox replaces the selection with the range instead (its
+  // `handleCheck`, Workspace's own rule): the two grids differ here on purpose.
+  const handleCheck = (job: JobListItem, shiftKey: boolean) => {
+    const anchorId = anchorIdRef.current;
+    if (shiftKey && anchorId !== null && anchorId !== job.id) {
+      const range = rangeIds(filteredIds, anchorId, job.id);
+      if (range.length > 0) {
+        setSelectedIds((prev) => new Set([...prev, ...range]));
+        setCursorId(job.id);
+        return;
+      }
+    }
+    anchorIdRef.current = job.id;
+    setCursorId(job.id);
+    setSelectedIds((prev) => toggleId(prev, job.id));
+  };
+
+  const pageState = pageCheckState(filteredIds, selectedIds);
+  const headerCheckbox = (
+    <GridSelectCheckbox
+      label={
+        pageState === "all"
+          ? "Deselect all rows on this page"
+          : "Select all rows on this page"
+      }
+      checked={pageState === "all"}
+      indeterminate={pageState === "some"}
+      disabled={filteredIds.length === 0}
+      onToggle={() => {
+        setSelectedIds(headerCheckboxNext(filteredIds, selectedIds));
+      }}
+    />
+  );
+
+  const handleSortChange = (next: FileTableSort) => {
     setListState({ sort: next, page: 1 });
   };
   const { columns, handleSort } = useJobsColumns(sort, handleSortChange);
-
-  const handlePrevious = () => {
-    setListState({ page: Math.max(1, page - 1) });
-    clearSelection();
-  };
-
-  const handleNext = () => {
-    setListState({ page: page + 1 });
-    clearSelection();
-  };
 
   const handlePageChange = (nextPage: number) => {
     setListState({ page: nextPage });
     clearSelection();
   };
 
-  const handleStatusFilterChange = (value: string) => {
-    setListState({ status: value, page: 1 });
+  const handleStatusesChange = (update: JobStatusesUpdate) => {
+    // Applied to the live URL, so a second toggle before the first renders keeps the first.
+    setListState((live) => ({ statuses: update(live.statuses), page: 1 }));
     clearSelection();
+  };
+
+  const handleToggleStatus = (group: JobStatusGroup) => {
+    // Toggled against the live set, like the Filters menu, so two quick chip clicks both land.
+    handleStatusesChange((current) => toggleStatusGroup(current, group));
+  };
+
+  const handleRefresh = () => {
+    listRetry.retry();
+    // The runs list stops polling once no run is going, so Refresh reads it too.
+    runsRetry.retry();
   };
 
   const handleServiceFilterChange = (value: string) => {
@@ -559,7 +809,7 @@ function useJobsBrowser() {
     }
   };
 
-  const handleAction = (actionId: string, selection: JobListItem[]) => {
+  const handleAction = (actionId: JobsActionId, selection: JobListItem[]) => {
     if (selection.length === 0) return;
     const job = selection[0];
     switch (actionId) {
@@ -584,161 +834,302 @@ function useJobsBrowser() {
         }
         break;
       case "kill":
-        for (const selectedJob of selection) {
-          if (selectedJob.externalRun) cancelRunMutation.mutate(selectedJob.id);
-          else killMutation.mutate(selectedJob.id);
-        }
+        // A kill cannot be undone, so Kill asks first (`KillJobsDialog`).
+        void preloadKillJobsDialog();
+        setHasOpenedKill(true);
+        setKillDialog({ open: true, jobs: selection, stopped: [] });
         break;
     }
   };
 
-  const getFocusedIndex = () => {
-    const selectedArray = Array.from(selectedIds);
-    if (selectedArray.length === 0) return -1;
-    const focusId = selectedArray[selectedArray.length - 1];
-    return filteredJobs.findIndex((job) => job.id === focusId);
+  const confirmKill = () => {
+    // A second press while the dialog closes would send every kill again.
+    if (!killDialog.open) return;
+    // A poll while the dialog was open may show a job has stopped: it is left out and the user
+    // asked again about the rest, or told nothing was sent. The service still refuses a job
+    // that stops after this check.
+    const { active, stopped } = recheckKillJobs(killDialog.jobs, [
+      ...externalRuns,
+      ...jobs,
+    ]);
+    if (stopped.length > 0) {
+      if (active.length > 0) {
+        setKillDialog({ open: true, jobs: active, stopped });
+      } else {
+        toast.info(nothingToKillText(stopped));
+        setKillDialog((current) => ({ ...current, open: false }));
+      }
+      return;
+    }
+    for (const job of killDialog.jobs) {
+      if (job.externalRun) cancelRunMutation.mutate(job.id);
+      else killMutation.mutate(job.id);
+    }
+    setKillDialog((current) => ({ ...current, open: false }));
   };
 
   const { handleKeyDown } = useTableKeyboardNavigation<JobListItem>({
     items: filteredJobs,
-    getFocusedIndex,
-    onSelect: handleSelect,
+    cursorIndex,
+    onSelect: selectAlone,
     onEnter: handleDoubleClick,
+    onExtend: (job) => {
+      const anchorId = anchorIdRef.current ?? cursorId ?? job.id;
+      const range = rangeIds(filteredIds, anchorId, job.id);
+      // An anchor the list no longer shows starts the range over at the job.
+      anchorIdRef.current = range.length > 0 ? anchorId : job.id;
+      setSelectedIds(new Set(range.length > 0 ? range : [job.id]));
+      setCursorId(job.id);
+    },
+    setCursorIndex: (index) => {
+      setCursorId(filteredIds[index] ?? null);
+    },
+    onToggle: (job) => {
+      anchorIdRef.current = job.id;
+      setSelectedIds((prev) => toggleId(prev, job.id));
+    },
+    onSelectAll: () => {
+      setSelectedIds((prev) => new Set([...prev, ...filteredIds]));
+    },
+    onClearSelection: clearSelection,
+    // The table scrolls the cursor into view after the arrows only.
+    onEdge: (index) => {
+      tableRef.current?.scrollToRow(index);
+    },
   });
 
+  // Several jobs selected say how many; the empty state is the shell's `emptyPanel`.
   const detailsPanel =
     selectedJobs.length === 1 ? (
-      <JobDetailsPanel job={selectedJobs[0]} />
-    ) : selectedJobs.length > 1 ? (
-      <DetailPanel.EmptyState
+      <LazyJobDetailsPanel job={selectedJobs[0]} />
+    ) : (
+      <DetailEmptyState
         message={`${String(selectedJobs.length)} jobs selected`}
       />
-    ) : (
-      <DetailPanel.EmptyState message="Select a job to view details" />
     );
 
+  // The card's notices, above a table that stays mounted whatever failed: a failed list keeps its
+  // header and says so in its one row (the Vaxpipe runs can still fill it), and rows a failed
+  // refresh left stay drawn.
+  const loadNotice =
+    listStatus === "error" ? (
+      <JobsLoadError
+        error={listError}
+        retrying={listRetry.retrying}
+        onRetry={listRetry.retry}
+      />
+    ) : null;
+  const refreshNotice =
+    listError != null && hasListData ? (
+      <JobsRefreshError
+        error={listError}
+        retrying={listRetry.retrying}
+        onRetry={listRetry.retry}
+      />
+    ) : null;
+  const runsErrorNotice = runsNote ? (
+    <JobsRunsNote
+      title="Could not load Vaxpipe runs"
+      message={`${formatUserFacingErrorMessage(runsNote, runsErrorFallback)} ${
+        runsHasData
+          ? "The list shows the last update of your Vaxpipe runs."
+          : "Your Vaxpipe runs are not in this list."
+      }`}
+      retry={{
+        retrying: runsRetry.retrying,
+        onRetry: runsRetry.retry,
+      }}
+    />
+  ) : null;
+  const runsCapNotice =
+    runsHasMore && !runsNote ? (
+      <JobsRunsNote
+        title="Some Vaxpipe runs are not listed"
+        message="Only your newest Vaxpipe runs are read, so older ones are not in this list."
+      />
+    ) : null;
+
   return (
-    <JobsShell
-      actionBar={
-        <JobsActionBar
-          selection={selectedJobs}
-          loadingActionIds={
-            killMutation.isPending || cancelRunMutation.isPending ? ["kill"] : []
+    <div className="flex min-h-0 flex-1 flex-col gap-flow px-gutter py-flow">
+      {/* What a screen reader hears as the list changes (a status chip, a filter, a page; plan
+          §8.5), as on the collection pages. */}
+      <GridLiveRegion
+        status={listStatus}
+        retrying={listRetry.retrying}
+        refreshing={isPlaceholderData}
+        total={merged.total}
+        searchMatches={searchQuery ? filteredJobs.length : undefined}
+      />
+      <PageHeader entityType="Jobs" title="Jobs" />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <ActionPanelShell
+          open={stacked ? undefined : panelOpen}
+          onOpenChange={stacked ? undefined : setPanelOpen}
+          panelHasContent={selectedJobs.length > 0}
+          emptyPanel={<DetailEmptyState message="Select a job to view details" />}
+          panel={detailsPanel}
+          panelBounds={
+            stacked
+              ? stackedPanel.bounds
+              : {
+                  defaultSize: `${String(panelLayout[jobsPanelIds.details])}%`,
+                  minSize: 190,
+                  maxSize: 680,
+                }
           }
-          onAction={handleAction}
-        />
-      }
-      detailsPanel={detailsPanel}
-    >
-      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-foreground">Jobs</h1>
-          </div>
-
-          {listError && hasListData ? (
-            <JobsRefreshError
-              error={listError}
-              retrying={listRetry.retrying}
-              onRetry={listRetry.retry}
+          panelSize={{
+            onCommit: ({ main, detail }) => {
+              // Defensive: the stacked group is `disabled`, so no drag or key commits there.
+              if (stacked) return;
+              setPanelLayout({
+                [jobsPanelIds.main]: main,
+                [jobsPanelIds.details]: detail,
+              });
+            },
+          }}
+          mainPanelId={jobsPanelIds.main}
+          mainMinSize={stacked ? undefined : "50%"}
+          panelId={stacked ? stackedPanel.id : jobsPanelIds.details}
+          narrowLayout={stacked ? "stack" : "none"}
+          tiles={
+            <JobsActionBar
+              selection={selectedJobs}
+              loadingActionIds={
+                killMutation.isPending || cancelRunMutation.isPending
+                  ? ["kill"]
+                  : []
+              }
+              busyActionIds={killChunkLoading ? ["kill"] : []}
+              onAction={handleAction}
+              onActionIntent={(actionId) => {
+                if (actionId === "kill") void preloadKillJobsDialog();
+              }}
+              killTileRef={killTileRef}
             />
-          ) : null}
-
-          {runsNote ? (
-            <JobsRunsNote
-              title="Could not load Vaxpipe runs"
-              message={`${formatUserFacingErrorMessage(runsNote, runsErrorFallback)} ${
-                runsHasData
-                  ? "The list shows the last update of your Vaxpipe runs."
-                  : "Your Vaxpipe runs are not in this list."
-              }`}
-              retry={{ retrying: runsRetry.retrying, onRetry: runsRetry.retry }}
-            />
-          ) : null}
-          {runsHasMore && !runsNote ? (
-            <JobsRunsNote
-              title="Some Vaxpipe runs are not listed"
-              message="Only your newest Vaxpipe runs are read, so older ones are not in this list."
-            />
-          ) : null}
-
-          <JobsToolbar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            statusFilter={statusFilter}
-            onStatusFilterChange={handleStatusFilterChange}
-            serviceFilter={serviceFilter}
-            onServiceFilterChange={handleServiceFilterChange}
-            availableServices={availableServices}
-            appSummary={appSummary}
-            includeArchived={includeArchived}
-            onIncludeArchivedChange={handleArchivedChange}
-            onRefresh={() => {
-              listRetry.retry();
-              // The runs list stops polling once no run is going, so Refresh reads it too.
-              runsRetry.retry();
-            }}
-            isRefreshing={isFetching}
-            statusSummary={statusSummary}
-            summaryError={toolbarSummaryError}
-            dataUpdatedAt={dataUpdatedAt}
-            dateFrom={dateFrom}
-            dateTo={dateTo}
-            onDateFilterChange={handleDateFilterChange}
-          />
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-flow">
-          {listStatus === "error" ? (
-            <JobsLoadError
-              error={listError}
-              retrying={listRetry.retrying}
-              onRetry={listRetry.retry}
-            />
-          ) : null}
-          {listStatus !== "error" || jobs.length > 0 ? (
-            <div className="min-h-0 flex-1">
-              <DataTable<JobListItem>
+          }
+        >
+          <GridCard
+            toolbar={
+              <JobsToolbar
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                statuses={statuses}
+                onStatusesChange={handleStatusesChange}
+                serviceFilter={serviceFilter}
+                onServiceFilterChange={handleServiceFilterChange}
+                availableServices={availableServices}
+                appSummary={appSummary}
+                includeArchived={includeArchived}
+                onIncludeArchivedChange={handleArchivedChange}
+                statusSummary={statusSummary}
+                filtersSummaryError={summaryErrorMessage}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                onDateFilterChange={handleDateFilterChange}
+              />
+            }
+            alert={
+              (loadNotice ?? refreshNotice ?? runsErrorNotice ?? runsCapNotice) && (
+                <div className="flex shrink-0 flex-col gap-1.5 border-b p-1.5">
+                  {loadNotice}
+                  {refreshNotice}
+                  {runsErrorNotice}
+                  {runsCapNotice}
+                </div>
+              )
+            }
+            footer={
+              <JobsFooter
+                status={listStatus}
+                offset={offset}
+                limit={pageSize}
+                pending={isPlaceholderData}
+                totalOnPage={filteredJobs.length}
+                totalTasks={merged.total}
+                filtered={filtered}
+                readCap={readCap}
+                statuses={statuses}
+                statusSummary={statusSummary}
+                summaryError={footerSummaryError}
+                updatedAt={dataUpdatedAt}
+                refreshing={listsReading}
+                pollSeconds={pollSeconds}
+                onToggleStatus={handleToggleStatus}
+                onRefresh={handleRefresh}
+                onPage={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                selection={{
+                  count: selectedJobs.length,
+                  onClear: clearSelection,
+                }}
+              />
+            }
+          >
+            {/* The details panel's chunk starts once the list is pointed at or focused, ahead of
+                the first selection. */}
+            <div
+              className="min-h-0 flex-1"
+              onPointerEnter={() => {
+                void preloadJobDetailsPanel();
+              }}
+              onFocus={() => {
+                void preloadJobDetailsPanel();
+              }}
+            >
+              <FileTable<JobListItem>
+                ref={tableRef}
                 data={filteredJobs}
                 columns={columns}
                 defaultColumnOrder={defaultJobsColumnOrder}
                 layoutKey="jobs"
+                density={density}
                 isLoading={listStatus === "loading"}
                 getRowId={(row) => row.id}
                 sort={sort}
                 onSort={handleSort}
                 dndId="jobs-table-dnd"
                 onKeyDown={handleKeyDown}
+                cursorIndex={cursorIndex}
                 ariaLabel="Jobs list"
                 tabIndex={0}
+                ariaDescribedBy={keyHintId}
+                ariaRowCount={ariaRowCount}
+                selectColumn={{
+                  id: jobsSelectColumnId,
+                  header: headerCheckbox,
+                }}
+                bare
               >
                 <JobsTableBody
                   selectedIds={selectedIds}
-                  searchQuery={searchQuery}
-                  statusFilter={statusFilter}
-                  serviceFilter={serviceFilter}
-                  onSelect={handleSelect}
+                  cursorId={cursorId}
+                  filtered={filtered}
+                  failed={listStatus === "error"}
+                  firstRowIndex={firstRowIndex}
+                  onRowClick={handleRowClick}
+                  onCheck={handleCheck}
                   onDoubleClick={handleDoubleClick}
                 />
-              </DataTable>
+              </FileTable>
+              <span id={keyHintId} className="sr-only">
+                {gridKeyHint}
+              </span>
             </div>
-          ) : null}
-        </div>
-
-        <div className="shrink-0 border-t">
-          <JobsPagination
-            status={listStatus}
-            offset={offset}
-            limit={pageSize}
-            totalOnPage={filteredJobs.length}
-            totalTasks={merged.total}
-            onPrevious={handlePrevious}
-            onNext={handleNext}
-            onPageSizeChange={handlePageSizeChange}
-            onPageChange={handlePageChange}
-          />
-        </div>
+          </GridCard>
+        </ActionPanelShell>
       </div>
+      {hasOpenedKill && (
+        <LazyKillJobsDialog
+          jobs={killDialog.jobs}
+          stopped={killDialog.stopped}
+          open={killDialog.open}
+          onOpenChange={(open) => {
+            setKillDialog((current) => ({ ...current, open }));
+          }}
+          onConfirm={confirmKill}
+          finalFocus={killTileRef}
+        />
+      )}
       <AlertDialog open={showJobNotFound} onOpenChange={setShowJobNotFound}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
@@ -761,7 +1152,7 @@ function useJobsBrowser() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </JobsShell>
+    </div>
   );
 }
 

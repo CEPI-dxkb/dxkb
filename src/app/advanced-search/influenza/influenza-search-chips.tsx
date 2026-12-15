@@ -74,7 +74,7 @@ export function FluPresetChips({
             <Button
               key={preset.id}
               type="button"
-              size="chip"
+              size="shortcut"
               variant={lit ? "default" : "field"}
               aria-pressed={lit}
               onClick={() => {

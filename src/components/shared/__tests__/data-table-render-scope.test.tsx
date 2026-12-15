@@ -3,6 +3,7 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import * as reactVirtual from "@tanstack/react-virtual";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { applyGridKey } from "@/lib/grid/cursor";
 import { createPendingNavigation } from "@/test-helpers/pending-navigation";
 import { DataTable, type DataTableProps } from "../data-table";
 import { DataTableFooter } from "../data-table-footer";
@@ -21,6 +22,8 @@ vi.mock("@tanstack/react-virtual", async () => {
       listeners.delete(listener);
     };
   };
+  const scrollToIndex = vi.fn();
+  const measure = vi.fn();
   return {
     useVirtualizer: ({
       count,
@@ -49,9 +52,12 @@ vi.mock("@tanstack/react-virtual", async () => {
             },
           ),
         getTotalSize: () => count * size,
-        measure: vi.fn(),
+        measure,
+        scrollToIndex,
       };
     },
+    scrollToIndex,
+    measure,
     setVisibleRange: (start: number, end: number) => {
       range = { start, end };
       for (const listener of listeners) listener();
@@ -74,9 +80,12 @@ vi.mock("../data-table-utils", async (importOriginal) => {
   return { ...actual, formatCellValue: vi.fn(actual.formatCellValue) };
 });
 
-const { setVisibleRange } = reactVirtual as unknown as {
-  setVisibleRange: (start: number, end: number) => void;
-};
+const { setVisibleRange, scrollToIndex, measure } =
+  reactVirtual as unknown as {
+    setVisibleRange: (start: number, end: number) => void;
+    scrollToIndex: ReturnType<typeof vi.fn>;
+    measure: ReturnType<typeof vi.fn>;
+  };
 
 function moveWindow(start: number, end: number) {
   act(() => {
@@ -134,7 +143,7 @@ function selectedIndexes() {
     const checkbox = screen.queryByRole("checkbox", {
       name: `Select row 100.${String(index)}`,
     });
-    return checkbox && (checkbox as HTMLInputElement).checked ? [index] : [];
+    return checkbox?.getAttribute("aria-checked") === "true" ? [index] : [];
   });
 }
 
@@ -211,6 +220,72 @@ describe("DataTable row selection render scope", () => {
     expect(formatCalls() - before).toBeLessThan(
       visibleRowCount * dataCellsPerRow,
     );
+  });
+});
+
+describe("DataTable selection and resize render scope", () => {
+  it("re-renders only the toggled row's cells when one selection changes", async () => {
+    const user = userEvent.setup();
+    render(<ControlledTable />);
+    vi.mocked(formatCellValue).mockClear();
+
+    await user.click(checkboxOf(5));
+
+    expect(selectedIndexes()).toEqual([5]);
+    expect(formatCalls()).toBeLessThanOrEqual(dataCellsPerRow);
+  });
+
+  it("re-renders only the rows the cursor leaves and enters", () => {
+    const { rerender } = render(<ControlledTable cursorRowId="100.2" />);
+    vi.mocked(formatCellValue).mockClear();
+
+    rerender(<ControlledTable cursorRowId="100.3" />);
+
+    expect(rowOf(3)).toHaveAttribute("data-active", "true");
+    expect(rowOf(2)).not.toHaveAttribute("data-active");
+    expect(formatCalls()).toBe(2 * dataCellsPerRow);
+  });
+
+  it("does not re-render cells while a column is resized from the keyboard", () => {
+    render(<ControlledTable />);
+    vi.mocked(formatCellValue).mockClear();
+    const separator = screen.getAllByRole("separator")[0];
+    const width = () => Number(separator.getAttribute("aria-valuenow"));
+    const before = width();
+
+    for (let i = 0; i < 10; i++) {
+      fireEvent.keyDown(separator, { key: "ArrowRight" });
+    }
+
+    expect(width()).toBe(before + 100);
+    expect(formatCellValue).not.toHaveBeenCalled();
+  });
+});
+
+describe("DataTable virtualizer access", () => {
+  it("scrolls a row into view through the API it hands the owner", () => {
+    const onVirtualizerReady = vi.fn();
+    render(<ControlledTable onVirtualizerReady={onVirtualizerReady} />);
+    scrollToIndex.mockClear();
+
+    const [api] = onVirtualizerReady.mock.lastCall as [
+      { scrollToIndex: (index: number) => void },
+    ];
+    api.scrollToIndex(12);
+
+    expect(scrollToIndex).toHaveBeenCalledWith(12, { align: "auto" });
+  });
+
+  it("re-measures the rows when the density changes, and only then", () => {
+    const { rerender } = render(<ControlledTable density="compact" />);
+    measure.mockClear();
+
+    rerender(<ControlledTable density="compact" />);
+    expect(measure).not.toHaveBeenCalled();
+
+    rerender(<ControlledTable density="comfortable" />);
+    expect(measure).toHaveBeenCalledTimes(1);
+    expect(rowOf(1).style.getPropertyValue("--row-start")).toBe("32px");
   });
 });
 
@@ -328,6 +403,110 @@ describe("DataTable modifier keys", () => {
     expect(formatCalls()).toBe(before);
     expect(vi.mocked(DataTableHeader).mock.calls).toHaveLength(headerRenders);
     expect(vi.mocked(DataTableFooter).mock.calls).toHaveLength(footerRenders);
+  });
+});
+
+/** An owner that keeps the cursor and the anchor, as `ResourceCollection` does. */
+function CursorOwner({ onRangeSelect }: { onRangeSelect?: (id: string) => void }) {
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [cursorId, setCursorId] = useState<string | null>(null);
+  const [anchorId, setAnchorId] = useState<string | null>(null);
+  const pageIds = rows.map((row) => row.genome_id);
+  return (
+    <>
+      <output data-testid="cursor">{cursorId}</output>
+      <output data-testid="anchor">{anchorId}</output>
+      <DataTable
+        id="cursor-owner"
+        data={rows}
+        columns={columns}
+        totalItems={rows.length}
+        resource="genome"
+        rowSelection={rowSelection}
+        onRowSelectionChange={setRowSelection}
+        cursorRowId={cursorId}
+        anchorRowId={anchorId}
+        onAnchorChange={(id) => {
+          setCursorId(id);
+          setAnchorId(id);
+        }}
+        onRangeSelect={(id) => {
+          setCursorId(id);
+          onRangeSelect?.(id);
+        }}
+        onKeyAction={(action, keyCursorId) => {
+          const effect = applyGridKey(action, {
+            pageIds,
+            cursorId: keyCursorId,
+            anchorId,
+            selectedIds: Object.keys(rowSelection),
+          });
+          if (!effect) return;
+          setCursorId(effect.cursorId);
+          setAnchorId(effect.anchorId);
+          if (effect.selection) {
+            setRowSelection(
+              Object.fromEntries(effect.selection.map((id) => [id, true])),
+            );
+          }
+        }}
+      />
+    </>
+  );
+}
+
+function pressOnGrid(key: string, init: { shiftKey?: boolean } = {}) {
+  fireEvent.keyDown(screen.getByRole("region"), { key, ...init });
+}
+
+describe("DataTable with an owner's anchor", () => {
+  it("ranges a Shift-click from where the arrows left the anchor", () => {
+    render(<CursorOwner />);
+    fireEvent.click(rowOf(1));
+    for (let step = 0; step < 4; step += 1) pressOnGrid("ArrowDown");
+    expect(selectedIndexes()).toEqual([5]);
+
+    fireEvent.click(rowOf(8), { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([5, 6, 7, 8]);
+    expect(screen.getByTestId("cursor")).toHaveTextContent("100.8");
+    expect(screen.getByTestId("anchor")).toHaveTextContent("100.5");
+  });
+
+  it("extends a Shift-click's range with Shift+Down from the same anchor", () => {
+    render(<CursorOwner />);
+    fireEvent.click(rowOf(2));
+    fireEvent.click(rowOf(4), { shiftKey: true });
+    expect(selectedIndexes()).toEqual([2, 3, 4]);
+
+    pressOnGrid("ArrowDown", { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([2, 3, 4, 5]);
+    expect(screen.getByTestId("cursor")).toHaveTextContent("100.5");
+    expect(screen.getByTestId("anchor")).toHaveTextContent("100.2");
+  });
+
+  it("ranges a Shift-click from the row a checkbox just unchecked", () => {
+    render(<CursorOwner />);
+    fireEvent.click(checkboxOf(3));
+    fireEvent.click(checkboxOf(1));
+    fireEvent.click(checkboxOf(3));
+    expect(selectedIndexes()).toEqual([1]);
+    expect(screen.getByTestId("anchor")).toHaveTextContent("100.3");
+
+    fireEvent.click(rowOf(6), { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([3, 4, 5, 6]);
+  });
+
+  it("reports a Shift-click on a checkbox as a range to its row", () => {
+    const onRangeSelect = vi.fn();
+    render(<CursorOwner onRangeSelect={onRangeSelect} />);
+    fireEvent.click(rowOf(3));
+    fireEvent.click(checkboxOf(6), { shiftKey: true });
+
+    expect(selectedIndexes()).toEqual([3, 4, 5, 6]);
+    expect(onRangeSelect).toHaveBeenCalledWith("100.6");
   });
 });
 
@@ -466,8 +645,14 @@ describe("DataTable column changes reach the memoized rows", () => {
       />,
     );
     const cell = screen.getByText("Strain 0").closest("td");
+    const table = screen.getByRole("table");
+    // The cell reads its width from the table, so a resize never re-renders it.
+    const widthVar = /^var\((--[\w-]+), /.exec(
+      cell?.style.getPropertyValue("--col-size") ?? "",
+    )?.[1];
+    if (!widthVar) throw new Error("The cell must read its width from a variable");
     await vi.waitFor(() => {
-      expect(cell?.style.getPropertyValue("--col-size")).toBe("333px");
+      expect(table.style.getPropertyValue(widthVar)).toBe("333px");
     });
 
     fireEvent.keyDown(
@@ -478,11 +663,6 @@ describe("DataTable column changes reach the memoized rows", () => {
     await vi.waitFor(() => {
       expect(onColumnWidthsCommit).toHaveBeenCalledWith({ strain_name: 343 });
     });
-    expect(
-      screen
-        .getByText("Strain 0")
-        .closest("td")
-        ?.style.getPropertyValue("--col-size"),
-    ).toBe("343px");
+    expect(table.style.getPropertyValue(widthVar)).toBe("343px");
   });
 });

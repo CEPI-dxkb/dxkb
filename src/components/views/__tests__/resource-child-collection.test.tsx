@@ -1,4 +1,4 @@
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, useLayoutEffect, useState, type ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useSearchParams } from "next/navigation";
 import userEvent from "@testing-library/user-event";
@@ -24,6 +24,7 @@ import {
   type ResourceCollectionProfile,
 } from "../resource-collection";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
+import { stubMenuLayout } from "@/test-helpers/menu-layout";
 
 const {
   exportAll,
@@ -141,7 +142,8 @@ vi.mock("../resource-collection", async (importOriginal) => {
     props: React.ComponentProps<typeof actual.ResourceCollection>,
   ) {
     const [selectedRow, setSelectedRow] = useState(false);
-    useEffect(() => {
+    // A layout effect runs in the commit, so the count is set when the DOM is found.
+    useLayoutEffect(() => {
       resourceCollectionMountCount.current += 1;
     }, []);
     return (
@@ -189,6 +191,10 @@ vi.mock("../resource-collection", async (importOriginal) => {
   };
 });
 
+// The toolbar now sits inside the table card (children of the mocked workspace),
+// so its filter pills measure themselves.
+stubMenuLayout();
+
 const changedState = {
   filters: {},
   page: 4,
@@ -218,7 +224,7 @@ const realCollectionResult = createResourceCollectionResult;
 
 async function downloadFromTile(format = "CSV", scope?: "Selected" | "All") {
   await userEvent.click(
-    await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+    await screen.findByRole("button", { name: /^Download/ }),
   );
   if (scope)
     await userEvent.click(
@@ -1050,7 +1056,7 @@ describe("ResourceChildCollection scope changes", () => {
       <GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="proteins" />,
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+      await screen.findByRole("button", { name: /^Download/ }),
     );
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(
@@ -1060,7 +1066,7 @@ describe("ResourceChildCollection scope changes", () => {
 
     render(<GenomeMember genome={genome} lineage={Promise.resolve([])} activeTab="features" />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /^DOWNLOAD/ }),
+      await screen.findByRole("button", { name: /^Download/ }),
     );
     expect(screen.getByRole("button", { name: "Protein FASTA" })).toBeVisible();
     expect(screen.getByRole("button", { name: "DNA FASTA" })).toBeVisible();

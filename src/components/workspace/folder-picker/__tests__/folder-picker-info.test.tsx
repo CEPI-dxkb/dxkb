@@ -57,7 +57,7 @@ describe("FolderPickerInfo with no folder selected", () => {
     [
       "public",
       "Public Workspaces",
-      "Public workspaces are read-only: browse them, but save elsewhere.",
+      "Public Workspaces are read-only: browse them, but save elsewhere.",
     ],
     [
       "workshop",
@@ -93,7 +93,7 @@ describe("FolderPickerInfo with no folder selected, picking files", () => {
     renderInfo({ target: fileTarget, place: "public", path: null });
 
     expect(
-      screen.getByText("Public workspaces you can browse and pick files from."),
+      screen.getByText("Public Workspaces you can browse and pick files from."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/save elsewhere/)).not.toBeInTheDocument();
   });

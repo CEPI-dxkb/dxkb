@@ -11,6 +11,8 @@ import {
 
 export interface UseWorkspaceSelectionOptions {
   processedItems: WorkspaceItem[];
+  /** The unfiltered listing: refreshes a selected item the filters now exclude. Defaults to `processedItems`. */
+  listedItems?: WorkspaceItem[];
   panelManuallyHidden: boolean;
   setPanelExpanded: (v: boolean) => void;
 }
@@ -25,10 +27,13 @@ export interface UseWorkspaceSelectionReturn {
     modifiers?: SelectionModifiers,
   ) => void;
   clearSelection: () => void;
+  /** Selects every listed item (the header checkbox, Ctrl/⌘+A). Stable identity. */
+  selectAll: () => void;
 }
 
 export function useWorkspaceSelection({
   processedItems,
+  listedItems,
   panelManuallyHidden,
   setPanelExpanded,
 }: UseWorkspaceSelectionOptions): UseWorkspaceSelectionReturn {
@@ -51,7 +56,10 @@ export function useWorkspaceSelection({
   }, [panelManuallyHidden]);
 
   const itemByPath = new Map(
-    processedItems.map((item) => [normalizePath(item.path), item]),
+    (listedItems ?? processedItems).map((item) => [
+      normalizePath(item.path),
+      item,
+    ]),
   );
   const refreshedItems = selectedItems.map(
     (item) => itemByPath.get(normalizePath(item.path)) ?? item,
@@ -109,6 +117,25 @@ export function useWorkspaceSelection({
     [],
   );
 
+  const selectEvery = () => {
+    if (processedItems.length === 0) return;
+    setSelectedItems(processedItems);
+    setAnchorPath((current) => current ?? normalizePath(processedItems[0].path));
+    if (panelManuallyHidden) return;
+    if (panelExpansionTimer.current) clearTimeout(panelExpansionTimer.current);
+    panelExpansionTimer.current = null;
+    setPanelExpanded(true);
+  };
+
+  // The table's header checkbox and its Ctrl/⌘+A key it, like `handleSelectItem`.
+  const selectAllRef = useRef(selectEvery);
+  useLayoutEffect(() => {
+    selectAllRef.current = selectEvery;
+  });
+  const selectAll = useCallback(() => {
+    selectAllRef.current();
+  }, []);
+
   // Explicit memo: row handlers key on it, so it must stay stable without the compiler.
   const clearSelection = useCallback(() => {
     if (panelExpansionTimer.current) {
@@ -126,5 +153,6 @@ export function useWorkspaceSelection({
     primaryItem,
     handleSelectItem,
     clearSelection,
+    selectAll,
   };
 }

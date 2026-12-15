@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ChevronRight, ClipboardCopy, Dna, Eye, FileText, Globe } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -23,6 +22,7 @@ import {
   formatUnixTimestamp,
   jobPageHref,
 } from "@/lib/jobs/formatting";
+import { copyText } from "@/lib/clipboard";
 import { hasJobResultView } from "@/lib/jobs/result-views";
 import { proteinMpnnAlignmentPath } from "@/lib/msa/protein-mpnn-alignment";
 import { msaResultPaths } from "@/lib/msa/result-paths";
@@ -243,11 +243,7 @@ export function JobMetadataCard({
               variant="ghost-outline"
               className="absolute top-2 right-4 z-10 size-10"
               onClick={() => {
-                const text = JSON.stringify(parameters, null, 2);
-                void navigator.clipboard.writeText(text).then(
-                  () => toast.success("Parameters copied to clipboard"),
-                  () => toast.error("Failed to copy"),
-                );
+                copyText("Parameters", JSON.stringify(parameters, null, 2));
               }}
               title="Copy to clipboard"
             >

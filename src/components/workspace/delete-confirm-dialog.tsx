@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +21,8 @@ export interface DeleteConfirmDialogProps {
   pendingDeleteSelection: { name?: string }[];
   nonEmptyFolderPathsInDelete: string[];
   onConfirmDelete: () => void;
+  /** Where focus goes when it closes: the rail tile that opened it. */
+  finalFocus?: RefObject<HTMLElement | null>;
 }
 
 export function DeleteConfirmDialog({
@@ -30,6 +32,7 @@ export function DeleteConfirmDialog({
   pendingDeleteSelection,
   nonEmptyFolderPathsInDelete,
   onConfirmDelete,
+  finalFocus,
 }: DeleteConfirmDialogProps) {
   const [acknowledgeChecked, setAcknowledgeChecked] = useState(false);
 
@@ -50,7 +53,7 @@ export function DeleteConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogTitle>Delete from workspace</AlertDialogTitle>
         <AlertDialogDescription>
           Are you sure you want to delete

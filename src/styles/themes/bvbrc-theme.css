@@ -50,6 +50,34 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --secondary-hover: oklch(0.482 0.076 185.18);
+  --grid-stripe: oklch(0.937 0 0);
+  --grid-selected: oklch(0.9 0.015 236.5);
+  --grid-selected-stripe: oklch(0.863 0.024 236.7);
+  --grid-selected-divider: oklch(0.782 0.021 236.7);
+  --grid-active: oklch(0.4519 0.1198 247.34);
+  --grid-link: oklch(0.457 0.2 262.9);
+  --grid-muted-foreground: oklch(0.445 0 0);
+  --grid-hover: oklch(0.92 0 0);
+  /* The folder picker's open row: 1.10:1 from a plain and a striped row
+     (theme-contrast.test.ts). */
+  --grid-open: oklch(0.89 0 0);
+  --rail-destructive: oklch(0.577 0.245 27.325);
+  --rail-destructive-hover: oklch(0.52 0.215 27.3);
+  --rail-destructive-foreground: oklch(1 0 0);
+  /* Panel tones whose base color is under 3:1 as an icon on its own tint
+     here (plan §5.1); theme-contrast.test.ts checks them. */
+  --tone-success: oklch(0.54 0.15 149.2);
+  --tone-teal: oklch(0.54 0.09 195);
+  --tone-violet: oklch(0.57 0.16 310);
+  /* Workspace file-type chips (plan Task 5.2b): one colour per type kind;
+     the icon holds 3:1 on its own 12% tint over every files row fill, which
+     theme-contrast.test.ts checks. */
+  --file-folder: oklch(0.51 0.105 75);
+  --file-job: oklch(0.495 0.08 195);
+  --file-group: oklch(0.51 0.15 258);
+  --file-sequence: oklch(0.49 0.135 150);
+  --file-alignment: oklch(0.52 0.16 308);
+  --file-structure: oklch(0.52 0.16 350);
   /* Keep last: theme-token-order.test.ts enforces it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
 }
@@ -108,6 +136,35 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --secondary-hover: oklch(0.482 0.076 185.18);
+  --grid-stripe: oklch(0.3 0 0);
+  --grid-selected: oklch(0.308 0.04 239);
+  --grid-selected-stripe: oklch(0.326 0.053 240.2);
+  --grid-selected-divider: oklch(0.431 0.044 238.2);
+  --grid-active: oklch(0.707 0.165 254.624);
+  --grid-link: oklch(0.75 0.13 254.6);
+  --grid-muted-foreground: oklch(0.79 0 0);
+  --grid-hover: oklch(0.32 0 0);
+  /* The folder picker's open row: 1.10:1 from a plain and a striped row
+     (theme-contrast.test.ts). */
+  --grid-open: oklch(0.34 0 0);
+  --rail-destructive: oklch(0.577 0.245 27.325);
+  --rail-destructive-hover: oklch(0.52 0.215 27.3);
+  --rail-destructive-foreground: oklch(1 0 0);
+  /* Panel tones (plan §5.1): the values of --success and --chart-4 here,
+     and --chart-6 brought into the sRGB gamut (chroma 0.18 to 0.12); they
+     hold 3:1 on their tint, which theme-contrast.test.ts checks. */
+  --tone-success: oklch(0.792 0.209 151.711);
+  --tone-teal: oklch(0.72 0.12 195);
+  --tone-violet: oklch(0.68 0.17 310);
+  /* Workspace file-type chips (plan Task 5.2b): one colour per type kind;
+     the icon holds 3:1 on its own 12% tint over every files row fill, which
+     theme-contrast.test.ts checks. */
+  --file-folder: oklch(0.8 0.14 80);
+  --file-job: oklch(0.72 0.1 195);
+  --file-group: oklch(0.72 0.14 258);
+  --file-sequence: oklch(0.74 0.15 150);
+  --file-alignment: oklch(0.72 0.15 308);
+  --file-structure: oklch(0.72 0.15 350);
   /* Keep last: theme-token-order.test.ts enforces it. */
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--background));
 }

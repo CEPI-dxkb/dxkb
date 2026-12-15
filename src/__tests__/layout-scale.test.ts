@@ -280,52 +280,59 @@ describe("layout spacing scale", () => {
     expect(source.match(/gap-flow/g) ?? []).toHaveLength(2);
   });
 
-  // The title/breadcrumb band above each full-bleed table stacks its rows on the
-  // `flow` gap inside the `gutter` side padding and 12px of vertical padding; the
-  // cards and dialogs nearby keep their own `p-4`.
-  it.each<[string, string[]]>([
-    [
+  // The Workspace page: the header card sits on the gutter with the flow offset under the
+  // navbar; the row under it holds the table card and the rail-and-panel card (the
+  // `ActionPanelShell` card), on the gutter both sides and one flow above and below, as the Jobs
+  // row is; the loading skeleton reserves the header card's height for its place and lays out
+  // the same row with the real shell (open or closed as the user left it), so the page does not
+  // jump when it loads.
+  it("pins the Workspace header, table row and skeleton call sites", () => {
+    const source = read(
       "src/components/workspace/workspace-browser-presentation.tsx",
-      [
-        'className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
-        'className="@container min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"',
-      ],
-    ],
-    [
-      "src/components/jobs/jobs-browser.tsx",
-      ['className="min-w-0 shrink-0 space-y-flow overflow-hidden px-gutter py-3"'],
-    ],
-    ["src/app/jobs/page.tsx", ['className="space-y-flow px-gutter py-3"']],
-  ])("%s keeps its toolbar band on the gutter and flow tokens", (file, bands) => {
-    const source = read(file);
-    for (const band of bands) expect(source).toContain(band);
-    // One class string holding both `space-y-4` and `p-4` is the old 16px band.
+    );
+    expect(source).toContain(
+      '<div className="min-w-0 shrink-0 px-gutter pt-flow">',
+    );
+    // The resizable group's parent: so the rail card's right edge meets the header card's, and
+    // the row ends one flow above the viewport's bottom edge.
+    // Twice: the loaded row and the loading skeleton's, which mirrors it.
+    expect(
+      source.split(
+        '<div className="flex min-h-0 flex-1 overflow-hidden px-gutter py-flow">',
+      ),
+    ).toHaveLength(3);
+    // The skeleton draws the real shell beside its table card, as the loaded page does (twice:
+    // the loaded page and the skeleton), with a 60px placeholder per rail tile; the hand-drawn
+    // closed rail (a 1px separator and a 70px card) is gone.
+    expect(source.split("<WorkspaceShell")).toHaveLength(3);
+    expect(source).toContain('className="size-15 shrink-0 rounded-lg"');
+    expect(source).not.toContain("w-px shrink-0 bg-border max-md:hidden");
+    expect(source).not.toContain("md:w-17.5");
+    // The old full-bleed skeleton (no gutter, no card, a toolbar bar outside the table) is gone.
+    expect(source).not.toContain("min-h-[calc(100vh-12rem)]");
+    expect(source).not.toContain('<Skeleton className="h-11 w-full rounded" />');
+    // The table card is the shell's main content, with no gutter wrapper of its own.
+    expect(source).not.toContain(
+      '<div className="flex min-h-0 flex-1 flex-col px-gutter pb-flow">',
+    );
+    expect(source).not.toContain('<div className="min-h-0 flex-1 pt-flow">');
+    expect(source).toContain('<div className="shrink-0 px-gutter pt-flow">');
+    // The header card's height below `sm` by place (crumbs and the star take rows of their
+    // own there); from `sm` the title-only 78px.
+    expect(source).toContain(
+      '<Skeleton\n          className={cn(\n            "w-full rounded-lg sm:h-19.5",',
+    );
+    for (const pin of [
+      'place === "homeRoot" && "h-26.5",',
+      'place === "homeFolder" && "h-30.5",',
+      'place === "sharedRoot" && "h-17.5",',
+      'place === "sharedFolder" && "h-21.5",',
+    ]) {
+      expect(source).toContain(pin);
+    }
+    // The old 16px band and the unpadded job card wrapper are gone.
     expect(source).not.toMatch(/"[^"]*\bspace-y-4\b[^"]*\bp-4\b[^"]*"/);
-    expect(source).not.toMatch(/"[^"]*\bp-4\b[^"]*\bspace-y-4\b[^"]*"/);
-  });
-
-  // The blocks that sit under a band (the job result card, the load error, the
-  // skeleton table) inset by the band's gutter, so their edge lines up with its text.
-  it.each<[string, string, string]>([
-    [
-      "src/components/workspace/workspace-browser-presentation.tsx",
-      '<div className="px-gutter">',
-      '<div className="px-4">',
-    ],
-    [
-      "src/components/jobs/jobs-browser.tsx",
-      '<div className="px-gutter">',
-      '<div className="px-4">',
-    ],
-    [
-      "src/app/jobs/page.tsx",
-      '<div className="flex-1 px-gutter">',
-      '<div className="flex-1 px-4">',
-    ],
-  ])("%s insets the block under its band by the gutter", (file, wrapper, oldWrapper) => {
-    const source = read(file);
-    expect(source).toContain(wrapper);
-    expect(source).not.toContain(oldWrapper);
+    expect(source).not.toContain('<div className="px-4">');
   });
 
   // The Genome Browser tab sits in the shell's fill region, which supplies the
@@ -361,6 +368,23 @@ describe("layout spacing scale", () => {
     );
   });
 
+  // The Jobs page has no shell: its root (and its loading placeholder, which
+  // repeats it) owns the gutter, the offset under the navbar (the jobs layout's
+  // `main` has none, since the job page below it sets its own), the flow gap
+  // between the header card and the table, and the bottom offset. Its title is
+  // the shared `PageHeader` card, and the old band above the table is gone.
+  it("sits the Jobs page on the gutter and flow tokens, loaded and loading", () => {
+    const root = 'className="flex min-h-0 flex-1 flex-col gap-flow px-gutter py-flow"';
+    const browser = readSource("src/components/jobs/jobs-browser.tsx");
+    expect(browser).toContain(root);
+    expect(browser).toContain('<PageHeader entityType="Jobs" title="Jobs" />');
+    expect(browser).not.toContain("<h1");
+    expect(browser).not.toContain("space-y-flow overflow-hidden px-gutter py-3");
+    const page = readSource("src/app/jobs/page.tsx");
+    expect(page).toContain(root);
+    expect(page).not.toContain("space-y-flow px-gutter py-3");
+  });
+
   // A title-only `PageHeader` card is 70px below `sm` and 78px from it (label,
   // one title line and the card's padding), so each
   // loading placeholder for it is `h-17.5 sm:h-19.5` and the page does not move when
@@ -380,6 +404,7 @@ describe("layout spacing scale", () => {
     "src/app/(views)/strain/loading.tsx",
     "src/app/(views)/surveillance/loading.tsx",
     "src/app/(views)/taxonomy/loading.tsx",
+    "src/app/jobs/page.tsx",
   ])("%s reserves the title-only page header's height while loading", (file) => {
     const source = readSource(file);
     expect(source).toMatch(/<Skeleton className="h-17.5 [^"]*sm:h-19.5" \/>/);

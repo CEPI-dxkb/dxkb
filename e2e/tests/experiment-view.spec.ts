@@ -22,9 +22,7 @@ test.describe("Experiment view", () => {
   test("shows Biosets for matching collection Experiments", async ({ page }) => {
     const experimentPage = new ExperimentPage(page);
     await page.goto("/experiment?keyword=influenza");
-    await expect(
-      page.getByRole("button", { name: "Biosets", exact: true }),
-    ).toBeVisible();
+    await expect(experimentPage.collectionBiosetsView()).toBeVisible();
     const biosetRequest = page.waitForRequest((request) => {
       const url = new URL(request.url());
       return (

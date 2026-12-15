@@ -1,11 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { escapeRegExp } from "../support/regexp";
+
 /** The sign the page puts on a negative ΔREU (U+2212), not a hyphen. */
 export const minusSign = "−";
 
 /** A text that matches the whole string, for a name that is also a prefix of another ("Rank 1" and "Rank 10"). */
 function exactly(text: string): RegExp {
-  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+  return new RegExp(`^${escapeRegExp(text)}$`);
 }
 
 /**

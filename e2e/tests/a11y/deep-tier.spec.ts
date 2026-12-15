@@ -8,11 +8,14 @@ import {
   workspaceEmptyOverrides,
   jobsEmptyOverrides,
   buildJobsOverrides,
+  mockLifecycleJobs,
   buildWorkspaceOverrides,
   e2eHomePath,
   journeyOverrides,
   buildPpiRows,
   buildPpiOverrides,
+  buildEpitopePageOverrides,
+  epitopePageRows,
 } from "../../fixtures/overrides";
 import { awaitPanelLayoutCommitted, awaitSettled } from "../../a11y/settle";
 import { scanPage, formatBlocking, logWarnings } from "../../a11y/axe-scan";
@@ -22,8 +25,10 @@ import { forEachTheme } from "../../a11y/theme";
 import { recordScan } from "../../a11y/report";
 import generatedBaseline from "../../a11y/baseline.generated";
 import { WorkspacePage } from "../../pages/workspace-page";
+import { ActionRail } from "../../pages/action-rail";
 import { FolderPickerDialog } from "../../pages/folder-picker-dialog";
 import { JobsListPage } from "../../pages/jobs-list-page";
+import { ResourceCollectionPage } from "../../pages/resource-collection-page";
 import { ServiceFormPage } from "../../pages/service-form-page";
 import { SettingsPage } from "../../pages/settings-page";
 import { TaxonInteractionsPage } from "../../pages/taxon-interactions-page";
@@ -281,6 +286,37 @@ test.describe("a11y deep tier: workspace", () => {
     });
   });
 
+  test("workspace: MSA viewer tile disabled reason", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...workspacePopulatedOverrides,
+        ...a11yBackendOverrides,
+      ],
+    });
+    const wp = new WorkspacePage(page);
+    await wp.goto();
+    await awaitSettled(page);
+
+    // A reads file is not an aligned FASTA: the MSA viewer tile stays listed, focusable and disabled in
+    // place, with its reason as its description and in its tooltip.
+    await wp.selectFile("sample.fastq");
+    await expect(wp.detailsPanel).toBeVisible();
+    await awaitPanelLayoutCommitted(page);
+    const tile = wp.tile("MSA viewer");
+    await tile.focus();
+    await expect(tile).toBeFocused();
+    await expect(tile).toHaveAttribute("aria-disabled", "true");
+    await expect(tile).toHaveAccessibleDescription(
+      "Select one aligned FASTA file",
+    );
+    await expect(wp.rail.tooltip("Select one aligned FASTA file")).toBeVisible();
+
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "workspace/msa-viewer-tile-disabled", theme);
+    });
+  });
+
   test("workspace: new-folder dialog open", async ({ page }) => {
     await applyBackendMocks(page, {
       overrides: [
@@ -365,6 +401,39 @@ test.describe("a11y deep tier: jobs", () => {
       await assertNoBlocking(page, "jobs/failed-row", theme);
     });
   });
+
+  test("jobs: row selected + kill dialog", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildJobsOverrides({ jobs: mockLifecycleJobs }),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const jobs = new JobsListPage(page);
+    await jobs.goto();
+    await awaitSettled(page, { skeletonSelector: '[data-slot="skeleton"]' });
+    await jobs.waitForJob("job-running");
+
+    // One running job picked: the details panel shows its band and sections, and the rail lists every tile,
+    // those the job blocks disabled with their reasons.
+    await jobs.rowCheckbox("job-running").click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "job-running" }),
+    ).toBeVisible();
+    await awaitPanelLayoutCommitted(page);
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "jobs/row-selected", theme);
+    });
+
+    // Kill asks first.
+    await jobs.killTile().click();
+    await expect(jobs.killDialog()).toBeVisible();
+    await expect(jobs.killDialog()).toContainText("Kill this job?");
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "jobs/kill-dialog", theme);
+    });
+  });
 });
 
 test.describe("a11y deep tier: search", () => {
@@ -421,13 +490,48 @@ test.describe("a11y deep tier: collection download", () => {
       overrides: [...authSessionOverrides, ...a11yBackendOverrides],
     });
     await page.goto("/genome?keyword=influenza");
-    await page.getByRole("button", { name: /^DOWNLOAD/ }).click();
+    await new ActionRail(page).downloadTile().click();
     await expect(
       page.getByRole("radiogroup", { name: "Rows to download" }),
     ).toBeVisible();
 
     await forEachTheme(page, async (theme) => {
       await assertNoBlocking(page, "collection-download/open", theme);
+    });
+  });
+});
+
+test.describe("a11y deep tier: collection selection", () => {
+  test("epitope: all results selected", async ({ page }) => {
+    await applyBackendMocks(page, {
+      overrides: [
+        ...authSessionOverrides,
+        ...buildEpitopePageOverrides(401),
+        ...a11yBackendOverrides,
+      ],
+    });
+    const [first] = epitopePageRows;
+    const collection = new ResourceCollectionPage(
+      page,
+      "epitope",
+      "epitope",
+      first.epitope_id,
+      first.epitope_sequence,
+    );
+    await collection.goto("influenza");
+
+    // The page first, then the footer's offer of every result: the footer
+    // reads "All 401 selected" and the panel opens on the selection.
+    await collection.headerCheckbox().check();
+    await collection.selectAllResults(401);
+    await expect(collection.headerCheckbox()).toHaveAccessibleName(
+      "Deselect all results",
+    );
+    await expect(collection.detailPanel()).toBeVisible();
+    await awaitPanelLayoutCommitted(page);
+
+    await forEachTheme(page, async (theme) => {
+      await assertNoBlocking(page, "epitope/all-results-selected", theme);
     });
   });
 });

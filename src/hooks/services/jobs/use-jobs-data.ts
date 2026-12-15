@@ -4,6 +4,7 @@ import { apiCall } from "@/lib/api/client";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { elapsedClockPattern, elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
+import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 
 type FieldPath = (string | number)[];
 
@@ -252,6 +253,8 @@ interface UseJobsDataParams {
   app?: string;
   startTime?: string;
   endTime?: string;
+  /** The Status filter's groups, which the server expands and filters by; none, or empty, for every status. */
+  statuses?: readonly JobStatusGroup[];
   refetchInterval?: number | false;
   enabled?: boolean;
   staleTime?: number;
@@ -278,6 +281,8 @@ export function jobsDataQueryOptions(
     sortField, sortOrder, app,
     startTime, endTime,
   } = params;
+  // Left out of the body when empty, so an unfiltered read is the request it always was.
+  const statuses = params.statuses?.length ? params.statuses : undefined;
   const readRows = async (from: number, count: number) => {
     const data = await apiCall<unknown>(
       "/api/services/app-service/jobs/enumerate-tasks-filtered",
@@ -290,6 +295,7 @@ export function jobsDataQueryOptions(
         app,
         start_time: startTime,
         end_time: endTime,
+        statuses,
       },
     );
     return parseJobsResponse(data);
@@ -297,7 +303,7 @@ export function jobsDataQueryOptions(
   return {
     queryKey: [
       "jobs-filtered", offset, limit, includeArchived,
-      sortField, sortOrder, app, startTime, endTime,
+      sortField, sortOrder, app, startTime, endTime, statuses,
     ],
     queryFn: async (): Promise<UseJobsDataResult> => {
       const starts = Array.from(

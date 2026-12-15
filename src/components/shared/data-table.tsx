@@ -26,10 +26,12 @@ import Link from "next/link";
 import {
   memo,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { getIdField } from "@/constants/resources";
 import {
@@ -37,11 +39,16 @@ import {
   resolveLink,
 } from "@/components/detail-panel/metadata-link-policy";
 import {
-  computeShiftRangeIds,
   estimateHeaderWidth,
   formatCellValue,
+  headerChromeWidth,
 } from "./data-table-utils";
 import { formatNumber, type NumberFormat } from "@/lib/number-format";
+import { gridRowHeightPx, type GridDensity } from "@/lib/grid/density";
+import { gridKeyAction, type GridKeyAction } from "@/lib/grid/keyboard";
+import { gridKeyHint } from "@/lib/grid/key-hint";
+import { gridRowAttributes } from "@/lib/grid/row-attributes";
+import { rangeIds } from "@/lib/grid/selection";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Loader2 } from "lucide-react";
@@ -51,6 +58,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DataTableControls } from "./data-table-controls";
 import { DataTableFooter } from "./data-table-footer";
 import { DataTableHeader } from "./data-table-header";
+import { GridSelectCheckbox } from "./grid/grid-select-checkbox";
 import { resizeColumns, type ColumnResizeStart } from "./column-resize";
 import { followPointer } from "./pointer-drag";
 import { clsx } from "cn";
@@ -90,6 +98,16 @@ function DataTableReset({
 
 const skeletonWidthPcts = [60, 80, 50, 75, 90, 45, 70];
 
+const selectColumnId = "__select__";
+
+function columnSizeVariable(index: number) {
+  return `--col-size-${String(index)}`;
+}
+
+function columnGrowVariable(index: number) {
+  return `--col-grow-${String(index)}`;
+}
+
 const emptyColumnSizing: Record<string, number> = {};
 
 export type DataTableRow = Record<string, unknown>;
@@ -125,6 +143,12 @@ interface DataTableMeta {
   idField: string;
   isAllPagesSelected: boolean;
   lastSelectedIdRef: React.RefObject<string | null>;
+  /** The owner's anchor (`DataTableProps.anchorRowId`); undefined keeps the table's own. */
+  anchorRowId: string | null | undefined;
+  onRangeSelect?: (rowId: string) => void;
+  onAnchorChange?: (rowId: string) => void;
+  /** The owner says it all pages are selected itself (`hideSelectionBanner`). */
+  hideAllSelectedCaption: boolean;
   onActiveRowChange?: (id: string | null) => void;
   onAllPagesSelectionChange?: (selected: boolean) => void;
   onGenomeSelect?: (id: string | null) => void;
@@ -163,31 +187,36 @@ function getTableMeta(table: TanStackTable<DataTableFeatures, DataRow>) {
   return meta;
 }
 
+/** Where a Shift range starts: the owner's anchor when it keeps one, else the last clicked row. */
+function selectionAnchor(meta: DataTableMeta) {
+  return meta.anchorRowId !== undefined
+    ? meta.anchorRowId
+    : meta.lastSelectedIdRef.current;
+}
+
 function toggleRowSelection(
   row: TanStackRow<DataTableFeatures, DataRow>,
   table: TanStackTable<DataTableFeatures, DataRow>,
   shiftKey: boolean,
 ) {
   const meta = getTableMeta(table);
-  const anchorId = meta.lastSelectedIdRef.current;
+  const anchorId = selectionAnchor(meta);
 
   if (shiftKey && anchorId && anchorId !== row.id) {
-    const rangeIds = computeShiftRangeIds(
-      table.getRowModel().rows,
-      anchorId,
-      row.id,
-    );
-    if (rangeIds.length > 0) {
+    const range = rangeIds(pageRowIds(table), anchorId, row.id);
+    if (range.length > 0) {
       table.setRowSelection((previous) => {
         const next = { ...previous };
-        for (const id of rangeIds) next[id] = true;
+        for (const id of range) next[id] = true;
         return next;
       });
+      meta.onRangeSelect?.(row.id);
       return;
     }
   }
 
   meta.lastSelectedIdRef.current = row.id;
+  meta.onAnchorChange?.(row.id);
   const wasSelected = row.getIsSelected();
   table.setRowSelection((previous) => {
     const next = { ...previous };
@@ -206,12 +235,8 @@ function toggleRowSelection(
   }
 }
 
-/**
- * React dispatches a checkbox's `onChange` from its `click`, so the native
- * event is that MouseEvent.
- */
-function shiftKeyOf(nativeEvent: Event) {
-  return "shiftKey" in nativeEvent && nativeEvent.shiftKey === true;
+function pageRowIds(table: TanStackTable<DataTableFeatures, DataRow>) {
+  return table.getRowModel().rows.map((row) => row.id);
 }
 
 function SelectionCell({
@@ -221,20 +246,13 @@ function SelectionCell({
 }: CellContext<DataTableFeatures, DataRow> & { selected: boolean }) {
   return (
     <div className="flex size-full items-center justify-center">
-      <input
-        type="checkbox"
-        aria-label={`Select row ${row.id}`}
+      <GridSelectCheckbox
+        label={`Select row ${row.id}`}
         checked={selected}
-        onChange={(event) => {
+        onToggle={(shiftKey) => {
           const current = currentRow(table, row.id);
-          if (current) {
-            toggleRowSelection(current, table, shiftKeyOf(event.nativeEvent));
-          }
+          if (current) toggleRowSelection(current, table, shiftKey);
         }}
-        onClick={(event) => {
-          event.stopPropagation();
-        }}
-        className="m-0 cursor-pointer p-0"
       />
     </div>
   );
@@ -263,15 +281,11 @@ function SelectionHeader({
 
   return (
     <div className="relative flex size-full items-center justify-center">
-      <input
-        type="checkbox"
-        aria-label={selectionLabel}
+      <GridSelectCheckbox
+        label={selectionLabel}
         checked={isChecked}
-        ref={(element) => {
-          if (element) element.indeterminate = isIndeterminate;
-        }}
-        onChange={(event) => {
-          event.stopPropagation();
+        indeterminate={isIndeterminate}
+        onToggle={() => {
           if (meta.isAllPagesSelected) {
             meta.onAllPagesSelectionChange?.(false);
             table.toggleAllRowsSelected(false);
@@ -284,13 +298,8 @@ function SelectionHeader({
             table.toggleAllRowsSelected(!allPageRowsSelected);
           }
         }}
-        onClick={(event) => {
-          event.stopPropagation();
-        }}
-        className="m-0 cursor-pointer p-0"
-        title={selectionLabel}
       />
-      {meta.isAllPagesSelected && (
+      {meta.isAllPagesSelected && !meta.hideAllSelectedCaption && (
         <div className="absolute -bottom-5 left-1/2 z-50 -translate-x-1/2 transform text-3xs whitespace-nowrap text-info">
           All {meta.totalItems} selected
         </div>
@@ -343,7 +352,7 @@ function TableValueLink({
 function createColumnDefs(columns: DataTableColumn[]) {
   const definitions: ColumnDef<DataTableFeatures, DataRow>[] = [
     {
-      id: "__select__",
+      id: selectColumnId,
       header: ({ table }) => <SelectionHeader table={table} />,
       cell: (context) => (
         <SelectionCell {...context} selected={context.row.getIsSelected()} />
@@ -379,7 +388,7 @@ function createColumnDefs(columns: DataTableColumn[]) {
                   <TableValueLink
                     key={itemValue}
                     href={itemHref}
-                    className="shrink-0 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-link"
+                    className="shrink-0 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {itemValue}
                   </TableValueLink>
@@ -409,7 +418,7 @@ function createColumnDefs(columns: DataTableColumn[]) {
         return cellHref && classifyHref(cellHref) !== "unsafe" ? (
           <TableValueLink
             href={cellHref}
-            className="truncate text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-link"
+            className="truncate underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {value as React.ReactNode}
           </TableValueLink>
@@ -449,6 +458,8 @@ export interface DataTableProps {
   idField?: string;
   errorMessage?: string;
   emptyMessage?: string;
+  /** Drawn after `emptyMessage` in the empty row, never under an error (a collection's "Clear filters"). */
+  emptyAction?: ReactNode;
   onSelectionChange?: (rows: Record<string, unknown>[]) => void;
   onGenomeSelect?: (id: string | null) => void;
   selectedIds?: string[];
@@ -505,6 +516,54 @@ export interface DataTableProps {
   isRefreshing?: boolean;
 
   onActiveRowChange?: (id: string | null) => void;
+
+  /** Row height; the owner reads the preference (`useGridDensity`). Default compact. */
+  density?: GridDensity;
+  /** The keyboard cursor's row, drawn with the active-row marker. */
+  cursorRowId?: string | null;
+  /**
+   * The grid keys pressed on the scroll region (`gridKeyAction`), with the
+   * cursor; the table stops their default action and leaves the rest to the
+   * owner. Set, the region is described by the keys, and the table carries
+   * `aria-rowcount` (`totalItems` plus the header row) and each drawn row its
+   * `aria-rowindex` in the full result set (`pageIndex * pageSize` + its
+   * place + the header), since only a window of one page is in the DOM.
+   */
+  onKeyAction?: (action: GridKeyAction, cursorRowId: string | null) => void;
+  /** Scrolls a row (by page index) into view. */
+  onVirtualizerReady?: (api: VirtualizerApi) => void;
+  /** For an owner that draws its own footer, failure state included (one footer, never two). */
+  hideFooter?: boolean;
+  /**
+   * For an owner that offers "Select all N" itself: no banner over the table and
+   * no "All N selected" caption under the header checkbox.
+   */
+  hideSelectionBanner?: boolean;
+  /**
+   * The owner's Shift-range anchor, shared with its keyboard cursor: set, a
+   * Shift-click ranges from it rather than from the last clicked row, and null
+   * means none. Unset, the table keeps its own anchor.
+   */
+  anchorRowId?: string | null;
+  /**
+   * A Shift-click (on a row or its checkbox) ranged to this row from the
+   * anchor; an owner with a cursor moves it there and keeps the anchor.
+   */
+  onRangeSelect?: (rowId: string) => void;
+  /**
+   * A plain or Ctrl/⌘ click on a row, or a checkbox toggle (an uncheck
+   * included), made this row where the next Shift range starts; an owner that
+   * keeps `anchorRowId` moves it (and its cursor) here.
+   */
+  onAnchorChange?: (rowId: string) => void;
+  /** Pins the first visible data column beside the select column. */
+  stickyFirstColumn?: boolean;
+  /** For an owner that draws the frame (a `GridCard`): no border or rounding of its own. */
+  bare?: boolean;
+}
+
+export interface VirtualizerApi {
+  scrollToIndex: (index: number) => void;
 }
 
 function useDataTableContent(
@@ -517,6 +576,7 @@ function useDataTableContent(
     idField: explicitIdField,
     errorMessage,
     emptyMessage,
+    emptyAction,
     onSelectionChange,
     onGenomeSelect,
     selectedIds,
@@ -545,6 +605,17 @@ function useDataTableContent(
     isLoading = false,
     isRefreshing = false,
     onActiveRowChange,
+    density = "compact",
+    cursorRowId = null,
+    onKeyAction,
+    onVirtualizerReady,
+    hideFooter = false,
+    hideSelectionBanner = false,
+    stickyFirstColumn = false,
+    bare = false,
+    anchorRowId,
+    onRangeSelect,
+    onAnchorChange,
   }: DataTableProps,
   sizingByKey: Record<string, Record<string, number>>,
   setSizingByKey: React.Dispatch<
@@ -630,6 +701,10 @@ function useDataTableContent(
       idField,
       isAllPagesSelected,
       lastSelectedIdRef,
+      anchorRowId,
+      onRangeSelect,
+      onAnchorChange,
+      hideAllSelectedCaption: hideSelectionBanner,
       onActiveRowChange,
       onAllPagesSelectionChange,
       onGenomeSelect,
@@ -832,6 +907,19 @@ function useDataTableContent(
   };
 
   const rows = table.getRowModel().rows;
+  const rowHeight = gridRowHeightPx[density];
+
+  // Plan §8.1: a screen reader announces "row 412 of 4,436" though the body
+  // holds one virtualized window of one page. Left out while the skeleton or
+  // the empty row stands in for the rows.
+  const keyHintId = useId();
+  const pageOffset = pagination.pageIndex * pagination.pageSize;
+  const indexesRows = onKeyAction !== undefined && !isLoading && rows.length > 0;
+  const ariaRowCount = indexesRows
+    ? Math.max(totalItems, pageOffset + rows.length) + 1
+    : undefined;
+  // Row 1 is the header.
+  const firstBodyRowIndex = indexesRows ? pageOffset + 2 : undefined;
 
   // Skeleton row count is an upper bound from window.innerHeight (the
   // container's height is unknown at first render, and overflow-hidden clips
@@ -841,18 +929,44 @@ function useDataTableContent(
   const [skeletonRowCount, setSkeletonRowCount] = useState(30);
   useEffect(() => {
     const update = () => {
-      setSkeletonRowCount(Math.ceil(window.innerHeight / 24));
+      setSkeletonRowCount(Math.ceil(window.innerHeight / rowHeight));
     };
     update();
     window.addEventListener("resize", update);
     return () => {
       window.removeEventListener("resize", update);
     };
-  }, []);
+  }, [rowHeight]);
+
+  // Body cells read their widths from the table (`--col-size-<index>`), so a
+  // resize restyles them without re-rendering a row. A computed style key is
+  // not allowed in `style`, hence the direct write.
+  const tableRef = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    writeColumnSizeVariables(tableRef.current, table, columnSizes);
+  });
+
+  const stickyColumnId = stickyFirstColumn
+    ? table.getVisibleLeafColumns().find((column) => column.id !== selectColumnId)
+        ?.id
+    : undefined;
 
   return (
-    <div className="relative flex min-h-0 w-full flex-1 flex-col items-center overflow-hidden border-0 text-xs">
-      {crossPageSelection &&
+    <div
+      className="relative flex min-h-0 w-full flex-1 flex-col items-center overflow-hidden border-0 text-xs"
+      style={
+        {
+          "--grid-row-h": `${String(rowHeight)}px`,
+          // A controlled columnVisibility can hide the select column.
+          "--select-col-size":
+            selectColumnId in columnSizes
+              ? columnSizes[selectColumnId].size
+              : "0px",
+        } as CSSProperties
+      }
+    >
+      {!hideSelectionBanner &&
+        crossPageSelection &&
         !isAllPagesSelected &&
         table.getIsAllPageRowsSelected() && (
           <div className="mb-2 flex w-full items-center justify-between border border-info/20 bg-info/5 px-4 py-2">
@@ -871,7 +985,7 @@ function useDataTableContent(
             </button>
           </div>
         )}
-      {crossPageSelection && isAllPagesSelected && (
+      {!hideSelectionBanner && crossPageSelection && isAllPagesSelected && (
         <div className="mb-2 w-full border border-info/30 bg-info/10 px-4 py-2">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-info">
@@ -910,7 +1024,12 @@ function useDataTableContent(
           showExportControls={showExportControls}
         />
       )}
-      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded border border-border">
+      <div
+        className={clsx(
+          "relative flex min-h-0 w-full flex-1 flex-col overflow-hidden",
+          !bare && "rounded border border-border",
+        )}
+      >
         {isRefreshing && !isLoading && (
           // Not a live region: the owner announces the refresh (see
           // ResourceCollection).
@@ -930,19 +1049,37 @@ function useDataTableContent(
           )}
           ref={setScrollElement}
           role="region"
+          // Where Escape from the details panel returns focus (`ActionPanelShell`).
+          data-grid-region=""
           aria-label={scrollRegionLabel ?? `${resource} results`}
+          aria-describedby={onKeyAction ? keyHintId : undefined}
           aria-busy={isLoading || undefined}
           tabIndex={0}
+          onKeyDown={
+            onKeyAction
+              ? (event) => {
+                  const action = gridKeyAction(event);
+                  if (!action) return;
+                  // Space, the arrows and Home/End would scroll the region.
+                  event.preventDefault();
+                  onKeyAction(action, cursorRowId);
+                }
+              : undefined
+          }
         >
           <div className="relative min-w-max">
             <Table
+              ref={tableRef}
               size="xs"
               className="relative w-full table-auto border-collapse"
               disableScrollWrapper={true}
+              aria-rowcount={ariaRowCount}
             >
               <DataTableHeader
                 table={table}
                 columnSizes={columnSizes}
+                rowIndexed={firstBodyRowIndex !== undefined}
+                stickyColumnId={stickyColumnId}
                 onColumnOrderChange={onColumnOrderChange}
                 resizingColumnId={resizingColumnId}
                 widthSettings={pointerResize?.settings}
@@ -960,24 +1097,37 @@ function useDataTableContent(
                 onActiveRowChange={onActiveRowChange}
                 errorMessage={errorMessage}
                 emptyMessage={emptyMessage}
+                emptyAction={emptyAction}
                 isLoading={isLoading}
                 isRefreshing={isRefreshing}
                 skeletonRowCount={skeletonRowCount}
+                density={density}
+                cursorRowId={cursorRowId}
+                stickyColumnId={stickyColumnId}
+                firstBodyRowIndex={firstBodyRowIndex}
+                onVirtualizerReady={onVirtualizerReady}
               />
             </Table>
           </div>
         </div>
+        {onKeyAction && (
+          <span id={keyHintId} className="sr-only">
+            {gridKeyHint}
+          </span>
+        )}
 
-        <DataTableFooter
-          table={table}
-          resource={resource}
-          totalItems={totalItems}
-          dataLength={data.length}
-          isLoading={isLoading}
-          isAllPagesSelected={isAllPagesSelected}
-          totalSelectedCount={totalSelectedCount}
-          errorMessage={errorMessage}
-        />
+        {!hideFooter && (
+          <DataTableFooter
+            table={table}
+            resource={resource}
+            totalItems={totalItems}
+            dataLength={data.length}
+            isLoading={isLoading}
+            isAllPagesSelected={isAllPagesSelected}
+            totalSelectedCount={totalSelectedCount}
+            errorMessage={errorMessage}
+          />
+        )}
       </div>
     </div>
   );
@@ -994,9 +1144,16 @@ interface DataTableBodyProps {
   onActiveRowChange?: (id: string | null) => void;
   errorMessage?: string;
   emptyMessage?: string;
+  emptyAction?: ReactNode;
   isLoading?: boolean;
   isRefreshing?: boolean;
   skeletonRowCount?: number;
+  density: GridDensity;
+  cursorRowId: string | null;
+  stickyColumnId?: string;
+  /** The first drawn row's `aria-rowindex`; unset, rows carry none. */
+  firstBodyRowIndex?: number;
+  onVirtualizerReady?: (api: VirtualizerApi) => void;
 }
 
 interface BodyRowLatest {
@@ -1018,7 +1175,7 @@ interface BodyRowHandlers {
 }
 
 function isCheckboxTarget(event: React.MouseEvent<HTMLElement>) {
-  return (event.target as HTMLElement).closest('input[type="checkbox"]') !== null;
+  return (event.target as HTMLElement).closest('[role="checkbox"]') !== null;
 }
 
 const pressFocusableSelector =
@@ -1069,23 +1226,22 @@ function createBodyRowHandlers(
       } = latestRef.current;
       const row = currentRow(table, rowId);
       if (!row) return;
-      const anchorId = lastSelectedIdRef.current;
+      const meta = getTableMeta(table);
+      const anchorId = selectionAnchor(meta);
 
       if (event.shiftKey && anchorId) {
-        const rangeIds = computeShiftRangeIds(
-          table.getRowModel().rows,
-          anchorId,
-          rowId,
-        );
-        if (rangeIds.length > 0) {
+        const range = rangeIds(pageRowIds(table), anchorId, rowId);
+        if (range.length > 0) {
           const next: RowSelectionState = {};
-          for (const rid of rangeIds) next[rid] = true;
+          for (const rid of range) next[rid] = true;
           table.setRowSelection(next);
+          meta.onRangeSelect?.(rowId);
           return;
         }
       }
 
       lastSelectedIdRef.current = rowId;
+      meta.onAnchorChange?.(rowId);
 
       if (event.ctrlKey || event.metaKey) {
         row.toggleSelected();
@@ -1126,16 +1282,23 @@ interface DataTableBodyRowProps extends BodyRowHandlers {
   row: TanStackRow<DataTableFeatures, DataRow>;
   rowId: string;
   original: DataRow;
+  index: number;
   selected: boolean;
+  active: boolean;
   start: number;
   columnSizes: ColumnSizes;
   columnSignature: string;
+  stickyColumnId?: string;
+  /** Its place in the full result set, header included (plan §8.1). */
+  ariaRowIndex?: number;
 }
 
 /**
- * A row re-renders only when its data, selection, position or `columnSignature`
- * changes; it ignores `columnSizes` (a fresh object each render), the handlers,
- * and `row` (whose output those props already cover).
+ * A row re-renders only when its data, page index, selection, cursor, position,
+ * sticky column, `aria-rowindex` or `columnSignature` changes; it ignores `columnSizes` (a fresh
+ * object each render, and only the first paint's fallback widths: the live
+ * widths come from the table's variables), the handlers, and `row` (whose
+ * output those props already cover).
  */
 function areBodyRowPropsEqual(
   previous: DataTableBodyRowProps,
@@ -1144,18 +1307,32 @@ function areBodyRowPropsEqual(
   return (
     previous.rowId === next.rowId &&
     previous.original === next.original &&
+    previous.index === next.index &&
     previous.selected === next.selected &&
+    previous.active === next.active &&
     previous.start === next.start &&
+    previous.stickyColumnId === next.stickyColumnId &&
+    previous.ariaRowIndex === next.ariaRowIndex &&
     previous.columnSignature === next.columnSignature
   );
+}
+
+/** The select cell, the sticky first data column, or a plain grid cell. */
+function bodyCellKind(columnId: string, stickyColumnId: string | undefined) {
+  if (columnId === selectColumnId) return "select";
+  return columnId === stickyColumnId ? "sticky" : "plain";
 }
 
 const DataTableBodyRow = memo(function DataTableBodyRow({
   row,
   rowId,
+  index,
   selected,
+  active,
   start,
   columnSizes,
+  stickyColumnId,
+  ariaRowIndex,
   onRowClick,
   onSelectCellClick,
   onRowMouseDown,
@@ -1174,44 +1351,73 @@ const DataTableBodyRow = memo(function DataTableBodyRow({
           "--row-start": `${String(start)}px`,
         } as CSSProperties
       }
-      variant="tint"
-      data-state={selected ? "selected" : undefined}
-      className="group absolute inset-x-0 flex h-6 translate-y-(--row-start) cursor-pointer"
+      variant="grid"
+      {...gridRowAttributes({ index, selected, active })}
+      aria-rowindex={ariaRowIndex}
+      className="absolute inset-x-0 flex h-(--grid-row-h) translate-y-(--row-start) cursor-pointer"
     >
-      {row.getVisibleCells().map((cell) => (
-        <TableCell
-          key={cell.id}
-          onClick={
-            cell.column.id === "__select__"
-              ? (event) => {
-                  onSelectCellClick(rowId, event);
-                }
-              : undefined
-          }
-          // The sticky select cell needs an opaque background so scrolled cells
-          // do not show through; see TableCell `sticky-select`.
-          variant={cell.column.id === "__select__" ? "sticky-select" : "grid"}
-          className={clsx(
-            // No ellipsis: text-overflow has no effect on a flex container, so
-            // overflow-hidden is all `truncate` did.
-            "flex h-6 w-(--col-size) min-w-(--col-size) grow-(--col-grow) items-center overflow-hidden last:mr-2",
-            cell.column.id === "__select__"
-              ? "sticky left-0 z-1 justify-center p-0"
-              : "justify-start p-0.5",
-          )}
-          style={
-            {
-              "--col-size": columnSizes[cell.column.id].size,
-              "--col-grow": columnSizes[cell.column.id].grow,
-            } as CSSProperties
-          }
-        >
-          <FlexRender cell={cell} />
-        </TableCell>
-      ))}
+      {row.getVisibleCells().map((cell, cellIndex) => {
+        const columnId = cell.column.id;
+        const kind = bodyCellKind(columnId, stickyColumnId);
+        const sorted = cell.column.getIsSorted() !== false;
+        return (
+          <TableCell
+            key={cell.id}
+            onClick={
+              columnId === selectColumnId
+                ? (event) => {
+                    onSelectCellClick(rowId, event);
+                  }
+                : undefined
+            }
+            // The sticky cells draw the row's fills themselves, opaque, so
+            // scrolled cells do not show through; see TableCell `sticky-select`.
+            variant={
+              kind === "select"
+                ? "sticky-select"
+                : kind === "sticky"
+                  ? "sticky-first"
+                  : "grid"
+            }
+            data-sorted={kind !== "select" && sorted ? true : undefined}
+            className={clsx(
+              // No ellipsis: text-overflow has no effect on a flex container,
+              // so overflow-hidden is all `truncate` did.
+              "flex h-(--grid-row-h) w-(--col-size) min-w-(--col-size) grow-(--col-grow) items-center overflow-hidden last:mr-2",
+              kind === "select" && "sticky left-0 z-1 justify-center p-0",
+              kind === "sticky" &&
+                "sticky left-(--select-col-size,0px) z-1 justify-start p-0.5",
+              kind === "plain" && "justify-start p-0.5",
+            )}
+            style={
+              {
+                "--col-size": `var(${columnSizeVariable(cellIndex)}, ${columnSizes[columnId].size})`,
+                "--col-grow": `var(${columnGrowVariable(cellIndex)}, ${columnSizes[columnId].grow})`,
+              } as CSSProperties
+            }
+          >
+            <FlexRender cell={cell} />
+          </TableCell>
+        );
+      })}
     </TableRow>
   );
 }, areBodyRowPropsEqual);
+
+/** Sets each visible column's width and grow on the table, in visible order, for the body cells' `var()` reads. */
+function writeColumnSizeVariables(
+  element: HTMLTableElement | null,
+  table: ReactTable<DataTableFeatures, DataRow>,
+  columnSizes: ColumnSizes,
+) {
+  if (!element) return;
+  table.getVisibleLeafColumns().forEach((column, index) => {
+    const sizes = columnSizes[column.id] as ColumnSizes[string] | undefined;
+    if (!sizes) return;
+    element.style.setProperty(columnSizeVariable(index), sizes.size);
+    element.style.setProperty(columnGrowVariable(index), sizes.grow);
+  });
+}
 
 function DataTableBody({
   table,
@@ -1224,22 +1430,52 @@ function DataTableBody({
   onActiveRowChange,
   errorMessage,
   emptyMessage = "No results",
+  emptyAction,
   isLoading = false,
   isRefreshing = false,
   skeletonRowCount = 20,
+  density,
+  cursorRowId,
+  stickyColumnId,
+  firstBodyRowIndex,
+  onVirtualizerReady,
 }: DataTableBodyProps) {
   "use no memo";
+  const rowHeight = gridRowHeightPx[density];
   // useFlushSync stays at its default (true): false would defer the render past
   // the scroll frame and flash blank rows on a fast scroll.
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollElement,
-    estimateSize: () => 24,
+    estimateSize: () => rowHeight,
     overscan: 10,
     getItemKey: (index) => rows[index]?.id ?? index,
   });
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
+
+  // `estimateSize` is not among the options virtual-core memoizes its
+  // measurements on, so a density change has to drop them itself.
+  const measuredDensityRef = useRef(density);
+  useLayoutEffect(() => {
+    if (measuredDensityRef.current === density) return;
+    measuredDensityRef.current = density;
+    rowVirtualizer.measure();
+  });
+
+  // One API object for the body's life, reading the latest virtualizer.
+  const virtualizerRef = useRef(rowVirtualizer);
+  useLayoutEffect(() => {
+    virtualizerRef.current = rowVirtualizer;
+  });
+  const [virtualizerApi] = useState<VirtualizerApi>(() => ({
+    scrollToIndex: (index) => {
+      virtualizerRef.current.scrollToIndex(index, { align: "auto" });
+    },
+  }));
+  useEffect(() => {
+    onVirtualizerReady?.(virtualizerApi);
+  }, [onVirtualizerReady, virtualizerApi]);
 
   const latestRef = useRef<BodyRowLatest>({
     table,
@@ -1263,14 +1499,13 @@ function DataTableBody({
   // compare on this identity.
   const [handlers] = useState(() => createBodyRowHandlers(latestRef));
 
-  // Integer-like column ids ("1", "2") iterate in numeric order whatever the
-  // header order.
+  // The visible columns in order, with their sort; widths are left out, since
+  // cells read them from the table's variables. Built from the leaf columns
+  // because integer-like column ids ("1", "2") iterate in numeric order
+  // whatever the header order.
   const columnSignature = table
-    .getFlatHeaders()
-    .map(({ column }) => {
-      const { size, grow } = columnSizes[column.id];
-      return `${column.id}:${size}:${grow}`;
-    })
+    .getVisibleLeafColumns()
+    .map((column) => `${column.id}:${String(column.getIsSorted())}`)
     .join("|");
 
   return (
@@ -1288,16 +1523,26 @@ function DataTableBody({
         Array.from({ length: skeletonRowCount }, (_, rowIdx) => (
           <TableRow
             key={rowIdx}
-            className="absolute top-(--row-top) flex h-6 w-full"
-            style={{ "--row-top": `${String(rowIdx * 24)}px` } as CSSProperties}
+            variant="grid"
+            {...gridRowAttributes({
+              index: rowIdx,
+              selected: false,
+              active: false,
+            })}
+            className="absolute top-(--row-top) flex h-(--grid-row-h) w-full"
+            style={
+              {
+                "--row-top": `${String(rowIdx * rowHeight)}px`,
+              } as CSSProperties
+            }
           >
             {table.getVisibleLeafColumns().map((col, colIdx) => (
               <TableCell
                 key={col.id}
                 variant="grid"
                 className={clsx(
-                  "flex h-6 w-(--col-size) min-w-(--col-size) grow-(--col-grow) items-center last:mr-2",
-                  col.id === "__select__" ? "justify-center p-0" : "p-0.5",
+                  "flex h-(--grid-row-h) w-(--col-size) min-w-(--col-size) grow-(--col-grow) items-center last:mr-2",
+                  col.id === selectColumnId ? "justify-center p-0" : "p-0.5",
                 )}
                 style={
                   {
@@ -1306,7 +1551,7 @@ function DataTableBody({
                   } as CSSProperties
                 }
               >
-                {col.id === "__select__" ? (
+                {col.id === selectColumnId ? (
                   <Skeleton className="size-3.5 rounded-sm" />
                 ) : (
                   <Skeleton
@@ -1323,7 +1568,7 @@ function DataTableBody({
           </TableRow>
         ))
       ) : rows.length === 0 ? (
-        <TableRow className="flex h-6 w-full items-center">
+        <TableRow className="flex h-(--grid-row-h) w-full items-center">
           <TableCell
             colSpan={table.getVisibleLeafColumns().length}
             className="w-full justify-start p-0.5 text-left"
@@ -1331,7 +1576,10 @@ function DataTableBody({
             {errorMessage ? (
               <span className="text-destructive">{errorMessage}</span>
             ) : (
-              <span className="text-muted-foreground">{emptyMessage}</span>
+              <span className="flex items-center gap-2">
+                <span className="text-muted-foreground">{emptyMessage}</span>
+                {emptyAction}
+              </span>
             )}
           </TableCell>
         </TableRow>
@@ -1344,10 +1592,18 @@ function DataTableBody({
               row={row}
               rowId={row.id}
               original={row.original}
+              index={virtualRow.index}
               selected={row.getIsSelected()}
+              active={row.id === cursorRowId}
               start={virtualRow.start}
               columnSizes={columnSizes}
               columnSignature={columnSignature}
+              stickyColumnId={stickyColumnId}
+              ariaRowIndex={
+                firstBodyRowIndex === undefined
+                  ? undefined
+                  : firstBodyRowIndex + virtualRow.index
+              }
               onRowClick={handlers.onRowClick}
               onSelectCellClick={handlers.onSelectCellClick}
               onRowMouseDown={handlers.onRowMouseDown}
@@ -1370,26 +1626,21 @@ function computeAutoColumnSizes(
   if (!ctx) return {};
 
   const cellFont = "12px system-ui, sans-serif";
-  const headerFont = "bold 12px system-ui, sans-serif";
+  // Semibold: the sort pill's sorted state, its widest.
+  const headerFont = "600 12px system-ui, sans-serif";
 
   const sizes: Record<string, number> = {};
 
-  // Layout overhead beyond glyph width: header th px-2 + pr-2 + sorted gap =
-  // 32px, cell px-0.5 = 4px.
-  const headerOverhead = 32;
+  // Layout overhead beyond glyph width: the header's sort pill and padding
+  // (`headerChromeWidth`), cell px-0.5 = 4px.
   const cellOverhead = 4;
 
   for (const col of columns) {
+    // The whole label on one line: the sort pill truncates, it does not wrap.
     ctx.font = headerFont;
-    const longestWord = col.label
-      .split(/\s+/)
-      .reduce(
-        (a, b) =>
-          ctx.measureText(a).width >= ctx.measureText(b).width ? a : b,
-        "",
-      );
     const effectiveHeaderWidth =
-      Math.ceil(ctx.measureText(longestWord).width * 1.1) + headerOverhead;
+      Math.ceil(ctx.measureText(col.label.trim()).width * 1.1) +
+      headerChromeWidth;
 
     ctx.font = cellFont;
     let effectiveContentWidth = 0;

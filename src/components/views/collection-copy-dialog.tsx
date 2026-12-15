@@ -10,10 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatInteger } from "@/lib/number-format";
 
 export type CopyColumnMode = "all" | "visible";
 
-interface CollectionCopyDialogProps {
+export interface CollectionCopyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   label: string;
@@ -104,7 +105,7 @@ export function CollectionCopyDialog({
       <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>
-            Copy selected {label} ({selectedCount.toLocaleString()})
+            Copy selected {label} ({formatInteger(selectedCount)})
           </DialogTitle>
           <DialogDescription>
             Copy the selected rows as tab-separated values. Selected Columns

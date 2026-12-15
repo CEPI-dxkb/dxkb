@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,8 @@ export interface CopyToDialogProps {
   ) => Promise<void>;
   isCopying: boolean;
   mode?: "copy" | "move";
+  /** Where focus goes when it closes: the rail tile that opened it. */
+  finalFocus?: RefObject<HTMLElement | null>;
 }
 
 export function CopyToDialog({
@@ -38,6 +41,7 @@ export function CopyToDialog({
   onConfirm,
   isCopying,
   mode = "copy",
+  finalFocus,
 }: CopyToDialogProps) {
   const [destinationPath, setDestinationPath] = React.useState<string | null>(
     null,
@@ -90,7 +94,10 @@ export function CopyToDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-full max-h-[90vh] max-w-lg flex-col overflow-hidden sm:max-w-xl md:max-h-[70vh] md:max-w-2xl lg:max-w-4xl">
+      <DialogContent
+        className="flex h-full max-h-[90vh] max-w-lg flex-col overflow-hidden sm:max-w-xl md:max-h-[70vh] md:max-w-2xl lg:max-w-4xl"
+        finalFocus={finalFocus}
+      >
         <DialogHeader className="shrink-0">
           <DialogTitle className="mr-8">{title}</DialogTitle>
         </DialogHeader>

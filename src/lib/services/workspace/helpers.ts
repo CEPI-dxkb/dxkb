@@ -1,3 +1,4 @@
+import { formatInteger } from "@/lib/number-format";
 import { sanitizePathSegment } from "./path-utils";
 import {
   ValidWorkspaceObjectTypes,
@@ -10,9 +11,8 @@ import type {
   ResolvedPathObject,
   JobResultTaskData,
 } from "./types";
-import { isFolder, isFolderType } from "./utils";
+import { isFolder } from "./utils";
 import type { WorkspaceItem } from "./domain";
-import type { WorkspaceSortConfig } from "@/types/workspace-browser";
 import { hasWorkspaceWritePermission } from "./path-utils";
 
 /**
@@ -127,68 +127,52 @@ export function hasWriteAccess(item: WorkspaceItem): boolean {
   );
 }
 
-// Hoisted collators: options passed to localeCompare build an ICU collator per
-// call.
-const nameBaseCollator = new Intl.Collator(undefined, {
-  sensitivity: "base",
-  numeric: true,
-});
-const nameCaseCollator = new Intl.Collator(undefined, {
-  caseFirst: "upper",
-  numeric: true,
-});
+const editPermissions = new Set(["o", "a", "w"]);
 
-export function sortItems(
-  items: WorkspaceItem[],
-  sort: WorkspaceSortConfig,
-): WorkspaceItem[] {
-  return [...items].sort((a, b) => {
-    const aIsFolder = isFolderType(a.type);
-    const bIsFolder = isFolderType(b.type);
+/**
+ * Whether the user can change an item (move it, edit its type, delete it): their own permission
+ * decides, not the global one (unlike `hasWriteAccess`). The Workspace rail's edit tiles and the
+ * details panel's Type select follow it.
+ */
+export function canEditWorkspaceItem(item: WorkspaceItem): boolean {
+  return editPermissions.has(item.permissions?.user ?? "");
+}
 
-    if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
-
-    let comparison = 0;
-    switch (sort.field) {
-      case "name": {
-        // Text-starting names sort before digit-starting names, matching
-        // BV-BRC's default workspace sort.
-        const aDigit = /^\d/.test(a.name);
-        const bDigit = /^\d/.test(b.name);
-        if (aDigit !== bDigit) {
-          comparison = aDigit ? 1 : -1;
-        } else {
-          // Case-insensitive natural order, with uppercase before lowercase as
-          // tiebreaker.
-          comparison =
-            nameBaseCollator.compare(a.name, b.name) ||
-            nameCaseCollator.compare(a.name, b.name);
-        }
-        break;
-      }
-      case "size":
-        comparison = a.size - b.size;
-        break;
-      case "ownerId":
-        comparison = (a.ownerId ?? "").localeCompare(b.ownerId ?? "");
-        break;
-      case "createdAt":
-        comparison = (a.timestamp ?? 0) - (b.timestamp ?? 0);
-        break;
-      case "type":
-        comparison = a.type.localeCompare(b.type);
-        break;
-      default:
-        comparison = 0;
-    }
-
-    return sort.direction === "asc" ? comparison : -comparison;
-  });
+/** An item's member count as the details panel shows it: "Only me", "3 members", "—" for none. */
+export function formatMemberCount(count: number): string {
+  if (count <= 0) return "—";
+  if (count === 1) return "Only me";
+  return `${formatInteger(count)} members`;
 }
 
 export function formatOwner(ownerId: string): string {
   if (!ownerId) return "—";
   return ownerId.replace(/@bvbrc$/, "");
+}
+
+/** What the Owner column shows: "me" for the signed-in user's own items, else `formatOwner`. */
+export function ownerDisplayName(
+  ownerId: string,
+  currentOwnerId: string | undefined,
+): string {
+  if (currentOwnerId && ownerId === currentOwnerId) return "me";
+  return formatOwner(ownerId);
+}
+
+const ownerAvatarTones = ["info", "teal", "violet", "success"] as const;
+
+/**
+ * The tone of an owner's initial avatar in the Workspace list: the same owner always gets the
+ * same one (the sum of the id's character codes, modulo the four tones).
+ */
+export function ownerAvatarTone(
+  ownerId: string,
+): (typeof ownerAvatarTones)[number] {
+  let sum = 0;
+  for (let index = 0; index < ownerId.length; index += 1) {
+    sum += ownerId.charCodeAt(index);
+  }
+  return ownerAvatarTones[sum % ownerAvatarTones.length];
 }
 
 // Hoisted: building an Intl object per call costs far more than formatting.

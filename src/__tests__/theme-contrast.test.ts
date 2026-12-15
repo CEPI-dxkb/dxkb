@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { isOklchInSrgbGamut } from "@/test-helpers/oklch-contrast";
 
 const repoRoot = resolve(__dirname, "..", "..");
 
@@ -313,6 +315,641 @@ describe("theme contrast: page-title", () => {
       expect(ratio, "page-title on the services page").toBeGreaterThanOrEqual(
         largeTextContrast + pageTitleMargin,
       );
+    },
+  );
+});
+
+describe("theme contrast: grid tokens", () => {
+  const fills = [
+    "--card",
+    "--grid-hover",
+    "--grid-stripe",
+    "--grid-selected",
+    "--grid-selected-stripe",
+    "--grid-open",
+  ];
+  const srgbOf = (scope: Scope, name: string) =>
+    oklabToSrgb(resolveVariable(name, scope));
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps grid text, marker, stripe and rail tokens above their floors",
+    (theme, block) => {
+      const dark = theme?.endsWith("dark") ?? false;
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        const info = srgbOf(scope, "--info");
+        const surfaces = fills.flatMap((fill) => {
+          const base = srgbOf(scope, fill);
+          // The sorted-column overlay is bg-info/6 (bg-info/8 in dark).
+          return [base, paintOver(info, dark ? 0.08 : 0.06, base)];
+        });
+        for (const text of [
+          "--foreground",
+          "--grid-link",
+          "--grid-muted-foreground",
+        ]) {
+          for (const surface of surfaces) {
+            expect(
+              srgbContrast(srgbOf(scope, text), surface),
+              `${String(theme)} ${where} ${text}`,
+            ).toBeGreaterThanOrEqual(minimumContrast);
+          }
+        }
+        for (const fill of ["--grid-selected", "--grid-selected-stripe"]) {
+          expect(
+            contrast(scope, "--grid-active", fill),
+            `${String(theme)} ${where} marker on ${fill}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+        expect(
+          contrast(scope, "--grid-stripe", "--card"),
+          `${String(theme)} ${where} stripe`,
+        ).toBeGreaterThanOrEqual(1.05);
+        // A selected row must read as selected, and a hovered one as hovered.
+        expect(
+          contrast(scope, "--grid-selected", "--card"),
+          `${String(theme)} ${where} selected vs card`,
+        ).toBeGreaterThanOrEqual(1.05);
+        expect(
+          contrast(scope, "--grid-selected-stripe", "--grid-stripe"),
+          `${String(theme)} ${where} selected stripe vs stripe`,
+        ).toBeGreaterThanOrEqual(1.05);
+        expect(
+          contrast(scope, "--grid-hover", "--card"),
+          `${String(theme)} ${where} hover vs card`,
+        ).toBeGreaterThanOrEqual(1.05);
+        expect(
+          contrast(scope, "--grid-hover", "--grid-stripe"),
+          `${String(theme)} ${where} hover vs stripe`,
+        ).toBeGreaterThanOrEqual(1.02);
+        // The folder picker's open row (the folder open in the next column) must read apart from
+        // a plain and a striped row (plan Task 5.7: `--grid-hover` sat 1.03 from the stripe).
+        for (const fill of ["--card", "--grid-stripe"]) {
+          expect(
+            contrast(scope, "--grid-open", fill),
+            `${String(theme)} ${where} open row vs ${fill}`,
+          ).toBeGreaterThanOrEqual(1.1);
+        }
+        // The footer's links (`Button variant="grid-link"`) sit on the footer's `--muted`.
+        expect(
+          contrast(scope, "--grid-link", "--muted"),
+          `${String(theme)} ${where} footer link on muted`,
+        ).toBeGreaterThanOrEqual(minimumContrast);
+      }
+      for (const fill of ["--rail-destructive", "--rail-destructive-hover"]) {
+        expect(
+          contrast(themeScope(block), "--rail-destructive-foreground", fill),
+          `${String(theme)} rail foreground on ${fill}`,
+        ).toBeGreaterThanOrEqual(minimumContrast);
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s declares --grid-open as a literal, not a mix of other tokens",
+    (theme, block) => {
+      expect(block.values.get("--grid-open") ?? "", String(theme)).toMatch(
+        /^oklch\(/,
+      );
+    },
+  );
+
+  it("draws the grid footers' links in the grid-link button variant, which paints text-grid-link", () => {
+    const variantSource = readFileSync(
+      join(repoRoot, "src/components/ui/button-variants.ts"),
+      "utf8",
+    );
+    const gridLink = /"grid-link":\s*"([^"]+)"/.exec(variantSource)?.[1] ?? "";
+    expect(gridLink.split(/\s+/)).toContain("text-grid-link");
+    // `grid-footer.test.tsx` renders GridFooter's links; these two footers have no render test.
+    for (const file of [
+      "src/components/jobs/jobs-footer.tsx",
+      "src/components/workspace/workspace-footer.tsx",
+    ]) {
+      const source = readFileSync(join(repoRoot, file), "utf8");
+      expect(source, file).toContain('variant="grid-link"');
+    }
+  });
+});
+
+/**
+ * The panel tones (plan §5.1): a band or `Badge variant="tone"` paints the tone at a small share over the card (or over
+ * `--muted`, for a band inside a muted section), keeps its text `--foreground`, and draws its icon or dot in the tone
+ * itself. The emblem's border is the tone at a larger share over the card. These shares are the `data-tone` classes of
+ * `Badge variant="tone"` (`src/components/ui/badge.tsx`) and of `PanelBand` (`src/components/detail-panel/panel-band.tsx`);
+ * the first test below reads them from those files and fails when they drift from this table.
+ *
+ * Success, teal and violet read from `--tone-*` tokens: `--success` and `--chart-6` are under 3:1 as an icon on their
+ * own tint in the light themes (2.0 to 2.8), `--chart-4` is under it on `--muted`, and violet-light's `--chart-4` is
+ * yellow. The light themes declare darker literals for them; the dark ones repeat their `--success` and `--chart-4`
+ * literals and bring `--chart-6` (chroma 0.18, outside sRGB) into the gamut at chroma 0.12 (violet-dark's `--chart-4`
+ * too: 0.265 to 0.24). The destructive border is at 50% because bvbrc-dark's `--destructive` at 40% is 1.35 against
+ * its card.
+ */
+const panelTones = [
+  { tone: "success", color: "--tone-success", tint: 0.12, border: 0.4 },
+  { tone: "destructive", color: "--destructive", tint: 0.1, border: 0.5 },
+  { tone: "warning", color: "--warning", tint: 0.12, border: 0.45 },
+  { tone: "info", color: "--info", tint: 0.1, border: 0.35 },
+  { tone: "teal", color: "--tone-teal", tint: 0.12, border: 0.45 },
+  { tone: "violet", color: "--tone-violet", tint: 0.12, border: 0.45 },
+  // Neutral tints with the foreground and draws its icon in muted-foreground; its emblem border is `border-border`.
+  {
+    tone: "neutral",
+    color: "--foreground",
+    tint: 0.05,
+    icon: "--muted-foreground",
+  },
+] as const;
+
+const kickerTextShare = 0.75;
+/** A non-text mark (an icon, a dot) needs 3:1 against what it sits on. */
+const nonTextContrast = 3;
+/** Not a WCAG floor: the least an emblem border may differ from the card and still be seen. */
+const emblemBorderContrast = 1.5;
+
+/**
+ * The source files whose `data-[tone=…]` classes paint the tones: the tint (`bg-`) and the border (`border-`), each with
+ * the modules it takes its resting look from. `PanelBand`'s strip, with the neutral tint, is `bandFrame`, which it
+ * imports from its placeholder's module (kept apart so the pages' first loads do not carry the band).
+ */
+const panelToneSources: readonly (readonly [
+  file: string,
+  frameFiles: readonly string[],
+])[] = [
+  ["src/components/ui/badge.tsx", []],
+  [
+    "src/components/detail-panel/panel-band.tsx",
+    ["src/components/detail-panel/panel-band-placeholder.tsx"],
+  ],
+];
+
+describe("theme contrast: panel tones", () => {
+  const srgbOf = (scope: Scope, name: string) =>
+    oklabToSrgb(resolveVariable(name, scope));
+
+  it.each(panelToneSources)(
+    "%s paints each tone with the tint and border shares this test checks",
+    (file, frameFiles) => {
+      const source = readFileSync(join(repoRoot, file), "utf8");
+      const frames = frameFiles
+        .map((frameFile) => readFileSync(join(repoRoot, frameFile), "utf8"))
+        .join("\n");
+      const painted: Record<string, { bg: string[]; border: string[] }> = {};
+      for (const [, tone, property, color, share] of source.matchAll(
+        /data-\[tone=(\w+)\]:(bg|border)-([\w-]+)\/(\d+)/g,
+      )) {
+        painted[tone] ??= { bg: [], border: [] };
+        painted[tone][property as "bg" | "border"].push(`${color}/${share}`);
+      }
+      const expected: Record<string, { bg: string[]; border: string[] }> = {};
+      for (const spec of panelTones) {
+        if (!("border" in spec)) continue;
+        const color = spec.color.replace(/^--/, "");
+        expected[spec.tone] = {
+          bg: [`${color}/${String(Math.round(spec.tint * 100))}`],
+          border: [`${color}/${String(Math.round(spec.border * 100))}`],
+        };
+      }
+      expect(painted).toEqual(expected);
+      // Neutral is the resting look, with no `data-tone` class.
+      expect(`${source}\n${frames}`).toContain("bg-foreground/5");
+      expect(source).toContain("border-border");
+    },
+  );
+
+  // The neutral tint is read from the frame module (`panel-band-placeholder.tsx`), so the band
+  // must draw its strip from it.
+  it("PanelBand draws its strip from bandFrame", () => {
+    const source = readFileSync(
+      join(repoRoot, "src/components/detail-panel/panel-band.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(
+      /import\s*\{[^}]*\bbandFrame\b[^}]*\}\s*from\s*"\.\/panel-band-placeholder"/,
+    );
+    expect(source).toMatch(/\bcn\([^)]*\bbandFrame\b/);
+  });
+
+  // A chip sits on the band, so its tint is painted over the band's tint.
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps chip text readable on a chip tint over a band tint",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const foreground = srgbOf(scope, "--foreground");
+      for (const surface of ["--card", "--muted"] as const) {
+        for (const band of panelTones) {
+          const bandTint = paintOver(
+            srgbOf(scope, band.color),
+            band.tint,
+            srgbOf(scope, surface),
+          );
+          for (const chip of panelTones) {
+            const chipTint = paintOver(
+              srgbOf(scope, chip.color),
+              chip.tint,
+              bandTint,
+            );
+            expect(
+              srgbContrast(foreground, chipTint),
+              `${String(theme)} text on a ${chip.tone} chip on a ${band.tone} band over ${surface}`,
+            ).toBeGreaterThanOrEqual(minimumContrast);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps tone text, icons and emblem borders above their floors",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const foreground = srgbOf(scope, "--foreground");
+      const card = srgbOf(scope, "--card");
+      for (const spec of panelTones) {
+        const color = srgbOf(scope, spec.color);
+        const icon = "icon" in spec ? srgbOf(scope, spec.icon) : color;
+        for (const surface of ["--card", "--muted"] as const) {
+          const tint = paintOver(color, spec.tint, srgbOf(scope, surface));
+          expect(
+            srgbContrast(foreground, tint),
+            `${String(theme)} text on the ${spec.tone} tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+          // The band's kicker is `text-foreground/75`.
+          expect(
+            srgbContrast(paintOver(foreground, kickerTextShare, tint), tint),
+            `${String(theme)} kicker on the ${spec.tone} tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+          expect(
+            srgbContrast(icon, tint),
+            `${String(theme)} ${spec.tone} icon on its tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(nonTextContrast);
+        }
+        if ("border" in spec) {
+          expect(
+            srgbContrast(paintOver(color, spec.border, card), card),
+            `${String(theme)} ${spec.tone} emblem border on the card`,
+          ).toBeGreaterThanOrEqual(emblemBorderContrast);
+        }
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s declares the --tone-* tokens as literals inside the sRGB gamut, so the measured contrast is the painted one",
+    (theme, block) => {
+      for (const name of ["--tone-success", "--tone-teal", "--tone-violet"]) {
+        // A literal in every block, never an alias of another token.
+        const value = block.values.get(name) ?? "";
+        expect(value, `${String(theme)} ${name}`).toMatch(/^oklch\(/);
+        expect(isOklchInSrgbGamut(value), `${String(theme)} ${name}`).toBe(
+          true,
+        );
+      }
+    },
+  );
+});
+
+/**
+ * The Jobs footer's status chips (`Button variant="status-chip"`, `button-variants.ts`): the rest tint is the panel tone's
+ * (checked above), and a pressed chip paints the tone at a larger share, with the text still `--foreground` and a check in
+ * foreground (a resting chip's tone icon is the panel tones' 3:1 check; the tone is under 3:1 on the deeper fill in some
+ * themes, so a pressed chip draws its check in `--foreground`, which the text check covers). The footer is `--muted`; the
+ * card is checked too, for a chip used elsewhere.
+ */
+const chipPressedFills = [
+  { tone: "success", color: "--tone-success", fill: 0.3 },
+  { tone: "destructive", color: "--destructive", fill: 0.25 },
+  { tone: "warning", color: "--warning", fill: 0.3 },
+  { tone: "info", color: "--info", fill: 0.25 },
+  { tone: "neutral", color: "--foreground", fill: 0.15 },
+] as const;
+
+describe("theme contrast: status chips", () => {
+  const variantSource = readFileSync(
+    join(repoRoot, "src/components/ui/button-variants.ts"),
+    "utf8",
+  );
+  const chipClasses =
+    /"status-chip":\s*"([^"]+)"/.exec(variantSource)?.[1] ?? "";
+
+  it("paints the rest and pressed fills this test checks", () => {
+    const painted = (prefix: string) =>
+      Object.fromEntries(
+        [
+          ...chipClasses.matchAll(
+            new RegExp(
+              `(?:^| )${prefix}data-\\[tone=(\\w+)\\]:bg-([\\w-]+)/(\\d+)`,
+              "g",
+            ),
+          ),
+        ].map(([, tone, color, share]) => [tone, `${color}/${share}`]),
+      );
+    const rest: Record<string, string> = {};
+    const pressed: Record<string, string> = {};
+    for (const spec of panelTones) {
+      if (spec.tone === "neutral") continue;
+      rest[spec.tone] = `${spec.color.replace(/^--/, "")}/${String(Math.round(spec.tint * 100))}`;
+    }
+    for (const spec of chipPressedFills) {
+      if (spec.tone === "neutral") continue;
+      pressed[spec.tone] = `${spec.color.replace(/^--/, "")}/${String(Math.round(spec.fill * 100))}`;
+    }
+    // Teal and violet are panel tones a chip never takes.
+    delete rest.teal;
+    delete rest.violet;
+    expect(painted("")).toEqual(rest);
+    expect(painted("aria-pressed:")).toEqual(pressed);
+    expect(chipClasses).toContain("bg-foreground/5");
+    expect(chipClasses).toContain("aria-pressed:bg-foreground/15");
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps chip text (and the check) readable on a pressed chip",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const srgbOf = (name: string) => oklabToSrgb(resolveVariable(name, scope));
+      const foreground = srgbOf("--foreground");
+      for (const spec of chipPressedFills) {
+        const color = srgbOf(spec.color);
+        for (const surface of ["--card", "--muted"] as const) {
+          const fill = paintOver(color, spec.fill, srgbOf(surface));
+          expect(
+            srgbContrast(foreground, fill),
+            `${String(theme)} text on a pressed ${spec.tone} chip over ${surface}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+        }
+      }
+    },
+  );
+});
+
+/**
+ * The Workspace file list (plan Task 5.2b): a type chip paints its kind's `--file-*` token at 12% over the row fill and
+ * draws the icon in the token itself; the neutral chip paints `--foreground` at 6% and draws the icon in
+ * `--grid-muted-foreground`. An owner avatar paints a tone tint (or `--foreground` at 5%) and draws its initial in
+ * `--foreground`. A row is `--card` at rest, `--grid-hover` hovered, `--grid-selected` selected and
+ * `--grid-selected-stripe` selected and hovered (the list has no stripes). The shares are read from the source files.
+ */
+const fileKinds = [
+  "folder",
+  "job",
+  "group",
+  "sequence",
+  "alignment",
+  "structure",
+] as const;
+const filesFills = [
+  "--card",
+  "--grid-hover",
+  "--grid-selected",
+  "--grid-selected-stripe",
+] as const;
+const readSource = (file: string) =>
+  readFileSync(join(repoRoot, file), "utf8");
+const fileChipSource = () =>
+  readSource("src/components/workspace/workspace-type-chip.tsx");
+const avatarSource = () => readSource("src/components/ui/avatar.tsx");
+
+/** The chip tints `workspace-type-chip.tsx` paints, by kind. */
+function chipTints() {
+  return [
+    ...fileChipSource().matchAll(/data-\[kind=(\w+)\]:bg-file-(\w+)\/(\d+)/g),
+  ].map(([, kind, token, share]) => ({ kind, token, share }));
+}
+
+/** The owner avatar tints `avatar.tsx` paints, by tone. */
+function avatarTints() {
+  return [
+    ...avatarSource().matchAll(/data-\[tone=(\w+)\]:bg-([\w-]+)\/(\d+)/g),
+  ].map(([, tone, color, share]) => ({
+    tone,
+    color: `--${color}`,
+    share: Number(share) / 100,
+  }));
+}
+
+describe("theme contrast: file list", () => {
+
+  it("paints every kind's chip in its own token at 12%, and the neutral chip in the foreground at 6%", () => {
+    const source = fileChipSource();
+    const tints = chipTints();
+    expect(tints.map((tint) => tint.kind).sort()).toEqual(
+      [...fileKinds].sort(),
+    );
+    for (const tint of tints) {
+      expect(tint.token, tint.kind).toBe(tint.kind);
+      expect(tint.share, tint.kind).toBe("12");
+      expect(source).toContain(
+        `data-[kind=${tint.kind}]:text-file-${tint.kind}`,
+      );
+    }
+    expect(source).toContain("bg-foreground/6");
+    expect(source).toContain("text-grid-muted-foreground");
+  });
+
+  it("paints the owner avatars with the tones the owner column picks", () => {
+    expect(
+      avatarTints()
+        .map((tint) => tint.tone)
+        .sort(),
+    ).toEqual(["info", "success", "teal", "violet"]);
+    expect(avatarSource()).toContain("bg-foreground/5");
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the chip icons at 3:1 and the avatar initials at 4.5:1 on every row fill",
+    (theme, block) => {
+      const avatars = [
+        ...avatarTints(),
+        { tone: "neutral", color: "--foreground", share: 0.05 },
+      ];
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        const srgbOf = (name: string) =>
+          oklabToSrgb(resolveVariable(name, scope));
+        const foreground = srgbOf("--foreground");
+        for (const fill of filesFills) {
+          const row = srgbOf(fill);
+          for (const kind of fileKinds) {
+            const color = srgbOf(`--file-${kind}`);
+            expect(
+              srgbContrast(color, paintOver(color, 0.12, row)),
+              `${String(theme)} ${where} ${kind} icon on its tint over ${fill}`,
+            ).toBeGreaterThanOrEqual(nonTextContrast);
+          }
+          expect(
+            srgbContrast(
+              srgbOf("--grid-muted-foreground"),
+              paintOver(foreground, 0.06, row),
+            ),
+            `${String(theme)} ${where} neutral icon over ${fill}`,
+          ).toBeGreaterThanOrEqual(nonTextContrast);
+          for (const tint of avatars) {
+            expect(
+              srgbContrast(
+                foreground,
+                paintOver(srgbOf(tint.color), tint.share, row),
+              ),
+              `${String(theme)} ${where} initial on the ${tint.tone} avatar over ${fill}`,
+            ).toBeGreaterThanOrEqual(minimumContrast);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s declares the --file-* tokens as literals inside the sRGB gamut",
+    (theme, block) => {
+      for (const kind of fileKinds) {
+        const name = `--file-${kind}`;
+        const value = block.values.get(name) ?? "";
+        expect(value, `${String(theme)} ${name}`).toMatch(/^oklch\(/);
+        expect(isOklchInSrgbGamut(value), `${String(theme)} ${name}`).toBe(
+          true,
+        );
+      }
+    },
+  );
+});
+
+/** The `className` string a component file paints on its one element, split into classes. */
+function classesIn(file: string): string[] {
+  return (/className="([^"]+)"/.exec(readSource(file))?.[1] ?? "").split(/\s+/);
+}
+
+/**
+ * The toolbar's active dot (`GridActiveDot`): the mark on the folded search, the More trigger and
+ * the Columns trigger. A non-text mark, so its fill holds 3:1 against its ring (`border-background`)
+ * and against the card the toolbar sits on. The fills are read from the component: the resting
+ * `bg-*` in the light themes and the `dark:bg-*` in the dark ones.
+ */
+describe("theme contrast: toolbar active dot", () => {
+  const dotFile = "src/components/shared/grid/grid-active-dot.tsx";
+
+  function dotFill(dark: boolean): string {
+    const classes = classesIn(dotFile);
+    const light = classes.find((name) => name.startsWith("bg-"));
+    // With no `dark:` fill, the dark themes paint the resting one, as in CSS.
+    const fill = dark
+      ? (classes.find((name) => name.startsWith("dark:bg-")) ?? light)
+      : light;
+    if (fill === undefined) throw new Error(`${dotFile} paints no fill`);
+    return `--${fill.replace(/^(dark:)?bg-/, "")}`;
+  }
+
+  it("draws its ring in the page background", () => {
+    expect(classesIn(dotFile)).toContain("border-background");
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the dot at 3:1 on its ring and on the card",
+    (theme, block) => {
+      const fill = dotFill(theme?.endsWith("-dark") ?? false);
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        for (const surface of ["--background", "--card"]) {
+          expect(
+            contrast(scope, fill, surface),
+            `${String(theme)} ${where} ${fill} dot on ${surface}`,
+          ).toBeGreaterThanOrEqual(nonTextContrast);
+        }
+      }
+    },
+  );
+});
+
+/**
+ * The upload dialog (`WorkspaceUploadPanel` in `upload-dialog.tsx`): the drop zone and the file
+ * table's header row paint `--muted` at a small share over the dialog's `--background`, and their
+ * labels are `--grid-muted-foreground` (`--muted-foreground` was 4.23:1 and 4.42:1 there in
+ * dxkb-light). The shares are read from the panel.
+ */
+describe("theme contrast: the upload dialog", () => {
+  const panelFile = "src/components/workspace/upload-panel.tsx";
+
+  function mutedShares(): number[] {
+    const shares = [...readSource(panelFile).matchAll(/bg-muted\/(\d+)/g)].map(
+      ([, share]) => Number(share) / 100,
+    );
+    return [...new Set(shares)].sort();
+  }
+
+  it("paints the drop zone and the header row in muted tints and labels them in grid-muted-foreground", () => {
+    expect(mutedShares()).toEqual([0.3, 0.5]);
+    const source = readSource(panelFile);
+    expect(source).toContain("text-grid-muted-foreground");
+    // The two labels axe measured are on the grid token; `upload-dialog.test.tsx` checks the
+    // rendered header cells and drop hint.
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps grid-muted-foreground at 4.5:1 on every muted tint over the dialog",
+    (theme, block) => {
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        const srgbOf = (name: string) =>
+          oklabToSrgb(resolveVariable(name, scope));
+        for (const share of mutedShares()) {
+          expect(
+            srgbContrast(
+              srgbOf("--grid-muted-foreground"),
+              paintOver(srgbOf("--muted"), share, srgbOf("--background")),
+            ),
+            `${String(theme)} ${where} label on muted/${String(share * 100)}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+        }
+      }
+    },
+  );
+});
+
+/**
+ * The destructive button (`Button variant="destructive"`: the Workspace Delete and Jobs Kill
+ * confirms, the Copilot session delete, the Vaxpipe cancel) is the solid fill the Kill and Delete
+ * rail tiles use: `text-destructive` on its own 10% tint was 3.58:1 on the dialog card.
+ */
+describe("theme contrast: destructive button", () => {
+  it("paints the rail tiles' solid destructive fill, not the tint", () => {
+    const classes = buttonVariants({ variant: "destructive" }).split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "bg-rail-destructive",
+        "text-rail-destructive-foreground",
+        "hover:bg-rail-destructive-hover",
+      ]),
+    );
+    expect(
+      classes.filter(
+        (name) =>
+          /(^|:)text-destructive$/.test(name) || name.includes("bg-destructive/"),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps the button's text at 4.5:1 on its resting and hover fills",
+    (theme, block) => {
+      for (const [where, scope] of [
+        ["page", themeScope(block)],
+        ["services", serviceScope(block)],
+      ] as const) {
+        for (const fill of ["--rail-destructive", "--rail-destructive-hover"]) {
+          expect(
+            contrast(scope, "--rail-destructive-foreground", fill),
+            `${String(theme)} ${where} text on ${fill}`,
+          ).toBeGreaterThanOrEqual(minimumContrast);
+        }
+      }
     },
   );
 });

@@ -1,12 +1,23 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { jsdomLocalStorage } from "@/test-helpers/storage";
+import { gridKeyHint } from "@/lib/grid/key-hint";
 import {
-  DataTable,
+  FileTable,
   type FileTableFeatures,
-  useDataTableBody,
+  type FileTableProps,
+  useFileTableBody,
+  useFileTableColumnControls,
 } from "../file-table";
+import { preloadFileTableBody } from "@/test-helpers/file-table-body";
 
 interface Row {
   id: string;
@@ -43,7 +54,7 @@ function pointerDrag(
 }
 
 function Body() {
-  const { rows: tableRows } = useDataTableBody<Row>();
+  const { rows: tableRows } = useFileTableBody<Row>();
   return tableRows.map((row) => (
     <tr key={row.id}>
       <td>{row.original.name}</td>
@@ -51,14 +62,17 @@ function Body() {
   ));
 }
 
+preloadFileTableBody();
+
 beforeEach(() => {
   vi.stubGlobal("localStorage", jsdomLocalStorage());
   localStorage.clear();
 });
 
-function renderTable() {
+function renderTable({ tabIndex }: { tabIndex?: number } = {}) {
   return render(
-    <DataTable<Row>
+    <FileTable<Row>
+      tabIndex={tabIndex}
       data={rows}
       columns={columns}
       defaultColumnOrder={["name", "size"]}
@@ -69,13 +83,186 @@ function renderTable() {
       layoutKey="test-files"
     >
       <Body />
-    </DataTable>,
+    </FileTable>,
   );
 }
 
 function storedLayout(): unknown {
   return JSON.parse(localStorage.getItem(storageKey) ?? "null");
 }
+
+describe("FileTable look", () => {
+  const sortableColumns: ColumnDef<FileTableFeatures, Row>[] = [
+    {
+      id: "name",
+      header: "Name",
+      accessorKey: "name",
+      meta: { sortField: "name" },
+    },
+    { id: "size", header: "Size", accessorKey: "size" },
+  ];
+
+  function renderLook(look?: FileTableProps<Row>["look"]) {
+    return render(
+      <FileTable<Row>
+        data={rows}
+        columns={sortableColumns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+        look={look}
+      >
+        <Body />
+      </FileTable>,
+    );
+  }
+
+  const resizeMark = (name: RegExp) =>
+    screen.getByRole("separator", { name }).querySelector("span");
+
+  it("draws the grid header by default: a muted fill, column rules and the filled sort pill", () => {
+    renderLook();
+
+    const head = screen.getByRole("columnheader", { name: /Name/ });
+    expect(head.className).toContain("bg-muted");
+    expect(head.className).toContain("border-r");
+    expect(head.parentElement?.parentElement?.className).toContain("bg-muted");
+    expect(
+      screen.getByRole("button", { name: "Sort by Name" }),
+    ).toHaveAttribute("data-variant", "grid-sort");
+    const mark = resizeMark(/resize name column/i);
+    expect(mark?.className).toContain("bg-border");
+    expect(mark?.className).not.toContain("opacity-0");
+  });
+
+  // Firefox and WebKit paint a collapsed border under a positioned cell's background, so a header
+  // cell (positioned for its handles) draws its own column rule: an `::after` over a transparent
+  // border, where Chromium draws the border (the visual spec's Jobs captures).
+  // One opaque gray, the 20% rule Chromium blends over the card, so Firefox and WebKit (which
+  // would blend a translucent rule over the muted header fill instead) draw the same pixels.
+  it("draws each grid header cell's column rule from the cell, in one opaque gray, over a transparent border", () => {
+    renderLook();
+
+    const heads = screen.getAllByRole("columnheader");
+    expect(heads.length).toBeGreaterThan(1);
+    for (const head of heads) {
+      const classes = head.className.split(/\s+/);
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          "border-r",
+          "border-r-transparent",
+          "after:absolute",
+          "after:-right-px",
+          "after:w-px",
+          "after:bg-[color-mix(in_srgb,var(--foreground)_20%,var(--card))]",
+        ]),
+      );
+      expect(classes).not.toContain("after:bg-foreground/20");
+      expect(classes.some((name) => name === "relative" || name === "sticky")).toBe(true);
+    }
+  });
+
+  it("draws the files header quiet: on the card, no column rules, a quiet sort pill and a resize mark shown on hover or focus", () => {
+    renderLook("files");
+
+    const head = screen.getByRole("columnheader", { name: /Name/ });
+    expect(head.className).toContain("bg-card");
+    expect(head.className).not.toContain("bg-muted");
+    expect(head.className).not.toContain("border-r");
+    expect(head.parentElement?.parentElement?.className).toContain("bg-card");
+    expect(
+      screen.getByRole("button", { name: "Sort by Name" }),
+    ).toHaveAttribute("data-variant", "grid-sort-quiet");
+    expect(resizeMark(/resize name column/i)?.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "opacity-0",
+        "group-hover/th:opacity-100",
+        "group-hover/resize:bg-info/50",
+        "group-focus-visible/resize:opacity-100",
+      ]),
+    );
+  });
+});
+
+describe("FileTable scroll region", () => {
+  it("is marked as a grid region, where Escape from the details panel returns focus", () => {
+    renderTable({ tabIndex: 0 });
+    expect(
+      screen.getByRole("region", { name: "Data table" }),
+    ).toHaveAttribute("data-grid-region", "");
+  });
+
+  it("is not marked when it cannot take focus, so Escape goes to the panel toggle instead", () => {
+    renderTable();
+    expect(
+      screen.getByRole("region", { name: "Data table" }),
+    ).not.toHaveAttribute("data-grid-region");
+  });
+});
+
+describe("FileTable body colSpan", () => {
+  function ColSpanProbe() {
+    const { colSpan } = useFileTableBody<Row>();
+    return (
+      <tr>
+        <td colSpan={colSpan}>spanning</td>
+      </tr>
+    );
+  }
+
+  it("spans the columns the page lays out, leaving out one a breakpoint class hides", () => {
+    // jsdom has no Tailwind: this stands in for `hidden` below a breakpoint
+    // (`hidden md:table-cell`).
+    const style = document.createElement("style");
+    style.textContent = ".css-hidden { display: none; }";
+    document.head.append(style);
+    try {
+      render(
+        <FileTable<Row>
+          data={rows}
+          columns={[
+            columns[0],
+            { ...columns[1], meta: { className: "css-hidden" } },
+          ]}
+          defaultColumnOrder={["name", "size"]}
+          isLoading={false}
+          getRowId={(row) => row.id}
+          sort={{ field: "name", direction: "asc" }}
+          onSort={vi.fn()}
+          layoutKey="test-files"
+        >
+          <ColSpanProbe />
+        </FileTable>,
+      );
+
+      expect(screen.getByText("spanning")).toHaveAttribute("colspan", "1");
+    } finally {
+      style.remove();
+    }
+  });
+
+  it("spans every visible column when CSS hides none", () => {
+    render(
+      <FileTable<Row>
+        data={rows}
+        columns={columns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+      >
+        <ColSpanProbe />
+      </FileTable>,
+    );
+
+    expect(screen.getByText("spanning")).toHaveAttribute("colspan", "2");
+  });
+});
 
 describe("FileTable remembered layout", () => {
   it("restores the saved column order", () => {
@@ -278,7 +465,7 @@ describe("FileTable remembered layout", () => {
       JSON.stringify({ widths: { name: 300, size: 120 } }),
     );
     render(
-      <DataTable<Row>
+      <FileTable<Row>
         data={rows}
         columns={[...columns, { id: "owner", header: () => <OwnerHeader /> }]}
         defaultColumnOrder={["name", "size", "owner"]}
@@ -289,7 +476,7 @@ describe("FileTable remembered layout", () => {
         layoutKey="test-files"
       >
         <Body />
-      </DataTable>,
+      </FileTable>,
     );
     foreignWrite = JSON.stringify({ widths: { name: 300, size: 200 } });
     fireEvent.keyDown(
@@ -311,7 +498,7 @@ describe("FileTable remembered layout", () => {
 
     function renderThreeColumns() {
       const view = render(
-        <DataTable<Row>
+        <FileTable<Row>
           data={rows}
           columns={threeColumns}
           defaultColumnOrder={["name", "size", "owner"]}
@@ -322,7 +509,7 @@ describe("FileTable remembered layout", () => {
           layoutKey="test-files"
         >
           <Body />
-        </DataTable>,
+        </FileTable>,
       );
       Object.defineProperty(
         screen.getByRole("region", { name: "Data table" }),
@@ -390,16 +577,16 @@ describe("FileTable remembered layout", () => {
   });
 });
 
-describe("DataTable columnOrder identity", () => {
+describe("FileTable columnOrder identity", () => {
   it("keeps the same columnOrder array across a re-render with an unchanged layout", () => {
     localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
     const seen: string[][] = [];
     function Probe() {
-      seen.push(useDataTableBody<Row>().columnOrder);
+      seen.push(useFileTableBody<Row>().columnOrder);
       return null;
     }
     const table = () => (
-      <DataTable<Row>
+      <FileTable<Row>
         data={rows}
         columns={columns}
         defaultColumnOrder={["name", "size"]}
@@ -410,7 +597,7 @@ describe("DataTable columnOrder identity", () => {
         layoutKey="test-files"
       >
         <Probe />
-      </DataTable>
+      </FileTable>
     );
     const { rerender } = render(table());
     const first = seen[seen.length - 1];
@@ -418,6 +605,427 @@ describe("DataTable columnOrder identity", () => {
 
     rerender(table());
     expect(seen[seen.length - 1]).toBe(first);
+  });
+});
+
+describe("useFileTableColumnControls", () => {
+  const controlColumns = [
+    { id: "name", label: "Name" },
+    { id: "size", label: "Size" },
+  ];
+
+  function renderControls() {
+    return renderHook(() =>
+      useFileTableColumnControls("test-files", controlColumns),
+    );
+  }
+
+  it("lists every column in the saved order, with the columns the user hid", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ order: ["size", "name"], visibility: { size: false } }),
+    );
+    const { result } = renderControls();
+    expect(result.current.columns).toStrictEqual([
+      {
+        id: "size",
+        label: "Size",
+        visible: false,
+        defaultVisible: true,
+        defaultIndex: 1,
+      },
+      {
+        id: "name",
+        label: "Name",
+        visible: true,
+        defaultVisible: true,
+        defaultIndex: 0,
+      },
+    ]);
+  });
+
+  it("hides a column in the FileTable that shares its layout key", () => {
+    const { result } = renderControls();
+    renderTable();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(2);
+
+    act(() => {
+      result.current.setColumns({ visibility: { size: false } });
+    });
+
+    expect(storedLayout()).toStrictEqual({ visibility: { size: false } });
+    expect(
+      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toStrictEqual([expect.stringContaining("Name")]);
+    expect(result.current.columns.map((column) => column.visible)).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  it("stores only differences from the defaults, and resets both", () => {
+    const { result } = renderControls();
+
+    act(() => {
+      result.current.setColumns({
+        visibility: { size: false },
+        order: ["size", "name"],
+      });
+    });
+    expect(storedLayout()).toStrictEqual({
+      visibility: { size: false },
+      order: ["size", "name"],
+    });
+
+    act(() => {
+      result.current.setColumns({
+        visibility: { size: true },
+        order: ["name", "size"],
+      });
+    });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+
+    act(() => {
+      result.current.setColumns({ visibility: { name: false } });
+    });
+    act(() => {
+      result.current.resetColumns();
+    });
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("keeps the saved widths when it writes", () => {
+    localStorage.setItem(storageKey, JSON.stringify({ widths: { name: 300 } }));
+    const { result } = renderControls();
+
+    act(() => {
+      result.current.setColumns({ visibility: { size: false } });
+    });
+
+    expect(storedLayout()).toStrictEqual({
+      widths: { name: 300 },
+      visibility: { size: false },
+    });
+  });
+});
+
+describe("FileTable stickyFirstColumn", () => {
+  function renderSticky() {
+    return render(
+      <FileTable<Row>
+        data={rows}
+        columns={columns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+        stickyFirstColumn
+      >
+        <Body />
+      </FileTable>,
+    );
+  }
+
+  const stickyHeaders = () =>
+    screen
+      .getAllByRole("columnheader")
+      .filter((cell) => cell.classList.contains("sticky"))
+      .map((cell) => cell.dataset.columnId);
+
+  it("pins the first visible column's header, following a reorder", () => {
+    localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
+    renderSticky();
+    expect(stickyHeaders()).toEqual(["size"]);
+  });
+
+  it("pins the next column when the first is hidden", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { name: false } }),
+    );
+    renderSticky();
+    expect(stickyHeaders()).toEqual(["size"]);
+  });
+
+  it("pins nothing by default", () => {
+    renderTable();
+    expect(stickyHeaders()).toEqual([]);
+  });
+});
+
+describe("FileTable selectColumn", () => {
+  const selectColumns: ColumnDef<FileTableFeatures, Row>[] = [
+    { id: "select", header: "Select", size: 40, enableResizing: false },
+    ...columns,
+  ];
+  const seenOrders: string[][] = [];
+  function OrderProbe() {
+    seenOrders.push(useFileTableBody<Row>().columnOrder);
+    return null;
+  }
+
+  function renderWithSelect() {
+    return render(
+      <FileTable<Row>
+        data={rows}
+        columns={selectColumns}
+        defaultColumnOrder={["name", "size"]}
+        isLoading={false}
+        getRowId={(row) => row.id}
+        sort={{ field: "name", direction: "asc" }}
+        onSort={vi.fn()}
+        layoutKey="test-files"
+        selectColumn={{
+          id: "select",
+          header: <span role="checkbox" aria-checked="false" aria-label="Select all" />,
+        }}
+      >
+        <OrderProbe />
+      </FileTable>,
+    );
+  }
+
+  it("keeps the select column first, whatever order the layout saved", () => {
+    localStorage.setItem(storageKey, JSON.stringify({ order: ["size", "name"] }));
+    renderWithSelect();
+
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.map((cell) => cell.textContent)).toStrictEqual([
+      "",
+      expect.stringContaining("Size"),
+      expect.stringContaining("Name"),
+    ]);
+    expect(headers[0]).toContainElement(
+      screen.getByRole("checkbox", { name: "Select all" }),
+    );
+    expect(seenOrders.at(-1)).toStrictEqual(["select", "size", "name"]);
+  });
+
+  describe("in a box wider than the columns", () => {
+    // 40 + 760 of settings in a 1,200px box: the data columns stretch by
+    // 1,160 / 760 and the select column keeps its 40px.
+    const wideColumns: ColumnDef<FileTableFeatures, Row>[] = [
+      { id: "select", header: "Select", size: 40, enableResizing: false },
+      { id: "name", header: "Name", accessorKey: "name", size: 100 },
+      { id: "size", header: "Size", accessorKey: "size", size: 100 },
+      { id: "owner", header: "Owner", accessorFn: () => "me", size: 260 },
+      { id: "kind", header: "Kind", accessorFn: () => "file", size: 300 },
+    ];
+
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1200);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function renderWide() {
+      render(
+        <FileTable<Row>
+          data={rows}
+          columns={wideColumns}
+          defaultColumnOrder={["name", "size", "owner", "kind"]}
+          isLoading={false}
+          getRowId={(row) => row.id}
+          sort={{ field: "name", direction: "asc" }}
+          onSort={vi.fn()}
+          layoutKey="test-files"
+          selectColumn={{ id: "select", header: null }}
+        >
+          <Body />
+        </FileTable>,
+      );
+    }
+
+    function drawnWidths() {
+      return screen
+        .getAllByRole("columnheader")
+        .map((cell) => cell.style.getPropertyValue("--col-size"));
+    }
+
+    it("keeps the select column at its size and stretches the others to fill the box", () => {
+      renderWide();
+
+      const widths = drawnWidths();
+      expect(widths[0]).toBe("40px");
+      expect(widths.at(-1)).toBe(`${String((300 * 1160) / 760)}px`);
+    });
+
+    it("stretches only the columns the page lays out, leaving one CSS hides out (Workspace's breakpoints)", () => {
+      // Owner is hidden by a breakpoint class: 40 + 500 of settings shown in the 1,200px box.
+      const style = document.createElement("style");
+      style.textContent = ".css-hidden { display: none; }";
+      document.head.append(style);
+      try {
+        render(
+          <FileTable<Row>
+            data={rows}
+            columns={wideColumns.map((column) =>
+              column.id === "owner"
+                ? { ...column, meta: { className: "css-hidden" } }
+                : column,
+            )}
+            defaultColumnOrder={["name", "size", "owner", "kind"]}
+            isLoading={false}
+            getRowId={(row) => row.id}
+            sort={{ field: "name", direction: "asc" }}
+            onSort={vi.fn()}
+            layoutKey="test-files"
+            selectColumn={{ id: "select", header: null }}
+          >
+            <Body />
+          </FileTable>,
+        );
+
+        const widths = drawnWidths();
+        expect(widths[0]).toBe("40px");
+        expect(widths.at(-1)).toBe(`${String((300 * 1160) / 500)}px`);
+      } finally {
+        style.remove();
+      }
+    });
+
+    it("never stretches the select column in a drag, so nothing moves on release", () => {
+      renderWide();
+      const handle = screen.getByRole("separator", {
+        name: "Resize Kind column",
+      });
+
+      fireEvent.pointerDown(handle, {
+        pointerId: 1,
+        button: 0,
+        isPrimary: true,
+        pointerType: "mouse",
+        clientX: 1150,
+      });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 1200 });
+      const preview = drawnWidths();
+      fireEvent.pointerUp(handle, { pointerId: 1, clientX: 1200 });
+
+      expect(preview[0]).toBe("40px");
+      expect(drawnWidths()).toStrictEqual(preview);
+      const saved = storedLayout() as { widths?: Record<string, number> };
+      expect(saved.widths).toHaveProperty("kind");
+      expect(saved.widths).not.toHaveProperty("select");
+    });
+  });
+
+  it("never offers to move or resize the select column, and saves nothing for it", () => {
+    renderWithSelect();
+
+    expect(screen.queryByRole("button", { name: /Reorder select column/i })).toBeNull();
+    expect(
+      screen.queryByRole("separator", { name: /Resize select column/i }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
+  it("moves a data column by keyboard among the data columns only", () => {
+    renderWithSelect();
+    const nameHandle = screen.getByRole("button", {
+      name: "Reorder Name column",
+    });
+
+    fireEvent.keyDown(nameHandle, { key: "ArrowLeft" });
+    expect(seenOrders.at(-1)).toStrictEqual(["select", "name", "size"]);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+
+    fireEvent.keyDown(nameHandle, { key: "ArrowRight" });
+    expect(seenOrders.at(-1)).toStrictEqual(["select", "size", "name"]);
+    expect(storedLayout()).toStrictEqual({ order: ["size", "name"] });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Moved Name column to position 2 of 2.",
+    );
+  });
+});
+
+describe("FileTable screen-reader position and key hint (plan §8.1)", () => {
+  const page: Row[] = [
+    { id: "1", name: "alpha", size: 1 },
+    { id: "2", name: "beta", size: 2 },
+    { id: "3", name: "gamma", size: 3 },
+  ];
+
+  /** A body that indexes its rows as the Jobs rows do: the page's first index plus each row's. */
+  function IndexedBody({ firstRowIndex }: { firstRowIndex?: number }) {
+    const { rows: tableRows } = useFileTableBody<Row>();
+    return tableRows.map((row, index) => (
+      <tr
+        key={row.id}
+        aria-rowindex={
+          firstRowIndex === undefined ? undefined : firstRowIndex + index
+        }
+      >
+        <td>{row.original.name}</td>
+      </tr>
+    ));
+  }
+
+  function renderIndexed(
+    props: Partial<FileTableProps<Row>> = {},
+    firstRowIndex?: number,
+  ) {
+    return render(
+      <>
+        <FileTable<Row>
+          data={page}
+          columns={columns}
+          defaultColumnOrder={["name", "size"]}
+          isLoading={false}
+          getRowId={(row) => row.id}
+          sort={{ field: "name", direction: "asc" }}
+          onSort={vi.fn()}
+          layoutKey="test-files"
+          tabIndex={0}
+          {...props}
+        >
+          <IndexedBody firstRowIndex={firstRowIndex} />
+        </FileTable>
+        <span id="grid-key-hint" className="sr-only">
+          {gridKeyHint}
+        </span>
+      </>,
+    );
+  }
+
+  const region = () => screen.getByRole("region", { name: "Data table" });
+  const bodyRows = () =>
+    screen.getAllByRole("row").filter((row) => row.closest("tbody"));
+
+  it("describes the region with the hint its owner draws", () => {
+    renderIndexed({ ariaDescribedBy: "grid-key-hint" });
+
+    expect(region()).toHaveAttribute("aria-describedby", "grid-key-hint");
+    expect(region()).toHaveAccessibleDescription(
+      "Arrow keys move, Space selects, Enter opens",
+    );
+  });
+
+  it("sets the whole list's row count on the table and makes the header row 1", () => {
+    renderIndexed({ ariaRowCount: 251 }, 202);
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "251");
+    const [header] = screen.getAllByRole("row");
+    expect(header.closest("thead")).not.toBeNull();
+    expect(header).toHaveAttribute("aria-rowindex", "1");
+    expect(
+      bodyRows().map((row) => row.getAttribute("aria-rowindex")),
+    ).toEqual(["202", "203", "204"]);
+  });
+
+  it("adds no description, count or header index for an owner that asks for none", () => {
+    renderIndexed();
+
+    expect(region()).not.toHaveAttribute("aria-describedby");
+    expect(screen.getByRole("table")).not.toHaveAttribute("aria-rowcount");
+    expect(
+      screen.getAllByRole("row").some((row) => row.hasAttribute("aria-rowindex")),
+    ).toBe(false);
   });
 });
 
@@ -429,7 +1037,7 @@ describe("FileTable column reordering", () => {
 
   function renderReorderable(layoutKey = "test-files", dndId = "table-a") {
     return render(
-      <DataTable<Row>
+      <FileTable<Row>
         data={rows}
         columns={threeColumns}
         defaultColumnOrder={["name", "size", "owner"]}
@@ -441,7 +1049,7 @@ describe("FileTable column reordering", () => {
         dndId={dndId}
       >
         <Body />
-      </DataTable>,
+      </FileTable>,
     );
   }
 
@@ -549,6 +1157,29 @@ describe("FileTable column reordering", () => {
     );
     expect(headerLabels()).toEqual(["Size", "Name", "Owner"]);
     expect(storedLayout()).toStrictEqual({ order: ["size", "name", "owner"] });
+  });
+
+  it("moves one visible column by keyboard, past a hidden one", () => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ visibility: { size: false } }),
+    );
+    renderReorderable();
+    expect(headerLabels()).toEqual(["Name", "Owner"]);
+
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Reorder Name column" }),
+      { key: "ArrowRight" },
+    );
+
+    expect(headerLabels()).toEqual(["Owner", "Name"]);
+    expect(storedLayout()).toStrictEqual({
+      visibility: { size: false },
+      order: ["size", "owner", "name"],
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Moved Name column to position 2 of 2.",
+    );
   });
 
   it("ignores drops that did not originate from this table", () => {

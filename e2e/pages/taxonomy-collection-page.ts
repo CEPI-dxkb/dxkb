@@ -1,11 +1,14 @@
 import { expect, type Page } from "@playwright/test";
+import { ActionRail } from "./action-rail";
 import { CollectionToolbar } from "./collection-toolbar";
 
 export class TaxonomyCollectionPage {
   readonly toolbar: CollectionToolbar;
+  readonly rail: ActionRail;
 
   constructor(readonly page: Page) {
     this.toolbar = new CollectionToolbar(page);
+    this.rail = new ActionRail(page);
   }
 
   async searchFromWelcome(query: string): Promise<void> {
@@ -45,10 +48,10 @@ export class TaxonomyCollectionPage {
       .getByRole("checkbox", { name: `Select row ${taxonId}` })
       .check();
     await expect(
-      this.page.getByRole("heading", { level: 3, name: taxonName }),
+      this.page.getByRole("heading", { level: 2, name: taxonName }),
     ).toBeVisible();
     await expect(
-      this.page.getByRole("button", { name: /TAXON\s*OVERVIEW/i }),
+      this.rail.tile("Taxon overview"),
     ).toBeEnabled();
   }
 
@@ -56,25 +59,29 @@ export class TaxonomyCollectionPage {
     await this.toolbar.fillKeyword(query);
   }
 
+  /**
+   * Selects the page with the header checkbox, then takes the footer's offer
+   * of every result ("Select all N results"), which reads "All N selected".
+   */
   async selectAllResults(): Promise<void> {
     await this.page
       .getByRole("checkbox", { name: "Select all rows on this page" })
       .check();
     await this.page
-      .getByRole("button", { name: /^Select all \d+ results across all pages$/ })
+      .getByRole("button", { name: /^Select all [\d,]+ results$/ })
       .click();
     await expect(
-      this.page.getByText(/^All \d+ results are selected across all pages\.$/),
+      this.page.getByText(/^All [\d,]+ selected$/),
     ).toBeVisible();
   }
 
   /**
-   * Reads "Refreshing results..." while the rows on screen belong to an
+   * Reads "Refreshing results…" while the rows on screen belong to an
    * earlier query (placeholder data).
    */
   async expectRefreshing(refreshing: boolean): Promise<void> {
     await expect(
-      this.page.getByText("Refreshing results...", { exact: true }),
+      this.page.getByText("Refreshing results…", { exact: true }),
     ).toHaveCount(refreshing ? 1 : 0);
   }
 
@@ -94,8 +101,8 @@ export class TaxonomyCollectionPage {
     }
   }
 
-  private servicesTile() {
-    return this.page.getByRole("button", { name: "SERVICES", exact: true });
+  servicesTile() {
+    return this.rail.tile("Services");
   }
 
   async openServices(): Promise<void> {
@@ -106,7 +113,7 @@ export class TaxonomyCollectionPage {
 
   /**
    * Closes the open service chooser with Escape and checks that focus is back
-   * on SERVICES, which was disabled (moving focus to the body) while the IDs
+   * on Services, which was blocked (but stayed focusable) while the IDs
    * resolved.
    */
   async expectEscapeReturnsFocusToServices(): Promise<void> {

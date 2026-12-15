@@ -2,20 +2,20 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { useRef, useState } from "react";
-import { copyText } from "@/components/jobs/copy-text";
+import { copyText } from "@/lib/clipboard";
 import { fastaFileName, type FastaSequenceType } from "@/lib/data-api/fasta";
 import { fastaPreviewMaxChars } from "@/lib/fasta-text";
 import { downloadBlob } from "@/lib/utils";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { fastaUnavailableMessage } from "@/lib/data-api/fasta-messages";
 import {
   FastaViewerDialog,
-  fastaUnavailableMessage,
   type FastaViewerDialogProps,
 } from "../fasta-viewer-dialog";
 
-vi.mock("@/components/jobs/copy-text", () => ({ copyText: vi.fn() }));
+vi.mock("@/lib/clipboard", () => ({ copyText: vi.fn() }));
 vi.mock("@/lib/utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/utils")>()),
   downloadBlob: vi.fn(),

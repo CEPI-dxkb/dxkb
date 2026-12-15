@@ -3,6 +3,7 @@ import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
 import { requireCurrentUserOrRedirect } from "@/lib/auth/server/page-auth";
 import { getRequiredEnv } from "@/lib/env";
 import { workspaceFolderTitle } from "@/lib/services/workspace/page-title";
+import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 import { safeDecode } from "@/lib/url";
 
 interface PublicWorkspacePathPageProps {
@@ -16,8 +17,8 @@ export async function generateMetadata({
   return {
     title: workspaceFolderTitle(
       [username, ...path],
-      "Public Workspaces",
-      "Public Workspaces",
+      publicWorkspacesLabel,
+      publicWorkspacesLabel,
     ),
   };
 }

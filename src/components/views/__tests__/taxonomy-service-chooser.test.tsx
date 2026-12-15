@@ -8,11 +8,29 @@ vi.mock("@/lib/rerun-utility", async (importOriginal) => ({
 }));
 
 import { rerunPopupBlockedMessage } from "@/lib/rerun-utility";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import { TaxonomyServiceChooser } from "../taxonomy-service-chooser";
 
 describe("TaxonomyServiceChooser", () => {
   beforeEach(() => {
     rerunJob.mockReset().mockReturnValue({ status: "opened" });
+  });
+
+  it("writes the Taxon ID count as the grids do, whatever the browser's locale", () => {
+    stubNumberLocale("de-DE");
+    render(
+      <TaxonomyServiceChooser
+        open
+        onOpenChange={vi.fn()}
+        taxonIds={Array.from({ length: 1200 }, (_, index) => String(index))}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "Open a supported service with 1,200 selected Taxon IDs prefilled.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("opens BLAST with selected Taxon IDs in its supported input shape", async () => {

@@ -118,6 +118,12 @@ export interface EnumerateTasksFilteredParams {
   status?: string;
 }
 
+export interface EnumerateTasksByStatusesParams
+  extends Omit<EnumerateTasksFilteredParams, "status"> {
+  /** Exact `service_status` values; a job in any of them is listed. Their order breaks ties between them. */
+  statuses: readonly string[];
+}
+
 export interface EnumerateTasksFilteredResponse {
   jobs: JobListItem[];
   totalTasks: number;

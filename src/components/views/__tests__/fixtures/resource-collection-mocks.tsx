@@ -44,10 +44,15 @@ export function workspaceRepositoryContextMock() {
   };
 }
 
-export function collectionCopyDialogMock() {
+/** `onRender` sees every render of the dialog, open or not, so a test can tell it was never mounted. */
+export function collectionCopyDialogMock(
+  onRender?: (props: { open: boolean }) => void,
+) {
   return {
-    CollectionCopyDialog: ({ open }: { open: boolean }) =>
-      open ? <div data-testid="copy-dialog" /> : null,
+    CollectionCopyDialog: ({ open }: { open: boolean }) => {
+      onRender?.({ open });
+      return open ? <div data-testid="copy-dialog" /> : null;
+    },
   };
 }
 
@@ -150,6 +155,7 @@ export function flatResourceWorkspaceMock() {
       sidePanel,
       hasActionRail = true,
       hasSidePanel = true,
+      openRequest = 0,
     }: {
       children: ReactNode;
       toolbar?: ReactNode;
@@ -157,8 +163,14 @@ export function flatResourceWorkspaceMock() {
       sidePanel: ReactNode;
       hasActionRail?: boolean;
       hasSidePanel?: boolean;
+      openRequest?: number;
     }) => (
-      <div>
+      <div
+        data-testid="workspace"
+        data-open-request={openRequest}
+        data-action-rail={String(hasActionRail)}
+        data-side-panel={String(hasSidePanel)}
+      >
         {hasActionRail && actionBar}
         {toolbar}
         {children}

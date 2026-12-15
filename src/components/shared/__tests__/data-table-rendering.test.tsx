@@ -3,7 +3,7 @@ import type { RowSelectionState } from "@tanstack/react-table";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { stretchedColumnWidths } from "../column-resize";
-import { DataTable } from "../data-table";
+import { DataTable, type DataTableProps } from "../data-table";
 import { formatCellValue } from "../data-table-utils";
 import { proteinFeatureMetadata } from "@/lib/protein-feature-view/fields";
 
@@ -78,13 +78,30 @@ function ControlledSelectionTable({
   onActiveRowChange,
   onRowSelectionChange,
   crossPageSelection,
+  initialSelection = {},
+  ...gridProps
 }: {
   onGenomeSelect?: (id: string | null) => void;
   onActiveRowChange?: (id: string | null) => void;
   onRowSelectionChange?: (selection: RowSelectionState) => void;
   crossPageSelection?: boolean;
-}) {
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  initialSelection?: RowSelectionState;
+} & Partial<
+  Pick<
+    DataTableProps,
+  | "columns"
+  | "columnOrder"
+  | "columnVisibility"
+  | "cursorRowId"
+  | "density"
+  | "hideFooter"
+  | "hideSelectionBanner"
+  | "onKeyAction"
+  | "stickyFirstColumn"
+  >
+>) {
+  const [rowSelection, setRowSelection] =
+    useState<RowSelectionState>(initialSelection);
   const handleRowSelectionChange = (selection: RowSelectionState) => {
     setRowSelection(selection);
     onRowSelectionChange?.(selection);
@@ -101,6 +118,7 @@ function ControlledSelectionTable({
       onGenomeSelect={onGenomeSelect}
       onActiveRowChange={onActiveRowChange}
       crossPageSelection={crossPageSelection}
+      {...gridProps}
     />
   );
 }
@@ -399,9 +417,12 @@ describe("DataTable shared view seams", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("region", { name: "unregistered-resource results" }),
-    ).toHaveAttribute("tabindex", "0");
+    const region = screen.getByRole("region", {
+      name: "unregistered-resource results",
+    });
+    expect(region).toHaveAttribute("tabindex", "0");
+    // Where Escape from the details panel returns focus (`ActionPanelShell`).
+    expect(region).toHaveAttribute("data-grid-region", "");
     expect(screen.getByRole("link", { name: "ABC" })).toHaveAttribute(
       "href",
       "/feature/ABC",
@@ -791,6 +812,273 @@ describe("DataTable row selection checkboxes", () => {
   );
 });
 
+describe("DataTable grid rows", () => {
+  const bodyRows = () => screen.getAllByRole("row").slice(1);
+  const twoColumns = [
+    { id: "a", label: "Alpha" },
+    { id: "b", label: "Beta" },
+  ];
+  const twoColumnRows = selectionRows.map((row) => ({
+    genome_id: row.genome_id,
+    a: `A ${row.strain_name}`,
+    b: `B ${row.strain_name}`,
+  }));
+  function TwoColumnTable(
+    props: Partial<DataTableProps> & { initialSelection?: RowSelectionState },
+  ) {
+    const { initialSelection = {}, ...rest } = props;
+    const [rowSelection, setRowSelection] =
+      useState<RowSelectionState>(initialSelection);
+    return (
+      <DataTable
+        id="two-columns"
+        data={twoColumnRows}
+        columns={twoColumns}
+        totalItems={twoColumnRows.length}
+        resource="genome"
+        rowSelection={rowSelection}
+        onRowSelectionChange={setRowSelection}
+        {...rest}
+      />
+    );
+  }
+  const stickyCells = (row: HTMLElement) =>
+    [...row.querySelectorAll("td")].map((cell) =>
+      cell.classList.contains("sticky"),
+    );
+
+  it("marks parity by page index, selection and the cursor", () => {
+    render(
+      <ControlledSelectionTable
+        initialSelection={{ "100.2": true }}
+        cursorRowId="100.3"
+      />,
+    );
+
+    const rows = bodyRows();
+    expect(rows.map((row) => row.getAttribute("data-parity"))).toEqual([
+      "even",
+      "odd",
+      "even",
+      "odd",
+    ]);
+    expect(rows[1]).toHaveAttribute("data-selected", "true");
+    expect(rows[0]).not.toHaveAttribute("data-selected");
+    expect(rows[2]).toHaveAttribute("data-active", "true");
+    expect(rows[1]).not.toHaveAttribute("data-active");
+  });
+
+  it("keeps today's header label and makes it mixed", () => {
+    render(<ControlledSelectionTable initialSelection={{ "100.1": true }} />);
+
+    expect(
+      screen.getByRole("checkbox", { name: "Select all rows on this page" }),
+    ).toHaveAttribute("aria-checked", "mixed");
+  });
+
+  it("sizes rows from the density", () => {
+    const { unmount } = render(<ControlledSelectionTable />);
+    const root = () =>
+      screen
+        .getByRole("region", { name: "genome results" })
+        .closest<HTMLElement>("[style*='--grid-row-h']");
+    expect(root()?.style.getPropertyValue("--grid-row-h")).toBe("26px");
+    expect(bodyRows()[1].style.getPropertyValue("--row-start")).toBe("26px");
+    unmount();
+
+    render(<ControlledSelectionTable density="comfortable" />);
+    expect(root()?.style.getPropertyValue("--grid-row-h")).toBe("32px");
+    expect(bodyRows()[1].style.getPropertyValue("--row-start")).toBe("32px");
+  });
+
+  it("sticks no data column unless asked", () => {
+    render(<TwoColumnTable />);
+
+    expect(stickyCells(bodyRows()[0])).toEqual([true, false, false]);
+  });
+
+  it("sticks the first visible column, following a reorder", () => {
+    const { rerender } = render(
+      <TwoColumnTable
+        stickyFirstColumn
+        columnOrder={["__select__", "b", "a"]}
+        onColumnOrderChange={vi.fn()}
+      />,
+    );
+
+    const firstRow = () => bodyRows()[0];
+    expect(firstRow().querySelectorAll("td")[1]).toHaveTextContent("B First");
+    expect(stickyCells(firstRow())).toEqual([true, true, false]);
+    expect(
+      screen.getByRole("columnheader", { name: /Beta/ }),
+    ).toHaveClass("sticky");
+    expect(
+      screen.getByRole("columnheader", { name: /Alpha/ }),
+    ).not.toHaveClass("sticky");
+
+    rerender(
+      <TwoColumnTable
+        stickyFirstColumn
+        columnOrder={["__select__", "a", "b"]}
+        onColumnOrderChange={vi.fn()}
+      />,
+    );
+    expect(firstRow().querySelectorAll("td")[1]).toHaveTextContent("A First");
+    expect(stickyCells(firstRow())).toEqual([true, true, false]);
+  });
+
+  it("sticks the next visible column when the first is hidden", () => {
+    render(
+      <TwoColumnTable
+        stickyFirstColumn
+        columnOrder={["__select__", "b", "a"]}
+        onColumnOrderChange={vi.fn()}
+        columnVisibility={{ b: false }}
+      />,
+    );
+
+    const cells = bodyRows()[0].querySelectorAll("td");
+    expect(cells[1]).toHaveTextContent("A First");
+    expect(stickyCells(bodyRows()[0])).toEqual([true, true]);
+  });
+
+  it("hands the grid keys to the owner with the cursor, and stops their default", () => {
+    const onKeyAction = vi.fn();
+    render(
+      <ControlledSelectionTable cursorRowId="100.2" onKeyAction={onKeyAction} />,
+    );
+    const region = screen.getByRole("region", { name: "genome results" });
+
+    for (const key of [" ", "ArrowDown", "ArrowUp", "Home", "End"]) {
+      expect(fireEvent.keyDown(region, { key })).toBe(false);
+    }
+
+    expect(onKeyAction).toHaveBeenCalledTimes(5);
+    expect(onKeyAction).toHaveBeenNthCalledWith(1, { kind: "toggle" }, "100.2");
+    expect(onKeyAction).toHaveBeenNthCalledWith(
+      2,
+      { kind: "move", delta: 1, mode: "select" },
+      "100.2",
+    );
+  });
+
+  describe("screen-reader support for the keyboard grid (plan §8.1)", () => {
+    const keyHint = "Arrow keys move, Space selects, Enter opens";
+    const tableAt = (
+      pageIndex: number,
+      extra: Partial<DataTableProps> = {},
+    ) => (
+      <DataTable
+        id="aria-rows"
+        data={selectionRows}
+        columns={columns}
+        totalItems={4435}
+        resource="genome"
+        pageIndex={pageIndex}
+        pageSize={200}
+        onKeyAction={vi.fn()}
+        {...extra}
+      />
+    );
+    const rowIndices = () =>
+      screen
+        .getAllByRole("row")
+        .map((row) => row.getAttribute("aria-rowindex"));
+
+    it("describes the keys on the scroll region only when the owner takes them", () => {
+      const { rerender } = render(tableAt(0));
+      expect(
+        screen.getByRole("region", { name: "genome results" }),
+      ).toHaveAccessibleDescription(keyHint);
+
+      rerender(tableAt(0, { onKeyAction: undefined }));
+      expect(
+        screen.getByRole("region", { name: "genome results" }),
+      ).not.toHaveAccessibleDescription();
+      expect(screen.queryByText(keyHint)).not.toBeInTheDocument();
+    });
+
+    it("counts the full result set, header included, and indexes rows by their place in it", () => {
+      const { rerender } = render(tableAt(0));
+      expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "4436");
+      expect(rowIndices()).toStrictEqual(["1", "2", "3", "4", "5"]);
+
+      // The same row objects on page 2: the memoized rows must still re-render.
+      rerender(tableAt(1));
+      expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "4436");
+      expect(rowIndices()).toStrictEqual(["1", "202", "203", "204", "205"]);
+    });
+
+    it("counts the rows held when the table holds them all", () => {
+      render(tableAt(0, { totalItems: selectionRows.length }));
+      expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "5");
+      expect(rowIndices()).toStrictEqual(["1", "2", "3", "4", "5"]);
+    });
+
+    it("leaves the count and indices out without keyboard actions", () => {
+      render(tableAt(1, { onKeyAction: undefined }));
+      expect(screen.getByRole("table")).not.toHaveAttribute("aria-rowcount");
+      expect(rowIndices()).toStrictEqual([null, null, null, null, null]);
+    });
+  });
+
+  it("leaves other keys, and keys from a checkbox, alone", () => {
+    const onKeyAction = vi.fn();
+    render(<ControlledSelectionTable onKeyAction={onKeyAction} />);
+    const region = screen.getByRole("region", { name: "genome results" });
+
+    expect(fireEvent.keyDown(region, { key: "x" })).toBe(true);
+    expect(
+      fireEvent.keyDown(
+        screen.getByRole("checkbox", { name: "Select row 100.1" }),
+        { key: "ArrowDown" },
+      ),
+    ).toBe(true);
+    expect(onKeyAction).not.toHaveBeenCalled();
+  });
+
+  it("hides the footer and the selection banner when the owner draws them", async () => {
+    const user = userEvent.setup();
+    render(<ControlledSelectionTable hideFooter hideSelectionBanner />);
+
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select all rows on this page" }),
+    );
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Select all 4 results across all pages",
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    "captions the header checkbox with every result selected only without the owner's banner (hideSelectionBanner %s)",
+    (hideSelectionBanner, captions) => {
+      render(
+        <DataTable
+          id="all-pages-caption"
+          data={selectionRows}
+          columns={columns}
+          totalItems={40}
+          resource="genome"
+          crossPageSelection
+          isAllPagesSelected
+          rowSelection={{}}
+          onRowSelectionChange={vi.fn()}
+          hideSelectionBanner={hideSelectionBanner}
+        />,
+      );
+
+      expect(screen.queryAllByText("All 40 selected")).toHaveLength(captions);
+    },
+  );
+});
+
 describe("DataTable Showing display during loading", () => {
   it("renders the empty state inside the table body", () => {
     render(
@@ -806,6 +1094,30 @@ describe("DataTable Showing display during loading", () => {
     const emptyState = screen.getByText("No results");
     expect(emptyState).toBeInTheDocument();
     expect(emptyState.closest("td")).toHaveClass("p-0.5");
+  });
+
+  it("draws the owner's empty action after the empty message, never under an error", () => {
+    const emptyTable = (errorMessage?: string) => (
+      <DataTable
+        id="empty-action"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        errorMessage={errorMessage}
+        emptyAction={<button type="button">Clear filters</button>}
+      />
+    );
+    const { rerender } = render(emptyTable());
+    const message = screen.getByText("No results");
+    const action = screen.getByRole("button", { name: "Clear filters" });
+    expect(message.closest("td")).toContainElement(action);
+
+    rerender(emptyTable("Results could not be loaded."));
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }),
+    ).not.toBeInTheDocument();
   });
 
   it("draws a selection cell and one skeleton cell per column while loading", () => {
@@ -1037,6 +1349,22 @@ describe("DataTable empty state", () => {
     expect(
       screen.queryByText(/Showing 0-0 of 0 results/),
     ).not.toBeInTheDocument();
+  });
+
+  it("leaves the failure footer to an owner that hides the footer", () => {
+    render(
+      <DataTable
+        id="test"
+        data={[]}
+        columns={columns}
+        totalItems={0}
+        resource="strain"
+        hideFooter
+        errorMessage="Results could not be loaded."
+      />,
+    );
+    expect(screen.queryByText("Results unavailable")).not.toBeInTheDocument();
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
   });
 
   it("keeps the footer count when errorMessage is set but rows are still shown", () => {
@@ -2096,5 +2424,57 @@ describe("DataTable sorted column", () => {
     expect(
       screen.getByRole("columnheader", { name: /Strain Name/ }),
     ).toHaveAttribute("aria-sort", "none");
+  });
+
+  it("tints a sorted sticky first column like any sorted column", () => {
+    render(
+      <DataTable
+        id="sorted-sticky"
+        data={[{ genome_id: "1", strain_name: "First" }]}
+        columns={sortColumns}
+        totalItems={1}
+        resource="genome"
+        stickyFirstColumn
+        sorting={[{ id: "strain_name", desc: false }]}
+      />,
+    );
+
+    const cells = screen.getAllByRole("row")[1].querySelectorAll("td");
+    expect(cells[1]).toHaveClass("sticky");
+    expect(cells[1]).toHaveAttribute("data-sorted", "true");
+    expect(cells[2]).not.toHaveAttribute("data-sorted");
+    expect(cells[0]).not.toHaveAttribute("data-sorted");
+  });
+});
+
+describe("DataTable frame", () => {
+  const frameColumns = [{ id: "genome_id", label: "Genome ID", visible: true }];
+  const scrollFrame = () =>
+    screen.getByRole("region", { name: "genome results" }).parentElement;
+
+  it("draws its own frame unless an owner draws one", () => {
+    const { rerender } = render(
+      <DataTable
+        id="framed"
+        data={[{ genome_id: "1" }]}
+        columns={frameColumns}
+        totalItems={1}
+        resource="genome"
+      />,
+    );
+    expect(scrollFrame()).toHaveClass("rounded", "border");
+
+    rerender(
+      <DataTable
+        id="framed"
+        data={[{ genome_id: "1" }]}
+        columns={frameColumns}
+        totalItems={1}
+        resource="genome"
+        bare
+      />,
+    );
+    expect(scrollFrame()).not.toHaveClass("rounded");
+    expect(scrollFrame()).not.toHaveClass("border");
   });
 });

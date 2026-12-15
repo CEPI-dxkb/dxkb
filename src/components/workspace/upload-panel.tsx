@@ -31,6 +31,15 @@ const uploadTypeOptions = Object.entries(knownUploadTypes).map(
   }),
 );
 
+/** The files of a selection with the new ones added; a name already chosen takes the newer file. */
+function mergeFiles(previous: File[], added: FileList | File[]): File[] {
+  const byName = new Map(previous.map((f) => [f.name, f]));
+  Array.from(added)
+    .filter((f) => f.name)
+    .forEach((f) => byName.set(f.name, f));
+  return Array.from(byName.values());
+}
+
 export interface UploadedFile {
   path: string;
   type: string;
@@ -125,6 +134,8 @@ async function uploadFilesToWorkspace({
 
 export interface WorkspaceUploadPanelProps {
   targetPath: string;
+  /** Files in the selection when the panel mounts. */
+  initialFiles?: File[];
   initialUploadType?: string;
   onCancel: () => void;
   onUploadComplete: (uploaded: UploadedFile[]) => void;
@@ -134,6 +145,7 @@ export interface WorkspaceUploadPanelProps {
 
 export function WorkspaceUploadPanel({
   targetPath,
+  initialFiles,
   initialUploadType,
   onCancel,
   onUploadComplete,
@@ -143,7 +155,9 @@ export function WorkspaceUploadPanel({
   const [uploadType, setUploadType] = React.useState<string>(
     initialUploadType ?? "unspecified",
   );
-  const [files, setFiles] = React.useState<File[]>([]);
+  const [files, setFiles] = React.useState<File[]>(() =>
+    mergeFiles([], initialFiles ?? []),
+  );
   const [isUploading, setIsUploadingState] = React.useState(false);
   const setIsUploading = (value: boolean) => {
     setIsUploadingState(value);
@@ -156,12 +170,9 @@ export function WorkspaceUploadPanel({
   const queryClient = useQueryClient();
 
   const addFiles = (newFiles: FileList | File[]) => {
-    const list = Array.from(newFiles).filter((f) => f.name);
-    setFiles((prev) => {
-      const byName = new Map(prev.map((f) => [f.name, f]));
-      list.forEach((f) => byName.set(f.name, f));
-      return Array.from(byName.values());
-    });
+    // A snapshot: clearing the input empties a live FileList before the updater runs.
+    const added = Array.from(newFiles);
+    setFiles((prev) => mergeFiles(prev, added));
   };
 
   const removeFile = (name: string) => {
@@ -293,7 +304,7 @@ export function WorkspaceUploadPanel({
             <span className="pointer-events-none inline-flex h-9 items-center justify-center rounded-md bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground shadow-xs select-none">
               Select Files
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-grid-muted-foreground">
               or Drop files here.
             </span>
           </div>
@@ -302,20 +313,25 @@ export function WorkspaceUploadPanel({
           <span className="text-xs font-medium text-muted-foreground">
             File Selected
           </span>
+          {/* This header row and the drop zone above paint `--muted` over the dialog, where
+              `--muted-foreground` falls under 4.5:1, so their labels take the grid's muted text
+              (`theme-contrast.test.ts`, "the upload dialog"). */}
           <div className="overflow-hidden rounded-md border border-border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/50">
-                  <th className="px-2 py-1.5 text-left font-medium text-muted-foreground">
+                  <th className="px-2 py-1.5 text-left font-medium text-grid-muted-foreground">
                     File
                   </th>
-                  <th className="px-2 py-1.5 text-left font-medium text-muted-foreground">
+                  <th className="px-2 py-1.5 text-left font-medium text-grid-muted-foreground">
                     Type
                   </th>
-                  <th className="px-2 py-1.5 text-left font-medium text-muted-foreground">
+                  <th className="px-2 py-1.5 text-left font-medium text-grid-muted-foreground">
                     Size
                   </th>
-                  <th className="w-8" />
+                  <th className="w-8">
+                    <span className="sr-only">Remove</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

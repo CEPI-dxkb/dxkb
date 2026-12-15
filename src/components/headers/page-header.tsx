@@ -37,8 +37,11 @@ export interface PageHeaderCrumb {
  */
 export function PageHeaderCrumbs({
   items,
+  prefetch,
 }: {
   items: readonly PageHeaderCrumb[];
+  /** `false` keeps the links from prefetching as they come into view (the Workspace's live folder listings); unset is Next's default. */
+  prefetch?: boolean;
 }) {
   if (items.length === 0) return null;
   return (
@@ -62,6 +65,7 @@ export function PageHeaderCrumbs({
           >
             <Link
               href={href}
+              prefetch={prefetch}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
               {label}

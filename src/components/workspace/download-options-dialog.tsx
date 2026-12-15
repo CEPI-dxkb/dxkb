@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,8 @@ export interface DownloadOptionsDialogProps {
   onOpenChange: (open: boolean) => void;
   paths: string[];
   defaultArchiveName?: string;
+  /** Where focus goes when it closes: the rail tile that opened it. */
+  finalFocus?: RefObject<HTMLElement | null>;
 }
 
 // State lives inside the form so closing the dialog unmounts it and a reopen starts fresh.
@@ -198,10 +201,11 @@ export function DownloadOptionsDialog({
   onOpenChange,
   paths,
   defaultArchiveName = "",
+  finalFocus,
 }: DownloadOptionsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" finalFocus={finalFocus}>
         <DownloadOptionsForm
           paths={paths}
           defaultArchiveName={defaultArchiveName}

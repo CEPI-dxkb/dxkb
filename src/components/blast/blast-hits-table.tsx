@@ -9,6 +9,8 @@ import {
   type DataTableColumn,
   type DataTableRow,
 } from "@/components/shared/data-table";
+import { estimateHeaderWidth } from "@/components/shared/data-table-utils";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import type { CollectionColumnOption } from "@/components/views/collection-filters/types";
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { BlastHitDetail } from "@/lib/blast/hit-details";
@@ -17,8 +19,7 @@ import type { BlastHit } from "@/lib/blast/types";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
-  diffBooleanOverrides,
-  sameOrder,
+  columnLayoutPatch,
 } from "@/lib/table-layout";
 import { noop } from "@/lib/utils";
 import { featureHref, genomeHref } from "@/lib/views/hrefs";
@@ -405,12 +406,34 @@ const columnLabels = createHitColumns(noop).map((column) => ({
   label: column.label,
 }));
 
+/**
+ * `defaultColumnWidths`, each floored at its header's one-line width: fixed
+ * saved widths bypass the table's own header estimate, so a short default would
+ * truncate a long label.
+ */
+export const blastDefaultColumnWidths: Record<string, number> =
+  Object.fromEntries(
+    columnLabels.map((column) => [
+      column.id,
+      Math.max(
+        defaultColumnWidths[column.id] ?? 0,
+        estimateHeaderWidth(column.label),
+      ),
+    ]),
+  );
+
 const defaultColumnOrder = columnLabels.map((column) => column.id);
 
 /** Every column starts shown. */
 const defaultVisibility: Record<string, boolean> = Object.fromEntries(
   defaultColumnOrder.map((id) => [id, true]),
 );
+
+/** What a Columns menu or header change is diffed against (`columnLayoutPatch`). */
+const columnDefaults = {
+  visibility: defaultVisibility,
+  order: defaultColumnOrder,
+};
 
 function columnLabelOf(id: string): string {
   return columnLabels.find((column) => column.id === id)?.label ?? id;
@@ -445,19 +468,9 @@ export function useHitTableLayout() {
       visibility?: Record<string, boolean>;
       order?: string[];
     }) => {
-      updateLayout({
-        ...(change.visibility && {
-          visibility: diffBooleanOverrides(defaultVisibility, {
-            ...visibility,
-            ...change.visibility,
-          }),
-        }),
-        ...(change.order && {
-          order: sameOrder(change.order, defaultColumnOrder)
-            ? undefined
-            : change.order,
-        }),
-      });
+      updateLayout(
+        columnLayoutPatch(columnDefaults, visibility, change),
+      );
     },
     resetColumns: () => {
       updateLayout({ visibility: undefined, order: undefined });
@@ -512,10 +525,12 @@ export function BlastHitsTable({
   // The table builds its cells from the first column array it gets: a new array would remount every cell.
   const [columns] = useState(() => createHitColumns(onOpenAlignment));
   const { layout, updateLayout, visibility, order } = tableLayout;
+  const [density] = useGridDensity();
 
   return (
     <DataTable
       id="blast-hits"
+      density={density}
       resource="blast-hits"
       idField="key"
       data={rows}
@@ -530,19 +545,16 @@ export function BlastHitsTable({
       rowSelection={rowSelection}
       onRowSelectionChange={onRowSelectionChange}
       columnVisibility={visibility}
+      // The header hands over every column's visibility, so it goes over none.
       onColumnVisibilityChange={(next) => {
-        updateLayout({
-          visibility: diffBooleanOverrides(defaultVisibility, next),
-        });
+        updateLayout(columnLayoutPatch(columnDefaults, {}, { visibility: next }));
       }}
       columnOrder={[selectColumnId, ...order]}
       onColumnOrderChange={(next) => {
         const ids = next.filter((id) => id !== selectColumnId);
-        updateLayout({
-          order: sameOrder(ids, defaultColumnOrder) ? undefined : ids,
-        });
+        updateLayout(columnLayoutPatch(columnDefaults, {}, { order: ids }));
       }}
-      savedColumnWidths={{ ...defaultColumnWidths, ...layout.widths }}
+      savedColumnWidths={{ ...blastDefaultColumnWidths, ...layout.widths }}
       onColumnWidthsCommit={(widths) => {
         updateLayout((current) => ({
           widths: { ...current.widths, ...widths },
@@ -556,6 +568,8 @@ export function BlastHitsTable({
         narrowed ? "No hits match the keyword and filters." : undefined
       }
       scrollRegionLabel="BLAST hits"
+      // The workspace's `GridCard` draws the frame.
+      bare
     />
   );
 }

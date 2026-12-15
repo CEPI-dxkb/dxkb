@@ -1,12 +1,12 @@
 import {
-  isSearchActionDisabled,
+  searchActionDisabledReason,
   visibleSearchActions,
   type SearchActionConfig,
 } from "@/components/search/search-action-policy";
 
 /**
- * Renders the real `visibleSearchActions`/`isSearchActionDisabled` policy as
- * plain buttons, so the fake cannot offer controls the real bar would not.
+ * Renders the real `visibleSearchActions`/`searchActionDisabledReason` policy
+ * as plain buttons, so the fake cannot offer controls the real bar would not.
  */
 
 /**
@@ -41,32 +41,39 @@ export function createSearchActionBarFake(
   return function SearchActionBarFake(props: Record<string, unknown>) {
     onRender(props);
     const enablement = {
+      selectedCount: props.selectedCount as number,
       enabledActions: props.enabledActions as
         SearchActionConfig["id"][] | undefined,
       disabledActions: props.disabledActions as
         Partial<Record<SearchActionConfig["id"], string>> | undefined,
-      loadingActionIds: props.loadingActionIds as
-        SearchActionConfig["id"][] | undefined,
     };
+    const loadingActionIds = props.loadingActionIds as
+      SearchActionConfig["id"][] | undefined;
     const onAction = props.onAction as
       ((action: SearchActionConfig["id"]) => void) | undefined;
     return (
       <div>
         {visibleSearchActions({
           searchType: props.searchType as string,
-          selectedCount: props.selectedCount as number,
           enabledActions: enablement.enabledActions,
-        }).map((action) => (
-          <button
-            key={action.configKey ?? action.id}
-            disabled={isSearchActionDisabled(action, enablement)}
-            onClick={() => {
-              onAction?.(action.id);
-            }}
-          >
-            {fakeLabel(action)}
-          </button>
-        ))}
+        }).map((action) => {
+          // Like the real tile, a blocked or mid-flight one stays listed and
+          // focusable, but does not run.
+          const blocked =
+            searchActionDisabledReason(action, enablement) !== null ||
+            (loadingActionIds?.includes(action.id) ?? false);
+          return (
+            <button
+              key={action.configKey ?? action.id}
+              aria-disabled={blocked || undefined}
+              onClick={() => {
+                if (!blocked) onAction?.(action.id);
+              }}
+            >
+              {fakeLabel(action)}
+            </button>
+          );
+        })}
       </div>
     );
   };

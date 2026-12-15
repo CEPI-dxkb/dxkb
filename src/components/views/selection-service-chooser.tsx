@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatInteger } from "@/lib/number-format";
 import {
   geneTreeDisplayNames,
   serviceDisplayNames,
@@ -23,7 +24,7 @@ import {
 
 export type { SelectionServiceKind } from "./use-selection-service-launch";
 
-interface SelectionServiceChooserProps {
+export interface SelectionServiceChooserProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   label: string;
@@ -211,7 +212,7 @@ export function SelectionServiceChooser({
           <DialogDescription>
             {isChoosingBlastSource
               ? "Search with the selection as the query, or search against it as the source database."
-              : `Open a supported service with ${ids.length.toLocaleString()} ${idLabel}${ids.length === 1 ? "" : "s"} from the current selection.`}
+              : `Open a supported service with ${formatInteger(ids.length)} ${idLabel}${ids.length === 1 ? "" : "s"} from the current selection.`}
           </DialogDescription>
         </DialogHeader>
         <ServiceOptions

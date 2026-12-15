@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Download } from "lucide-react";
+import { formatInteger } from "@/lib/number-format";
+import { RailTile, railBadge } from "@/components/shared/grid/action-rail";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -196,25 +198,18 @@ export function CollectionDownloadAction({
     <Popover>
       <PopoverTrigger
         render={
-          <Button
-            variant="secondary"
-            size="tile"
-            className="relative w-full max-md:w-16 max-md:shrink-0"
+          <RailTile
+            label="Download"
+            icon={Download}
+            disabledReason={null}
+            busy={pending !== null}
+            badge={railBadge(selection.count, selection.isAllPagesSelected)}
+            selectedNote={
+              hasSelection ? `${formatInteger(selection.count)} selected` : undefined
+            }
           />
         }
-      >
-        {pending ? (
-          <Spinner className="size-4 shrink-0" />
-        ) : (
-          <Download className="size-4 shrink-0" />
-        )}
-        <span className="text-[9px] leading-tight font-medium">DOWNLOAD</span>
-        {hasSelection ? (
-          <span className="absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-primary px-1 py-0.5 text-3xs leading-none font-bold text-primary-foreground tabular-nums shadow-sm ring-2 ring-muted">
-            {selection.count > 999 ? "999+" : String(selection.count)}
-          </span>
-        ) : null}
-      </PopoverTrigger>
+      />
       <PopoverContent
         side="left"
         align="start"

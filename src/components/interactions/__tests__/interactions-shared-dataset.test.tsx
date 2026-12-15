@@ -38,31 +38,21 @@ vi.mock("@/lib/interactions/layout-client", () => ({
   requestGraphLayout: vi.fn(),
 }));
 vi.mock("@/components/shared/data-table", () => ({
-  // The real pager sits in TanStack Virtual's DataTable (no geometry in jsdom), so the mock keeps a
-  // minimal pager.
+  // TanStack Virtual's DataTable has no geometry in jsdom. The pager is the collection's own
+  // footer (`GridPager`), so it stays real.
   DataTable: ({
     data,
     columns,
     pageIndex,
-    onPageChange,
     onRowSelectionChange,
   }: {
     data: Record<string, unknown>[];
     columns: { id: string }[];
     pageIndex: number;
-    onPageChange: (next: number) => void;
     onRowSelectionChange: (selection: Record<string, boolean>) => void;
   }) => (
     <div>
       <p>{`Showing page ${String(pageIndex + 1)}`}</p>
-      <button
-        type="button"
-        onClick={() => {
-          onPageChange(pageIndex + 1);
-        }}
-      >
-        Next page
-      </button>
       {/* One button rather than a checkbox a row: the full dataset is a page of 200 rows. */}
       <button
         type="button"
@@ -336,6 +326,16 @@ function tablePanel() {
   return within(screen.getByRole("tabpanel", { name: "Table" }));
 }
 
+/** The collection footer's pager, once the first page's total has enabled it. */
+async function nextTablePage(user: ReturnType<typeof userEvent.setup>) {
+  const next = await waitFor(() => {
+    const button = tablePanel().getByRole("button", { name: "Next page" });
+    expect(button).toBeEnabled();
+    return button;
+  });
+  await user.click(next);
+}
+
 function graphPanel() {
   return within(screen.getByRole("tabpanel", { name: "Graph" }));
 }
@@ -529,7 +529,7 @@ describe("Interactions Table and Graph share one set of filters", () => {
     await waitFor(() => {
       expect(tablePredicates).toHaveLength(1);
     });
-    await user.click(tablePanel().getByRole("button", { name: "Next page" }));
+    await nextTablePage(user);
     await waitFor(() => {
       expect(tablePages.at(-1)).toBe(2);
     });
@@ -906,13 +906,12 @@ describe("Interactions Table and Graph share a protein focus", () => {
 
   it("drops the Table's page when the Graph focuses", async () => {
     const user = userEvent.setup();
+    // The focus dataset is one page, so the footer's pager cannot reach page 2:
+    // the Table starts there from its URL instead.
+    window.history.replaceState(null, "", "/genome/1.1?interactions.page=2");
     render(<InteractionsSubviewShell rql={scopeRql} />, {
       wrapper: createQueryClientWrapper(),
     });
-    await waitFor(() => {
-      expect(tablePredicates).toHaveLength(1);
-    });
-    await user.click(tablePanel().getByRole("button", { name: "Next page" }));
     await waitFor(() => {
       expect(tablePages.at(-1)).toBe(2);
     });
@@ -1075,7 +1074,7 @@ describe("Interactions Table paging follows the shared keyword", () => {
       expect(tablePredicates).toHaveLength(1);
     });
 
-    await user.click(tablePanel().getByRole("button", { name: "Next page" }));
+    await nextTablePage(user);
     await waitFor(() => {
       expect(tablePages.at(-1)).toBe(2);
     });
@@ -1109,7 +1108,7 @@ describe("Interactions Table paging follows the shared keyword", () => {
     await waitFor(() => {
       expect(tablePredicates).toHaveLength(1);
     });
-    await user.click(tablePanel().getByRole("button", { name: "Next page" }));
+    await nextTablePage(user);
     await waitFor(() => {
       expect(tablePages.at(-1)).toBe(2);
     });

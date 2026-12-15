@@ -9,19 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import {
-  ChevronDown,
-  Info,
-  ListFilter,
-  SearchX,
-  SlidersHorizontal,
-  Star,
-} from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Info, SearchX, SlidersHorizontal, Star } from "lucide-react";
+import { Popover, PopoverContent } from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
@@ -36,69 +25,40 @@ import {
   MenuSearch,
   RefreshHairline,
 } from "./facet-value-list";
-import { displayFacetValue, navigationTarget } from "./facet-values";
+import {
+  displayFacetValue,
+  facetOptionLabel,
+  navigationTarget,
+  type FacetValueOption,
+} from "./facet-values";
+import {
+  FiltersMenuTrigger,
+  type FiltersMenuState,
+} from "./filters-menu-trigger";
+
+export {
+  useFiltersMenuState,
+  type FiltersMenuState,
+} from "./filters-menu-trigger";
 
 export type FacetGroup = "favorite" | "other";
 
-type MenuFocus = "left" | "right";
-
-export function useFiltersMenuState(
-  menuFields: readonly string[],
-  defaultField: string | null,
-) {
-  const [open, setOpenState] = useState(false);
-  const [field, setField] = useState<string | null>(null);
-  const [leftQuery, setLeftQuery] = useState("");
-  const [rightQuery, setRightQuery] = useState("");
-  const focusRef = useRef<MenuFocus>("left");
-
-  const shownField =
-    field !== null && menuFields.includes(field) ? field : defaultField;
-
-  const close = () => {
-    setField(null);
-    setLeftQuery("");
-    setRightQuery("");
-    setOpenState(false);
-  };
-
-  return {
-    open,
-    setOpen: (next: boolean) => {
-      if (!next) {
-        close();
-        return;
-      }
-      // Commit the field the menu opens on: `defaultField` follows the
-      // favorites, so a star changed while open would move the pane.
-      setField((current) => current ?? defaultField);
-      setOpenState(true);
-    },
-    shownField,
-    setField,
-    leftQuery,
-    setLeftQuery,
-    rightQuery,
-    setRightQuery,
-    focusTarget: () => focusRef.current,
-    setFocusTarget: (target: MenuFocus) => {
-      focusRef.current = target;
-    },
-    openAt: (target: string) => {
-      setField(target);
-      setLeftQuery("");
-      setRightQuery("");
-      focusRef.current = "right";
-      setOpenState(true);
-    },
-  };
+/** A picked value's label, as its own list shows it. */
+function valueLabel(options: readonly FacetValueOption[], value: string): string {
+  const option = options.find((item) => item.value === value);
+  return option ? facetOptionLabel(option) : displayFacetValue(value);
 }
-
-export type FiltersMenuState = ReturnType<typeof useFiltersMenuState>;
 
 type LeftRow =
   | { kind: "facet"; key: string; field: string; group: FacetGroup }
-  | { kind: "value"; key: string; field: string; value: string; count?: number };
+  | {
+      kind: "value";
+      key: string;
+      field: string;
+      value: string;
+      label: string;
+      count?: number;
+    };
 
 const favoritesExplanation =
   "Each data type (Genomes, Features, etc.) keeps its own set of favorites.";
@@ -123,9 +83,42 @@ interface FiltersMenuProps {
   facetsError?: string;
   facetsUnavailable: boolean;
   onPrefetchFacets: () => void;
+  /**
+   * A field that holds one value at a time: a pick replaces its value, and picking the value it
+   * holds clears it. Every field is multi-select by default.
+   */
+  isSingleValue?: (field: string) => boolean;
 }
 
+/** The menu's popup, without its trigger: a caller that loads it on demand draws the trigger itself. */
+export type FiltersMenuContentProps = Omit<
+  FiltersMenuProps,
+  "activeCount" | "onPrefetchFacets"
+>;
+
+/**
+ * The Filters menu: its trigger (`FiltersMenuTrigger`) and its popup (`FiltersMenuContent`) in
+ * one `Popover`. The Jobs list composes the two itself, to load the popup on first open.
+ */
 export function FiltersMenu({
+  activeCount,
+  onPrefetchFacets,
+  ...content
+}: FiltersMenuProps) {
+  return (
+    <Popover open={content.menu.open} onOpenChange={content.menu.setOpen}>
+      <FiltersMenuTrigger
+        menu={content.menu}
+        activeCount={activeCount}
+        onPrefetch={onPrefetchFacets}
+      />
+      <FiltersMenuContent {...content} />
+    </Popover>
+  );
+}
+
+/** The Filters menu's popup: the filter list on the left, the picked filter's values on the right. */
+export function FiltersMenuContent({
   menu,
   menuFields,
   groupOf,
@@ -136,13 +129,12 @@ export function FiltersMenu({
   favoriteFields,
   onToggleFavorite,
   refreshing,
-  activeCount,
   toggleValue,
   setFieldValues,
   facetsError,
   facetsUnavailable,
-  onPrefetchFacets,
-}: FiltersMenuProps) {
+  isSingleValue,
+}: FiltersMenuContentProps) {
   const leftInputRef = useRef<HTMLInputElement>(null);
   const rightInputRef = useRef<HTMLInputElement>(null);
   const leftListRef = useRef<HTMLDivElement>(null);
@@ -194,7 +186,7 @@ export function FiltersMenu({
     for (const field of menuFields) {
       const matches = viewOf(field)
         .options.filter((option) =>
-          displayFacetValue(option.value).toLowerCase().includes(needle),
+          facetOptionLabel(option).toLowerCase().includes(needle),
         )
         .slice(0, maxValueRowsPerFacet);
       for (const option of matches) {
@@ -204,6 +196,7 @@ export function FiltersMenu({
           key: `v:${field}:${option.value}`,
           field,
           value: option.value,
+          label: facetOptionLabel(option),
           count: option.count,
         });
       }
@@ -264,9 +257,18 @@ export function FiltersMenu({
     leftInputRef.current?.focus();
   };
 
+  const pickValue = (field: string, value: string) => {
+    if (!isSingleValue?.(field)) {
+      toggleValue(field, value);
+      return;
+    }
+    const held = (filters[field] ?? []).includes(value);
+    setFieldValues(field, held ? [] : [value]);
+  };
+
   const toggleRowValue = (row: Extract<LeftRow, { kind: "value" }>) => {
     menu.setField(row.field);
-    toggleValue(row.field, row.value);
+    pickValue(row.field, row.value);
   };
 
   const onLeftKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -338,7 +340,9 @@ export function FiltersMenu({
       const applied = filters[row.field] ?? [];
       const favorite = favoriteFields.has(row.field);
       const current = row.field === shownField;
-      const appliedValues = applied.map(displayFacetValue);
+      // One view per row: for a collection, building it lists the field's counted values.
+      const options = applied.length > 0 ? viewOf(row.field).options : [];
+      const appliedValues = applied.map((value) => valueLabel(options, value));
       const rowLabel =
         applied.length > 0
           ? `${labelFor(row.field)}: ${appliedValues.join(", ")}`
@@ -404,7 +408,7 @@ export function FiltersMenu({
         {...common}
         role="option"
         aria-selected={selected}
-        aria-label={`${labelFor(row.field)}: ${displayFacetValue(row.value)}`}
+        aria-label={`${labelFor(row.field)}: ${row.label}`}
         onClick={() => {
           toggleRowValue(row);
         }}
@@ -413,7 +417,7 @@ export function FiltersMenu({
         <CheckMark checked={selected} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className={cn("truncate", selected && "font-medium")}>
-            {displayFacetValue(row.value)}
+            {row.label}
           </span>
           <span className="truncate text-3xs text-muted-foreground">
             {labelFor(row.field)}
@@ -436,193 +440,163 @@ export function FiltersMenu({
       shownView.status === "loading");
 
   return (
-    <Popover
-      open={menu.open}
-      onOpenChange={menu.setOpen}
+    <PopoverContent
+      align="start"
+      size="flush"
+      variant="raised"
+      className="@container w-150 overflow-hidden"
+      initialFocus={() =>
+        menu.focusTarget() === "right"
+          ? rightInputRef.current
+          : leftInputRef.current
+      }
     >
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            aria-label={
-              activeCount > 0 ? `Filters, ${String(activeCount)} active` : "Filters"
-            }
-            onClick={() => {
+      <div className="relative flex h-120 max-h-(--available-height) flex-col @lg:h-90 @lg:flex-row">
+        <RefreshHairline active={busy} />
+        <div className="flex h-44 shrink-0 flex-col border-b border-border @lg:h-auto @lg:w-64 @lg:border-r @lg:border-b-0">
+          <MenuSearch
+            inputRef={leftInputRef}
+            label="Find a filter or value"
+            listId={listId}
+            activeId={rows.length > 0 ? optionId(activeIndex) : undefined}
+            value={menu.leftQuery}
+            placeholder="Filter or value…"
+            onFocus={() => {
               menu.setFocusTarget("left");
             }}
-            onPointerEnter={onPrefetchFacets}
-            onFocus={onPrefetchFacets}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-input bg-background pr-1.5 pl-2 text-xs font-medium text-foreground shadow-xs outline-none hover:bg-foreground/5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/5"
+            onChange={(query) => {
+              menu.setLeftQuery(query);
+              const first = buildRows(query).at(0);
+              if (first) preview(first, query);
+              else setActiveKey(null);
+            }}
+            onKeyDown={onLeftKeyDown}
           />
-        }
-      >
-        <ListFilter aria-hidden="true" className="size-3.5" />
-        {"Filters "}
-        {activeCount > 0 ? (
-          <span className="min-w-3.5 border-l border-border pl-1.5 text-center text-2xs font-semibold text-primary tabular-nums dark:text-foreground">
-            {activeCount}
-          </span>
-        ) : (
-          <ChevronDown aria-hidden="true" className="size-3 opacity-60" />
-        )}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        size="flush"
-        variant="raised"
-        className="@container w-150 overflow-hidden"
-        initialFocus={() =>
-          menu.focusTarget() === "right"
-            ? rightInputRef.current
-            : leftInputRef.current
-        }
-      >
-        <div className="relative flex h-120 max-h-(--available-height) flex-col @lg:h-90 @lg:flex-row">
-          <RefreshHairline active={busy} />
-          <div className="flex h-44 shrink-0 flex-col border-b border-border @lg:h-auto @lg:w-64 @lg:border-r @lg:border-b-0">
-            <MenuSearch
-              inputRef={leftInputRef}
-              label="Find a filter or value"
-              listId={listId}
-              activeId={rows.length > 0 ? optionId(activeIndex) : undefined}
-              value={menu.leftQuery}
-              placeholder="Filter or value…"
-              onFocus={() => {
-                menu.setFocusTarget("left");
-              }}
-              onChange={(query) => {
-                menu.setLeftQuery(query);
-                const first = buildRows(query).at(0);
-                if (first) preview(first, query);
-                else setActiveKey(null);
-              }}
-              onKeyDown={onLeftKeyDown}
-            />
-            <div
-              ref={leftListRef}
-              id={listId}
-              role="listbox"
-              aria-label="Filters"
-              onMouseLeave={() => {
-                setActiveKey(null);
-              }}
-              className="relative no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain py-1.5"
-            >
-              {rows.length === 0 ? (
-                <EmptyState
-                  icon={searching ? SearchX : SlidersHorizontal}
-                  title={
-                    searching
-                      ? `Nothing matches “${menu.leftQuery.trim()}”`
-                      : "No filters"
-                  }
-                  detail={
-                    searching
-                      ? "Searched every filter's name and the values in loaded counts."
-                      : "This table offers no filters."
-                  }
-                />
-              ) : (
-                <>
-                  <RowGroup
-                    label="Favorites"
-                    count={favoriteRows.length}
-                    info={
-                      <InfoTip label="About favorites">
-                        {favoritesExplanation}
-                      </InfoTip>
-                    }
-                    bare={otherRows.length === 0 && valueRows.length === 0}
-                  >
-                    {favoriteRows.map(renderRow)}
-                  </RowGroup>
-                  <RowGroup
-                    label="All filters"
-                    count={otherRows.length}
-                    bare={favoriteRows.length === 0 && valueRows.length === 0}
-                  >
-                    {otherRows.map(renderRow)}
-                  </RowGroup>
-                  <RowGroup
-                    label="Values in loaded counts"
-                    count={valueRows.length}
-                  >
-                    {valueRows.map(renderRow)}
-                  </RowGroup>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {shownView ? (
-              <FacetValueList
-                key={shownView.field}
-                fill
-                label={shownView.label}
-                options={shownView.options}
-                status={shownView.status}
-                isSelected={(value) => shownView.values.includes(value)}
-                selectedCount={shownView.values.length}
-                onToggle={(value) => {
-                  toggleValue(shownView.field, value);
-                }}
-                onClear={() => {
-                  setFieldValues(shownView.field, []);
-                }}
-                error={facetsError}
-                unavailable={facetsUnavailable}
-                notCounted={shownView.notCounted}
-                inputRef={rightInputRef}
-                query={menu.rightQuery}
-                onQueryChange={menu.setRightQuery}
-                onSearchKeyDown={onRightKeyDown}
-                onSearchFocus={() => {
-                  menu.setFocusTarget("right");
-                }}
-                headerAction={
-                  isDefined(shownView.field) ? (
-                    <button
-                      type="button"
-                      aria-pressed={shownFavorite}
-                      title={
-                        shownFavorite
-                          ? "In your favorites: its counts load up front. Click to remove."
-                          : "Add to favorites"
-                      }
-                      onClick={() => {
-                        menu.setField(shownView.field);
-                        toggleFavorite(shownView.field);
-                      }}
-                      className={cn(
-                        "inline-flex h-6 w-22 items-center justify-center gap-1 rounded-md px-1.5 text-2xs font-medium outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
-                        shownFavorite
-                          ? "text-highlight"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <Star
-                        aria-hidden="true"
-                        className={cn("size-3", shownFavorite && "fill-current")}
-                      />
-                      {shownFavorite ? "Favorited" : "Favorite"}
-                    </button>
-                  ) : undefined
+          <div
+            ref={leftListRef}
+            id={listId}
+            role="listbox"
+            aria-label="Filters"
+            onMouseLeave={() => {
+              setActiveKey(null);
+            }}
+            className="relative no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain py-1.5"
+          >
+            {rows.length === 0 ? (
+              <EmptyState
+                icon={searching ? SearchX : SlidersHorizontal}
+                title={
+                  searching
+                    ? `Nothing matches “${menu.leftQuery.trim()}”`
+                    : "No filters"
+                }
+                detail={
+                  searching
+                    ? "Searched every filter's name and the values in loaded counts."
+                    : "This table offers no filters."
                 }
               />
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-xs text-muted-foreground">
-                <SlidersHorizontal
-                  aria-hidden="true"
-                  className="size-5 opacity-50"
-                />
-                Pick a filter on the left to see its values.
-              </div>
+              <>
+                <RowGroup
+                  label="Favorites"
+                  count={favoriteRows.length}
+                  info={
+                    <InfoTip label="About favorites">
+                      {favoritesExplanation}
+                    </InfoTip>
+                  }
+                  bare={otherRows.length === 0 && valueRows.length === 0}
+                >
+                  {favoriteRows.map(renderRow)}
+                </RowGroup>
+                <RowGroup
+                  label="All filters"
+                  count={otherRows.length}
+                  bare={favoriteRows.length === 0 && valueRows.length === 0}
+                >
+                  {otherRows.map(renderRow)}
+                </RowGroup>
+                <RowGroup
+                  label="Values in loaded counts"
+                  count={valueRows.length}
+                >
+                  {valueRows.map(renderRow)}
+                </RowGroup>
+              </>
             )}
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {shownView ? (
+            <FacetValueList
+              key={shownView.field}
+              fill
+              label={shownView.label}
+              options={shownView.options}
+              status={shownView.status}
+              isSelected={(value) => shownView.values.includes(value)}
+              selectedCount={shownView.values.length}
+              onToggle={(value) => {
+                pickValue(shownView.field, value);
+              }}
+              multiple={!isSingleValue?.(shownView.field)}
+              onClear={() => {
+                setFieldValues(shownView.field, []);
+              }}
+              error={facetsError}
+              unavailable={facetsUnavailable}
+              notCounted={shownView.notCounted}
+              inputRef={rightInputRef}
+              query={menu.rightQuery}
+              onQueryChange={menu.setRightQuery}
+              onSearchKeyDown={onRightKeyDown}
+              onSearchFocus={() => {
+                menu.setFocusTarget("right");
+              }}
+              headerAction={
+                isDefined(shownView.field) ? (
+                  <button
+                    type="button"
+                    aria-pressed={shownFavorite}
+                    title={
+                      shownFavorite
+                        ? "In your favorites: its counts load up front. Click to remove."
+                        : "Add to favorites"
+                    }
+                    onClick={() => {
+                      menu.setField(shownView.field);
+                      toggleFavorite(shownView.field);
+                    }}
+                    className={cn(
+                      "inline-flex h-6 w-22 items-center justify-center gap-1 rounded-md px-1.5 text-2xs font-medium outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
+                      shownFavorite
+                        ? "text-highlight"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Star
+                      aria-hidden="true"
+                      className={cn("size-3", shownFavorite && "fill-current")}
+                    />
+                    {shownFavorite ? "Favorited" : "Favorite"}
+                  </button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-xs text-muted-foreground">
+              <SlidersHorizontal
+                aria-hidden="true"
+                className="size-5 opacity-50"
+              />
+              Pick a filter on the left to see its values.
+            </div>
+          )}
+        </div>
+      </div>
+    </PopoverContent>
   );
 }
 

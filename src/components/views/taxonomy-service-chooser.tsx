@@ -10,10 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatInteger } from "@/lib/number-format";
 import { rerunJob } from "@/lib/rerun-utility";
 import { taxonomyBlastPrefill } from "@/lib/taxonomy-view";
 
-interface TaxonomyServiceChooserProps {
+export interface TaxonomyServiceChooserProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   taxonIds: readonly string[];
@@ -46,7 +47,7 @@ export function TaxonomyServiceChooser({
         <DialogHeader>
           <DialogTitle>Use selected Taxa in a service</DialogTitle>
           <DialogDescription>
-            Open a supported service with {taxonIds.length.toLocaleString()} selected
+            Open a supported service with {formatInteger(taxonIds.length)} selected
             Taxon {taxonIds.length === 1 ? "ID" : "IDs"} prefilled.
           </DialogDescription>
         </DialogHeader>

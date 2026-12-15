@@ -48,15 +48,15 @@ function savedColumns(cookieSpy: MockInstance<(value: string) => void>) {
 }
 
 describe("GraphColumns", () => {
-  it("draws one rounded frame around the three columns, with the handles as dividers", () => {
+  it("leaves the frame to the Graph's card, with the handles as dividers", () => {
     renderColumns();
 
-    // The tab sits inset in the shell's fill region, so the frame closes every edge and clips the
-    // columns to its corners.
+    // The Graph's `GridCard` frames the toolbar and the columns; a border here would double it.
     // On a wrapper: `ResizablePanelGroup` owns its shape (`shadcn/no-restyle`).
     const group = document.querySelector("[data-slot='resizable-panel-group']");
     expect(group).toHaveClass("min-h-0", "flex-1");
-    expect(group?.parentElement).toHaveClass("flex", "min-h-0", "flex-1", "overflow-hidden", "rounded-lg", "border");
+    expect(group?.parentElement).toHaveClass("flex", "min-h-0", "flex-1", "overflow-hidden");
+    expect(group?.parentElement).not.toHaveClass("border");
     expect(screen.getAllByRole("separator")).toHaveLength(2);
     for (const handle of screen.getAllByRole("separator")) {
       expect(handle).toHaveClass("bg-border", "w-px");

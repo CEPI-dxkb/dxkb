@@ -22,6 +22,7 @@ import {
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { stubNumberLocale } from "@/test-helpers/number-locale";
 import {
   amrSelectionActionIds,
   copyAndServicesSelectionActionIds,
@@ -37,13 +38,19 @@ import { ResourceCollection } from "../resource-collection";
 import { fastaSelectionTitle } from "../resource-collection-actions";
 import { createResourceCollectionResult } from "./fixtures/resource-collection-result";
 
-const { push, downloadResourceExport, useResourceCollection, collectionDownload } =
-  vi.hoisted(() => ({
-    push: vi.fn(),
-    downloadResourceExport: vi.fn(),
-    useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
-    collectionDownload: vi.fn(),
-  }));
+const {
+  push,
+  downloadResourceExport,
+  useResourceCollection,
+  collectionDownload,
+  copyDialogRender,
+} = vi.hoisted(() => ({
+  push: vi.fn(),
+  copyDialogRender: vi.fn(),
+  downloadResourceExport: vi.fn(),
+  useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),
+  collectionDownload: vi.fn(),
+}));
 let actionBarProps: Record<string, unknown>;
 
 vi.mock("next/navigation", async () =>
@@ -70,7 +77,9 @@ vi.mock("@/contexts/workspace-repository-context", async () =>
 vi.mock("../collection-copy-dialog", async () =>
   (
     await import("./fixtures/resource-collection-mocks")
-  ).collectionCopyDialogMock(),
+  ).collectionCopyDialogMock((props) => {
+    copyDialogRender(props);
+  }),
 );
 vi.mock("../selection-service-chooser", async () =>
   (
@@ -178,20 +187,24 @@ function repository(
 
 beforeEach(() => {
   useResourceCollection.mockReturnValue(collectionResult());
-  vi.stubGlobal("URL", {
-    ...URL,
-    createObjectURL: vi.fn(() => "blob:test"),
-    revokeObjectURL: vi.fn(),
+  // jsdom has neither; `URL` itself stays a constructor.
+  Object.defineProperties(URL, {
+    createObjectURL: { configurable: true, value: vi.fn(() => "blob:test") },
+    revokeObjectURL: { configurable: true, value: vi.fn() },
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(URL, "createObjectURL");
+  Reflect.deleteProperty(URL, "revokeObjectURL");
+});
 
 async function downloadFromTile(
   user: ReturnType<typeof userEvent.setup>,
   format = "CSV",
 ) {
-  await user.click(screen.getByRole("button", { name: /^DOWNLOAD/ }));
+  await user.click(screen.getByRole("button", { name: /^Download/ }));
   await user.click(await screen.findByRole("button", { name: format }));
 }
 
@@ -597,7 +610,7 @@ describe("ResourceCollection selection actions", () => {
       disabledActions: { services: "No services available for this Epitope" },
     });
 
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "services" })).toHaveAttribute("aria-disabled", "true");
     expect(selected).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Epitope action" }));
@@ -608,6 +621,43 @@ describe("ResourceCollection selection actions", () => {
 
     await downloadFromTile(user);
     expectSelectionDownload("epitope", [epitopeRow.epitope_id], "epitopes");
+  });
+
+  it("mounts the Copy dialog on the first COPY press, not before", async () => {
+    const user = userEvent.setup();
+    const epitopeRow = { epitope_id: "15/780", epitope_sequence: "DRDLQTGGI" };
+    useResourceCollection.mockReturnValue({
+      ...collectionResult(),
+      activeId: epitopeRow.epitope_id,
+      detail: epitopeRow,
+      rows: [epitopeRow],
+      selection: { [epitopeRow.epitope_id]: true },
+      selectedIds: [epitopeRow.epitope_id],
+    });
+    copyDialogRender.mockClear();
+
+    render(
+      <ResourceCollection
+        profile={{
+          resource: "epitope",
+          label: "Epitopes",
+          idField: "epitope_id",
+          columns: [{ id: "epitope_sequence", label: "Epitope Sequence" }],
+        }}
+        repository={{} as unknown as DataRepository}
+        state={{ filters: {}, page: 1, sort: "unsorted" }}
+        onStateChange={vi.fn()}
+      />,
+    );
+    await settleBackgroundWork();
+
+    expect(copyDialogRender).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("copy-dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "copyRows" }));
+
+    expect(await screen.findByTestId("copy-dialog")).toBeInTheDocument();
+    expect(copyDialogRender).toHaveBeenCalledWith({ open: true });
   });
 
   it("resolves Feature IDs for the SERVICES chooser and the Feature Group", async () => {
@@ -739,7 +789,7 @@ describe("ResourceCollection selection actions", () => {
       },
     });
 
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "services" })).toHaveAttribute("aria-disabled", "true");
     expect(selected).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Structure action" }));
@@ -779,13 +829,13 @@ describe("ResourceCollection selection actions", () => {
     });
     expect(
       screen.getByRole("button", { name: "Genome action" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByRole("button", { name: "Feature action" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByRole("button", { name: "Structure action" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps the Strain Genomes action disabled without associated genomes", () => {
@@ -817,8 +867,8 @@ describe("ResourceCollection selection actions", () => {
     });
     expect(
       screen.getByRole("button", { name: "Genomes action" }),
-    ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "services" })).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "services" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -1095,10 +1145,13 @@ describe.each(actionMatrixFixtures)(
           const genomesButton = screen.queryByRole("button", {
             name: "Genomes action",
           });
-          if (genomesTile === "fromTwoRows" && count >= 2) {
-            expect(genomesButton).toBeEnabled();
-          } else {
+          if (genomesTile === "never") {
             expect(genomesButton).not.toBeInTheDocument();
+          } else if (count >= 2) {
+            expect(genomesButton).not.toHaveAttribute("aria-disabled", "true");
+          } else {
+            // Listed whatever the selection; blocked below two rows.
+            expect(genomesButton).toHaveAttribute("aria-disabled", "true");
           }
         }
 
@@ -1177,10 +1230,13 @@ describe("useResourceCollectionActions SHOW IN GRAPH limits", () => {
     });
     expect(
       screen.getByRole("button", { name: "Show in Graph action" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("asks for a narrower selection above the Graph's row bound", () => {
+    // A browser in another language still reads "10,000": the bound is written as the grids
+    // write counts.
+    stubNumberLocale("de-DE");
     const selectedIds = Array.from(
       { length: selectionGraphMaxRows + 1 },
       (_, index) => `ppi-${String(index)}`,
@@ -1206,7 +1262,7 @@ describe("useResourceCollectionActions SHOW IN GRAPH limits", () => {
     });
     expect(
       screen.getByRole("button", { name: "Show in Graph action" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps a selection exactly at the bound enabled", () => {
@@ -1250,12 +1306,6 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     label: "Proteins",
     download: proteinDownloadSpec,
   };
-
-  // The file's URL stub keeps only URL's static members, and the FASTA request
-  // needs `new URL`; nothing here downloads a blob.
-  beforeEach(() => {
-    vi.unstubAllGlobals();
-  });
 
   /** Answers every FASTA request with one record per id and records what was asked. */
   function serveFeatureFasta() {
@@ -1339,20 +1389,18 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     { name: "Features", profile: featureCollectionProfile },
     { name: "Proteins", profile: proteinsProfile },
   ])(
-    "enables FASTA on the $name table for a selection and leaves it out without one",
+    "enables FASTA on the $name table for a selection and blocks it without one",
     ({ profile }) => {
       const { unmount } = renderFeatureTable({
         profile,
         rows: [codingFeature],
         selectedIds: [],
       });
-      expect(
-        screen.queryByRole("button", { name: "fasta" }),
-      ).not.toBeInTheDocument();
+      expect(fastaButton()).toHaveAttribute("aria-disabled", "true");
       unmount();
 
       renderFeatureTable({ profile, rows: [codingFeature] });
-      expect(fastaButton()).toBeEnabled();
+      expect(fastaButton()).not.toHaveAttribute("aria-disabled", "true");
       expect(actionBarProps.disabledActions).toBeUndefined();
     },
   );
@@ -1456,11 +1504,11 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     serveFeatureFasta();
     const { selected, release } = pendingRows();
     renderFeatureTable({ rows: [codingFeature], selected });
-    expect(servicesButton()).toBeEnabled();
+    expect(servicesButton()).not.toHaveAttribute("aria-disabled", "true");
 
     await user.click(fastaButton());
 
-    expect(servicesButton()).toBeDisabled();
+    expect(servicesButton()).toHaveAttribute("aria-disabled", "true");
     await act(async () => {
       release([codingFeature]);
       await Promise.resolve();
@@ -1469,7 +1517,7 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     // Hidden from the accessibility tree behind the open dialog, but enabled again.
     expect(
       screen.getByRole("button", { name: "services", hidden: true }),
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("holds FASTA while the SERVICES read is pending, so only one dialog can open", async () => {
@@ -1477,17 +1525,17 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     serveFeatureFasta();
     const { selected, release } = pendingRows();
     renderFeatureTable({ rows: [codingFeature], selected });
-    expect(fastaButton()).toBeEnabled();
+    expect(fastaButton()).not.toHaveAttribute("aria-disabled", "true");
 
     await user.click(servicesButton());
 
-    expect(fastaButton()).toBeDisabled();
+    expect(fastaButton()).toHaveAttribute("aria-disabled", "true");
     await act(async () => {
       release([codingFeature]);
       await Promise.resolve();
     });
     await waitFor(() => {
-      expect(fastaButton()).toBeEnabled();
+      expect(fastaButton()).not.toHaveAttribute("aria-disabled", "true");
     });
   });
 
@@ -1585,7 +1633,7 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
       expect(actionBarProps.disabledActions).toStrictEqual({
         fasta: "View up to 500 features at once; use Download for more.",
       });
-      expect(fastaButton()).toBeDisabled();
+      expect(fastaButton()).toHaveAttribute("aria-disabled", "true");
     },
   );
 
@@ -1599,7 +1647,7 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     });
 
     expect(actionBarProps.disabledActions).toBeUndefined();
-    expect(fastaButton()).toBeEnabled();
+    expect(fastaButton()).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("reports a selection without any sequence and opens no dialog", async () => {
@@ -1636,7 +1684,7 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
     expect(screen.getByText("Data service is unavailable (503)")).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     // No longer loading, so it can be tried again.
-    expect(fastaButton()).toBeEnabled();
+    expect(fastaButton()).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("titles the dialog by the selection's size and the table's label", () => {
@@ -1735,7 +1783,7 @@ describe("useResourceCollectionActions FASTA on feature tables", () => {
       (actionBarProps.disabledActions as Record<string, string> | undefined)
         ?.fasta,
     ).toBeUndefined();
-    expect(fastaButton()).toBeDisabled();
+    expect(fastaButton()).toHaveAttribute("aria-disabled", "true");
   });
 });
 

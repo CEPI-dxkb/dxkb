@@ -59,8 +59,23 @@ export class EpitopePage {
     await expect(this.memberLink(epitopeId)).toBeVisible();
   }
 
-  async expectNoResults(): Promise<void> {
+  /** The empty table's offer to clear the keyword and filters, as Clear all does. */
+  clearFiltersButton(): Locator {
+    return this.page.getByRole("button", { name: "Clear filters", exact: true });
+  }
+
+  /** "No results", with "Clear filters" beside it only while a keyword or filter is set. */
+  async expectNoResults({
+    offersClearFilters = false,
+  }: { offersClearFilters?: boolean } = {}): Promise<void> {
     await expect(this.page.getByText("No results")).toBeVisible();
+    await expect(this.clearFiltersButton()).toHaveCount(
+      offersClearFilters ? 1 : 0,
+    );
+  }
+
+  async clearFiltersFromEmptyState(): Promise<void> {
+    await this.clearFiltersButton().click();
   }
 
   async selectFacet(label: string, value: string): Promise<void> {

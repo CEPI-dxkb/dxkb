@@ -30,6 +30,16 @@ const badgeVariants = cva(
         // keep it visible for 150ms, drawn over the first chip.
         removable:
           "max-w-full bg-secondary text-secondary-foreground transition-[color,background-color,border-color,box-shadow,opacity] hover:bg-secondary-hover disabled:opacity-50",
+        // The count bubble on a rail tile. The ring matches the card the rail
+        // sits on, so the bubble reads as cut out of the tile's corner.
+        "selection-count":
+          "bg-primary text-primary-foreground shadow-sm ring-2 ring-card",
+        // A panel tone chip (`PanelChip`): the `data-tone` tint and border
+        // from plan §5.1, neutral without one. The text stays foreground, so
+        // the tint never carries the contrast; theme-contrast.test.ts checks
+        // these shares, and panel-band.tsx repeats them for the band. It never
+        // grows past its container: `PanelChip` truncates a long value.
+        tone: "max-w-full border-border bg-foreground/5 text-foreground data-[tone=destructive]:border-destructive/50 data-[tone=destructive]:bg-destructive/10 data-[tone=info]:border-info/35 data-[tone=info]:bg-info/10 data-[tone=success]:border-tone-success/40 data-[tone=success]:bg-tone-success/12 data-[tone=teal]:border-tone-teal/45 data-[tone=teal]:bg-tone-teal/12 data-[tone=violet]:border-tone-violet/45 data-[tone=violet]:bg-tone-violet/12 data-[tone=warning]:border-warning/45 data-[tone=warning]:bg-warning/12",
       },
       size: {
         default: "",
@@ -41,6 +51,8 @@ const badgeVariants = cva(
         // A chip inside a one-row field (ChipMultiSelect): the 20px height,
         // tighter sides and 11px text, so five short values fit on the row.
         field: "gap-0.5 px-1.5 text-2xs has-data-[icon=inline-end]:pr-1",
+        bubble:
+          "h-4.5 min-w-4.5 rounded-full px-1 text-3xs leading-none font-bold tabular-nums",
       },
     },
     defaultVariants: {

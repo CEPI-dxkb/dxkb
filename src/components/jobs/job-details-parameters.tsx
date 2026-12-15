@@ -23,7 +23,7 @@ import {
 } from "@/lib/jobs/job-details";
 import { cn, downloadBlob } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
-import { copyText } from "./copy-text";
+import { copyText } from "@/lib/clipboard";
 import { PathText } from "./job-details-facts";
 
 type ParametersMode = "readable" | "json";

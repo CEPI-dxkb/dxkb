@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable } from "@/components/shared/data-table";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import {
   ServiceCardContent,
   ServiceCardHeader,
@@ -36,6 +37,7 @@ export function ResultsSection({
     genomeDetailsError,
     retrySearch,
   } = controller;
+  const [density] = useGridDensity();
   return (
     <div className="mt-flow">
       <Card>
@@ -71,6 +73,7 @@ export function ResultsSection({
               ) : null}
               <DataTable
                 id="similar-genome-finder-results"
+                density={density}
                 data={results as unknown as Record<string, unknown>[]}
                 columns={[...columns]}
                 totalItems={results.length}

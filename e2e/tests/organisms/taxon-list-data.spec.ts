@@ -160,10 +160,7 @@ test.describe("taxon strains actions", () => {
     await page
       .getByRole("checkbox", { name: "Select row strain-backend-901" })
       .click();
-    await page
-      .getByRole("complementary")
-      .getByRole("button", { name: /^services$/i })
-      .click();
+    await new TaxonPage(page).rail.tile("Services").click();
 
     await expect(page).toHaveURL(`/taxonomy/${influenzaTaxonId}?tab=strains`);
     const serviceTab = context.waitForEvent("page");

@@ -104,6 +104,21 @@ describe("filterExternalRuns", () => {
     expect(filterExternalRuns([dated], { service: "GenomeAssembly2" })).toEqual([]);
   });
 
+  it("keeps only the runs in the picked raw statuses, and every run for none", () => {
+    const runs = [
+      run("failed", "2026-12-02T15:00:00", { status: "failed" }),
+      run("error", "2026-12-02T15:00:00", { status: "error" }),
+      run("running", "2026-12-02T15:00:00", { status: "running" }),
+    ];
+
+    expect(
+      ids(filterExternalRuns(runs, { service: "all", statuses: ["failed", "error"] })),
+    ).toEqual(["failed", "error"]);
+    expect(
+      ids(filterExternalRuns(runs, { service: "all", statuses: [] })),
+    ).toEqual(["failed", "error", "running"]);
+  });
+
   it("applies the date range as local dates, start inclusive and end exclusive, and drops a run with no date", () => {
     const range = (startTime?: string, endTime?: string) =>
       ids(filterExternalRuns([dated, undated], { service: "all", startTime, endTime }));

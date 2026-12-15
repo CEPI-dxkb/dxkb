@@ -248,8 +248,9 @@ export function InteractionsSubviewShell({
 
   // One header row in either subview: the single Table|Graph pill is pinned over the start of
   // both subviews' toolbar rows, which reserve its width (`view-switch-host` in globals.css), so a
-  // switch neither moves nor remounts it and focus stays on it. `top-1 inset-s-1` matches the
-  // toolbar row's `p-1`. The shell's fill region supplies the offset from the header card.
+  // switch neither moves nor remounts it and focus stays on it. `top-1.75 inset-s-1.75` matches the
+  // toolbar row's place in its `GridCard`: the card's 1px border plus the row's `p-1.5`. The
+  // shell's fill region supplies the offset from the header card.
   return (
     <Tabs
       value={view}
@@ -260,7 +261,7 @@ export function InteractionsSubviewShell({
       }}
       className="relative flex min-h-0 flex-1 flex-col view-switch-host"
     >
-      <TabsList className="absolute inset-s-1 top-1 z-10 w-(--view-switch-width)">
+      <TabsList className="absolute inset-s-1.75 top-1.75 z-10 w-(--view-switch-width)">
         <TabsTrigger value="table">Table</TabsTrigger>
         <TabsTrigger value="graph">Graph</TabsTrigger>
       </TabsList>

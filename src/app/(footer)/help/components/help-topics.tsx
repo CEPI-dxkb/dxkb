@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 
 interface HelpLink {
   name: string;
@@ -47,7 +48,7 @@ const helpTopics: HelpTopic[] = [
       { name: "Browse analysis services", href: "/services" },
       { name: "Track your jobs", href: "/jobs" },
       { name: "Open your workspace", href: "/workspace" },
-      { name: "Explore public workspaces", href: "/workspace/public" },
+      { name: `Explore ${publicWorkspacesLabel}`, href: "/workspace/public" },
     ],
   },
   {

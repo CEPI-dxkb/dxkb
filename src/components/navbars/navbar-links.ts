@@ -1,3 +1,4 @@
+import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 import { workshopBrowserHref } from "@/lib/services/workspace/workshop";
 import {
   geneTreeDisplayNames,
@@ -345,7 +346,7 @@ const workspaceNavItems: Record<string, WorkspaceNavSection> = {
         signInRedirect: `/sign-in?redirect=${encodeQueryComponent("/workspace/shared")}`,
       },
       {
-        title: "Public Workspaces",
+        title: publicWorkspacesLabel,
         href: "/workspace/public",
         requiresAuth: true,
         signInRedirect: "/sign-in?redirect=/workspace/public",

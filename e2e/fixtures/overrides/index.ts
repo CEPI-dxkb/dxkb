@@ -56,6 +56,11 @@ export {
   genomeScenarioOverrides,
   taxonGenomesScenarioOverrides,
 } from "./catchall";
+export {
+  buildEpitopePageOverrides,
+  epitopePageRows,
+  taxonomyOfTwoResultsOverride,
+} from "./collection-pages";
 export { genomeBrowserScenarioOverrides } from "./genome-browser";
 export {
   circularViewerFixture,

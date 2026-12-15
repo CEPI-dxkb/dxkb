@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
 import { QueryRetryButton } from "./query-retry-button";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
-import { ResourceFilterBar } from "./resource-filter-bar";
+import {
+  ResourceFilterBar,
+  type ResourceFilterBarControl,
+} from "./resource-filter-bar";
 import { useRetryKeepingError } from "./use-retry-keeping-error";
 import { ResourceWorkspace } from "./resource-workspace";
 import { useDownloadNameScope } from "./download-name-scope";
@@ -15,9 +19,23 @@ import {
   DataTable,
   type DataTableColumn,
   type DataTableRow,
+  type VirtualizerApi,
 } from "@/components/shared/data-table";
+import { GridCard } from "@/components/shared/grid/grid-card";
+import { GridLiveRegion } from "@/components/shared/grid/grid-live-region";
+import {
+  GridFooter,
+  GridFooterSummary,
+  GridPager,
+  GridSelectAllButton,
+  GridSelectionCount,
+  gridTableErrorMessage,
+} from "@/components/shared/grid/grid-footer";
+import { applyGridKey } from "@/lib/grid/cursor";
+import type { GridKeyAction } from "@/lib/grid/keyboard";
 import { useResourceCollection } from "@/hooks/views/use-resource-collection";
 import { useTableLayout } from "@/hooks/use-table-layout";
+import { useGridDensity } from "@/components/shared/grid/use-grid-density";
 import { dataSort, type CollectionState } from "@/lib/views/collection-state";
 import {
   collectionFieldLabeler,
@@ -27,8 +45,7 @@ import { rqlKeyword } from "@/lib/views/rql";
 import {
   applyBooleanOverrides,
   applyColumnOrder,
-  diffBooleanOverrides,
-  sameOrder,
+  columnLayoutPatch,
 } from "@/lib/table-layout";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { resourceCollectionPageSize } from "@/hooks/views/collection-state";
@@ -107,7 +124,8 @@ const selectionRequiredFields: Partial<
   genome_feature: ["genome_id"],
   genome_sequence: ["genome_id"],
   protein_feature: ["genome_id", "feature_id"],
-  protein_structure: ["genome_id", "feature_id"],
+  // protein_structure has no feature_id; the Feature action reads patric_id.
+  protein_structure: ["genome_id", "patric_id"],
   strain: ["genome_ids"],
 };
 
@@ -181,12 +199,25 @@ function matchesLoadedKeyword(row: DataTableRow, keyword: string) {
   });
 }
 
+/** The footer's "a-b": the rows on screen, or the page they will fill while it loads. */
+function footerRange(
+  pageStart: number,
+  pageSize: number,
+  total: number,
+  rowCount: number,
+  isLoading: boolean,
+) {
+  if (total === 0) return { from: 0, to: 0 };
+  const from = pageStart + 1;
+  if (isLoading) return { from, to: Math.min(pageStart + pageSize, total) };
+  return {
+    from,
+    to: rowCount > 0 ? Math.min(pageStart + rowCount, total) : 0,
+  };
+}
+
 const genericCollectionErrorMessage =
   "The requested records could not be loaded. Please try again.";
-
-// The table's own line under a failed read; the upstream message is shown once,
-// in the Alert above it.
-const tableErrorMessage = "Results could not be loaded.";
 
 const genericFacetErrorMessage =
   "The filter values could not be loaded. Please try again.";
@@ -196,9 +227,11 @@ export interface ResourceCollectionProps<Row extends DataTableRow> {
   repository: DataRepository;
   state: CollectionState;
   /**
-   * `change.clearAll` removes the rql and every filter, a view's defaults
-   * included. A pick on a filter listed in `filtersBesideRql` (every wrapper
-   * lists them all, a default's included) keeps the rql and narrows it. Any
+   * `change.clearAll` (the toolbar's Clear all and the empty state's Clear
+   * filters) clears the keyword and every filter, a view's defaults included,
+   * and keeps the rql: the caller must not restore the defaults. A pick on a
+   * filter listed in `filtersBesideRql` (every wrapper lists them all, a
+   * default's included) keeps the rql and narrows it. Any
    * other change that drops the rql (a pick on an unlisted filter, or one made
    * before a Clear all reaches the URL) leaves the defaults for the caller to
    * restore.
@@ -253,6 +286,7 @@ export function ResourceCollection<Row extends DataTableRow>({
       ? rqlKeyword(state.refine)
       : undefined;
   const canonicalLayoutKey = `collection:${profile.resource}`;
+  const [density, setDensity] = useGridDensity();
   const [tableLayout, updateTableLayout] = useTableLayout(
     profile.layoutKey ?? canonicalLayoutKey,
   );
@@ -263,17 +297,21 @@ export function ResourceCollection<Row extends DataTableRow>({
     defaultColumnVisibility,
     tableLayout.visibility,
   );
-  const setColumnVisibility = (next: Record<string, boolean>) => {
-    updateTableLayout({
-      visibility: diffBooleanOverrides(defaultColumnVisibility, next),
-    });
-  };
   const [facetsWanted, setFacetsWanted] = useState(false);
   // Every facet the profile defines is counted, in one read, once the user
   // reaches for the filters.
   const facetFieldList = (profile.facets ?? []).map((facet) => facet.field);
   const shownFacetFields = facetsWanted ? facetFieldList : [];
   const defaultColumnOrder = profile.columns.map((column) => column.id);
+  // What a Columns menu or header change is diffed against (`columnLayoutPatch`).
+  const columnDefaults = {
+    visibility: defaultColumnVisibility,
+    order: defaultColumnOrder,
+  };
+  // The header hands over every column's visibility, so it goes over none.
+  const setColumnVisibility = (next: Record<string, boolean>) => {
+    updateTableLayout(columnLayoutPatch(columnDefaults, {}, { visibility: next }));
+  };
   const orderedColumnIds = applyColumnOrder(
     defaultColumnOrder,
     tableLayout.order,
@@ -525,6 +563,56 @@ export function ResourceCollection<Row extends DataTableRow>({
     onShowInGraph,
   });
 
+  // The keyboard cursor is the surface's own state, apart from the selection
+  // and the detail target (plan §4, §8.3); the anchor is where a Shift range
+  // starts.
+  const [cursorId, setCursorId] = useState<string | null>(null);
+  const [anchorId, setAnchorId] = useState<string | null>(null);
+  const [virtualizer, setVirtualizer] = useState<VirtualizerApi | null>(null);
+  // Bumped by Enter: the shell opens the panel and moves focus to its heading
+  // once it is drawn, waiting for a record still loading (`ActionPanelShell`).
+  const [panelOpenRequest, setPanelOpenRequest] = useState(0);
+  const filterBarControl = useRef<ResourceFilterBarControl>(null);
+  const pageIds = displayedRows.map((row) => String(row[profile.idField]));
+  const shownCursorId =
+    cursorId !== null && pageIds.includes(cursorId) ? cursorId : null;
+
+  const writeSelection = (ids: readonly string[]) => {
+    const next = Object.fromEntries(ids.map((id) => [id, true as const]));
+    if (collection.isAllPagesSelected) collection.setIsAllPagesSelected(false);
+    collection.setSelection(next);
+    rememberSelectedRows(next);
+  };
+
+  const onKeyAction = (action: GridKeyAction, keyCursorId: string | null) => {
+    // Every result is already selected; the page alone would narrow it.
+    if (action.kind === "selectAll" && collection.isAllPagesSelected) return;
+    // While the next page loads, `pageIds` still lists the previous page's
+    // rows (drawn as skeletons): keys that target a row would act on a row
+    // nobody sees. Escape and the search shortcut do not target one.
+    if (
+      collection.isPageLoading &&
+      action.kind !== "clear" &&
+      action.kind !== "focusSearch"
+    ) {
+      return;
+    }
+    const effect = applyGridKey(action, {
+      pageIds,
+      cursorId: keyCursorId,
+      anchorId,
+      selectedIds: displayedSelectedIds,
+    });
+    if (!effect) return;
+    setCursorId(effect.cursorId);
+    setAnchorId(effect.anchorId);
+    if (effect.selection) writeSelection(effect.selection);
+    if (effect.cursorId !== null) {
+      virtualizer?.scrollToIndex(pageIds.indexOf(effect.cursorId));
+    }
+    if (effect.open) setPanelOpenRequest((count) => count + 1);
+  };
+
   const detailContent = (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto bg-background text-foreground shadow-md">
@@ -539,7 +627,6 @@ export function ResourceCollection<Row extends DataTableRow>({
           </Alert>
         ) : (
           <InfoPanel
-            variant="search"
             activeTab={profile.resource}
             selectedIds={displayedSelectedIds}
             selectedRow={displayedDetail}
@@ -554,16 +641,64 @@ export function ResourceCollection<Row extends DataTableRow>({
     </div>
   );
 
+  const toolbarKeyword =
+    keywordMode === "server"
+      ? state.keyword
+      : keywordMode === "refine"
+        ? state.refine
+        : loadedKeyword;
+
+  // The toolbar's changes, and the empty state's Clear filters, which sends
+  // exactly what the toolbar's Clear all does.
+  const applyToolbarChange = ({
+    keyword,
+    filters,
+    clearRql,
+    clearAll,
+  }: {
+    keyword?: string;
+    filters: CollectionState["filters"];
+    clearRql?: boolean;
+    clearAll?: boolean;
+  }) => {
+    if (keywordMode === "loaded") {
+      const nextLoadedKeyword = keyword ?? "";
+      if (nextLoadedKeyword !== loadedKeyword) {
+        collection.setSelection({});
+        collection.setIsAllPagesSelected(false);
+        setCursorId(null);
+        setAnchorId(null);
+      }
+      setInternalLoadedKeyword(nextLoadedKeyword);
+      onLoadedKeywordChange?.(nextLoadedKeyword);
+      if (filters === state.filters && !clearRql) return;
+    }
+    const next = {
+      ...state,
+      keyword: keywordMode === "server" ? keyword : state.keyword,
+      refine: keywordMode === "refine" ? keyword : state.refine,
+      filters:
+        state.rql && !clearRql
+          ? Object.fromEntries([
+              ...Object.entries(state.filters).filter(
+                ([name]) => !filtersBesideRql.includes(name),
+              ),
+              ...Object.entries(filters).filter(([name]) =>
+                filtersBesideRql.includes(name),
+              ),
+            ])
+          : filters,
+      rql: clearRql ? undefined : state.rql,
+      page: 1,
+    };
+    if (clearAll) onStateChange(next, { clearAll });
+    else onStateChange(next);
+  };
+
   const toolbar = (
     <ResourceFilterBar
       layoutKey={canonicalLayoutKey}
-      keyword={
-        keywordMode === "server"
-          ? state.keyword
-          : keywordMode === "refine"
-            ? state.refine
-            : loadedKeyword
-      }
+      keyword={toolbarKeyword}
       filters={state.filters}
       facets={collection.facets}
       facetStatuses={collection.facetStatuses}
@@ -591,61 +726,41 @@ export function ResourceCollection<Row extends DataTableRow>({
         defaultVisible: defaultColumnVisibility[id] ?? false,
         defaultIndex: defaultColumnOrder.indexOf(id),
       }))}
-      setColumns={({ visibility, order }) => {
-        updateTableLayout({
-          ...(visibility && {
-            visibility: diffBooleanOverrides(defaultColumnVisibility, {
-              ...columnVisibility,
-              ...visibility,
-            }),
-          }),
-          ...(order && {
-            order: sameOrder(order, defaultColumnOrder) ? undefined : order,
-          }),
-        });
+      setColumns={(change) => {
+        updateTableLayout(
+          columnLayoutPatch(columnDefaults, columnVisibility, change),
+        );
       }}
       resetColumns={() => {
         updateTableLayout({ visibility: undefined, order: undefined });
       }}
+      density={density}
+      onDensityChange={setDensity}
       definitions={profile.facets ?? []}
       filterLabels={profile.filterLabels}
       explicitRql={explicitRql}
       filtersBesideRql={filtersBesideRql}
       keywordPlaceholder={keywordPlaceholder}
-      onChange={({ keyword, filters, clearRql, clearAll }) => {
-        if (keywordMode === "loaded") {
-          const nextLoadedKeyword = keyword ?? "";
-          if (nextLoadedKeyword !== loadedKeyword) {
-            collection.setSelection({});
-            collection.setIsAllPagesSelected(false);
-          }
-          setInternalLoadedKeyword(nextLoadedKeyword);
-          onLoadedKeywordChange?.(nextLoadedKeyword);
-          if (filters === state.filters && !clearRql) return;
-        }
-        const next = {
-          ...state,
-          keyword: keywordMode === "server" ? keyword : state.keyword,
-          refine: keywordMode === "refine" ? keyword : state.refine,
-          filters:
-            state.rql && !clearRql
-              ? Object.fromEntries([
-                  ...Object.entries(state.filters).filter(
-                    ([name]) => !filtersBesideRql.includes(name),
-                  ),
-                  ...Object.entries(filters).filter(([name]) =>
-                    filtersBesideRql.includes(name),
-                  ),
-                ])
-              : filters,
-          rql: clearRql ? undefined : state.rql,
-          page: 1,
-        };
-        if (clearAll) onStateChange(next, { clearAll });
-        else onStateChange(next);
-      }}
+      onChange={applyToolbarChange}
+      controlRef={filterBarControl}
     />
   );
+
+  // Plan §1.1: under no results, the toolbar's Clear all again, offered when
+  // it is (a keyword or a filter; a hand-written query keeps its chip).
+  const emptyAction =
+    toolbarKeyword || Object.keys(state.filters).length > 0 ? (
+      <Button
+        variant="link"
+        size="text"
+        onClick={() => {
+          // The bar's own Clear all, which also drops its keyword draft.
+          filterBarControl.current?.clearAll();
+        }}
+      >
+        Clear filters
+      </Button>
+    ) : undefined;
 
   // Leads the collection, or follows its toolbar where a view switch is pinned over the page's
   // top-left (`toolbar-layout.tsx`).
@@ -656,29 +771,126 @@ export function ResourceCollection<Row extends DataTableRow>({
     </Alert>
   );
 
+  const isTableLoading = collection.isInitialLoading || collection.isPageLoading;
+  const isAllPagesSelected = hasLoadedKeyword
+    ? false
+    : collection.isAllPagesSelected;
+  const pageStart = hasLoadedKeyword
+    ? 0
+    : (state.page - 1) * resourceCollectionPageSize;
+  const { from, to } = footerRange(
+    pageStart,
+    resourceCollectionPageSize,
+    displayedTotal,
+    displayedRows.length,
+    isTableLoading,
+  );
+  // A failed read with no rows held says so; a failed refetch keeps the rows it
+  // holds, and their count, under the Alert.
+  const footerState =
+    collectionError && displayedRows.length === 0
+      ? "error"
+      : isTableLoading && displayedTotal === 0
+        ? "loading"
+        : "ready";
+  const selectedCount = isAllPagesSelected
+    ? collection.total
+    : displayedSelectedIds.length;
+  const isPageSelected =
+    pageIds.length > 0 && pageIds.every((id) => id in displayedSelection);
+
+  const footer = (
+    <GridFooter
+      summary={
+        <GridFooterSummary
+          state={footerState}
+          from={from}
+          to={to}
+          total={displayedTotal}
+          noun={{ one: "result", many: "results" }}
+        />
+      }
+      selection={
+        !collectionError && selectedCount > 0 ? (
+          <GridSelectionCount
+            count={isAllPagesSelected ? null : selectedCount}
+          >
+            {/* Across pages once the whole page is picked, as the banner
+               over the table offered it. Loaded-keyword rows are one page. */}
+            {!hasLoadedKeyword && (isAllPagesSelected || isPageSelected) && (
+              <GridSelectAllButton
+                pageCount={displayedRows.length}
+                total={collection.total}
+                allSelected={isAllPagesSelected}
+                noun="results"
+                onSelectAll={() => {
+                  collection.setIsAllPagesSelected(true);
+                  collection.setSelection({});
+                }}
+                onClear={() => {
+                  collection.setIsAllPagesSelected(false);
+                  collection.setSelection({});
+                }}
+              />
+            )}
+          </GridSelectionCount>
+        ) : undefined
+      }
+      pager={
+        <GridPager
+          page={hasLoadedKeyword ? 1 : state.page}
+          pageCount={Math.ceil(displayedTotal / resourceCollectionPageSize)}
+          onPage={(page) => {
+            collection.setPageIndex(page - 1);
+          }}
+          label={`${profile.resource} results pagination`}
+        />
+      }
+    />
+  );
+
+  const collectionAlert = collectionError ? (
+    <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
+      <AlertTitle>Could not load {profile.label.toLowerCase()}</AlertTitle>
+      <AlertDescription>
+        <p>
+          {formatUserFacingErrorMessage(
+            collectionError,
+            genericCollectionErrorMessage,
+          )}
+        </p>
+        <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
+      </AlertDescription>
+    </Alert>
+  ) : null;
+  const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
+    ? actionAlert
+    : null;
+
   return (
     <section
       aria-label={profile.label}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <span className="sr-only" aria-live="polite">
-        {collectionError
-          ? rowsRetrying
-            ? "Retrying…"
-            : ""
-          : collection.isInitialLoading
-            ? "Loading results…"
-            : collection.isRefreshing
-              ? "Refreshing results..."
-              : `${String(displayedTotal)} results`}
-      </span>
+      <GridLiveRegion
+        status={
+          collectionError
+            ? "error"
+            : collection.isInitialLoading
+              ? "loading"
+              : "ready"
+        }
+        retrying={rowsRetrying}
+        refreshing={collection.isRefreshing}
+        total={displayedTotal}
+        searchMatches={undefined}
+      />
 
       {!toolbarLayout.actionErrorBelowToolbar && actionAlert}
 
-      {/* One workspace whether or not the rows failed, so the toolbar is
-         never remounted by a failure or its Retry. */}
+      {/* One workspace and one card whether or not the rows failed, so the
+         toolbar is never remounted by a failure or its Retry. */}
       <ResourceWorkspace
-        toolbar={toolbar}
         hasActionRail={!collectionError}
         hasSidePanel={
           !collectionError &&
@@ -689,32 +901,25 @@ export function ResourceCollection<Row extends DataTableRow>({
         }
         actionBar={actionBar}
         sidePanel={detailContent}
+        openRequest={panelOpenRequest}
       >
-        {toolbarLayout.actionErrorBelowToolbar && actionAlert}
-        {/* The table stays under a failed read: rows TanStack still holds
-           remain, and with none its header and pager frame stay in place. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-flow">
-          {collectionError ? (
-            <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-              <AlertTitle>
-                Could not load {profile.label.toLowerCase()}
-              </AlertTitle>
-              <AlertDescription>
-                <p>
-                  {formatUserFacingErrorMessage(
-                    collectionError,
-                    genericCollectionErrorMessage,
-                  )}
-                </p>
-                <QueryRetryButton
-                  retrying={rowsRetrying}
-                  onRetry={rowsRetry.retry}
-                />
-              </AlertDescription>
-            </Alert>
-          ) : null}
+        <GridCard
+          toolbar={toolbar}
+          alert={
+            (belowToolbarAction || collectionAlert) && (
+              <div className="flex shrink-0 flex-col gap-1.5 border-b p-1.5">
+                {belowToolbarAction}
+                {collectionAlert}
+              </div>
+            )
+          }
+          footer={footer}
+        >
+          {/* The table stays under a failed read: rows TanStack still holds
+             remain, and with none its header and the footer stay in place. */}
           <DataTable
             id={`${profile.resource}-collection`}
+            density={density}
             resource={profile.resource}
             idField={profile.idField}
             data={displayedRows}
@@ -733,41 +938,51 @@ export function ResourceCollection<Row extends DataTableRow>({
             }}
             rowSelection={displayedSelection}
             selectedIds={displayedSelectedIds}
-            isAllPagesSelected={
-              hasLoadedKeyword ? false : collection.isAllPagesSelected
-            }
+            isAllPagesSelected={isAllPagesSelected}
             onAllPagesSelectionChange={(selected) => {
               collection.setIsAllPagesSelected(selected);
               if (selected) collection.setSelection({});
             }}
-            totalSelectedCount={
-              hasLoadedKeyword
-                ? displayedSelectedIds.length
-                : collection.isAllPagesSelected
-                  ? collection.total
-                  : collection.selectedIds.length
-            }
+            totalSelectedCount={selectedCount}
             onPageChange={collection.setPageIndex}
             onSortingChange={collection.setSorting}
             onRowSelectionChange={(selection) => {
               collection.setSelection(selection);
               rememberSelectedRows(selection);
             }}
+            // One anchor for Shift-click and Shift+arrow: a click or a checkbox
+            // toggle (an uncheck too) moves the cursor and the anchor to its
+            // row, and a Shift-click ranges from the anchor and moves the
+            // cursor, keeping the anchor.
+            anchorRowId={anchorId}
+            onAnchorChange={(id) => {
+              setCursorId(id);
+              setAnchorId(id);
+            }}
+            onRangeSelect={setCursorId}
             showExportControls={false}
             hideColumnControls
             columnOrder={["__select__", ...orderedColumnIds]}
             onColumnOrderChange={(order) => {
               const ids = order.filter((id) => id !== "__select__");
-              updateTableLayout({
-                order: sameOrder(ids, defaultColumnOrder) ? undefined : ids,
-              });
+              updateTableLayout(
+                columnLayoutPatch(columnDefaults, {}, { order: ids }),
+              );
             }}
             scrollRegionLabel={`${profile.label} results table`}
-            isLoading={collection.isInitialLoading || collection.isPageLoading}
+            isLoading={isTableLoading}
             isRefreshing={collection.isPlaceholderData}
-            errorMessage={collectionError ? tableErrorMessage : undefined}
+            errorMessage={collectionError ? gridTableErrorMessage : undefined}
+            emptyAction={emptyAction}
+            cursorRowId={shownCursorId}
+            onKeyAction={onKeyAction}
+            onVirtualizerReady={setVirtualizer}
+            stickyFirstColumn
+            hideFooter
+            hideSelectionBanner
+            bare
           />
-        </div>
+        </GridCard>
       </ResourceWorkspace>
       {actionDialogs}
     </section>

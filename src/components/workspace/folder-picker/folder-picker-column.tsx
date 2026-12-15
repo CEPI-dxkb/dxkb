@@ -26,6 +26,7 @@ import {
   type PickerTarget,
 } from "@/lib/services/workspace/picker-views";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
+import { gridRowHeightPx } from "@/lib/grid/density";
 import { cn } from "@/lib/utils";
 import { FolderPickerColumnEmpty } from "./folder-picker-column-empty";
 import { FolderPickerColumnError } from "./folder-picker-column-error";
@@ -231,7 +232,7 @@ export function FolderPickerColumn({
         limits={columnWidthLimitsFor(index)}
         onResize={onResize}
       />
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b px-3 text-xs font-medium text-muted-foreground">
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b bg-card px-3 text-xs font-medium text-muted-foreground">
         <span className="min-w-0 flex-1 truncate" title={label}>
           {label}
         </span>
@@ -241,7 +242,7 @@ export function FolderPickerColumn({
       </div>
       <div
         ref={scrollerRef}
-        className="scrollbar-themed relative min-h-0 flex-1 overflow-y-auto p-1"
+        className="scrollbar-themed relative min-h-0 flex-1 overflow-y-auto bg-card p-1"
       >
         {newFolder ? <NewFolderRow {...newFolder} /> : null}
         {retry.error ? (
@@ -265,9 +266,10 @@ export function FolderPickerColumn({
           <div
             role="listbox"
             aria-label={label}
-            className="flex flex-col gap-px"
+            style={{ "--grid-row-h": `${String(gridRowHeightPx.compact)}px` } as CSSProperties}
+            className="flex flex-col"
           >
-            {rows.map((item) => {
+            {rows.map((item, rowIndex) => {
               const key = pickerRowKey(item, target);
               const interactive = isPickerItemInteractive(item, target);
               const isSelected = interactive && key === selectedPath;
@@ -279,6 +281,7 @@ export function FolderPickerColumn({
                   rowKey={key}
                   interactive={interactive}
                   index={index}
+                  rowIndex={rowIndex}
                   folderVariant={folderVariant}
                   showOwner={showOwner}
                   isSelected={isSelected}
@@ -307,12 +310,12 @@ export function FolderPickerColumn({
 
 function ColumnSkeleton() {
   return (
-    <div className="flex flex-col gap-px">
+    <div style={{ "--grid-row-h": `${String(gridRowHeightPx.compact)}px` } as CSSProperties} className="flex flex-col">
       <span role="status" className="sr-only">
         Loading
       </span>
       {[0, 1, 2, 3, 4, 5].map((n) => (
-        <div key={n} aria-hidden className="flex h-7 items-center gap-2 px-2">
+        <div key={n} aria-hidden className="flex h-(--grid-row-h) items-center gap-2 px-2">
           <Skeleton className="size-4 rounded-sm" />
           <Skeleton className={n % 2 === 0 ? "h-3 w-28" : "h-3 w-20"} />
         </div>

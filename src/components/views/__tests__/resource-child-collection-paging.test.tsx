@@ -144,3 +144,45 @@ describe("ResourceChildCollection paging to a page that is not loaded yet", () =
     expect(requestedPages).toEqual([1, 2]);
   });
 });
+
+describe("ResourceChildCollection with nothing to show", () => {
+  it("says No results inside the table when the scope has no rows", async () => {
+    server.use(
+      http.get("/api/data/ppi", () =>
+        HttpResponse.json({
+          rows: [],
+          total: 0,
+          facets: {},
+          page: 1,
+          pageSize: resourceCollectionPageSize,
+        }),
+      ),
+    );
+    renderInteractionsTable();
+
+    expect(await screen.findByText("No results")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the table frame under an alert with the route's message and Retry when the read fails", async () => {
+    const timedOut =
+      "The BV-BRC Data API did not respond (timed out after 60 s).";
+    server.use(
+      http.get("/api/data/ppi", () =>
+        HttpResponse.json({ error: timedOut, code: "upstream" }, { status: 504 }),
+      ),
+    );
+    renderInteractionsTable();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load interactions");
+    expect(alert).toHaveTextContent(timedOut);
+    expect(
+      within(alert).getByRole("button", { name: "Retry" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Results could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Results unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/Showing 0-0 of 0 results/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+  });
+});

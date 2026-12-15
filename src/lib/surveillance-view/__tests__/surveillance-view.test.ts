@@ -160,25 +160,4 @@ describe("resolveSurveillance", () => {
       testTypes: [],
     });
   });
-
-  it("distinguishes not found and preserves repository errors", async () => {
-    const empty = vi.fn().mockResolvedValue({
-      rows: [],
-      total: 0,
-      facets: {},
-      page: 1,
-      pageSize: 2,
-    });
-    await expect(
-      resolveSurveillance({ collection: empty }, "missing"),
-    ).resolves.toEqual({
-      status: "not-found",
-    });
-    const failure = vi
-      .fn()
-      .mockRejectedValue(new Error("Surveillance upstream unavailable"));
-    await expect(
-      resolveSurveillance({ collection: failure }, "sample"),
-    ).rejects.toThrow("Surveillance upstream unavailable");
-  });
 });

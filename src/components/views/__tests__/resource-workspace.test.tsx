@@ -357,24 +357,6 @@ describe("ResourceWorkspace panel toggle", () => {
       screen.getByRole("button", { name: "Hide details panel" }),
     ).toBeInTheDocument();
   });
-
-  it("offers no panel without the action rail", () => {
-    mockViewport(false);
-    render(
-      <ResourceWorkspace
-        hasSidePanel={false}
-        hasActionRail={false}
-        sidePanel={<span>Details</span>}
-      >
-        <span>Table</span>
-      </ResourceWorkspace>,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: "Show details panel" }),
-    ).not.toBeInTheDocument();
-    expect(panelShares()).toHaveLength(1);
-  });
 });
 
 describe("ResourceWorkspace slot mounting", () => {

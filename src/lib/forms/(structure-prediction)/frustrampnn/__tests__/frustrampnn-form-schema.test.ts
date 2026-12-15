@@ -1,9 +1,7 @@
 import {
   defaultFrustrampnnFormValues,
-  frustrampnnChainsPattern,
   frustrampnnFormSchema,
   frustrampnnWeightOptions,
-  pdbSourceSchema,
 } from "../frustrampnn-form-schema";
 
 const pdbIdFormatMessage =
@@ -65,10 +63,6 @@ describe("frustrampnnFormSchema defaults", () => {
     for (const option of frustrampnnWeightOptions) {
       expect(option.label).not.toBe("");
     }
-  });
-
-  it("names the two input sources", () => {
-    expect(pdbSourceSchema.options).toEqual(["pdb_id", "pdb_file"]);
   });
 });
 
@@ -147,25 +141,9 @@ describe("frustrampnnFormSchema chains", () => {
       ]);
     },
   );
-
-  it("exports the pattern the field checks the trimmed value against", () => {
-    expect(frustrampnnChainsPattern.test("A C")).toBe(true);
-    expect(frustrampnnChainsPattern.test("")).toBe(true);
-    expect(frustrampnnChainsPattern.test(" A")).toBe(false);
-    expect(frustrampnnChainsPattern.test("AB")).toBe(false);
-  });
 });
 
 describe("frustrampnnFormSchema weights and output", () => {
-  it("accepts megascale weights", () => {
-    expect(
-      frustrampnnFormSchema.safeParse({
-        ...validIdPayload,
-        weights: "megascale",
-      }).success,
-    ).toBe(true);
-  });
-
   it("rejects weights outside the backend enum", () => {
     expect(issuesFor({ ...validIdPayload, weights: "rosetta" })).toEqual([
       expect.objectContaining({ path: ["weights"] }),

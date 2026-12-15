@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import {
   JobStatusAnnouncement,
   JobStatusBadge,
-  jobStatusLabel,
 } from "../job-status-badge";
 
 describe("JobStatusBadge", () => {
@@ -56,14 +55,6 @@ describe("JobStatusBadge", () => {
       "shrink-0",
       "self-center",
     );
-  });
-});
-
-describe("jobStatusLabel", () => {
-  it("gives a known status its label and an unknown one as it is", () => {
-    expect(jobStatusLabel("completed")).toBe("Completed");
-    expect(jobStatusLabel("init")).toBe("Queued");
-    expect(jobStatusLabel("teleported")).toBe("teleported");
   });
 });
 

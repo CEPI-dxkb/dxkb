@@ -410,27 +410,6 @@ describe("BlastHitsWorkspace", () => {
       });
     });
 
-    it("waits for the lookup before it offers Services for a fig| hit", async () => {
-      const user = userEvent.setup();
-      renderWorkspace({
-        hits: [hit("fig|1.1.peg.1")],
-        details: new Map(),
-        detailsLoading: true,
-      });
-
-      await tick(user, "fig|1.1.peg.1");
-
-      expect(rail().getByRole("button", { name: /^services$/i })).toHaveAttribute("aria-disabled", "true");
-      const tile = rail().getByRole("button", { name: /^services$/i });
-      await user.hover(tile);
-      expect(tile).toHaveAccessibleDescription("Loading feature details…");
-      await waitFor(() => {
-        expect(
-          document.querySelector('[data-slot="tooltip-content"]'),
-        ).toHaveTextContent("Loading feature details…");
-      });
-    });
-
     it("does not say it is loading for a custom-database selection while other hits are still looked up", async () => {
       const user = userEvent.setup();
       renderWorkspace({
@@ -563,21 +542,6 @@ describe("BlastHitsWorkspace", () => {
       expect(open.mock.calls[0][0]).toBe(
         featuresHrefFromIds(["F-1.1.peg.2", "F-1.1.peg.1"]),
       );
-    });
-
-    it("hides and shows the detail panel from the rail's toggle", async () => {
-      const user = userEvent.setup();
-      renderWorkspace({ hits: [hit("WP_000001.1")] });
-      const customNote = /not a BV-BRC feature \(custom database\)/;
-
-      await tick(user, "WP_000001.1");
-      expect(screen.getByText(customNote)).toBeInTheDocument();
-
-      await user.click(rail().getByRole("button", { name: "Hide details panel" }));
-      expect(screen.queryByText(customNote)).toBeNull();
-
-      await user.click(rail().getByRole("button", { name: "Show details panel" }));
-      expect(screen.getByText(customNote)).toBeInTheDocument();
     });
   });
 

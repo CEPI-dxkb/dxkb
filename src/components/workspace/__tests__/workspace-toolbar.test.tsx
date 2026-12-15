@@ -439,8 +439,17 @@ describe("WorkspaceToolbar", () => {
     ]) {
       const wrapper = control.closest('[role="group"]');
       expect(wrapper).toHaveAttribute("tabindex", "0");
-      expect(wrapper).toHaveAccessibleName(/every output/i);
     }
+    expect(
+      screen.getByRole("group", {
+        name: "Filters: Job results always show every output",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", {
+        name: "Hidden files: Job results always show every output",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("marks More actions, in its name too, while Hidden files is on, which it holds there", () => {

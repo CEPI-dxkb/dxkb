@@ -1,0 +1,22 @@
+e2e/tests/jobs.spec.ts
+  s_02eb576ae62a94::t_e877fc97ffff37 154
+  s_02eb576ae62a94::t_3b205b53023abd 155,160-162
+e2e/pages/jobs-list-page.ts
+  s_02eb576ae62a94::t_e877fc97ffff37 293-297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03b9dee246045645e564cb3f5f468acea1dd98b1",
+  "prompts": {},
+  "sessions": {
+    "s_02eb576ae62a94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90ce1477-7297-4a53-ac3c-1d8fe0d33769",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

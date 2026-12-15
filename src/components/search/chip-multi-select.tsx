@@ -54,6 +54,15 @@ interface FocusRequest {
   count: number;
   /** How many values there were when it was asked for; any other length than this or `count` drops the request. */
   from: number;
+  /**
+   * Null for a removal from outside the list (a chip's button, Backspace),
+   * which returns focus to the box. After a press in the list, the typed text
+   * then: focus is left where it is (the user may have moved on to another
+   * field before the frame), and the text is selected, so the next character
+   * typed starts a new search, only while the box still has focus and holds
+   * exactly that text (typing may have gone on before the frame).
+   */
+  selectText: string | null;
 }
 
 /** How many chips the row shows, measured for one set of chips. */
@@ -167,8 +176,12 @@ export function ChipMultiSelect({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const display = useDisplayCap();
+  // What the list showed when it closed: it fades out with those rows, though
+  // the box is already empty and the page back to one (see `changeOpen`).
+  const [closing, setClosing] = useState<{ query: string; cap: number } | null>(null);
+  const listQuery = closing?.query ?? query;
   const [fit, setFit] = useState<ChipFit | null>(null);
-  // True for the one commit that drops the list's highlight (see `dropHighlight`).
+  // True for the one commit that drops the list's highlight (see where it is set).
   const [droppingHighlight, setDroppingHighlight] = useState(false);
   // A new object per request, so asking twice still runs the effect.
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
@@ -195,7 +208,15 @@ export function ChipMultiSelect({
     }
     const frame = requestAnimationFrame(() => {
       doneRequest.current = focusRequest;
-      inputRef.current?.focus();
+      const input = inputRef.current;
+      if (!input) return;
+      if (focusRequest.selectText === null) input.focus();
+      else if (
+        focusRequest.selectText !== "" &&
+        document.activeElement === input &&
+        input.value === focusRequest.selectText
+      )
+        input.select();
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -243,21 +264,54 @@ export function ChipMultiSelect({
   const listable = options.filter((option) => option.value !== "");
   // The options in their own order, a chosen one checked where it is, so a
   // pick or a removal moves no row. The cap counts every row, chosen or not.
-  const listed = filterOptions(listable, query, display.cap);
+  const listed = filterOptions(listable, listQuery, closing?.cap ?? display.cap);
   // The chosen values the options lack (a restored bookmark, a list still
   // loading) head the list (in chip order, those matching the query), checked,
   // so they can be unchecked there too.
   const listableValues = new Set(listable.map((option) => option.value));
+  const unlistedValues = chips.filter((item) => !listableValues.has(item));
   const unlisted = filterOptions(
-    chips
-      .filter((item) => !listableValues.has(item))
-      .map((item) => {
-        const option = known.get(item);
-        return { value: item, label: labelOf(option, item), count: option?.count, keywords: option?.keywords };
-      }),
-    query,
+    unlistedValues.map((item) => {
+      const option = known.get(item);
+      return { value: item, label: labelOf(option, item), count: option?.count, keywords: option?.keywords };
+    }),
+    listQuery,
     max,
   );
+
+  /*
+   * Base UI keeps an open list's highlight on a position, not on an option. A
+   * pick or a removal moves no row (a chosen option is checked in place), but
+   * a change of the head rows does: removing a value the options lack, or the
+   * options arriving (a list that finishes loading, a list re-scoped) with a
+   * value that then moves from the head into its place. Every row under the
+   * head moves, so the highlight would sit on another option and the next
+   * Enter would toggle that one. So when the head changes while the list is
+   * open, the list is committed once with no items, which drops the highlight
+   * (Base UI clears one past the end of its items in a layout effect), as
+   * typing does; the layout effect below then lists the options again, with
+   * none highlighted, before the browser paints. That empty commit writes no
+   * empty message into the list's live region (`quietEmpty`). It remounts
+   * the rows, and any layout read while the list is empty clamps its scroll
+   * to the top: the chips' measuring does so whenever the chips change too
+   * (a removal), so a list scrolled deep then goes back to the top.
+   */
+  const headKey = unlistedValues.join("\u0000");
+  const [shownHeadKey, setShownHeadKey] = useState(headKey);
+  if (shownHeadKey !== headKey) {
+    setShownHeadKey(headKey);
+    if (listOpen) setDroppingHighlight(true);
+  }
+  useLayoutEffect(() => {
+    if (!droppingHighlight) return;
+    // After this commit, before the browser paints: a microtask runs before
+    // the next frame, and `flushSync` commits the full list at once.
+    queueMicrotask(() => {
+      flushSync(() => {
+        setDroppingHighlight(false);
+      });
+    });
+  }, [droppingHighlight]);
   const items = [
     ...unlisted.shown,
     ...listed.shown,
@@ -266,60 +320,40 @@ export function ChipMultiSelect({
   const ids = describedByIds(id);
   const summary = listSummary(chips.length, max);
 
+  /**
+   * A press in the list (a click, or Enter on the highlighted row) checks or
+   * unchecks that option. The typed text stays, so the list keeps its rows,
+   * its page and its highlight, and the next Enter toggles the same row again;
+   * the text is then selected, so the next character typed starts a new search.
+   */
   function pick(next: string) {
     if (!next) return;
     if (selected.has(next)) {
-      remove(next);
+      remove(next, query);
       return;
     }
     if (atMax) return;
-    // With nothing typed the list keeps its rows, its page and its highlight,
-    // so the next Enter toggles the same row again. A typed query clears, so
-    // the whole list replaces the matches under the highlight.
-    const clearsQuery = query.trim() !== "";
-    if (clearsQuery) dropHighlight();
-    onChange([...chips, next]);
-    setQuery("");
-    if (clearsQuery) display.reset();
-  }
-
-  /**
-   * Base UI keeps an open list's highlight on a position, not on an option.
-   * Most changes of the chosen values move no row (a chosen option is checked
-   * in place), but two do: a pick that clears a typed query (the whole list
-   * replaces the matches) and the removal of a value the options lack (it
-   * heads the list, so every row under it moves up one). The highlight would
-   * then sit on another option, and the next Enter would toggle that one.
-   * Committing the list once with no items drops the highlight (Base UI
-   * clears one past the end of its items), as typing does; the next commit,
-   * before the browser paints, lists the options again with none
-   * highlighted, and the empty commit writes no empty message into the
-   * list's live region (`quietEmpty`). Remounting the rows keeps the list's
-   * scroll position only while nothing reads layout between the empty commit
-   * and React's next one; the parent's `onChange` runs in that window (a
-   * synchronous `scrollTop` read right after a pick reset the list from 1472
-   * to 0), so a caller's `onChange` must not read layout.
-   */
-  function dropHighlight() {
-    if (!listOpen) return;
-    flushSync(() => {
-      setDroppingHighlight(true);
-    });
-    setDroppingHighlight(false);
+    const nextValue = [...chips, next];
+    onChange(nextValue);
+    setFocusRequest({ count: nextValue.length, from: chips.length, selectText: query });
   }
 
   /** Every opening and closing goes through here, so each opening starts again from the first page. */
   function changeOpen(next: boolean) {
     setOpen(next);
+    // A closing list keeps its rows until it has faded out (`onOpenChangeComplete`),
+    // so its exit animation never shows the whole list; an opening drops them.
+    setClosing(next ? null : { query, cap: display.cap });
     display.reset();
+    // Typed text is never a value (the search ignores it), so a closed field
+    // keeps none: Escape, Tab, an outside press and the list button clear it.
+    if (!next) setQuery("");
   }
 
-  function remove(removed: string) {
+  function remove(removed: string, selectText: string | null) {
     const nextValue = chips.filter((item) => item !== removed);
-    // Only a row at the head leaves the list; an option the list has stays, unchecked.
-    if (unlisted.shown.some((option) => option.value === removed)) dropHighlight();
     onChange(nextValue);
-    setFocusRequest({ count: nextValue.length, from: chips.length });
+    setFocusRequest({ count: nextValue.length, from: chips.length, selectText });
   }
 
   return (
@@ -342,12 +376,20 @@ export function ChipMultiSelect({
           // on the highlighted one), which suits a single value. Up to `max`
           // can be chosen here, so a pick or a removal keeps it open; Escape,
           // Tab, an outside press and the buttons still close it. The veto
-          // skips `changeOpen`'s cap reset too; `pick` resets the cap itself.
-          if (!next && details.reason === "item-press") {
+          // skips `changeOpen` too, so a pick keeps the typed text and the
+          // Load more page. Base UI also closes on Enter with nothing
+          // highlighted ("none"), to let a form submit; the box's own Enter
+          // handler keeps the form from submitting while the list is open,
+          // so that close is vetoed too: such an Enter changes nothing, and
+          // the typed text stays.
+          if (!next && (details.reason === "item-press" || details.reason === "none")) {
             details.cancel();
             return;
           }
           changeOpen(next);
+        }}
+        onOpenChangeComplete={(nextOpen) => {
+          if (!nextOpen) setClosing(null);
         }}
         openOnInputClick
         disabled={disabled}
@@ -387,7 +429,7 @@ export function ChipMultiSelect({
                           aria-label={`Remove ${label}`}
                           title={`Remove ${label}`}
                           onClick={() => {
-                            remove(item);
+                            remove(item, null);
                           }}
                         >
                           <span className="truncate">{label}</span>
@@ -461,7 +503,7 @@ export function ChipMultiSelect({
                   changeOpen(false);
                 });
               } else if (event.key === "Backspace" && query === "" && chips.length > 0) {
-                remove(chips[chips.length - 1]);
+                remove(chips[chips.length - 1], null);
               }
             }}
           />
@@ -482,7 +524,7 @@ export function ChipMultiSelect({
           </span>
         </AutocompleteInputGroup>
         <OptionListPopup
-          query={query}
+          query={listQuery}
           isLoading={isLoading}
           shownCount={listed.shown.length}
           total={listed.total}

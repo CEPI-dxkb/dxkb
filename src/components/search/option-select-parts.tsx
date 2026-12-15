@@ -43,7 +43,7 @@ export function trailingLoadMore(shownCount: number, total: number): SelectOptio
 /**
  * How many matches a list renders: a page (`optionDisplayCap`) to start with,
  * a page more for each "Load more". The caller resets it (to one page) when
- * the query changes (a multi-select pick that clears it included), or the list opens or closes,
+ * the query changes (a multi-select pick keeps the query, and the page), or the list opens or closes,
  * so a new search starts short.
  */
 export function useDisplayCap() {

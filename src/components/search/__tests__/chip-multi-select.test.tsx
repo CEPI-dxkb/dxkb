@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
@@ -130,6 +130,47 @@ function ExternalValueHarness() {
   );
 }
 
+/**
+ * jsdom has no animations, so a closing list unmounts at once. This gives
+ * every element an exit animation, from `start()` until `finish()`, so the
+ * list stays drawn while it "fades out". `restore()` removes it.
+ */
+function holdExitAnimation() {
+  let animating = false;
+  let resolveFinished: () => void = () => undefined;
+  const animation = {
+    finished: new Promise<void>((resolve) => {
+      resolveFinished = resolve;
+    }),
+    effect: { getTiming: () => ({ duration: 100, iterations: 1 }) },
+  };
+  Object.defineProperty(Element.prototype, "getAnimations", {
+    configurable: true,
+    value: () => (animating ? [animation] : []),
+  });
+  return {
+    start: () => {
+      animating = true;
+    },
+    finish: async () => {
+      animating = false;
+      await act(async () => {
+        resolveFinished();
+        await animation.finished;
+      });
+    },
+    restore: () => {
+      Reflect.deleteProperty(Element.prototype, "getAnimations");
+    },
+  };
+}
+
+/** Where the text box's selection starts and ends. */
+function textSelection() {
+  const input = box();
+  return input instanceof HTMLInputElement ? [input.selectionStart, input.selectionEnd] : null;
+}
+
 function optionTexts() {
   return screen.getAllByRole("option").map((option) => option.textContent);
 }
@@ -165,7 +206,7 @@ describe("ChipMultiSelect", () => {
     expect(screen.getByRole("option", { name: /Chicken/ })).toHaveTextContent("120,345");
   });
 
-  it("appends a chip when an option is picked and clears the text box", async () => {
+  it("appends a chip when an option is picked, and keeps the typed text, selected", async () => {
     const user = userEvent.setup();
     const onChangeSpy = vi.fn();
     render(<Harness onChangeSpy={onChangeSpy} />);
@@ -175,26 +216,212 @@ describe("ChipMultiSelect", () => {
     await user.click(await screen.findByRole("option", { name: /^Duck/ }));
 
     expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck"]);
-    expect(box()).toHaveValue("");
-    // The list stays open, with the query cleared: the chosen option is checked in its place.
+    // The list stays open on the same matches, the picked one checked in its place.
     expect(box()).toHaveAttribute("aria-expanded", "true");
     expect(box()).toHaveFocus();
     expect(chipNamesBehindList()).toEqual(["Remove Duck"]);
+    expect(optionTexts()).toEqual(["Duck5,120", "Muscovy duck12"]);
     expect(
       screen.getAllByRole("option", { checked: true }).map((option) => option.textContent),
     ).toEqual(["Duck5,120"]);
-    expect(screen.getAllByRole("option")).toHaveLength(hosts.length);
+    // The typed text stays, selected, so the next character typed replaces it.
+    expect(box()).toHaveValue("duc");
+    await waitFor(() => {
+      expect(textSelection()).toEqual([0, 3]);
+    });
 
-    // A second option is pressed in the same visit.
+    // A second option is found and pressed in the same visit.
+    await user.keyboard("hum");
+    expect(box()).toHaveValue("hum");
     await user.click(screen.getByRole("option", { name: /^Human/ }));
     expect(onChangeSpy).toHaveBeenCalledTimes(2);
     expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck", "Human"]);
     expect(chipNamesBehindList()).toEqual(["Remove Duck", "Remove Human"]);
     expect(box()).toHaveAttribute("aria-expanded", "true");
     expect(box()).toHaveFocus();
+    expect(box()).toHaveValue("hum");
     expect(
       screen.getAllByRole("option", { checked: true }).map((option) => option.textContent),
-    ).toEqual(["Duck5,120", "Human98,000"]);
+    ).toEqual(["Human98,000"]);
+  });
+
+  it("does not select text typed after a pick before the next frame", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(box());
+    await user.type(box(), "duc");
+    // Holds the frames back, so the typing below lands before the selection would.
+    const frames: FrameRequestCallback[] = [];
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+
+    await user.keyboard("{ArrowDown}{Enter}k");
+    requestFrame.mockRestore();
+    for (const callback of frames) callback(performance.now());
+
+    expect(box()).toHaveValue("duck");
+    expect(textSelection()).toEqual([4, 4]);
+  });
+
+  it("leaves the focus in another field the user moved to before the next frame", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(box());
+    await user.type(box(), "duc");
+    // Holds the frames back, so the focus moves before the pick's frame runs.
+    const frames: FrameRequestCallback[] = [];
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+
+    await user.keyboard("{ArrowDown}{Enter}");
+    // By text: the button is hidden from assistive tech while the list is open.
+    const after = screen.getByText("After");
+    act(() => {
+      after.focus();
+    });
+    requestFrame.mockRestore();
+    act(() => {
+      for (const callback of frames) callback(performance.now());
+    });
+
+    expect(after).toHaveFocus();
+    expect(chipNames()).toEqual(["Remove Duck"]);
+  });
+
+  describe("clears the typed text when the list closes, since text alone is never a value", () => {
+    it("after a typed pick, on Escape: the box empties and the chips stay", async () => {
+      const user = userEvent.setup();
+      render(<Harness />);
+
+      await user.click(box());
+      await user.type(box(), "duc");
+      await user.keyboard("{ArrowDown}{Enter}");
+      expect(box()).toHaveValue("duc");
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(screen.queryByRole("listbox")).toBeNull();
+      });
+      expect(box()).toHaveValue("");
+      expect(box()).toHaveFocus();
+      expect(chipNames()).toEqual(["Remove Duck"]);
+    });
+
+    it("fades out with the rows it showed, not the whole list, though the box empties at once", async () => {
+      const user = userEvent.setup();
+      const exit = holdExitAnimation();
+      try {
+        render(<Harness />);
+        await user.click(box());
+        await user.type(box(), "duck");
+        expect(optionTexts()).toEqual(["Duck5,120", "Muscovy duck12"]);
+
+        exit.start();
+        await user.keyboard("{Escape}");
+
+        expect(box()).toHaveValue("");
+        expect(box()).toHaveAttribute("aria-expanded", "false");
+        // Still drawn while it fades out, with the matches it had.
+        expect(
+          screen.getAllByRole("option", { hidden: true }).map((option) => option.textContent),
+        ).toEqual(["Duck5,120", "Muscovy duck12"]);
+
+        // Opened again before the fade ends: every row, not the two kept for the fade.
+        await user.keyboard("{ArrowDown}");
+        await waitFor(() => {
+          expect(screen.getAllByRole("option")).toHaveLength(hosts.length);
+        });
+        expect(box()).toHaveAttribute("aria-expanded", "true");
+
+        // Closed again, and this time the fade ends: the next opening lists everything too.
+        await user.keyboard("{Escape}");
+        await exit.finish();
+        await waitFor(() => {
+          expect(screen.queryByRole("listbox", { hidden: true })).toBeNull();
+        });
+        await user.keyboard("{ArrowDown}");
+        await waitFor(() => {
+          expect(screen.getAllByRole("option")).toHaveLength(hosts.length);
+        });
+      } finally {
+        exit.restore();
+      }
+    });
+
+    it("fades out with the pages it showed, and opens again on the first", async () => {
+      const user = userEvent.setup();
+      const many = Array.from({ length: 300 }, (_, index) => ({ value: `Source ${String(index).padStart(4, "0")}` }));
+      const exit = holdExitAnimation();
+      try {
+        render(<Harness options={many} />);
+        await user.click(box());
+        await user.click(await screen.findByRole("option", { name: /^Load more/ }));
+        await waitFor(() => {
+          expect(screen.getAllByRole("option")).toHaveLength(201);
+        });
+
+        exit.start();
+        await user.keyboard("{Escape}");
+        expect(screen.getAllByRole("option", { hidden: true })).toHaveLength(201);
+
+        // Opened again before the fade ends: the first page, not the two pages kept for the fade.
+        await user.keyboard("{ArrowDown}");
+        await waitFor(() => {
+          expect(screen.getAllByRole("option")).toHaveLength(101);
+        });
+
+        await user.keyboard("{Escape}");
+        await exit.finish();
+        await waitFor(() => {
+          expect(screen.queryByRole("listbox", { hidden: true })).toBeNull();
+        });
+        await user.keyboard("{ArrowDown}");
+        await waitFor(() => {
+          expect(screen.getAllByRole("option")).toHaveLength(101);
+        });
+      } finally {
+        exit.restore();
+      }
+    });
+
+    it("with nothing picked, on Tab", async () => {
+      const user = userEvent.setup();
+      const onChangeSpy = vi.fn();
+      render(<Harness onChangeSpy={onChangeSpy} />);
+
+      await user.click(box());
+      await user.type(box(), "duc");
+      await user.tab();
+
+      expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+      expect(box()).toHaveValue("");
+      expect(onChangeSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  it("clears the selected text, not a chip, on Backspace after a typed pick", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    render(<Harness onChangeSpy={onChangeSpy} />);
+
+    await user.click(box());
+    await user.type(box(), "duc");
+    await user.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => {
+      expect(textSelection()).toEqual([0, 3]);
+    });
+
+    await user.keyboard("{Backspace}");
+
+    expect(box()).toHaveValue("");
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(chipNamesBehindList()).toEqual(["Remove Duck"]);
+    expect(screen.getAllByRole("option")).toHaveLength(hosts.length);
   });
 
   describe("keeps the list open after a pick or a removal, since several values can be chosen", () => {
@@ -240,11 +467,11 @@ describe("ChipMultiSelect", () => {
       expect(box()).toHaveAttribute("aria-expanded", "true");
     });
 
-    // Base UI keeps a highlight on a list position. With nothing typed a pick
-    // or a removal moves no row, so the highlight stays on the toggled row, as
-    // in a native multi-select; a pick that clears a typed query, or the
-    // removal of a value the options lack (it heads the list), moves the rows
-    // under it, so the highlight is dropped and the next Enter changes nothing.
+    // Base UI keeps a highlight on a list position. A pick or a removal moves
+    // no row (a typed query stays), so the highlight stays on the toggled row,
+    // as in a native multi-select; a change of the head rows (the values the
+    // options lack) moves the rows under it, so the highlight is dropped and
+    // the next Enter changes nothing.
     describe("keeps the highlight on the toggled row, or drops it when the rows under it change", () => {
       function expectNoHighlight() {
         expect(box()).not.toHaveAttribute("aria-activedescendant");
@@ -278,7 +505,7 @@ describe("ChipMultiSelect", () => {
         expect(chipNamesBehindList()).toEqual([]);
       });
 
-      it("type, pick, type, pick gives the two typed values, and a third Enter keeps them", async () => {
+      it("type, pick, type, pick: each typed text replaces the last, and a third Enter toggles the highlighted row off", async () => {
         const user = userEvent.setup();
         const onChangeSpy = vi.fn();
         render(<Harness onChangeSpy={onChangeSpy} />);
@@ -286,19 +513,69 @@ describe("ChipMultiSelect", () => {
         await user.click(box());
         await user.type(box(), "duc");
         await user.keyboard("{ArrowDown}{Enter}");
-        // The query cleared, so the whole list replaced the matches: nothing is highlighted.
+        // The matches stay, so the highlight stays on the picked row.
+        expect(box()).toHaveValue("duc");
+        expectHighlighted(/^Duck/);
+        await waitFor(() => {
+          expect(textSelection()).toEqual([0, 3]);
+        });
+        // Typing replaces the selected text, and highlights nothing, as typing does.
+        await user.keyboard("hum");
+        expect(box()).toHaveValue("hum");
         expectNoHighlight();
-        await user.type(box(), "hum");
         await user.keyboard("{ArrowDown}{Enter}");
         expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck", "Human"]);
+        expectHighlighted(/^Human/);
+        await waitFor(() => {
+          expect(textSelection()).toEqual([0, 3]);
+        });
+        // The caret moves to the end, so the selection below comes from the uncheck.
+        act(() => {
+          (box() as HTMLInputElement).setSelectionRange(3, 3);
+        });
+
+        await user.keyboard("{Enter}");
+        expect(onChangeSpy).toHaveBeenCalledTimes(3);
+        expect(onChangeSpy).toHaveBeenLastCalledWith(["Duck"]);
+        expect(chipNamesBehindList()).toEqual(["Remove Duck"]);
+        expect(screen.getByRole("option", { name: /^Human/ })).toHaveAttribute("aria-checked", "false");
+        // Unchecking selects the typed text too.
+        expect(box()).toHaveValue("hum");
+        await waitFor(() => {
+          expect(textSelection()).toEqual([0, 3]);
+        });
+      });
+
+      it("after the options arrive while the list is open, moving a head value into its place", async () => {
+        const user = userEvent.setup();
+        const onChangeSpy = vi.fn();
+        const { rerender } = render(<Harness options={[]} initial={["Duck"]} isLoading onChangeSpy={onChangeSpy} />);
+
+        await user.click(box());
+        await screen.findAllByRole("option");
+        await user.keyboard("{ArrowDown}");
+        expectHighlighted(/^Duck/);
+
+        rerender(<Harness options={hosts} initial={["Duck"]} onChangeSpy={onChangeSpy} />);
+
+        // Duck leaves the head for its place, checked; the first row is now Chicken, not highlighted.
+        await waitFor(() => {
+          expect(optionTexts().map((text) => text.replace(/[\d,]+$/, ""))).toEqual([
+            "Chicken",
+            "Duck",
+            "Human",
+            "Mallard",
+            "Swine",
+            "Turkey",
+            "Muscovy duck",
+          ]);
+        });
+        expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-checked", "true");
         expectNoHighlight();
 
         await user.keyboard("{Enter}");
-        expect(onChangeSpy).toHaveBeenCalledTimes(2);
-        expect(chipNamesBehindList()).toEqual([
-          "Remove Duck",
-          "Remove Human",
-        ]);
+        expect(onChangeSpy).not.toHaveBeenCalled();
+        expect(chipNamesBehindList()).toEqual(["Remove Duck"]);
       });
 
       it("with nothing typed, a keyboard removal keeps the highlight on the unchecked row", async () => {
@@ -386,10 +663,9 @@ describe("ChipMultiSelect", () => {
 
       it("leaves the list's empty-message live region alone while it drops the highlight", async () => {
         const user = userEvent.setup();
-        render(<Harness />);
+        render(<Harness initial={["Penguin", "Duck"]} />);
 
         await user.click(box());
-        await user.type(box(), "duc");
         await screen.findAllByRole("option");
         const written: string[] = [];
         const observer = new MutationObserver((records) => {
@@ -398,6 +674,7 @@ describe("ChipMultiSelect", () => {
         });
         observer.observe(document.body, { subtree: true, childList: true, characterData: true });
 
+        // Penguin heads the list; removing it drops the highlight through an empty commit.
         await user.keyboard("{ArrowDown}{Enter}");
         observer.disconnect();
 
@@ -888,6 +1165,38 @@ describe("ChipMultiSelect", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("changes nothing on Enter with nothing highlighted after typing: the list stays open and the text stays", async () => {
+    const user = userEvent.setup();
+    const onChangeSpy = vi.fn();
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <Harness onChangeSpy={onChangeSpy} />
+        <button type="submit">Search</button>
+      </form>,
+    );
+
+    await user.click(box());
+    // Typing highlights nothing.
+    await user.type(box(), "duck");
+    expect(box()).not.toHaveAttribute("aria-activedescendant");
+
+    await user.keyboard("{Enter}");
+
+    expect(box()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Duck5,120",
+      "Muscovy duck12",
+    ]);
+    expect(box()).toHaveValue("duck");
+    expect(box()).toHaveFocus();
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    expect(chipNamesBehindList()).toEqual([]);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("takes the chips out of the tab order while the list is open, and Shift+Tab still reaches them", async () => {
     const user = userEvent.setup();
     render(<Harness initial={["Duck"]} />);
@@ -1173,7 +1482,7 @@ describe("ChipMultiSelect", () => {
       });
     });
 
-    it("keeps its pages on a pick with nothing typed, and goes back to one page after a typed pick and when Tab closes a longer list", async () => {
+    it("keeps its pages on a pick, typed or not, and goes back to one page when Tab closes a longer list", async () => {
       const user = userEvent.setup();
       render(<Harness options={many} />);
 
@@ -1191,22 +1500,17 @@ describe("ChipMultiSelect", () => {
       expect(screen.getAllByRole("option")[150]).toHaveTextContent("Source 0150");
       expect(screen.getAllByRole("option")[150]).toHaveAttribute("aria-checked", "true");
 
-      // A pick that clears a typed query lists the whole list again from its first page.
+      // A typed query stays after a pick, so the matches keep their pages too.
       await user.type(box(), "Source 1");
       await user.click(await screen.findByRole("option", { name: /^Load more/ }));
       await waitFor(() => {
         expect(screen.getAllByRole("option")).toHaveLength(201);
       });
       await user.click(screen.getByRole("option", { name: "Source 1150" }));
-      await waitFor(() => {
-        expect(screen.getAllByRole("option")).toHaveLength(101);
-      });
-      expect(box()).toHaveValue("");
-
-      await user.click(screen.getByRole("option", { name: /^Load more/ }));
-      await waitFor(() => {
-        expect(screen.getAllByRole("option")).toHaveLength(201);
-      });
+      expect(screen.getAllByRole("option")).toHaveLength(201);
+      expect(box()).toHaveValue("Source 1");
+      expect(screen.getAllByRole("option")[150]).toHaveTextContent("Source 1150");
+      expect(screen.getAllByRole("option")[150]).toHaveAttribute("aria-checked", "true");
 
       // Tab closes the list without Base UI reporting a change, so the cap resets there.
       await user.tab();

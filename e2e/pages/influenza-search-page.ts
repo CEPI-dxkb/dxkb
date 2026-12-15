@@ -161,7 +161,8 @@ export class InfluenzaSearchPage {
   /**
    * Types into a multi-select or select and picks the option named `option`.
    * A single select closes its list after the pick; a multi-select keeps it
-   * open (up to 5 values can be chosen), so a step that goes on to another
+   * open, with the typed text kept and selected (up to 5 values can be
+   * chosen; `fill` replaces that text on the next pick), so a step that goes on to another
    * control, or looks for a chip or the Search button by role (Base UI hides
    * the rest of the page from assistive tech while a list is open), calls
    * `closeList()` first.

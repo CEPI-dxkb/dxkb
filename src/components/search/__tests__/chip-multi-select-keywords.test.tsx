@@ -77,8 +77,19 @@ describe("ChipMultiSelect option keywords", () => {
     await user.click(await screen.findByRole("option", { name: /^United States/ }));
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(["USA"]);
-    expect(chipNames()).toEqual(["Remove United States"]);
-    expect(screen.queryByRole("button", { name: "Remove USA" })).not.toBeInTheDocument();
+    // The list stays open, so Base UI hides the chips from assistive tech.
+    expect(
+      screen.getAllByRole("button", { name: /^Remove /, hidden: true }).map((chip) => chip.getAttribute("aria-label")),
+    ).toEqual(["Remove United States"]);
+    expect(screen.queryByRole("button", { name: "Remove USA", hidden: true })).not.toBeInTheDocument();
+    // The typed text stays, and United States is shown checked in its place among the matches.
+    expect(box()).toHaveValue("united");
+    expect(optionNames()).toEqual([
+      "United Arab Emirates52",
+      "United Kingdom3,001",
+      "United States218,100",
+    ]);
+    expect(screen.getByRole("option", { name: /^United States/ })).toHaveAttribute("aria-checked", "true");
   });
 
   it.each([["usa"], ["US"], ["america"], ["united states"]])(

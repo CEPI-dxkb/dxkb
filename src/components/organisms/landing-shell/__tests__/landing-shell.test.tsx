@@ -1,11 +1,15 @@
 import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
-vi.mock("next/navigation", async () =>
-  (await import("@/test-helpers/history-navigation")).historyNavigationMock({
-    pathname: "/organisms/bacteria",
-  }),
-);
+const pushSpy = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", async () => ({
+  ...(await (
+    await import("@/test-helpers/history-navigation")
+  ).historyNavigationMock({ pathname: "/organisms/bacteria" })),
+  useRouter: () => ({ push: pushSpy }),
+}));
 
 import { allOrganismsLandingConfig } from "@/app/organisms/all/_config";
 import { bacteriaLandingConfig } from "@/app/organisms/bacteria/_config";
@@ -45,6 +49,7 @@ const views: OrganismLandingView[] = [
 ];
 
 beforeEach(() => {
+  pushSpy.mockClear();
   history.replaceState(null, "", "/organisms/bacteria");
 });
 
@@ -214,6 +219,31 @@ describe("OrganismLandingShell — disabled tabs", () => {
     expect(
       within(desktopNav).getByRole("button", { name: /^genomes$/i }),
     ).not.toHaveAttribute("aria-disabled");
+  });
+});
+
+describe("OrganismLandingShell — tab switch", () => {
+  it("clears the URL state of every organism tab's view on a tab switch, and keeps unrelated params", async () => {
+    // `strain` and `host_group` are friendly filters of the Strains and Genomes
+    // tabs, and `filter` is a legacy Protein Features rql: the shell clears
+    // them from the options the server hands it.
+    history.replaceState(
+      null,
+      "",
+      "/organisms/bacteria?tab=genomes&strain=H5N1&host_group=Human&filter=eq(feature_id,1)&keyword=a&page=2&utm_source=email",
+    );
+    render(
+      <OrganismLandingShell
+        config={config}
+        views={views}
+        activeViewKey="genomes"
+        tabParam="genomes"
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Overview" }));
+
+    expect(pushSpy).toHaveBeenCalledWith("/organisms/bacteria?utm_source=email");
   });
 });
 

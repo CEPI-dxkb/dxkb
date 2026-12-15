@@ -2,6 +2,8 @@ import {
   LandingShellClient,
   type LandingHeaderProps,
 } from "./landing-shell-client";
+import { managedParamsFor } from "./managed-params";
+import { organismTabCollectionOptions } from "./organism-tab-collection-options";
 import type { TabAvailabilityMap } from "./tab-availability-delta";
 
 export type { LandingHeaderProps, TabAvailabilityMap };
@@ -28,6 +30,10 @@ interface OrganismLandingShellProps {
    */
   streamedAvailability?: Promise<TabAvailabilityMap<OrganismViewKey>>;
 }
+
+// Built here, on the server, because the options come from every tab's view
+// module; the client shell receives only the names it must clear on a tab switch.
+const managedParams = managedParamsFor(organismTabCollectionOptions);
 
 function toNavItems(
   views: readonly OrganismLandingView[],
@@ -91,6 +97,7 @@ export function OrganismLandingShell({
       header={header}
       layout={activeView.layout ?? "scroll"}
       tabParam={tabParam}
+      managedParams={managedParams}
     >
       <DownloadNameScopeProvider subject={organismSubject(config)}>
         <ActiveViewComponent />

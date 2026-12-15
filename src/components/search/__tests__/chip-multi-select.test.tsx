@@ -1208,6 +1208,23 @@ describe("ChipMultiSelect fitting its chips before a ResizeObserver reports", ()
     expect(box().closest("[data-chip-field]")).toHaveClass("contain-inline-size");
     expect(chipNames()).toEqual(["Remove Chicken", "Remove Duck"]);
   });
+
+  it("hides a chip that no longer fits at once, with no transition", () => {
+    render(<Harness initial={["Chicken", "Duck", "Human", "Mallard", "Swine"]} />);
+
+    // A hidden chip is `invisible absolute`, so it sits over the first chip; a
+    // `transition-all` would animate its visibility and keep it drawn there for
+    // 150ms. Only the colors and the focus ring may animate.
+    const hidden = document.querySelector("[data-chip-field] li[aria-hidden] button");
+    expect(hidden).not.toBeNull();
+    for (const chip of [
+      ...document.querySelectorAll("[data-chip-field] li button"),
+      ...document.querySelectorAll("[data-chip-more], [data-chip-more-measure]"),
+    ]) {
+      expect(chip).not.toHaveClass("transition-all");
+      expect(chip).toHaveClass("transition-[color,background-color,border-color,box-shadow,opacity]");
+    }
+  });
 });
 
 describe("ChipMultiSelect with thousands of options in a narrow field", () => {

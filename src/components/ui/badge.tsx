@@ -24,9 +24,12 @@ const badgeVariants = cva(
           "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
         // A chip that is itself a button (`render={<button />}`), as
         // ChipMultiSelect's chips (each removes itself) and its "+N" chip: it
-        // needs a hover and a disabled look of its own.
+        // needs a hover and a disabled look of its own. It animates only its
+        // colors and focus ring: ChipMultiSelect hides a chip that no longer
+        // fits as `invisible absolute`, and the base's `transition-all` would
+        // keep it visible for 150ms, drawn over the first chip.
         removable:
-          "max-w-full bg-secondary text-secondary-foreground hover:bg-secondary-hover disabled:opacity-50",
+          "max-w-full bg-secondary text-secondary-foreground transition-[color,background-color,border-color,box-shadow,opacity] hover:bg-secondary-hover disabled:opacity-50",
       },
       size: {
         default: "",

@@ -231,10 +231,7 @@ test.describe("Influenza Search", () => {
       }
     });
 
-    test("Tab out of an open searchable select closes the list without trapping focus", async ({
-      page,
-      browserName,
-    }) => {
+    test("Tab out of an open searchable select closes the list without trapping focus", async ({ page }) => {
       await form.goto();
       await form.hostGroup.click();
       await expect(form.optionList).toBeVisible();
@@ -242,15 +239,16 @@ test.describe("Influenza Search", () => {
       await page.keyboard.press("Tab");
       await expect(form.optionList).toBeHidden();
       await expect(form.hostGroup).not.toBeFocused();
-      if (browserName === "webkit") {
-        // Safari's default again: the Host label's help button is no stop.
-        await expect(form.host).toBeFocused();
-      } else {
-        // Focus moved on to the next control, not stuck in the box or lost to the body.
-        await expect(form.helpButton("Host")).toBeFocused();
-        await page.keyboard.press("Tab");
-        await expect(form.host).toBeFocused();
-      }
+      // Focus moved on to the next control, not stuck in the box or lost to the
+      // body. The Host label's help button is a tab stop in Chromium, Firefox
+      // and WebKit on Linux, but not in macOS Safari (its default skips
+      // buttons), so the next stop is the help button or the Host box itself.
+      const isActive = (element: Element) => element === document.activeElement;
+      await expect
+        .poll(async () => (await form.helpButton("Host").evaluate(isActive)) || (await form.host.evaluate(isActive)))
+        .toBe(true);
+      if (await form.helpButton("Host").evaluate(isActive)) await page.keyboard.press("Tab");
+      await expect(form.host).toBeFocused();
     });
   });
 });

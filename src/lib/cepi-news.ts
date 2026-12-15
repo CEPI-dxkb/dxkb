@@ -19,10 +19,17 @@ const cepiOrigin = "https://cepi.net";
 function cepiNewsUrl(): string {
   return process.env.CEPI_NEWS_URL ?? `${cepiOrigin}/news`;
 }
-// Only 800x600 is reliably generated for news card JPGs; other sizes 404 for many images.
+// cepi.net writes its 800x600 derivative as `.jpg` whatever the source
+// extension, so a `.jpeg` or `.png` source is requested as `.jpg` (see
+// `toImageUrl`). Only certain sizes exist: 800x600 as `.jpg`, 1024x600 and
+// 1440x810 as `.webp`; any other size (400x300, 1200x900, ...) is a 404.
 const cepiImageBase = "https://static.cepi.net/images/800x600";
 const fetchTimeoutMs = 5000;
-const revalidateSeconds = 86400;
+// Matches the shared cache's one-hour fresh window below. Both layers serve
+// stale data while they revalidate, so a renamed article slug on cepi.net
+// reaches the page within an hour or two, not a day.
+const revalidateSeconds = 3600;
+const rewrittenImageExtension = /\.(?:jpeg|png)$/i;
 
 const itemStart = '{"id":[0,"';
 const itemPattern = /\{"id":\[0,"\d+"\][\s\S]*?"contentType":\[0,"(news|article)"\]/g;
@@ -52,8 +59,11 @@ function imageSrc(obj: string): string | undefined {
 
 function toImageUrl(src: string | undefined): string {
   if (!src) return "";
+  // The hydration `image.src` keeps the original extension, but only the `.jpg`
+  // derivative exists at 800x600: `.jpeg` and `.png` sources 404 as written.
+  const jpgSrc = src.replace(rewrittenImageExtension, ".jpg");
   // Filenames contain spaces and parentheses; encodeURI keeps the path separators.
-  return `${cepiImageBase}${encodeURI(src)}`;
+  return `${cepiImageBase}${encodeURI(jpgSrc)}`;
 }
 
 const newsDateFormat = new Intl.DateTimeFormat("en-US", {
@@ -102,7 +112,7 @@ export function parseCepiNews(html: string, limit = 4): CepiNewsItem[] {
 
 /**
  * Server-only; never throws. The cepi.net fetch stays in Next's data cache for
- * a day (`revalidate`); `/news` and the home carousel read through
+ * an hour (`revalidate`); `/news` and the home carousel read through
  * `getSharedCepiNews`.
  */
 export async function fetchCepiNews(limit = 4): Promise<CepiNewsItem[]> {

@@ -53,6 +53,62 @@ describe("parseCepiNews", () => {
     );
   });
 
+  describe("image extension", () => {
+    // cepi.net publishes the 800x600 derivative only as .jpg, whatever the
+    // source extension; the hydration `image.src` keeps the original one.
+    function newsItemWithImage(src: string | null): string {
+      const image = src === null ? "" : `"image":[0,{"src":[0,"${src}"],"alt":[0,"alt"]}],`;
+      return `<script>[0,{"id":[0,"900"],"title":[0,"Story"],"url":[0,"/story"],"summary":[0,"Summary."],${image}"date":[0,"2026-12-01"],"contentType":[0,"news"]}]</script>`;
+    }
+
+    function imageFor(src: string | null): string {
+      const [item] = parseCepiNews(newsItemWithImage(src), 1);
+      return item.image;
+    }
+
+    const base = "https://static.cepi.net/images/800x600";
+
+    it("requests a .jpeg source as .jpg", () => {
+      expect(imageFor("/2026-12/Name With Spaces.jpeg")).toBe(
+        `${base}/2026-12/Name%20With%20Spaces.jpg`,
+      );
+    });
+
+    it("requests a .png source as .jpg", () => {
+      expect(imageFor("/2026-12/Name With Spaces.png")).toBe(
+        `${base}/2026-12/Name%20With%20Spaces.jpg`,
+      );
+    });
+
+    it("rewrites an uppercase .JPEG or .PNG source to a lowercase .jpg", () => {
+      expect(imageFor("/2026-12/Upper Case.JPEG")).toBe(`${base}/2026-12/Upper%20Case.jpg`);
+      expect(imageFor("/2026-12/Upper Case.PNG")).toBe(`${base}/2026-12/Upper%20Case.jpg`);
+    });
+
+    it("keeps a .jpg source as it is", () => {
+      expect(imageFor("/2026-12/Name With Spaces.jpg")).toBe(
+        `${base}/2026-12/Name%20With%20Spaces.jpg`,
+      );
+    });
+
+    it("rewrites only the trailing extension, not dots elsewhere in the name", () => {
+      expect(imageFor("/2026-12/Dr. Jane.png.backup.png")).toBe(
+        `${base}/2026-12/Dr.%20Jane.png.backup.jpg`,
+      );
+      expect(imageFor("/2026-12/v1.jpeg-final.jpg")).toBe(`${base}/2026-12/v1.jpeg-final.jpg`);
+    });
+
+    it("leaves other extensions alone", () => {
+      expect(imageFor("/2026-12/animated.gif")).toBe(`${base}/2026-12/animated.gif`);
+      expect(imageFor("/2026-12/photo.webp")).toBe(`${base}/2026-12/photo.webp`);
+    });
+
+    it("gives an empty image for a missing or empty src", () => {
+      expect(imageFor(null)).toBe("");
+      expect(imageFor("")).toBe("");
+    });
+  });
+
   it("builds absolute article URLs and decodes HTML entities", () => {
     const [newest] = parseCepiNews(fixture, 1);
     expect(newest.url).toBe("https://cepi.net/newest-story-undruggable-targets");
@@ -174,6 +230,25 @@ describe("fetchCepiNews logging", () => {
 
     expect(console.error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchCepiNews cache window", () => {
+  it("keeps the cepi.net fetch in Next's data cache for an hour, so a renamed slug shows within it", async () => {
+    server.use(http.get("https://cepi.net/news", () => HttpResponse.html(fixture)));
+    // A bare spy calls through to the real fetch, so MSW still answers.
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    try {
+      await fetchCepiNews(1);
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "https://cepi.net/news",
+        expect.objectContaining({ next: { revalidate: 3600 } }),
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 

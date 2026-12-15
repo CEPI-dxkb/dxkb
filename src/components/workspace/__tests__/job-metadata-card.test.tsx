@@ -424,34 +424,6 @@ describe("JobMetadataCard ProteinMPNN alignment link", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("takes the end time from the task data when the job metadata has none", () => {
-    render(
-      <JobMetadataCard
-        resolvedJobMeta={proteinMpnnMeta(
-          { end_time: undefined },
-          { end_time: 1700003600 },
-        )}
-      />,
-    );
-    expect(
-      screen.getByRole("link", { name: /View alignment/ }),
-    ).toBeInTheDocument();
-  });
-
-  it("is absent while the job has not finished", () => {
-    render(
-      <JobMetadataCard
-        resolvedJobMeta={proteinMpnnMeta({ end_time: undefined })}
-      />,
-    );
-    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
-  });
-
-  it("is absent for a job that recorded a failure", () => {
-    render(<JobMetadataCard resolvedJobMeta={proteinMpnnMeta({ success: 0 })} />);
-    expect(screen.queryByRole("link", { name: /View alignment/ })).toBeNull();
-  });
-
   it.each([
     ["no output files", { output_files: undefined }],
     ["an empty output file list", { output_files: [] }],

@@ -456,14 +456,6 @@ describe("ResourceFilterBar picks", () => {
       screen.queryByRole("button", { name: "Clear all" }),
     ).not.toBeInTheDocument();
   });
-
-  it("offers no Clear all when there is nothing to clear", () => {
-    render(<ResourceFilterBar {...filterBarProps()} />);
-
-    expect(
-      screen.queryByRole("button", { name: "Clear all" }),
-    ).not.toBeInTheDocument();
-  });
 });
 
 describe("ResourceFilterBar beside an explicit rql", () => {

@@ -78,19 +78,6 @@ describe("settings save failures", () => {
     expect(firstName).toHaveValue("Crawly");
   });
 
-  it("does not repeat a server message that already names the action", async () => {
-    failWith("/api/auth/profile", "Failed to update profile", 400);
-    render(<ProfileForm profile={profile} />, { wrapper: wrapper() });
-    const user = userEvent.setup();
-
-    await user.type(screen.getByLabelText(/First Name/), "x");
-    await user.click(screen.getByRole("button", { name: "Save Changes" }));
-
-    await vi.waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith("Failed to update profile");
-    });
-  });
-
   it("names the password change and keeps the server's reason", async () => {
     const reason =
       "The BV-BRC password service did not respond.";

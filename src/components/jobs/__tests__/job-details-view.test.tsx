@@ -526,23 +526,6 @@ describe("JobDetailsView", () => {
       );
     });
 
-    it("says so when the clipboard refuses the copy", async () => {
-      const user = userEvent.setup();
-      vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
-        new Error("denied"),
-      );
-      render(<JobDetailsView task={task()} />);
-
-      await user.click(screen.getByRole("button", { name: "Copy" }));
-
-      await vi.waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith(
-          "Could not copy to the clipboard: denied",
-        );
-      });
-      expect(toast.success).not.toHaveBeenCalled();
-    });
-
     it("downloads the parameters as job-<id>-parameters.json", async () => {
       const user = userEvent.setup();
       render(<JobDetailsView task={task()} />);

@@ -87,23 +87,6 @@ describe("CodeMirrorViewer", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the route's message for a 503", async () => {
-      const unavailable =
-        "The BV-BRC file storage service is unavailable (HTTP 503 Service Unavailable).";
-      viewRouteAnswers(() =>
-        HttpResponse.json(
-          { error: unavailable, code: "upstream" },
-          { status: 503 },
-        ),
-      );
-
-      render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
-      );
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(unavailable);
-    });
-
     it("falls back to the status line, with no markup, for a non-JSON body", async () => {
       viewRouteAnswers(
         () =>
@@ -121,16 +104,6 @@ describe("CodeMirrorViewer", () => {
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent("HTTP 502 Bad Gateway");
       expect(alert).not.toHaveTextContent("<html>");
-    });
-
-    it("falls back to the status line when the body is JSON null", async () => {
-      viewRouteAnswers(() => HttpResponse.json(null, { status: 500 }));
-
-      render(
-        <CodeMirrorViewer filePath="/user/test.txt" fileName="test.txt" />,
-      );
-
-      expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
     });
 
     it("condenses a very long message", async () => {

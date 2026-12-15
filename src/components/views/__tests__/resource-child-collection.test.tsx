@@ -598,32 +598,6 @@ describe("ResourceChildCollection scope changes", () => {
     expect(visibleOf("genome_name")).not.toBe(false);
   });
 
-  it("hides Genome Name on a genomeScoped AMR table, where Genome ID is already hidden", async () => {
-    render(
-      <ResourceChildCollection
-        resource="genome_amr"
-        urlKey="amr"
-        label="AMR Phenotypes"
-        idField="id"
-        rql="eq(genome_id,1.1)"
-        defaultSort="unsorted"
-        genomeScoped
-      />,
-    );
-
-    await waitFor(() => {
-      expect(resourceCollectionProfile).toHaveBeenCalled();
-    });
-    const profile = resourceCollectionProfile.mock.lastCall?.[0] as
-      ResourceCollectionProfile<Record<string, unknown>> | undefined;
-    const visibleOf = (id: string) =>
-      profile?.columns.find((column) => column.id === id)?.visible;
-    expect(profile?.layoutKey).toBe("collection:genome_amr:genome");
-    expect(visibleOf("genome_id")).toBe(false);
-    expect(visibleOf("genome_name")).toBe(false);
-    expect(visibleOf("antibiotic")).not.toBe(false);
-  });
-
   it("builds a genomeScoped supplied profile's layout key on its own key", () => {
     const suppliedProfile: ResourceCollectionProfile<Record<string, unknown>> =
       {

@@ -4,22 +4,11 @@ import { apiCall } from "@/lib/api/client";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { elapsedClockPattern, elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
-import type { JobStatusGroup } from "@/lib/jobs/status-groups";
+import { jobStatuses, type JobStatusGroup } from "@/lib/jobs/status-groups";
 
 type FieldPath = (string | number)[];
 
-const validJobStatuses = new Set<string>([
-  "pending",
-  "queued",
-  "init",
-  "running",
-  "in-progress",
-  "completed",
-  "failed",
-  "cancelled",
-  "error",
-  "deleted",
-]);
+const validJobStatuses = new Set<string>(jobStatuses);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

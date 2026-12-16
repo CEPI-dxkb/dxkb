@@ -1,3 +1,5 @@
+import type { jobStatuses } from "@/lib/jobs/status-groups";
+
 export interface JsonRpcRequest {
   id: number;
   method: string;
@@ -16,17 +18,7 @@ export interface JsonRpcResponse<T = unknown> {
   jsonrpc: "2.0";
 }
 
-export type JobStatus =
-  | "pending"
-  | "queued"
-  | "init"
-  | "running"
-  | "in-progress"
-  | "completed"
-  | "failed"
-  | "cancelled"
-  | "error"
-  | "deleted";
+export type JobStatus = (typeof jobStatuses)[number];
 
 export interface JobBase {
   id: string;

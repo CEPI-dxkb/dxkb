@@ -36,9 +36,9 @@ import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import {
   failedJobStatuses,
+  jobStatusDisplay,
   queuedJobStatuses,
   runningJobStatuses,
-  statusConfig,
   sumStatusCounts,
 } from "@/lib/jobs/constants";
 import {
@@ -381,8 +381,7 @@ export function JobStatusPill() {
             </p>
           ) : (
             jobs.map((job) => {
-              const config = statusConfig[job.status];
-              const Icon = config.icon;
+              const { icon: Icon, className: iconClassName } = jobStatusDisplay(job.status);
               const serviceName = serviceDisplayName(job.app, job.parameters);
               const jobName = getOutputFile(job);
               // A run's own page shows it at any stage; a BV-BRC job's result is a workspace folder.
@@ -398,7 +397,7 @@ export function JobStatusPill() {
               const title = jobName ? `${serviceName} · ${jobName}` : serviceName;
               return (
                 <div key={job.id} className="flex items-center gap-2 px-3 py-2">
-                  <Icon className={cn("size-4 shrink-0", config.className)} />
+                  <Icon className={cn("size-4 shrink-0", iconClassName)} />
                   {resultHref ? (
                     <Link
                       href={resultHref}

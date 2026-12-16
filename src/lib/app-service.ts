@@ -62,7 +62,7 @@ export const freshCountStatuses = [
   "failed",
 ] as const;
 
-/** The service answers a record, or a one-element array holding it. The browser's twin is `unwrapCounts` in `src/hooks/services/jobs/use-jobs-summary.ts`. */
+/** The service answers a record, or a one-element array holding it. */
 function unwrapCounts(raw: unknown): Record<string, number> {
   const counts: unknown = Array.isArray(raw) ? raw[0] : raw;
   return counts && typeof counts === "object"
@@ -427,7 +427,9 @@ export class AppService {
   ): Promise<QueryAppSummaryFilteredResponse> {
     const opts: Record<string, unknown> = {};
     if (params.include_archived) opts.include_archived = 1;
-    return this.client.call("AppService.query_app_summary_filtered", [opts]);
+    return unwrapCounts(
+      await this.client.call("AppService.query_app_summary_filtered", [opts]),
+    );
   }
 
   async submitService(

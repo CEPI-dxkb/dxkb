@@ -7,12 +7,10 @@ export function getRequiredEnv(key: string): string {
 }
 
 /**
- * An env var's trimmed value, or `undefined` when it is unset or blank. The
- * lookup goes through `key` on purpose: Next replaces a literal
- * `NEXT_PUBLIC_*` member read with its `next build` value in server bundles
- * too, which would ignore the value the server starts with (the e2e loopback,
- * a host's own environment). A keyed read stays a runtime read, as in
- * `getRequiredEnv`.
+ * An env var's trimmed value, or `undefined` when unset or blank. Read through
+ * `key` on purpose: Next inlines a literal `NEXT_PUBLIC_*` member read with its
+ * `next build` value in server bundles too, ignoring the environment the
+ * server starts with (the e2e loopback, a host's own).
  */
 export function getOptionalEnv(key: string): string | undefined {
   const value = process.env[key]?.trim();

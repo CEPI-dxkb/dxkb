@@ -310,10 +310,9 @@ test.describe("taxon interactions tab: narrowing a graph", () => {
   });
 });
 
-// The only checks that read what the canvas painted. Highlighting can vanish without an error, a
-// unit test or any DOM assertion noticing (the list still marks the row selected and the details
-// pane still opens), so these count pixels of the colors `graph-theme.ts` gives a node. Each is an
-// exact, opaque swatch that a dimmed (translucent grey) node or an anti-aliased edge cannot reach.
+// The only checks that read what the canvas painted: highlighting can vanish with no error or DOM change,
+// so these count pixels of the colors `graph-theme.ts` gives a node. Each swatch is exact and opaque, so
+// a dimmed node or an anti-aliased edge cannot match.
 test.describe("taxon interactions tab: canvas pixels", () => {
   // `colors.microbial` (#90CAF9) and `colors.selected` (#FFAB00).
   const microbialBlue = [144, 202, 249] as const;
@@ -327,10 +326,9 @@ test.describe("taxon interactions tab: canvas pixels", () => {
     "Headless Firefox has no WebGL for Sigma.js to render into",
   );
 
-  // Three rows are three disjoint pairs of microbial nodes (`fig|...peg.600` with `peg.2400`, and
-  // so on), so selecting one node leaves two pairs that are not its neighbors. The layout is
-  // seeded, so the pairs land in the same places on every run: peg.601's pair sits in the top-left,
-  // well clear of the Controls button and the zoom control that the screenshots mask.
+  // Three rows make three disjoint pairs of microbial nodes, so selecting one leaves two pairs that are not
+  // its neighbors. The layout is seeded, so peg.601's pair always sits top-left, clear of the Controls button
+  // and zoom control the screenshots mask.
   const selectedLabel = peg601Label;
 
   async function openDrawnGraph(page: Parameters<typeof applyBackendMocks>[0]) {
@@ -377,11 +375,9 @@ test.describe("taxon interactions tab: canvas pixels", () => {
     await interactionsPage.selectNodeInList(selectedLabel);
     await interactionsPage.expectNodeSelected(selectedLabel);
 
-    // The selected node turns orange and its one partner keeps its blue; the other two pairs go
-    // translucent grey. Five of the six nodes lose their blue, so the count falls well under half
-    // (Chromium 67 -> ~12 pixels, WebKit 245 -> ~41). Merely "fewer" would also pass when only the
-    // selected node turned orange and nothing dimmed, and the partner's remaining blue rules out a
-    // blank canvas.
+    // The selected node turns orange and the other two pairs dim to translucent grey, so the blue count falls
+    // well under half (Chromium 67 -> ~12 pixels). Merely "fewer" would pass with no dimming, and the
+    // partner's remaining blue rules out a blank canvas.
     await expect
       .poll(() => interactionsPage.canvasColorCount(microbialBlue), pixelPoll)
       .toBeLessThan(Math.floor(blueBefore / 2));

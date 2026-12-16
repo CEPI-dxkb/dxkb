@@ -152,11 +152,10 @@ export class ResourceCollectionPage {
   }
 
   /**
-   * The keyboard cursor's row: the arrows move it, Space toggles it and Enter
-   * opens it in the detail panel. The cursor has no ARIA state of its own
-   * (focus stays on the scroll region, and the cursor is not the selection),
-   * so it is found by the `data-active` attribute `gridRowAttributes` sets on
-   * it, which the cursor marker is drawn from.
+   * The keyboard cursor's row (arrows move it, Space toggles it, Enter opens it
+   * in the detail panel). It has no ARIA state (focus stays on the scroll
+   * region, and it is not the selection), so it is found by the `data-active`
+   * attribute `gridRowAttributes` sets.
    */
   cursorRow() {
     return this.tableRegion().locator('tbody tr[data-active="true"]');

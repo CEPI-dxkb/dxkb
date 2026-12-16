@@ -153,11 +153,10 @@ export class CollectionToolbar {
   }
 
   /**
-   * Records the toolbar's height in every frame from the start of the next page load: call
-   * before `goto`, then read `rowHeightsSinceLoad()`. A `requestAnimationFrame` callback
-   * reads the layout of the frame about to be painted, so a row that paints on one line and
-   * then wraps shows up as two heights. Only changes are kept, and only a drawn toolbar
-   * counts: a copy React streams into a hidden staging element measures 0. Stops after 15 s.
+   * Records the toolbar's height every frame from the next page load (call before `goto`,
+   * then read `rowHeightsSinceLoad()`), so a row that paints on one line and then wraps shows
+   * as two heights. Only a drawn toolbar counts: the copy React streams into a hidden staging
+   * element measures 0.
    */
   async recordRowHeightsFromLoad(): Promise<void> {
     await this.page.addInitScript(() => {

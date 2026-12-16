@@ -17,19 +17,14 @@ import {
 } from "../../fixtures/overrides";
 import { VaxpipeRunPage, minusSign } from "../../pages";
 
-// The results of a delivered Vaxpipe run, on the run page. The run's own reads
-// and the results manifest are browser-side overrides (e2e/fixtures/overrides/
-// vaxpipe.ts); the files the manifest lists are the real outputs of a 3ft7 run
-// (e2e/fixtures/vaxpipe-results), served through the workspace preview and view
-// routes the page reads them with, so every figure below is one the 3ft7 files
-// carry. The axe pass over this state is the `vaxpipe-run/results` entry of
-// e2e/a11y/routes.ts. Polls are driven with `page.clock`, never waited out.
+// The results of a delivered Vaxpipe run: its reads and manifest are browser-side overrides
+// (e2e/fixtures/overrides/vaxpipe.ts), and the listed files are the real outputs of a 3ft7 run
+// (e2e/fixtures/vaxpipe-results), so every figure comes from those files. Polls are driven with
+// `page.clock`, never waited out.
 
-// Chromium only, like the other Vaxpipe specs of this task: the chart marks are
-// found by `aria-label` and the figures pinned here were measured on Chromium,
-// and Firefox and WebKit run the same dashboard code through the axe sweep.
-// `playwright.config.ts` matches this file in every project, so the skip is
-// here, for the whole file.
+// Chromium only: the chart marks are found by `aria-label` and the pinned figures were measured on Chromium,
+// while Firefox and WebKit run the same dashboard through the axe sweep. `playwright.config.ts` matches this
+// file in every project, so the skip lives here.
 test.skip(
   ({ browserName }) => browserName !== "chromium",
   "The results dashboard is checked on Chromium only",
@@ -113,7 +108,7 @@ test.describe("vaxpipe run results", () => {
     await expect(run.stateBadge(sample, "Completed")).toBeVisible();
     await expect(results.uploadingNotice).toBeVisible();
     // The results alert is the one message about the upload: the header and
-    // the status line no longer repeat it.
+    // the status line do not repeat it.
     await expect(
       page.getByText("Uploading results to the workspace…"),
     ).toHaveCount(0);
@@ -291,8 +286,8 @@ test.describe("vaxpipe run results", () => {
     );
     await expect(results.selectedFacts).toHaveCount(0);
 
-    // A bar takes Space. C33V ranks 14th: below the table's 12 rows, so only
-    // the chart, the box and Run facts show it. Its median is negative.
+    // A bar takes Space. C33V ranks 14th, below the table's 12 rows, so only the chart, box and Run facts show it;
+    // its median is negative.
     await results.bar("ESM", 14).focus();
     await page.keyboard.press("Space");
 
@@ -410,12 +405,9 @@ test.describe("vaxpipe run results: structure", () => {
   test("lists the marked residues by the structure file's residue numbers and follows the pick and the tab", async ({
     page,
   }) => {
-    // The checks are about the list, which never touches Mol*. On CI's software
-    // WebGL Mol* starts in the background and keeps the main thread so busy that
-    // each click waited about 10 s for the page to settle (the 30 s default ran
-    // out on all three attempts there), so this test runs without WebGL and the
-    // viewer shows its notice instead. The canvas test below is the one that
-    // runs Mol* itself.
+    // The list never touches Mol*, and on CI's software WebGL Mol* hogs the main thread so each click waits
+    // about 10 s and the 30 s default runs out. So this test runs without WebGL, where the viewer shows its
+    // notice; the canvas test below runs Mol* itself.
     await withoutWebGl(page);
     const run = await openDeliveredRun(page, { structure: true });
     const { results } = run;
@@ -497,11 +489,9 @@ test.describe("vaxpipe run results: structure", () => {
     const run = await openDeliveredRun(page, { structure: true });
     const { results } = run;
 
-    // Headless browsers without GPU acceleration get Mol*'s own notice instead
-    // of a canvas; the residue list is covered above, so that one is a skip.
-    // Neither showing up is a failure, not a skip: the viewer never started,
-    // and skipping would hide that. The waits end before this test's own
-    // timeout, so it is this message that reports it.
+    // Headless browsers without GPU acceleration get Mol*'s notice instead of a canvas, which is a skip because
+    // the residue list is covered above. Neither showing up is a failure, not a skip, since the viewer never
+    // started; the waits end before the test timeout so this message reports it.
     const fallback = results.structureCard
       .getByText(/webgl does not seem to be available/i)
       .first();

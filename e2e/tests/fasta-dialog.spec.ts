@@ -12,12 +12,9 @@ import {
 import { FeatureMemberPage, ResourceCollectionPage } from "../pages";
 
 /**
- * The FASTA viewer end to end: the Feature page's DNA/Protein FASTA buttons and
- * a Feature table's FASTA tile. The unit tests cannot show the real
- * `/api/data/genome_feature/fasta` round trip through the loopback, a download
- * event, a clipboard write, or focus returning to the control that opened the
- * dialog. Signed out: the loopback is plain HTTP and the repository sends a
- * token over HTTPS only.
+ * The FASTA viewer end to end: the Feature page's FASTA buttons and a Feature table's FASTA tile, for the loopback
+ * round trip, download, clipboard write and focus return that jsdom cannot show. Signed out, because the loopback
+ * is plain HTTP and the repository sends a token over HTTPS only.
  */
 test.use({ storageState: { cookies: [], origins: [] } });
 

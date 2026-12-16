@@ -22,10 +22,9 @@ export interface VerticalScroller {
 export type JobView = "Hits" | "Logs" | "Job details";
 
 /**
- * Page object for the job page (`/jobs/<id>`): the flow page while the job runs or fails (header with "Back to jobs",
- * status, logs), and, once a BLAST job completes, its workspace: the job header over a rail of three views (Hits,
- * Logs, Job details). Hits is the hit table, action rail and detail panel; the views switch in place and every view
- * stays mounted once shown. Role locators throughout, because the page streams.
+ * Page object for the job page (`/jobs/<id>`): the flow page while the job runs or fails, and, once a BLAST job
+ * completes, its workspace of Hits, Logs and Job details, which switch in place and stay mounted once shown. Role
+ * locators throughout, because the page streams.
  */
 export class JobPage {
   readonly page: Page;
@@ -92,9 +91,9 @@ export class JobPage {
   }
 
   /**
-   * How far a log's own scroller (`logRegion(label)`) and the page's scroll containers (the document and `main`) are
-   * scrolled, read together in one frame. `fromBottom` is the scroller's distance from its bottom in pixels, `lastShownLine` the text
-   * of the last line wholly inside the scroller's box, and `mainScrolls` whether `main` has anything to scroll.
+   * How far a log's scroller (`logRegion(label)`) and the page's scroll containers (the document and `main`) are
+   * scrolled, read together in one frame. `fromBottom` is the scroller's pixel distance from its bottom,
+   * `lastShownLine` the text of the last line wholly inside its box, `mainScrolls` whether `main` can scroll.
    */
   async logScroll(label = "Standard output"): Promise<{
     fromBottom: number;
@@ -140,10 +139,6 @@ export class JobPage {
       .filter({ visible: true });
   }
 
-  // -------------------------------------------------------------------------
-  // The view rail: Hits, Logs, Job details
-  // -------------------------------------------------------------------------
-
   /** The rail of views, beside the page from `lg` up; below it the floating "Views" pill opens the same choice. */
   viewRail(): Locator {
     return this.page.getByRole("navigation", { name: "Job views" });
@@ -187,10 +182,6 @@ export class JobPage {
     return this.page.getByRole("region", { name: "Job details", exact: true });
   }
 
-  // -------------------------------------------------------------------------
-  // Logs
-  // -------------------------------------------------------------------------
-
   /**
    * A log's region, by its label ("Standard output", "Error output"): the Logs view's content for the selected tab,
    * and the flow page's open log section. It shows a skeleton until CodeMirror has loaded; read the log from `logText`.
@@ -212,9 +203,9 @@ export class JobPage {
   }
 
   /**
-   * A log's line-number gutter: one element per line CodeMirror has drawn, its number as text. CodeMirror also keeps a
-   * hidden element that sizes the gutter, which `visible` leaves out. The gutters are `aria-hidden` (decorative), so
-   * they are found by class, not by role.
+   * A log's line-number gutter: one element per line CodeMirror has drawn, its number as text, leaving out (via
+   * `visible`) the hidden element that sizes the gutter. The gutters are `aria-hidden`, so they are found by class,
+   * not by role.
    */
   logLineNumbers(label = "Standard output"): Locator {
     return this.logRegion(label)
@@ -260,10 +251,6 @@ export class JobPage {
   logDownloadButton(): Locator {
     return this.logsView().getByRole("button", { name: "Download", exact: true });
   }
-
-  // -------------------------------------------------------------------------
-  // Job details
-  // -------------------------------------------------------------------------
 
   /**
    * The Job details view's card: one box, as tall as the view on a wide screen, holding the facts pane on the left
@@ -341,14 +328,9 @@ export class JobPage {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // The Hits view: table, rail, detail panel
-  // -------------------------------------------------------------------------
-
   /**
-   * The BLAST hits workspace (`ResourceWorkspace`: table, rail and detail panel). Its `data-layout` is `resizable`,
-   * or `stacked` below the `md` breakpoint. It has no role or name of its own, so it is found by those two values,
-   * which no other element of the view carries.
+   * The BLAST hits workspace (`ResourceWorkspace`: table, rail and detail panel), found by its `data-layout`
+   * (`resizable`, or `stacked` below `md`) because it has no role or name and no other element carries those values.
    */
   hitsWorkspace(): Locator {
     return this.hitsView().locator(
@@ -370,10 +352,9 @@ export class JobPage {
   }
 
   /**
-   * The whole action rail, inside the collapsible detail panel (`ActionPanelShell`): the "Hide details panel" /
-   * "Show details panel" toggle, then the tiles. Kept on its `data-slot` because the DOM gives the whole rail no
-   * role: the `role=group` "Actions" (`railTiles`) holds only the tiles, with the toggle above it, and the
-   * `complementary` region is the panel body. A layout or Tab-order check that must include the toggle uses this.
+   * The whole action rail in the detail panel (`ActionPanelShell`): the details toggle, then the tiles. It has no
+   * role (the `role=group` "Actions" holds only the tiles), so it is found by `data-slot`; use it for a layout or
+   * Tab-order check that includes the toggle.
    */
   rail(): Locator {
     return this.hitsWorkspace().locator("[data-slot='action-rail']");
@@ -399,19 +380,18 @@ export class JobPage {
   }
 
   /**
-   * One rail tile by its label (`Services`, `Download`), in the tiles' group. A tile's name is its label (a letter
-   * tile's letter is hidden) and, for the Download tile with a selection, the count ("Download (2 selected)"), hence
-   * the pattern. The panel toggle is `panelToggle`.
+   * One rail tile by its label (`Services`, `Download`), in the tiles' group; its name is the label (a letter tile's
+   * letter is hidden) plus the count on a selected Download tile ("Download (2 selected)"), hence the pattern. The
+   * panel toggle is `panelToggle`.
    */
   railAction(name: string): Locator {
     return this.railTiles().getByRole("button", { name: railTileName(name) });
   }
 
   /**
-   * The open tooltip that says `text`. Found by its popup, not the text alone: a blocked tile also carries its
-   * reason in a screen-reader-only description, and two tiles can share a reason. Kept on the popup's `data-slot`
-   * because Base UI's tooltip popup has no `role=tooltip` (the reason reaches assistive technology through the
-   * tile's description instead), so no role finds it.
+   * The open tooltip that says `text`, found by its popup because a blocked tile also carries its reason in a
+   * screen-reader-only description, and two tiles can share a reason. Base UI's tooltip popup has no
+   * `role=tooltip`, so it is found by its `data-slot`.
    */
   tooltip(text: string): Locator {
     return this.page
@@ -453,10 +433,9 @@ export class JobPage {
   }
 
   /**
-   * The card the collapsible detail panel draws (`rounded-lg border`): the rail, then the body while open. It stays
-   * mounted while closed, at the rail's width. Its edges are what the page shows (the resizable panel's own box,
-   * around it, also takes the card's left margin). The card has no role (the `complementary` region is only the
-   * body), so it is found by its `data-slot`.
+   * The card the collapsible detail panel draws (`rounded-lg border`): the rail, then the body while open, mounted at
+   * the rail's width while closed. Its edges are what the page shows, since the resizable panel's box also takes the
+   * card's left margin; it has no role, only a `data-slot`.
    */
   railCard(): Locator {
     return this.hitsWorkspace().locator("[data-slot='action-panel-card']");

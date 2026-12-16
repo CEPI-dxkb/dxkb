@@ -1,15 +1,11 @@
 name: E2E HAR refresh
 
 # Re-records the journey HARs in `e2e/fixtures/hars/` against the live BV-BRC
-# backend on a fixed cadence and opens a PR if any HAR changed. Surfaces real
-# contract drift (response shape, new fields, unexpected status codes) on a
-# known schedule rather than waiting for a spec to flake on the next sync.
-#
-# The job needs three repo secrets:
-#   - E2E_TEST_USER, E2E_TEST_PASSWORD: dedicated BV-BRC test account.
-#   - E2E_HAR_REFRESH_TOKEN: a fine-grained PAT with `contents:write` and
-#     `pull-requests:write`. The default GITHUB_TOKEN cannot open PRs that
-#     re-trigger required workflows, so a PAT is required.
+# backend on a schedule and opens a PR if any changed, so contract drift
+# surfaces early. Needs E2E_TEST_USER, E2E_TEST_PASSWORD and
+# E2E_HAR_REFRESH_TOKEN: a PAT (`contents:write`, `pull-requests:write`),
+# because the default GITHUB_TOKEN cannot open PRs that re-trigger required
+# workflows.
 
 on:
   schedule:

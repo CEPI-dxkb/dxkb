@@ -1,9 +1,8 @@
 /**
- * Config-scoped storage-state paths, so concurrent `pnpm e2e` and `pnpm a11y`
- * runs do not race on one file. The setup specs are shared, so the
- * destination comes from the running project's name. `a11ySummaryPath` and
- * the CI-only `results.json` are still shared single files between concurrent
- * a11y sweeps.
+ * Storage-state paths scoped per config, so concurrent `pnpm e2e` and
+ * `pnpm a11y` runs do not race on one file; the shared setup specs pick theirs
+ * by project name. `a11ySummaryPath` and the CI-only `results.json` remain
+ * single files shared between concurrent a11y sweeps.
  */
 
 export const e2eSignedInStatePath = "e2e/.auth/e2e-signed-in.json";

@@ -1,28 +1,25 @@
 /**
- * Fixture runs for the GoWe workflow server's loopback (`src/app/api/e2e-mock/[...path]/gowe.ts`), as raw GoWe JSON: the app reads them through its own routes, so each shape here is one `buildRunSnapshot` / `buildRunList` / `resultsStage` (`src/lib/vaxpipe/`) must cope with, not a view model. Dependency-free and deterministic: every timestamp is fixed, so a spec that needs "now" (the delivering run turns "slow" after 15 minutes) drives the browser clock instead.
- *
- * A run is keyed by its id:
- * - `sub_e2e0001`: the run the loopback's submit answers with; RUNNING, one step running, the rest waiting (flat).
- * - `sub_e2e_running`: RUNNING; the `esm_branch` step is a sub-workflow (`sub_e2e_running_child`) with one completed and one running leaf.
- * - `sub_e2e_failed`: FAILED; the failed leaf `pmpnn_relax` sits in the sub-workflow `sub_e2e_failed_child`, so its logs resolve only under that id.
- * - `sub_e2e_completed`: COMPLETED and delivered, with realistic `outputs` (`ws:///` locations) for the `esm` and `pmpnn` branches.
- * - `sub_e2e_delivering`: COMPLETED, `output_state` `uploading`, locations still `file://`.
- * - `sub_e2e_upload_failed`: FAILED with `OUTPUT_STAGING_FAILED` after every step completed; `outputs` mixes `ws://` and `file://`.
- * - `sub_e2e_nulloutputs`: COMPLETED and delivered, but `outputs: null` (GoWe's transient state).
- * - `sub_e2e_cancelled`: CANCELLED; the steps after the first became SKIPPED.
- * - `sub_e2e_other_user` and `sub_vaxpipe_lookalike` exist only in the list: another user's Vaxpipe run, and a run whose id (not its workflow) matches the `vaxpipe` search. The app's list drops both.
+ * Raw GoWe JSON for the loopback (`src/app/api/e2e-mock/[...path]/gowe.ts`), so each run is a shape `buildRunSnapshot`, `buildRunList` or `resultsStage` (`src/lib/vaxpipe/`) must cope with. Timestamps are fixed; a spec that needs "now" (the delivering run turns "slow" after 15 minutes) drives the browser clock.
  */
 
 type GoweRecord = Record<string, unknown>;
 
 export const goweRunIds = {
+  /** The run the loopback's submit answers with: RUNNING, one step running, the rest waiting (flat). */
   submitted: "sub_e2e0001",
+  /** RUNNING; the `esm_branch` step is a sub-workflow (`sub_e2e_running_child`) with one completed and one running leaf. */
   running: "sub_e2e_running",
+  /** FAILED; the failed leaf `pmpnn_relax` sits in sub-workflow `sub_e2e_failed_child`, so its logs resolve only under that id. */
   failed: "sub_e2e_failed",
+  /** COMPLETED and delivered, with `ws:///` outputs for the `esm` and `pmpnn` branches. */
   completed: "sub_e2e_completed",
+  /** COMPLETED with `output_state` `uploading`, locations still `file://`. */
   delivering: "sub_e2e_delivering",
+  /** FAILED with `OUTPUT_STAGING_FAILED` after every step completed; `outputs` mixes `ws://` and `file://`. */
   uploadFailed: "sub_e2e_upload_failed",
+  /** COMPLETED and delivered but `outputs: null`, GoWe's transient state. */
   nullOutputs: "sub_e2e_nulloutputs",
+  /** CANCELLED; the steps after the first became SKIPPED. */
   cancelled: "sub_e2e_cancelled",
 } as const;
 
@@ -505,7 +502,7 @@ const runFixtureTable: Record<string, RunFixture> = {
 
 const runFixtures = new Map(Object.entries(runFixtureTable));
 
-/** The list-only runs: they have no timing, logs or cancel (the app never opens them). */
+/** List-only runs, with no timing, logs or cancel because the app's list drops both: another user's Vaxpipe run, then a run whose id (not its workflow) matches the `vaxpipe` search. */
 const listOnlyRows: GoweRecord[] = [
   {
     id: "sub_e2e_other_user",

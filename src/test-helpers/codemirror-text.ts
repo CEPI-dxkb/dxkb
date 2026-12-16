@@ -53,9 +53,9 @@ export function codeMirrorLineNumbers(region: HTMLElement): string[] {
 }
 
 /**
- * The fold arrows (`▼` open, `▶` folded) the fold gutter of a `CodeMirrorText` region draws, in line order. A line
- * with nothing to fold has no element, so a plain text has none. A click on one targets the first line (jsdom has no
- * layout to tell the gutter's lines apart), so a test that clicks puts its block on the first line.
+ * The fold arrows (`▼` open, `▶` folded) the fold gutter draws, none for a line with nothing to fold. A click on
+ * one targets line 1 (jsdom has no layout), so a test that clicks puts its block there in a short text: a long one
+ * opens at its end.
  */
 export function codeMirrorFoldMarkers(region: HTMLElement): HTMLElement[] {
   return gutterElements(region, ".cm-foldGutter");

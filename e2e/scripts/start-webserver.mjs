@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Loads .env.e2e.local and .env.e2e.test (shell-exported vars win, then
-// local, then test) and execs `next start -p <port>`; run `pnpm build` first.
-// `node --env-file` is not usable: it propagates into NODE_OPTIONS, which
-// Next's workers reject. Usage: node e2e/scripts/start-webserver.mjs [port]
+// Loads .env.e2e.local, then .env.e2e.test (shell-exported vars win) and execs
+// `next start -p <port>`; run `pnpm build` first. `node --env-file` is unusable:
+// it propagates into NODE_OPTIONS, which Next's workers reject.
 
 import { spawn } from "node:child_process";
 import { loadEnvFile } from "./env-loader.mjs";

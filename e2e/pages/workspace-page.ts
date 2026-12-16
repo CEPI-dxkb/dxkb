@@ -17,10 +17,9 @@ export interface DroppedFile {
  * Page object for `/workspace/*`; rows are found by role "row" and visible
  * text, which is stable across the virtual scroller.
  *
- * The page is a `PageHeader` (the folder's name as its h1, the ancestor trail
- * as its "Breadcrumb" nav), then the table card (`GridCard`: the one-line
- * toolbar, the file list and its footer) beside the action rail and its
- * collapsible details panel (`ActionPanelShell`).
+ * The page is a `PageHeader` (the folder's name as its h1, a "Breadcrumb" nav),
+ * then the table card (`GridCard`) beside the action rail and its details
+ * panel (`ActionPanelShell`).
  */
 export class WorkspacePage {
   readonly page: Page;
@@ -188,19 +187,17 @@ export class WorkspacePage {
 
   /**
    * Drags `files` over the table card and drops them, as an OS file drag would: the card's
-   * handlers see a `DataTransfer` whose `types` include "Files". React listens at the root, so
-   * the events bubble. Returns whether the card accepted the drag (see `dragFilesOver`).
+   * handlers see a `DataTransfer` whose `types` include "Files", and the events bubble because
+   * React listens at the root. Returns whether the card accepted the drag (see `dragFilesOver`).
    */
   async dropFiles(files: readonly DroppedFile[]): Promise<boolean> {
     return this.dragFilesOver(files, { drop: true });
   }
 
   /**
-   * `dragenter` and `dragover` (and `drop`, when asked) with `files` on the table card. Returns
-   * whether the card accepted the drag: a drop target cancels `dragover` (the browser's sign that
-   * a drop may land there), which a card that takes no files never does. The handler runs while
-   * the event is dispatched, so the flag is settled when this returns, unlike the overlay, which
-   * waits for a render.
+   * `dragenter` and `dragover` (and `drop`, when asked) with `files` on the table card; returns
+   * whether it accepted the drag, since a drop target cancels `dragover` and a card that takes no
+   * files never does. The flag is settled on return, unlike the overlay, which waits for a render.
    */
   async dragFilesOver(
     files: readonly DroppedFile[],
@@ -259,8 +256,7 @@ export class WorkspacePage {
    * Waits for the side-by-side panel group to stop moving: it collapses the
    * details panel from a client effect, and a click in that window loses its
    * `mouseup` target so the dialog never opens. Below `md` the stacked shell
-   * has no committed geometry to wait for, so this returns at once there and
-   * promises nothing about stability.
+   * has no geometry to wait for, so this returns at once.
    */
   private async awaitToolbarStable(): Promise<void> {
     await awaitPanelLayoutCommitted(this.page);

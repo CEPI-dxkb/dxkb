@@ -87,24 +87,16 @@ export class TaxonInteractionsPage {
   }
 
   /**
-   * How many pixels of the canvas are within `tolerance` of `rgb` on every channel. A screenshot is
-   * the only thing that proves what the canvas drew: highlighting can be lost without an error, a
-   * unit test or any DOM assertion noticing. It waits for the layout veil to clear, moves the mouse
-   * off the canvas (a hover pill would add pixels) and decodes the PNG in the page, so it needs no
-   * PNG library. A node is only a few pixels across at the default zoom, so pass an exact opaque
-   * color, and poll rather than read once.
-   *
-   * Headless WebKit on Linux shows a WebGL canvas one draw behind: Sigma's state is current, but a
-   * screenshot after a selection change still holds the frame before the last draw, and no DOM
-   * change brings the new one up (the CI run showed the selected node orange but its neighbours
-   * undimmed, and after clearing the neighbours still dim). Only another Sigma draw does, so a
-   * window `resize` makes it draw once more and the screenshot waits two frames for that.
+   * Counts canvas pixels within `tolerance` of `rgb`, the only proof of what WebGL drew; a node is a
+   * few pixels across, so pass an exact opaque color and poll. Headless WebKit on Linux screenshots
+   * the canvas one draw behind, so a window `resize` forces another Sigma draw.
    */
   async canvasColorCount(
     rgb: readonly [number, number, number],
     tolerance = 24,
   ): Promise<number> {
     await this.waitForLayout();
+    // A hover pill would add pixels.
     await this.page.mouse.move(0, 0);
     await this.page.evaluate(
       () =>
@@ -339,11 +331,9 @@ export class TaxonInteractionsPage {
   }
 
   /**
-   * `label`'s filter is active in `view`'s toolbar: its pill, or, when the toolbar is too narrow
-   * for every pill (a facet pick and a focus), the "+N more filters: <labels>" button that names
-   * it. The toolbar is looked up inside that view's panel: right after a switch the panel being
-   * left is still on screen, with its own toolbar, which names the filter in another form (a pill
-   * beside the new toolbar's "+N" fold), so a page-wide lookup matches twice.
+   * `label`'s filter is active in `view`'s toolbar, as its pill or, when the toolbar is too narrow,
+   * the "+N more filters" button naming it. Look inside that view's panel: right after a switch the
+   * panel being left is still on screen, so a page-wide toolbar lookup matches twice.
    */
   async expectFilterActive(
     label: string,

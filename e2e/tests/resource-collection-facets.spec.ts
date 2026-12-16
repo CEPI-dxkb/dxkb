@@ -10,9 +10,8 @@ import { ResourceCollectionPage, TaxonPage } from "../pages";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 /**
- * Facet counts are read apart from rows, only once the user reaches for them (Filters
- * menu or a pill). A field's counts leave its own filter out. This spec covers the real
- * page; the unit suites stub the hook or table.
+ * Facet counts are read apart from rows, only once the user reaches for them (Filters menu or a pill), and a
+ * field's counts leave its own filter out. This spec covers the real page; the unit suites stub the hook or table.
  */
 
 // Taxon 11520 (Orthomyxoviridae) offers the Genomes tab.
@@ -340,8 +339,7 @@ test.describe("resource collection facet counts", () => {
     }
 
     await toolbar.pickFacetValue("Genome Status", "Complete");
-    // The pick lands beside the query in the URL; it used to replace it
-    // (`/genome?genome_status=Complete`).
+    // The pick lands beside the query in the URL and must not replace it.
     await expect(page).toHaveURL(/[?&]genome_status=Complete(?:&|$)/);
     expect(new URL(page.url()).searchParams.get("rql")).toBe(customRql);
     await expect(toolbar.filtersButton()).toHaveAccessibleName(
@@ -426,8 +424,8 @@ test.describe("resource collection facet counts", () => {
     page,
   }) => {
     const customRql = "and(in(taxon_lineage_ids,(3050294)),ne(genome_status,Deprecated))";
-    // A crowded row: three filters and a query chip at 1100px, where "+N" used to be clipped
-    // and the row wrapped once "+N" was measured.
+    // A crowded row: three filters and a query chip at 1100px, where "+N" can clip and the row
+    // wrap once "+N" is measured.
     await page.setViewportSize({ width: 1100, height: 720 });
     const collection = await openGenomeCollection(page);
     const { toolbar } = collection;
@@ -610,8 +608,8 @@ test.describe("resource collection facet counts", () => {
     await option.click();
     await navigation.requested;
 
-    // Past the 3 s the overlay used to last, on the page's clock, with the
-    // navigation still held.
+    // Four seconds on the page's clock with the navigation still held: the pick stays shown for as
+    // long as the navigation is pending.
     await page.clock.runFor(4_000);
     await expect(option).toHaveAttribute("aria-selected", "true");
     expect(new URL(page.url()).searchParams.has("isolation_country")).toBe(

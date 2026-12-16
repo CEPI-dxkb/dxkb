@@ -21,11 +21,10 @@ export const compareRegionFocusRecord = {
 };
 
 /**
- * Ten genomes' regions saved from one SEED `compare_regions_for_peg2` answer.
- * The panel fetches this from the browser, so the loopback is never reached.
- * A gene click reads its record as a member via `/api/data/genome_feature`,
- * answered here ahead of `genomeFeatureScenarioOverrides`, whose GET answers
- * collection rows.
+ * Ten genomes' regions saved from one SEED `compare_regions_for_peg2` answer,
+ * fetched by the panel from the browser (the loopback is never reached). A gene
+ * click reads its record as a member via `/api/data/genome_feature`, answered
+ * ahead of `genomeFeatureScenarioOverrides`, whose GET answers collection rows.
  */
 export const compareRegionScenarioOverrides: JsonOverride[] = [
   {

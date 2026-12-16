@@ -88,6 +88,7 @@ describe("LogSection", () => {
     expect(onOpenChange).toHaveBeenCalledWith(true, expect.anything());
   });
 
+  // Draws 2,000 rows: 0.6 s locally but over the default 5 s on a CI runner running under coverage.
   it("past 2,000 lines draws the last 2,000 and downloads the whole log, not another tail", async () => {
     const text = `${numbered(2500)}\r\n`;
     const createObjectURL = vi
@@ -118,7 +119,7 @@ describe("LogSection", () => {
     const saved = createObjectURL.mock.calls[0][0] as Blob;
     // The original text, line endings and all.
     expect(await saved.text()).toBe(text);
-  });
+  }, 30_000);
 
   it("offers no full-log download for a log within the cap", () => {
     renderLog();

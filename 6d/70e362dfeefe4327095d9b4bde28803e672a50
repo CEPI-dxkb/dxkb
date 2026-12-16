@@ -1,0 +1,19 @@
+src/app/(views)/protein-structure/lazy-protein-structure-roots.tsx
+  s_5cb1ef55dbb503::t_bc029221eca6ac 7-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d70e362dfeefe4327095d9b4bde28803e672a50",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

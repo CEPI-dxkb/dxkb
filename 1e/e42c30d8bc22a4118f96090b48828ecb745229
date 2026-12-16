@@ -1,0 +1,1039 @@
+src/components/interactions/__tests__/interactions-shared-dataset.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 596-597,715-716
+src/components/jobs/jobs-table-cells.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 31-33
+src/__tests__/layout-scale.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 262-273
+src/app/advanced-search/influenza/__tests__/page-title.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-12
+src/components/workspace/workspace-dialogs.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 58-60
+src/test-helpers/resizable.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 59-62
+e2e/tests/jobs.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 239-240
+src/components/views/collection-filters/lazy-active-filter-pill.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 11-13
+src/lib/data-api/__tests__/repository.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 155-196
+src/components/copilot/copilot-floating-window.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 50-52
+src/lib/vaxpipe/results-stage.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 15-18,44-46
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 75,229,251-252,314
+src/lib/grid/__tests__/band-tones.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 5-6
+src/__tests__/next-config-redirects.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-94
+src/components/search/all-types/results-timeline-bar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 44-46
+src/components/jobs/job-log-tail.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 25-27,68-70,153-155,159-160,236-238,266-268
+src/lib/blast/hit-details.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 49-51
+src/components/jobs/job-workspace-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 46-48
+src/lib/influenza-search/__tests__/options.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-56
+src/lib/jobs/external-runs.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-8,106-108
+src/lib/services/workspace/type-names.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 24-26
+src/app/services/(protein-tools)/vaxpipe/components/use-stage-flow.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 124-126
+src/components/search/all-types/use-reading-position.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 32-34
+src/lib/influenza-search/__tests__/range.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-46
+src/components/jobs/job-logs-view.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 102-104,115-116
+src/components/search/advanced-search-menu.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 4,14,92-96
+src/components/workspace/folder-picker/folder-picker-preview.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 94-95
+src/test-helpers/codemirror-text.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 56-58
+src/components/search/__tests__/advanced-search-dropdown.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 3,113-142
+  s_5cb1ef55dbb503::t_0566303f630f83 143
+public/auspice-dark.css
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4,63-65,86-87,104-106,108,116-118,145,178-180,206-207,241-243,245-247,281-282,336-338
+src/lib/number-format.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/components/interactions/graph-columns.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 25-27,67-68
+src/hooks/services/use-pick-check.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 26-27
+src/lib/influenza-search/normalize.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-208
+src/components/organisms/geo-distribution/zoom-to-feature.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 140-142
+src/lib/feature-view/query.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 50-53
+src/components/shared/lazy-dialog.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 38-41
+src/lib/api/poll-backoff.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14
+.github/workflows/pnpm-test.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 29-31
+src/lib/compare-region/server.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 198-200
+src/hooks/use-debounced-draft.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 8-9
+src/app/advanced-search/influenza/__tests__/influenza-search-chips.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-218
+src/app/advanced-search/influenza/influenza-search-refine.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-417
+src/components/jobs/job-status-badge.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 19-21,48-50
+src/lib/shared-cache.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 51-55
+src/lib/taxon-view/tab-availability.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 102-103,121-124
+src/lib/api/upstream-failure.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 61-63,66
+src/components/interactions/graph-canvas.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 11-13
+src/app/api/services/__tests__/upstream-failures.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 29-31
+src/components/organisms/virus-families/use-hover-disclosure.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-6
+src/app/(views)/__tests__/views-module-imports.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+src/components/shared/grid/grid-toolbar-overflow.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 45-46
+src/app/advanced-search/influenza/__tests__/influenza-search-headings.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-71
+src/app/api/vaxpipe/submissions/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 39-42,79-81
+src/components/blast/blast-alignment-dialog.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 68-69
+src/app/advanced-search/influenza/__a11y__/search-type-chips.a11y.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-101
+src/lib/env.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 10-13
+src/lib/services/info/mobile-element-detection.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-utils.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 48-51
+src/lib/data-api/__tests__/validation.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2,4,314-349
+  s_5cb1ef55dbb503::t_bb4bcaed40d90d 350
+e2e/tests/taxonomy-disabled-tabs.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 15-16
+e2e/fixtures/overrides/interactions.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 90-93
+src/lib/services/workspace/page-title.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2
+src/lib/phylogeny/viral-facets.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 110-113
+src/lib/jobs/job-details.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 368-370
+e2e/tests/workspace-rail.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 38-40
+src/components/blast/load-blast-result.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 22-24,69-70,97-98,205-207
+src/components/shared/grid/grid-active-dot.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4
+src/components/interactions/interactions-subview-shell.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 105-106,113-114,122-123,170-172,224-225,240-241
+src/lib/services/organisms/genome-count.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 45-47
+src/app/api/structure/__tests__/route.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 205-208
+src/lib/influenza-search/__tests__/dates-live.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-46
+.claude/rules/testing.md
+  s_5cb1ef55dbb503::t_de4157206fe998 142
+src/lib/api/upstream-outage.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 59-61
+src/components/workspace/folder-picker/folder-picker-dialog.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 858
+src/components/copilot/copilot-side-dock.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 25-28
+src/components/workspace/folder-picker/__tests__/folder-picker-dialog-resize.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 325-327
+e2e/tests/services/tree-services.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 25-27
+e2e/pages/job-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 25-27,94-96,206-208,332-333,355-357,383-385,392-394,436-438
+src/components/workspace/workspace-table-columns.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 172
+src/components/ui/table.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 74-77,91,93-94,106-109
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-delivery-state.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 64-68
+src/lib/influenza-search/dates.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-398
+src/lib/table-layout.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 145-147
+src/components/organisms/geo-distribution/map-empty-state.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 51-53
+src/components/views/resource-child-collection.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 179-181,188-191,323-326
+src/lib/copilot/edge-tab.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-3
+e2e/tests/blast-live-view.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 21-22,200,253-255
+src/app/services/(protein-tools)/vaxpipe/use-vaxpipe-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 29-32
+src/components/views/__tests__/collection-selection-actions-focus.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 42-45
+e2e/support/tab-history.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 3-6
+src/components/shared/grid/grid-card.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 43-45
+src/components/publications/home-publications.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 57-58
+src/components/search/searchable-select.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-155
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 65-67
+src/components/blast/blast-hits-rail.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 43-44,156-157,220-221,293-294
+e2e/tests/fasta-dialog.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 15-17
+src/test-helpers/jsonrpc.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 36-38,71-74
+src/lib/services/workspace/adapters/parsers.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 61-63
+src/lib/blast/hit-selection.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 76-79,106-108,121-124
+src/hooks/views/use-influenza-hash.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-166
+src/components/views/collection-filters/lazy-filters-menu.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-10
+src/hooks/services/vaxpipe/use-vaxpipe-run.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 80-83,94-97
+src/components/organisms/shared/forget-failed-counts.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14-16
+src/lib/influenza-search/build-query.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-369
+src/lib/vaxpipe/results/manifest.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14-17,29-31,129-131,193-195
+e2e/fixtures/overrides/compare-region.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 24-27
+src/components/workspace/workspace-type-chip.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 18-20
+src/app/advanced-search/influenza/__tests__/influenza-search-state.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-151
+src/components/workspace/workspace-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 90-92
+src/lib/msa/legacy-url.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12-14
+src/components/jobs/lazy-jobs-parts.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 15-16
+src/lib/interactions/graph-render-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 16-17,53-55,92-94,155-157
+src/components/copilot/copilot-edge-tab.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 23-24
+src/components/search/all-types/search-results-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 153-154
+src/components/views/tab-content-search-params.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 14-15,17-18
+src/components/jobs/job-live-view.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 92-93,137-139,258,372-374
+src/components/services/signed-out-service-preview.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 23-25,30-34,55-57,68-71
+e2e/pages/workspace-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 20-22,190-191,198-200,259
+.github/workflows/e2e-har-refresh.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 4-8
+src/components/search/__a11y__/option-selects.a11y.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-266
+src/hooks/services/vaxpipe/use-vaxpipe-task-log.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+e2e/tests/resource-collection-density.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 13-14
+src/components/services/rcsb-entry-id-input.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 32-34
+src/components/views/collection-filters/menu-load-error.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-10
+src/lib/vaxpipe/results/ws-location.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-3
+src/components/shared/grid/use-stable-row-handlers.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 8-10
+src/components/jobs/jobs-browser.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 115-117,218-220,336,403-405,417-418,654-656
+src/app/api/auth/profile/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 101-103
+src/lib/interactions/tooltip-placement.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 21-23
+src/lib/services/statistics.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 168-170
+src/__tests__/page-titles.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-8
+src/components/search/command-palette-body.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 55-57
+e2e/fixtures/overrides/jobs.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 285-287,363-366,510-512,572-573,589-591
+src/lib/jobs/result-views.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12-14,30-33,44-46
+src/components/shared/file-table.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 131-133,147-149,153-155,389-391,422-424,774-776,886-888
+src/components/shared/grid/action-rail.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 65-67,144-145,244-246
+playwright.a11y.meta.config.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+src/components/workspace/folder-picker/folder-picker-utils.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 64-65
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 60-63,105-108
+src/lib/vaxpipe/results/consensus.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 5-8
+src/components/organisms/geo-distribution/geo-distribution-client.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 102-104
+e2e/pages/collection-toolbar.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 156-159
+src/components/ui/switch.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 7-10
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 21-23
+src/components/ui/__tests__/input-group.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-56
+src/components/interactions/interactions-graph.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 203-205
+src/components/organisms/virus-families/family-pathogens-disclosure.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 49-51
+src/app/advanced-search/influenza/__tests__/influenza-search-hash.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-756
+src/lib/data-api/repository.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 51,413,441
+.github/workflows/pnpm-a11y.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7,29,53-56,59-63,115-118,163-166,211-214
+src/lib/auth/server/profile-cache.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9,29
+src/test-helpers/virtual-list-layout.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-7
+src/lib/views/legacy-hash-adapter.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 10-13
+e2e/pages/vaxpipe-run-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 100-103
+src/components/jobs/job-details-facts.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 258-259
+src/lib/influenza-search/options.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-122
+src/lib/app-service.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 53-55,84-86,124-126,221-224
+src/components/interactions/webgl2-notice.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 4-5
+src/components/organisms/overview-chart-visibility/chart-visibility-grid.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 15
+src/components/organisms/geo-distribution/country-zoom-options.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7
+src/lib/feature-view/compare-region-peg-server.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 28-30
+src/lib/feature-view/compare-region-peg.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 19-22,45-48
+src/lib/views/structural-rql.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 27-28,30
+e2e/tests/job-page.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 38-40
+src/app/api/data/[resource]/__tests__/route.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 233-267
+src/__tests__/data-api-env-runtime-read.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-7
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 361,364
+src/components/jobs/job-details-view.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-9
+src/lib/interactions/graph-theme.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 33-36
+src/lib/vaxpipe/results/branch.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 110-112
+src/app/advanced-search/influenza/__tests__/flu-date-field.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-98
+src/components/shared/grid/grid-toolbar-overflow-button.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 13-15
+src/components/workspace/workspace-browser-presentation.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 57-59
+src/lib/influenza-search/__tests__/url-state.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-937
+src/lib/views/field-metadata.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 10-13
+src/lib/services/service-names.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4,66-68
+src/__tests__/graph-notice-contrast.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 26-27
+src/components/views/__tests__/query-retry-button.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-48
+src/lib/msa/viewer-url.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 37-40
+src/lib/interactions/graph-render-config.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 18-20,25-26,43-46,86-88
+src/app/advanced-search/influenza/influenza-search-sections.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-600
+src/lib/data-api/rql.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 173
+  s_5cb1ef55dbb503::t_f25febd1b59098 15-16
+src/components/services/form-ui/__tests__/service-form-footer.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 86-96
+src/components/workspace/folder-picker/folder-picker-dialog-resize.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 21-23
+src/lib/data-api/download-transport.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9
+src/lib/grid/density.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 11-14
+src/lib/influenza-search/__tests__/protein-live.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-47
+src/app/advanced-search/influenza/influenza-search-advanced.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-396
+src/lib/auth/server/actions.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 330-332
+src/lib/influenza-search/__tests__/dates.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-559
+src/app/services/(protein-tools)/vaxpipe/components/structure-preview.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 9-12,48-51
+src/components/jobs/__tests__/jobs-filters-lazy.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 18-19
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 16,29-31,53-55,82-84
+src/components/shared/__tests__/file-table-virtualizer.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 270-271
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 114-117
+src/lib/search/all-types-search.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 651-652
+src/lib/influenza-search/__tests__/option-cleanup.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-290
+src/lib/services/workspace/workspace-errors.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4
+src/components/search/all-types/results-timeline.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 64-66
+src/components/interactions/graph-truncation-notice.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 29-31
+src/lib/vaxpipe/results/csv.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-7,104-107,120-122
+src/lib/copilot/focus-composer.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-3
+playwright.config.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 9-11
+src/lib/vaxpipe/results/types.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-3
+src/app/advanced-search/influenza/__tests__/influenza-search-bar-focus.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-200
+src/app/advanced-search/influenza/influenza-search.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-221
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 65,162,189
+e2e/scripts/start-webserver.mjs
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4
+src/lib/services/organisms/summary.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 43-46,92-94
+e2e/tests/influenza-search.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-254
+src/lib/forms/(genomics)/genome-annotation/genome-annotation-service.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 28
+src/lib/services/workspace/workspace-repository.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 52-54
+src/app/api/e2e-mock/[...path]/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 962-965,1095-1097,1112-1115,1219-1222
+src/test-helpers/draw-all-virtualizer.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4,6,10
+src/components/shared/file-table-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 91-93,152-154
+src/lib/views/child-resources.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14-19,97-100,117-121,215-217,219
+src/hooks/use-table-layout.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 17-18
+e2e/tests/services/vaxpipe-form.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12-14
+src/components/interactions/graph-controls.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 25
+src/lib/data-api/server-policy.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 59-62
+src/lib/data-api/__tests__/client.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 102-149
+src/lib/genome-view/value-links.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 25-26
+src/lib/e2e-fixtures/records.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1002-1005,1010-1014
+src/components/shared/grid/grid-toolbar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 53-55,103-105,209-210
+src/lib/vaxpipe/results/__tests__/consensus.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 179-180
+src/components/search/option-filter.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-73
+src/lib/e2e-fixtures/outages.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-3
+src/lib/jobs/job-view-href.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9
+src/components/msa/msa-toolbar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 57-59
+src/components/organisms/shared/with-section-error.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+src/components/interactions/graph-filter-bar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 27-28
+src/lib/vaxpipe/results/parse.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 21-23,45-47
+.github/workflows/pnpm-e2e.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 5-8,65-68
+src/lib/grid/cursor.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 28-31
+src/components/views/lazy-collection-dialogs.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 11-14
+src/components/search/search-action-policy.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 406-409
+src/components/search/search-action-bar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 34-37
+e2e/pages/taxon-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 91-93
+src/components/organisms/data-summary/data-summary.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 86-89
+AGENTS.md
+  s_5cb1ef55dbb503::t_de4157206fe998 48-54,81,139,141
+src/lib/api/server-user-agent.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-3
+src/lib/data-api/selected-rows.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9
+src/lib/views/collection-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 10-13,107-109,156-158,288-291,418-420
+src/lib/blast/hit-file.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 50-53
+src/components/shared/grid/grid-live-region.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 4-6
+src/components/views/page-help-button.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 7-8
+DESIGN.md
+  s_5cb1ef55dbb503::t_de4157206fe998 846
+src/components/search/option-select-parts.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-230
+src/app/globals.css
+  s_5cb1ef55dbb503::t_de4157206fe998 92-95,214,220,256-258,340,344,427,433,453-455,647-649,802-805,997-1004,1203-1206
+src/components/workspace/workspace-table-rows.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 46,51-53,152
+src/lib/interactions/url-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/styles/themes/bvbrc-theme.css
+  s_5cb1ef55dbb503::t_de4157206fe998 68,72,153,159
+src/components/search/all-types/reading-position.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 52-54,102-103
+src/app/services/(structure-prediction)/protein-structure-prediction/use-protein-structure-prediction-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 77-80
+src/components/shared/data-table.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 123-125,520-522,831-833,900,1280,1285-1287
+src/lib/forms/(structure-prediction)/protein-structure-prediction/protein-structure-prediction-form-schema.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 24-26
+src/components/workspace/file-viewer/viewers/molstar-residues.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 93-95
+src/components/organisms/reference-genomes/reference-genomes.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 21-23
+src/lib/blast/parse-blast-output.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14-16,87-89,330-333,385-386,457-460
+src/lib/views/compound-sample-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 26-29
+src/lib/views/download-name.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 60-63
+src/components/workspace/lazy-workspace-dialogs.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 13-14
+src/components/ui/button-variants.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 19-23,59-60,62,142-144
+src/components/blast/use-blast-feature-detail.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 9-10
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 15-17,45-48
+src/components/search/all-types/timeline-node.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 37-39
+src/components/workspace/file-viewer/viewers/codemirror-output.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 24-26,33,43-45,64,80-81,184-186,273-274,358-360,388-390
+e2e/tests/organisms/interactions.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 313-315,329-331,378-380
+src/lib/fasta-text.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 38-41
+src/components/workspace/file-viewer/workspace-file-preview.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9
+src/components/organisms/shared/pdb-count.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 36-38
+src/components/views/__tests__/resource-collection-render-scope.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 18-20
+e2e/pages/taxon-interactions-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 90-92,99,334-336
+src/components/headers/page-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 16,22,34-35
+docs/architecture.md
+  s_5cb1ef55dbb503::t_de4157206fe998 20-32,42,115,120,390,431,438,453-463,474
+src/components/jobs/jobs-table-columns.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 14-15
+.github/workflows/pnpm-typecheck.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7
+src/components/shared/__tests__/file-table-lazy-body.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 22-24,206
+src/app/advanced-search/influenza/__tests__/influenza-search.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-603
+src/lib/grid/band-tones.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6,25-27
+src/lib/lazy-module.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 35-37
+e2e/pages/index.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 60-64
+src/components/blast/__tests__/blast-hits-workspace.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 500-501,646
+src/lib/forms/(genomics)/genome-annotation/genome-annotation-form-utils.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 49-51
+src/test-helpers/file-table-body.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-7
+src/lib/copilot/tuck.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-2
+src/components/views/resource-collection.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 94-98,228-231,510-512,561,742-743
+src/lib/influenza-search/__tests__/normalize.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-680
+src/components/ui/autocomplete.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 3,5,95,103-128,146-163,168,172
+src/components/blast/use-blast-hit-details.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 46-47
+vitest.setup.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 16-18
+e2e/pages/influenza-search-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-227
+src/app/api/vaxpipe/submissions/[id]/cancel/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 22-24
+src/lib/jobs/elapsed-time.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 22-24
+src/lib/influenza-search/__tests__/build-query.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-921
+src/styles/themes/violet-theme.css
+  s_5cb1ef55dbb503::t_de4157206fe998 68,72,151,158
+src/lib/influenza-search/range.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-32
+src/test-helpers/upstream-failures.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 61-63,68-70
+src/lib/services/workspace/workshop.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-6
+src/components/views/resource-filter-bar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 90-93
+src/components/services/form-ui/service-label.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 40-57
+src/components/organisms/reference-genomes/reference-genomes-client.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 76-78,125-128
+e2e/tests/table-panel-geometry.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 15-18,136-138,253-254
+src/components/workspace/workspace-file-table.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 80-82,122,395-397,441,497
+src/hooks/views/use-influenza-options.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-182
+README.md
+  s_5cb1ef55dbb503::t_de4157206fe998 147
+e2e/fixtures/overrides/workspace.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 482-484
+e2e/scripts/har-overrides.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 127-129
+src/components/copilot/copilot-panel-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 12-14
+src/components/detail-panel/panel-band-placeholder.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 4-6,12-13
+src/__tests__/public-workspaces-label.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-8
+src/components/shared/file-table-virtualizer.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 16-19
+src/app/api/vaxpipe/submissions/[id]/results/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 17-20
+src/lib/data-api/errors.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 148-155,208-210
+src/lib/page-title.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/lib/data-api/validation.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 31,61
+src/components/workspace/job-metadata-card.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 44-46,79-80,94
+src/components/organisms/geo-distribution/choropleth-svg.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 58-60,195-198,254-256
+src/components/shared/grid/__tests__/action-panel-shell.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 255-256
+src/lib/influenza-search/url-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-449
+src/components/shared/grid/grid-select-checkbox.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 11-13
+src/components/views/download-name-scope.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 7-10,57-61
+src/__tests__/classic-zod-imports.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-8
+src/hooks/services/jobs/use-jobs-summary.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 90-91
+src/lib/influenza-search/advanced-fields.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-94
+src/lib/services/catalog.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9,229-230
+src/components/services/service-sign-in-gate.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 7-10
+src/components/ui/input-group.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 15-19,82-85,153-155
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-pdb-check.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 68-70
+src/lib/jobs/kill-recheck.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9
+src/lib/publications.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12,15
+src/lib/influenza-search/accessions.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-13
+src/lib/data-api/server-repository.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12-14
+src/lib/influenza-search/__tests__/build-query-validation.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-32
+e2e/tests/resource-collection-selection.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 19,222-224,250-252,295-297,336-338
+src/lib/clipboard.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+src/lib/ui-preferences/schemas.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 43-46
+src/components/workspace/file-viewer/viewers/codemirror-text.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 24-26,148-150,158-160
+src/lib/services/workspace/report-location.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 13-15
+src/components/shared/grid/grid-updated-button.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 18-19,64-65
+src/lib/jobs/job-sort.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 62-65
+src/styles/molstar-theme.css
+  s_5cb1ef55dbb503::t_de4157206fe998 26-29
+e2e/tests/taxonomy-map.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 31-33,72-74,181-183
+e2e/a11y/routes.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 244-254
+src/components/blast/blast-hit-filters.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-3
+src/components/interactions/graph-node-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 3-4
+src/components/jobs/job-workspace-shell.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 53-55
+src/components/search/__tests__/chip-multi-select-keywords.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-176
+src/components/workspace/file-viewer/viewers/theme-background.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-6
+src/components/copilot/copilot-dock-shell.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 52-54
+src/app/api/data/[resource]/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 104
+src/components/ui/badge.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 23-32,51-53
+src/hooks/services/jobs/use-job-detail.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 28-30
+e2e/auth/storage-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+.github/workflows/pnpm-lint.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7
+src/components/shared/grid/action-panel-shell.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 23-25,32-33,43-45,65-67,140-141,189-191,231-233,257-258,273-275,312-313,317,428-430,442-444
+src/components/workspace/folder-picker/folder-picker-actions.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 26-28
+src/components/search/all-types/type-results-card.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 151-153
+src/components/services/service-hero.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 6-10,30-33
+src/components/organisms/taxon-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-9
+src/components/msa/msa-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 80-81,101-102
+e2e/fixtures/overrides/influenza-search.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-82
+src/lib/data-api/keyword-terms.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 20
+src/lib/services/organisms/fold-facet-buckets.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14-16
+src/components/shared/grid/grid-status-chips.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 51-52
+src/components/views/collection-filters/lazy-filters-popover.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 35-36
+src/components/detail-panel/panel-band.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-10,48-50
+src/hooks/use-now.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-6
+e2e/pages/action-rail.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 41-44,72-75,212-215
+src/components/organisms/taxon-views/lazy-tab-roots.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-10
+src/lib/data-api/client.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 181-182
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 220-222
+src/components/views/collection-filters/filters-menu-trigger.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 74-75
+src/lib/vaxpipe/results/box-plot.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 48-50
+src/hooks/services/vaxpipe/use-vaxpipe-run-jobs.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 28-31,36
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 11-13
+src/components/jobs/__tests__/job-log-tail.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 72-73
+src/components/views/collection-filters/toolbar-layout.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 6-9
+src/lib/genome-browser/contract.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 3
+src/lib/interactions/graph-columns.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4
+src/lib/services/service-definition.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 53-55
+src/lib/services/workspace/workspace-query-keys.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 57-60
+src/components/search/__tests__/searchable-select.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-575
+src/app/api/data/search/route.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 53
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 91-94
+src/lib/vaxpipe/ids.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-4
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel-model.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 42-45,78-80
+src/test-helpers/match-media.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-3
+.github/workflows/pnpm-build.yml
+  s_5cb1ef55dbb503::t_de4157206fe998 5-7
+src/components/detail-panel/panel-section.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 86-87
+src/components/ui/__tests__/button-variants.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-64
+src/components/workspace/workspace-toolbar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 204-206
+src/lib/msa/protein-mpnn-alignment.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6,8-10
+src/lib/vaxpipe/job-rows.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 22-24,32-33
+e2e/pages/vaxpipe-results.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 14-18
+src/lib/views/rail-order.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/app/api/e2e-mock/[...path]/gowe.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 11-14
+src/lib/services/quick-access-statistics.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 22-24
+e2e/pages/command-palette.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12-14
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 20-27,111,289-290,408-410,492-494
+src/app/api/workspace/resolve-download.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 94-96
+src/components/copilot/copilot-markdown-lazy.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 6-8,68-69
+src/components/jobs/jobs-toolbar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 60-62
+src/components/views/collection-filters/lazy-columns-menu.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 14-16
+src/components/blast/blast-hits-table.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 52-53,77-78,301-302,434-435,493-495
+src/components/interactions/sigma/sigma-canvas.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 155-156,237-238,264-266,294-296,333-335
+src/components/jobs/jobs-filters.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 55-57
+src/lib/auth/server/adapters/bvbrc-identity.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 84-86
+src/lib/vaxpipe/server.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 20
+src/lib/influenza-search/__tests__/option-lists.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-342
+src/lib/views/child-collection-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 12-15,130-133
+src/components/services/form-ui/__tests__/service-help-label.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-32
+next.config.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 77-93
+src/hooks/services/jobs/use-jobs-url-state.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 29-30
+src/lib/vaxpipe/results/join.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 100-102
+src/hooks/views/__tests__/use-influenza-options.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-954
+src/lib/compare-region/contract.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 146-148
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 120-123
+src/components/blast/blast-hit-detail-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 152-153
+src/components/blast/blast-results-view.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 10-11
+src/components/search/chip-multi-select.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-565
+src/components/interactions/graph-node-list.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 58-60
+src/app/services/(metagenomics)/mobile-element-detection/use-mobile-element-detection-controller.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 99-102
+e2e/tests/header-overflow.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 11,24-26
+src/app/all-term-search-results.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 69-70,76-78,100-102,162-165
+src/components/views/collection-filters/active-filter-pill.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 212-215
+src/lib/influenza-search/__tests__/accessions.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-24
+src/components/jobs/__tests__/jobs-filters-url-roundtrip.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 18-19
+oxlint.config.mts
+  s_5cb1ef55dbb503::t_de4157206fe998 4
+src/lib/influenza-search/option-lists.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-268
+src/app/advanced-search/influenza/__tests__/influenza-search-refine.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-342
+e2e/tests/services/genome-assembly.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 116-118
+src/hooks/use-media-query.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 7-9,26-28
+src/components/shared/file-table-window.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 19-21,94-96,101-102,109-111,171-173
+src/test-helpers/number-locale.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/hooks/services/vaxpipe/use-vaxpipe-results.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 57-60,166-169
+src/lib/views/route-params.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 6-8
+src/components/workspace/workspace-browser.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 418-420
+src/components/workspace/workspace-shell.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 16-18,24-26,50-52
+src/app/advanced-search/influenza/page.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-13
+src/components/navbars/desktop-navbar.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 255-257
+src/components/workspace/file-viewer/viewers/__tests__/codemirror-text.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 166-168
+src/components/views/open-member-tab.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+e2e/fixtures/overrides/collection-pages.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 45-48
+src/components/views/query-retry-button.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 10-15,23,29
+src/components/navbars/navbar-links.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 46-47,69-70
+src/components/blast/blast-hits-view.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 196-197
+src/components/search/__tests__/chip-multi-select.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-1893
+src/components/detail-panel/detail-rows.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 10-12,37-39
+src/lib/formula-guard.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/lib/feature-view/display.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 16,94
+src/app/advanced-search/influenza/influenza-search-chips.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-208
+src/components/ui/card.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 15,17-18
+e2e/pages/resource-collection-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 155-158
+e2e/pages/msa-viewer-page.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 103-105,107-108
+src/app/advanced-search/influenza/__tests__/form-test-utils.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-144
+src/lib/interactions/selection-focus.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 10-11
+e2e/pages/navbar.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 116-118,125-127
+e2e/support/focus-trail.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 16-19
+src/app/advanced-search/influenza/__tests__/influenza-search-country.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-153
+src/components/search/__tests__/option-filter.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-167
+src/lib/overview-charts.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 29
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 235-238
+src/__tests__/theme-contrast.test.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 956-985
+e2e/support/rsc-requests.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-7,12-15,52-54
+src/app/services/(protein-tools)/vaxpipe/components/pipeline-canvas.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 344-345,440-442,763-765
+e2e/fixtures/overrides/vaxpipe.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 38-42,105-108,183-185
+src/components/workspace/lazy-workspace-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 10-12
+src/components/views/entity-view-shell.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 52-53
+src/lib/auth/server/profile-settings.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 5-8
+src/lib/views/resource-singular-labels.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 4-7
+src/lib/data-api/types.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 69-77,88-89
+src/lib/services/organisms/structure-count.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 23-26,64-66,74-76
+src/components/services/__tests__/service-header.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 55-57,148-150
+src/components/services/assembly/assembly-advanced-options.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 66-68
+src/components/services/form-ui/service-form-footer.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 11-16,18-19,32-33,40
+src/hooks/use-table-keyboard-navigation.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 25-26,103-104
+e2e/tests/resource-collection-facets.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 13-14,342,427-428,611-612
+e2e/scripts/record-har.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 24-27
+src/lib/vaxpipe/gowe-payload.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 22-25
+src/components/blast/blast-hits-workspace.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 48-50
+src/components/shared/__tests__/file-table.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 141-143
+src/components/workspace/folder-picker/__tests__/fixtures/picker-harness.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 32-34
+src/lib/interactions/use-interactions.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 17-19,90-92,117-119
+src/components/organisms/shared/unavailable-count.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 8-11
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-structure-panel.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 9-12
+src/lib/search/all-types-query.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 197
+src/lib/influenza-search/option-cleanup.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-97
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 27-29
+src/components/services/form-ui/service-input.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 14-17,20,22,24-28
+src/components/workspace/file-viewer/viewers/codemirror-loader.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 195-196,227-229,238-240,424-426,468-470
+src/lib/e2e-fixtures/cepi-news.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2-5
+src/lib/e2e-fixtures/gowe-runs.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 2,8,10,12,14,16,18,20,22,505
+src/lib/vaxpipe/results/residues.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 77-78,111,120
+src/components/blast/use-blast-result.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 8-9
+src/lib/genome-view/query.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 35,104-105
+e2e/tests/a11y/deep-tier.spec.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 616-618
+src/lib/relative-date.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 36-38
+src/app/services/(protein-tools)/vaxpipe/runs/components/runs-table.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 30-31
+e2e/fixtures/overrides/index.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 77-79
+  s_5cb1ef55dbb503::t_603bb45c1b19a3 76
+src/lib/views/legacy-redirect.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 136-140
+src/components/organisms/shared/count-retry-scope.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 23-25
+src/components/workspace/folder-picker/folder-picker-layout.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 9-10,79-80,126-128,149-151
+src/lib/influenza-search/types.ts
+  s_5cb1ef55dbb503::t_de4157206fe998 1-128
+src/components/detail-panel/log-section.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 160-162,229-231
+src/app/advanced-search/influenza/__tests__/influenza-search-advanced.test.tsx
+  s_5cb1ef55dbb503::t_de4157206fe998 1-451
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1ee42c30d8bc22a4118f96090b48828ecb745229",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

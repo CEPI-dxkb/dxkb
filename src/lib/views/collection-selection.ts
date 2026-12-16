@@ -1,5 +1,5 @@
 import { maxFastaIds } from "@/lib/data-api/fasta";
-import { maxRqlInValues } from "@/lib/data-api/rql";
+import { maxRqlInValues } from "@/lib/data-api/limits";
 
 // Row ceilings bound the fetch an action performs, not the selection: one row
 // can contribute many IDs, so actions that send IDs also need an ID ceiling.

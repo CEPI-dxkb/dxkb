@@ -3,6 +3,7 @@ import {
   keywordQueryClauses,
   keywordTerms,
 } from "./keyword-terms";
+import { maxRqlInValues } from "./limits";
 import { DataApiValidationError, getResourceDefinition } from "./resources";
 import type {
   DataResource,
@@ -13,7 +14,9 @@ import type {
 export const maxRqlLength = 8_000;
 /** The deepest operand `parseRql` accepts: the top expression is depth 0. */
 export const maxRqlDepth = 12;
-export const maxRqlInValues = 500;
+// Defined in `./limits` so browser helpers can read it without this module's
+// zod validators; re-exported here for the server callers.
+export { maxRqlInValues };
 const operators = new Set([
   "and",
   "or",

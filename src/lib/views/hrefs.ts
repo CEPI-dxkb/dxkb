@@ -1,4 +1,4 @@
-import { maxRqlInValues } from "@/lib/data-api/rql";
+import { maxRqlInValues } from "@/lib/data-api/limits";
 import {
   encodePathSegment,
   encodeQueryComponent,

@@ -3,10 +3,13 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { server } from "@/test-helpers/msw-server";
+import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
 
 type DialogsModule = typeof import("../workspace-dialogs");
 type ContextModule = typeof import("@/contexts/workspace-dialog-context");
 type LazyModule = typeof import("../lazy-workspace-dialogs");
+type QueryModule = typeof import("@tanstack/react-query");
 
 interface Gate {
   promise: Promise<void>;
@@ -34,6 +37,7 @@ const loads = { delete: 0, editType: 0, copy: 0, downloadOptions: 0 };
 let dialogs: DialogsModule;
 let context: ContextModule;
 let lazy: LazyModule;
+let query: QueryModule;
 
 beforeEach(async () => {
   deleteGate.reset();
@@ -83,6 +87,12 @@ beforeEach(async () => {
   context = await import("@/contexts/workspace-dialog-context");
   dialogs = await import("../workspace-dialogs");
   lazy = await import("../lazy-workspace-dialogs");
+  // From the same fresh registry as the dialogs, so its provider is the one their hooks read.
+  query = await import("@tanstack/react-query");
+  // The Delete dialog lists the selected folder to learn whether it is empty.
+  server.use(
+    jsonRpcHandler("*/api/services/workspace", { "Workspace.ls": [{}] }).handler,
+  );
 });
 
 // A dynamic import resolves through vitest's main process, which a full `pnpm test` run keeps
@@ -175,10 +185,15 @@ function Harness() {
 }
 
 function renderDialogs() {
+  const queryClient = new query.QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
-    <context.WorkspaceDialogProvider>
-      <Harness />
-    </context.WorkspaceDialogProvider>,
+    <query.QueryClientProvider client={queryClient}>
+      <context.WorkspaceDialogProvider>
+        <Harness />
+      </context.WorkspaceDialogProvider>
+    </query.QueryClientProvider>,
   );
 }
 

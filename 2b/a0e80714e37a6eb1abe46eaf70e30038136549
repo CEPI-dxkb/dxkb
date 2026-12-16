@@ -1,0 +1,179 @@
+src/lib/influenza-search/option-cleanup.ts
+  s_4295236e019add::t_062a7a9966f811 58-59
+  s_4295236e019add::t_f61a9fb73cbbc0 2-3
+  s_4295236e019add::t_6e076c3a81624f 19-20
+  s_4295236e019add::t_7cbbe26bf16249 66-67
+e2e/tests/influenza-search.spec.ts
+  s_4295236e019add::t_55032e1b8cc913 111
+  s_4295236e019add::t_65a1f82ca015ef 242-243
+src/lib/influenza-search/__tests__/dates-live.test.ts
+  s_4295236e019add::t_631eae435c0086 3-4
+src/app/advanced-search/influenza/influenza-search-sections.tsx
+  s_4295236e019add::t_75e54fa77fa26c 391
+  s_4295236e019add::t_043996bd4fab3c 47
+  s_4295236e019add::t_266ba9ff385ca8 340-342
+e2e/a11y/routes.ts
+  s_4295236e019add::t_0a51a146daf1f0 452-454
+src/lib/genome-view/genome-group-href.ts
+  s_4295236e019add::t_f11f180a93d02f 10-13
+src/__tests__/comment-length.test.ts
+  s_4295236e019add::t_b38b04bcb65b04 200
+  s_4295236e019add::t_97152057cb3a13 227-241
+  s_4295236e019add::t_e856bf3d9a5d59 48-53,56-58,68,199
+  s_4295236e019add::t_4ce7b4dd7b818c 24,34-35,37,40-47,54,59-60,100-101,106-107,196-198,201
+  s_4295236e019add::t_3e68bb22829ced 1-23,25-33,36,38-39,55,61-67,69-99,102-105,108-195,202-226,242-263
+src/app/advanced-search/influenza/influenza-search-chips.tsx
+  s_4295236e019add::t_b7e3d3f442f673 47
+  s_4295236e019add::t_ce4cd446cd854b 14
+  s_4295236e019add::t_29158fb3524b53 13
+  s_4295236e019add::t_cd001508238a1a 87
+next.config.ts
+  s_4295236e019add::t_acaff1ec87303c 120-123
+  s_4295236e019add::t_b06302c93ef88a 25-26
+  s_4295236e019add::t_5d07fd1696e38d 11-14
+  s_4295236e019add::t_d91eca10977ed4 71-75
+src/components/organisms/landing-shell/landing-shell-client.tsx
+  s_4295236e019add::t_461b485f8553d7 210-213
+e2e/pages/influenza-search-page.ts
+  s_4295236e019add::t_832504063bc125 10
+  s_4295236e019add::t_f4022ae4d80a8c 162
+  s_4295236e019add::t_1f183b49959e40 184
+src/components/organisms/landing-shell/landing-shell.tsx
+  s_4295236e019add::t_4150a791a17a68 48-50
+  s_4295236e019add::t_e2bee8a3c26fdd 26
+.claude/rules/testing.md
+  s_4295236e019add::t_ce38e2b942b694 56
+src/lib/influenza-search/dates.ts
+  s_4295236e019add::t_32fef0ee7b63ae 77-78
+  s_4295236e019add::t_27a8af4ea4a34d 334
+  s_4295236e019add::t_f41a64d5f19212 164-165
+  s_4295236e019add::t_c80fa050042fbb 225-226
+  s_4295236e019add::t_f70b0fae3bcb31 144-145
+  s_4295236e019add::t_d5fe10f9449edf 2-3
+src/__tests__/layout-scale.test.ts
+  s_4295236e019add::t_5cb91bebb5072e 384-387
+  s_4295236e019add::t_297fd694aa4062 283-285
+  s_4295236e019add::t_02d1e762a98285 371
+src/lib/influenza-search/build-query.ts
+  s_4295236e019add::t_fcfafc30667800 100
+  s_4295236e019add::t_52237f2c61fe5f 39-40
+  s_4295236e019add::t_ba066433bca001 137-138
+  s_4295236e019add::t_e42ec4872e48b8 2-3
+  s_4295236e019add::t_21c51360c9847d 300-301
+  s_4295236e019add::t_4f0d6bd7eeed2a 239-240
+src/lib/influenza-search/advanced-fields.ts
+  s_4295236e019add::t_6367e54b71fb6c 2-3
+  s_4295236e019add::t_78aaf6a674d948 34-37
+src/lib/influenza-search/__tests__/protein-live.test.ts
+  s_4295236e019add::t_1fee03a83b63da 3-4
+src/app/advanced-search/influenza/__tests__/form-test-utils.tsx
+  s_4295236e019add::t_c98411cd4d6663 122
+  s_4295236e019add::t_a7f20007beff00 38
+src/app/advanced-search/influenza/influenza-search.tsx
+  s_4295236e019add::t_718dae87858288 43
+  s_4295236e019add::t_ee343909b4c502 136-138
+  s_4295236e019add::t_32c3b54884e509 69,71
+  s_4295236e019add::t_90537733dcdde1 31
+  s_4295236e019add::t_35fdf64f1402a9 57
+  s_4295236e019add::t_23b5a4207c24dd 70
+src/hooks/views/use-influenza-options.ts
+  s_4295236e019add::t_abc91268bfb3b9 125-126
+  s_4295236e019add::t_eb43a0d4f8de2a 79-80
+  s_4295236e019add::t_ce4cd446cd854b 137
+src/lib/influenza-search/range.ts
+  s_4295236e019add::t_cad288af413706 13-14
+  s_4295236e019add::t_bd8416a820ecd9 4-5
+src/components/search/__a11y__/option-selects.a11y.test.tsx
+  s_4295236e019add::t_d54c07aff6f9ca 133-136
+src/hooks/views/use-influenza-hash.ts
+  s_4295236e019add::t_2bc5814e2eb29f 60-61,64-65
+  s_4295236e019add::t_c46c669e9fdc8a 46-47
+  s_4295236e019add::t_f74dd924ac6ba4 92
+  s_4295236e019add::t_50f9118bd58489 123
+  s_4295236e019add::t_34830d8f393f9d 25-26
+src/components/search/chip-multi-select.tsx
+  s_4295236e019add::t_29fa72fd239cb8 62-65
+  s_4295236e019add::t_3c82352c62c40c 147-150
+  s_4295236e019add::t_4949fdc464c95c 306-308
+  s_4295236e019add::t_ce4cd446cd854b 225-226
+  s_4295236e019add::t_a7326fa9516881 276-279
+  s_4295236e019add::t_c43a1b1e41e531 223-224,232
+  s_4295236e019add::t_2021363542d563 122-125
+  s_4295236e019add::t_3e4267a18c4627 356-360
+src/lib/influenza-search/url-state.ts
+  s_4295236e019add::t_1cc68c9da30193 2-3
+  s_4295236e019add::t_6787f4dda7c76a 111-112
+  s_4295236e019add::t_6c433947fe6c84 260-261
+  s_4295236e019add::t_68c95a9c92b325 393-394
+e2e/fixtures/overrides/influenza-search.ts
+  s_4295236e019add::t_d746fe62280c0c 9
+src/components/ui/button-variants.ts
+  s_4295236e019add::t_8c8ef8dc30f383 128-130
+  s_4295236e019add::t_2e000fc4d23ec6 89-92
+src/components/search/__tests__/chip-multi-select.test.tsx
+  s_4295236e019add::t_47e9a598c92c5e 1661-1663
+  s_4295236e019add::t_9c3ed248f013de 156-158
+  s_4295236e019add::t_0348cc07f20e5e 492-495
+  s_4295236e019add::t_79465d64cfdc6f 1849-1851
+src/lib/influenza-search/normalize.ts
+  s_4295236e019add::t_4c51b65fa5554d 85
+  s_4295236e019add::t_5a86366d41c5c9 136
+  s_4295236e019add::t_ce4cd446cd854b 135
+  s_4295236e019add::t_0045cb1d17fd12 2-3
+src/__tests__/theme-contrast.test.ts
+  s_4295236e019add::t_591028d088b8f3 946-949
+  s_4295236e019add::t_fe272a6eef6822 438-440
+  s_4295236e019add::t_d78736d1babde8 680-682,692
+  s_4295236e019add::t_ce4cd446cd854b 444
+  s_4295236e019add::t_b1f8a64b979e41 608-610
+  s_4295236e019add::t_0dc5b075e9fc20 816-818
+  s_4295236e019add::t_bfc46d96688bb5 388
+  s_4295236e019add::t_5b52a1a3455388 466-468
+src/lib/data-api/rql.ts
+  s_4295236e019add::t_ce4cd446cd854b 297-300
+  s_4295236e019add::t_527ffd8cae46e3 448-452
+src/app/advanced-search/influenza/__a11y__/search-type-chips.a11y.test.tsx
+  s_4295236e019add::t_40b8ab5dafdfe5 39
+AGENTS.md
+  s_4295236e019add::t_ce4cd446cd854b 54
+src/lib/influenza-search/option-lists.ts
+  s_4295236e019add::t_04990464ff1089 58-59
+  s_4295236e019add::t_c87f03ade3a4ea 2-3
+  s_4295236e019add::t_705adac8f8fd37 101-104
+  s_4295236e019add::t_ecb578932f93ff 157
+  s_4295236e019add::t_444908601ea7f8 192-193
+src/app/advanced-search/influenza/influenza-search-refine.tsx
+  s_4295236e019add::t_5728ce2cbbfe45 32
+  s_4295236e019add::t_765a072b08103c 65
+  s_4295236e019add::t_df565aa9965cbe 351
+src/lib/data-api/repository.ts
+  s_4295236e019add::t_21e14020851aa8 329-332
+  s_4295236e019add::t_f5e146e4f60218 690
+src/components/ui/badge.tsx
+  s_4295236e019add::t_aa2b1b031b9655 26-29
+  s_4295236e019add::t_2dc23e7ec5d86b 36-39
+src/components/search/option-select-parts.tsx
+  s_4295236e019add::t_058ac87bcd92d3 186-188
+  s_4295236e019add::t_18fb2fcdb7ec25 81-85
+  s_4295236e019add::t_a14149eeb43815 46-49
+src/components/ui/input-group.tsx
+  s_4295236e019add::t_75ae482eb81e6b 11-14
+src/components/search/searchable-select.tsx
+  s_4295236e019add::t_1942115f105b28 48-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ba0e80714e37a6eb1abe46eaf70e30038136549",
+  "prompts": {},
+  "sessions": {
+    "s_4295236e019add": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98f65579-9b5e-4a1c-8e0c-098b224618e3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

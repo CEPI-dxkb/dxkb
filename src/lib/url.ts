@@ -62,6 +62,16 @@ export function toQueryString(params: URLSearchParams): string {
     .join("&");
 }
 
+/** Same params in any order. Only for comparing addresses, never for building one. */
+export function sameQuery(left: string, right: string): boolean {
+  const canonical = (query: string) => {
+    const params = new URLSearchParams(query);
+    params.sort();
+    return params.toString();
+  };
+  return canonical(left) === canonical(right);
+}
+
 /** Rewrites the current URL's query with `replaceState` (no history entry); browser only. */
 export function replaceQuery(apply: (params: URLSearchParams) => void): void {
   const { pathname, search, hash } = window.location;

@@ -1,4 +1,6 @@
 import {
+  capitalize,
+  clientRowId,
   downloadBlob,
   formatUserFacingErrorMessage,
   getFirstDefined,
@@ -15,9 +17,40 @@ describe("isRecord", () => {
   });
 
   it("rejects null, arrays and primitives", () => {
-    for (const value of [null, undefined, [], [1], "x", 0, true]) {
+    for (const value of [null, undefined, [], [1], "x", 0, true, () => undefined]) {
       expect(isRecord(value)).toBe(false);
     }
+  });
+});
+
+describe("capitalize", () => {
+  it("upper-cases only the first character", () => {
+    expect(capitalize("workspace")).toBe("Workspace");
+    expect(capitalize("data API")).toBe("Data API");
+    expect(capitalize("Already")).toBe("Already");
+  });
+
+  it("leaves an empty string empty", () => {
+    expect(capitalize("")).toBe("");
+  });
+});
+
+describe("clientRowId", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("answers a fresh UUID each call", () => {
+    const first = clientRowId();
+    expect(first).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    expect(clientRowId()).not.toBe(first);
+  });
+
+  it("falls back to a timestamped id where randomUUID is missing, as outside a secure context", () => {
+    vi.stubGlobal("crypto", {});
+    const first = clientRowId();
+    expect(first).toMatch(/^\d+-[0-9a-f]+$/);
+    expect(clientRowId()).not.toBe(first);
   });
 });
 

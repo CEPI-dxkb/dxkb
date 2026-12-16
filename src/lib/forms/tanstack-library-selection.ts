@@ -1,14 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { AnyFormApi } from "@tanstack/react-form";
+import type { BaseLibraryItem } from "@/lib/forms/shared-schemas";
 import type { Library } from "@/types/services";
-
-export interface BaseLibraryItem {
-  _id: string;
-  _type: "paired" | "single" | "srr_accession";
-  read?: string;
-  read1?: string;
-  read2?: string;
-}
 
 export interface BuildLibraryResult {
   library?: Library;

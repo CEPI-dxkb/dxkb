@@ -4,7 +4,7 @@
  */
 
 import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
-import { noop, property } from "@/lib/utils";
+import { capitalize, noop, property } from "@/lib/utils";
 
 export type UpstreamFailureCode =
   | "upstream_timeout"
@@ -164,10 +164,6 @@ export function upstreamCauseCode(error: unknown): string | undefined {
   let start: unknown = error;
   while (start instanceof UpstreamError) start = start.cause;
   return firstCode(causeChain(start));
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function seconds(ms: number): string {

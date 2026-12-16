@@ -2,25 +2,18 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { useApiQuery } from "@/lib/api/hooks";
 import { apiCall } from "@/lib/api/client";
 import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
-import type { JobListItem, JobStatus } from "@/types/workspace";
+import {
+  jobStatuses,
+  type JobListItem,
+  type JobStatus,
+} from "@/types/workspace";
 import { elapsedClockPattern, elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
 import type { JobStatusGroup } from "@/lib/jobs/status-groups";
 import { isRecord } from "@/lib/utils";
 
 type FieldPath = (string | number)[];
 
-const validJobStatuses = new Set<string>([
-  "pending",
-  "queued",
-  "init",
-  "running",
-  "in-progress",
-  "completed",
-  "failed",
-  "cancelled",
-  "error",
-  "deleted",
-]);
+const validJobStatuses: ReadonlySet<string> = new Set(jobStatuses);
 
 function valueType(value: unknown): string {
   if (value === null) return "null";

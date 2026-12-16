@@ -3,6 +3,7 @@
  * with parsers from `./parsers.ts`.
  */
 
+import { isRecord } from "@/lib/utils";
 import type {
   CopyInput,
   DeleteOptions,
@@ -12,7 +13,6 @@ import type {
   WorkspaceItem,
   WorkspaceReadOptions,
 } from "../domain";
-import { isRecord } from "@/lib/utils";
 import { WorkspaceApiError } from "../domain";
 import { buildEncodedSegmentPath, parsePathSegments } from "../path-utils";
 import {

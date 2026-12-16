@@ -14,7 +14,11 @@ import {
   proteinDownloadSpec,
   proteinFeatureRql,
 } from "@/lib/views/child-resources";
-import type { SearchParamsRecord } from "@/lib/views/rql";
+import {
+  rqlAll,
+  rqlAnyOf,
+  type SearchParamsRecord,
+} from "@/lib/views/rql";
 import { featureMetadata } from "./fields";
 
 export const featureSorts = featureMetadata.sorts;
@@ -126,9 +130,7 @@ export function featureStructuralRql(
     const selected = state.filters[name] ?? [];
     if (selected.length === 0) continue;
     const predicates = selected.map((value) => eq("genome_feature", name, value));
-    clauses.push(
-      predicates.length === 1 ? predicates[0] : `or(${predicates.join(",")})`,
-    );
+    clauses.push(rqlAnyOf(predicates));
   }
 
   const filter = Object.hasOwn(state.filters, "filter")
@@ -140,6 +142,5 @@ export function featureStructuralRql(
     clauses.push(eq("genome_feature", "feature_type", filter));
   }
 
-  if (clauses.length === 0) return undefined;
-  return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+  return rqlAll(...clauses);
 }

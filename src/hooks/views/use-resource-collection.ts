@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { RowSelectionState, SortingState } from "@tanstack/react-table";
 import { dataSort, type CollectionState } from "@/lib/views/collection-state";
+import { rqlAll } from "@/lib/views/rql";
 import {
   collectionQueryOptions,
   type DataRepository,
@@ -36,13 +37,6 @@ export interface UseResourceCollectionOptions {
   onStateChange: (state: CollectionState) => void;
 }
 
-function combineRql(...parts: (string | undefined)[]) {
-  const predicates = parts.filter((part): part is string => part !== undefined);
-  if (predicates.length === 0) return undefined;
-  if (predicates.length === 1) return predicates[0];
-  return `and(${predicates.join(",")})`;
-}
-
 export function useResourceCollection<Row extends ResourceRow>({
   repository,
   resource,
@@ -61,7 +55,7 @@ export function useResourceCollection<Row extends ResourceRow>({
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<RowSelectionState>({});
   const [isAllPagesSelected, setIsAllPagesSelected] = useState(false);
-  const rql = combineRql(structuralRql, state.rql);
+  const rql = rqlAll(structuralRql, state.rql);
   const queryIdentity = JSON.stringify([
     resource,
     structuralRql,
@@ -106,7 +100,7 @@ export function useResourceCollection<Row extends ResourceRow>({
     idField,
     facetFields,
     rqlFor: (field) =>
-      combineRql(
+      rqlAll(
         facetStructuralRql ? facetStructuralRql(field) : structuralRql,
         state.rql,
       ),

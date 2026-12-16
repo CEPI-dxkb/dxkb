@@ -1,5 +1,5 @@
-import { WorkspaceApiError } from "./domain";
 import { property } from "@/lib/utils";
+import { WorkspaceApiError } from "./domain";
 import { isWorkspaceObjectMissing } from "./workspace-errors";
 
 const method = "Workspace.get";

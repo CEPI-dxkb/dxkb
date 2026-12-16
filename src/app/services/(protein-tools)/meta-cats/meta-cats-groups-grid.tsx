@@ -61,7 +61,6 @@ export function MetaCatsGroupsGrid({
         onSortingChange={setSorting}
         rowSelection={rowSelection}
         onRowSelectionChange={onRowSelectionChange}
-        crossPageSelection={false}
         selectedIds={selectedIds}
         totalSelectedCount={selectedIds.length}
         onDownloadAll={(format, visibleColumns) => {

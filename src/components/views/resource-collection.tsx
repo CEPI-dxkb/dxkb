@@ -972,7 +972,6 @@ export function ResourceCollection<Row extends DataTableRow>({
             onVirtualizerReady={setVirtualizer}
             stickyFirstColumn
             hideFooter
-            hideSelectionBanner
             bare
           />
         </GridCard>

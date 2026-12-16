@@ -23,12 +23,32 @@ import { server } from "@/test-helpers/msw-server";
 
 import { runId } from "../../__tests__/run-test-data";
 
+let focusFollowedMouse = false;
+
 /**
- * Focuses `element` the way a Tab does. jsdom, like a browser, counts a focus
- * that follows a key press as `:focus-visible` and one that follows a press of
- * the mouse as not, and a mark shows its ring and tooltip only for the first.
+ * jsdom 31 matches `:focus-visible` for every focus, so this decides it by the
+ * input before the focus, as a browser does. A mark shows its ring and tooltip
+ * only for a key press's focus.
  */
+function stubFocusVisible(followedMouse: boolean): void {
+  focusFollowedMouse = followedMouse;
+  const matches = Reflect.get(Element.prototype, "matches") as (
+    this: Element,
+    selector: string,
+  ) => boolean;
+  if (vi.isMockFunction(matches)) return;
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+    this: Element,
+    selector: string,
+  ) {
+    if (selector !== ":focus-visible") return matches.call(this, selector);
+    return matches.call(this, ":focus") && !focusFollowedMouse;
+  });
+}
+
+/** Focuses `element` the way a Tab does. */
 export function focusWithKeyboard(element: HTMLElement): void {
+  stubFocusVisible(false);
   fireEvent.keyDown(element.ownerDocument.body, { key: "Tab" });
   act(() => {
     element.focus();
@@ -51,6 +71,7 @@ export function findChartTooltip(): Promise<HTMLElement> {
 
 /** Focuses `element` the way a click does: a press of the mouse, then the focus it gives. */
 export function focusWithMouse(element: HTMLElement): void {
+  stubFocusVisible(true);
   fireEvent.mouseDown(element);
   act(() => {
     element.focus();

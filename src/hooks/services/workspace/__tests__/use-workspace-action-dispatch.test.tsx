@@ -7,7 +7,7 @@ import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { WorkspaceItem } from "@/lib/services/workspace/domain";
+import { WorkspaceApiError, type WorkspaceItem } from "@/lib/services/workspace/domain";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
 import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
@@ -262,6 +262,31 @@ describe("useWorkspaceActionDispatch", () => {
       expect(toast.success).not.toHaveBeenCalled();
       expect(invalidate).not.toHaveBeenCalled();
     });
+
+    it("shows the workspace's own reason when writing the favorites file fails", async () => {
+      const { handler } = jsonRpcHandler("/api/services/workspace", {
+        "Workspace.get": () => workspaceObjectNotFound(),
+        "Workspace.create": () =>
+          HttpResponse.json(
+            {
+              error: "BV-BRC API error: 500 Internal Server Error",
+              apiResponse: { code: -32603, message: "_ERROR_Workspace is busy_ERROR_" },
+            },
+            { status: 500 },
+          ),
+      });
+      server.use(handler);
+      const { result } = renderFavorite();
+
+      act(() => {
+        result.current.handleAction("favorite", [folderItem]);
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Workspace is busy");
+      });
+      expect(toast.success).not.toHaveBeenCalled();
+    });
   });
 
   it("skips favorite action for non-folder items", async () => {
@@ -430,6 +455,28 @@ describe("useWorkspaceActionDispatch", () => {
         );
       });
       expect(downloads).toEqual([]);
+    });
+
+    it("shows the workspace's own reason when the proxy labels the failure a bare HTTP 500", async () => {
+      captureDownloads();
+      const repo = new InMemoryWorkspaceRepository({
+        errors: {
+          getDownloadUrls: new WorkspaceApiError(
+            "BV-BRC API error: 500 Internal Server Error",
+            "Workspace.get_download_url",
+            { message: "_ERROR_Object not found_ERROR_" },
+          ),
+        },
+      });
+      const { result } = renderDispatch(repo);
+
+      act(() => {
+        result.current.handleAction("download", [fileItem]);
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Object not found");
+      });
     });
   });
 

@@ -525,6 +525,102 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
+  describe("a workspace failure the proxy labels as a bare HTTP 500", () => {
+    const proxyFailure = (method: string) =>
+      new WorkspaceApiError("BV-BRC API error: 500 Internal Server Error", method, {
+        message: "_ERROR_Object not found_ERROR_",
+      });
+
+    it("shows the workspace's own reason when a delete fails", async () => {
+      const item = makeItem({ name: "gone.txt", path: "/testuser/home/gone.txt" });
+      mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { delete: proxyFailure("Workspace.delete") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleConfirmDelete();
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Object not found");
+      });
+    });
+
+    it("shows the workspace's own reason as the title when a move fails", async () => {
+      const item = makeItem({ name: "moved.txt", path: "/testuser/home/moved.txt" });
+      mockActiveDialog.value = { type: "copy", items: [item], mode: "move" };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { copy: proxyFailure("Workspace.copy") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleCopyConfirm("/testuser/home/dest");
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "Object not found",
+          expect.objectContaining({
+            description: JSON.stringify(
+              { message: "_ERROR_Object not found_ERROR_" },
+              null,
+              2,
+            ),
+          }),
+        );
+      });
+    });
+
+    it("shows the workspace's own reason when an object type update fails", async () => {
+      const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt" });
+      mockActiveDialog.value = { type: "editType", item };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { updateObjectType: proxyFailure("Workspace.update_metadata") },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleEditTypeConfirm("csv");
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith("Object not found");
+      });
+    });
+
+    it("condenses a very long delete failure instead of toasting all of it", async () => {
+      const item = makeItem({ name: "big.txt", path: "/testuser/home/big.txt" });
+      mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+      const repo = new InMemoryWorkspaceRepository({
+        errors: { delete: new Error("x".repeat(500)) },
+      });
+
+      const { result } = renderHook(
+        () => useWorkspaceDialogHandlers(defaultOptions()),
+        { wrapper: makeWrapper(repo) },
+      );
+      await act(async () => {
+        await result.current.handleConfirmDelete();
+      });
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(`${"x".repeat(300)}…`);
+      });
+    });
+  });
+
   it("handleConfirmDelete returns early when dialog type is not delete", async () => {
     mockActiveDialog.value = { type: "copy", items: [], mode: "copy" };
     const repo = new InMemoryWorkspaceRepository();

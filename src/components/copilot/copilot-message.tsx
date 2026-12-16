@@ -37,6 +37,7 @@ import type {
   CopilotSessionDetail,
   CopilotStep,
 } from "@/lib/copilot/types";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { ClarificationCardView } from "./copilot-clarification-card";
 import { ExecutionCardView } from "./copilot-execution-card";
 import { CopilotMarkdown } from "./copilot-markdown-lazy";
@@ -62,7 +63,7 @@ function CopyButton({ text }: { text: string }) {
           })
           .catch((error: unknown) => {
             toast.error("Could not copy the message", {
-              description: error instanceof Error ? error.message : undefined,
+              description: formatUserFacingErrorMessage(error, "") || undefined,
             });
           });
       }}

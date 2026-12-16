@@ -141,6 +141,21 @@ describe("useGenomeGroupOptions", () => {
     expect(result.current.options).toEqual([]);
   });
 
+  it("condenses a very long failure message", async () => {
+    serveGroup(
+      () => groupAnswer(["1.1"]),
+      () => HttpResponse.json({ error: "x".repeat(500) }, { status: 502 }),
+    );
+
+    const { result } = renderHook(
+      () => useGenomeGroupOptions("/user/home/group1"),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.error).not.toBeNull(); });
+    expect(result.current.error).toBe(`${"x".repeat(300)}…`);
+  });
+
   describe("when the hook unmounts mid-request", () => {
     /** Holds the request at `url` open until it aborts; flags the abort. */
     function holdUntilAborted(url: string) {

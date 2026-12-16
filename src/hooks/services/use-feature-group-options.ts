@@ -5,6 +5,7 @@ import {
   fetchFeaturesFromGroup,
   type FeatureSummary,
 } from "@/lib/services/feature";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 interface UseFeatureGroupOptionsReturn {
   features: FeatureSummary[];
@@ -30,6 +31,6 @@ export function useFeatureGroupOptions(
   return {
     features: data,
     isLoading: shouldFetch && isFetching,
-    error: error instanceof Error ? error.message : null,
+    error: error ? formatUserFacingErrorMessage(error, "") || null : null,
   };
 }

@@ -1,5 +1,6 @@
 import { apiCall } from "@/lib/api/client";
 import { ApiCallError } from "@/lib/api/types";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 export interface SubmitJobEntry {
   id: string;
@@ -36,8 +37,10 @@ export async function postServiceSubmission(
         status: error.status,
       };
     }
-    const errorMessage = error instanceof Error ? error.message : "Failed to submit service job";
-    return { success: false, error: errorMessage };
+    return {
+      success: false,
+      error: formatUserFacingErrorMessage(error, "Failed to submit service job"),
+    };
   }
 }
 

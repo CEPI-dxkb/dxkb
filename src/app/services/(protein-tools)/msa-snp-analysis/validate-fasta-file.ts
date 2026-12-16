@@ -5,6 +5,7 @@ import {
 } from "@/lib/forms/(protein-tools)/msa-snp-analysis/msa-snp-analysis-form-schema";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
 import type { PickRejection } from "@/hooks/services/use-pick-check";
+import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 export const fastaFileCheckBytes = 10 * 1024 * 1024;
 
@@ -61,8 +62,10 @@ export async function checkFastaFile(
     return problem ? { title: "Invalid FASTA file", message: problem } : null;
   } catch (error) {
     console.error("Failed to read FASTA file:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to read the FASTA file";
+    const message = formatUserFacingErrorMessage(
+      error,
+      "Failed to read the FASTA file",
+    );
     return { title: "Could not read the FASTA file", message };
   }
 }

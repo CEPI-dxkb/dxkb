@@ -86,6 +86,20 @@ describe("useFeatureGroupOptions", () => {
     expect(result.current.features).toEqual([]);
   });
 
+  it("condenses a very long failure message", async () => {
+    serveFromGroup(() =>
+      HttpResponse.json({ error: "x".repeat(500) }, { status: 502 }),
+    );
+
+    const { result } = renderHook(
+      () => useFeatureGroupOptions("/user/home/group1"),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.error).not.toBeNull(); });
+    expect(result.current.error).toBe(`${"x".repeat(300)}…`);
+  });
+
   it("returns empty array and does not fetch when path is undefined", async () => {
     const bodies = serveFromGroup();
     const { result } = renderHook(

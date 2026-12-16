@@ -17,8 +17,7 @@ export function keywordTerms(keyword: string): string[] {
 /**
  * Characters Solr reads as query syntax or the Data API rejects in
  * `keyword(...)`, each an HTTP 400 somewhere. Solr splits a word at each and
- * ANDs the parts, so a word is read as its parts.
- * `*` and `?` stay wildcards and `|` stays part of a word.
+ * ANDs the parts; `*` and `?` stay wildcards and `|` stays part of a word.
  */
 const keywordSyntaxPattern = /[!~'()[\]{}:^\\&<>=%,+\-/]/g;
 const exclusionPattern = /^-[^-]/;

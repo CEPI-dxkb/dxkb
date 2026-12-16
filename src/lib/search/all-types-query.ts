@@ -194,7 +194,7 @@ export function typeSearchQuery(
     query += `&select(${selectFields.join(",")})`;
   }
   // Taxa by genome count, not score: score ranks "Swine influenza virus" (166 genomes) above "Influenza A virus" (1.9M).
-  // Genomes by status, then quality, then score: plain `-score` ranks short partial records first (SARS-CoV-2 opens with 668 bp and 713 bp fragments). Ascending, "Complete" sorts before "Partial", "Plasmid" and "WGS", "Good" before "Poor", and a blank value last; relevance orders what is left. Only the preview order changes: the filter and the count are the `/genome?keyword=` list's. This departs from legacy BV-BRC (`AdvancedSearch.js` sorts every card but features by `-score`) on purpose.
+  // Genomes by status, then quality, then score, because plain `-score` ranks short partial records first; ascending puts "Complete" and "Good" first and a blank value last.
   const sort =
     id === "genome_feature"
       ? "+annotation,-score"

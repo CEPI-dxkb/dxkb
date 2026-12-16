@@ -3,7 +3,7 @@ import type { DataResource } from "@/lib/data-api/types";
 /**
  * The seven tones a panel band, a `PanelChip` (`Badge variant="tone"`) and a
  * status mark share. A tone colours the tint, the border and the icon or dot;
- * the text on it stays `text-foreground` (plan §5.1).
+ * the text on it stays `text-foreground`.
  */
 export type PanelTone =
   | "success"
@@ -22,17 +22,9 @@ export interface BandToneSpec {
 
 /**
  * One spec per Data API resource, so a resource added to `dataResources` fails
- * typecheck until it gets one. A value not listed here is `neutral`.
- *
- * The values were checked against the public Data API's facet counts on
- * 2026-12-10 (`eq(<field>,*)&facet((field,<field>),(mincount,1))`): listed
- * values that do not occur were dropped (taxonomy "superkingdom", which NCBI
- * renamed "domain", so "domain" and the new "realm" are violet in its place;
- * strain "swine"; ppi "predicted"; surveillance "indeterminate";
- * serology "inconclusive", "indeterminate", "equivocal"), surveillance's
- * "inconclusive" is spelled "Unknown or inconclusive", and the open rows
- * (protein_feature, experiment, bioset, sequence_feature) give their three
- * commonest values info, teal and violet.
+ * typecheck until it gets one; a value not listed is `neutral`.
+ * Values come from public Data API facet counts (`eq(<field>,*)&facet((field,<field>),(mincount,1))`,
+ * read 2026-12-10), the three commonest for open-ended fields; re-run that read before adding one.
  */
 export const bandToneSpecs: Readonly<Record<DataResource, BandToneSpec>> = {
   genome: {

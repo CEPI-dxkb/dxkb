@@ -54,11 +54,10 @@ function filesToRead(manifest: ResultsManifest | undefined): ResultFile[] {
 }
 
 /**
- * The file's text, which must be the whole file. The preview route's own
- * `truncated` flag is not enough: a read cut at a line end, or a file that
- * differs from what GoWe listed, can still parse into a shorter table. So the
- * number of bytes read (before decoding) is compared exactly with the listed
- * size; a missing or zero size (nothing to compare with) is skipped.
+ * The whole file's text: the preview route's `truncated` flag misses a read cut
+ * at a line end and a file that differs from GoWe's listing, both of which can
+ * parse into a shorter table. So the bytes read (before decoding) are compared
+ * with the listed size.
  */
 async function readResultFile(
   repository: Pick<WorkspaceRepository, "readTextStart">,
@@ -164,16 +163,10 @@ function retryFailedReads(
 }
 
 /**
- * A run's results as per-branch mutation rows. Reads each delivered file
- * through the workspace (one query per file, all at once; three per branch),
- * then parses and joins the three files of each branch. A branch fails alone:
- * `fetch-error` for a read that failed (or came back short: see
- * `readResultFile`), `invalid` for a file that does not parse, `not-produced`
- * for a branch the run delivered no file for. A missing manifest or one with
- * `problems` reads nothing and has no branches.
- *
- * `retry()` refetches only the reads that failed. `isLoading` is true while
- * any branch is still loading.
+ * A run's results as per-branch mutation rows: one workspace read per file
+ * (three per branch), then each branch's files are parsed and joined, and a
+ * branch fails alone (`fetch-error`, `invalid`, `not-produced`). A missing
+ * manifest or one with `problems` reads nothing.
  */
 export function useVaxpipeResults(manifest: ResultsManifest | undefined): {
   branches: BranchResult[];

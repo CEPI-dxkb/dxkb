@@ -57,11 +57,10 @@ export function ValueTicks({
 }
 
 /**
- * Whether a focus that just landed on `element` is one the browser would draw
- * a focus ring for: a Tab or an arrow, not a click or a tap. A mark shows its
- * ring and its tooltip for that kind only, as a click picks the mark and the
- * pointer already shows its details. A browser without `:focus-visible` counts
- * every focus as one.
+ * Whether a focus on `element` is one the browser would ring (a Tab or arrow,
+ * not a click or tap, which pick the mark and show its details already); only
+ * that kind shows a mark's ring and tooltip. A browser without
+ * `:focus-visible` counts every focus.
  */
 export function isKeyboardFocus(element: Element): boolean {
   try {
@@ -103,12 +102,10 @@ interface ChartTooltipProps {
 }
 
 /**
- * A chart's own tooltip, so a focused mark shows it as well as a hovered one
- * (the shared hover tooltips do not open on focus). It is hidden from
- * assistive technology: a status region that mounts with its content
- * duplicates the mark's accessible name, which already says all of it. It
- * takes no pointer events. Its position goes through static-key custom
- * properties, never a computed style.
+ * A chart's own tooltip, since the shared hover tooltips do not open on focus.
+ * Hidden from assistive technology because the mark's accessible name already
+ * says it all, and positioned through static-key custom properties, never a
+ * computed style.
  */
 export function ChartTooltip({ position, children }: ChartTooltipProps) {
   return (

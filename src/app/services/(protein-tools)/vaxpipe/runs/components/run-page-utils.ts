@@ -45,11 +45,10 @@ export function awaitsDelivery(run: VaxpipeRunSummary | undefined): boolean {
 }
 
 /**
- * When the delivery window ends (epoch ms; `deliveryDeadlineOf`): from then on
- * `resultsStage` no longer changes with the clock, so a ticker can stop.
- * `undefined` for a run that is not waiting for delivery (or not read yet).
- * A run with no usable time at all has a window that is already over
- * (`-Infinity`), so it never ticks.
+ * When the delivery window ends (epoch ms; `deliveryDeadlineOf`), after which
+ * `resultsStage` no longer changes with the clock and a ticker can stop.
+ * `undefined` when the run is not waiting for delivery or not read yet, and
+ * `-Infinity` (already over) when it has no usable time.
  */
 export function deliveryDeadlineMs(
   run: VaxpipeRunSummary | undefined,

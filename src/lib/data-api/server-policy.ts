@@ -56,14 +56,10 @@ export interface ResolvedServerDataRepository {
 }
 
 /**
- * Single place for Data API auth, configuration and cache policy: members only,
- * never in an E2E run, with the base-URL check before `readSession()`.
- * `anonymous` never calls `readSession()`, so the repository has no token and
- * follows the anonymous cache policy; a read shared across visitors needs it.
- * The `DataApiError(…, 500, "not_configured")` code is a contract:
- * `protein-structure-view/server.ts` narrows on it.
- * Deliberately not wrapped in React `cache()`, which would share one repository
- * across callers in a render pass.
+ * The one place for Data API auth, configuration and cache policy; `anonymous`
+ * skips `readSession()`, and a read shared across visitors needs it (docs/architecture.md → Backend communication).
+ * The `not_configured` code is a contract (`protein-structure-view/server.ts` narrows on it),
+ * and React `cache()` is deliberately not used, since it would share one repository across callers.
  */
 export async function resolveServerDataRepository({
   readScope,

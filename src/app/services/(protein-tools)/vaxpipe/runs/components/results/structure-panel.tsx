@@ -358,10 +358,10 @@ export interface StructurePanelProps {
 }
 
 /**
- * The run's structure in Mol*, with the active branch's top substitutions
+ * The run's structure in Mol* with the active branch's top substitutions
  * marked on the run's chain, and the same residues as a text list beside it,
  * so the 3D view is never the only way to read them. The marks follow the
- * branch tab and the picked substitution, which is selected and focused.
+ * branch tab and the pick.
  */
 export function StructurePanel({ structure, ...rest }: StructurePanelProps) {
   if (structure === null) {

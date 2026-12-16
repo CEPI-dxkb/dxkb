@@ -1,11 +1,10 @@
 import type { DataResource } from "@/lib/data-api/types";
 
 /**
- * One record of each Data API resource, named as the UI names it: the
- * selection rail's "No services available for this <label>" reasons
- * (`resource-collection-actions.tsx`) and the kicker over a record's title in
- * the search details panel (`info-panel.tsx`). A plain module, so server code
- * and both client modules read the values, not a client reference.
+ * One record of each Data API resource as the UI names it: the selection
+ * rail's no-services reason and the search details panel's title kicker. A
+ * plain module, so server code and client modules read the values, not a
+ * client reference.
  */
 export const resourceSingularLabels: Readonly<Record<DataResource, string>> = {
   taxonomy: "Taxon",

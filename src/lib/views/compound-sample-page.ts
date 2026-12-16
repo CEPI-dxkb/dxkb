@@ -23,12 +23,10 @@ export type CompoundSampleLoad<TFound extends FoundLookup> =
 
 /**
  * `source` says which entry point read `params.sampleId` (see
- * `readRouteParam`). Use the returned `sampleId`, never the raw param, for
- * titles, hrefs and child props.
- *
- * Production replaces a thrown server error's message with a digest, so an
- * outage is rendered instead of thrown; a 404 is still `notFound()` and a
- * non-outage error is still thrown.
+ * `readRouteParam`); use the returned `sampleId`, never the raw param, for
+ * titles, hrefs and child props. Production redacts a thrown server error's
+ * message, so an outage is rendered rather than thrown; a 404 stays
+ * `notFound()` and other errors still throw.
  */
 export async function loadCompoundSampleState<TFound extends FoundLookup>(
   rawSampleId: string,

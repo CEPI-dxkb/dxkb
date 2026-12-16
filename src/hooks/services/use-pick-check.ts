@@ -23,8 +23,8 @@ export function usePickCheck() {
   const unmounted = useRef(false);
   const toastId = useId();
 
-  // The Toaster outlives the page, so a check running at unmount must not call old form handlers or raise a toast.
-  // A flag reset on setup, not a bump of `latest`: Strict Mode runs an extra cleanup and setup right after mount, and a check a mount effect started (a rerun's structure) must survive it.
+  // The Toaster outlives the page, so a check running at unmount must not call old handlers or toast.
+  // A flag reset on setup, not a bump of `latest`: Strict Mode's extra cleanup and setup after mount must not drop a check a mount effect started (a rerun's structure).
   useEffect(() => {
     unmounted.current = false;
     return () => {

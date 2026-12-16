@@ -87,9 +87,8 @@ async function fetchJobsSummary(
 interface UseJobsTaskSummaryOptions extends UseJobsSummaryOptions {
   /**
    * On the Jobs page the full summary is already polled and holds the same task counts, so read its
-   * key instead of polling a second query (two keys fetch separately, and `/summary` repeats the
-   * `/task-summary` calls inside it). Only the page's default view shares: with `archived=true` the
-   * page's key is the other `includeArchived` value.
+   * key instead of polling a second query (two keys fetch separately). Only the default view shares:
+   * with `archived=true` the page's key is the other `includeArchived` value.
    */
   sharedWithJobsPage?: boolean;
 }

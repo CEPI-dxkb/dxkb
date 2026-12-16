@@ -648,8 +648,8 @@ function otherNamesOf(doc: SearchDoc): string[] {
 }
 
 /**
- * The taxon the Best Match card shows: the one named as the keyword, else one with the keyword among its other names ("SARS-CoV-2", "HIV-1"), else the first row (the most genomes). Rows are sorted by genome count, so without this a taxon that merely lists the keyword as an other name ("Zaire ebolavirus" for "Ebola virus") would outrank the taxon of that name.
- * Only the docs the search returned are considered (the top `expandedRowCount` by genome count): there is no second query, so a match beyond them is not found.
+ * The Best Match card's taxon: named as the keyword, else listing it among its other names, else the first row (the most genomes).
+ * Without this, genome-count order lets "Zaire ebolavirus" outrank "Ebola virus"; only the top `expandedRowCount` docs are searched, so a later match is not found.
  */
 function bestTaxonDoc(
   docs: SearchDoc[] | undefined,

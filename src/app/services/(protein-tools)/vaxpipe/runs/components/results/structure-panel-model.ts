@@ -39,11 +39,10 @@ export type Focus =
   | { status: "outside"; marker: ResidueMarker };
 
 /**
- * Where the top rows sit on the structure, all or nothing: one row whose wild
- * type the chain does not have marks none. Every row of the branch is
- * checked, not only the top rows that are drawn, so a shifted chain cannot
- * pass by matching eight rows by chance. It depends on the file, the chain
- * and the rows only, never on the pick, so the PDB is parsed once for them.
+ * Where the top rows sit on the structure, all or nothing, checking every row
+ * of the branch so a shifted chain cannot pass by matching the drawn eight by
+ * chance. It never depends on the pick, so the PDB is parsed once per file,
+ * chain and rows.
  */
 export function residueMapping(
   text: string | undefined,
@@ -76,11 +75,9 @@ export function residueMapping(
 }
 
 /**
- * The marker to focus for the picked row. A top row is already mapped, so it
- * costs nothing; one below the top rows is mapped on its own for its marker.
- * The row is told apart from the top rows by its rank, not its position: a
- * lower row at a top row's residue is a different substitution and is listed
- * as itself.
+ * The marker to focus for the picked row: a top row's is already mapped, a
+ * lower row is mapped on its own. A row is a top row by rank, not position,
+ * because a lower row at a top row's residue is a different substitution.
  */
 export function focusOf(
   text: string | undefined,

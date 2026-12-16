@@ -8,10 +8,10 @@ export const gridRowHeightPx: Record<GridDensity, number> = {
 };
 
 /**
- * A FileTable's look: `grid` (the data grid: stripes, column rules, the density's row height) or
- * `files` (the Workspace file list: hairline rows at a fixed height). Not a third density: the
- * density preference is global and seeded from a cookie, so a Workspace-only value there would
- * reach the density menu and the cookie schema.
+ * A FileTable's look: `grid` (stripes, column rules, the density's row height) or
+ * `files` (the Workspace file list: hairline rows at a fixed height). Not a third density,
+ * since the density preference is global and cookie-seeded, so a Workspace-only value
+ * would reach the density menu and the cookie schema.
  */
 export type FileTableLook = "grid" | "files";
 

@@ -62,12 +62,7 @@ function barName(row: FrequencyDatum, selected: boolean): string {
 /**
  * How many design models carry each of a branch's mutations: one bar per row,
  * in rank order. The branch's table is the text alternative, so the bars carry
- * short names only. A bar is picked by click, Enter or Space, and a hovered or
- * keyboard-focused one shows its details (a click's focus does not: the pointer
- * is already on it). Chart tokens fill the bars; the selected bar is also
- * outlined in the foreground color, since a fill alone is not a 3:1 cue on a
- * card. A keyboard-focused bar draws its own dashed ring, as a browser's
- * outline on an SVG element is not reliable (Safari draws none).
+ * short names only.
  */
 export function FrequencyBarChart({
   branch,
@@ -164,6 +159,7 @@ export function FrequencyBarChart({
                   height={plotHeight - barY}
                   rx={2}
                   fill={selected ? "var(--chart-2)" : "var(--chart-1)"}
+                  // The outline is needed: a fill alone is not a 3:1 cue on a card.
                   stroke={selected ? "var(--foreground)" : undefined}
                   strokeWidth={selected ? 2 : undefined}
                   tabIndex={0}
@@ -190,6 +186,7 @@ export function FrequencyBarChart({
                     hideTooltip();
                   }}
                 />
+                {/* Drawn because a browser's outline on an SVG element is not reliable (Safari draws none). */}
                 {row.rank === focusedRank && (
                   <rect
                     data-part="focus-ring"

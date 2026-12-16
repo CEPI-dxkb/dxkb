@@ -88,11 +88,10 @@ export function RunHeader({ run, stage }: RunHeaderProps) {
   const now = useNow(!isTerminalRunState(run.state));
   const elapsed = formatRunDuration(runElapsedSeconds(run, now));
   const titleRef = useRef<HTMLHeadingElement>(null);
-  // Set when the viewer opens the cancel confirmation, not when the cancel
-  // succeeds: a read can show the run stopped while the dialog is still open
-  // or its request is in flight, and that unmounts the dialog before any
-  // success callback runs. Cleared when the dialog is closed without a cancel
-  // (Keep running), so a run that ends later moves nothing.
+  // Set when the cancel confirmation opens, not when the cancel succeeds: a
+  // read can show the run stopped while the dialog is open or its request is in
+  // flight, unmounting the dialog before any success callback runs. Cleared on
+  // Keep running, so a run that ends later moves nothing.
   const [cancelEngaged, setCancelEngaged] = useState(false);
   const cancellable = isCancellable(run);
 

@@ -27,9 +27,8 @@ const columns = ["State", "Sample", "Created", "Duration", "Run id"] as const;
 
 /**
  * A finished run's wall time, an active run's time since creation with "so
- * far" ("just started" for its first second, instead of "0s so far"), and a
- * dash for a state this page does not know (nothing is polling it, so a time
- * that grew from creation would be stale on screen).
+ * far" ("just started" in its first second), and a dash for a state this page
+ * does not know, which nothing polls, so a growing time would be stale.
  */
 function durationLabel(run: VaxpipeRunListItem, now: number | null): string {
   const active = isActiveRunState(run.state);

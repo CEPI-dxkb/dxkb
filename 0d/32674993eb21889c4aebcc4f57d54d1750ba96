@@ -1,0 +1,25 @@
+src/hooks/services/workspace/use-delete-folder-check.ts
+  s_5cb1ef55dbb503::t_38a7795c85dd3a 11-12,14,21-22,27-29,33,43,47-48
+src/components/workspace/delete-confirm-dialog.tsx
+  s_5cb1ef55dbb503::t_38a7795c85dd3a 60,63-64
+src/hooks/services/workspace/__tests__/use-delete-folder-check.test.tsx
+  s_5cb1ef55dbb503::t_aa46afdcf37983 160
+  s_5cb1ef55dbb503::t_866a4f81e0fc08 2-3,158-159,161-220
+  s_5cb1ef55dbb503::t_38a7795c85dd3a 60,83,85,123,143,148,150,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d32674993eb21889c4aebcc4f57d54d1750ba96",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

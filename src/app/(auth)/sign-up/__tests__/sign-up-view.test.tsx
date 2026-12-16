@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
+import { showToast } from "@/lib/lazy-toast";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
@@ -12,6 +13,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/lazy-toast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lazy-toast")>();
+  return { showToast: vi.fn(actual.showToast) };
+});
 
 const hardNavigate = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/hard-navigate", () => ({ hardNavigate }));
@@ -215,6 +220,19 @@ describe("SignupView", () => {
         "Account created successfully. Welcome to DXKB!",
         { closeButton: true },
       );
+    });
+
+    // `showToast` resolves false when the `sonner` chunk cannot load: the
+    // account exists, so the page change must still happen, with no error.
+    it("still leaves the page when the welcome toast cannot load", async () => {
+      vi.mocked(showToast).mockResolvedValueOnce(false);
+
+      await signUpWithRedirect("/");
+
+      await waitFor(() => {
+        expect(hardNavigate).toHaveBeenCalledWith("/");
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
     it("leaves for a same-site redirect with a full page load", async () => {

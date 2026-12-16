@@ -1,12 +1,21 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 
+import { showToast } from "@/lib/lazy-toast";
+
 const startImpersonation = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/provider", () => ({
   useAuthActions: () => ({ startImpersonation }),
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/lib/lazy-toast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lazy-toast")>();
+  return { showToast: vi.fn(actual.showToast) };
+});
+
+// jsdom does not lay out, so it has no scrollIntoView (AuthSubmitError calls it).
+Element.prototype.scrollIntoView = vi.fn();
 
 import { SuLoginDialog } from "../su-login-dialog";
 
@@ -53,6 +62,45 @@ describe("SuLoginDialog", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Take Control" })).toBeEnabled();
     });
+  });
+
+  // `showToast` resolves false when the `sonner` chunk cannot load; the
+  // failure must still reach the user, inline.
+  it("shows the failure inline when the error toast cannot load", async () => {
+    startImpersonation.mockRejectedValue(new Error("User not found"));
+    vi.mocked(showToast).mockResolvedValueOnce(false);
+    render(<SuLoginDialog open onOpenChange={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("User to Impersonate"), {
+      target: { value: "bob" },
+    });
+    fireEvent.change(screen.getByLabelText("Your Password"), {
+      target: { value: "s3cret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Take Control" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("User not found");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Take Control" })).toBeEnabled();
+    });
+  });
+
+  it("shows no inline error when the toast was shown", async () => {
+    startImpersonation.mockRejectedValue(new Error("User not found"));
+    render(<SuLoginDialog open onOpenChange={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("User to Impersonate"), {
+      target: { value: "bob" },
+    });
+    fireEvent.change(screen.getByLabelText("Your Password"), {
+      target: { value: "s3cret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Take Control" }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith("User not found");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("falls back to a generic message for a non-Error failure", async () => {

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
+import { showToast } from "@/lib/lazy-toast";
 import { server } from "@/test-helpers/msw-server";
 import {
   maintenancePage,
@@ -16,6 +17,10 @@ import ContactForm from "../contact-form";
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
+vi.mock("@/lib/lazy-toast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lazy-toast")>();
+  return { showToast: vi.fn(actual.showToast) };
+});
 
 async function submitMessage() {
   render(<ContactForm />);
@@ -104,6 +109,26 @@ describe("ContactForm failures", () => {
     );
     expect(timeout).toHaveBeenCalledWith(30_000);
     expect(screen.getByRole("button", { name: "Submit Message" })).toBeEnabled();
+  });
+
+  // `showToast` resolves false when the `sonner` chunk cannot load: the
+  // message was accepted, so the form still resets and no failure shows.
+  it("resets the form and shows no failure when the success toast cannot load", async () => {
+    vi.mocked(showToast).mockResolvedValueOnce(false);
+    server.use(
+      http.post("*/api/contact", () =>
+        HttpResponse.json({ ok: true }, { status: 201 }),
+      ),
+    );
+
+    await submitMessage();
+
+    await vi.waitFor(() => {
+      expect(
+        screen.getByPlaceholderText("Please provide details about your inquiry..."),
+      ).toHaveValue("");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("clears the failure when a retry succeeds", async () => {

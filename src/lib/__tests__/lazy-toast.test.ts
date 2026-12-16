@@ -16,7 +16,7 @@ describe("showToast", () => {
   });
 
   it("shows a success toast with the message alone when no options are given", async () => {
-    await showToast("success", "Saved");
+    await expect(showToast("success", "Saved")).resolves.toBe(true);
 
     expect(toast.success).toHaveBeenCalledExactlyOnceWith("Saved");
     expect(toast.error).not.toHaveBeenCalled();

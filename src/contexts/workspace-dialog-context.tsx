@@ -10,7 +10,7 @@ import {
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 
 export type ActiveDialog =
-  | { type: "delete"; items: WorkspaceItem[]; nonEmptyPaths: string[] }
+  | { type: "delete"; items: WorkspaceItem[] }
   | { type: "copy"; items: WorkspaceItem[]; mode: "copy" | "move" }
   | { type: "editType"; item: WorkspaceItem }
   | { type: "createFolder" }
@@ -39,7 +39,6 @@ export interface WorkspaceDialogState {
 
 export type WorkspaceDialogAction =
   | { type: "OPEN_DELETE"; items: WorkspaceItem[] }
-  | { type: "SET_DELETE_NON_EMPTY_PATHS"; paths: string[] }
   | { type: "OPEN_COPY"; items: WorkspaceItem[]; mode: "copy" | "move" }
   | { type: "OPEN_EDIT_TYPE"; item: WorkspaceItem }
   | { type: "OPEN_CREATE_FOLDER" }
@@ -60,11 +59,7 @@ function nextActiveDialog(
 ): ActiveDialog {
   switch (action.type) {
     case "OPEN_DELETE":
-      return { type: "delete", items: action.items, nonEmptyPaths: [] };
-    case "SET_DELETE_NON_EMPTY_PATHS":
-      return activeDialog?.type === "delete"
-        ? { ...activeDialog, nonEmptyPaths: action.paths }
-        : activeDialog;
+      return { type: "delete", items: action.items };
     case "OPEN_COPY":
       return { type: "copy", items: action.items, mode: action.mode };
     case "OPEN_EDIT_TYPE":

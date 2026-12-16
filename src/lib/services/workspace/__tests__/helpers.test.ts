@@ -15,7 +15,6 @@ import {
   isValidWorkspaceObjectType,
   validateWorkspaceObjectTypes,
   getFolderPathsFromItems,
-  getNonEmptyFolderPaths,
   ensureDestinationWriteAccess,
   namedObjectConfirmation,
   ownerAvatarTone,
@@ -477,64 +476,6 @@ describe("getFolderPathsFromItems", () => {
     ];
     const result = getFolderPathsFromItems(items);
     expect(result).toHaveLength(0);
-  });
-});
-
-describe("getNonEmptyFolderPaths", () => {
-  it("returns paths of folders that have children", async () => {
-    const listFolder = vi.fn()
-      .mockResolvedValueOnce([makeItem({ name: "child.txt" })])
-      .mockResolvedValueOnce([]);
-
-    const result = await getNonEmptyFolderPaths(
-      ["/user/home/full", "/user/home/empty"],
-      listFolder,
-    );
-    expect(result).toEqual(["/user/home/full"]);
-  });
-
-  it("throws on abort signal", async () => {
-    const controller = new AbortController();
-    controller.abort();
-
-    const listFolder = vi.fn().mockResolvedValue([]);
-
-    await expect(
-      getNonEmptyFolderPaths(["/user/home/folder"], listFolder, {
-        signal: controller.signal,
-      }),
-    ).rejects.toThrow("Aborted");
-  });
-
-  it("rejects with AbortError when the abort lands while a listing is in flight", async () => {
-    const controller = new AbortController();
-    const listFolder = vi.fn().mockImplementation(() => {
-      controller.abort();
-      return Promise.resolve([makeItem({ name: "child.txt" })]);
-    });
-
-    await expect(
-      getNonEmptyFolderPaths(["/user/home/folder"], listFolder, {
-        signal: controller.signal,
-      }),
-    ).rejects.toMatchObject({ name: "AbortError" });
-  });
-
-  it("rethrows an AbortError a listing itself rejects with", async () => {
-    const listFolder = vi
-      .fn()
-      .mockRejectedValue(new DOMException("Aborted", "AbortError"));
-
-    await expect(
-      getNonEmptyFolderPaths(["/user/home/folder"], listFolder),
-    ).rejects.toMatchObject({ name: "AbortError" });
-  });
-
-  it("treats fetch errors as empty (does not block)", async () => {
-    const listFolder = vi.fn().mockRejectedValue(new Error("Network error"));
-
-    const result = await getNonEmptyFolderPaths(["/user/home/folder"], listFolder);
-    expect(result).toEqual([]);
   });
 });
 

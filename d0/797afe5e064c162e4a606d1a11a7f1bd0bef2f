@@ -1,0 +1,27 @@
+src/app/(auth)/__tests__/auth-first-load-imports.test.ts
+  s_5cb1ef55dbb503::t_2823bd896cbc90 6-9
+src/components/organisms/landing-shell/__tests__/landing-shell-client-imports.test.ts
+  s_5cb1ef55dbb503::t_2823bd896cbc90 8-10
+src/components/organisms/landing-shell/managed-params.ts
+  s_5cb1ef55dbb503::t_2823bd896cbc90 8-10,34-37
+src/lib/views/__tests__/hrefs-imports.test.ts
+  s_5cb1ef55dbb503::t_2823bd896cbc90 10-13
+src/lib/lazy-toast.ts
+  s_5cb1ef55dbb503::t_2823bd896cbc90 4-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d0797afe5e064c162e4a606d1a11a7f1bd0bef2f",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

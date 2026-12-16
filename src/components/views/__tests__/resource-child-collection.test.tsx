@@ -1018,7 +1018,7 @@ describe("ResourceChildCollection scope changes", () => {
     expect(lastDownload().request?.sort).toBeUndefined();
   });
 
-  it("mounts the Interactions table for a genome without interactions", () => {
+  it("mounts the Interactions table for a genome without interactions", async () => {
     const genome = {
       genome_id: "10239.1",
       superkingdom: "Viruses",
@@ -1033,6 +1033,9 @@ describe("ResourceChildCollection scope changes", () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(resourceCollectionProfile).toHaveBeenCalled();
+    });
     const profile = resourceCollectionProfile.mock.lastCall?.[0] as
       | ResourceCollectionProfile<Record<string, unknown>>
       | undefined;

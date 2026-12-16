@@ -5,7 +5,7 @@ import {
 } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views/entity-view-shell";
-import { ResourceChildCollection } from "@/components/views/resource-child-collection";
+import { LazyResourceChildCollection } from "@/components/organisms/taxon-views/lazy-tab-roots";
 import {
   experimentBiosetRql,
   experimentTabs,
@@ -40,7 +40,7 @@ export function ExperimentMember({
 }: ExperimentMemberProps) {
   const content =
     activeTab === "biosets" ? (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         urlKey="biosets"
         resource="bioset"
         label="Biosets"

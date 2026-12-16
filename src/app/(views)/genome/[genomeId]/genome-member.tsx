@@ -4,9 +4,11 @@ import { GenomeBrowserPanel } from "@/components/genome-browser";
 import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views/entity-view-shell";
-import { ExperimentResourceCollection } from "@/components/views/experiment-resource-collection";
-import { ProteinStructureResourceCollection } from "@/components/views/protein-structure-resource-collection";
-import { ResourceChildCollection } from "@/components/views/resource-child-collection";
+import {
+  LazyExperimentResourceCollection,
+  LazyProteinStructureResourceCollection,
+  LazyResourceChildCollection,
+} from "@/components/organisms/taxon-views/lazy-tab-roots";
 import { genomeExperimentRql } from "@/lib/experiment-view";
 import {
   buildGenomeTabs,
@@ -84,7 +86,7 @@ export function GenomeMember({
   let content = <GenomeOverview genome={genome} />;
   if (activeTab === "amr") {
     content = (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         {...genomeChildCollections.amr}
         rql={genomeAmrRql(genome.genome_id)}
         genomeScoped
@@ -92,7 +94,7 @@ export function GenomeMember({
     );
   } else if (activeTab === "sequences") {
     content = (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         {...genomeChildCollections.sequences}
         rql={genomeSequenceRql(genome.genome_id)}
         genomeScoped
@@ -104,7 +106,7 @@ export function GenomeMember({
     content = <CircularViewerPanel genomeId={genome.genome_id} />;
   } else if (activeTab === "interactions") {
     content = (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         urlKey="interactions"
         resource="ppi"
         label="Interactions"
@@ -116,7 +118,7 @@ export function GenomeMember({
     );
   } else if (activeTab === "features") {
     content = (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         {...genomeChildCollections.features}
         rql={genomeFeatureRql(genome.genome_id)}
         defaultFilters={featureListDefaultFilters}
@@ -126,7 +128,7 @@ export function GenomeMember({
   } else if (activeTab === "proteins") {
     // `genomeProteinRql` pins PATRIC itself, so this tab has no default.
     content = (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         {...genomeChildCollections.proteins}
         rql={genomeProteinRql(genome.genome_id)}
         genomeScoped
@@ -134,14 +136,14 @@ export function GenomeMember({
     );
   } else if (activeTab === "domains") {
     content = (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         {...genomeChildCollections.domains}
         rql={genomeDomainsRql(genome.genome_id)}
       />
     );
   } else if (activeTab === "structures") {
     content = (
-      <ProteinStructureResourceCollection
+      <LazyProteinStructureResourceCollection
         baseRql={eq("protein_structure", "genome_id", genome.genome_id)}
         enableFacets={false}
         keywordMode="loaded"
@@ -149,7 +151,7 @@ export function GenomeMember({
     );
   } else if (activeTab === "experiments") {
     content = (
-      <ExperimentResourceCollection
+      <LazyExperimentResourceCollection
         baseRql={genomeExperimentRql(genome.genome_id)}
         enableFacets={false}
         keywordMode="loaded"

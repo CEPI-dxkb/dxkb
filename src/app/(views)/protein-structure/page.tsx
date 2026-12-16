@@ -8,8 +8,10 @@ import {
   proteinStructurePageTitle,
 } from "@/lib/protein-structure-view";
 import { getProteinStructures } from "@/lib/protein-structure-view/server";
-import { ProteinStructureCollection } from "./protein-structure-collection";
-import { ProteinStructureMember } from "./protein-structure-member";
+import {
+  LazyProteinStructureCollection,
+  LazyProteinStructureMember,
+} from "./lazy-protein-structure-roots";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,7 @@ export default async function ProteinStructurePage({
   }
   if (mode.kind === "collection") {
     return (
-      <ProteinStructureCollection
+      <LazyProteinStructureCollection
         initialState={parseProteinStructureCollectionState(params)}
       />
     );
@@ -51,10 +53,10 @@ export default async function ProteinStructurePage({
   const canonicalUrl = canonicalProteinStructureQuery(params, mode);
   if (canonicalUrl) redirect(canonicalUrl);
   if (mode.kind === "path") {
-    return <ProteinStructureMember workspacePath={mode.path} />;
+    return <LazyProteinStructureMember workspacePath={mode.path} />;
   }
   return (
-    <ProteinStructureMember
+    <LazyProteinStructureMember
       lookups={await getProteinStructures(mode.accessions)}
     />
   );

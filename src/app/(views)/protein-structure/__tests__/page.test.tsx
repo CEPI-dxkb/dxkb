@@ -65,7 +65,14 @@ describe("Protein Structure route", () => {
       "1ABC",
       "AF-P12345-F1",
     ]);
-    expect(screen.getByTestId("member")).toHaveTextContent("1ABC,AF-P12345-F1");
+    expect(await screen.findByTestId("member")).toHaveTextContent("1ABC,AF-P12345-F1");
+  });
+
+  it("renders the collection when no structure is named", async () => {
+    render(await ProteinStructurePage({ searchParams: Promise.resolve({}) }));
+    expect(await screen.findByTestId("collection")).toBeInTheDocument();
+    expect(screen.queryByTestId("member")).not.toBeInTheDocument();
+    expect(mocks.getProteinStructures).not.toHaveBeenCalled();
   });
 
   it("rejects invalid workspace paths without rendering a viewer", async () => {

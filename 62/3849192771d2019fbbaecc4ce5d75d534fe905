@@ -1,0 +1,21 @@
+src/app/services/(genomics)/similar-genome-finder/__tests__/similar-genome-finder-lazy-imports.test.ts
+  s_b89ec387e075f1::t_c301d31ea1915c 8-10
+src/app/services/(protein-tools)/meta-cats/lazy-meta-cats-groups-grid.tsx
+  s_b89ec387e075f1::t_9d942536bfb530 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "623849192771d2019fbbaecc4ce5d75d534fe905",
+  "prompts": {},
+  "sessions": {
+    "s_b89ec387e075f1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36cf5a77-b5f9-4c00-a18f-d302d9b64fc2",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

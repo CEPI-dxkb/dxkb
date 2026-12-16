@@ -7,7 +7,7 @@ import {
 } from "@/components/headers/page-header";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views/entity-view-shell";
-import { ResourceChildCollection } from "@/components/views/resource-child-collection";
+import { LazyResourceChildCollection } from "@/components/organisms/taxon-views/lazy-tab-roots";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
   epitopeAssayColumns,
@@ -56,7 +56,7 @@ function epitopeCrumbs(epitope: EpitopeViewRecord): PageHeaderCrumb[] {
 export function EpitopeMember({ epitope, activeTab }: EpitopeMemberProps) {
   const content =
     activeTab === "assays" ? (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         urlKey="assays"
         resource="epitope_assay"
         label="Assays"

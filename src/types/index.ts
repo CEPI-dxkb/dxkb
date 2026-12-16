@@ -27,6 +27,5 @@ export interface TaxonomySelectorProps {
   onChange?: (item: TaxonomyItem | null) => void;
   placeholder?: string;
   required?: boolean;
-  disabled?: boolean;
   className?: string;
 }

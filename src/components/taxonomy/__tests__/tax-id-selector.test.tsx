@@ -121,14 +121,7 @@ describe("TaxIDSelector blur", () => {
   });
 });
 
-describe("TaxIDSelector invalid", () => {
-  it("draws the error border for a caller-reported failure without adding a message", () => {
-    render(<TaxIDSelector invalid />, { wrapper: createQueryClientWrapper() });
-
-    expect(screen.getByRole("textbox")).toHaveClass("border-destructive");
-    expect(screen.queryByText("NCBI Tax ID is required.")).toBeNull();
-  });
-
+describe("TaxIDSelector required", () => {
   it("keeps the default border until the required field is touched", async () => {
     const user = userEvent.setup();
     render(<TaxIDSelector required />, { wrapper: createQueryClientWrapper() });

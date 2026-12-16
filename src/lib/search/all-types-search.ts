@@ -5,6 +5,7 @@ import { DataRepositoryError } from "@/lib/data-api/client";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
 import { cleanProteinFeatureValue } from "@/lib/protein-feature-view/display";
 import { isTaxonId, taxonViewHeader } from "@/lib/taxonomy-view";
+import { errorMessageOf } from "@/lib/utils";
 import {
   epitopeHref,
   epitopeIdFromRow,
@@ -83,7 +84,7 @@ export async function fetchTypeMatches(
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = errorMessageOf(error);
     throw new Error(
       `Could not reach the DXKB search service${reason ? ` (${reason})` : ""}. Check your connection and try again.`,
       { cause: error },

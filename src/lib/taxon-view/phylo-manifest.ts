@@ -8,6 +8,7 @@ import {
   responseErrorMessage,
 } from "@/lib/services/organisms/utils";
 import { createSharedCache } from "@/lib/shared-cache";
+import { errorMessageOf } from "@/lib/utils";
 
 import type { PhyloManifest } from "./tab-context";
 
@@ -59,8 +60,7 @@ async function readPhyloManifest(url: string): Promise<ManifestRead> {
     const failure = describeUpstreamFailure(error, "the BV-BRC phylogeny manifest", {
       timeoutMs: manifestFetchTimeoutMs,
     });
-    const message =
-      failure?.message ?? (error instanceof Error ? error.message : String(error));
+    const message = failure?.message ?? errorMessageOf(error);
     console.error(`phylo-manifest (${hostOf(url) ?? url}): ${message}`);
     return { manifest: null, transient: true };
   }

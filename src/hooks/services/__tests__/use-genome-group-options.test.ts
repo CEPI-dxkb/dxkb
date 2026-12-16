@@ -4,7 +4,18 @@ import { useGenomeGroupOptions } from "../use-genome-group-options";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
-import type { GenomeSummary } from "@/lib/services/genome";
+import {
+  getGenomeIdsFromGroup,
+  type GenomeSummary,
+} from "@/lib/services/genome";
+
+vi.mock("@/lib/services/genome", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/services/genome")>();
+  return {
+    ...actual,
+    getGenomeIdsFromGroup: vi.fn(actual.getGenomeIdsFromGroup),
+  };
+});
 
 const workspaceUrl = "/api/services/workspace";
 const byIdsUrl = "/api/services/genome/by-ids";
@@ -139,6 +150,18 @@ describe("useGenomeGroupOptions", () => {
     await waitFor(() => { expect(result.current.error).not.toBeNull(); });
     expect(result.current.error).toBe("Genome fetch failed");
     expect(result.current.options).toEqual([]);
+  });
+
+  it("names a failure that carries no message", async () => {
+    vi.mocked(getGenomeIdsFromGroup).mockRejectedValueOnce(new Error(""));
+
+    const { result } = renderHook(
+      () => useGenomeGroupOptions("/user/home/group1"),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.error).not.toBeNull(); });
+    expect(result.current.error).toBe("Genome group could not be loaded");
   });
 
   it("condenses a very long failure message", async () => {

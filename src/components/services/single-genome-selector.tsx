@@ -215,11 +215,7 @@ function useSingleGenomeSelector({
       (error: unknown) => ({ error }),
     );
     if ("error" in result) {
-      const message =
-        result.error instanceof Error
-          ? result.error.message
-          : "Failed to add genome";
-      toast.error(message);
+      toast.error(formatUserFacingErrorMessage(result.error, "Failed to add genome"));
     } else if (result.results.length === 0) {
       toast.error("Genome not found", {
         description: `${trimmed} was not found in BV-BRC`,

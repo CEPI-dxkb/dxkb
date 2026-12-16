@@ -36,6 +36,8 @@ export function useGenomeGroupOptions(
   return {
     options: data,
     isLoading: shouldFetch && isFetching,
-    error: error ? formatUserFacingErrorMessage(error, "") || null : null,
+    error: error
+      ? formatUserFacingErrorMessage(error, "Genome group could not be loaded")
+      : null,
   };
 }

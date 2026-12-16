@@ -391,6 +391,23 @@ describe("ResourceCollection generic collection, export and filter behaviour", (
     expect(screen.queryByTestId("detail")).not.toBeInTheDocument();
   });
 
+  it("condenses a very long full-detail error", () => {
+    useResourceCollection.mockReturnValueOnce({
+      ...collectionResult(),
+      detailError: new Error("x".repeat(500)),
+    });
+    render(
+      <ResourceCollection
+        profile={genomeCollectionProfile}
+        repository={repository()}
+        state={state}
+        onStateChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(`${"x".repeat(300)}…`)).toBeVisible();
+  });
+
   it("updates collection state when the server keyword changes", async () => {
     const onStateChange = vi.fn();
 

@@ -31,6 +31,8 @@ export function useFeatureGroupOptions(
   return {
     features: data,
     isLoading: shouldFetch && isFetching,
-    error: error ? formatUserFacingErrorMessage(error, "") || null : null,
+    error: error
+      ? formatUserFacingErrorMessage(error, "Feature group could not be loaded")
+      : null,
   };
 }

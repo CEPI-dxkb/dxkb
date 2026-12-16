@@ -4,11 +4,10 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { DownloadNameInput } from "@/lib/views/download-name";
 
 /**
- * The query of an outer list whose rows a table below lists data for (the
- * Genome list's related tabs): `ResourceCollection` merges these filters with
- * its own (its own value wins on a shared field) and names its downloads after
- * them all in field-name order, and takes the keyword and query flag only when
- * it has none of its own.
+ * The query of an outer list whose rows a table below lists data for.
+ * `ResourceCollection` merges these filters with its own (its own value wins),
+ * names downloads after them in field-name order, and takes the keyword and
+ * query flag only when it has none.
  */
 export type DownloadNameOuterScope = Pick<
   DownloadNameInput,
@@ -55,11 +54,11 @@ export function DownloadNameScopeProvider({
   outer,
   children,
 }: DownloadNameScopeProviderProps) {
-  // The value is keyed on the outer scope's content, not its identity: a caller
-  // builds `outer` from a state object every server render makes anew with
-  // equal filters, and a new context value re-renders every table below. The
-  // memo is explicit so this holds without the compiler, which Vitest does not
-  // run (download-name-scope.test.tsx counts the renders).
+  // Keyed on the outer scope's content, not its identity: a caller rebuilds
+  // `outer` with equal filters on every server render, and a new context value
+  // re-renders every table below. The explicit memo holds this without the
+  // compiler, which Vitest does not run (`download-name-scope.test.tsx` counts
+  // the renders).
   const outerKey = outerScopeKey(outer);
   const value = useMemo(
     () => ({ subject, outer: parseOuterScopeKey(outerKey) }),

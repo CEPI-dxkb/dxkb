@@ -52,10 +52,9 @@ interface CommandPaletteBodyProps {
 }
 
 /**
- * The dialog, commands and sign-out form of the global command palette.
- * Loaded by `CommandPalette` on first open, so cmdk and its dialog stack stay
- * out of every route's initial bundle. Stays mounted after that, so the
- * sign-out form exists whenever a command can submit it.
+ * The global command palette's dialog, commands and sign-out form, loaded on
+ * first open to keep cmdk out of every initial bundle. It stays mounted
+ * afterwards so the sign-out form exists whenever a command can submit it.
  */
 export function CommandPaletteBody({
   open,

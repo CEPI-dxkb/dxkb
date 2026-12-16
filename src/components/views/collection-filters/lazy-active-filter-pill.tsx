@@ -8,13 +8,9 @@ import { lazyModule } from "@/lib/lazy-module";
 import type { ActiveFilterPill } from "./active-filter-pill";
 import { MenuLoadError } from "./menu-load-error";
 
-// An active filter's pill (its popover and value list) for a page that draws none on first paint,
-// as the Workspace's Type filter does (it starts at "all" on every folder): a static import would
-// put the pill in that route's first-load chunk. The page preloads it when the pointer or the
-// focus reaches its Filters trigger, before any pick. One load, shared by the preload and the
-// pill. On `lazyModule` rather than `next/dynamic`, so a failed load stays in the toolbar instead
-// of reaching the route's error boundary. The collection pages, whose pills come from the URL,
-// import `ActiveFilterPill` directly.
+// Lazy so a page that draws no pill on first paint (the Workspace's Type filter) keeps it out of its
+// first-load chunk. On `lazyModule`, not `next/dynamic`, so a failed load stays in the toolbar
+// instead of reaching the route's error boundary.
 const activeFilterPillModule = lazyModule(() => import("./active-filter-pill"));
 
 /** Starts the pill's chunk loading before a pick draws it; a failed load is the pill's to report. */

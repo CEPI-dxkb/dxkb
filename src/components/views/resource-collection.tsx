@@ -91,13 +91,11 @@ export interface ResourceCollectionProfile<Row extends DataTableRow> {
     | CollectionDownloadSpec
     | ((state: CollectionState) => CollectionDownloadSpec);
   /**
-   * Where the table's saved column layout (visibility, order, widths) lives
-   * when it is not `collection:<resource>`. A scope that gives a column a
-   * different default than the same resource has elsewhere needs its own key:
-   * `diffBooleanOverrides` rewrites the whole visibility record against the
-   * writer's defaults, so two default sets under one key erase each other. The
-   * toolbar's favorite facets stay on `collection:<resource>`, since the facet
-   * set does not change with scope.
+   * Where the saved column layout lives when it is not `collection:<resource>`;
+   * favorite facets stay there. A scope whose column defaults differ from the
+   * resource's elsewhere needs its own key: `diffBooleanOverrides` rewrites the
+   * whole visibility record against the writer's defaults, so two default sets
+   * under one key erase each other.
    */
   layoutKey?: string;
 }
@@ -227,14 +225,10 @@ export interface ResourceCollectionProps<Row extends DataTableRow> {
   repository: DataRepository;
   state: CollectionState;
   /**
-   * `change.clearAll` (the toolbar's Clear all and the empty state's Clear
-   * filters) clears the keyword and every filter, a view's defaults included,
-   * and keeps the rql: the caller must not restore the defaults. A pick on a
-   * filter listed in `filtersBesideRql` (every wrapper lists them all, a
-   * default's included) keeps the rql and narrows it. Any
-   * other change that drops the rql (a pick on an unlisted filter, or one made
-   * before a Clear all reaches the URL) leaves the defaults for the caller to
-   * restore.
+   * `change.clearAll` keeps the rql and clears the keyword and every filter,
+   * defaults included, so the caller must not restore them. Any other change
+   * that drops the rql (a pick on a filter outside `filtersBesideRql`, or one
+   * made before a Clear all lands) leaves the defaults to the caller.
    */
   onStateChange: (
     state: CollectionState,
@@ -513,9 +507,9 @@ export function ResourceCollection<Row extends DataTableRow>({
       : undefined;
   const nameLabel = profile.exportFileName ?? profile.label;
   // An outer list's query (the Genome list's, on its related tabs) scopes these
-  // rows too: its filters are merged with this table's own (the table's value
-  // wins on a shared field) and the name lists them all in field-name order;
-  // its keyword and query flag apply only when this table has none of its own.
+  // rows too: its filters merge with the table's own (the table's wins) and the
+  // name lists them in field-name order; its keyword and query flag apply only
+  // when the table has none.
   const downloadNameBase = collectionDownloadFileNameBase({
     label: nameLabel,
     subject: downloadSubject,
@@ -564,8 +558,7 @@ export function ResourceCollection<Row extends DataTableRow>({
   });
 
   // The keyboard cursor is the surface's own state, apart from the selection
-  // and the detail target (plan §4, §8.3); the anchor is where a Shift range
-  // starts.
+  // and the detail target; the anchor is where a Shift range starts.
   const [cursorId, setCursorId] = useState<string | null>(null);
   const [anchorId, setAnchorId] = useState<string | null>(null);
   const [virtualizer, setVirtualizer] = useState<VirtualizerApi | null>(null);
@@ -746,8 +739,8 @@ export function ResourceCollection<Row extends DataTableRow>({
     />
   );
 
-  // Plan §1.1: under no results, the toolbar's Clear all again, offered when
-  // it is (a keyword or a filter; a hand-written query keeps its chip).
+  // Under no results, the toolbar's Clear all again, offered when it is (a
+  // keyword or a filter; a hand-written query keeps its chip).
   const emptyAction =
     toolbarKeyword || Object.keys(state.filters).length > 0 ? (
       <Button

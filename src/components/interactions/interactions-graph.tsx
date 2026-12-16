@@ -200,13 +200,9 @@ export function InteractionsGraph({
   const [bulkSelection, setBulkSelection] = useState<GraphSelection | null>(
     null,
   );
-  // The owner renders a write to `selected` in a transition (Next applies History API writes in
-  // one), so the single pick just made is held here until the prop catches up: the pane and canvas
-  // show it at once, and a quick Cmd/Ctrl-click after a plain one adds to it rather than to the old
-  // selection. The hold ends when `selected` moves off `basis`, the value the pick replaced. That is
-  // safe only because Next applies every History API write to one router-state hook and React
-  // renders pending transitions on one hook together, so `selected` jumps from `basis` straight to
-  // the last write and never rests on an in-between one.
+  // Next renders a `selected` write in a transition, so the pick just made is held until the prop leaves `basis` (a
+  // quick Cmd/Ctrl-click then adds to it). Safe only because pending History API writes render together, so
+  // `selected` never rests on an in-between write.
   const [pendingSelected, setPendingSelected] = useState<{
     ref: GraphSelectionRef | null;
     basis: GraphSelectionRef | null;

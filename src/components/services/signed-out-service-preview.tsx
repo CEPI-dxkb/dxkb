@@ -20,30 +20,18 @@ import { serviceCatalogEntryForPath } from "@/lib/services/catalog";
 import { toQueryString } from "@/lib/url";
 
 /**
- * How long the preview waits for the refreshed route to replace it before it
- * falls back to a full page load of whatever page the visitor is on by then.
- * The refresh normally lands in well under a second; this only matters when it
- * stalls or fails, so the visitor is never left on a "signed in" form that
- * stays locked.
+ * How long the preview waits for the refreshed route to replace it before a
+ * full page load of whatever page the visitor is on by then. A stalled or
+ * failed refresh would otherwise leave them on a form that stays locked.
  */
 const unlockFallbackMs = 8000;
 
 /**
- * What a signed-out visitor sees on a service page: the service's own heading
- * and summary (from `serviceCatalog`) and the sign-in form itself, in a
- * centered card. A `layout: "hero"` service (Vaxpipe) gets its page's
- * full-bleed hero band with the card overlapping its lower edge, as the
- * signed-in page draws it; every other service gets `ServiceHeader`. Signing in
- * unlocks the service in place: the session cookies are set, then
- * `router.refresh()` re-runs `ServiceSignInGate` (which reads them) and it
- * swaps this preview for the service form, on the same URL, so a
- * `?rerun_key=` is still there. Creating an account is a link to `/sign-up`,
- * which signs the new user in and returns here. It reads the pathname because
- * the category layout that renders it is not re-rendered when the visitor
- * moves between services in the same category. The hero layout and the generic
- * one render different root elements, so moving between a hero service and a
- * generic one while signed out remounts the form (typed input is lost; the
- * unlock fallback timer lives in the parent and still completes the unlock).
+ * What a signed-out visitor sees on a service page: its summary above a
+ * sign-in card. Signing in sets the cookies and `router.refresh()` re-runs
+ * `ServiceSignInGate`, which swaps in the form on the same URL (`?rerun_key=`
+ * survives); the pathname is read because the category layout does not
+ * re-render between services.
  */
 export function SignedOutServicePreview() {
   const pathname = usePathname();
@@ -64,11 +52,9 @@ export function SignedOutServicePreview() {
     latestDestination.current = destination;
   }, [destination]);
 
-  // The gate unmounts this preview once it has unlocked; then there is nothing to fall back from.
-  // The sign-in request can also outlive the preview (the visitor left the service while it was in
-  // flight). Only the fallback timer is tied to the preview's lifetime: `unlock` checks `mounted`
-  // before arming it, because a timer set after this cleanup would never be cleared and would
-  // hard-load the service the visitor left. The refresh does not depend on it (see `unlock`).
+  // Only the fallback timer is tied to the preview's lifetime, since the sign-in can outlive the
+  // preview. `unlock` checks `mounted` before arming it: a timer set after this cleanup would never
+  // be cleared and would hard-load the service the visitor left.
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -79,11 +65,10 @@ export function SignedOutServicePreview() {
   }, []);
 
   const unlock = () => {
-    // Refresh even when the preview is gone. The session cookie is set by now, and the refresh
-    // re-renders whichever route the visitor is on (it never navigates), so another category's gate
-    // unlocks and the navbar and `useAuth()` consumers see the user. Skipping it would leave the
-    // app signed out until a reload: `signIn` does not refresh, and the root layout is not
-    // re-rendered by a soft navigation.
+    // Refresh even when the preview is gone: it re-renders whichever route the visitor is on (never
+    // navigating), so another category's gate unlocks and `useAuth()` sees the user. `signIn` does
+    // not refresh and a soft navigation skips the root layout, so skipping this leaves the app
+    // signed out until a reload.
     startTransition(() => {
       router.refresh();
     });

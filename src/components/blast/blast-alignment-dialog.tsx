@@ -65,10 +65,8 @@ function HspAlignment({
 }
 
 /**
- * The text alignment of every HSP of a hit, in BLAST's block layout. Controlled:
- * it is open while `hit` is set, and `onClose` asks the owner to clear it. The
- * last hit it showed stays drawn after `hit` is cleared, so the content does not
- * empty out while the dialog's exit animation plays.
+ * Controlled: open while `hit` is set. The last hit stays drawn after `hit` clears, so the content does not empty out
+ * during the exit animation.
  */
 export function BlastAlignmentDialog({
   hit,

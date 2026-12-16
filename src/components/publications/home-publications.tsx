@@ -54,10 +54,8 @@ const PublicationCard = ({ item }: { item: Publication }) => (
 );
 
 /**
- * The home page's "DXKB Publications": papers and presentations by the DXKB
- * team, each card linking to the paper. Up to `publicationsPerRow` sit in one
- * centered row; more scroll as a carousel. Renders nothing when the list is
- * empty.
+ * The home page's "DXKB Publications": up to `publicationsPerRow` cards sit in one centered row,
+ * more scroll as a carousel.
  */
 const HomePublications = ({ items = dxkbPublications }: HomePublicationsProps) => {
   if (items.length === 0) return null;

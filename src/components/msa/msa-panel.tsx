@@ -77,12 +77,8 @@ function toSelectionInfo(
 }
 
 /**
- * react-msaview gives its alignment surface an `aria-label` but no role, which
- * axe reports as `aria-prohibited-attr`. The surface is a focusable widget that
- * handles its own keys (arrows, +/-, 0, Home, End, Escape), which is what
- * `application` means, and the library offers no prop for it, so the role is
- * set on its DOM from outside once the viewer has drawn the surface. React
- * does not manage the attribute, so it survives the viewer's re-renders.
+ * react-msaview's focusable, self-keyed surface has an `aria-label` but no role (axe `aria-prohibited-attr`) and no
+ * prop for one, so `application` is set on its DOM once drawn. React does not manage it, so it survives re-renders.
  */
 function giveSurfaceApplicationRole(host: HTMLElement): () => void {
   function apply(): boolean {
@@ -102,9 +98,8 @@ function giveSurfaceApplicationRole(host: HTMLElement): () => void {
 }
 
 /**
- * Fills its parent. The parent must give the host a definite height (a 0 px
- * host renders nothing). Load it through `LazyMsaPanel` so react-msaview, MUI,
- * emotion and mobx stay in a lazy chunk.
+ * The parent must give the host a definite height (a 0 px host renders nothing). Load it through `LazyMsaPanel` so
+ * react-msaview, MUI, emotion and mobx stay in a lazy chunk.
  */
 export default function MsaPanel({
   msa,

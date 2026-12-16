@@ -209,10 +209,10 @@ export function ActiveFilterPill({
 }
 
 /**
- * Pills behind "+N" are computed from a hidden row of every pill at natural
- * width; the pill whose popover is open always stays. `minTrackWidth` is the
- * track with "+N" alone, never under the unmeasured floor (0 until measured):
- * the track must not shrink below it, or its `overflow-hidden` cuts "+N" off.
+ * Pills behind "+N" come from a hidden row of every pill at natural width; the
+ * pill whose popover is open always stays. `minTrackWidth` (0 until measured)
+ * is the track with "+N" alone, never under `unmeasuredTrackFloor`: narrower,
+ * its `overflow-hidden` cuts "+N" off.
  */
 export function usePillOverflow(
   trackRef: RefObject<HTMLDivElement | null>,

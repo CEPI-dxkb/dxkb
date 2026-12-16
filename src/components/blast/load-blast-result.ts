@@ -19,10 +19,9 @@ export const maxBlastResultBytes = 30 * 1024 * 1024;
 export const metadataWaitMs = 10_000;
 
 /**
- * How long the `blast_out.json` body may go without a chunk before the read gives up. The workspace route bounds only
- * the wait for a response's headers, so a connection that stalls after them would leave the hits on their skeleton for
- * good. Each chunk that arrives starts the wait again, so a large file on a slow link still loads: it is a limit on
- * silence, not on the whole read.
+ * Longest silence the `blast_out.json` body may keep before the read fails; each chunk restarts it, so a slow large
+ * file still loads. The workspace route bounds only the header wait, so otherwise a stall after the headers leaves the
+ * hits on their skeleton.
  */
 export const resultReadIdleMs = 30_000;
 
@@ -67,9 +66,8 @@ function declaredSize(response: Response): number | null {
 }
 
 /**
- * The next chunk of `reader`. With `idle` set, a chunk that has not arrived within `idle.ms` cancels the reader (which
- * closes the connection) and fails the read, so a stalled body ends in an error the page can show. The timer lives
- * only while a read is pending: it is cleared by the chunk, the stream's failure (an abort) or its own firing.
+ * With `idle`, a chunk that misses `idle.ms` cancels the reader (closing the connection) and fails the read, so a
+ * stalled body ends in an error the page can show. The timer lives only while a read is pending.
  */
 async function readChunk(
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -96,12 +94,8 @@ async function readChunk(
 }
 
 /**
- * The body as text, refusing one over `maxBytes` before it is held whole. A
- * declared `content-length` is checked first, but production does not send one
- * (Next compresses a JSON response and drops the header), so the bytes are also
- * counted as they stream in and the read is cancelled at the limit. Bytes are
- * counted after decompression, which is what parsing has to hold. `idle`, when
- * given, ends a body that stops sending (see `readChunk`).
+ * The body as text, refused over `maxBytes` before it is held whole. Production sends no `content-length` (Next
+ * compresses JSON and drops it), so bytes are also counted after decompression as they stream, cancelling at the limit.
  */
 async function readTextWithinLimit(
   response: Response,
@@ -208,25 +202,9 @@ function answerWithin<T>(
 }
 
 /**
- * Reads and parses a BLAST job's result files from the workspace view route
- * (`Cache-Control: no-store`, so a re-run never reads a stale file). A module
- * function, not part of the component: it guards size before parsing and turns
- * a malformed file into a readable error, which the React Compiler would skip a
- * component for.
- *
- * Raw same-origin `fetch`, not `apiGet`, on purpose: `apiGet` reads the whole
- * body before returning, and the size guard needs the headers and the raw
- * stream. Do not swap it. A failure still goes through `apiGet`'s
- * `throwResponseError`, so an expired session reloads to sign in.
- *
- * The result file's body must keep arriving: `resultReadIdleMs` without a chunk
- * ends the read with an error, which the page shows with a Retry. The optional
- * metadata loads beside the result file, and the hits wait for it
- * at most `metadataWaitMs` after the result file is read; past that the hits
- * come without it. However the function exits (the hits, a failed or oversized
- * or malformed result file, an abort), the metadata read is stopped and the
- * listener on the caller's signal is removed, so a stalled metadata body is never
- * left open (each Retry would add another).
+ * Raw same-origin `fetch`, not `apiGet` (do not swap): the size guard needs headers and stream first, and a module
+ * function because `try…finally` would make the React Compiler skip a hook. Every exit aborts the metadata read and
+ * drops the signal listener, or each Retry leaks a stalled body.
  */
 export async function loadBlastResult(
   paths: { json: string; metadata: string },

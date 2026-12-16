@@ -46,11 +46,9 @@ function useDisclosure(): DisclosureState {
 }
 
 /**
- * Wraps a family card and owns whether its pathogens panel is open. The card
- * (a Server Component) arrives as `children`, so no taxon logic or card markup
- * ships to the client. While one panel is open the other cards in the
- * `group/grid` ancestor fade back; `data-open` is also what squares the open
- * card's bottom corners (`Card` variant `tile`, `group/disclosure`).
+ * Owns whether a family card's pathogens panel is open; the card arrives as `children` (a Server
+ * Component), so no taxon logic or card markup ships to the client. `data-open` fades the other
+ * cards in the `group/grid` ancestor and squares this card's bottom corners (`Card` variant `tile`).
  */
 export function FamilyPathogensDisclosure({
   children,

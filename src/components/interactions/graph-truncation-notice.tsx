@@ -26,14 +26,9 @@ interface GraphTruncationNoticeProps {
 }
 
 /**
- * One line over the top-left of the canvas, as the circular viewer's notice: the title, and a
- * "Why?" popover with the reason. A polite status, since a capped result is not an error. Its
- * container lets pointer events through to the canvas; only the trigger takes them back.
- *
- * It has no background of its own, so the red must clear 4.5:1 on the canvas fill: the dark
- * themes take `destructive-inverse` because plain `destructive` is 2.9:1 on bvbrc-dark
- * (`src/__tests__/graph-notice-contrast.test.ts` holds the pairs and notes the light-theme ones
- * left out). The trigger keeps a 24px hit area (WCAG 2.5.8) though its text is 11px.
+ * Its container passes pointer events to the canvas; only the trigger takes them. With no background, dark themes
+ * take `destructive-inverse` (plain `destructive` is 2.9:1 on bvbrc-dark, `graph-notice-contrast.test.ts`), and the
+ * trigger keeps a 24px hit area (WCAG 2.5.8).
  */
 export function GraphTruncationNotice({
   limit,

@@ -61,12 +61,9 @@ function Track() {
 }
 
 /**
- * The left column of the All Data Types page: a scroll timeline of the page,
- * one icon node per data type on a track that fills as the page scrolls; not
- * a tab rail. It collapses like every DXKB left column (chevron, `⌘B`/`Ctrl+B`,
- * the same remembered preference as the view rail) to the bare track of
- * icons, which keep a tooltip each. The nodes are one tab stop with roving
- * focus: arrows, Home and End move between them, Enter or Space jumps.
+ * The All Data Types page's left column: a scroll timeline of one icon node per data type, not a
+ * tab rail, collapsing to the bare icon track with the view rail's remembered preference and
+ * `⌘B`/`Ctrl+B`. The nodes are one tab stop with roving focus.
  */
 export function ResultsTimeline({
   types,

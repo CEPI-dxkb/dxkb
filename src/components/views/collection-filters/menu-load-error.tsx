@@ -5,11 +5,9 @@ import { PanelLoadError } from "@/components/detail-panel/panel-load-error";
 import type { LazyModule, LazyModuleLoad } from "@/lib/lazy-module";
 
 /**
- * The popup of a toolbar menu whose code did not load (a stale tab after a deploy asks for a chunk
- * that is gone): what did not load, the reason condensed, and a Retry, inside the menu's own
- * `Popover`. Drawn in place of the menu's popup by the loaders on `lazyModule`, whose failure
- * stays here rather than reaching the route's error boundary (as `React.lazy`'s did), so the
- * page keeps its state and the Retry can load the menu again.
+ * The popup of a toolbar menu whose code did not load (a stale tab after a deploy asks for a gone
+ * chunk), with the condensed reason and a Retry. The `lazyModule` loaders draw it instead of the
+ * popup, so a failure never reaches the route's error boundary.
  */
 export function MenuLoadError({
   name,

@@ -1,9 +1,8 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 /**
- * Shown in place of the Graph canvas when the browser cannot create a WebGL 2 context. It imports
- * nothing from Sigma, so it renders where Sigma's own modules cannot even load. `onReady` is never
- * called for it, which keeps the PNG export disabled.
+ * Imports nothing from Sigma, so it renders where Sigma's modules cannot load. `onReady` is never called for it,
+ * which keeps the PNG export disabled.
  */
 export function WebGl2Notice() {
   // Centered in the canvas box, clear of the truncation and layout column along its top; the

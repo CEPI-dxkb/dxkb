@@ -3,12 +3,9 @@
 import { useSyncExternalStore } from "react";
 import type { copilotMarkdownElement } from "./copilot-markdown";
 
-// The markdown renderer (react-markdown, remark, GFM) loads on its own, so the
-// `/copilot` page does not carry it in its first bundle. Import
-// `CopilotMarkdown` from here, never from `./copilot-markdown`, which would put
-// it back. A module-level store rather than `React.lazy`: a lazy component
-// suspends on its first render even once loaded, and a suspended answer shows
-// its fallback for a frame.
+// Import `CopilotMarkdown` from here, never from `./copilot-markdown`, which would put the renderer
+// back in the `/copilot` first bundle. A module-level store, not `React.lazy`, which suspends on
+// its first render even once loaded and flashes its fallback for a frame.
 type DrawMarkdown = typeof copilotMarkdownElement;
 
 let drawMarkdown: DrawMarkdown | null = null;
@@ -68,9 +65,8 @@ function notLoaded(): null {
 }
 
 /**
- * True once the renderer has loaded, or failed to. The panel holds the chat's
- * skeleton until then, so a stored answer never shows as plain text first and
- * nothing streams before the renderer is in. It never turns false again.
+ * True once the renderer has loaded, or failed to, and never false again. The panel holds the chat's
+ * skeleton until then, so a stored answer never shows as plain text first.
  */
 export function useCopilotMarkdownReady(): boolean {
   return useSyncExternalStore(subscribe, readSettled, notSettled);

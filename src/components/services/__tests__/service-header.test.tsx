@@ -52,11 +52,9 @@ describe("ServiceHeader", () => {
     expect(header).not.toHaveClass("border");
   });
 
-  // The old header's description was 16px (the body size, 24px line height)
-  // and `PageHeader`'s description wrapper alone is `text-sm`. The old
-  // description's `mb-4` collapsed into the header's `mb-6` (24px below, not
-  // 40: block margins collapse), whereas `PageHeader` is a flex container that
-  // contains its children's margins, so a `mb-4` here would add up to 40px.
+  // `PageHeader`'s description wrapper alone is `text-sm`. `PageHeader` is a
+  // flex container, so a `mb-4` under the description would add to its 24px
+  // `mb-6` (40px in all) instead of collapsing into it.
   it("keeps the description at 16px and adds no margin under it", () => {
     render(<ServiceHeader title="BLAST" description="Find." />);
     const description = screen.getByText(/^Find\./);
@@ -147,11 +145,9 @@ describe("ServiceHeader", () => {
     });
   });
 
-  // The header's old `.service-header a` rule painted every link under it, so
-  // the catalog's inline links took their look from it. Now each carries its own.
-  // `underline` at rest: the link color is 1.08:1 against the body text, so
-  // color alone does not mark a link in running text (WCAG 1.4.1, axe
-  // `link-in-text-block`); the old rule's `inline-flex` only made axe skip them.
+  // Each link carries its own look, with `underline` at rest: the link color is
+  // 1.08:1 against body text, so color alone fails WCAG 1.4.1 (axe
+  // `link-in-text-block`). `inline-flex` would only make axe skip the link.
   it("styles every link in a catalog description as a link", () => {
     for (const entry of Object.values(serviceCatalog)) {
       const { container, unmount } = render(<ServiceHeader {...entry} />);

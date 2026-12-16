@@ -152,11 +152,8 @@ interface LoadedGraph extends Pick<
 const defaultCameraState = { x: 0.5, y: 0.5, ratio: 1, angle: 0 };
 
 /**
- * A Sigma instance's first load takes the URL's camera (Back or a reload); a later load into the
- * same instance is new rows, for which an old camera means nothing, so it re-fits. Keyed by
- * instance because `SigmaContainer` copies the previous instance's camera onto a recreated one
- * (Strict Mode, an `options` change); the URL's camera is applied over that copy, and a first load
- * with none resets it to the default.
+ * A Sigma instance's first load takes the URL's camera (Back or reload); a later load is new rows, so it re-fits.
+ * Keyed by instance because `SigmaContainer` copies the old camera onto a recreated one (Strict Mode, new options).
  */
 function frameLoadedGraph(
   sigma: Sigma,
@@ -237,13 +234,8 @@ function GraphLoader({
 }
 
 /**
- * Recolors the loaded labels when the theme changes. A graph already in the color (the one
- * `GraphLoader` just built, or an empty one) is left alone.
- *
- * No `{ attributes: ["labelColor"] }` hint: with it Sigma redraws every node with indexation
- * skipped, which throws synchronously ("can't be repaint") for nodes it has not drawn yet, from a
- * load until its next frame. Without it Sigma re-indexes the nodes once, a cost a theme switch can
- * afford.
+ * No `{ attributes: ["labelColor"] }` hint: with it Sigma skips indexation and throws ("can't be repaint") for nodes
+ * not yet drawn, from a load until its next frame. A full re-index is a cost a theme switch can afford.
  */
 function LabelColorSync({ labelColor }: { labelColor: string }) {
   const sigma = useGraphSigma();
@@ -269,16 +261,9 @@ const redrawOptions = {
 };
 
 /**
- * Sigma re-measures its container only when it renders, and renders for a window resize alone, so
- * a column dragged wider or narrower would leave the canvas at its old size. This redraws whenever
- * the container changes size. A container with no size (a hidden tab) is skipped: Sigma throws when
- * it measures one.
- *
- * The redraw is synchronous: a ResizeObserver callback runs after layout and before paint, so the
- * frame that shows the new size already holds a canvas drawn for it. A scheduled refresh (what the
- * window listener does) would paint the old bitmap for one frame against the new box, so a column
- * drag made the nodes lag and snap, and it re-indexes every node and edge each time. Only the
- * label grid, which a plain redraw leaves for the old size, is rebuilt, once the size has settled.
+ * Sigma re-measures its container only on render, so this redraws on every container resize unless zero-sized (a
+ * hidden tab), which Sigma throws on. Synchronous because a ResizeObserver runs before paint; a scheduled refresh
+ * would paint the old bitmap for a frame, so nodes lag and snap.
  */
 function ContainerResizeSync() {
   const sigma = useGraphSigma();
@@ -305,13 +290,10 @@ function ContainerResizeSync() {
 
 const cameraWriteDelayMs = 250;
 
-/** The page and tab a camera report belongs to; the report is dropped if either has changed. */
-
 /**
- * Sigma emits "updated" every frame of a pan or zoom, so this reports only once the camera rests.
- * Unmounting cancels a pending report rather than flushing it: after a link click it would land on
- * the next page's URL. Next pushes that URL during commit, before this effect's cleanup runs, so a
- * timer that falls due in between is dropped by comparing the page and tab it was scheduled on.
+ * Reports only once the camera rests, since Sigma emits "updated" every frame. Unmounting cancels a pending report
+ * instead of flushing it; Next pushes the next URL before this cleanup, so a timer due in between is dropped by
+ * comparing its page and tab.
  */
 function CameraReporter({
   onCameraChange,
@@ -348,12 +330,9 @@ interface TooltipState {
   edge?: GEdge;
 }
 
-// Sigma turns a second click inside its double-click window into `doubleClick*` (never `click*`)
-// and zooms. A quick Cmd/Ctrl pair must still toggle twice, so an additive double-click is handled
-// as a click with sigma's zoom suppressed; a plain double-click keeps zooming. Sigma applies its
-// drag check (`draggedEvents`) only to `click`, so a Cmd press-drag-release within 300 ms of a
-// Cmd-click also arrives as `doubleClick*`: it is told apart by how far the pointer moved from
-// where it was pressed, and a drag neither toggles nor zooms.
+// Sigma turns a second click in its double-click window into a zooming `doubleClick*`, so an additive one is handled
+// as a click without the zoom (a quick Cmd/Ctrl pair toggles twice). Sigma's drag check skips `doubleClick*`, so
+// pointer travel tells a Cmd drag from a click.
 const dragTolerancePx = 4;
 
 interface PressPoint {

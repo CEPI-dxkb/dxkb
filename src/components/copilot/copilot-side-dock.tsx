@@ -22,12 +22,10 @@ const CopilotPanel = dynamic(
 );
 
 /**
- * The side panel: a column under the navbar on the edge tab's side. From `lg` up it does not cover
- * the page (`CopilotDockShell` gives the page's `main` a margin of the same width); below, it
- * overlays the page, at most the viewport wide. Minimized, it slides off its edge but stays mounted
- * (chat, scroll and draft kept), inert and, once the slide ends, hidden. Opening and restoring move
- * focus to the composer; Escape inside it closes it. Its width (`--dock-width`) and top
- * (`--dock-top`) come from the shell.
+ * The side panel under the navbar on the edge tab's side, sized by the shell's `--dock-width` and
+ * `--dock-top`. From `lg` up `CopilotDockShell` gives `main` a matching margin, below it overlays
+ * the page; minimized, it stays mounted (chat, scroll, draft kept) but inert and, after the slide,
+ * hidden.
  */
 export function CopilotSideDock({
   side,

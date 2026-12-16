@@ -22,14 +22,9 @@ interface GraphColumnsProps {
 }
 
 /**
- * The Graph view's three columns: the protein list, the canvas and the selection details. The two
- * side columns are dragged (or arrow-keyed, with a handle focused) between their limits and keep
- * their pixel width when the window changes size, so the canvas takes the difference. Double-click
- * a handle to restore its column's default. The widths are saved as a device preference.
- *
- * Each slot must fill its panel (`h-full`): the panel is the sized box, not the content. The Graph's
- * `GridCard` draws the one frame around the toolbar and all three columns; the resize handles draw
- * the dividers, so neither this nor a slot draws an outer border of its own.
+ * The side columns keep their pixel width when the window resizes, so the canvas takes the difference. Each slot
+ * must fill its panel (`h-full`), and neither this nor a slot draws an outer border: the `GridCard` and handles draw
+ * the frame and dividers.
  */
 export function GraphColumns({ list, canvas, details }: GraphColumnsProps) {
   // The library writes a panel's id straight into the DOM, so namespace it per instance.
@@ -69,10 +64,8 @@ export function GraphColumns({ list, canvas, details }: GraphColumnsProps) {
             saveWidths();
             return;
           }
-          // A programmatic resize is not reported as the user's, but a reset's is saved too: both
-          // widths, because a column that cannot take its default (the other would drop under its
-          // minimum) is moved by the library together with its neighbour. The widths the callback
-          // reads are still the old ones, so they are read on the next frame, once drawn.
+          // A reset's programmatic resize is saved too, both widths, since the library may move the neighbour with a
+          // column that cannot take its default. The callback still sees the old widths, so they are read next frame.
           if (!savingReset.current) return;
           savingReset.current = false;
           requestAnimationFrame(saveWidths);

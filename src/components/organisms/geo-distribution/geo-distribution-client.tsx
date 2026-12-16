@@ -99,11 +99,9 @@ export function GeoDistributionClient({
   // when the county query failed (it shows the failure and its Retry).
   const stateViewAvailable = isStateViewAvailable(data);
 
-  // The component is keyed by scope, so a refresh of the same scope can hand
-  // this instance data with no county genomes while the stored view is
-  // "state". The stored view is left alone (the State view shows again if the
-  // counties return); what renders never is the State view without counties
-  // or a county failure to show.
+  // A refresh of the same scope (the component is keyed by it) can bring data with no county
+  // genomes while the stored view is "state". The stored view is kept so State returns with the
+  // counties, but never rendered without counties or a county failure to show.
   const mapState =
     storedMapState.view === "state" && !stateViewAvailable
       ? defaultMapState(data)

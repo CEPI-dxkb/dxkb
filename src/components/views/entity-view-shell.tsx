@@ -49,8 +49,8 @@ export interface EntityViewShellProps<Key extends string = string> {
   tabs: readonly EntityViewTab<Key>[];
   /**
    * Availability deltas merged onto `tabs` once they resolve, for a rail whose
-   * availability needs a slow lookup. Only the tab rail suspends on them,
-   * showing `tabs` meanwhile, so the header and content never wait. Must not reject.
+   * availability needs a slow lookup. Only the tab rail suspends on them (showing
+   * `tabs` meanwhile), so the header and content never wait; the promise must not reject.
    */
   streamedAvailability?: Promise<TabAvailabilityMap<Key>>;
   activeTab: Key;

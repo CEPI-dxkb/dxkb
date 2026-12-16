@@ -1,4 +1,3 @@
-// Typing: Plan A (one constrained `asAssemblyParamsForm` adapter with a single cast); lint- and typecheck-clean, so no controlled bindings.
 import { useId } from "react";
 import type { ReactFormExtendedApi } from "@tanstack/react-form";
 import { ChevronDown } from "lucide-react";
@@ -64,9 +63,9 @@ export type AssemblyParamsForm = ReactFormExtendedApi<
 
 /**
  * The one typed boundary between a service's own form and the shared assembly fields.
- * `ReactFormExtendedApi` is invariant in its 12 generics, so a service form is never assignable to
- * `AssemblyParamsForm`; the parameter type checks that the form's values carry every shared field with
- * the shared type, which is what makes the cast safe at runtime.
+ * `ReactFormExtendedApi` is invariant in its 12 generics, so no service form is assignable to
+ * `AssemblyParamsForm`; the parameter type checks that its values carry every shared field, which
+ * makes the cast safe.
  */
 export function asAssemblyParamsForm(form: {
   state: { values: AssemblyParamsValues };

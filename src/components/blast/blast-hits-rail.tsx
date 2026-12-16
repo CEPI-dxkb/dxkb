@@ -40,9 +40,8 @@ import { blastCopyColumns, type BlastTableRow } from "./blast-hits-table";
 const extraEnabledActionIds = ["features"] as const;
 
 /**
- * The Download tile's formats. Text and CSV are the hit table, written here from the loaded hits (`hitTableFile`);
- * Excel needs the data service's writer, which knows nothing of a BLAST file, so it is left out. The FASTA formats
- * are the feature collection's, fetched through the shared collection download.
+ * Text and CSV are the hit table, written in the browser (`hitTableFile`); Excel is left out because the data
+ * service's writer knows nothing of a BLAST file. FASTA comes from the feature collection's shared download.
  */
 const hitDownloadSpec: ResolvedCollectionDownloadSpec = {
   tableFormats: ["tsv", "csv"],
@@ -154,11 +153,8 @@ function runBlastAction(
 }
 
 /**
- * Why each action cannot run, or nothing: the id actions share one reason
- * (`featureActionBlockedReason`), COPY waits only while the lookup runs (its
- * Genome, Product, Gene and RefSeq locus tag cells would be blank, as the
- * Download tile is held for the same lookup), and FEATURE and GENOME need
- * a BV-BRC subject.
+ * The id actions share `featureActionBlockedReason`, COPY waits while the lookup runs (its name cells would be blank),
+ * and FEATURE and GENOME need a BV-BRC subject.
  */
 function blastDisabledActions(
   selectedRows: readonly BlastTableRow[],
@@ -221,13 +217,8 @@ interface BlastHitsRailProps {
 }
 
 /**
- * The BLAST results' action rail, beside `ResourceWorkspace`'s Hide toggle: one Download tile that is the whole
- * download story, as on a collection page (the shared `CollectionDownloadAction` over the hits themselves: Selected
- * n or All, where All is every hit the keyword and filters keep; Text and CSV write the hit table in the browser,
- * DNA and Protein FASTA fetch the hits' subject features through the shared collection download), then the Features
- * tab's selection actions (COPY, SERVICES, FEATURE, FEATURES, GENOME, FASTA, ID MAP, GROUP, as the policy
- * shows them for `genome_feature`). Hits are de-duplicated to features for every id action and for the FASTA files,
- * so a subject several queries found counts once; COPY and the hit table write every hit row.
+ * The shared Download tile, then the Features tab's selection actions for `genome_feature`. Id actions and FASTA count
+ * a subject several queries found once; COPY and the hit table write every hit row.
  */
 export function BlastHitsRail({
   selectedRows,
@@ -299,9 +290,8 @@ export function BlastHitsRail({
           ids: selectedRows.map((row) => row.key),
           isAllPagesSelected: false,
         }}
-        // A query-backed scope, so "All" meets the all-results limits (a table file up to 2.5 million rows, a sequence
-        // file 10,000) and not the 10,000-row selection cap: a search over several queries can pass 10,000 hits. The tile
-        // sends `total`, and `download` below reads every shown hit from a scope that is not "selected".
+        // A query-backed scope, so "All" meets the all-results limits, not the 10,000-row selection cap: several queries
+        // can pass 10,000 hits. `download` reads every shown hit from a scope that is not "selected".
         allResults={{ scope: { kind: "query" }, total: shownRows.length }}
         isPlaceholderData={false}
         visibleColumnIds={visibleColumnIds}

@@ -73,11 +73,9 @@ export function GenomeTable({
       sortDir === null
         ? genomes
         : [...genomes].sort((a, b) => {
-            // Equal names fall back to the id, so a re-sort is stable and the
-            // GenBank/RefSeq copies of one genome always come in the same order.
-            // Ids compare as strings, like the server's sort(+genome_name,
-            // +genome_id), so the first client sort keeps the server's order of
-            // ties instead of swapping "x.9" and "x.10".
+            // Ties on name fall back to the id so a re-sort is stable. Ids compare as strings, like
+            // the server's sort(+genome_name, +genome_id), so the first client sort keeps its tie
+            // order instead of swapping "x.9" and "x.10".
             const cmp =
               a.genome_name.localeCompare(b.genome_name) ||
               a.genome_id.localeCompare(b.genome_id);
@@ -124,20 +122,10 @@ export function GenomeTable({
         <colgroup>
           {showType && <col className="w-28" />}
           <col />
-          {/* The accession column shows only when the scroll container above
-              (not the viewport: on desktop the card sits in a narrow column,
-              and the container is about 26px narrower than the card) is at
-              least @md (448px) wide, so Genome Name keeps at least 160px beside
-              the Type column (112px, on the All tab only) and this column
-              (144px: its header label needs about 138px). One pixel wide
-              below that, because WebKit treats `width: 0` on a `<col>` as
-              unset under `table-layout: fixed`, and since this column's cells
-              are display:none there, nothing else gives it a width: it takes
-              an auto share and splits the width left over beside the Type
-              column with Genome Name, while 1px is honored; and still not
-              display:none on the col, because the empty row's colSpan would
-              then make the table grid add an implicit extra column that takes
-              half of the Genome Name column's width. */}
+          {/* The accession column needs a scroll container at least @md (448px) wide, so Genome Name
+              keeps 160px. Below that the col is 1px, not `width: 0` (WebKit reads it as unset under
+              `table-layout: fixed`) and not display:none (the empty row's colSpan would add an
+              implicit column). */}
           <col className="w-px @md:w-36" />
         </colgroup>
         <TableHeader variant="muted" className="sticky top-0 z-10">

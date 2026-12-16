@@ -1,0 +1,21 @@
+src/lib/services/__tests__/genome.test.ts
+  s_5cb1ef55dbb503::t_8c96912b3eeaf9 254-294
+src/lib/services/genome.ts
+  s_5cb1ef55dbb503::t_8c96912b3eeaf9 49-50,52-54,65-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b537fbccd1dcf392f2f3bd970ab622d53fe96088",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

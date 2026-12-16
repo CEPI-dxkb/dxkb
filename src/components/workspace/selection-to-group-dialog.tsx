@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WorkspaceObjectSelector } from "./workspace-object-selector";
 import type { WorkspaceSelectorPreset } from "./workspace-selector-presets";
+import { formatInteger } from "@/lib/number-format";
 import { sanitizePathSegment } from "@/lib/services/workspace/path-utils";
 import { isSelectableOutputFolder } from "@/lib/services/workspace/picker-views";
 
@@ -144,7 +145,7 @@ function SelectionToGroupForm({
       <DialogHeader>
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>
-          {ids.length.toLocaleString()} selected {selectionLabel}
+          {formatInteger(ids.length)} selected {selectionLabel}
         </DialogDescription>
       </DialogHeader>
 

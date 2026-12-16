@@ -9,6 +9,7 @@ import {
   upstreamServices,
   upstreamTimeoutMs,
 } from "@/lib/api/upstream-failure";
+import { formatInteger } from "@/lib/number-format";
 import {
   downloadFormats,
   downloadUnavailableReason,
@@ -743,7 +744,7 @@ export class ServerDataRepository {
           : null;
       if (overflowReason)
         throw new DataApiValidationError(
-          `${overflowReason} (the query now matches more than ${idLimit.toLocaleString("en-US")} rows).`,
+          `${overflowReason} (the query now matches more than ${formatInteger(idLimit)} rows).`,
         );
       if (ids.length === 0) {
         throw new DataApiError(
@@ -843,7 +844,7 @@ export class ServerDataRepository {
     });
     if (reason)
       throw new DataApiValidationError(
-        `${reason} (the query now matches ${total.toLocaleString("en-US")} rows).`,
+        `${reason} (the query now matches ${formatInteger(total)} rows).`,
       );
   }
 

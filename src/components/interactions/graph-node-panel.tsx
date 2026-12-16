@@ -16,6 +16,7 @@ import {
   type Partner,
 } from "@/lib/interactions/node-insight";
 import type { GEdge, GNode } from "@/lib/interactions/types";
+import { formatInteger } from "@/lib/number-format";
 
 import {
   EvidenceSwatch,
@@ -293,7 +294,7 @@ export function GraphNodePanel({
             }}
             className="self-start rounded-sm text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            Show all {filtered.length.toLocaleString()}
+            Show all {formatInteger(filtered.length)}
           </button>
         )}
         {filtered.length === 0 && (

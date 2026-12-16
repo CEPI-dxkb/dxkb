@@ -14,6 +14,7 @@ import {
   experimentCollectionScopeRql,
   maxBiosetScopeExperiments,
 } from "@/lib/experiment-view";
+import { formatInteger } from "@/lib/number-format";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { CollectionState } from "@/lib/views/collection-state";
 
@@ -128,7 +129,7 @@ export function ExperimentBiosetCollection({
           <AlertDescription>
             {refineHref ? (
               <p>
-                {ids.length.toLocaleString()} Experiments match, more than one
+                {formatInteger(ids.length)} Experiments match, more than one
                 Biosets query can name.{" "}
                 <Link
                   href={refineHref}
@@ -140,7 +141,7 @@ export function ExperimentBiosetCollection({
               </p>
             ) : (
               <p>
-                {ids.length.toLocaleString()} Experiments match, more than one
+                {formatInteger(ids.length)} Experiments match, more than one
                 Biosets query can name. Add a keyword or filter to narrow the
                 results.
               </p>

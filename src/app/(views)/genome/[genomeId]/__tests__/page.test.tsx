@@ -79,6 +79,21 @@ vi.mock("@/components/views/resource-child-collection", async () => {
     ),
   };
 });
+// The member page reaches these tables through their lazy wrappers. jsdom cannot finish loading a
+// lazy root while the page's `use(lineage)` is pending (the render never retries), and
+// `lazy-tab-roots.test.tsx` covers the loading, so each wrapper stands in the table mocked above.
+vi.mock("@/components/organisms/taxon-views/lazy-tab-roots", async () => {
+  const { ExperimentResourceCollection } = await import(
+    "@/components/views/experiment-resource-collection"
+  );
+  const { ResourceChildCollection } = await import(
+    "@/components/views/resource-child-collection"
+  );
+  return {
+    LazyExperimentResourceCollection: ExperimentResourceCollection,
+    LazyResourceChildCollection: ResourceChildCollection,
+  };
+});
 
 import GenomePage, { generateMetadata } from "../page";
 

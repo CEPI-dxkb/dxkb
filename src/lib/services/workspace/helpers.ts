@@ -230,9 +230,9 @@ export function dedupeKeepOrder(values: string[]): string[] {
 
 /**
  * Normalized paths of folder items, to check which are non-empty when
- * confirming delete.
+ * confirming delete (`useDeleteFolderCheck`).
  */
-export function getFolderPathsFromItems(items: WorkspaceItem[]): string[] {
+export function getFolderPathsFromItems(items: readonly WorkspaceItem[]): string[] {
   const paths: string[] = [];
   for (const item of items) {
     if (!item.path || !isFolder(item.type)) continue;
@@ -240,37 +240,6 @@ export function getFolderPathsFromItems(items: WorkspaceItem[]): string[] {
     if (normalized) paths.push(normalized);
   }
   return paths;
-}
-
-/**
- * Which folder paths are non-empty, given a function that lists a folder; the
- * AbortSignal cancels when the dialog closes.
- */
-export async function getNonEmptyFolderPaths(
-  folderPaths: string[],
-  listFolder: (path: string) => Promise<WorkspaceItem[]>,
-  options?: { signal?: AbortSignal },
-): Promise<string[]> {
-  if (options?.signal?.aborted) {
-    throw new DOMException("Aborted", "AbortError");
-  }
-
-  const results = await Promise.all(
-    folderPaths.map(async (folderPath) => {
-      try {
-        const listing = await listFolder(folderPath);
-        if (options?.signal?.aborted) {
-          throw new DOMException("Aborted", "AbortError");
-        }
-        return listing.length > 0 ? folderPath : null;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") throw err;
-        return null;
-      }
-    }),
-  );
-
-  return results.filter((p): p is string => p !== null);
 }
 
 /** Path of the sibling job_result item for a dot-folder path, if present. */

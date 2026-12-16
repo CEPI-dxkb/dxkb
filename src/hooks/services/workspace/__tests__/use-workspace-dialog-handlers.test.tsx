@@ -95,7 +95,7 @@ describe("useWorkspaceDialogHandlers", () => {
 
   it("handleConfirmDelete calls repository.delete with item paths", async () => {
     const item = makeItem({ name: "to-delete.txt", path: "/testuser/home/to-delete.txt" });
-    mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+    mockActiveDialog.value = { type: "delete", items: [item] };
     const repo = new InMemoryWorkspaceRepository();
 
     const { result } = renderHook(
@@ -124,7 +124,7 @@ describe("useWorkspaceDialogHandlers", () => {
       items: [makeItem({ name: "no-path", path: "" })],
     },
   ])("handleConfirmDelete closes dialog when $name", async ({ items }) => {
-    mockActiveDialog.value = { type: "delete", items, nonEmptyPaths: [] };
+    mockActiveDialog.value = { type: "delete", items };
     const repo = new InMemoryWorkspaceRepository();
 
     const { result } = renderHook(
@@ -354,42 +354,6 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
-  it("dispatches SET_DELETE_NON_EMPTY_PATHS for the folders that hold something", async () => {
-    const fullFolder = makeItem({
-      name: "full-folder",
-      path: "/testuser/home/full-folder",
-      type: "folder",
-    });
-    const emptyFolder = makeItem({
-      name: "empty-folder",
-      path: "/testuser/home/empty-folder",
-      type: "folder",
-    });
-    const plainFile = makeItem({ name: "a.txt", path: "/testuser/home/a.txt" });
-
-    mockActiveDialog.value = {
-      type: "delete",
-      items: [fullFolder, emptyFolder, plainFile],
-      nonEmptyPaths: [],
-    };
-    const repo = new InMemoryWorkspaceRepository({
-      directories: {
-        "/testuser/home/full-folder": [{ name: "inner.txt", type: "txt" }],
-      },
-    });
-
-    renderHook(() => useWorkspaceDialogHandlers(defaultOptions()), {
-      wrapper: makeWrapper(repo),
-    });
-
-    await waitFor(() => {
-      expect(mockDispatch).toHaveBeenCalledWith({
-        type: "SET_DELETE_NON_EMPTY_PATHS",
-        paths: ["/testuser/home/full-folder"],
-      });
-    });
-  });
-
   it("copy onError with overwrite error code -32603 shows 'Can not overwrite'", async () => {
     const item = makeItem({ name: "dup.txt", path: "/testuser/home/dup.txt" });
     mockActiveDialog.value = { type: "copy", items: [item], mode: "copy" };
@@ -507,7 +471,7 @@ describe("useWorkspaceDialogHandlers", () => {
 
   it("delete mutation onError shows toast.error", async () => {
     const item = makeItem({ name: "undel.txt", path: "/testuser/home/undel.txt" });
-    mockActiveDialog.value = { type: "delete", items: [item], nonEmptyPaths: [] };
+    mockActiveDialog.value = { type: "delete", items: [item] };
     const repo = new InMemoryWorkspaceRepository({
       errors: { delete: new Error("Permission denied") },
     });
@@ -567,7 +531,6 @@ describe("useWorkspaceDialogHandlers", () => {
     mockActiveDialog.value = {
       type: "delete",
       items: [protectedItem],
-      nonEmptyPaths: [],
     };
     const repo = new InMemoryWorkspaceRepository();
 
@@ -604,7 +567,6 @@ describe("useWorkspaceDialogHandlers", () => {
     mockActiveDialog.value = {
       type: "delete",
       items: [ordinaryItem, protectedItem],
-      nonEmptyPaths: [],
     };
     const repo = new InMemoryWorkspaceRepository();
 

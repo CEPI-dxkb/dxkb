@@ -6,38 +6,29 @@ import { useCopilotChat } from "@/hooks/copilot/use-copilot-chat";
 import { useCopilotModels } from "@/hooks/copilot/use-copilot-queries";
 import { writeStorageItem } from "@/lib/browser-storage";
 import { resolveCopilotModel } from "@/lib/copilot/models";
+import { sessionStorageKey } from "@/lib/copilot/paths";
 import { isCopilotTurnActive } from "@/lib/copilot/turn";
 import type { CopilotModel } from "@/lib/copilot/types";
-import type {
-  CopilotRuntimeState,
-  PendingSessionAction,
-} from "./copilot-provider";
+import type { CopilotRuntimeState } from "./copilot-provider";
 
 const modelStorageKey = "dxkb-copilot-model";
 const emptyModels: CopilotModel[] = [];
 
-function sessionStorageKey(username: string): string {
-  return `dxkb-copilot-session:${username}`;
-}
-
 interface ActiveCopilotRuntimeProps {
   username: string;
   active: boolean;
-  pendingSessionAction: PendingSessionAction | null;
-  onConsumePendingSessionAction: (action: PendingSessionAction) => void;
   onRuntimeChange: (state: CopilotRuntimeState) => void;
 }
 
 /**
  * Heavy Copilot runtime (chat SSE streaming, models query, session persistence).
- * Loaded lazily via `next/dynamic` only when a user is signed in (`available`),
- * keeping the chat/SSE/turn bundle out of signed-out visits on every route.
+ * Loaded lazily via `next/dynamic` on the first use (a surface opens or the
+ * `/copilot` page shows) and then kept mounted, so the chat/SSE/turn bundle is
+ * not fetched on document loads where Copilot stays closed.
  */
 export function ActiveCopilotRuntime({
   username,
   active,
-  pendingSessionAction,
-  onConsumePendingSessionAction,
   onRuntimeChange,
 }: ActiveCopilotRuntimeProps) {
   const storageKey = sessionStorageKey(username);
@@ -53,32 +44,16 @@ export function ActiveCopilotRuntime({
   const chat = useCopilotChat(username);
   const turnActive = isCopilotTurnActive(chat.active?.turn ?? null);
 
-  const actionsRef = useRef({ storageKey, chat });
+  const actionsRef = useRef({ chat });
   useEffect(() => {
-    actionsRef.current = { storageKey, chat };
+    actionsRef.current = { chat };
   });
 
   useEffect(() => {
-    if (pendingSessionAction !== null) {
-      if (pendingSessionAction.type === "select") {
-        writeStorageItem(storageKey, pendingSessionAction.sessionId);
-      } else {
-        writeStorageItem(storageKey, crypto.randomUUID());
-        actionsRef.current.chat.dismissError();
-      }
-      onConsumePendingSessionAction(pendingSessionAction);
-      return;
-    }
     if (active && sessionId === null) {
       writeStorageItem(storageKey, crypto.randomUUID());
     }
-  }, [
-    active,
-    storageKey,
-    sessionId,
-    pendingSessionAction,
-    onConsumePendingSessionAction,
-  ]);
+  }, [active, storageKey, sessionId]);
 
   const {
     active: chatActive,
@@ -88,16 +63,8 @@ export function ActiveCopilotRuntime({
   } = chat;
 
   useEffect(() => {
-    if (pendingSessionAction !== null) return;
     onRuntimeChange({
       sessionId,
-      selectSession: (next) => {
-        writeStorageItem(actionsRef.current.storageKey, next);
-      },
-      newChat: () => {
-        writeStorageItem(actionsRef.current.storageKey, crypto.randomUUID());
-        actionsRef.current.chat.dismissError();
-      },
       models,
       modelsError,
       modelsLoading,
@@ -127,7 +94,6 @@ export function ActiveCopilotRuntime({
       turnActive,
     });
   }, [
-    pendingSessionAction,
     onRuntimeChange,
     sessionId,
     models,

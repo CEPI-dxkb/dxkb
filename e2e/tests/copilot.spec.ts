@@ -1,4 +1,5 @@
 import { test, expect, applyBackendMocks } from "../mocks/backends";
+import type { Response } from "@playwright/test";
 import type { JsonOverride } from "../mocks/backends";
 import { CopilotPage } from "../pages";
 import {
@@ -285,6 +286,38 @@ test.describe("Copilot", () => {
         pageContext: expect.stringContaining("their list of submitted jobs"),
       }),
     ]);
+  });
+
+  test("fetches the chat runtime only when the chat first opens", async ({ page }) => {
+    await applyBackendMocks(page, { overrides: allOverrides });
+    // Chunk names are hashed, so the runtime chunk is found by a string only its module holds (the model storage key).
+    const runtimeMarker = "dxkb-copilot-model";
+    const readChunk = async (response: Response): Promise<string | null> => {
+      try {
+        return (await response.text()).includes(runtimeMarker) ? response.url() : null;
+      } catch {
+        return null;
+      }
+    };
+    const chunkReads: Promise<string | null>[] = [];
+    page.on("response", (response) => {
+      const { pathname } = new URL(response.url());
+      if (pathname.startsWith("/_next/static/chunks/") && pathname.endsWith(".js")) {
+        chunkReads.push(readChunk(response));
+      }
+    });
+    const runtimeChunks = async () =>
+      (await Promise.all(chunkReads)).filter((url) => url !== null);
+
+    const copilot = new CopilotPage(page);
+    await copilot.goto();
+    await expect(copilot.launcher).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await runtimeChunks()).toEqual([]);
+
+    await copilot.open();
+    await expect(copilot.emptyState).toBeVisible();
+    await expect.poll(async () => (await runtimeChunks()).length).toBeGreaterThan(0);
   });
 
   test("keeps the conversation when moved to the floating window", async ({ page }) => {

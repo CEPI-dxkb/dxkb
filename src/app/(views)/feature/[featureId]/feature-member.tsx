@@ -6,11 +6,13 @@ import {
   PageHeaderDetails,
 } from "@/components/headers/page-header";
 import { diffTabAvailability } from "@/components/organisms/landing-shell/tab-availability-delta";
+import {
+  LazyProteinStructureResourceCollection,
+  LazyResourceChildCollection,
+} from "@/components/organisms/taxon-views/lazy-tab-roots";
 import { viewIcons } from "@/components/views/view-icons";
 import { EntityViewShell } from "@/components/views/entity-view-shell";
 import { FastaDownloadButtons } from "@/components/views/fasta-download-buttons";
-import { ProteinStructureResourceCollection } from "@/components/views/protein-structure-resource-collection";
-import { ResourceChildCollection } from "@/components/views/resource-child-collection";
 import {
   buildFeatureTabs,
   type CompareRegionAvailability,
@@ -128,7 +130,7 @@ export function FeatureMember({
     ) : activeTab === "compare-region" && comparePeg ? (
       <CompareRegionPanel patricId={comparePeg} />
     ) : activeTab === "interactions" ? (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         urlKey="interactions"
         resource="ppi"
         label="Interactions"
@@ -138,7 +140,7 @@ export function FeatureMember({
         defaultSort="id:asc"
       />
     ) : activeTab === "domains" ? (
-      <ResourceChildCollection
+      <LazyResourceChildCollection
         urlKey="domains"
         resource="protein_feature"
         label="Domains and Motifs"
@@ -147,7 +149,7 @@ export function FeatureMember({
         defaultSort="unsorted"
       />
     ) : activeTab === "structures" ? (
-      <ProteinStructureResourceCollection
+      <LazyProteinStructureResourceCollection
         baseRql={featureProteinStructureRql(feature)}
         enableFacets={false}
         keywordMode="loaded"

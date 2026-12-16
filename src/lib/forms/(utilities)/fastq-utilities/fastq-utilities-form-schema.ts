@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   libraryWithPlatformSchema,
   type LibraryWithPlatform,
-  platformSchema,
   type Platform,
   platformOptions,
 } from "@/lib/forms/shared-schemas";
@@ -17,7 +16,7 @@ export const pipelineActionSchema = z.enum([
 ]);
 export type PipelineAction = z.infer<typeof pipelineActionSchema>;
 
-export { platformSchema, type Platform, platformOptions };
+export { type Platform, platformOptions };
 
 export const librarySchema = libraryWithPlatformSchema;
 export type LibraryItem = LibraryWithPlatform;

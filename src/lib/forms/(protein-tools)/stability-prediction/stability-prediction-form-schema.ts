@@ -10,7 +10,6 @@ import {
 } from "./stability-prediction-form-utils";
 
 export const pdbSourceSchema = z.enum(["pdb_id", "pdb_file"]);
-export type PdbSource = z.infer<typeof pdbSourceSchema>;
 
 export const stabilityPredictionModeSchema = z.enum([
   "single",

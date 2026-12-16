@@ -9,7 +9,7 @@ import {
   createQueryClientWrapper,
   nextRefetchInterval,
 } from "@/test-helpers/react";
-import { vaxpipeRunsKey } from "@/hooks/services/vaxpipe/use-vaxpipe-runs";
+import { vaxpipeRunsKey } from "@/lib/vaxpipe/client";
 import type { JobListItem } from "@/types/workspace";
 
 const { mockAuth } = vi.hoisted(() => ({

@@ -29,14 +29,6 @@ export function useVariationAnalysisForm() {
     defaultValues: defaultVariationAnalysisFormValues,
     validators: { onChange: variationAnalysisFormSchema },
     onSubmit: async ({ value }) => {
-      const hasLibrary =
-        Boolean(value.paired_end_libs?.length) ||
-        Boolean(value.single_end_libs?.length) ||
-        Boolean(value.srr_ids?.length);
-      if (!hasLibrary) {
-        toast.error("At least one library must be selected");
-        return;
-      }
       await runtime.submitFormData(value);
     },
   });

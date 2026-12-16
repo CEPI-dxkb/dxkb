@@ -11,7 +11,7 @@ import { DataApiValidationError } from "@/lib/data-api/resources";
 import { keywordClauses } from "@/lib/data-api/rql";
 import { maxSelectedRows } from "@/lib/data-api/validation";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
-import { isGenomeId } from "@/lib/genome-view/schema";
+import { isGenomeId } from "@/lib/genome-view/id";
 import {
   customFeatureTypes,
   customStrands,

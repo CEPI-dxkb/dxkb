@@ -1,10 +1,10 @@
-import { eq, serializeRql, validateRql } from "@/lib/data-api";
+import { eq, serializeRql } from "@/lib/data-api";
 import { maxRqlInValues, maxRqlLength } from "@/lib/data-api/rql";
-import {
-  parseCollectionState,
-  type CollectionState,
-  type CollectionStateOptions,
+import type {
+  CollectionState,
+  CollectionStateOptions,
 } from "@/lib/views/collection-state";
+import { parseResourceCollectionState } from "@/lib/views/parse-resource-collection-state";
 import { rqlKeyword, type SearchParamsRecord } from "@/lib/views/rql";
 import {
   structuralFilterRql,
@@ -23,9 +23,11 @@ export const experimentCollectionOptions: CollectionStateOptions = {
 export function parseExperimentCollectionState(
   params: SearchParamsRecord,
 ): CollectionState {
-  const state = parseCollectionState(params, experimentCollectionOptions);
-  if (state.rql) state.rql = validateRql("experiment", state.rql);
-  return state;
+  return parseResourceCollectionState(
+    "experiment",
+    params,
+    experimentCollectionOptions,
+  );
 }
 
 export function experimentStructuralRql(

@@ -1,10 +1,7 @@
 import { cache } from "react";
 import { createServerDataRepository } from "@/lib/data-api/server-repository";
-import {
-  featureViewRecordSchema,
-  isPatricFeatureId,
-  type FeatureViewRecord,
-} from "./schema";
+import { isPatricFeatureId } from "./id";
+import { featureViewRecordSchema, type FeatureViewRecord } from "./schema";
 
 export interface FeatureLookup {
   feature: FeatureViewRecord | null;

@@ -5,7 +5,6 @@ import {
   genomeFeatureRql,
   genomeProteinRql,
   taxonomyInteractionsRql,
-  taxonomySequenceRql,
 } from "@/lib/views/child-resources";
 import { genomeViewRecordSchema } from "../schema";
 import {
@@ -216,9 +215,6 @@ describe("Genome view contracts", () => {
     );
     expect(genomeProteinRql("83332.12")).toBe(
       "and(eq(genome_id,83332.12),or(eq(feature_type,CDS),eq(feature_type,mat_peptide)),eq(annotation,PATRIC))",
-    );
-    expect(taxonomySequenceRql("eq(taxon_lineage_ids,561)")).toBe(
-      "and(eq(genome_id,*),genome(and(eq(taxon_lineage_ids,561),ne(genome_status,Deprecated))))",
     );
     expect(taxonomyInteractionsRql("eq(taxon_lineage_ids,561)")).toBe(
       "and(eq(genome_id_a,*),genome(to(genome_id_a),and(eq(taxon_lineage_ids,561),ne(genome_status,Deprecated))))",

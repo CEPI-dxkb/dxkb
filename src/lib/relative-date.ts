@@ -33,11 +33,9 @@ const relativeUnits: readonly RelativeUnit[] = [
 ];
 
 /**
- * How long before `now` a time was, as a person says it: "Just now", "45 minutes ago",
- * "Yesterday", "2 weeks ago", "Last month". Months are 30 days and years 365. A count that rounds
- * up to a whole next unit is said in that unit: 59.6 minutes reads "1 hour ago", 350 days "Last
- * year". A time after `now` reads "Just now". Both are epoch milliseconds; `now` is the caller's
- * (a list's fetch time), never read here, so a render stays pure.
+ * How long before `now` a time was, as a person says it ("Yesterday", "Last month"). A count that
+ * rounds up to a whole next unit is said in it (59.6 minutes reads "1 hour ago"), and `now` is the
+ * caller's, never read here, so a render stays pure.
  */
 export function formatRelativeDate(timestamp: number, now: number): string {
   const seconds = Math.max(0, (now - timestamp) / 1000);

@@ -13,9 +13,9 @@ beforeEach(() => {
 });
 
 
-// jsdom has no layout and no `scrollIntoView`; components call it unguarded, so give every test a no-op. A test that
-// asserts a scroll replaces it with a spy (`vi.spyOn(Element.prototype, "scrollIntoView")`). The `typeof` check is for
-// the suites that run in the node environment, which have no `Element`.
+// jsdom has no `scrollIntoView` and components call it unguarded, so every test gets a no-op; a test that asserts a
+// scroll replaces it with a spy (`vi.spyOn(Element.prototype, "scrollIntoView")`). The `typeof` check is for suites in
+// the node environment, which have no `Element`.
 if (
   typeof Element !== "undefined" &&
   typeof Element.prototype.scrollIntoView !== "function"

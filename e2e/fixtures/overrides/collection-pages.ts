@@ -42,11 +42,10 @@ export function buildEpitopePageOverrides(total = 401): JsonOverride[] {
 }
 
 /**
- * `/taxonomy`'s page-1 rows read answered with the scenario's one Taxon as
- * page 1 of two results, so the footer offers "Select all 2 results" (it does
- * only while more results exist than the page shows). Facet counts (`facet=`)
- * and the all-matching count (no `page`) fall through to
- * `taxonomyScenarioOverrides`, which it must precede.
+ * `/taxonomy`'s page-1 rows read, answering the scenario's one Taxon as page 1
+ * of two results so the footer offers "Select all 2 results" (shown only while
+ * more results exist than the page holds). Facet counts and the all-matching
+ * count fall through to `taxonomyScenarioOverrides`, which this must precede.
  */
 export const taxonomyOfTwoResultsOverride: JsonOverride = {
   url: /\/api\/data\/taxonomy(?=\?)(?=[^#]*[?&]operation=collection(?:&|$))(?=[^#]*[?&]page=1(?:&|$))(?![^#]*[?&]facet=)/,

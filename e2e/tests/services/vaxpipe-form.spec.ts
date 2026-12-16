@@ -9,10 +9,9 @@ import {
 } from "../../fixtures/overrides";
 import { VaxpipePage } from "../../pages";
 
-// The Vaxpipe page breaks out of the services layout to use the whole viewport
-// width, with a hero that meets the navbar. It once pulled the hero 40px too far
-// up and painted it over the navbar's lower half (the logo and the right-hand
-// controls were cut off), because `-my-16` still assumed `main` had padding.
+// The Vaxpipe page breaks out of the services layout to use the full viewport width, with a hero that meets the
+// navbar. Its negative offset must track `main`'s padding, or the hero paints over the navbar's lower half and
+// cuts off the logo and right-hand controls.
 
 async function boxOf(locator: Locator) {
   const box = await locator.boundingBox();

@@ -1,12 +1,10 @@
 import { fireEvent } from "@testing-library/react";
 
 /**
- * jsdom has no layout, which a TanStack Virtual list reads three ways: `clientHeight` (0 draws no
- * rows), `scrollHeight` (0 caps every scroll at the top) and `Element#scrollTo` (absent). This gives
- * a scroll element a viewport of `viewportHeight` pixels, a content height read from the
- * `--list-height` custom property of its `[role="listbox"]` child (the Graph's protein list sizes
- * itself that way), and a `scrollTo` that moves the position and fires `scroll`, as a browser does.
- * Call it at the top level of a test file; it installs and restores itself around the file's tests.
+ * jsdom has no layout, so a TanStack Virtual list reads `clientHeight` 0 (no rows), `scrollHeight` 0
+ * (scrolls capped at the top) and no `scrollTo`. This stubs all three (content height from the
+ * `--list-height` property of the `[role="listbox"]` child) and fires `scroll` on `scrollTo`; call it
+ * at a file's top level.
  */
 export function stubVirtualListLayout(viewportHeight = 320) {
   const scrollTo = vi.fn(function scrollTo(

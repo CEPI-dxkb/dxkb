@@ -1,6 +1,6 @@
-// Moves focus into a chat surface's composer. The composer can be missing (the panel chunk is still
-// loading) or disabled (the chat is still being read) when the surface opens, so this waits for an
-// enabled textarea. It gives up if the user has meanwhile focused something else on the page.
+// Focuses a chat surface's composer, which can be missing (panel chunk still loading) or disabled
+// (chat still being read) when the surface opens, so this waits for an enabled textarea. It gives up
+// if the user has meanwhile focused something else.
 
 // Only the composer: a plan step being edited has a textarea of its own, higher up in the chat.
 function enabledTextarea(container: HTMLElement): HTMLTextAreaElement | null {

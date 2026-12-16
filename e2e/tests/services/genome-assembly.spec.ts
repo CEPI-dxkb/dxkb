@@ -113,11 +113,9 @@ test.describe("genome assembly submission", () => {
       owner: "e2e-test-user",
       parameters: {},
     };
-    // The summary has no active jobs until the submit request is seen, and the
-    // first answer after it is still the stale one: that is the refetch the
-    // submit's invalidation triggers. Only a later answer carries the job, so
-    // the post-submit poll window (3 s) is what is under test. Counters, not
-    // timers, drive the flip.
+    // The summary has no active jobs until the submit is seen, and the first answer after it is still stale
+    // (the submit's invalidation refetch). Only a later answer carries the job, so the 3 s post-submit poll
+    // window is under test; counters, not timers, drive the flip.
     let submitted = false;
     let answersAfterSubmit = 0;
     const summaryCounts = () => {

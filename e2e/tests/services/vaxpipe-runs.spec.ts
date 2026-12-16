@@ -24,11 +24,9 @@ import {
   VaxpipeRunsPage,
 } from "../../pages";
 
-// The run monitoring pages: a run's page polls GoWe through the app's
-// /api/vaxpipe routes and a list links to each run. Both are client-rendered
-// from those routes, so every answer here is a browser-side override
-// (e2e/fixtures/overrides/vaxpipe.ts) built from the loopback's fixture runs.
-// Polls are driven with `page.clock`, not by waiting out the 10 s interval.
+// The run monitoring pages are client-rendered from the app's /api/vaxpipe routes, so every answer here is a
+// browser-side override (e2e/fixtures/overrides/vaxpipe.ts) built from the loopback's fixture runs. Polls are
+// driven with `page.clock`, not by waiting out the 10 s interval.
 
 /** A fixed "now" near the fixture run's creation, so elapsed times are stable. */
 const clockStart = new Date("2026-12-02T08:07:00Z");

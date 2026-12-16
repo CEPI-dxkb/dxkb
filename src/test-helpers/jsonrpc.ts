@@ -33,7 +33,9 @@ export type JsonRpcAnswer =
 
 /**
  * A JSON-RPC error answer, as BV-BRC services send it: the error object
- * inside an HTTP 500 (or `status`).
+ * inside an HTTP 500 (or `status`). Not for the app's `/api/services/*` routes, which never forward
+ * one: the workspace proxy answers `{ error, apiResponse }` (`workspaceErrorReply`), `withAuth`
+ * routes `{ error, code }` (`errorResponse`).
  */
 export function jsonRpcError(
   message: string,
@@ -66,12 +68,10 @@ function toResponse(call: JsonRpcCall, answer: unknown): Response {
 }
 
 /**
- * An MSW handler for a JSON-RPC 2.0 endpoint (AppService, Workspace, the
- * `/api/services/*` proxies). Each method in `answers` is answered as
- * `JsonRpcAnswer` describes; any other method gets a 400 naming it, so a test
- * that calls something unexpected fails loudly. Every call is recorded in
- * `calls`, with its headers, so a test asserts what went over the wire (the
- * method, the params, the user's token) instead of what a mock received.
+ * An MSW handler for a JSON-RPC 2.0 endpoint; a method missing from `answers`
+ * gets a 400 naming it, so an unexpected call fails loudly. Every call is
+ * recorded in `calls`, with its headers, so a test asserts what went over the
+ * wire (params, token), not what a mock received:
  *
  * ```ts
  * const { handler, calls } = jsonRpcHandler(appServiceUrl, {

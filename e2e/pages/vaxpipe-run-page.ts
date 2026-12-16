@@ -97,13 +97,10 @@ export class VaxpipeRunPage {
   }
 
   /**
-   * Jumps the clock ahead and checks that no read was sent. A timer that was
-   * due fires inside `fastForward` and sends its request at once, so a short
-   * real wait is enough to see one. The 500 ms is a real wait on purpose: the
-   * clock is faked, so it cannot be advanced, and an absence has nothing to
-   * wait for. It is long enough for a request fired by the jump to leave the
-   * browser and be counted, not a proof of absence beyond that; it costs half a
-   * second per call, so keep the calls few.
+   * Jumps the clock ahead and checks that no read was sent (a due timer fires
+   * inside `fastForward`). The real 500 ms wait (the clock is faked) lets a
+   * fired request leave the browser, proves little beyond that, and costs half
+   * a second per call, so keep calls few.
    */
   async expectNoPollAfter(ms = 10_000): Promise<void> {
     const reads = this.runReads.length;

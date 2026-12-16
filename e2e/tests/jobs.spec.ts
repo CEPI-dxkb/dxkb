@@ -236,9 +236,8 @@ test.describe("jobs status filter", () => {
       "false",
     );
 
-    // The footer chip takes its group out of the filter and leaves the other. The list for Failed alone was read
-    // at the first step and is still fresh (the client's 60 s stale time), so the page shows it from the cache
-    // without a new read: the rows are that answer's (the mock lists job-002 only for a read that asks for Running).
+    // The footer chip drops its group from the filter. The Failed-only list read earlier is still fresh (60 s stale
+    // time), so the page serves it from the cache: job-002 is absent because the mock lists it only for a Running read.
     await jobs.statusChip("Running").click();
     await jobs.expectQuery("?status=failed");
     await expect(jobs.rowById("job-002")).toHaveCount(0);

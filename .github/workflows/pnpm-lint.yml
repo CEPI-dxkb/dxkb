@@ -2,11 +2,9 @@ name: Lint Verification
 
 on:
   pull_request:
-    # Title and description edits (often by bots) change no code and used to
-    # start a duplicate run (no concurrency group). A change of base branch no
-    # longer re-triggers this workflow: push a commit, or close and reopen the
-    # pull request, to cover that. A re-run does not: it checks out the merge
-    # commit of the original event.
+    # Title and description edits (often by bots) change no code, so they start
+    # no run. A base-branch change does not either: push a commit or reopen the
+    # PR; a re-run uses the original event's merge commit.
     types:
       - opened
       - synchronize

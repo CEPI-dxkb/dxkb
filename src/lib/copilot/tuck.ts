@@ -1,6 +1,5 @@
-// Minimize and restore for the floating window: it shrinks toward the edge tab and fades out, and
-// grows back out of it. Transform and opacity only, so it stays on the compositor and never re-lays
-// out the chat. Played with the Web Animations API.
+// Minimize and restore for the floating window, played with the Web Animations API. Transform and
+// opacity only, so it stays on the compositor and never re-lays out the chat.
 
 /** The point the window tucks into, in px from the window's top-left corner. */
 export interface TuckTarget {

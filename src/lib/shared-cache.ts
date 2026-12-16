@@ -48,12 +48,11 @@ export interface SharedCacheOptions<K extends string | number, V> {
 export interface SharedCache<K extends string | number, V> {
   get(key: K): Promise<V>;
   /**
-   * Drops `key`'s cached failure so the next `get` loads it again (or joins
-   * the background retry already running), for a user's explicit retry. A
-   * cached value is never dropped, nor is the breaker touched: while it is
-   * open the next `get` still fails fast. A key's failure is forgotten at
-   * most once per {@link forgetFailureIntervalMs}, so retries cannot hammer
-   * the upstream. Returns whether it forgot one.
+   * Drops `key`'s cached failure so a user's retry reloads it (or joins the
+   * background retry running), at most once per {@link forgetFailureIntervalMs}
+   * per key, so retries cannot hammer the upstream. Never drops a cached value
+   * or touches the breaker, which still fails fast while open; returns whether
+   * it forgot one.
    */
   forgetFailure(key: K): boolean;
   clear(): void;

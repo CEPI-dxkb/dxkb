@@ -1,15 +1,7 @@
 /*
- * DXKB theme overrides for the embedded Auspice (Nextstrain) viewer.
- *
- * Auspice is an unforked third-party bundle rendered in a same-origin iframe.
- * The inline bridge in `public/nextstrain-viewer.html` (injected by
- * `scripts/build-auspice.mjs`) copies the host page's design tokens onto this
- * document's <html> as `--dxkb-*`, and re-copies them when the host theme
- * changes. Every var() below carries a stock-Auspice fallback so the viewer
- * still looks correct when opened outside DXKB, where no bridge runs.
- *
- * Categorical colour scales (tip fills, legend swatches, branch colours) are
- * deliberately untouched — they encode the data, not the chrome.
+ * DXKB theme overrides for the embedded Auspice viewer, an unforked bundle in a same-origin iframe whose inline
+ * bridge (`scripts/build-auspice.mjs`) copies the host's tokens onto <html> as `--dxkb-*`. Every var() has a
+ * stock-Auspice fallback for use outside DXKB, and categorical colour scales are untouched because they encode the data.
  */
 
 :root {
@@ -68,12 +60,9 @@ textarea {
   font-family: var(--dxkb-font, "Lato", "Helvetica Neue", sans-serif);
 }
 
-/* ── Scrollbars ──────────────────────────────────────────────────────────
-   `color-scheme` does not cross the iframe boundary, so the sidebar's scroll
-   gutter renders as a light strip over the dark chrome. Mirror the scheme off
-   the bridged `data-theme`, then match the host's `.scrollbar-themed`
-   (globals.css). Both properties inherit, so <html> covers the sidebar, the
-   panels container and the body. */
+/* `color-scheme` does not cross the iframe boundary, so the sidebar's scroll gutter would render light over the
+   dark chrome. Mirror it from the bridged `data-theme` and match the host's `.scrollbar-themed` (globals.css);
+   both properties inherit, so <html> covers the whole viewer. */
 
 html[data-theme$="-dark"] {
   color-scheme: dark;
@@ -94,10 +83,8 @@ html .link {
   color: var(--dxkb-brand);
 }
 
-/* ── Sidebar ──────────────────────────────────────────────────────────────
-   Background and text come from `sidebarTheme` in auspice/config.json, which
-   is baked into styled-components at build time and resolves the same vars.
-   Only the edge treatment is left to CSS. */
+/* Background and text come from `sidebarTheme` in auspice/config.json, which is baked into styled-components at
+   build time and resolves the same vars; only the edge treatment is left to CSS. */
 
 [class*="SidebarContainer"] {
   border-right: 1px solid var(--dxkb-border, #dddddd);
@@ -114,16 +101,11 @@ html .link {
   color: var(--dxkb-dim);
 }
 
-/* ── Sidebar collapse control ────────────────────────────────────────────
-   Two separate components with two different shapes: `sidebar-toggle.js`
-   renders a rounded 14×44 tab when the sidebar is closed, `sidebar-chevron.js`
-   a bare 12px glyph when it is open. Both hardcode Auspice's light palette
-   (#F2F2F2 tab, #444 glyph), and the open one is pinned at
-   `left: sidebarWidth - 12`, which puts it directly on top of the sidebar's
-   scroll gutter. Give the open state the same tab treatment mirrored to the
-   right edge, and pull it clear of the gutter. */
+/* `sidebar-toggle.js` (closed: a rounded 14×44 tab) and `sidebar-chevron.js` (open: a bare 12px glyph) both
+   hardcode Auspice's light palette, and the open one's `left: sidebarWidth - 12` puts it on top of the scroll
+   gutter. Give the open state the same tab mirrored to the right edge, clear of the gutter. */
 
-/* Collapsed: the tab that sits against the left edge of the panels. */
+/* Collapsed: the tab against the left edge of the panels. */
 div[style*="z-index: 9000"] {
   border: 1px solid var(--dxkb-edge) !important;
   border-left: none !important;
@@ -131,13 +113,9 @@ div[style*="z-index: 9000"] {
   box-shadow: none !important;
 }
 
-/* Expanded: the chevron inside the nav bar. Its inline `left` is
-   `sidebarWidth - 12`, which is measured from the sidebar's *outer* edge and so
-   lands under the scroll gutter. The gutter's width is UA-defined and exposed
-   to no CSS value, so anchor to the right instead: a transform on the nav bar
-   makes it the containing block for the fixed child, and the nav bar is laid
-   out inside the gutter, so `right: 0` is the content edge whatever the UA
-   does. */
+/* Expanded: the chevron's inline `left` (`sidebarWidth - 12`) measures from the sidebar's outer edge, under the
+   UA-sized scroll gutter. A transform on the nav bar, which lies inside the gutter, makes it the containing
+   block for the fixed child, so `right: 0` is the content edge. */
 [class*="NavBarContainer"] {
   transform: translateZ(0);
 }
@@ -164,8 +142,7 @@ div[style*="z-index: 9000"] div,
   color: var(--dxkb-foreground, #444444) !important;
 }
 
-/* ── Panels ──────────────────────────────────────────────────────────────
-   Card backgrounds are inline `#FFFFFF` styles, so these need !important. */
+/* Card backgrounds are inline `#FFFFFF` styles, so these need !important. */
 
 [class*="PanelsContainer"] {
   background-color: var(--dxkb-canvas) !important;
@@ -198,11 +175,9 @@ div[style*="z-index: 9000"] div,
   border-bottom-color: var(--dxkb-border, #cccccc);
 }
 
-/* Info header (dataset title, byline, "Showing N of M genomes"). Auspice sets
-   these inline on `div[width]` children: #333 title, #555 byline, #888 counts.
-   All three fail on a dark canvas, and #888 already fails at 3.39:1 on a light
-   one. Matching on the inline colour rather than :nth-child keeps the mapping
-   readable and survives a reordered header. */
+/* Auspice sets the info header's title, byline and counts inline on `div[width]` children as #333, #555 and #888,
+   which fail on a dark canvas (#888 is 3.39:1 even on a light one). Matching the inline colour rather than
+   :nth-child survives a reordered header. */
 
 #CardContentContainer div[width][style*="color: rgb(51, 51, 51)"] {
   color: var(--dxkb-foreground, #333333) !important;
@@ -228,9 +203,8 @@ div[style*="z-index: 9000"] div,
   color: var(--dxkb-dim) !important;
 }
 
-/* ── Tree canvas ─────────────────────────────────────────────────────────
-   d3 writes grid strokes and label fills as inline styles, so every rule
-   here has to win on !important rather than specificity. */
+/* d3 writes grid strokes and label fills as inline styles, so every rule here has to win on !important rather
+   than specificity. */
 
 .majorGrid {
   stroke: color-mix(in oklab, var(--dxkb-foreground, #333333) 16%, transparent)
@@ -264,22 +238,13 @@ div[style*="z-index: 9000"] div,
     !important;
 }
 
-/* ── Legend ──────────────────────────────────────────────────────────────
-   Since Auspice 3.1 one legend component serves the tree, map and measurements
-   panels: an HTML #LegendContainer holding a title bar (#TitleAndChevron) and,
-   on the map, a deme-size title row, both with an inline translucent white
-   `background-color`, plus swatch and deme <svg>s that each start with a
-   translucent white backing <rect>. The panels are dark now, so drop the
-   plates and re-tint the text. Swatch rects keep their data colours (they
-   never match this attribute prefix). */
+/* One legend component serves the tree, map and measurements panels: an HTML #LegendContainer with translucent
+   white title backgrounds, plus swatch and deme <svg>s that start with a translucent white <rect>. Drop those
+   plates, and keep swatch data colours (they never match the rgba prefix). */
 
-/* Drop the plates entirely and paint the container instead. Retinting them in
-   place would look right but still fail the audit: the <rect>s are siblings of
-   the text, which axe cannot resolve as a background, so it falls back to the
-   page default. An element background it can measure fixes that, and it must
-   be opaque — axe skips translucent backdrops and keeps walking up. Costs
-   Auspice's 85% see-through legend; a solid panel over a dense tree is the
-   better read anyway. */
+/* Paint the container opaque instead of retinting the plates: the <rect>s are siblings of the text, which axe
+   cannot resolve as a background, and it skips translucent backdrops and keeps walking up to the page default.
+   This costs Auspice's 85% see-through legend. */
 
 #LegendContainer rect[fill^="rgba(255"] {
   fill: transparent !important;
@@ -313,9 +278,8 @@ div[style*="z-index: 9000"] div,
   stroke: var(--dxkb-dim) !important;
 }
 
-/* ── react-select dropdowns ──────────────────────────────────────────────
-   Emotion hashes the class names (`css-13cymwt-control`), so match on the
-   stable suffix rather than the hash. */
+/* react-select's Emotion hashes the class names (`css-13cymwt-control`), so match on the stable suffix rather
+   than the hash. */
 
 [class*="-control"]:not([class*="leaflet-control"]) {
   border-color: var(--dxkb-border, #cccccc) !important;
@@ -365,20 +329,13 @@ div[style*="z-index: 9000"] div,
   border-top-color: var(--dxkb-muted-foreground, #999999) !important;
 }
 
-/* ── Filter badges ───────────────────────────────────────────────────────── */
-
 [class*="filterBadge"] {
   color: var(--dxkb-foreground, #333333);
 }
 
-/* ── Map ─────────────────────────────────────────────────────────────────
-   The map style is baked into the bundle at build time, so it cannot vary by
-   theme. The bridge mirrors the host's `data-theme` onto this document and the
-   light basemap (Auspice's MapLibre canvas, which sits in the tile pane) is
-   inverted here for the dark themes only. Two filters rather than one: a plain
-   invert() would also flip the hues, turning oceans orange, so hue-rotate puts
-   them back. Only the basemap is touched — the demographic circles live in an
-   SVG overlay pane above it. */
+/* The map style is baked in, so dark themes invert only the tile pane (the light MapLibre basemap), keyed
+   on the bridged `data-theme`; the demographic circles sit in an SVG pane above. A plain invert() would flip
+   hues and turn oceans orange, so hue-rotate restores them. */
 
 .leaflet-container {
   background-color: var(--dxkb-canvas) !important;

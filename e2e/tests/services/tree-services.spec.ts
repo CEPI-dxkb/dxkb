@@ -22,10 +22,9 @@ import {
 } from "../../pages";
 
 /**
- * Deep submission spec for the phylogenetic-tree family, via
- * `/services/viral-genome-tree`. Pre-fills through the rerun mechanism to skip
- * WorkspaceObjectSelector's group fetch and validate calls. The Gene/Protein alphabet
- * toggle is covered by a Vitest page test.
+ * Deep submission spec for the phylogenetic-tree family via `/services/viral-genome-tree`, pre-filled through the
+ * rerun mechanism to skip WorkspaceObjectSelector's group fetch and validate calls. A Vitest page test covers the
+ * Gene/Protein alphabet toggle.
  */
 test.describe("viral genome tree submission (representative for tree-services family)", () => {
   async function preFillRerunData(page: import("@playwright/test").Page) {

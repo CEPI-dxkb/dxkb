@@ -13,10 +13,10 @@ type TrailWindow = Window & {
 };
 
 /**
- * Records focus changes, key presses and window focus changes so a failed
- * focus assertion says where focus went. WebKit restarts Tab from the
- * document top after a blur to the body, so a stray blur shows up only there.
- * Call before the first navigation; it re-installs on each one.
+ * Records focus, key and window-focus events so a failed focus assertion says
+ * where focus went; WebKit restarts Tab from the document top after a blur to
+ * the body, so a stray blur shows up only there. Call before the first
+ * navigation: it re-installs on each.
  */
 export async function recordFocusTrail(page: Page): Promise<void> {
   await page.addInitScript(() => {

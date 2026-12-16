@@ -26,7 +26,7 @@ export function taxonOverviewChartViewType(
   return "otherTaxa";
 }
 
-/** Ids of the charts a user hid, per overview. Only hidden ids are stored, so the default is empty and writes no cookie. Read-only, object and lists alike: the default object is shared by `defaultValue`, `defaultUiPreferences` and every parse fallback. */
+/** Ids of the charts a user hid, per overview; only hidden ids are stored, so the default is empty and writes no cookie. Read-only, object and lists alike, because the default object is shared by `defaultValue`, `defaultUiPreferences` and every parse fallback. */
 export type OverviewHiddenCharts = Readonly<
   Record<OverviewChartViewType, readonly string[]>
 >;

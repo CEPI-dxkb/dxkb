@@ -142,10 +142,9 @@ export function sameOrder(
 }
 
 /**
- * The `TableLayout` patch a Columns menu change stores: a visibility change, over the visibility
- * shown now, as its differences from the defaults; an order, unless it is the default one. Each is
- * `undefined` (cleared) when back at the defaults, and a key the change leaves alone is left out,
- * so the stored value stays.
+ * The `TableLayout` patch a Columns menu change stores: visibility as its differences from the
+ * defaults (over the one shown now), and the order unless it is the default. Each is `undefined`
+ * (cleared) when back at the defaults and left out when the change leaves it alone.
  */
 export function columnLayoutPatch(
   defaults: {

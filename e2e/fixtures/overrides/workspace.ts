@@ -479,9 +479,9 @@ const workshopItems: TupleItem[] = [
 /**
  * The a11y sweep's `needsWorkspace` routes, each listing a populated folder:
  * the home folder, the shared root (it lists `/` and `/<user>`, keeping the
- * user's own top-level folders and the ones others shared with them) and the
- * public workshop folder, which is read through `/api/workspace/public`,
- * like the public root and the public user folder.
+ * user's own folders and those shared with them) and the public workshop
+ * folder, read through `/api/workspace/public` like the public root and user
+ * folder.
  */
 export const workspaceSweepOverrides: JsonOverride[] = [
   {

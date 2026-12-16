@@ -1,10 +1,9 @@
 import type { Page, Request } from "@playwright/test";
 
-// Back or Forward from a server-rendered tab renders the leaving tab once
-// more against the destination's URL (popstate flushes at sync priority while
-// Next keeps the previous RSC), so a collection could drop its filter or
-// page. Only a browser reproduces the timing, so these helpers sample every
-// frame and Data API read around the step.
+// Back or Forward from a server-rendered tab renders the leaving tab against
+// the destination's URL (popstate flushes at sync priority while Next keeps the
+// previous RSC), which could drop a collection's filter or page. Only a
+// browser reproduces the timing, so helpers sample every frame and Data API read.
 
 export interface Frame {
   search: string;

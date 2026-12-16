@@ -255,10 +255,6 @@ export const headerJobPillOverrides: JsonOverride[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// BLAST (`Homology`) job page: `/jobs/job-blast`
-// ---------------------------------------------------------------------------
-
 export const blastJobId = "job-blast";
 const blastOutputPath = "/e2e-test-user@patricbrc.org/home";
 const blastOutputFile = "blast-e2e";
@@ -286,12 +282,9 @@ export const mockBlastJob: MockJob = {
 const realBlastOutputPath = "/chrescobar@bvbrc/home/Services/Genomics/BLAST";
 
 /**
- * `mockBlastJob` as a real BLAST task comes back from the job service: an empty `owner` (the Job details view names
- * the owner from the output folder, "chrescobar@bvbrc"), its elapsed time, and the parameters the run was submitted
- * with, among them the scheduler's `_preflight` (8 CPUs, "32G", 7200 s, storage 0, constraint "sim", not a control
- * task). Its output name stays `blast-e2e`, so the Hits view's result-file mocks still answer. It also carries five
- * fields the page reads nowhere else (a hostname, a parent id, the scheduler's `req_policy_data` and
- * `req_is_control_task`, and a `last_checked_time`), which the Job details view lists under "Other fields".
+ * `mockBlastJob` as the job service returns a real BLAST task: an empty `owner` (Job details names it from the
+ * output folder), the scheduler's `_preflight` among the submitted parameters, and five fields only Job details
+ * lists under "Other fields". The output name stays `blast-e2e` so the Hits mocks still answer.
  */
 export const mockRealBlastJob: MockJob = {
   ...mockBlastJob,
@@ -367,11 +360,10 @@ export interface BlastSubjectDetail {
 }
 
 /**
- * What the Data API's `genome_feature` holds for the six `fig|` subjects of `blast-out.sample.json` (the ids are
- * hard-coded from `src/lib/blast/__tests__/fixtures/blast-out.sample.json`: change both together). The real job
- * files carry neither product nor genome name (`title` is empty and `blast_out.metadata.json` is `{}`), so these
- * reach the table through the page's `genome_feature` lookup and the detail panel through its member read. Every
- * subject is 639 residues long in the sample, so each feature is a 639-residue CDS (1,920 bases with its stop).
+ * What `genome_feature` holds for the six `fig|` subjects of `blast-out.sample.json` (ids hard-coded from
+ * `src/lib/blast/__tests__/fixtures/blast-out.sample.json`: change both together). Job files carry neither product
+ * nor genome name, so the page reads them from `genome_feature`; each subject is a 639-residue CDS (1,920 bases
+ * with its stop).
  */
 export const blastSubjectDetails: BlastSubjectDetail[] = [
   {
@@ -515,11 +507,9 @@ const blastOutputUrl = new RegExp(
 );
 
 /**
- * The result files the BLAST view reads from the no-store view route (`/api/workspace/view/…/.blast-e2e/…`), its
- * `genome_feature` names lookup (an `export` by `patric_id`, answering the `fields` it selects) and the detail
- * panel's member read of one subject (`GET …?operation=member&idField=patric_id`). The member read matches only the
- * six hard-coded subjects, so a read of any other id reaches the strict catch-all and fails loudly. List them ahead
- * of `journeyOverrides`, whose `/api/workspace/view` entry would answer the files with an empty body.
+ * The BLAST view's result files, `genome_feature` names lookup and detail-panel member read. The member read
+ * matches only the six hard-coded subjects, so other ids fail loudly at the strict catch-all; list these before
+ * `journeyOverrides`, whose `/api/workspace/view` entry answers the files with an empty body.
  */
 function buildBlastResultOverrides(): JsonOverride[] {
   const knownIds = blastSubjectDetails
@@ -579,9 +569,8 @@ function buildBlastResultOverrides(): JsonOverride[] {
 }
 
 /**
- * The BLAST job's standard output unless a spec passes its own: plain lines around the JSON block of parameters that
- * the job script dumps, so the Logs view's line numbers and fold arrow have something to draw (the block opens on
- * line 3 and ends on line 8). Specs look for its first and last lines; a spec that reads the whole text passes its own.
+ * The BLAST job's standard output unless a spec passes its own: plain lines around a JSON parameters block (lines
+ * 3 to 8), so the Logs view has line numbers and a fold arrow to draw. Specs look for its first and last lines.
  */
 export const blastDefaultStdout = [
   "Running blastp against bacteria-archaea",
@@ -597,10 +586,9 @@ export const blastDefaultStdout = [
 ].join("\n");
 
 /**
- * A standard output shaped like a real job's parameters dump, which is Python, not JSON (single-quoted strings,
- * `None`, `True`): line 1 opens a block that closes at line 201, and line 7 opens a nested block that closes at line
- * 17 (`  },`), then a plain line and a closing line break. The Logs journey folds both blocks on it and checks that
- * its keys, numbers and strings are colored while the plain line is not.
+ * A standard output shaped like a real job's parameters dump, which is Python, not JSON (`None`, `True`, single
+ * quotes): line 1 opens a block closing at line 201, line 7 a nested one closing at line 17. The Logs journey folds
+ * both blocks and checks the coloring.
  */
 export const blastPythonDumpStdout = [
   "{",

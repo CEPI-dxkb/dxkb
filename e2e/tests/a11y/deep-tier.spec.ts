@@ -613,11 +613,9 @@ test.describe("a11y deep tier: taxon interactions graph", () => {
     page,
     browserName,
   }) => {
-    // Chromium-only by choice: this skip is what keeps the Graph scan out of the
-    // `a11y-webkit-tripwire` and `a11y-firefox-tripwire` projects, which match every a11y spec;
-    // `a11y-chromium` and `a11y-mobile-chromium` run it. WebKit can draw the Graph, and its canvas
-    // coverage lives in e2e/tests/organisms/interactions.spec.ts; headless Firefox has no WebGL 2
-    // and shows the Graph's "needs WebGL 2" notice instead of a canvas.
+    // Chromium-only by choice: this skip keeps the scan out of the `a11y-webkit-tripwire` and
+    // `a11y-firefox-tripwire` projects, which match every a11y spec. WebKit's canvas coverage is in
+    // organisms/interactions.spec.ts; headless Firefox has no WebGL 2 and shows a notice, not a canvas.
     test.skip(
       browserName !== "chromium",
       "Graph scan is Chromium-only by choice (WebKit's canvas coverage is in organisms/interactions.spec.ts; headless Firefox has no WebGL 2)",

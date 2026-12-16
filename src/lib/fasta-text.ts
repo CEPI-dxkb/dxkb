@@ -35,12 +35,10 @@ export function cleanFastaText(raw: string): FastaText {
 }
 
 /**
- * Cuts `text` for display at the last record boundary (else the last line
- * boundary) whose newline sits at or before index `maxChars`, so a cut preview
- * can run one character past `maxChars` (that newline). A text with no newline
- * in range, or whose only line in range is the header (one sequence line longer
- * than `maxChars`), is cut at `maxChars` exactly so some residues show.
- * `lastRecordCut` is true when the cut falls inside a record.
+ * Cuts `text` at the last record (else line) boundary whose newline is at or
+ * before `maxChars`, so a preview can run one character past it. With no such
+ * newline, or only the header in range, it cuts at `maxChars` so some residues
+ * show; `lastRecordCut` marks a cut inside a record.
  */
 export function previewFastaText(
   text: string,

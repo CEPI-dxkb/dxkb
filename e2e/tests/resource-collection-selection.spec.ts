@@ -16,7 +16,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 /**
  * The selection column's header checkbox in the production build: the React Compiler
- * once froze it unchecked, which only a compiled build shows.
+ * can freeze it unchecked, which only a compiled build shows.
  */
 
 const firstRow = { genome_id: "1282460.2049", genome_name: "Selected genome" };
@@ -219,9 +219,9 @@ const twoEpitopesOverride: JsonOverride = {
 };
 
 /**
- * The cascade of §6.2: a plain `hover:` fill compiles before the stripe at the
- * same specificity, so only the `data-[parity=odd]:hover:` compound lets an
- * odd row change on hover. jsdom applies no cascade, so this is pinned here.
+ * A plain `hover:` fill compiles before the stripe at the same specificity, so
+ * only the `data-[parity=odd]:hover:` compound lets an odd row change on hover.
+ * jsdom applies no cascade, so this is pinned here.
  */
 test("an odd row and its select cell take the hover fill", async ({ page }) => {
   await applyBackendMocks(page, {
@@ -247,11 +247,9 @@ test("an odd row and its select cell take the hover fill", async ({ page }) => {
   await expect(row).toHaveAttribute("data-parity", "odd");
 
   /**
-   * The row's and its first cell's fills, and a token's value, each painted
-   * on a canvas and read back as RGBA bytes, so `oklch()`, `color-mix()` and
-   * `rgb()` spellings of one color compare equal. The token is read on the
-   * row: `@theme inline` writes `var(--grid-hover)` into the utility, and the
-   * `--grid-*` values are what a theme (or a service scope) sets.
+   * Fills and token values are painted on a canvas and read back as RGBA bytes, so `oklch()`, `color-mix()` and
+   * `rgb()` spellings of one color compare equal. The token is read on the row because `@theme inline` writes
+   * `var(--grid-hover)` into the utility and a theme or service scope sets the `--grid-*` values.
    */
   const fills = (token: string) =>
     row.evaluate((element, name) => {
@@ -294,10 +292,9 @@ test("an odd row and its select cell take the hover fill", async ({ page }) => {
 });
 
 /**
- * Tile labels are sentence case at 11 px in a 60 px tile. A single word wider
- * than the tile ("Surveillance", "Experiment") breaks at its soft hyphen, and
- * its accessible name stays the plain word. Layout only a browser computes, so
- * it is pinned here; each collection brings the rail's widest labels.
+ * Tile labels are sentence case at 11 px in a 60 px tile, and a single word wider than the tile ("Surveillance",
+ * "Experiment") breaks at its soft hyphen while its accessible name stays the plain word. Only a browser computes
+ * that layout; each collection brings the rail's widest labels.
  */
 for (const { route, overrides, tile } of [
   {
@@ -336,11 +333,9 @@ for (const { route, overrides, tile } of [
 }
 
 /**
- * The closed rail sits in its card with the same 4 px either side of the tile, and its count
- * bubble (with its ring) fits the card's content box, which is what clips it. Measured against
- * the card, not the rail: the panel's collapsed size is the rail plus the card's chrome, and a
- * size that leaves out the card's borders pushes the tile into the right border. A closed panel
- * keeps its selection badge, so the bubble is on screen.
+ * The closed rail sits in its card with 4 px either side of the tile, and its count bubble fits the card's content
+ * box, which clips it. Measured against the card, not the rail: a collapsed size that omits the card's borders
+ * pushes the tile into the right border.
  */
 for (const { layout, viewport } of [
   { layout: "side by side", viewport: { width: 1440, height: 900 } },

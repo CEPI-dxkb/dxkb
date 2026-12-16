@@ -1,22 +1,18 @@
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
 /**
- * Tracks Next's RSC requests (`_rsc=`): the prefetches of in-viewport links
- * and the payloads a history step re-fetches. A hard navigation cancels the
- * in-flight ones, which WebKit reports as unhandled TypeErrors, and WebKit
- * cancels a history step taken while one is pending ("Navigation canceled by
- * policy check"). `networkidle` does not close the gap: it waits on the
- * document's connections only, and after a same-document step it returns at
- * once. Call before the first navigation.
+ * Tracks RSC requests (`_rsc=`): WebKit reports ones a hard navigation cancels
+ * as unhandled TypeErrors, and cancels a history step while one is pending
+ * ("Navigation canceled by policy check"). `networkidle` watches only the document's connections and
+ * returns at once after a same-document step; call before the first navigation.
  */
 export function trackRscRequests(page: Page) {
   const inFlight = new Set<Request>();
   const settledPaths = new Set<string>();
-  // A prefetch counts for the document that made it. Between a document
-  // request and its commit the old document still runs, and the requests it
-  // starts then may never report an end, so the new document begins at the
-  // commit, not at the request. A same-document history step commits too
-  // (`framenavigated`) but sends no document request, so it keeps the set.
+  // A prefetch counts for the document that made it; a new document begins at
+  // its commit, not its request, because the old one still runs between and its
+  // requests may never report an end. A same-document history step commits
+  // (`framenavigated`) with no document request, so it keeps the set.
   const documentOf = new Map<Request, number>();
   let currentDocument = 0;
   let documentRequested = false;
@@ -53,11 +49,9 @@ export function trackRscRequests(page: Page) {
   return {
     /**
      * Waits until no RSC request is in flight and every in-viewport link in
-     * `links` has had its prefetch since the last document load. It only
-     * sees requests that have already started: after a same-document history
-     * step every link path is already recorded as settled, so it does not
-     * wait for a re-fetch that has not been sent yet. A caller taking such a
-     * step waits for a request to the step's URL first.
+     * `links` has had its prefetch since the last document load. After a
+     * same-document history step every link path already counts as settled, so
+     * a caller first waits for a request to the step's URL.
      */
     awaitPrefetchesSettled: async (links: Locator): Promise<void> => {
       await expect

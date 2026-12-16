@@ -12,10 +12,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 /**
  * Opens the taxon page and waits for the rail's data check to disable the
- * Experiments tab. The page renders through one Next server whose loopback
- * resets some of its dozens of concurrent reads when several workers load a
- * taxon at once, and a reset availability read fails open (every tab stays
- * enabled), so a miss reloads instead of failing the test.
+ * Experiments tab. Concurrent workers make the loopback reset some of the page's reads, and a reset availability
+ * read fails open (every tab stays enabled), so a miss reloads instead of failing.
  */
 async function gotoWithDataCheck(
   taxon: TaxonPage,

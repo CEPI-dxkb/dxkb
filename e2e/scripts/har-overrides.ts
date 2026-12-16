@@ -124,11 +124,9 @@ interface GroupedEntries {
 
 /**
  * Groups entries by path+search, HTTP method and JSON-RPC method; repeated
- * calls replay in HAR order via `callIndex`, then the last entry repeats.
- * Canary journeys must not layer a broad aggregate over this, or HAR drift
- * would be silently served instead of failing the strict guard. Every
- * override is marked `fromHar`, which keeps `applyBackendMocks`' default
- * answers out of the replay for the same reason.
+ * calls replay in order via `callIndex`, then the last repeats. Never layer a
+ * broad aggregate over this, and `fromHar` keeps `applyBackendMocks`' defaults
+ * out: either would silently serve HAR drift instead of failing the strict guard.
  */
 export function harOverridesFor(harPath: string): JsonOverride[] {
   const har = loadHar(harPath);

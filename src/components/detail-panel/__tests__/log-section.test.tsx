@@ -69,6 +69,14 @@ function renderLog(
   );
 }
 
+// `getAllByRole("listitem")` computes every item's accessibility state, ~0.4 s
+// for 2,000 rows here and several times that on a loaded CI runner, which
+// pushed the two 2,000-line tests past the 5 s timeout. Count the list's own
+// children instead.
+function drawnLineCount(): number {
+  return screen.getByRole("list", { name: "Standard output" }).children.length;
+}
+
 describe("LogSection", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -104,7 +112,7 @@ describe("LogSection", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Show all 2,000 lines" }),
     );
-    expect(screen.getAllByRole("listitem")).toHaveLength(2000);
+    expect(drawnLineCount()).toBe(2000);
     expect(screen.queryByText("row 500")).toBeNull();
     expect(screen.getByText("row 2500")).toBeInTheDocument();
     expect(screen.getByText(/500 earlier lines/)).toBeInTheDocument();
@@ -331,7 +339,7 @@ describe("LogSection", () => {
     const expand = screen.getByRole("button", { name: "Show all 2,000 lines" });
     expect(expand).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(expand);
-    expect(screen.getAllByRole("listitem")).toHaveLength(2000);
+    expect(drawnLineCount()).toBe(2000);
     expect(
       screen.getByRole("button", { name: "Show the last 4 lines" }),
     ).toHaveAttribute("aria-pressed", "true");

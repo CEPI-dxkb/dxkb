@@ -45,11 +45,9 @@ export function medianSampleCount(
 }
 
 /**
- * The median ΔREU a row shows: its box's (the tool's own quartiles, or ones
- * recomputed from the samples) and, for a row with an energy row but no box
- * (no Q1 and Q3, and no samples to compute them from), the median the energy
- * summary itself carries. `null` for a row with no energy data at all. The
- * table, the run facts and the consensus all read it, so they agree.
+ * The median ΔREU a row shows: its box's, or, for a row with energy but no box (no Q1/Q3 and no
+ * samples to compute them), the energy summary's own median; `null` with no energy data. The table,
+ * run facts and consensus all read it, so they agree.
  */
 export function rowMedianDelta(
   row: Pick<BranchMutationRow, "box" | "energy">,

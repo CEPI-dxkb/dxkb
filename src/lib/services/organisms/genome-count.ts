@@ -42,7 +42,9 @@ export async function fetchTaxonGenomeCount(
 }
 
 /**
- * One count per render: the Taxonomy header and the "Genomes / Segments" tile both ask for it, and `fetchOrganism` passes a signal, which turns Next's fetch memoization off. React's `cache` shares the call (and its failure) for the rest of the request; the arguments are primitives, so equal calls hit the same entry.
+ * One count per render: the Taxonomy header and the "Genomes / Segments" tile both ask, and
+ * `fetchOrganism` passes a signal, which turns Next's fetch memoization off. React's `cache` shares
+ * the call and its failure for the request, so keep the arguments primitive.
  */
 export const getTaxonGenomeCount = cache(
   (taxonId: number, token: string | undefined): Promise<number> =>

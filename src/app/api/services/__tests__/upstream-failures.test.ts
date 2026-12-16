@@ -26,10 +26,9 @@ const websiteApi = "https://www.bv-brc.test/api";
 const stalledRequests = new Set<Request>();
 
 /**
- * Sends headers at once and never a body byte, then fails the body with the
- * request's abort reason, the way undici ends a body whose signal fires (MSW
- * never aborts a mocked body itself). The status is the answer's own: a
- * stalled body can follow a 4xx just as well as a 200.
+ * Sends headers at once and no body byte, then fails the body with the request's abort reason,
+ * as undici does when its signal fires (MSW never aborts a mocked body itself). The status is
+ * the answer's own (a stall can follow a 4xx too).
  */
 function stalledBodyUntilAborted(
   { request }: { request: Request },

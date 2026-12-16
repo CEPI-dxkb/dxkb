@@ -4,10 +4,9 @@ import { formatInteger } from "@/lib/number-format";
 import type { JobListItem } from "@/types/workspace";
 
 /**
- * The jobs a Kill dialog asked about, checked again when Kill is pressed against the rows read
- * since it opened (`latest`: the list's rows and the Vaxpipe runs). A job a later read shows as
- * stopped is left out, with the status it stopped at, since its kill would only be refused; a job
- * no read shows any more is kept, and the service still refuses one that stopped unseen.
+ * Re-checks the jobs a Kill dialog asked about against the rows read since it opened (`latest`: the
+ * list's rows and the Vaxpipe runs). A job now stopped is left out, since its kill would only be
+ * refused; one no read shows any more is kept.
  */
 export function recheckKillJobs(
   asked: readonly JobListItem[],

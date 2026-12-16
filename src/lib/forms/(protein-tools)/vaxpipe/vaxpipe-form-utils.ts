@@ -13,7 +13,7 @@ import {
   type VaxpipeFormData,
 } from "./vaxpipe-form-schema";
 
-/** Only chain A works end to end (backend gap C4), so the form does not expose it. */
+/** Only chain A works end to end on the backend, so the form does not expose it. */
 export const vaxpipeChain = "A";
 
 /** The backend orders its per-branch outputs by `esm, pmpnn, indes`, so the selection is always sent in that order, whatever order the boxes were ticked in. */
@@ -26,12 +26,9 @@ function inRange(value: number, range: { min: number; max: number }) {
 }
 
 /**
- * The size of a reference-mode run, as counts (never a time estimate):
- * sampling jobs = iterations x branches; design and control models =
- * mutations x branches x 2 x nstruct (one design and one control model per
- * mutation sample). Null while any input is invalid or no method is ticked, so
- * the page shows a dash instead of multiplying nonsense (the legacy read-out
- * showed "1,503" for 501 iterations).
+ * Run size as counts, never a time estimate: sampling jobs = iterations x branches; design and
+ * control models = mutations x branches x 2 x nstruct. Null while an input is invalid or no
+ * method is ticked, so the page shows a dash.
  */
 export function vaxpipeJobCounts(
   data: Pick<VaxpipeFormData, "variants" | "iterations" | "mutations" | "nstruct">,
@@ -53,10 +50,9 @@ export function vaxpipeJobCounts(
 }
 
 /**
- * What to say beside the design + control model count. The count is the
- * reference-mode figure (one control per mutation sample); a shared control
- * runs fewer models, by an amount the backend decides, so the page labels the
- * figure instead of guessing a new one. Null in reference mode.
+ * The note beside the design + control model count, the reference-mode figure (one control per
+ * sample). A shared control runs fewer models by an amount only the backend knows, so the page
+ * labels the figure instead of guessing; null in reference mode.
  */
 export function modelCountNote(
   controlMode: VaxpipeFormData["control_mode"],
@@ -83,12 +79,9 @@ export const controlModeOptions = [
   { value: "once_per_run", label: "One shared control (optimised)" },
 ] as const;
 
-// An emptied number box is stored as NaN: the field then reports its range
-// message and blocks Submit, instead of keeping a value the box no longer shows
-// or snapping to 0. The box itself is handed `undefined` for NaN so it stays
-// empty. Each number input also passes `onBlur`, which replaces the number
-// input's own clamp-to-range on blur: an out-of-range value stays on screen
-// beside its message instead of being silently rewritten.
+// An emptied number box is stored as NaN, so the field shows its range message and blocks Submit;
+// the box gets `undefined` for NaN to stay empty. Each input's `onBlur` replaces the number
+// input's clamp-to-range, so an out-of-range value stays beside its message instead of being rewritten.
 export function numberFromInput(value: number | undefined): number {
   return value ?? Number.NaN;
 }

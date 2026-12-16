@@ -59,11 +59,10 @@ export const backendDefaultJobsSort: JobsSort = {
 };
 
 /**
- * How BV-BRC orders one status's rows, for merging several statuses' pages into one. As
- * `compareJobsBy`, except for a row without the sorted time (a queued job has no start or
- * completed time): BV-BRC stores the column's default, 1970-01-01, which it answers as "", so
- * the row is the smallest value, first ascending and last descending. A merge that put it last
- * both ways would disagree with the order each status's page arrives in.
+ * How BV-BRC orders one status's rows, for merging several statuses' pages: as `compareJobsBy`,
+ * except a row without the sorted time is the smallest value, first ascending and last descending,
+ * since BV-BRC answers its 1970-01-01 default as "". Last both ways would disagree with each
+ * status's page order.
  */
 export function compareJobsAsBackend(
   sort: JobsSort,

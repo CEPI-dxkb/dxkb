@@ -74,28 +74,8 @@ function failure(reason: string): { ok: false; reason: string } {
 }
 
 /**
- * Markers for the ranked substitutions on a structure, or a refusal.
- *
- * The frequency table's `position` is a 1-based index into the chain's
- * sequence (the pipeline read a FASTA, which has no residue numbers), not a
- * PDB residue number: chain A of 3ft7 is numbered 8 to 52 while the table
- * reports positions 2 to 43. Passing `position` to a viewer as the residue
- * number marks real residues in the wrong places, so the position-th residue
- * of the chain is used, and its wild type must match the table's, which makes
- * the mapping verified rather than assumed.
- *
- * Every row is checked, but only the first `markedCount` rows (all by
- * default) become markers: a shifted index (a `HETATM` residue such as MSE,
- * which this reader skips, moves every later residue up one) can match a few
- * rows by chance, and the more rows are checked the less likely that is, so
- * a caller that draws only the top rows still checks the rest. A row on a
- * non-standard residue, or with no wild type, cannot be checked; it is
- * counted in `unverified` so the caller can say so instead of claiming every
- * wild type matched.
- *
- * All or nothing: one row that fails returns `ok: false` naming the first
- * failure, because a half-right overlay reads as a complete one. Several
- * substitutions at one position share one marker ("G7T/G7S").
+ * Markers for the ranked substitutions, or a refusal: all or nothing, because a half-right overlay reads as a complete one.
+ * The table's `position` indexes the chain's sequence from 1, not PDB residue numbers, so the position-th residue is used and its wild type must match.
  */
 export function mapMutationsToResidues(
   pdbText: string,
@@ -128,6 +108,7 @@ export function mapMutationsToResidues(
     }
     const residue = residues[position - 1];
     const expected = row.wildType.toUpperCase();
+    // A row with no wild type or a non-standard residue is counted, so the caller can say so rather than claim every wild type matched.
     if (expected === "" || residue.aa === null) {
       unverified += 1;
     } else if (residue.aa !== expected) {
@@ -136,6 +117,7 @@ export function mapMutationsToResidues(
           `${aaOneToThree[residue.aa] ?? residue.aa}, expected ${aaOneToThree[expected] ?? expected}`,
       );
     }
+    // Rows past `markedCount` are still checked: a shifted index (a skipped `HETATM` such as MSE) can match a few rows by chance.
     if (index >= markedCount) continue;
     const existing = markers.get(position);
     if (existing === undefined) {

@@ -19,14 +19,9 @@ const virusGenomeScope = "eq(superkingdom,Viruses)";
 const virusLineageScope = "eq(taxon_lineage_ids,10239)";
 
 /**
- * The home page "Quick Access to Viral Data" counts, in display order. Each
- * label names exactly what its filter counts. Complete and Partial are
- * disjoint (a `genome_status` value is one of Complete, Partial, WGS or
- * Deprecated). The Reference & Representative row is a subset of the
- * non-Deprecated genomes, so it overlaps the other genome rows and the rows
- * must not be summed. There is deliberately no "Structural Proteins" or "Enzymes" count:
- * `genome_feature` has no lineage or EC field, and joining to `genome(...)`
- * outlasts the Data API budget.
+ * The Reference & Representative row is a subset of the non-Deprecated genomes, so the genome rows
+ * overlap and must not be summed. No "Structural Proteins" or "Enzymes" count: `genome_feature`
+ * has no lineage or EC field, and a `genome(...)` join outlasts the Data API budget.
  */
 export const quickAccessDefinitions: readonly StatisticDefinition<QuickAccessKey>[] =
   Object.freeze([

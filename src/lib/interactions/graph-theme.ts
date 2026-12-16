@@ -30,11 +30,10 @@ export const edgeExperimentalColor = withAlpha(
 // Translucent pink (0x99 = 60%) so a hovered edge stays distinct from the opaque selected edge.
 export const edgeHoverColor = withAlpha(colors.edgeSelected, 0x99);
 
-// Selection focus: while something is selected every other node/edge is recoloured to a faint
-// translucent grey (still hit-testable, unlike `hidden`), and the selected nodes' edges are drawn
-// at high alpha in a lighter grey (`colors.dim`; Indigo 300 for experimental edges), both lighter
-// than the mesh colours so they stay visible on dark surfaces. A mid-grey sits between the light
-// and dark `--graph-surface` themes, so the same translucent value reads as "dim" on both.
+// Selection focus: every other node/edge is recoloured to a faint translucent grey (still
+// hit-testable, unlike `hidden`), and the selected nodes' edges are drawn at high alpha in a lighter
+// grey. A mid-grey sits between the light and dark `--graph-surface` themes, so one translucent
+// value reads as dim on both.
 export const nodeDimColor = withAlpha(colors.dim, 0x66);
 export const edgeDimColor = withAlpha(colors.dim, 0x14);
 export const edgeFocusColor = withAlpha(colors.dim, 0xe6);

@@ -46,10 +46,9 @@ export function generateOutputFileName(
 }
 
 /**
- * The taxon name inside a job's `scientific_name`. A job submitted the legacy
- * way sends the Output Name as scientific_name (so the two are equal), and a
- * rerun drops its trailing label. An older DXKB job sent the bare taxon name,
- * which is kept as is even when it happens to end with the label.
+ * The taxon name inside a job's `scientific_name`. A legacy-style job sends the Output Name
+ * there, so a rerun drops its trailing label; an older DXKB job sent the bare name, kept as is
+ * even when it ends with the label.
  */
 export function taxonNameFromScientificName(
   scientificName: string,

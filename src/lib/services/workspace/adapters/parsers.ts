@@ -58,10 +58,9 @@ function parseTupleToWorkspaceItem(tuple: unknown[]): WorkspaceItem {
 }
 
 /**
- * `.` and `..` are directory self/parent references, never listable objects.
- * The PredictStructure job upload registers its output directory as a folder
- * named `.`, and the job result view shows hidden items, so it must be dropped
- * here, ahead of the hidden-item filter. `.foo` and `..foo` stay hidden items.
+ * `.` and `..` are directory references, never listable objects: the PredictStructure job upload
+ * registers its output directory as a folder named `.`, and the job result view shows hidden items,
+ * so it must be dropped ahead of the hidden-item filter. `.foo` and `..foo` stay hidden items.
  */
 export function isDirectoryReference(
   item: Pick<WorkspaceItem, "name" | "path">,

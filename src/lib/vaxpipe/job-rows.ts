@@ -19,10 +19,9 @@ const jobStatusByRunState: Record<VaxpipeRunState, JobStatus> = {
 };
 
 /**
- * The BV-BRC job status for a GoWe run state. A state this app does not know
- * is `error`: the Jobs page has no "unknown" status, and calling it pending or
- * running would offer a Kill that GoWe refuses (only PENDING and RUNNING runs
- * can be cancelled). The run page names the state GoWe really sent.
+ * The BV-BRC job status for a GoWe run state; one this app does not know is `error`, since calling
+ * it pending or running would offer a Kill that GoWe refuses (only PENDING and RUNNING can be
+ * cancelled). The run page names the state GoWe sent.
  */
 export function jobStatusOfRunState(state: unknown): JobStatus {
   const known = normalizeRunState(state);
@@ -30,10 +29,8 @@ export function jobStatusOfRunState(state: unknown): JobStatus {
 }
 
 /**
- * A runs-list row as a Jobs-page row. GoWe's list has no start time, output
- * folder or parameters, so a row has none: the Jobs page's Show and Rerun need
- * them and are hidden for `externalRun` rows. Its Output Name column shows the
- * name the user gave the output, which is the last segment of the run's
+ * A runs-list row as a Jobs-page row. GoWe's list has no start time, output folder or parameters,
+ * so Show folder and Rerun are disabled for `externalRun` rows; Output Name is the last segment of
  * `output_destination` when the list carries it, else the run's sample.
  */
 export function vaxpipeRunToJob(run: VaxpipeRunListItem): JobListItem {

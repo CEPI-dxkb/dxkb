@@ -50,11 +50,9 @@ export type ServiceRerunConfig<
 > = ServiceRerunBaseConfig<TForm, TRerun> & ServiceRerunLibraryConfig;
 
 /**
- * A service the BV-BRC AppService does not run: its params go to its own route.
- * Its runs are not BV-BRC jobs, so the success toast does not link to the Jobs
- * page; `viewRun` is the service's own page, which the submit navigates to. The
- * Jobs page may still list the runs (it does for Vaxpipe), from a query of the
- * service's own, which `refreshAfterSubmit` refreshes.
+ * A service the BV-BRC AppService does not run: its params go to its own route and its runs are
+ * not BV-BRC jobs, so the success toast does not link to the Jobs page, which may still list them
+ * (Vaxpipe does).
  */
 export interface ServiceExternalSubmission {
   submit(params: Record<string, unknown>): Promise<ServiceSubmitResult>;

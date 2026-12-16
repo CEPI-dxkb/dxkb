@@ -3,11 +3,9 @@ import { join, resolve } from "node:path";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
-// Classic `zod` adds its API layer (about 11 KB gz, one chunk) to a route's
-// first load. These modules sit on first-load paths (the table layout store is
-// read by every DataTable, the auth and settings forms are their routes' own
-// code), so they use `@/lib/zod-mini`. Service form schemas under
-// `src/lib/forms/**` load with their own routes and may keep `zod`.
+// Classic `zod` adds about 11 KB gz to a route's first load, so first-load modules
+// (the table layout store, the auth and settings forms) use `@/lib/zod-mini`.
+// Service form schemas under `src/lib/forms/**` load with their own routes and may keep `zod`.
 const srcDir = resolve(__dirname, "..");
 const classicZod = /^zod$/;
 

@@ -959,12 +959,10 @@ function maybeBvBrcWebsite(
   if (endpoint === "protein_structure" || endpoint === "protein_structure/") {
     const query = parseFixtureQuery(request);
 
-    // Organism PDB tile: a taxon's experimental structures, answered with the
-    // summary fixture's `PDB` so the tile value stays what it was. Answered
-    // only for the count the Protein Structures tab's join makes (non-predicted
-    // structures linked to a non-Deprecated genome of the taxon's lineage); the
-    // scope is spelled out, not imported, so a product regression cannot drag
-    // the mock along.
+    // Organism PDB tile: answered with the summary fixture's `PDB` only for the count the
+    // Protein Structures tab's join makes (non-predicted structures linked to a non-Deprecated
+    // genome of the taxon's lineage). The scope is spelled out, not imported, so a product
+    // regression cannot drag the mock along.
     const rawTaxonId = equalsValue(query, "taxon_lineage_ids");
     const summary =
       rawTaxonId === undefined
@@ -1094,9 +1092,9 @@ const loopbackRpcResults: Record<string, Record<string, unknown>> = {
 const statusCountMethod = "AppService.enumerate_tasks_filtered";
 
 // The task summary routes overlay one `{ status }` count per fresh status
-// (`queryTaskSummaryFresh`). The loopback has no job rows, so every count is
-// 0, consistent with the empty summary above. An enumerate without a status
-// (a job list) has no fixture and stays fail-closed.
+// (`queryTaskSummaryFresh`); the loopback has no job rows, so each is 0, matching the
+// empty summary above. An enumerate without a status (a job list) has no fixture and
+// stays fail-closed.
 function findStatusCountResult(
   endpoint: string,
   method: string,
@@ -1111,11 +1109,10 @@ function findStatusCountResult(
 
 const queryTasksMethod = "AppService.query_tasks";
 
-// `AppService.queryTask` reads a task as `query_tasks([[id]])`, answered as an
-// array holding an id-to-task mapping. A known id maps to its `jobTaskRecords`
-// task; an unknown one is left out, as the service leaves out a job that does
-// not exist or is not the caller's (the jobs route answers that as a 404).
-// Params that are not a list of ids have no fixture and stay fail-closed.
+// `AppService.queryTask` reads a task as `query_tasks([[id]])`, answered as an array holding
+// an id-to-task mapping from `jobTaskRecords`. An unknown id is left out, as the service omits
+// a job that does not exist or is not the caller's (the jobs route answers 404); other params
+// stay fail-closed.
 function findQueryTasksResult(
   endpoint: string,
   method: string,
@@ -1219,11 +1216,10 @@ function findTabAvailabilityProblem(
 }
 
 /**
- * The taxon page's tab-availability read (`POST data/query/`) and nothing else
- * that is a multi-query: every probe finds one row, except the experiments of
- * {@link e2eNoExperimentsTaxonId}, which finds none. The body has no JSON-RPC
- * `method`, so this answers before the RPC dispatch; any other body for this
- * path stays a diagnostic 400 naming the expected shape.
+ * The taxon page's tab-availability read (`POST data/query/`), nothing else: every probe finds
+ * one row except the experiments of {@link e2eNoExperimentsTaxonId}, which finds none. It has
+ * no JSON-RPC `method`, so it answers before the RPC dispatch; any other body stays a
+ * diagnostic 400.
  */
 async function maybeTabAvailabilityPost(
   path: string,

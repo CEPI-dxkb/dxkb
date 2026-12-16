@@ -1,12 +1,8 @@
 /**
- * The Interactions tab's Table/Graph state, kept in the URL so Back from a
- * linked page (or a reload) reopens the same subview, keyword, selection,
- * layout and camera.
- * The prefix is `interactionsGraph.`, not `interactions.`: the Table's writer
- * (`replaceChildCollectionSearchParams`) rewrites every `interactions.*` param.
- * `interactionsGraph` is a `childCollectionUrlKeys` entry, so switching tabs
- * clears these like any tab-owned param. Written with `replaceState` only, so
- * a click adds no Back step.
+ * The Interactions tab's Table/Graph state, kept in the URL (`replaceState` only, so a click adds
+ * no Back step) so Back or reload reopens it. The prefix is `interactionsGraph.`, not
+ * `interactions.`, because the Table's writer (`replaceChildCollectionSearchParams`) rewrites every
+ * `interactions.*` param; as a `childCollectionUrlKeys` entry, a tab switch clears it.
  */
 import { replaceQuery } from "@/lib/url";
 

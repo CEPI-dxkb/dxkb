@@ -46,12 +46,9 @@ function serializedIdLength(id: string): number {
 }
 
 /**
- * Unique `fig|` subject ids, in hit order, split into chunks that each fit one
- * `in(patric_id,(…))` request: at most `maxRqlInValues` values, and a clause no
- * longer than the gateway's `maxRqlLength` (a percent-encoded `fig|` id is
- * about 24 characters, so the length limit binds at about 330 ids, before the
- * count limit does). Non-`fig|` ids are never looked up, and neither is an id
- * too long to fit a request on its own.
+ * Unique `fig|` subject ids in hit order, chunked to fit one `in(patric_id,(…))`
+ * request under `maxRqlInValues` and the gateway's `maxRqlLength`, which binds
+ * first at about 330 ids. Non-`fig|` ids and an id too long to fit alone are skipped.
  */
 export function hitDetailIdChunks(hits: BlastHit[]): string[][] {
   const seen = new Set<string>();

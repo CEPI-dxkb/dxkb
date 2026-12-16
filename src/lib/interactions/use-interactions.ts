@@ -14,14 +14,9 @@ import { fetchSelectedRows } from "@/lib/data-api/selected-rows";
 import { ppiGraphRecordSchema, type PpiRecord } from "./schema";
 
 /**
- * The most interactions the Graph draws. The bound is main-thread work (loading and selecting),
- * not the GPU: measured on real BV-BRC data at 4x CPU throttle, 10,000 rows (~8,000 proteins) load
- * to paint in ~8.4 s with a typical selection near 130 ms, while 25,000 rows take ~12.5 s with
- * ~1.8 s main-thread tasks, and a graph past ~25k edges stops being readable anyway. Sigma 4 itself
- * draws a frame in ~0.7 ms at 5k rows and under 7 ms at 100k (docs/architecture.md, Interactions).
- *
- * It is also `maxExportRows`, the most one export may ask for, so overflow is read from the total
- * the response carries (`ExportResult.total`), not from asking for one row past the bound.
+ * The most interactions the Graph draws: the bound is main-thread work, not the GPU
+ * (docs/architecture.md → Views & organism landing). It is also `maxExportRows`, so overflow is read
+ * from the response's `ExportResult.total`, never by asking for one row past the bound.
  */
 export const interactionsGraphRowLimit = 10_000;
 
@@ -92,11 +87,9 @@ export interface InteractionsSelection {
 }
 
 /**
- * Whether the export left matching rows out. With the Data API's total it is exact: more matches
- * than rows returned. Without one (a proxy or mock that drops `Content-Range`, or a malformed
- * count) a result that fills the bound counts as truncated: exactly `interactionsGraphRowLimit`
- * matches and more than that look the same then, and calling a cut graph complete would hide rows,
- * while a needless notice only suggests narrowing.
+ * Whether the export left matching rows out: exact with the Data API's total; without one (no or
+ * malformed `Content-Range`) a result that fills the bound counts as truncated. Exactly-full and
+ * cut look the same then, and a needless notice costs less than hidden rows.
  */
 function isTruncatedExport(rowCount: number, total: number | undefined): boolean {
   return total === undefined
@@ -121,12 +114,9 @@ function parseGraphRows(rows: unknown): PpiRecord[] {
 }
 
 /**
- * Missing configuration and every request failure arrive as a rejected query rather than a throw,
- * so consumers render their error state instead of unmounting the tree.
- *
- * With a `selection` the rows are read by id through the `selected` operation, which carries no
- * scope, keyword or filters, so `rql` and `keyword` do not apply; a selection is at most
- * `interactionsGraphRowLimit` rows, so it is never truncated.
+ * Failures, including missing configuration, arrive as a rejected query, not a throw, so consumers
+ * render their error state instead of unmounting the tree. With a `selection`, rows are read by id,
+ * so `rql` and `keyword` do not apply, and at most `interactionsGraphRowLimit` come back, never truncated.
  */
 export function useInteractions(
   rql: string,

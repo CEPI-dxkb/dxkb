@@ -365,9 +365,9 @@ function isBlank(value: unknown): boolean {
 }
 
 /**
- * The task's own fields the Job details page does not show elsewhere, in the order the task has them: whatever the
- * job service attaches beyond the known ones (a hostname, a parent id, the scheduler's `req_*` policy). Unset and
- * empty values are left out, and so are the fields in `shownTaskFields` while the page draws their value.
+ * The task's own fields the Job details page does not show elsewhere, in the task's order: whatever
+ * the job service attaches beyond the known ones (a hostname, a parent id, the scheduler's `req_*`
+ * policy). Blank values and the `shownTaskFields` the page already draws are left out.
  */
 export function otherTaskFields(task: JobListItem): ParameterEntry[] {
   const fields: Record<string, unknown> = { ...task };

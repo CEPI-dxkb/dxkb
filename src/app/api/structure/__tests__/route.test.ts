@@ -202,13 +202,10 @@ describe("GET /api/structure/[...path]", () => {
     // chunk, at 250 ms, still lands after it.
     shortenTimeouts(100);
     const encoder = new TextEncoder();
-    // MSW never aborts a mocked body, so the stream fails itself the way undici
-    // would if the request signal has fired by the time the last chunk is due.
-    // Without `streamBody` this could only pass falsely if the undici `Request`
-    // were garbage-collected inside the window, because MSW's clone signal
-    // follows the budget only through undici's WeakRef; the mechanism is also
-    // proven deterministically by the `fetcher`-captured signal test in
-    // `src/lib/api/__tests__/upstream-failure.test.ts`.
+    // MSW never aborts a mocked body, so the stream fails itself as undici would.
+    // Without `streamBody` this could only pass falsely if the `Request` were
+    // garbage-collected, since MSW's clone signal follows the budget only through a WeakRef
+    // (`upstream-failure.test.ts` proves it deterministically).
     upstreamAnswers(
       ({ request }) =>
         new HttpResponse(

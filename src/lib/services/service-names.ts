@@ -1,14 +1,7 @@
 /**
- * The one display name of every service, keyed by the backend app id a job
- * records (`job.app`, `app.id` in a job result's metadata, a service
- * definition's `serviceName`). The Services menu, the jobs list, its filter,
- * the header job pill, the job details panel, the workspace job-result card and
- * the submit toast all read it, so a service is called the same everywhere
- * (DXKBCORE-409). The names are the Services menu labels. A service page's
- * heading (`serviceCatalog`) may add detail ("Genome Alignment (Mauve)").
- *
- * Never show the backend's own `app.label` / `app_spec.label` instead: those
- * are descriptions ("Perform homology searches"), not names.
+ * The one display name of every service, keyed by the backend app id a job records (`job.app`,
+ * `serviceName`), so every view calls a service the same; a page heading (`serviceCatalog`) may add
+ * detail. Never show the backend's `app.label` / `app_spec.label`: they are descriptions, not names.
  */
 export const serviceDisplayNames = {
   // Genomics
@@ -70,10 +63,9 @@ export const geneTreeDisplayNames = {
 const knownNames = new Map<string, string>(Object.entries(serviceDisplayNames));
 
 /**
- * The display name for a backend app id. Pass the job's parameters when there
- * is a job: they pick the `GeneTree` variant. An id missing from the table is
- * split at its capitals ("SomeNewService" → "Some New Service") as a last
- * resort; add the service to `serviceDisplayNames` instead of relying on it.
+ * The display name for a backend app id; pass the job's parameters when there is a job, since
+ * they pick the `GeneTree` variant. An id missing from the table is split at its capitals as a
+ * last resort, so add the service to `serviceDisplayNames`.
  */
 export function serviceDisplayName(
   appId: string,

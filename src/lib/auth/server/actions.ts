@@ -327,10 +327,9 @@ function buildUnverifiedUser(
 }
 
 /**
- * The one cache-read / generation / store sequence. The generation is drawn
- * BEFORE the lookup, so a forget while it is in flight (a save, a sign-out)
- * makes the store below a no-op. Failures are never stored. The generation
- * record lives in a 30 s TTL cache, so a lookup budget must stay under 30 s.
+ * Cache-read, generation and store in one sequence: the generation is drawn BEFORE the lookup, so
+ * a forget in flight (a save, a sign-out) makes the store a no-op. The generation record lives in
+ * a 30 s TTL cache, so a lookup budget must stay under 30 s.
  */
 async function lookupProfile(
   session: Pick<SessionIdentity, "userId" | "token">,

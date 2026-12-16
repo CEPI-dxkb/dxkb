@@ -3,40 +3,10 @@ import type { ServiceInfoPopup } from "@/types/services";
 import { genomeAssemblyThresholds } from "./genome-assembly";
 
 /**
- * Help text of the Mobile Element Detection form, from the DXKB quick reference
- * (CEPI-dxkb/dxkb-docs, `mobile_element_detection_service.md`), which is what the legacy form's
- * (i) buttons show. Read Processing, Genome Parameters and Assembly Polishing are Genome
- * Assembly's own popups (`genomeAssemblyReadProcessing`, `genomeAssemblyGenomeParameters`,
- * `genomeAssemblyPolishing`), which the shared `AssemblyAdvancedOptions`
- * (`src/components/services/assembly/assembly-advanced-options.tsx`) imports from `./genome-assembly`.
- *
- * The Assembly Parameters popup uses the quick reference's own assembler descriptions, not Genome
- * Assembly's recipe text (`genomeAssemblyParameters`); `meta-flye` is covered by its "Flye /
- * metaFlye" entry, as in the quick reference.
- *
- * Where that text and the backend app spec's parameter descriptions disagree, the quick reference
- * wins. The conflicts:
- * - `lenient-taxonomy`: quick reference "weaker evidence"; spec "classification of virus genomes
- *   to taxa below the family rank".
- * - `restart`: quick reference "starts from the beginning rather than resuming"; spec "Overwrite
- *   existing intermediate files".
- * - `filtering-preset` Relaxed: quick reference "loosens the cutoffs"; spec "disables
- *   post-classification filters".
- * - `debug`: quick reference "additional diagnostic output, 0 (off) through 3"; spec "Debugging
- *   level for assembly".
- * - `max_bases`: quick reference "reads beyond this limit are not used"; spec "Maximum bases
- *   across all input read files triggering downsampling".
- *
- * Two departures from the quick reference, because the form does not do what it says:
- * - It says the geNomad parameters "apply whether the input was contigs or assembled reads". The
- *   form sends them in Reads mode only (Contigs mode sends four keys, and the backend applies its
- *   defaults), so the Genomad Parameters popup leaves that sentence out.
- * - It names the summary files "[report name]-contigs_virus_summary.tsv" (the `-contigs` was part
- *   of the example job's input name) and the folders "Viral Annotation" and "Plasmid Annotation".
- *   A job writes `<input name>_virus_summary.tsv`, `Viral_Annotation/` and `Plasmid_Annotation/`,
- *   so the Output popup names them that way (`*_virus_summary.tsv` for the files, as the prefix
- *   depends on the input). The `prokka/` folder a job also writes is not described anywhere, so
- *   the popup says nothing about it.
+ * Help text from the DXKB quick reference (CEPI-dxkb/dxkb-docs), which wins over the backend
+ * spec's descriptions except where the form does not do what it says: geNomad parameters (sent in
+ * Reads mode only) and output file names. Read Processing, Genome Parameters and Assembly
+ * Polishing reuse Genome Assembly's popups.
  */
 
 export const mobileElementDetectionInfo: ServiceInfoPopup = {

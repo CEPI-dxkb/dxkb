@@ -18,11 +18,9 @@ import {
 
 const frequencyColumns = ["Position", "WildType", "Mutation", "Count"];
 
-// `plot-energy.cwl`'s summary schema. `delta_q1`/`delta_q3` are deliberately
-// not required: they were added on 2026-09-02, so a run from before then has a
-// valid summary without them and its quartiles are recomputed from the
-// samples. `branch` and `sample` are not needed either: the file name says
-// which branch it belongs to.
+// `plot-energy.cwl`'s summary schema. `delta_q1`/`delta_q3` are not required, because runs from
+// before they were added (2026-09-02) have a valid summary without them and recompute quartiles
+// from the samples; `branch` and `sample` are not needed, since the file name says which branch it is.
 const energySummaryColumns = [
   "mutation_index",
   "mutation",
@@ -44,9 +42,9 @@ const energySummaryOptionalColumns = ["delta_q1", "delta_q3"];
 const energySampleColumns = ["mutation_index", "mutation", "struct", "delta"];
 
 /**
- * `{sample}_{branch}_frequency.csv`. `rank` is the 1-based file order: GoWe
- * already sorts by Count descending (ties first-seen), so rows are never
- * re-sorted. Throws a `ResultsParseError` for a file with no rows.
+ * `{sample}_{branch}_frequency.csv`; `rank` is the 1-based file order, since GoWe already sorts by
+ * Count descending (ties first-seen) and rows are never re-sorted. Throws a `ResultsParseError` for a
+ * file with no rows.
  */
 export function parseFrequencyCsv(text: string, file: string): FrequencyRow[] {
   return readTableRows(text, file, frequencyColumns).map((row, index) => ({

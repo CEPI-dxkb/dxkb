@@ -2,9 +2,9 @@
 export const elapsedClockPattern = /^\d+:[0-5]\d:[0-5]\d$/;
 
 /**
- * A task's `elapsed_time` as seconds. The job service answers either a number of seconds or the clock form; an
- * empty string, a negative or non-finite number, or any other value is no elapsed time (`undefined`). The Jobs
- * list (`parseJobsResponse`) and the job page (`AppService.queryTask`) both convert through here.
+ * A task's `elapsed_time` as seconds: the job service answers a number of seconds or the clock form,
+ * and anything else (an empty string, a negative or non-finite number) is `undefined`. The Jobs list
+ * and the job page (`AppService.queryTask`) both convert through here.
  */
 export function elapsedTimeSeconds(value: unknown): number | undefined {
   if (typeof value === "number") {

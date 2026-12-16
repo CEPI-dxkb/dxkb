@@ -3,11 +3,10 @@ import { defineConfig } from "@playwright/test";
 const isCi = Boolean(process.env.CI);
 
 /**
- * Browser-free a11y metadata checks (`coverage.meta.spec.ts`). Kept off
- * `playwright.a11y.config.ts` because Playwright clears `outputDir` and
- * rewrites the JSON report each run, so the last command would destroy the
- * other's artifacts. No webServer, globalSetup or storageState: nothing here
- * navigates, scans or authenticates.
+ * Browser-free a11y metadata checks (`coverage.meta.spec.ts`), split from
+ * `playwright.a11y.config.ts` because Playwright clears `outputDir` and rewrites
+ * the JSON report each run, so the last command would destroy the other's artifacts. It has no
+ * webServer, globalSetup or storageState, since nothing here navigates or authenticates.
  */
 export default defineConfig({
   testDir: "./e2e",

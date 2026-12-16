@@ -4,14 +4,9 @@ import type { UserProfile } from "@/lib/auth/types";
 import { BoundedCache } from "@/lib/genome-browser/bounded-cache";
 
 /**
- * Successful lookups held for 30 s, keyed by a SHA-256 digest of the accepted
- * token plus the user id (`bvbrc_user_id` is a plain cookie nothing ties to the
- * token); failures are never stored and stored profiles are frozen.
- * Each forget draws a new generation from a process-wide counter, so a lookup
- * in flight across a sign-out or save cannot store its stale answer.
- * State lives on `globalThis` under a registered symbol because route handlers
- * and pages load separate server runtimes; bump the symbol's version when the
- * stored shape changes.
+ * Successful lookups held for 30 s, keyed by a digest of the token plus the user id, since
+ * `bvbrc_user_id` is a plain cookie nothing ties to the token. Each forget draws a new generation,
+ * so a lookup in flight across a sign-out or save cannot store a stale answer.
  */
 const profileCacheTtlMs = 30_000;
 
@@ -31,6 +26,7 @@ interface ProfileCacheState {
   clearedGeneration: number;
 }
 
+// On `globalThis` because route handlers and pages load separate server runtimes; bump the version when the stored shape changes.
 const profileCacheStateKey = Symbol.for("dxkb.auth.profileCache.v4");
 
 const profileCacheHolder = globalThis as typeof globalThis & {

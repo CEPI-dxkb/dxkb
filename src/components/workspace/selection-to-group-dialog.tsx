@@ -16,11 +16,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { WorkspaceObjectSelector } from "./workspace-object-selector";
-import type { WorkspaceSelectorPreset } from "./workspace-selector-presets";
 import { formatInteger } from "@/lib/number-format";
 import { sanitizePathSegment } from "@/lib/services/workspace/path-utils";
 import { isSelectableOutputFolder } from "@/lib/services/workspace/picker-views";
+import { WorkspaceObjectSelector } from "./workspace-object-selector";
+import type { WorkspaceSelectorPreset } from "./workspace-selector-presets";
 
 export type SelectionGroupKind = "genome" | "feature";
 

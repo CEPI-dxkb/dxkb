@@ -459,6 +459,22 @@ describe("FiltersMenu checklist", () => {
     ).toEqual(["Germany12,345"]);
   });
 
+  it("writes the footer's value count with a comma under another locale", async () => {
+    stubNumberLocale("de-DE");
+    const user = userEvent.setup();
+    renderToolbar({
+      facets: {
+        genome_status: Array.from({ length: 1_200 }, (_, index) => ({
+          value: `Status ${String(index)}`,
+          count: 1,
+        })),
+      },
+    });
+    await openFilters(user);
+
+    expect(screen.getByText("1,200 values")).toBeInTheDocument();
+  });
+
   it("says a facet's results have no values", async () => {
     const user = userEvent.setup();
     renderToolbar({ facets: { genome_status: [] } });

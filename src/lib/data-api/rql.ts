@@ -1,9 +1,9 @@
+import { formatInteger } from "@/lib/number-format";
 import {
   keywordQuery,
   keywordQueryClauses,
   keywordTerms,
 } from "./keyword-terms";
-import { formatInteger } from "@/lib/number-format";
 import { maxRqlInValues } from "./limits";
 import { DataApiValidationError, getResourceDefinition } from "./resources";
 import type {

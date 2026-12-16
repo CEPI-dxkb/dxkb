@@ -1,6 +1,6 @@
 "use client";
 
-import { numberFormatter } from "@/lib/services/organisms/utils";
+import { formatInteger } from "@/lib/number-format";
 
 import { geoNoDataFill, type GeoColorScale } from "./color-scale";
 
@@ -22,8 +22,8 @@ function describeSteps({ steps, max }: GeoColorScale): string {
       const next = steps.at(index + 1);
       const to = next ? next.from - 1 : max;
       return to > step.from
-        ? `${numberFormatter.format(step.from)} to ${numberFormatter.format(to)}`
-        : numberFormatter.format(step.from);
+        ? `${formatInteger(step.from)} to ${formatInteger(to)}`
+        : formatInteger(step.from);
     })
     .join("; ");
 }

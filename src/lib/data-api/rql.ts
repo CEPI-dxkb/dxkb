@@ -1,3 +1,4 @@
+import { rqlAnd } from "@/lib/views/rql";
 import {
   keywordQuery,
   keywordQueryClauses,
@@ -460,8 +461,7 @@ export function taxonomyKeywordClause(
 ): string | undefined {
   const clauses = keywordClauses(keyword, mode);
   if (clauses.length === 0) return undefined;
-  const keywordClause =
-    clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+  const keywordClause = rqlAnd(...clauses);
   const phrase = otherNamesPhrase(keyword);
   return phrase === undefined
     ? keywordClause

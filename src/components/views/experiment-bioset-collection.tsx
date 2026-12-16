@@ -16,6 +16,7 @@ import {
 } from "@/lib/experiment-view";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { CollectionState } from "@/lib/views/collection-state";
+import { rqlAll } from "@/lib/views/rql";
 
 const repository = new DataRepository();
 const unscopedExperimentState: CollectionState = {
@@ -55,8 +56,7 @@ export function ExperimentBiosetCollection({
 }: ExperimentBiosetCollectionProps) {
   const scopeRql = presentRql(baseRql);
   const searchRql = experimentCollectionScopeRql(experimentState);
-  const experimentRql =
-    scopeRql && searchRql ? `and(${scopeRql},${searchRql})` : scopeRql ?? searchRql;
+  const experimentRql = rqlAll(scopeRql, searchRql);
   const keyword =
     keywordQuery(experimentState.keyword ?? "").length > 0
       ? experimentState.keyword?.trim()

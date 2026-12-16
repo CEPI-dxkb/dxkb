@@ -1,18 +1,14 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { applyBackendMocks, expect, test } from "../../mocks/backends";
-import type { JsonOverride } from "../../mocks/backends";
+import { expect, test } from "../../mocks/backends";
 import {
-  authSessionOverrides,
-  emptyBackendFallbackOverrides,
-  jobsOverrides,
   vaxpipe3ft7Overrides,
   vaxpipe3ft7RunSnapshot,
   vaxpipe3ft7Sample,
+  vaxpipeBackendMocks,
   vaxpipeRunIds,
   vaxpipeRunReadOverride,
   vaxpipeRunWith,
-  workspaceOverrides,
   type Vaxpipe3ft7Options,
 } from "../../fixtures/overrides";
 import { VaxpipeRunPage, minusSign } from "../../pages";
@@ -43,28 +39,13 @@ const sample = vaxpipe3ft7Sample;
 const allBranchesSummary =
   "55 distinct substitutions proposed across 3 design branches for sample 3ft7";
 
-async function mockBackends(
-  page: Page,
-  vaxpipeOverrides: JsonOverride[],
-): Promise<void> {
-  await applyBackendMocks(page, {
-    overrides: [
-      ...vaxpipeOverrides,
-      ...authSessionOverrides,
-      ...workspaceOverrides,
-      ...jobsOverrides,
-      ...emptyBackendFallbackOverrides,
-    ],
-  });
-}
-
 /** Opens the delivered 3ft7 run, with its three branches unless `options` say otherwise. */
 async function openDeliveredRun(
   page: Page,
   options: Vaxpipe3ft7Options = {},
 ): Promise<VaxpipeRunPage> {
   const runId = vaxpipeRunIds.completed;
-  await mockBackends(page, [
+  await vaxpipeBackendMocks(page, [
     vaxpipeRunReadOverride(runId, [vaxpipe3ft7RunSnapshot(runId)]),
     ...vaxpipe3ft7Overrides(runId, options),
   ]);
@@ -96,7 +77,7 @@ test.describe("vaxpipe run results", () => {
     // The fixture run finished at 07:30 and GoWe reports `uploading`.
     const uploading = vaxpipe3ft7RunSnapshot(runId);
     const delivered = vaxpipeRunWith(uploading, { outputState: "delivered" });
-    await mockBackends(page, [
+    await vaxpipeBackendMocks(page, [
       vaxpipeRunReadOverride(runId, [uploading, uploading, delivered]),
       ...vaxpipe3ft7Overrides(runId),
     ]);

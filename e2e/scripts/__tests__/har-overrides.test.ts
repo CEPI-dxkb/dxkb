@@ -6,25 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { harOverridesFor, uploadedFilenameFromHar } from "../har-overrides";
 import type { JsonOverrideBodyContext } from "../../mocks/backends";
-
-interface MinimalEntry {
-  request: { method: string; url: string; postData?: { text: string } };
-  response: {
-    status: number;
-    headers?: { name: string; value: string }[];
-    content?: { text?: string };
-  };
-}
-
-function buildHar(entries: MinimalEntry[]): string {
-  return JSON.stringify({ log: { version: "1.2", entries } });
-}
-
-function writeHar(dir: string, name: string, entries: MinimalEntry[]): string {
-  const harPath = path.join(dir, name);
-  fs.writeFileSync(harPath, buildHar(entries));
-  return harPath;
-}
+import { writeHar } from "./har-fixture";
 
 describe("harOverridesFor", () => {
   let tmpDir: string;

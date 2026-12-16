@@ -12,7 +12,7 @@ const viralGenomeTreeInputs = {
   },
 } as const;
 
-export type ViralGenomeTreeInput = keyof typeof viralGenomeTreeInputs;
+type ViralGenomeTreeInput = keyof typeof viralGenomeTreeInputs;
 
 /**
  * Page object for the Input card. The selector labels are not tied to their

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import readline from "node:readline";
 
+import { escapeRegExp } from "../support/regexp";
 import { loadEnvFile } from "./env-loader.mjs";
 import { harReplayHostPlaceholder } from "./har-constants";
 
@@ -31,10 +32,6 @@ const bearerJsonKeyPattern =
   /"authorization\\*"(?:\s|\\+[nrt])*:(?:\s|\\+[nrt])*\\*"bearer\s+[\w.~+/-]/i;
 // No `g` flag on either: `test()` on a global regex keeps `lastIndex` state.
 const bearerTokenPatterns = [bearerHeaderPairPattern, bearerJsonKeyPattern];
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 interface HarHeader {
   name: string;

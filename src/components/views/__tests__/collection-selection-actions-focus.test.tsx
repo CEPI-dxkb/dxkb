@@ -39,11 +39,10 @@ vi.mock("@/components/workspace/workspace-object-selector", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 /**
- * jsdom leaves focus on a button that turns disabled. Browsers apply the HTML focus
- * fixup rule and move it to the body, which is what a SERVICES or GROUP click does
- * while its IDs resolve, so the dialog that opens next finds nothing focused before
- * it. This emulates the rule. jsdom's `blur()` ignores an element that cannot take
- * focus, so the button is re-enabled for the blur and disabled again.
+ * Emulates the HTML focus fixup browsers apply when a focused button turns disabled
+ * (a SERVICES or GROUP click while its IDs resolve), which jsdom skips. jsdom's
+ * `blur()` ignores an element that cannot take focus, so the button is re-enabled for
+ * the blur and disabled again.
  */
 function emulateFocusFixup() {
   const observer = new MutationObserver(() => {

@@ -2,9 +2,9 @@ import { isUsaTopoName, lookupCountryCount } from "./color-scale";
 import { featureName, type CountryFeature } from "./topology-utils";
 
 /**
- * The names the "Zoom to country" Select lists: topology countries that have a count, which
- * is what the map paints. Built from the features, not the data keys, so every option has a
- * country to zoom to. The USA is left out: it opens the US view (see WorldCountriesLayer).
+ * The names the "Zoom to country" Select lists: topology countries with a count, built from the
+ * features rather than the data keys so every option has a country to zoom to. The USA is left
+ * out: it opens the US view (see WorldCountriesLayer).
  */
 export function countryZoomOptions(
   features: readonly CountryFeature[],

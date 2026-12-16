@@ -20,12 +20,9 @@ function forgetFailedCountsOrLog(taxonIds: readonly number[]): Promise<void> {
 }
 
 /**
- * One retry for a row of stat tiles. It first asks the server to forget the
- * row's cached failed counts (`forgetFailedCounts`, for `taxonIds`), then
- * refreshes the route, which brings every failed count back, so the scope
- * owns that one transition and each `UnavailableCount` in it reads the same
- * pending state: one click spins them all, and none can queue a second
- * retry. Renders no DOM of its own.
+ * One retry for a row of stat tiles: it asks the server to forget the row's cached failed counts
+ * (`forgetFailedCounts`), then refreshes the route, so every `UnavailableCount` in it reads one
+ * pending state and one click spins them all without queuing a second retry.
  */
 export function CountRetryScope({
   taxonIds,

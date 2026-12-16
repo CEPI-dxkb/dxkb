@@ -1,10 +1,6 @@
-// The Hits view's keyword and Filters, applied to the hits already loaded: a BLAST result is one file in the browser,
-// so there is no server to ask. The shapes are the collection toolbar's own (`ResourceCollectionFacet` definitions,
-// `ResourceFacets` buckets, `CollectionState["filters"]`), so `ResourceFilterBar` draws them unchanged.
-//
-// Only filters that are honest for a hit: the query it answers, the genome and product the Data API lookup named
-// (counted once the lookup is in), and identity and E value in fixed bands, since a facet lists values and both are
-// continuous. A facet's counts leave its own filter out, as the server facets do, so a second value stays pickable.
+// Keyword and Filters applied in the browser to the loaded hits, in the collection toolbar's shapes so
+// `ResourceFilterBar` draws them unchanged. Identity and E value are fixed bands because both are continuous; a
+// facet's counts leave out its own filter, so a second value stays pickable.
 
 import type { BlastTableRow } from "@/components/blast/blast-hits-table";
 import type { ResourceCollectionFacet } from "@/components/views/resource-collection";

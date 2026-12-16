@@ -33,12 +33,9 @@ function SettledPdbStatTile({ pdb, formatReason, ...tile }: PdbStatTileProps) {
 }
 
 /**
- * The PDB tile. The structure join takes about 23 s cold for large taxa, so
- * the tile has its own `Suspense` boundary: the other tiles render without
- * waiting for it, and this one holds a skeleton until the count settles. A
- * loaded count is a number in the linked tile; a failed one is never a number
- * but an `UnavailableCount` (with its reason, and a retry) in an unlinked
- * tile, so it needs a `CountRetryScope` around it.
+ * The PDB tile: the structure join takes about 23 s cold for large taxa, so it has its own
+ * `Suspense` boundary and the other tiles do not wait. A failed count shows an `UnavailableCount`
+ * in an unlinked tile, so a `CountRetryScope` must wrap it.
  */
 export function PdbStatTile({ pdb, formatReason, ...tile }: PdbStatTileProps) {
   return (

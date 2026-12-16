@@ -403,11 +403,10 @@ export interface SearchActionEnablement {
 }
 
 /**
- * Why a listed tile cannot run, or `null` when it can. A "coming soon" tile
- * nobody has enabled is blocked whatever the selection, with the consumer's
- * own reason first. Otherwise the selection (which the user can fix) comes
- * before the consumer's reason. A mid-flight action is not blocked here; the
- * tile shows it as `loading`.
+ * Why a listed tile cannot run, or `null` when it can: a "coming soon" tile
+ * nobody enabled is blocked whatever the selection; otherwise the selection
+ * (which the user can fix) comes before the consumer's reason. A mid-flight
+ * action is not blocked here: the tile shows it as `loading`.
  */
 export function searchActionDisabledReason(
   action: SearchActionConfig,

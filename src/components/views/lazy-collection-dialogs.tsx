@@ -8,13 +8,10 @@ import type { FastaViewerDialogProps } from "./fasta-viewer-dialog";
 import type { SelectionServiceChooserProps } from "./selection-service-chooser";
 import type { TaxonomyServiceChooserProps } from "./taxonomy-service-chooser";
 
-// The collection dialogs load on first open: a static import would put the FASTA
-// viewer, the services choosers, the copy dialog and the group dialog in every
-// collection route's first-load chunk. Each caller mounts its dialog only after
-// its first open and preloads the chunk on its tile's hover, focus and press.
-// Drawn without Suspense (`LazyDialog`), so a dialog paints in the commit its
-// code lands in, and a failed load opens a failure dialog with a Retry rather
-// than reaching the route's error boundary.
+// Collection dialogs load on first open to keep the FASTA viewer, choosers and copy and group
+// dialogs out of each route's first-load chunk. `LazyDialog` draws them without Suspense, so a
+// dialog paints as its code lands, and a failed load opens a failure dialog, not the route's error
+// boundary.
 const dialogs = {
   fasta: lazyModule(() => import("./fasta-viewer-dialog")),
   copy: lazyModule(() => import("./collection-copy-dialog")),

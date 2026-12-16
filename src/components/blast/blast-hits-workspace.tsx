@@ -45,16 +45,9 @@ interface BlastHitsWorkspaceProps {
 }
 
 /**
- * The BLAST hits as a taxon page's collection tab lays a table out, in the shared `ResourceWorkspace`: one
- * `GridCard` holding the collection toolbar (`ResourceFilterBar`: keyword, Filters, Columns) as its top strip, the
- * notes and action error under it, and the hit table with a checkbox per row and its "Showing …" footer, the action rail beside both, and the selected hit's details in the resizable
- * panel at the right edge. The keyword and filters work on the loaded hits (`blast-hit-filters.ts`), and the Columns
- * control and the table share one `useHitTableLayout()`. It owns the table's sorting, selection, keyword and filters,
- * so the rail and the panel see the selected hits in table order, and the one alignment dialog that a row's button
- * and the panel's "View alignment" both open.
- *
- * Its parent must give it a definite height (a flex column with one): the workspace fills it, and the table scrolls
- * inside.
+ * Owns sorting, selection, keyword and filters, so the rail and panel see the selected hits in table order, plus the
+ * one alignment dialog a row and the panel both open. The parent must give it a definite height (docs/architecture.md
+ * → Job page and result views).
  */
 export function BlastHitsWorkspace({
   hits,

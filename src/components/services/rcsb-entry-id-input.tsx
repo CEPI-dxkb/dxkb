@@ -29,9 +29,9 @@ interface RcsbEntryIdInputProps {
 }
 
 /**
- * A text box for an RCSB PDB ID. Opening it lists the IDs that start with what
- * is typed, 20 at a time, from RCSB's current entry list. If the list cannot be
- * loaded the box still takes any text, and the page's own checks apply.
+ * A text box for an RCSB PDB ID that lists the IDs starting with what is typed,
+ * 20 at a time, from RCSB's current entry list. If the list cannot be loaded it
+ * still takes any text, and the page's own checks apply.
  */
 export function RcsbEntryIdInput({
   id,

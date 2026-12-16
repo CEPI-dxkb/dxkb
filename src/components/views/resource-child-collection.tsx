@@ -176,21 +176,19 @@ interface ResourceChildCollectionProps {
   defaultFilters?: CollectionStateOptions["defaultFilters"];
   /**
    * Opt-in profile for a child table that needs facets without a canonical
-   * entry (the taxon Interactions tab). The supplied profile's `columns` and
-   * `idField` win over the props, so a caller sets them on the profile. Its
-   * `extraFilters` are URL filters beside the facets: they join the table's
-   * collection options, so a write by the table keeps them.
+   * entry (the taxon Interactions tab); its `columns` and `idField` win over the
+   * props. Its `extraFilters` are URL filters beside the facets, joined to the
+   * collection options so the table's writes keep them.
    */
   profile?: ResourceCollectionProfile<ChildRow>;
   download?: CollectionDownloadSpec;
   keywordMode?: "server" | "loaded";
   serverKeywordMode?: "exact" | "prefix";
   /**
-   * A controlled keyword, owned by the caller (the Interactions shell keeps it
-   * in the URL). With the server keyword mode the table takes its page from
-   * the URL as is, so an owner that changes the keyword must drop
-   * `<urlKey>.page` in the same History API write; otherwise the table
-   * requests the stale page with the new keyword.
+   * A keyword the caller owns (the Interactions shell keeps it in the URL). In
+   * server keyword mode the page comes from the URL as is, so an owner changing
+   * the keyword must drop `<urlKey>.page` in the same History API write, or the
+   * table requests the stale page.
    */
   keywordValue?: string;
   onKeywordChange?: (value: string) => void;
@@ -322,11 +320,10 @@ function ScopedResourceChildCollection({
   );
   const isControlledServerKeyword =
     keywordMode === "server" && keywordValue !== undefined;
-  // The page is always the URL's. A keyword arriving as a prop never passes
-  // through `handleStateChange`, so the owner restarts the table: it drops
-  // `<urlKey>.page` in the same URL write as the new keyword. Then no render
-  // pairs a new keyword with a stale page, and Back/Forward restores each
-  // entry's own (keyword, page) pair.
+  // The page is always the URL's: a keyword arriving as a prop never passes
+  // through `handleStateChange`, so the owner drops `<urlKey>.page` in the same
+  // URL write as the new keyword. Then no render pairs a new keyword with a
+  // stale page, and Back/Forward restores each entry's own pair.
   const effectiveState = isControlledServerKeyword
     ? { ...state, keyword: keywordValue || undefined }
     : state;

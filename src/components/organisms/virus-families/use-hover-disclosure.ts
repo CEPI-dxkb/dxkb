@@ -1,16 +1,9 @@
 import { type FocusEvent, useEffect, useRef, useState } from "react";
 
 /**
- * Open/close state for a panel attached to a card. The panel is open while the
- * pointer is inside (after a short intent delay), while focus is inside, or
- * while it is pinned, so neither input can close what the other still holds
- * open. `toggle` pins it, which is the touch and keyboard path (a tap does not
- * hover): a pinned panel stays through pointer leave and closes on the next
- * press outside it, on Tab out, or on Escape.
- *
- * Escape closes it wherever focus is. When focus was inside the panel, the
- * panel is about to unmount, so focus moves to the toggle first; a hover-only
- * panel has no focus to move, and focus elsewhere is left alone.
+ * Open state for a card's panel: open while the pointer or focus is inside or it is pinned, so
+ * neither input closes what the other holds. `toggle` pins it for touch and keyboard; Escape closes
+ * it, first moving focus from the panel (about to unmount) to the toggle.
  */
 export function useHoverDisclosure(openDelayMs = 120) {
   const ref = useRef<HTMLDivElement>(null);

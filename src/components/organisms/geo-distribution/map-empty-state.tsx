@@ -48,12 +48,9 @@ export function describeEmptyView(
 }
 
 /**
- * A card over the map saying why it is blank. The wrapper stays mounted so a
- * screen reader announces the message when it appears, and it lets pointer
- * events through so the map can still be panned, zoomed and hovered. A failed
- * county query is a destructive alert with the upstream message and a Retry
- * that refreshes the route; it stays inside the one live region instead of
- * adding a nested `role="alert"` that would announce it twice.
+ * Says why the map is blank. The wrapper stays mounted so a screen reader announces the message and
+ * passes pointer events through; a failed county query shows its upstream message and a Retry
+ * inside this one live region, never a nested `role="alert"` that would announce twice.
  */
 export function MapEmptyState({ message }: { message: MapEmptyMessage | null }) {
   return (

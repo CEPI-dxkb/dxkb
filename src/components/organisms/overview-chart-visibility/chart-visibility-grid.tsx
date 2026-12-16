@@ -12,7 +12,7 @@ interface ChartVisibilityGridProps {
   items: { id: string; node: ReactNode }[];
 }
 
-/** The chart grid of a Metadata Distributions section, without the charts the user hid. The cookie seeds the provider on the server, so the first paint already omits them. Hidden ids are shared by every page of a view type, so a page can have all of its charts hidden (the AMR chart is on bacterial pages only); it then says so and offers them back instead of showing a blank grid. */
+/** The chart grid minus the charts the user hid; the cookie seeds the provider, so the first paint omits them. Hidden ids are shared by a view type's pages, so one can have every chart hidden; it then offers them back instead of a blank grid. */
 export function ChartVisibilityGrid({
   viewType,
   items,

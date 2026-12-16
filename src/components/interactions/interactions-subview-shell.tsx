@@ -102,20 +102,16 @@ export function InteractionsSubviewShell({
   const searchParams = useTabContentSearchParams();
   const { view, keyword, selected, layout, camera } =
     parseInteractionsGraphUrlState(searchParams);
-  // The page and tab this shell is on, for a keyword the Graph's filter bar flushes on unmount:
-  // after a details-pane link or a tab switch the live URL is already the next one's (as for the
-  // canvas's camera reports), and the draft must not land there. A Table/Graph switch keeps both.
+  // The page and tab this shell renders on: after a link or tab switch the live URL is already the next one's, and a
+  // keyword the filter bar flushes on unmount must not land there.
   const pathname = usePathname();
   const tab = searchParams.get("tab") ?? "";
   const renderedScopeRef = useRef<string | null>(null);
   useEffect(() => {
     renderedScopeRef.current = liveTabScope();
   }, [pathname, tab]);
-  // The filters live in the Table's `interactions.*` URL params; either view's
-  // Filters menu writes them, and both read them back from there. The options
-  // are the profile's own, so the shell and the Table parse the same params into
-  // the same state, and neither one's write drops the other's (the focus among
-  // them). The two prefixes are disjoint, so neither writer drops the other's.
+  // Both views' Filters write the Table's `interactions.*` params, parsed with the profile's own options so neither
+  // one's write drops the other's (the focus among them).
   const [tableState, setTableState] = useChildCollectionUrlState(
     tableUrlKey,
     interactionCollectionOptions,
@@ -123,9 +119,8 @@ export function InteractionsSubviewShell({
   // The fragment is stripped once here so the Table's and Graph's requests carry byte-equal RQL.
   const scopedRql = rql.split("#")[0];
   const focusId = focusIdOf(tableState.filters);
-  // Table rows shown in the Graph by id (Show in Graph). The Table keeps its own selection and
-  // scope; a new scope drops this one, whose rows belong to the old scope. Component state, not
-  // URL state: up to `interactionsGraphRowLimit` (10,000) ids do not fit in an address.
+  // Show in Graph ids, dropped with a new scope. Component state, not URL state: up to `interactionsGraphRowLimit` ids
+  // do not fit in an address.
   const [graphSelection, setGraphSelection] =
     useState<InteractionsSelection | null>(null);
   const [selectionScope, setSelectionScope] = useState(scopedRql);
@@ -172,11 +167,9 @@ export function InteractionsSubviewShell({
         Object.entries(countFilters).filter(([name]) => name !== field),
       ),
     );
-  // A new keyword is a new result set, so the stale Table page, selection and camera go in the same
-  // `replaceState` as the keyword: a separate page write would leave a render pairing the new keyword
-  // with the old page, which the Table would request. The same text keeps them. Compared with the
-  // live URL: Next renders a History API write in a transition, so the rendered keyword can lag a
-  // commit.
+  // A new keyword drops the stale Table page, selection and camera in the same `replaceState`, or a render pairs the
+  // new keyword with the old page and the Table requests it. Compared with the live URL, since Next's History API
+  // writes render in a transition.
   const handleKeywordChange = (value: string) => {
     const renderedScope = renderedScopeRef.current;
     if (renderedScope !== null && liveTabScope() !== renderedScope) return;
@@ -228,10 +221,8 @@ export function InteractionsSubviewShell({
     });
   };
 
-  // The Graph's "Focus on this protein": the node becomes an `interactor` filter,
-  // which narrows the Table too, and the selected node. A pushed entry, so Back undoes it. A Show
-  // in Graph selection is left too: its rows are read by id, so the filter would not change what is
-  // drawn.
+  // Focus on this protein: an `interactor` filter (narrowing the Table too) and the selected node, pushed so Back
+  // undoes it. Show in Graph is dropped too, since its rows are read by id and the filter would not change them.
   const handleFocusNode = (node: GNode) => {
     setGraphSelection(null);
     setTableState({
@@ -246,11 +237,8 @@ export function InteractionsSubviewShell({
     });
   };
 
-  // One header row in either subview: the single Table|Graph pill is pinned over the start of
-  // both subviews' toolbar rows, which reserve its width (`view-switch-host` in globals.css), so a
-  // switch neither moves nor remounts it and focus stays on it. `top-1.75 inset-s-1.75` matches the
-  // toolbar row's place in its `GridCard`: the card's 1px border plus the row's `p-1.5`. The
-  // shell's fill region supplies the offset from the header card.
+  // One pill pinned over both toolbar rows, which reserve its width (`view-switch-host`), so a switch neither moves
+  // nor remounts it and focus stays. `top-1.75 inset-s-1.75` is the card's 1px border plus the toolbar row's `p-1.5`.
   return (
     <Tabs
       value={view}

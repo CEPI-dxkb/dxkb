@@ -3,13 +3,11 @@
 import { useEffect, type ReactNode } from "react";
 
 /**
- * Breaks out of the services layout's `max-w-6xl` + padding so a page can use
- * the whole viewport width (`full-bleed`, which uses no transform: see its
- * comment in `globals.css`). `-my-6` cancels the vertical padding of
- * `.service-container` (`py-6`; `main` has none since the spacing scale), so a
- * hero band starts flush under the navbar. A bigger pull would draw the band
- * over the navbar's lower half. The body clips the sub-pixel overflow
- * `w-screen` can add beside a scrollbar.
+ * Breaks out of the services layout's `max-w-6xl` and padding to span the
+ * viewport (`full-bleed` uses no transform: see `globals.css`). `-my-6` equals
+ * `.service-container`'s `py-6`, so a hero band starts flush under the navbar
+ * (more would cover it); the body clips the sub-pixel overflow `w-screen` can
+ * add beside a scrollbar.
  */
 export function FullBleed({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -29,12 +27,10 @@ interface ServiceHeroBandProps {
 }
 
 /**
- * The primary-colored band a hero-layout service (`layout: "hero"` in
- * `serviceCatalog`, Vaxpipe) draws under the navbar instead of
- * `ServiceHeader`: the page's one `h1`, its summary and an optional aside.
- * Put it first in a `FullBleed`; the content after it pulls up with `-mt-8`
- * so its card overlaps the band's lower edge. The Vaxpipe page and the
- * signed-out preview both draw it, so the two cannot drift apart.
+ * The band a hero-layout service (`layout: "hero"` in `serviceCatalog`) draws
+ * under the navbar instead of `ServiceHeader`, shared by the Vaxpipe page and
+ * the signed-out preview so they cannot drift. Put it first in a `FullBleed`;
+ * the content after it pulls up with `-mt-8` to overlap the band's lower edge.
  */
 export function ServiceHeroBand({
   title,

@@ -55,10 +55,9 @@ export type { HoverPayload } from "./choropleth-path";
 
 export interface ChoroplethHandle {
   reset: () => void;
-  // Zooms the World view to a country by its topology name (what `data-region` holds). Starts
-  // the same animated fit a click does. Returns false, and does nothing, for an unknown
-  // name, the USA (a click opens the US view instead), another view, an unloaded map, or a
-  // country with no measurable bounds.
+  // Zooms the World view to a country by its topology name (`data-region`), animating like a click.
+  // Returns false and does nothing for an unknown name, the USA (a click opens the US view),
+  // another view, an unloaded map, or a country with no measurable bounds.
   zoomToCountry: (name: string) => boolean;
 }
 
@@ -193,11 +192,10 @@ export const ChoroplethSvg = forwardRef<ChoroplethHandle, ChoroplethSvgProps>(
       };
     }, []);
 
-    // A plain wheel scrolls the page; Ctrl/⌘ + wheel (and a trackpad pinch) zooms.
-    // Stopping a plain wheel in the capture phase keeps Zoom's non-passive
-    // listener from cancelling the scroll. Any gesture of the user's own (a press,
-    // which also starts a drag; a zooming wheel; Safari's pinch) stops a running
-    // country zoom, so its later frames cannot overwrite the gesture.
+    // A plain wheel scrolls the page; Ctrl/⌘ + wheel zooms, and stopping a plain wheel in the capture
+    // phase keeps Zoom's non-passive listener from cancelling the scroll. Any gesture (a press, a
+    // zooming wheel, Safari's `gesturestart` pinch) stops a running country zoom so its frames
+    // cannot overwrite it.
     useEffect(() => {
       const node = containerRef.current;
       if (!node) return;
@@ -253,10 +251,9 @@ export const ChoroplethSvg = forwardRef<ChoroplethHandle, ChoroplethSvgProps>(
       ? extractFeatures(worldTopo, "countries")
       : [];
 
-    // The parent calls reset() on a view switch: it stays instant, and it stops a running
-    // country zoom first so its frames cannot keep writing that country onto the new view.
-    // No deps array: zoomToCountry reads the current viewport, view and topology, which a
-    // memoized handle would freeze at their first values.
+    // reset() runs on a view switch and first stops a running country zoom, so its frames cannot
+    // write that country onto the new view. No deps array: a memoized handle would freeze the
+    // viewport, view and topology that zoomToCountry reads.
     useImperativeHandle(ref, () => ({
       reset: () => {
         stopZoomAnimation(cancelZoomRef);

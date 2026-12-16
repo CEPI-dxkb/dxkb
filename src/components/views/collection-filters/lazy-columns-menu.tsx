@@ -11,12 +11,9 @@ import {
 import { MenuLoadError } from "./menu-load-error";
 import type { CollectionColumnControls } from "./types";
 
-// The Columns menu, for the Workspace and the collection toolbar: it loads its popup (the column
-// list, with its search and drag reorder) on first open, because a static import would put it in
-// that route's first-load chunk. The trigger is drawn from the first paint and preloads the popup
-// on pointer enter and focus. One load, shared by the preload and the popup. Not `next/dynamic`:
-// `React.lazy` keeps a failed import and throws it to the route's error boundary, whose Retry
-// cannot load it again; `lazyModule` records it, `MenuLoadError` says why, and Retry loads again.
+// The Columns menu loads its popup on first open to keep it out of the route's first-load chunk.
+// Not `next/dynamic`: `React.lazy` throws a failed import to the route's error boundary, whose Retry
+// cannot load it again, so `lazyModule` records it and `MenuLoadError` says why.
 const columnsMenuModule = lazyModule(() => import("./columns-menu"));
 
 /** Starts the popup's chunk loading before the first open; a failed load is the popup's to report. */

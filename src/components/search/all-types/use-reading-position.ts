@@ -29,12 +29,9 @@ function parseStops(key: string): SectionStop[] {
 }
 
 /**
- * The scroll timeline's state: which data type's card is being read in the
- * scroller (`scrollRef`), a jump to a card, and back to top. The fill is not
- * state: `trackReading` writes it on the scroller as `--progress` and
- * `--progress-bar`, so scrolling re-renders only when the current card
- * changes. `barRef` is the phone bar pinned at the top of the scroller, whose
- * height the reading line and a jump stay below.
+ * The scroll timeline's state: the card being read in `scrollRef`, a jump to a card, and back to
+ * top. The fill is not state: `trackReading` writes `--progress` and `--progress-bar` on the
+ * scroller, so scrolling re-renders only when the current card changes; `barRef` is the pinned bar.
  */
 export function useReadingPosition({
   scrollRef,

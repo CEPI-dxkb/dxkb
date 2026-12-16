@@ -193,10 +193,8 @@ function HitsLoaded({
 }
 
 /**
- * The job page's Hits view of a completed BLAST job: the hits workspace once `blast_out.json` is parsed, or the state
- * that stands in for it (a missing output location, the loading skeleton, a load failure with its Retry or the raw
- * file of a result too large to parse, "no hits"). Its parent gives it a definite height (a flex column with one),
- * which the workspace fills.
+ * The hits workspace once `blast_out.json` is parsed, or the state that stands in for it (missing output, loading, a
+ * failure with Retry, too large, no hits). Its parent must give it a definite height, which the workspace fills.
  */
 export function BlastHitsView({ task }: { task: JobListItem }) {
   const outputPath = getOutputPath(task);

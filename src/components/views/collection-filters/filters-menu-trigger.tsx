@@ -71,8 +71,8 @@ export function useFiltersMenuState(
 export type FiltersMenuState = ReturnType<typeof useFiltersMenuState>;
 
 /**
- * The Filters menu's button, with the count of active filters. Drawn inside the menu's `Popover`.
- * In a one-line toolbar it shows its icon (and the count) alone under `@xl`; its name says it all.
+ * The Filters menu's button, with the count of active filters, drawn inside the menu's `Popover`.
+ * In a one-line toolbar it shows its icon (and the count) alone under `@xl`.
  */
 export function FiltersMenuTrigger({
   menu,

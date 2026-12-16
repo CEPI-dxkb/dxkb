@@ -54,11 +54,9 @@ interface MsaToolbarProps {
 }
 
 /**
- * The MSA viewer's controls. Its state mirrors what its own buttons did and is
- * set once on mount (the scheme from `nucleotide`), so it must remount with
- * the viewer: the route keeps a generation counter, bumps it in `onReady`, and
- * passes it as this toolbar's `key`. That also covers a change of
- * `nucleotide`, which arrives with a new alignment and so a new viewer.
+ * Its state mirrors its own buttons and is set on mount, so it must remount with the viewer: the route bumps a
+ * generation counter in `onReady` and passes it as this toolbar's `key`. A new `nucleotide` always comes with a new
+ * viewer, so the key covers it.
  */
 export function MsaToolbar({
   controls,

@@ -18,10 +18,9 @@ export async function ReferenceGenomes({
   const { rows, counts, total } = await fetchReferenceGenomes(
     genomeScopeFromProps(props),
   );
-  // Built here so the client never imports the genome view's query code. Only
-  // types with genomes: counts always holds both known types, and a link naming
-  // an empty one would overwrite a Genome list's own type filter and list more
-  // genomes than "View all N" promises. A zero-count tab shows no link anyway.
+  // Built here so the client never imports the genome view's query code. Only types with genomes:
+  // a link naming an empty one (counts always holds both) would overwrite a Genome list's own
+  // type filter and list more genomes than "View all N" promises.
   const types = Object.keys(counts).filter((type) => counts[type] > 0);
   const hrefs = {
     all: genomeListValuesHref(genomeList, "reference_genome", types),

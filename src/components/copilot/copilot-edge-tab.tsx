@@ -20,8 +20,8 @@ import { useCopilot } from "./copilot-provider";
 
 /**
  * The minimized chat: a small tab on a window edge that floats over the page and reserves no room.
- * Click it to restore the chat; drag it along the edge or across to the other one (it snaps to the
- * nearer side, and the chat opens on that side too), or move it with the arrow keys.
+ * Click restores the chat; drag moves it along the edge or snaps it to the nearer side (the chat
+ * opens there too), and the arrow keys move it.
  */
 export function CopilotEdgeTab({
   placement,

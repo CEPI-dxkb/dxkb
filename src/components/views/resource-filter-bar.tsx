@@ -87,11 +87,10 @@ export function ResourceFilterBar({
   onDensityChange,
 }: ResourceFilterBarProps) {
   const hasExplicitRql = explicitRql !== undefined;
-  // A pick is shown at once and kept while its write is in flight: `onChange`
-  // runs in a transition, and `router.push` (a navigation that commits only
-  // when the server answers) joins it. When the transition settles, the
-  // overlay gives way to the page's filters in the same commit, so a slow
-  // navigation keeps the pick and a pick the page dropped reverts then.
+  // A pick shows at once and is kept while its write is in flight: `onChange`
+  // runs in a transition that the slow `router.push` joins. When the transition
+  // settles, the overlay gives way to the page's filters in the same commit, so
+  // a pick the page dropped reverts then.
   const [, startTransition] = useTransition();
   const [pending, setPending] = useOptimistic<{
     filters: CollectionState["filters"];

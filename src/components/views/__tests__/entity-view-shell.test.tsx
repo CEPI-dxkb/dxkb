@@ -261,6 +261,7 @@ it("keeps the rail collapsed when moving from an organism page to an entity view
   const { rerender } = render(
     <UiPreferencesProvider initialPreferences={defaultUiPreferences}>
       <LandingShellClient
+        managedParams={{ friendlyFilters: [], legacyRqlFilter: false }}
         displayName="Bacteria"
         activeView="overview"
         defaultView="overview"

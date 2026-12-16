@@ -20,13 +20,11 @@ vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: vi.fn() }));
 import { useTabContentSearchParams } from "@/components/views/tab-content-search-params";
 import { PageHeaderCrumbs } from "@/components/headers/page-header";
 import { LandingShellClient } from "../landing-shell-client";
-import { organismTabCollectionOptionsByView } from "../organism-tab-collection-options";
+import { managedParamsFor } from "../managed-params";
+import { organismTabCollectionOptions } from "../organism-tab-collection-options";
 
-const everyOrganismTabCollectionOptions = Object.values(
-  organismTabCollectionOptionsByView,
-).filter(
-  (options): options is NonNullable<typeof options> => options !== null,
-);
+// What `OrganismLandingShell` hands the shell: every organism tab's friendly filters.
+const managedParams = managedParamsFor(organismTabCollectionOptions);
 
 const navItems = [
   { key: "overview", label: "Overview", icon: null },
@@ -42,6 +40,7 @@ it("omits the param when selecting the default view", () => {
   searchParamsRef.current = new URLSearchParams("tab=genomes");
   render(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="genomes"
       defaultView="overview"
@@ -58,6 +57,7 @@ it("removes the legacy view parameter while preserving unrelated parameters", as
   searchParamsRef.current = new URLSearchParams("view=overview&open=235&utm_source=test");
   render(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="overview"
       defaultView="overview"
@@ -79,6 +79,7 @@ it("clears a Strain-owned parameter and a stale refine on an unrelated tab switc
   );
   render(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="genomes"
       defaultView="overview"
@@ -99,6 +100,7 @@ it("clears nested-table params on a tab switch, and keeps them when the active t
   );
   render(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="genomes"
       defaultView="overview"
@@ -120,7 +122,7 @@ it("clears nested-table params on a tab switch, and keeps them when the active t
 it("clears a friendly filter belonging to every participating organism view on a tab switch", async () => {
   const distinctFriendlyFilterNames = [
     ...new Set(
-      everyOrganismTabCollectionOptions.flatMap(
+      organismTabCollectionOptions.flatMap(
         (options) => options.friendlyFilters?.[0] ?? [],
       ),
     ),
@@ -135,6 +137,7 @@ it("clears a friendly filter belonging to every participating organism view on a
 
   render(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="genomes"
       defaultView="overview"
@@ -154,6 +157,71 @@ it("clears a friendly filter belonging to every participating organism view on a
   expect(pushedParams.get("utm_source")).toBe("email");
 });
 
+it("clears exactly the managed params the server passed on a tab switch, and keeps them when the active tab is chosen again", async () => {
+  searchParamsRef.current = new URLSearchParams(
+    "tab=genomes&strain=H5N1&host_group=Human&taxon_id=2&keyword=a&refine=b&rql=eq(c,d)&page=2&sort=x:desc&utm_source=email",
+  );
+  render(
+    <LandingShellClient
+      managedParams={{ friendlyFilters: ["strain", "host_group"], legacyRqlFilter: false }}
+      displayName="Brucella"
+      activeView="genomes"
+      defaultView="overview"
+      navItems={navItems}
+    >
+      <div />
+    </LandingShellClient>,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Genomes" }));
+  expect(pushSpy).toHaveBeenLastCalledWith(
+    "/taxonomy/234?tab=genomes&strain=H5N1&host_group=Human&taxon_id=2&keyword=a&refine=b&rql=eq(c,d)&page=2&sort=x:desc&utm_source=email",
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Overview" }));
+  // `taxon_id` is another tab's filter here, not a listed one: only the names
+  // the server passed are cleared.
+  expect(pushSpy).toHaveBeenLastCalledWith(
+    "/taxonomy/234?taxon_id=2&utm_source=email",
+  );
+});
+
+it("clears a legacy filter=<rql> param only when the server flagged it as managed", async () => {
+  searchParamsRef.current = new URLSearchParams(
+    "tab=genomes&filter=eq(genome_id,1)&utm_source=email",
+  );
+  const { rerender } = render(
+    <LandingShellClient
+      managedParams={{ friendlyFilters: [], legacyRqlFilter: true }}
+      displayName="Brucella"
+      activeView="genomes"
+      defaultView="overview"
+      navItems={navItems}
+    >
+      <div />
+    </LandingShellClient>,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Overview" }));
+  expect(pushSpy).toHaveBeenLastCalledWith("/taxonomy/234?utm_source=email");
+
+  rerender(
+    <LandingShellClient
+      managedParams={{ friendlyFilters: [], legacyRqlFilter: false }}
+      displayName="Brucella"
+      activeView="genomes"
+      defaultView="overview"
+      navItems={navItems}
+    >
+      <div />
+    </LandingShellClient>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Overview" }));
+  expect(pushSpy).toHaveBeenLastCalledWith(
+    "/taxonomy/234?filter=eq(genome_id,1)&utm_source=email",
+  );
+});
+
 it("swaps in the streamed rail and refuses a tab the data check disabled", async () => {
   let resolveRail: (
     delta: Partial<Record<OrganismViewKey, { enabled: boolean; disabledReason?: string }>>,
@@ -169,6 +237,7 @@ it("swaps in the streamed rail and refuses a tab the data check disabled", async
     render(
       <Suspense fallback={null}>
         <LandingShellClient
+          managedParams={managedParams}
           displayName="Brucella"
           activeView="overview"
           defaultView="overview"
@@ -218,6 +287,7 @@ it("keeps the mobile sheet open across the streamed swap", async () => {
   render(
     <Suspense fallback={null}>
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Brucella"
         activeView="overview"
         defaultView="overview"
@@ -253,6 +323,7 @@ it("keeps the mobile sheet open across the streamed swap", async () => {
 it("uses the parent flex boundary for both fill and scroll views", () => {
   const { container, rerender } = render(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="genomes"
       defaultView="overview"
@@ -276,6 +347,7 @@ it("uses the parent flex boundary for both fill and scroll views", () => {
 
   rerender(
     <LandingShellClient
+      managedParams={managedParams}
       displayName="Brucella"
       activeView="overview"
       defaultView="overview"
@@ -305,6 +377,7 @@ describe("tabParam", () => {
   function shell(tabParam?: string | null) {
     return (
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Brucella"
         activeView="genomes"
         defaultView="overview"
@@ -349,6 +422,7 @@ describe("pending navigation", () => {
     });
     render(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Brucella"
         activeView="overview"
         defaultView="overview"
@@ -391,6 +465,7 @@ describe("page guide icon", () => {
   it("shows the active view's guide in the header card and none for a view without one", () => {
     const { rerender } = render(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Bacteria"
         activeView="genomes"
         defaultView="overview"
@@ -406,6 +481,7 @@ describe("page guide icon", () => {
 
     rerender(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Bacteria"
         activeView="overview"
         defaultView="overview"
@@ -424,6 +500,7 @@ describe("page guide icon", () => {
     });
     render(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Bacteria"
         activeView="overview"
         defaultView="overview"
@@ -451,6 +528,7 @@ describe("header", () => {
   it("defaults to the Organisms page header, inside the content column", () => {
     render(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Bacteria"
         activeView="overview"
         defaultView="overview"
@@ -471,6 +549,7 @@ describe("header", () => {
   it("renders exactly one h1 in the content column with the default header", () => {
     const { container } = render(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Bacteria"
         activeView="overview"
         defaultView="overview"
@@ -487,6 +566,7 @@ describe("header", () => {
   it("builds one page header from the header parts it is given", () => {
     const { container } = render(
       <LandingShellClient
+        managedParams={managedParams}
         displayName="Brucella landing"
         activeView="overview"
         defaultView="overview"

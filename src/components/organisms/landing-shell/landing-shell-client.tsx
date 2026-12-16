@@ -12,10 +12,6 @@ import {
 import { useViewNavCollapsed } from "@/hooks/use-view-nav-collapsed";
 import { restoreHistoryScroll } from "@/lib/history-scroll-restoration";
 import { deleteChildCollectionParams } from "@/lib/views/child-collection-state";
-import {
-  toSearchParamsRecord,
-  unionCollectionManagedParamNames,
-} from "@/lib/views/collection-state";
 import { toQueryString } from "@/lib/url";
 import {
   PageHeader,
@@ -27,7 +23,7 @@ import { TabContentSearchParams } from "@/components/views/tab-content-search-pa
 
 import { LandingNav } from "./landing-nav";
 import { LandingMobileNav } from "./landing-mobile-nav";
-import { organismTabCollectionOptions } from "./organism-tab-collection-options";
+import { deleteManagedParams, type ManagedParams } from "./managed-params";
 import {
   applyTabAvailabilityDelta,
   type TabAvailabilityMap,
@@ -64,6 +60,12 @@ interface LandingShellClientProps {
   layout?: "scroll" | "fill";
   /** The `tab` search param the server rendered for (null: none); keeps the active view on its URL while Back/Forward replaces it. */
   tabParam?: string | null;
+  /**
+   * The URL params the tabs own, which a tab switch deletes. The server builds
+   * it (`managedParamsFor`) because the tabs' options come from their view
+   * modules, which this client shell must not import.
+   */
+  managedParams: ManagedParams;
   children: ReactNode;
 }
 
@@ -88,6 +90,7 @@ export function LandingShellClient({
   header,
   layout = "scroll",
   tabParam,
+  managedParams,
   children,
 }: LandingShellClientProps) {
   const router = useRouter();
@@ -111,13 +114,7 @@ export function LandingShellClient({
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
     if (nextView !== serverActiveView) {
-      const current = toSearchParamsRecord(params);
-      for (const name of unionCollectionManagedParamNames(
-        current,
-        organismTabCollectionOptions,
-      )) {
-        params.delete(name);
-      }
+      deleteManagedParams(params, managedParams);
       deleteChildCollectionParams(params);
     }
     if (nextView === defaultView) {

@@ -237,6 +237,28 @@ describe("META-Cats Group Names field", () => {
 });
 
 describe("META-Cats Groups Grid", () => {
+  it("says no features are added, with no table, until a feature group adds rows", async () => {
+    serveFeatureGroup(["Human", "Swine"]);
+    const user = userEvent.setup();
+    render(<MetaCATSPage />, { wrapper: createQueryClientWrapper() });
+
+    expect(
+      screen.getByText(
+        "No features added. Select a feature group and click + to add.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    await addFeatureGroup(user);
+
+    expect(screen.getByRole("table")).toBeVisible();
+    expect(
+      screen.queryByText(
+        "No features added. Select a feature group and click + to add.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("lists BV-BRC's columns, filled from the feature's genome", async () => {
     const genomeRequests = serveFeatureGroup(["Human", "Swine"]);
     const user = userEvent.setup();

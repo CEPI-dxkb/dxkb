@@ -167,7 +167,7 @@ describe("Experiment member route", () => {
         searchParams: Promise.resolve({ tab: "biosets" }),
       }),
     );
-    expect(screen.getByTestId("resource-child")).toHaveAttribute(
+    expect(await screen.findByTestId("resource-child")).toHaveAttribute(
       "data-resource",
       "bioset",
     );

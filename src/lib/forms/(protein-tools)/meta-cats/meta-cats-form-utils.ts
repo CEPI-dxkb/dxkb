@@ -31,6 +31,10 @@ export const metaCatsGroupsGridColumns: DataTableColumn[] = [
 
 export const metaCatsGroupsGridPageSize = 200;
 
+/** Said where the Groups Grid is, until a feature group adds rows (the page's empty slot and the grid's own empty row). */
+export const metaCatsGroupsGridEmptyMessage =
+  "No features added. Select a feature group and click + to add.";
+
 /** Genome fields looked up beyond the default summary: Genbank Accession and the grouping metadata field. */
 export function metaCatsGenomeFields(metadataGroup: string): string[] {
   return ["genbank_accessions", metadataGroup];

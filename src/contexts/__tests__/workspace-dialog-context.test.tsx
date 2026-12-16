@@ -44,7 +44,7 @@ describe("WorkspaceDialogContext", () => {
     expect(result.current.state.activeDialog).toEqual({ type: "upload" });
   });
 
-  it("OPEN_DELETE sets items and empty nonEmptyPaths", () => {
+  it("OPEN_DELETE sets items", () => {
     const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
 
     const items = [
@@ -55,13 +55,7 @@ describe("WorkspaceDialogContext", () => {
       result.current.dispatch({ type: "OPEN_DELETE", items });
     });
 
-    expect(result.current.state.activeDialog).toEqual(
-      expect.objectContaining({
-        type: "delete",
-        items,
-        nonEmptyPaths: [],
-      }),
-    );
+    expect(result.current.state.activeDialog).toEqual({ type: "delete", items });
   });
 
   it("CLOSE resets to null", () => {
@@ -80,50 +74,15 @@ describe("WorkspaceDialogContext", () => {
     expect(result.current.state.activeDialog).toBeNull();
   });
 
-  it("SET_DELETE_NON_EMPTY_PATHS updates paths when delete dialog is active", () => {
+  it("CLOSE with no dialog open keeps the same state", () => {
     const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
-
-    const items = [
-      { id: "1", name: "folder", path: "/test/folder", type: "folder", size: 0 },
-    ] as WorkspaceItem[];
-
-    act(() => {
-      result.current.dispatch({ type: "OPEN_DELETE", items });
-    });
-
-    act(() => {
-      result.current.dispatch({
-        type: "SET_DELETE_NON_EMPTY_PATHS",
-        paths: ["/test/folder"],
-      });
-    });
-
-    expect(result.current.state.activeDialog).toEqual(
-      expect.objectContaining({
-        type: "delete",
-        items,
-        nonEmptyPaths: ["/test/folder"],
-      }),
-    );
-  });
-
-  it("SET_DELETE_NON_EMPTY_PATHS is no-op when no delete dialog", () => {
-    const { result } = renderHook(() => useWorkspaceDialog(), { wrapper });
-
-    act(() => {
-      result.current.dispatch({ type: "OPEN_UPLOAD" });
-    });
-
     const stateBefore = result.current.state;
 
     act(() => {
-      result.current.dispatch({
-        type: "SET_DELETE_NON_EMPTY_PATHS",
-        paths: ["/test/folder"],
-      });
+      result.current.dispatch({ type: "CLOSE" });
     });
 
-    expect(result.current.state).toEqual(stateBefore);
+    expect(result.current.state).toBe(stateBefore);
   });
 
   it("OPEN_DOWNLOAD_OPTIONS sets paths and defaultName", () => {
@@ -209,19 +168,13 @@ describe("WorkspaceDialogContext", () => {
       result.current.dispatch({ type: "OPEN_DELETE", items });
     });
     act(() => {
-      result.current.dispatch({
-        type: "SET_DELETE_NON_EMPTY_PATHS",
-        paths: ["/test/folder"],
-      });
-    });
-    act(() => {
       result.current.dispatch({ type: "CLOSE" });
     });
 
     expect(result.current.state.activeDialog).toBeNull();
     expect(result.current.state.opened).toEqual({
       copy: { type: "copy", items, mode: "move" },
-      delete: { type: "delete", items, nonEmptyPaths: ["/test/folder"] },
+      delete: { type: "delete", items },
     });
   });
 

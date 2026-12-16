@@ -451,6 +451,11 @@ describe("CollectionDownloadAction", () => {
       });
       expect(checkMark()).toBeNull();
     } finally {
+      // jsdom 31 keeps a frame timer made under fake timers, so a pending one
+      // must fire first or later requestAnimationFrame calls never run.
+      act(() => {
+        vi.runOnlyPendingTimers();
+      });
       vi.useRealTimers();
     }
   });

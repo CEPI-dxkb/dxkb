@@ -8,6 +8,7 @@ import { downloadResourceExport } from "@/components/views/resource-export";
 import type { AutoGroupItem } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats-form-schema";
 import {
   metaCatsGroupsGridColumns,
+  metaCatsGroupsGridEmptyMessage,
   metaCatsGroupsGridPageSize,
   sortMetaCatsAutoGroups,
 } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats-form-utils";
@@ -85,7 +86,7 @@ export function MetaCatsGroupsGrid({
           );
         }}
         scrollRegionLabel="Groups grid"
-        emptyMessage="No features added. Select a feature group and click + to add."
+        emptyMessage={metaCatsGroupsGridEmptyMessage}
       />
     </div>
   );

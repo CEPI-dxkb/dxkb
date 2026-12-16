@@ -19,10 +19,13 @@ const cepiOrigin = "https://cepi.net";
 function cepiNewsUrl(): string {
   return process.env.CEPI_NEWS_URL ?? `${cepiOrigin}/news`;
 }
-// Only 800x600 is reliably generated for news card JPGs; other sizes 404 for many images.
+// cepi.net serves the 800x600 derivative only as `.jpg`, whatever the source extension.
+// Other sizes such as 400x300 or 1200x900 404.
 const cepiImageBase = "https://static.cepi.net/images/800x600";
 const fetchTimeoutMs = 5000;
-const revalidateSeconds = 86400;
+// Also the shared cache's `freshMs`; the layers stack, so a renamed slug can take up to about twelve hours to show.
+const revalidateSeconds = 6 * 60 * 60;
+const rewrittenImageExtension = /\.(?:jpeg|png)$/i;
 
 const itemStart = '{"id":[0,"';
 const itemPattern = /\{"id":\[0,"\d+"\][\s\S]*?"contentType":\[0,"(news|article)"\]/g;
@@ -52,8 +55,9 @@ function imageSrc(obj: string): string | undefined {
 
 function toImageUrl(src: string | undefined): string {
   if (!src) return "";
+  const jpgSrc = src.replace(rewrittenImageExtension, ".jpg");
   // Filenames contain spaces and parentheses; encodeURI keeps the path separators.
-  return `${cepiImageBase}${encodeURI(src)}`;
+  return `${cepiImageBase}${encodeURI(jpgSrc)}`;
 }
 
 const newsDateFormat = new Intl.DateTimeFormat("en-US", {
@@ -102,7 +106,7 @@ export function parseCepiNews(html: string, limit = 4): CepiNewsItem[] {
 
 /**
  * Server-only; never throws. The cepi.net fetch stays in Next's data cache for
- * a day (`revalidate`); `/news` and the home carousel read through
+ * six hours (`revalidate`); `/news` and the home carousel read through
  * `getSharedCepiNews`.
  */
 export async function fetchCepiNews(limit = 4): Promise<CepiNewsItem[]> {
@@ -131,14 +135,14 @@ export async function fetchCepiNews(limit = 4): Promise<CepiNewsItem[]> {
 }
 
 // `fetchCepiNews` never throws, so a failure is an empty list, retried after
-// 5 min; a failed refresh keeps the list it already had for another hour.
+// 5 min; a failed refresh keeps the list it already had for another six hours.
 const cepiNewsCache = createSharedCache<number, CepiNewsItem[]>({
   name: "cepi-news",
   load: async (limit, previous) => {
     const items = await fetchCepiNews(limit);
     return items.length === 0 && previous && previous.length > 0 ? previous : items;
   },
-  freshMs: (items) => (items.length > 0 ? 60 * 60 * 1000 : 5 * 60 * 1000),
+  freshMs: (items) => (items.length > 0 ? revalidateSeconds * 1000 : 5 * 60 * 1000),
   retryMs: 5 * 60 * 1000,
 });
 

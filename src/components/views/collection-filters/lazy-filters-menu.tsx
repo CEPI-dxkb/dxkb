@@ -5,12 +5,9 @@ import { lazyModule } from "@/lib/lazy-module";
 import type { FiltersMenuContentProps } from "./filters-menu";
 import { MenuLoadError } from "./menu-load-error";
 
-// The Filters menu's popup (its filter list and value list) for a caller that loads it on first
-// open, `LazyFiltersPopover` (the Jobs list, the Workspace): a static import would put it in that
-// route's first-load chunk. One load, shared by the trigger's preload and the popup. On
-// `lazyModule` rather than `next/dynamic`, so a failed load says why in the popup, with a Retry,
-// instead of reaching the route's error boundary. The collection pages import `FiltersMenu`
-// directly.
+// The Filters menu's popup, loaded on first open by `LazyFiltersPopover` (the Jobs list, the
+// Workspace) to stay out of the route's first-load chunk. On `lazyModule`, not `next/dynamic`, so a
+// failed load says why in the popup, with a Retry, instead of reaching the route's error boundary.
 const filtersMenuModule = lazyModule(() => import("./filters-menu"));
 
 /** Starts the popup's chunk loading before the first open; a failed load is the popup's to report. */

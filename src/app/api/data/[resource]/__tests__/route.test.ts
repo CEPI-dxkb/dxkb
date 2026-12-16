@@ -230,6 +230,41 @@ describe("data gateway admission and errors", () => {
     );
   });
 
+  it("forwards the facet limit a collection names, within the cap", async () => {
+    let upstreamUrl = "";
+    server.use(
+      http.all(`${dataApiOrigin}/genome/`, ({ request }) => {
+        upstreamUrl = decodeURIComponent(request.url);
+        return HttpResponse.json({ response: { numFound: 0, docs: [] } });
+      }),
+    );
+
+    const response = await get("genome", {
+      operation: "collection",
+      facet: "season",
+      facetLimit: "2000",
+    });
+
+    expect(response.status).toBe(200);
+    expect(upstreamUrl).toContain("facet(season,(mincount,1),(limit,2000))");
+  });
+
+  it.each(["0", "5001", "many", "-1"])(
+    "rejects the facet limit %s",
+    async (facetLimit) => {
+      const response = await get("genome", {
+        operation: "collection",
+        facet: "season",
+        facetLimit,
+      });
+
+      expect(response.status).toBe(400);
+      await expect(json(response)).resolves.toMatchObject({
+        code: "invalid_request",
+      });
+    },
+  );
+
   it.each(["genome_name:asc,", "genome_name:asc,accession"])(
     "rejects a malformed sort key list (%s)",
     async (sort) => {

@@ -66,21 +66,16 @@ function listNames(names: readonly string[]): string {
 interface SearchResultsProps {
   query: string;
   /**
-   * What the user typed, shown in the heading and the no-match card. `query` is
-   * normalized for the search (`SARS-CoV-2` becomes `SARS CoV "2"`), which is
-   * not how the user wrote it. Without it, the normalized keyword is shown.
+   * What the user typed, shown in the heading and the no-match card; `query` is normalized for the
+   * search (`SARS-CoV-2` becomes `SARS CoV "2"`). Without it, the normalized keyword is shown.
    */
   displayQuery?: string;
 }
 
 /**
- * The All Data Types search page: one long page that scrolls (this root is
- * the only scroller under the navbar) and ends in the site footer. A white
- * card per data type with matches sits on the grey page under the header card
- * (the search, its summary and the best-matching taxon); at the left, a scroll timeline (one icon node per data
- * type on a track that fills as the page scrolls) shows where you are and
- * jumps to a card. It collapses like the view rail and shares its preference;
- * below `lg` it becomes a bar pinned at the top of the page.
+ * The All Data Types search page: one page whose root is the only scroller under the navbar, with a
+ * card per matching data type. A scroll timeline (a pinned bar below `lg`) jumps between cards, and
+ * collapses like the view rail with its shared preference.
  */
 export function SearchResults({ query, displayQuery }: SearchResultsProps) {
   const keyword = normalizeLegacyKeyword(query);
@@ -102,11 +97,9 @@ export function SearchResults({ query, displayQuery }: SearchResultsProps) {
   const showTimeline = ready && found.length > 0;
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  // Back and forward return the page to where it was scrolled, as the
-  // landing and entity shells' scroll regions do. Stable on purpose (the
-  // compiler does not memoize a callback that writes a ref): a new one each
-  // render would re-attach it on every commit, and after a back step each
-  // re-attach writes the saved offset again, cancelling a jump in flight.
+  // Back and forward restore the scroll offset, as the landing and entity shells do. Stable on
+  // purpose (the compiler does not memoize a callback that writes a ref): a new one each render
+  // re-attaches and rewrites the saved offset, cancelling a jump in flight.
   const attachScroller = useCallback((node: HTMLDivElement) => {
     scrollRef.current = node;
     const stopRestoring = restoreHistoryScroll(node);
@@ -166,13 +159,10 @@ export function SearchResults({ query, displayQuery }: SearchResultsProps) {
     </>
   );
 
-  // `relative` keeps the footer's absolutely positioned parts inside the
-  // scroller; the fills start at 0 so the first paint shows an empty track.
-  // Without results there is no timeline, so an error or an empty state takes
-  // the whole content width. Below `lg` the scroll padding keeps a result that
-  // takes focus clear of the pinned phone bar (77px). The footer is rendered here, not passed in by
-  // the server page: a server-rendered element prop made React DevTools log a
-  // "children should not have changed" warning on every load.
+  // `relative` keeps the footer's absolute parts inside the scroller, and the scroll padding below
+  // `lg` clears the pinned phone bar. The footer is rendered here, not passed in by the server
+  // page: a server-rendered element prop made React DevTools warn "children should not have
+  // changed" on every load.
   return (
     <div
       ref={attachScroller}

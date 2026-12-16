@@ -4,9 +4,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * The (i) of a page header; opens the view's BV-BRC quick reference in a new
- * tab. `compact` is the 24px button that sits in the header's label row, beside
- * the entity type. Renders nothing when the view has no guide,
- * the way the rail's GUIDE tile used to hide.
+ * tab, or renders nothing when the view has no guide. `compact` is the 24px
+ * button in the header's label row, beside the entity type.
  */
 export function PageHelpButton({
   guideUrl,

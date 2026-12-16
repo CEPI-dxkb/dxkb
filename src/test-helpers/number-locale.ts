@@ -1,9 +1,8 @@
 /**
- * For the rest of the calling test, a `Number#toLocaleString()` given no locale formats as
- * `locale` does ("de-DE" writes 10000 as "10.000"), as in a browser set to that language. jsdom's
- * default locale is en-US, so a count written with a bare `toLocaleString()` rather than
- * `formatInteger` (`src/lib/number-format.ts`) reads "10,000" in a test either way; under this
- * stub only the shared formatter still does.
+ * For the rest of the calling test, a bare `Number#toLocaleString()` formats as `locale` does
+ * ("de-DE" writes 10000 as "10.000"). jsdom's default is en-US, so a count that skips
+ * `formatInteger` (`src/lib/number-format.ts`) still reads "10,000" without this stub; under it
+ * only the shared formatter does.
  */
 export function stubNumberLocale(locale: string) {
   const spy = vi

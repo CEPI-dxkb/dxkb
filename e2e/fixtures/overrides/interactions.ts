@@ -87,10 +87,10 @@ function facetBuckets(rows: MockPpiRow[], field: string): FacetCount[] {
 }
 
 /**
- * The gateway's collection read (`GET /api/data/ppi`): one page of the rows matching the keyword,
- * the count of all of them (every Filters menu count reads `pageSize=1` for it; the Graph's
- * truncation count rides on its export instead) and a bucket list per `facet=` param. Like the rest of this mock it ignores
- * `rql`, so a filter pick narrows nothing and the counts are the keyword's.
+ * The gateway's collection read (`GET /api/data/ppi`): one page of the keyword's
+ * rows, the count of all of them (Filters menu counts read `pageSize=1` for it)
+ * and a bucket list per `facet=` param. Like the rest of this mock it ignores
+ * `rql`, so a filter pick narrows nothing.
  */
 export function buildPpiCollectionEnvelope(
   rows: MockPpiRow[],

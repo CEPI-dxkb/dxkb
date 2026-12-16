@@ -5,14 +5,9 @@ import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * The client root of every taxon and organism landing tab, each as its own chunk.
- * Turbopack puts every Client Component a server module imports into the route's
- * chunk group, rendered or not, and `next/dynamic` called from a Server Component
- * does not code-split one, so the dynamic imports live here.
- *
- * A new tab reaches its root through here by the root's own module path (never the
- * `@/components/views` barrel); only `import type` may name a target module.
- * `lazy-tab-roots-imports.test.ts` guards the factories.
+ * Turbopack bundles every Client Component a server module imports, and `next/dynamic` in a Server
+ * Component does not split, so tab roots are dynamically imported here. Import a root by its own
+ * path, never the `@/components/views` barrel (`lazy-tab-roots-imports.test.ts` guards this).
  */
 
 /** The fill-layout frame every tab fallback shares. */

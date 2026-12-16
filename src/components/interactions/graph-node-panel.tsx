@@ -1,9 +1,7 @@
 "use client";
 
-// A selected protein, drawn at the centre of its own small network: partners on a ring, lines
-// coloured by evidence, a click on a partner moves there. Below it a filterable list holds the
-// partners that do not fit on the ring (and carries each partner's interaction). Focus and the
-// identifiers sit at the top, above the diagram, so a long partner list never pushes them away.
+// A selected protein at the centre of its partners' ring, with a filterable list of the partners that do not fit.
+// Focus and the identifiers sit above the diagram, so a long partner list never pushes them away.
 
 import { useState } from "react";
 import { ChevronRight, Crosshair } from "lucide-react";

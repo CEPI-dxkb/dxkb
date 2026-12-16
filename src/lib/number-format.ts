@@ -1,9 +1,8 @@
 /**
- * Shared display formatters for numbers from the Data API, so grids, detail
- * panels and record pages write the same value the same way (DXKBCORE-407).
- * They format for display only: sorting, filters and exports keep the stored
- * value. A value a formatter cannot read is returned as is, as a string, so a
- * placeholder such as Domains and Motifs' "-" e-value stays visible.
+ * Display formatters for Data API numbers, so every grid, panel and record page
+ * writes a value the same way; sorting, filters and exports keep the stored
+ * value. An unreadable value is returned as a string, so a placeholder such as
+ * Domains and Motifs' "-" e-value stays visible.
  */
 
 export type NumberFormat = "integer" | "gcContent" | "evalue";

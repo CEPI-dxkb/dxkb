@@ -28,10 +28,9 @@ function scaleOf(transform: string | null): number {
   return matrixOf(transform).scale;
 }
 
-// Locator.click aims at the centre of the path's bounding box, which lies in a neighbour
-// for a country that wraps or spreads (the USA with Alaska and Hawaii). Return the page
-// point nearest that centre that hit-tests to this very path, with a few pixels of margin
-// so the border stroke is not the target. A real mouse then clicks or drags from there.
+// Locator.click aims at the centre of the path's bounding box, which lies in a neighbour for a country that
+// wraps or spreads (the USA). Returns the page point nearest that centre that hit-tests to this path, a few
+// pixels inside so the border stroke is not the target.
 async function pointOnPath(path: Locator): Promise<{ x: number; y: number }> {
   await path.scrollIntoViewIfNeeded();
   const point = await path.evaluate((node) => {
@@ -70,10 +69,9 @@ async function settleFrame(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve(); }); }));
 }
 
-// Opens the taxonomy page on the World view, under reduced motion so a zoom lands at once.
-// The page opens on the US view when the mocked data has state counts, so the World pill
-// is clicked either way. A map path in the DOM means the topology has loaded and the page
-// has hydrated, so the click is not lost to a server-rendered pill.
+// Opens the World view; the page opens on the US view when the mocked data has state counts, so the World pill
+// is clicked either way. A map path in the DOM means the topology loaded and the page hydrated, so a
+// server-rendered pill cannot lose the click.
 async function openWorldMap(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/taxonomy/234");
@@ -180,9 +178,9 @@ test.describe("taxonomy geographic distribution map", () => {
     const { mapSection, svg, mapGroup, worldPill } = await openWorldMap(page);
     const countrySelect = mapSection.getByRole("combobox", { name: "Zoom to country" });
     const resetZoom = mapSection.getByRole("button", { name: "Reset zoom" });
-    // The popup portals outside the map card. Base UI lists the options a moment before it
-    // moves focus onto one; a key typed in that gap reaches the trigger, whose Enter closes
-    // the popup without picking. Keys are sent once focus is in the list, as a person's are.
+    // The popup portals outside the map card, and Base UI lists the options a moment before it focuses one: a
+    // key typed in that gap reaches the trigger, whose Enter closes the popup without picking. Keys wait for
+    // focus in the list, as a person's do.
     const focusedOption = page.getByRole("option").and(page.locator(":focus"));
 
     // Keyboard only, from a focused Select: Enter opens the list, type-ahead moves to

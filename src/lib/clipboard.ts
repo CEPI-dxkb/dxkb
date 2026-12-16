@@ -3,11 +3,10 @@ import { toast } from "sonner";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
 
 /**
- * Writes `text` to the clipboard; rejects with the browser's own reason, or, outside a secure
- * context (no `navigator.clipboard`), with "the page has no clipboard access (it needs a secure
- * connection)" rather than the engine's "reading 'writeText' of undefined". The write starts inside
- * a promise executor, so that synchronous throw rejects like a refused write does, and the write
- * still runs in the click's task, while its user activation applies.
+ * Writes `text` to the clipboard, rejecting with the browser's own reason or, without
+ * `navigator.clipboard` (insecure context), a readable message. The write starts in a promise
+ * executor, so the missing-clipboard throw rejects like a refused write and the write still runs
+ * in the click's task, under user activation.
  */
 export function writeClipboard(text: string): Promise<void> {
   return new Promise<void>((resolve) => {

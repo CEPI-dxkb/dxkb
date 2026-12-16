@@ -23,21 +23,8 @@ const minimumContrast = 4.5;
 const noticePath = "src/components/interactions/graph-truncation-notice.tsx";
 
 /**
- * The Graph's truncation notice is 11px text with no background, on the canvas, so its colour
- * has to clear 4.5:1 against the canvas fill itself. The canvas is `--graph-surface`
- * (`sigma-canvas.tsx` hands it to Sigma as `--sigma-background-color`). In the dark themes that
- * is `--input` at 15% (10% in dxkb-dark) mixed over `--card`, which leaves it translucent, so
- * the page behind it shows through.
- *
- * Guarded: `text-destructive` in dxkb-light, `dark:text-destructive-inverse` in the three dark
- * themes (plain `--destructive` is 2.9:1 on bvbrc-dark), and the `hover:text-foreground` of the
- * "Why?" link in all six.
- *
- * Left out, because the plain `--destructive` stays under 4.5:1 there: violet-light (4.46:1) and
- * bvbrc-light (4.11:1). The destructive `Alert` (`text-destructive` on `--card`) scores 4.77 and
- * 4.26 in the same themes, so the notice is no worse than the app's existing red text. Fixing
- * them means a new light `--destructive` or a light-theme override, which is a design-system
- * decision rather than this notice's.
+ * The notice is 11px text straight on the canvas (`--graph-surface`, translucent in the dark themes), so its colour must clear 4.5:1 against that fill.
+ * Only dxkb-light guards `--destructive`: violet-light (4.46) and bvbrc-light (4.11) fall short, which needs a design-system decision, and the dark themes use `--destructive-inverse`.
  */
 const guardedLight = ["dxkb-light"];
 

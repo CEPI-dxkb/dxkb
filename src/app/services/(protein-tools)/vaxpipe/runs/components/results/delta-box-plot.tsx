@@ -72,6 +72,7 @@ function figuresOf(box: BoxStats): [string, number][] {
   ];
 }
 
+/** The accessible name carries the quartiles because the table beside the chart has none. */
 function boxName(row: BoxedPlotRow, selected: boolean): string {
   const { box } = row;
   const parts = [
@@ -103,8 +104,6 @@ interface BoxMarkProps {
  * One row's marks: whiskers to the minimum and maximum, the Q1 to Q3 box and
  * the median line. Chart tokens only fill the box; every line is the
  * foreground color, since a chart token is not a 3:1 stroke on a light card.
- * A row whose values are all equal has no spread to draw, so it is the median
- * line and a short tick across it.
  */
 function BoxMark({
   row,
@@ -227,6 +226,7 @@ function BoxMark({
           strokeWidth={2.5}
         />
       )}
+      {/* Drawn because a browser's outline on an SVG element is not reliable. */}
       {focused && (
         <rect
           data-part="focus-ring"
@@ -248,15 +248,8 @@ function BoxMark({
 
 /**
  * The spread of ΔREU over the design models, one box per mutation in rank
- * order: whiskers to the minimum and maximum (not Tukey's 1.5 IQR), the Q1 to
- * Q3 box and the median. The y scale always includes zero, drawn as a dashed
- * line (muted foreground: the border color is too faint on a light card),
- * because "below zero" is what the chart is about. A box is picked by click,
- * Enter or Space, and a hovered or keyboard-focused one shows its numbers (a
- * click's focus does not: the pointer is already on it); a keyboard-focused one
- * also draws its own ring, as a browser's outline on an SVG element is not
- * reliable. The table beside it is not the text alternative
- * for these numbers (it has no quartiles), so each box's name carries them.
+ * order, with whiskers to the minimum and maximum (not Tukey's 1.5 IQR). The y
+ * scale always includes zero, because "below zero" is what the chart is about.
  */
 export function DeltaBoxPlot({
   branch,
@@ -318,6 +311,7 @@ export function DeltaBoxPlot({
             x2={plotWidth}
             y1={yScale(0)}
             y2={yScale(0)}
+            // Muted foreground: the border color is too faint on a light card.
             stroke="var(--muted-foreground)"
             strokeWidth={1.5}
             strokeDasharray="5 3"

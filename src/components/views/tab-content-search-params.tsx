@@ -11,11 +11,11 @@ interface TabContentSearchParamsProps {
 }
 
 /**
- * Next keys a page's React state without its search params, and on a popstate
- * the `useDeferredValue` in `InnerLayoutRouter` keeps the previous RSC for one
+ * Next keys page state without search params, so on a popstate
+ * `InnerLayoutRouter`'s `useDeferredValue` keeps the previous RSC for one
  * commit while `useSearchParams()` already returns the destination URL. In that
- * frame the content reads the last search it matched instead, so it renders as
- * before and starts no request.
+ * frame the content reads the last search it matched, so it renders as before
+ * and starts no request.
  */
 export function TabContentSearchParams({
   tab,

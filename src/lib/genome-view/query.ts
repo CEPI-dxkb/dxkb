@@ -32,7 +32,7 @@ export const genomeSorts = genomeMetadata.sorts;
 export const recentGenomeRql =
   "and(gt(completion_date,NOW-1YEARS),ne(genome_status,Deprecated))";
 
-/** An unscoped list defaults to recent genomes; a keyword or refinement search replaces that default but still leaves Deprecated genomes out, as the all-types search's Genomes count does so a card equals its list, a Public pick included. An explicit `rql`, or a `public` filter without a keyword or refinement (My Genomes), is the user's own scope and gets no default. */
+/** An unscoped list defaults to recent genomes; a keyword or refinement replaces that but still drops Deprecated genomes, matching the all-types count, so a card equals its list. An explicit `rql`, or a `public` filter without a keyword or refinement (My Genomes), is the user's own scope: no default. */
 export function genomeBaseRql(state: CollectionState): string | undefined {
   if (state.rql) return undefined;
   if (
@@ -101,8 +101,8 @@ export function genomeStructuralRql(
 }
 
 /**
- * How the Genome list's related tabs scope their rows: `undefined` is unscoped, `{ rql, join: false }` runs keyword and refinement clauses on the tab's own collection, and `{ rql, join: true }` joins to the listed genomes with `genome(<rql>)` (Strains: `genome(to(genome_ids),<rql>)`) because genome fields are an HTTP 400 on child collections.
- * Epitopes, Surveillance and Serology scope through `genomeTaxonScope` instead.
+ * The scope of the Genome list's related tabs: `undefined` is unscoped, `{ rql, join: false }` runs keyword and refinement clauses on the tab's own collection, and `{ rql, join: true }` joins to the listed genomes with `genome(<rql>)` (Strains: `genome(to(genome_ids),<rql>)`), since genome fields are an HTTP 400 on child collections.
+ * Epitopes, Surveillance and Serology use `genomeTaxonScope`.
  */
 export function genomeRelatedScope(
   state: CollectionState,

@@ -5,14 +5,9 @@ import { cn } from "@/lib/utils";
 import { bandFrame } from "./panel-band-placeholder";
 
 /**
- * The top of one record in a details panel: identity and status only. A strip
- * tinted in the record's tone (plan §5.1) holds an emblem (a card-coloured
- * square whose border and icon carry the tone), a small kicker over the title,
- * and the key facts as chips. Everything else sits in the sections below it.
- *
- * The tone is a `data-tone` variant of these classes, never a call-site class.
- * Its shares match `Badge variant="tone"` and are checked in all six themes by
- * `src/__tests__/theme-contrast.test.ts` ("panel tones").
+ * The top of one record in a details panel: a strip in the record's tone with an emblem, a kicker
+ * over the title, and key facts as chips. The tone is a `data-tone` variant, never a call-site
+ * class; `theme-contrast.test.ts` ("panel tones") checks it in all six themes.
  */
 export function PanelBand({
   tone,
@@ -50,10 +45,9 @@ export function PanelBand({
           <span className="truncate text-xs leading-4 text-foreground/75">
             {kicker}
           </span>
-          {/* Focusable from script only: `ActionPanelShell` moves focus here when the toggle or
-              Enter on a grid row opens the panel (plan §8.6), and finds it by `data-panel-heading`.
-              An h2: the tables beside the panel have no heading of their own, so the title is the
-              level under the page's h1 (an h3 skipped one, axe "heading-order"). */}
+          {/* Focusable from script only: `ActionPanelShell` finds it by `data-panel-heading` and
+              focuses it when the toggle or Enter opens the panel. An h2 because the tables beside it
+              have no heading, so an h3 would skip a level (axe "heading-order"). */}
           <h2
             tabIndex={-1}
             data-panel-heading

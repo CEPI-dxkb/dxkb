@@ -58,21 +58,16 @@ export function shortenTimeouts(ms = 20): void {
 }
 
 /**
- * Requests whose stalled body still waits for an abort. undici's `Request`
- * follows the caller's signal through a `WeakRef` to an `AbortController` only
- * the request itself holds, and once the handler returns nothing else holds the
- * request, so a garbage collection during the stall would cut the abort off and
- * hang the test (measured: a forced GC mid-stall hung 57% of runs).
+ * Keeps stalled requests reachable: undici's `Request` follows the caller's signal
+ * through a `WeakRef` to an `AbortController` only the request holds, so a GC during
+ * the stall would cut the abort off and hang the test (a forced GC mid-stall hung 57% of runs).
  */
 const stalledRequests = new Set<Request>();
 
 /**
- * Headers arrive, then the body stalls until the client aborts. MSW does not
- * tie a request's abort to a mocked body, so a plain stalled stream would hang
- * the test forever; this one errors with the abort's reason the way undici's
- * body does, so a budget that must bound the body read actually fires. The
- * request stays pinned in `stalledRequests` until then, so the abort still
- * reaches it after a GC.
+ * Sends headers, then stalls the body until the client aborts, because MSW does not
+ * tie an abort to a mocked body and a plain stalled stream would hang the test.
+ * It errors with the abort's reason, as undici's body does, so a budget that bounds the body read fires.
  */
 export function stalledBodyUntilAborted({
   request,

@@ -148,14 +148,9 @@ function PhoneFacts({ row }: { row: ResultRow }) {
 }
 
 /**
- * One data type as one white card, built like the rest of DXKB's cards: a
- * header row (icon, name, exact count, a soft "View all <type>" link), the
- * table flush inside it (no frame in a frame), and the row toggle and count
- * as its footer. A name cell holds the title over its subtitle; a status
- * value carries a colored dot, a count is right-aligned, an outside record
- * opens in a new tab, and the ID is a mono chip. Rows past five are collapsed
- * (`visibility: collapse`), so they size the columns and showing them moves
- * none.
+ * One data type as one card: a header row (icon, name, count, "View all <type>" link), a flush
+ * table, and the row toggle and count as footer. Rows past the preview count are collapsed
+ * (`visibility: collapse`), so they size the columns and showing them moves none.
  */
 export function TypeResultsCard({ type }: { type: TypeResults }) {
   const [expanded, setExpanded] = useState(false);

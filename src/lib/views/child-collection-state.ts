@@ -9,10 +9,10 @@ import type { SearchParamsRecord } from "./rql";
 
 /**
  * Each child's params carry a `<urlKey>.` prefix so they cannot collide with
- * the page's own. Only listed keys are recognized, so an unrelated dotted param
- * (`source.id=123`) survives a tab switch.
- * `browser`, `compare` and `interactionsGraph` are not tables but tab-owned
- * state the same cleanup must drop.
+ * the page's own; only listed keys count, so an unrelated dotted param
+ * (`source.id=123`) survives a tab switch. `browser`, `compare` and
+ * `interactionsGraph` are tab-owned state, not tables, that the same cleanup
+ * drops.
  */
 export const childCollectionUrlKeys = [
   "amr",
@@ -127,11 +127,10 @@ export function replaceChildCollectionSearchParams(
 }
 
 /**
- * `extraFilters` are URL filters that are not facets (the Interactions
- * `interactor` focus): they parse and serialize like a facet's, but `filterValues`
- * stays facet-only and nothing counts them. The Table and any other writer of the
- * same `<urlKey>.` params build their options from one expression, or a write by
- * one drops the other's param.
+ * `extraFilters` are non-facet URL filters (the Interactions `interactor` focus)
+ * that parse and serialize like a facet's but are not counted. Every writer of
+ * the same `<urlKey>.` params builds its options from one expression, or its
+ * write drops the other's param.
  */
 export function childCollectionOptions(
   columns: readonly { id: string; sortable?: boolean }[],

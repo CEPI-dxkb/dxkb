@@ -3,12 +3,9 @@ import { glob, readFile } from "node:fs/promises";
 import { dirname, sep } from "node:path";
 
 /**
- * One browser-tab title pattern (DXKBCORE-408): every page names itself,
- * most specific first ("Porcine deltacoronavirus HKU15 | Genome"), and the root
- * layout's template (`siteTitleTemplate`) appends " | DXKB". A page's title
- * comes from its own `metadata`/`generateMetadata` or from a layout between it
- * and the root; only the home page uses the root's default, "DXKB". The
- * resolved titles are checked end to end in `e2e/tests/page-titles.spec.ts`.
+ * Every page names itself, most specific first ("Porcine deltacoronavirus HKU15 | Genome"),
+ * and the root layout's `siteTitleTemplate` appends " | DXKB". The title comes from the page's
+ * `metadata`/`generateMetadata` or a layout between it and the root; only the home page uses the root default.
  */
 const metadataExport = /export (const metadata\b|(async )?function generateMetadata\b)/;
 const rootLayout = "src/app/layout.tsx";

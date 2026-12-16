@@ -13,17 +13,10 @@ import type {
 } from "./file-table-window";
 
 /**
- * FileTable's virtualizer: TanStack Virtual's `Virtualizer`, driven by
- * FileTable's body (`FileTableWindowBody`) through this engine rather than
- * through `useVirtualizer`, so the body's hooks stay the same when it arrives
- * and the caller's rows keep their elements. Only a dynamic import reaches
- * this file, so TanStack Virtual stays out of a route's first load.
- *
- * It does what `useVirtualizer` does (`useVirtualizerBase` in
- * @tanstack/react-virtual 3.14.26, the code to re-check on an upgrade of
- * either package): options set on every render, `_didMount` once and
- * `_willUpdate` after every commit (its result is the effect's cleanup), and a
- * re-render (synchronous for a synchronous change) whenever the window moves.
+ * FileTable's virtualizer: TanStack Virtual's `Virtualizer` driven through this engine instead of
+ * `useVirtualizer`, so the body's hooks stay the same when it arrives; only a dynamic import
+ * reaches it, keeping TanStack Virtual off the first load. It mirrors `useVirtualizerBase`
+ * (@tanstack/react-virtual 3.14.26), so re-check that code on an upgrade.
  */
 export function createFileTableWindowEngine(
   render: () => void,

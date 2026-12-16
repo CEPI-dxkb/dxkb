@@ -34,12 +34,9 @@ export function matchesLabel(type: TypeResults): string {
 }
 
 /**
- * A data type's node: its icon in a circle on the track. Current is filled
- * `primary`, passed keeps a `primary` outline and icon, upcoming stays muted,
- * and a type with no matches is a dimmed grey disc. The circle's own
- * card-coloured background hides the track behind it, so the line only shows
- * in the gaps between circles. In the collapsed column the focus ring hugs
- * the circle instead of the row, which is wider than the column's gutter.
+ * A data type's node: its icon in a circle whose card-coloured background hides the track, so the
+ * line shows only in the gaps. In the collapsed column the focus ring hugs the circle, because the
+ * row is wider than the column's gutter.
  */
 export function TimelineNode({
   type,

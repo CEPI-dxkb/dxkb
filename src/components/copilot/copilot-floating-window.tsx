@@ -47,10 +47,9 @@ const mirroredDirection = (direction: ResizeDirection): ResizeDirection =>
   direction.replace(/[ew]/, (edge) => (edge === "e" ? "w" : "e")) as ResizeDirection;
 
 /**
- * The draggable, resizable chat window. It hangs off the edge tab's side (`edge`): on the left the
- * saved `right` offset is measured from the left edge instead. Minimized, it stays mounted but
- * hidden and inert, so the chat, its scroll position and the window's place survive, and it tucks
- * into the tab and grows back out of it.
+ * The draggable, resizable chat window on the edge tab's side (`edge`); on the left the saved
+ * `right` offset is measured from the left edge. Minimized, it stays mounted but hidden and inert,
+ * so the chat, scroll position and window place survive.
  */
 export function CopilotFloatingWindow({
   edge,

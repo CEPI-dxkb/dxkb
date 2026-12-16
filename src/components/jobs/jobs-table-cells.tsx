@@ -28,12 +28,9 @@ function TimeCell({ value }: { value: string | undefined }) {
 }
 
 /**
- * A job's cell in one data column (`jobsColumns`' ids), drawn by `JobDataRow`. Secondary text is
- * `grid-muted-foreground`, which keeps 4.5:1 on every grid fill (a selected row's too, where
- * `muted-foreground` falls under it). Its output reads
- * the job and the column alone, so a row whose job object is unchanged draws the same cells, which
- * is what lets the row skip a poll that brought no change. The select column draws its own
- * checkbox, so it and any unknown id draw nothing.
+ * A job's cell in one `jobsColumns` column, drawn by `JobDataRow`; secondary text is `grid-muted-foreground`,
+ * which keeps 4.5:1 on a selected row where `muted-foreground` falls under it. It reads only the job and the
+ * column, so an unchanged job's row can skip a poll.
  */
 export function renderJobCell(job: JobListItem, columnId: string): ReactNode {
   switch (columnId) {

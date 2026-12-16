@@ -18,9 +18,9 @@ export const frustrampnnWeightOptions: {
 ];
 
 /**
- * Single-character chain IDs separated by whitespace, or nothing (all chains).
- * The backend iterates the raw string per character, so "AB" or "A,C" would
- * silently compute nothing. Test it against the trimmed value.
+ * Single-character chain IDs separated by whitespace, or nothing (all chains). The backend
+ * iterates the raw string per character, so "AB" or "A,C" would silently compute nothing; test the
+ * trimmed value.
  */
 export const frustrampnnChainsPattern = /^(?:[A-Za-z0-9](?:\s+[A-Za-z0-9])*)?$/;
 

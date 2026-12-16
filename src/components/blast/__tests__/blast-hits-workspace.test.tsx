@@ -497,9 +497,8 @@ describe("BlastHitsWorkspace", () => {
     it("keeps the same hits selected when the table is sorted again, and hands the rail the same hits in the new order", async () => {
       const user = userEvent.setup();
       const open = stubWindowOpen();
-      // The table opens in bit score order (one query): peg.3, peg.1, peg.2; identity order is peg.2, peg.1,
-      // peg.3. The two ticked hits (peg.2, peg.1) sit at positions 2 and 1 and end at positions 0 and 1, so a
-      // selection tied to display position would pick peg.3 and peg.1 after the sort instead.
+      // Bit score order is peg.3, peg.1, peg.2 and identity order peg.2, peg.1, peg.3, so a selection tied to display
+      // position would pick peg.3 and peg.1 after the sort instead of peg.2 and peg.1.
       renderWorkspace({
         hits: [
           hit("fig|1.1.peg.1", { identityPercent: 90, bitScore: 100 }),
@@ -644,8 +643,7 @@ describe("BlastHitsWorkspace", () => {
     }
 
     /**
-     * Types into the keyword box; the toolbar commits it after its debounce. A change event, not `user.type`: with a
-     * hit selected the detail panel is open, and the stubbed panel geometry lets the resize handle take a pointer
+     * A change event, not `user.type`: with a hit selected, the stubbed panel geometry lets the resize handle take a
      * press anywhere, so a click would move focus off the box (jsdom only).
      */
     function typeKeyword(text: string) {

@@ -96,11 +96,10 @@ export function useMobileElementDetectionController() {
 
   const inputType = useSelector(form.store, (value) => value.values.input_type);
   const canSubmit = useSelector(form.store, (value) => value.canSubmit);
-  // An Advanced Options field showing an error (a rerun can restore an out-of-range value, and a
-  // switch to Reads reveals one) opens the section and latches it open in the reducer, so the
-  // error that disables Submit is never hidden in a closed section. Latched, not derived: a
-  // derived "open while in error" closed the section under the caret as soon as a half-typed
-  // value passed the range check. This is React's "adjust state during render" pattern.
+  // An Advanced Options field showing an error (a rerun or a switch to Reads can surface one) opens
+  // the section and latches it open, so the error that disables Submit is never hidden. Latched,
+  // not derived: deriving it closed the section under the caret mid-typing (React's
+  // adjust-state-during-render pattern).
   const advancedHasError = useSelector(
     form.store,
     (value) =>

@@ -3,11 +3,10 @@ import { join, resolve } from "node:path";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
-// `src/components/views/*` are "use client" modules. A Server Component that
-// imports one through a barrel puts every module the barrel re-exports into its
-// route's client references, so a record page that only needs the shell also
-// shipped three collection chunks (about 55 KB gz). Import each module by its
-// own path; there is no barrel.
+// `src/components/views/*` are "use client" modules, so a Server Component importing one
+// through a barrel pulls every re-exported module into its route's client references,
+// about 55 KB gz of collection chunks on a record page. Import each module by its own
+// path; there is no barrel.
 const srcDir = resolve(__dirname, "../../..");
 const viewsModule = /^@\/components\/views(?:\/index)?$/;
 

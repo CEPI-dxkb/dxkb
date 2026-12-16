@@ -56,11 +56,9 @@ export interface UpstreamLoadTiming {
 }
 
 /**
- * An outage that says the host itself is down: a timeout, a 503 or an
- * unreachable host, but not a dropped connection. With `timing`, also any
- * outage that took at least half the budget, since a host that slow is
- * struggling; a fast 5xx or `malformed_response` can come from one bad query
- * while the service is healthy, so it does not count.
+ * An outage that says the host itself is down (a timeout, a 503 or an unreachable host), not a
+ * dropped connection. With `timing`, also any outage taking at least half the budget; a fast 5xx
+ * or `malformed_response` can be one bad query on a healthy service.
  */
 export function isUpstreamDown(
   error: unknown,

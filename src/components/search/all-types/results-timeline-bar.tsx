@@ -41,11 +41,9 @@ export function ResultsTimelineBarSkeleton() {
 }
 
 /**
- * Below `lg` the timeline turns into a white strip pinned at the top of the
- * scroller: the data type being read (no card heading pins on this page, so
- * the bar names it), a menu of every data type, and a horizontal track of the
- * same icon nodes (each a 24px jump button, the minimum touch target), filled
- * through `--progress-bar`.
+ * Below `lg` the timeline becomes a strip pinned at the scroller's top: it names the data type
+ * being read (no card heading pins here), holds a menu of every type, and a track of the same icon
+ * nodes (24px jump buttons, the minimum touch target) filled through `--progress-bar`.
  */
 export function ResultsTimelineBar({
   ref,

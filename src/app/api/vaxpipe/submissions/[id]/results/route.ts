@@ -14,12 +14,10 @@ interface RouteParams {
 }
 
 /**
- * The results page's model: which delivered workspace files hold each design
- * method's results, or why they cannot be read (`problems`). The submission's
- * raw `outputs` (about 1 MB a run, with GoWe host paths) never reaches the
- * browser, and neither does a `file://` location: the page reads the files
- * through the existing workspace routes, so GoWe's own file download, which has
- * no per-submission ownership check, is never exposed.
+ * Per design method, which delivered workspace files hold its results, or `problems` saying why
+ * not. The raw `outputs` (about 1 MB) and any `file://` location never reach the browser, which
+ * reads files through the workspace routes, so GoWe's file download (no per-submission ownership
+ * check) is never exposed.
  */
 export const GET = withAuth<RouteParams>(async (request, { token, params }) => {
   const { id } = await params;

@@ -9,17 +9,9 @@ const legacyMsaPattern = /^\/view\/(?:MSATree|MSAView)(?:\/|$)(.*)$/;
 
 /**
  * Old BV-BRC `/view/MSATree/&alignType=…&path=…&treePath=…` links (and
- * `MSAView`, the same viewer without a tree). The legacy URL has no `?`: its
- * parameters sit in the pathname, so they are split on `&` first and decoded
- * after, which keeps a `%26` inside a workspace path intact. `alignType` is
- * dropped: the alphabet comes from the residues.
- *
- * The result is always under `/viewer/msa/`: `path` becomes encoded segments
- * after that literal prefix (a `//host` or `https://host` value turns into
- * ordinary segments), a path that is empty or holds a `.` or `..` segment maps
- * to nothing, and `treePath` only ever reaches the `?tree=` value (a `treePath`
- * with a dot segment also maps to nothing). A repeated
- * parameter keeps its first value, in the pathname and in the query alike.
+ * `MSAView`), whose parameters sit in the pathname, so they are split on `&`
+ * before decoding, which keeps a `%26` in a path intact.
+ * The result stays under `/viewer/msa/` (`//host` becomes plain segments); a dot segment in `path` or `treePath` maps to nothing.
  */
 export function mapLegacyMsaPath(
   pathname: string,

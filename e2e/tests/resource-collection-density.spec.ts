@@ -10,9 +10,8 @@ import { ResourceCollectionPage } from "../pages";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 /**
- * The row density lives in the toolbar's "Columns and density" popover. It is
- * a server-rendered preference (a cookie), so a reload draws the chosen
- * height on its first paint. jsdom has no layout, hence a browser.
+ * The row density in the toolbar's "Columns and density" popover is a server-rendered cookie preference, so a reload
+ * draws the chosen height on its first paint. jsdom has no layout, hence a browser.
  */
 test("Comfortable rows are taller than Compact ones, and the choice holds over a reload", async ({
   page,

@@ -1,14 +1,10 @@
 import { ResultsParseError } from "./types";
 
 /**
- * A small quote-aware CSV reader for the pipeline's result files.
- *
- * `plot-frequencies.cwl` and `plot-energy.cwl` write plain pandas output, but a
- * reader that splits on commas would turn a quoted comma into a column shift
- * that parses without complaint, so this one follows RFC 4180: quoted fields,
- * `""` escapes, CRLF, and newlines inside quotes. It exists so the dashboard
- * does not import `csv-parse/sync`, which needs a Buffer polyfill (see
- * `src/__tests__/workspace-lazy-imports.test.ts`).
+ * A quote-aware CSV reader (RFC 4180: quoted fields, `""` escapes, CRLF, newlines inside quotes),
+ * because splitting on commas turns a quoted comma into a column shift that parses without complaint.
+ * It exists so the dashboard does not import `csv-parse/sync`, which needs a Buffer polyfill
+ * (`src/__tests__/workspace-lazy-imports.test.ts`).
  */
 
 interface CsvRecord {
@@ -105,12 +101,10 @@ function readRecords(text: string): CsvRecord[] {
 }
 
 /**
- * RFC 4180-ish: quoted fields (commas and newlines survive), `""` unescapes,
- * `\r\n` and `\n` both end a record, a leading byte order mark is dropped and
- * blank lines are skipped. Cells are returned as written. Throws the
- * unexported `CsvSyntaxError` for an unterminated quoted field, or for
- * anything but a comma or a line end after a closing quote (`"5"0`, `"a" ,`)
- * (`readTableRows` turns it into a `ResultsParseError` naming the file).
+ * RFC 4180-ish: quoted fields keep commas and newlines, a leading BOM is dropped, blank lines are
+ * skipped and cells are returned as written. Throws the unexported `CsvSyntaxError` for an
+ * unterminated quote or text after a closing quote (`"5"0`), which `readTableRows` turns into a
+ * `ResultsParseError` naming the file.
  */
 export function parseCsv(text: string): string[][] {
   return readRecords(text).map((record) => record.fields);
@@ -123,14 +117,9 @@ export interface TableRow {
 }
 
 /**
- * The records of a CSV with a header, keyed by column name. Columns are read
- * by name because the summary file's column order changed on 2026-09-02.
- * Throws a `ResultsParseError` naming `file` when the file has no data rows,
- * lacks one of `requiredColumns` (naming it and the columns that were found),
- * names one of the columns it reads twice (a later column would silently win;
- * `optionalColumns` are the ones read when present, which may be absent but
- * not ambiguous), or has a record with the wrong number of fields (naming its
- * line).
+ * A headed CSV's records keyed by column name, since the summary file's column order has changed.
+ * Throws a `ResultsParseError` naming `file` for no data rows, a missing required column, a
+ * repeated read column (a later one would silently win), or a record with the wrong field count.
  */
 export function readTableRows(
   text: string,

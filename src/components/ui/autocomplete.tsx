@@ -1,6 +1,8 @@
 "use client"
 
+import type * as React from "react"
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
+import { CheckIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -90,11 +92,37 @@ function AutocompleteItem({
     <AutocompletePrimitive.Item
       data-slot="autocomplete-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground",
+        "relative flex w-full cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground",
         className
       )}
       {...props}
     />
+  )
+}
+
+/**
+ * The box at the start of an item in a list that takes several choices: drawn
+ * like `Checkbox`, checked or not. Decorative: the item carries the state as
+ * `aria-checked`.
+ */
+function AutocompleteItemCheck({
+  checked,
+  className,
+  ...props
+}: React.ComponentProps<"span"> & { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-slot="autocomplete-item-check"
+      data-checked={checked || undefined}
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground bg-background text-primary-foreground data-checked:border-primary data-checked:bg-primary dark:bg-input/30 dark:data-checked:bg-primary",
+        className
+      )}
+      {...props}
+    >
+      {checked && <CheckIcon className="size-3.5" />}
+    </span>
   )
 }
 
@@ -115,13 +143,33 @@ function AutocompleteEmpty({
   )
 }
 
+/**
+ * A polite live region inside the popup for a note about the list ("Showing
+ * 100 of 3,365"). Like `AutocompleteEmpty`, keep it mounted and put the text
+ * and its padding on the children.
+ */
+function AutocompleteStatus({
+  className,
+  ...props
+}: AutocompletePrimitive.Status.Props) {
+  return (
+    <AutocompletePrimitive.Status
+      data-slot="autocomplete-status"
+      className={cn("text-xs text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
 export {
   Autocomplete,
   AutocompleteContent,
   AutocompleteEmpty,
+  AutocompleteStatus,
   AutocompleteInput,
   AutocompleteInputGroup,
   AutocompleteItem,
+  AutocompleteItemCheck,
   AutocompleteList,
   AutocompleteTrigger,
 }

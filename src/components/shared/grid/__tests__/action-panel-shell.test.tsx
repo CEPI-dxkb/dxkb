@@ -252,9 +252,8 @@ describe("ActionPanelShell", () => {
   })
 
   it("keeps an open panel open at its minimum when the container narrows past the snap point, and saves nothing", () => {
-    // At 1,600px a side the group is 3,200px: 15% is 480px, over the 340px minimum. At 600px a
-    // side it is 1,200px, where 15% (180px) is under the 206px midpoint between the 72px closed
-    // panel and the minimum, so the library snaps the panel to the rail without a user drag.
+    // In a 3,200px group 15% is 480px, over the 340px minimum; in 1,200px it is 180px, under the
+    // 206px midpoint between the 72px closed panel and the minimum, so the library snaps it to the rail.
     resizeResizableGroups(1600)
     const onCommit = vi.fn()
     const onOpenChange = vi.fn()

@@ -111,12 +111,10 @@ interface DeltaBoxPlotSectionProps {
 }
 
 /**
- * The ΔREU box plot with what a reader needs to take it in: a heading that is
- * also the button that collapses it (open to start with), a line saying what
- * is plotted and which way the sign goes (kept visible when collapsed), a note
- * when the quartiles had to be recomputed, a count of the mutations with
- * nothing to draw (and why), and a caption naming the whiskers. The text lives here, not
- * in the lazy chart, so the page does not jump when the chart's chunk arrives.
+ * The ΔREU box plot with its collapse heading, a sign line that stays visible
+ * when collapsed, notes on recomputed quartiles and undrawn mutations, and a
+ * whisker caption. The text lives here, not in the lazy chart, so the page does
+ * not jump when its chunk arrives.
  */
 export function DeltaBoxPlotSection({
   result,

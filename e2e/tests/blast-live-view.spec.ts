@@ -18,10 +18,8 @@ import {
 import { JobPage, PanelSplit, ServiceFormPage } from "../pages";
 
 /**
- * The job page (`/jobs/<id>`) as a BLAST job runs and finishes, and the ways into it. What jsdom cannot show: the
- * live poll flipping the page from the flow (header, logs) to the workspace (header over a rail of Hits, Logs and
- * Job details), the result files and names lookup over the network, the dialog's focus handling and the saved files
- * in a real browser, the measured layout of every view, and the navigations from the Jobs list and the BLAST form.
+ * The job page (`/jobs/<id>`) as a BLAST job runs and finishes, and the ways into it. Covers what jsdom cannot: the
+ * live poll flipping the page from flow to workspace, measured layout, dialog focus, saved files and navigations.
  */
 
 const jobDetailPath = `/api/services/app-service/jobs/${blastJobId}`;
@@ -199,12 +197,7 @@ test.describe("ways into the job page", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The completed job's workspace in a real browser. jsdom has no layout, so everything here measures: the height
-// chain from the jobs layout down to the table, the width the table may take, the page's right gutter and the
-// flush right edge of the Hits view, the detail panel's scroll areas, the stacked layout, and the rail's tooltip,
-// downloads and new tabs and the alignment dialog's focus.
-// ---------------------------------------------------------------------------
+// The completed job's workspace in a real browser: jsdom has no layout, so these specs measure it.
 
 interface OpenOptions {
   stdout?: string;
@@ -257,9 +250,9 @@ function isFromPage(request: Request, page: Page): boolean {
 }
 
 /**
- * For a test that opens new tabs only to read their address: a context route, registered before the tab opens, lets
- * each new tab's document through (the app server answers it from the loopback mocks) and aborts everything the tab
- * loads after it, so nothing it asks for reaches a backend unmocked. The job page's own requests pass on to its routes.
+ * For a test that opens new tabs only to read their address: a context route registered before the tab opens lets
+ * its document through and aborts everything it loads after, so nothing reaches an unmocked backend. The job page's
+ * own requests fall back to its routes.
  */
 async function keepNewTabsOffline(page: Page): Promise<void> {
   await page.context().route("**/*", async (route) => {

@@ -128,11 +128,9 @@ export interface FileTableProps<T extends RowData> {
    */
   stickyFirstColumn?: boolean;
   /**
-   * A row checkbox column, drawn first whatever order the layout saved. Its
-   * id names a column in `columns` that `defaultColumnOrder` leaves out: it
-   * cannot be moved, resized, hidden or saved. Its header is pinned to the left
-   * edge and draws `header` (the page checkbox); the owner draws its cells,
-   * pinned the same way (`TableCell variant="sticky-select"`).
+   * A row checkbox column, drawn first whatever order the layout saved; it names a column
+   * `defaultColumnOrder` leaves out, so it cannot be moved, resized, hidden or saved. Its header
+   * (the page checkbox) and the owner's cells (`TableCell variant="sticky-select"`) are pinned left.
    */
   selectColumn?: FileTableSelectColumn;
   /** Rows the body draws above the data rows (Workspace's leading and parent rows). */
@@ -146,18 +144,15 @@ export interface FileTableProps<T extends RowData> {
   /** For an owner that draws the frame (a `GridCard`): no border or rounding of its own. */
   bare?: boolean;
   /**
-   * Plan §8.1, for an owner whose `onKeyDown` runs the grid keys (`gridKeyAction`): the id of the
-   * visually hidden `gridKeyHint` the owner draws beside the table, set as the region's
-   * `aria-describedby`. The owner draws the hint, not FileTable, so a table without the grid keys
-   * carries none of its code in its first load.
+   * The id of the visually hidden `gridKeyHint` an owner running the grid keys draws beside the
+   * table, set as the region's `aria-describedby`. The owner draws the hint so a table without grid
+   * keys carries none of its code.
    */
   ariaDescribedBy?: string;
   /**
-   * Plan §8.1, for an owner that draws one page of a longer list: the whole list's row count plus
-   * the header row, set as the table's `aria-rowcount`, with the header row's `aria-rowindex` 1.
-   * The owner gives each drawn row its `aria-rowindex` (the page's start + 2 + its index in
-   * `data`), so a screen reader reads "row 412 of 1,240" though the body holds one window of one
-   * page. Leave it unset while no data rows are drawn (the skeleton or an empty row).
+   * For an owner drawing one page of a longer list: the whole row count plus the header row, as
+   * `aria-rowcount`, while the owner sets each row's `aria-rowindex` in the whole list. Leave it
+   * unset while no data rows are drawn.
    */
   ariaRowCount?: number;
 }
@@ -391,11 +386,9 @@ interface LaidOutBox {
 const unmeasuredBox: LaidOutBox = { width: 0, cssHidden: "" };
 
 /**
- * The header columns CSS hides and, with `measureWidth`, the element's
- * `clientWidth`, followed while it resizes (a breakpoint is crossed only by a
- * resize) and read again when `columnsKey` (the visible columns) changes;
- * zero and none without an element. Without `measureWidth` a resize redraws
- * the table only when it changes the hidden columns.
+ * The header columns CSS hides and, with `measureWidth`, the element's `clientWidth`, followed
+ * through resizes and re-read when `columnsKey` changes. Without `measureWidth` a resize redraws
+ * the table only when the hidden columns change.
  */
 function useLaidOutBox(
   element: HTMLElement | null,
@@ -426,11 +419,9 @@ function useLaidOutBox(
 }
 
 /**
- * Each visible column's width at rest when one of them cannot be resized:
- * that one at its size, the rest scaled to fill `containerWidth`
- * (`stretchedColumnWidths`, which a drag's preview also draws). Undefined
- * when none is fixed or the box is unmeasured (0). The caller passes only the
- * columns the browser lays out: Workspace's table hides some by breakpoint.
+ * Resting widths when a column cannot be resized: that one at its size, the rest scaled to fill
+ * `containerWidth`; undefined when none is fixed or the box is unmeasured. Pass only the columns
+ * the browser lays out (Workspace hides some by breakpoint).
  */
 function restingColumnWidths(
   columns: { id: string; getSize: () => number; getCanResize: () => boolean }[],
@@ -780,11 +771,9 @@ function FileTableInner<T extends RowData>(
     cursorIndexRef.current = cursorIndex;
   });
 
-  // A column that cannot be resized (the select column) keeps its width while
-  // the others stretch to fill the box, which the browser's fixed layout would
-  // not do, so the box's width is measured while one shows. The columns CSS
-  // hides are always read: the resting widths and the body's `colSpan` leave
-  // them out.
+  // A non-resizable column (the select column) keeps its width while the others stretch, which the
+  // browser's fixed layout would not do, so the box is measured while one shows. CSS-hidden columns
+  // are always read, since the resting widths and `colSpan` leave them out.
   const hasFixedColumn = table
     .getVisibleLeafColumns()
     .some((column) => !column.getCanResize());
@@ -894,11 +883,9 @@ function FileTableInner<T extends RowData>(
       ? columnOrder.at(0)
       : undefined;
 
-  // The owner moves its cursor in `onKeyDown`; by the next frame that render
-  // has committed, so the row scrolled to is the cursor's new one. Only an
-  // arrow pressed on the region or a row moves the cursor (`gridKeyAction`'s
-  // key sources, plan §8.3): one on a header's Reorder handle, a resize separator
-  // or a row checkbox is that control's own and leaves the body where it is.
+  // The owner moves its cursor in `onKeyDown`, so by the next frame the row scrolled to is the new
+  // one. Only an arrow on the region or a row moves it (`gridKeyAction`); one on a Reorder handle,
+  // resize separator or row checkbox belongs to that control.
   const wrappedKeyDown = (e: React.KeyboardEvent) => {
     onKeyDown?.(e);
     if (gridKeyAction(e)?.kind !== "move") return;

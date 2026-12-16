@@ -50,11 +50,9 @@ export function jobOutputUrl(jobId: string, outputType: "stdout" | "stderr"): st
 }
 
 /**
- * Statuses whose counts the task summary reads fresh. BV-BRC caches `query_task_summary_filtered` per user for 300 s
- * (Redis, `AppServiceImpl.pm` `_redis_get_or_compute`), and the submit-time cache clear does not reliably reach it,
- * while `enumerate_tasks_filtered` without a search term reads MySQL directly. So a just-submitted job is listed as
- * queued while the summary still says 0. Each of these is one uncached COUNT (`totalTasks`) laid over the summary;
- * `completed` and `failed` are included so a finishing job leaves running and joins its outcome in the same poll.
+ * Statuses whose counts the task summary reads fresh: BV-BRC caches `query_task_summary_filtered` per
+ * user for 300 s (Redis, `AppServiceImpl.pm`) and the submit-time clear does not reliably reach it.
+ * Each is an uncached COUNT; `completed` and `failed` are included so a finishing job moves in one poll.
  */
 export const freshCountStatuses = [
   "queued",
@@ -83,13 +81,9 @@ const statusReadChunk = 1000;
 const refillRounds = 2;
 
 /**
- * Each job once across the per-status reads of one multi-status read (in `statuses` order). The
- * reads run apart, so a job that changes status between two of them can be in both, as queued and
- * then as running. A job moves only forward through the groups `rawStatusesFor` lists in order
- * (queued, running, then completed or failed), so the row kept is the one from the status listed
- * last: the later state. A row repeated within one status (rows shifting between its chunk reads)
- * is kept where it first appears. `overlap` is how many rows were dropped across statuses, which
- * the statuses' totals each counted; a repeat within one status was counted once.
+ * Each job once across the per-status reads of a multi-status read: the reads run apart, so a job
+ * that changes status between two can be in both, and the status `rawStatusesFor` lists last (the
+ * later state) wins. `overlap` counts the rows dropped across statuses, which each total counted.
  */
 function dropRepeatedJobs(lists: readonly (readonly JobListItem[])[]): {
   lists: JobListItem[][];
@@ -127,12 +121,9 @@ export class AppService {
   }
 
   /**
-   * One task by id. `query_tasks` answers an array holding an id-to-task mapping (legacy `JobManager.js` reads
-   * `res[0][id]`); each task is formatted by the same backend `format_task_for_service` as the rows of
-   * `enumerate_tasks_filtered`, so it is returned as the Jobs list receives a row: every field as sent, with
-   * `elapsed_time` converted to seconds as `parseJobsResponse` converts it (the service may write it as "H:MM:SS").
-   * A mapping without the id (a job that does not exist or is not the caller's) throws a not-found `JsonRpcError`,
-   * which the route answers as a 404.
+   * One task by id, returned as the Jobs list receives a row, with `elapsed_time` converted to seconds
+   * as `parseJobsResponse` does (the service may write "H:MM:SS"). A mapping without the id (no such job,
+   * or not the caller's) throws a not-found `JsonRpcError` (a 404).
    */
   async queryTask(jobId: string): Promise<JobListItem> {
     const result = await this.client.call("AppService.query_tasks", [
@@ -227,18 +218,10 @@ export class AppService {
   }
 
   /**
-   * The jobs in any of `statuses`, paged as one list. The backend filters one exact status per
-   * call, so one status is one call paged by the backend, as `enumerateTasksFiltered`. Several are
-   * read in parallel, each from its first row to the page's end (`readStatusPrefix`), in one order
-   * named on every call (the request's, else the backend's default, `backendDefaultJobsSort`),
-   * merged with the backend's own comparator (`compareJobsAsBackend`; each status keeps the
-   * backend's order, and a tie goes to the status listed first), and cut to the page.
-   *
-   * A job that changes status between two of those reads can be in both; it is listed once
-   * (`dropRepeatedJobs`), the total (the statuses' totals summed) counts it once, and a status that
-   * lost rows that way is read further so the page stays full. Such a read past its cap
-   * (`readCapFor`) is refused with a validation error, and one failed call fails it with that
-   * call's error.
+   * The jobs in any of `statuses`, paged as one list: the backend filters one status per call, so
+   * each is read in parallel up to the page's end (`readStatusPrefix`) and merged in the backend's
+   * order (`compareJobsAsBackend`). A job that changes status between reads is listed and counted
+   * once (`dropRepeatedJobs`).
    */
   async enumerateTasksByStatuses(
     params: EnumerateTasksByStatusesParams,

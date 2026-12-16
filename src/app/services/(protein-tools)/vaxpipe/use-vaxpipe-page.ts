@@ -26,10 +26,10 @@ export function useVaxpipePage() {
   // True from the keystroke until the availability check answers.
   const [isCheckingOutputName, setIsCheckingOutputName] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  // Once the user types a sample name, a later structure pick must not overwrite
-  // it. A ref, read when a check passes: a name typed while "Checking
-  // structure..." shows must still count, which a value captured at pick time
-  // would miss. An emptied box counts as not edited, so the next pick refills it.
+  // Once the user types a sample name, a later pick must not overwrite it; an
+  // emptied box counts as not edited. A ref read when a check passes, because a
+  // name typed while "Checking structure..." shows must still count, which a
+  // value captured at pick time would miss.
   const sampleEditedRef = useRef(false);
   // "2 chains · 45 residues each · 100% identical" for the last structure that passed the check.
   const [structureSummary, setStructureSummary] = useState<string | null>(null);

@@ -192,9 +192,8 @@ async function loadRuntime() {
       baseTheme,
     ];
 
-    // A text editor's focus ring is drawn by its page, on the labelled region around it, so the editor drops
-    // CodeMirror's own dotted focus outline. Its line numbers take the gutter's muted color (`.cm-gutters` above),
-    // and the "…" of a folded block takes the theme's muted fill (CodeMirror's own is a light grey in every theme).
+    // The page draws a text editor's focus ring on its labelled region, so CodeMirror's own dotted outline is dropped.
+    // Line numbers take the gutter's muted color, and the folded "…" the theme's muted fill instead of CodeMirror's light grey.
     const textTheme = EditorView.theme({
       "&.cm-focused": { outline: "none" },
       ".cm-lineNumbers .cm-gutterElement": {
@@ -225,13 +224,9 @@ async function loadRuntime() {
     const labelCompartment = new Compartment();
     const labelExtension = (label: string) =>
       EditorView.contentAttributes.of({ "aria-label": label, tabindex: "0" });
-    // `scrollToEnd` asks CodeMirror for the end of the text, which first draws and measures the lines there; its own
-    // scroll would then move every scrollable ancestor too, the page included, to bring that line into view. Only the
-    // editor's scroller moves to its bottom (CodeMirror keeps a scroller at its bottom as it measures more lines).
-    // The request is only carried out while it is still pending (`pendingEnd`): CodeMirror applies it at its next
-    // measure, which a slow frame can put well after the call, and a reader who scrolled up in between stays where
-    // they are. It is the editor's only `y: "end"` scroll; its position is not checked, because an append maps it to
-    // the old end.
+    // CodeMirror's own end scroll would also move the page, so only the editor's scroller moves, and only while
+    // `pendingEnd` holds the request (a slow measure can land after the reader scrolled up). It swallows every
+    // `y: "end"` scroll without checking `_range`, which an append maps to the old end.
     const endScrollHandler = EditorView.scrollHandler.of((view, _range, options) => {
       if (options.y !== "end") return false;
       if (pendingEnd.delete(view)) {
@@ -240,10 +235,9 @@ async function loadRuntime() {
       }
       return true;
     });
-    // A scroll up that leaves the scroller away from its bottom is the reader's, and cancels a pending scroll to the
-    // end. CodeMirror runs this before the measure the scroll triggers. Our own scrolls and CodeMirror's pin to the
-    // bottom move down, and the browser clamping the scroller as the measured lines come out shorter than estimated
-    // lands at the new bottom, so none of them cancels; a page scroll leaves the editor's scroller unmoved.
+    // A scroll up that leaves the scroller off its bottom is the reader's and cancels a pending end scroll
+    // (CodeMirror runs this before the measure it triggers). Downward scrolls and the browser's clamp when measured
+    // lines come out shorter (it lands at the bottom) never cancel.
     const endScrollObserver = EditorView.domEventObservers({
       scroll: (_event, view) => {
         const { scrollTop } = view.scrollDOM;
@@ -427,10 +421,9 @@ function requireRuntime(): CodeMirrorRuntime {
 }
 
 /**
- * A read-only editor for a text such as a job's output, in `parent`, with the file viewer's look: a bracketed block
- * in the text (JSON, or a dump that is not, such as Python's or Perl's) is colored with the file viewer's JSON colors
- * and folds, plain lines stay plain (`outputStructure`), with a fold gutter and line numbers. Built synchronously once
- * `loadTextRuntime` has resolved. Destroy it with `destroyTextEditor`.
+ * A read-only editor for a text such as a job's output, in `parent`, in the file viewer's look: bracketed blocks
+ * (JSON or not, `outputStructure`) are colored and fold, plain lines stay plain. Needs `loadTextRuntime`
+ * resolved first; destroy it with `destroyTextEditor`.
  */
 export function createTextEditor(
   parent: HTMLElement,
@@ -472,9 +465,9 @@ export function scrollToEnd(view: EditorViewType): void {
 }
 
 /**
- * Shows `next` in a text editor that shows `previous`: a text that only grew (a running job's log) gains just its new
- * tail, anything else replaces the whole text. A `previous` ending in a carriage return is replaced, because a line
- * feed appended after it would make one line break of the pair where CodeMirror had already counted one.
+ * Shows `next` where `previous` was: a text that only grew (a running job's log) gains just its tail, anything else
+ * is replaced. A `previous` ending in a carriage return is replaced too, since an appended line feed would join it
+ * into a single CRLF break.
  */
 export function replaceText(
   view: EditorViewType,

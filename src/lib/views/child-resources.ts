@@ -11,13 +11,12 @@ import { rqlAnd, rqlAnyOf } from "./rql";
 import { structuralFilterRql } from "./structural-rql";
 
 /**
- * Child tabs run through the same metadata pass, so columns carry the
- * registry's sortability; they hold their sort in state rather than the URL, so
- * only `columns` is used.
- * `genome_feature` is deliberately absent: `ResourceChildCollection`
- * substitutes the Feature profile (`feature-view/profile.ts`), which uses
- * `hiddenColumns: "omit"` where this module uses the default collapse.
- * The Genome Name cell links to its genome page; the other templates (Genome ID, Sequence ID, Accession, Taxon ID) stay unlinked.
+ * Child tabs derive their sort allowlist from `columns`
+ * (`childCollectionOptions`), so the derived `sorts` go unused; only the Genome
+ * Name cell links. `genome_feature` is absent on purpose:
+ * `ResourceChildCollection` substitutes the Feature profile
+ * (`feature-view/profile.ts`), which omits hidden columns where this one
+ * collapses them.
  */
 const genomeSequenceMetadata = deriveFieldMetadata(genomeSequenceFields, {
   resource: "genome_sequence",
@@ -95,10 +94,10 @@ export function interactionStructuralRql(
 }
 
 /**
- * Opt-in (pass as `ResourceChildCollection`'s `profile`) for the taxon
- * Interactions Table + Graph. Genome and Feature Interactions tabs keep the
- * plain columns-only table. No `detailFields`: the detail fetch stays what the
- * generic child branch uses (the columns).
+ * Opt-in `profile` of `ResourceChildCollection` for the taxon Interactions
+ * Table and Graph; Genome and Feature tabs keep the plain columns-only table.
+ * No `detailFields`, so the detail fetch stays the generic child branch's (the
+ * columns).
  */
 export const interactionCollectionProfile: ResourceCollectionProfile<
   Record<string, unknown>
@@ -115,15 +114,11 @@ export const interactionCollectionProfile: ResourceCollectionProfile<
 };
 
 /**
- * One expression for both writers of the `interactions.*` params: the shell
- * (which reads the filters for the Graph) and `ResourceChildCollection` (which
- * builds the same from the profile and the shell's `defaultSort` prop, taken
- * from here). Built apart, one could drop the other's param on a write.
- *
- * No default filters: Evidence is a facet like the rest, so the unfiltered tab
- * lists experimental and computational interactions alike and a user picks one
- * in the Filters menu. (A default would have to be passed to the Table too, or
- * the two would parse the URL differently.)
+ * Both writers of the `interactions.*` params, the shell (for the Graph) and
+ * `ResourceChildCollection` (whose `defaultSort` comes from here), share this
+ * expression, or one drops the other's param. No default filters: a default
+ * would also have to reach the Table, or the two would parse the URL
+ * differently.
  */
 export const interactionCollectionOptions = childCollectionOptions(
   interactionCollectionProfile.columns,
@@ -217,12 +212,11 @@ export function genomeInteractionsRql(genomeId: string): string {
 }
 
 /**
- * Stays A-side only: the Data API RQL contract accepts only `to(genome_id_a)`
- * for `ppi` (locked by `rql.test.ts`), so there is no B-side join to `or` with.
- * Pins no evidence: the Interactions tab offers it as the Evidence facet, so a
+ * Stays A-side only: the Data API accepts only `to(genome_id_a)` for `ppi`
+ * (locked by `rql.test.ts`), so there is no B-side join to `or` with. No
+ * evidence pin, because the Interactions tab offers Evidence as a facet and a
  * clause here would hold computational interactions out whatever the user
- * picks. (The Genome and Feature scopes above have no such facet and pin
- * `eq(evidence,experimental)`.)
+ * picks.
  */
 export function taxonomyInteractionsRql(lineageClause: string): string {
   return `and(eq(genome_id_a,*),genome(to(genome_id_a),and(${lineageClause},ne(genome_status,Deprecated))))`;

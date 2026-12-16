@@ -43,15 +43,14 @@ interface SpecialRowProps {
   icon: ElementType;
   label: string;
   columnOrder: string[];
-  /** Its place in the whole table, header first (plan §8.1); unset while rows are not indexed. */
+  /** Its place in the whole table, header first; unset while rows are not indexed. */
   ariaRowIndex: number | undefined;
 }
 
 /**
- * The leading ("View All Workspaces") and parent rows: no checkbox, never selected, in the file
- * list's look with a neutral chip and a muted label. In selection mode a click moves the keyboard
- * cursor onto the row (its marker on the select cell, `data-active`), and a double-click or Enter
- * goes there; without it a click goes there.
+ * The leading ("View All Workspaces") and parent rows: no checkbox, never selected. In selection
+ * mode a click moves the keyboard cursor onto the row (`data-active` marks the select cell) and a
+ * double-click or Enter opens it; otherwise a click does.
  */
 function SpecialRow({
   useSelectionMode,
@@ -150,7 +149,7 @@ interface DataRowProps {
   row: Row<FileTableFeatures, WorkspaceItem>;
   /** The row's place in the list (`data-parity`; the files look draws no stripe). */
   index: number;
-  /** Its place in the whole table, header first (plan §8.1); unset while rows are not indexed. */
+  /** Its place in the whole table, header first; unset while rows are not indexed. */
   ariaRowIndex: number | undefined;
   // See orderedCells: the cells are cached on `row`, which a column reorder does not replace.
   columnOrder: string[];

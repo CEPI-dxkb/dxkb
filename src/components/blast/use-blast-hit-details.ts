@@ -43,15 +43,8 @@ function combineChunkResults(results: ChunkResult[]): BlastHitDetails {
 }
 
 /**
- * Product, genome and feature id of each hit's subject, read from the Data API
- * (`genome_feature`, by `patric_id`) in as many requests as `hitDetailIdChunks`
- * makes of the hits. A real BLAST output carries none of them. The hits come
- * from the parsed result file, so the lookup starts only after it is parsed,
- * and its answers never change (`staleTime: Infinity`).
- *
- * The key holds the chunk's ids, not its position and first id: two jobs that
- * share a first subject would otherwise share a cached chunk, and one would
- * never get its other subjects' details.
+ * Product, genome and feature id of each hit's subject from the Data API, which a real BLAST output never carries. The
+ * key holds the chunk's ids, not its position and first id, or two jobs sharing a first subject share a cached chunk.
  */
 export function useBlastHitDetails(hits: BlastHit[]): BlastHitDetails {
   const chunks = hitDetailIdChunks(hits);

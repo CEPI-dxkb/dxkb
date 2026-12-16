@@ -1,9 +1,7 @@
 /**
- * The mark on a toolbar trigger whose control is on: the folded search while a query is set, the
- * More trigger while a folded control is on, the Columns trigger while the columns differ from the
- * default. Its trigger is `relative`; the trigger's name says what the dot shows. The dark themes
- * keep `--primary` a dark fill (2.1:1 on bvbrc-dark's page), so the dot takes `--link` there, as
- * primary text does; it holds 3:1 on its ring and the card (`theme-contrast.test.ts`).
+ * Marks a toolbar trigger whose control is on (the trigger is `relative` and its name says what the
+ * dot shows). Dark themes keep `--primary` a dark fill, so the dot takes `--link` there and holds
+ * 3:1 (`theme-contrast.test.ts`).
  */
 export function GridActiveDot({ title }: { title?: string }) {
   return (

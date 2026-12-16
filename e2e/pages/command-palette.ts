@@ -9,9 +9,9 @@ const openEvent = "dxkb:open-command-palette";
 const modifierKey = process.platform === "darwin" ? "Meta" : "Control";
 
 /**
- * The global command palette. Its listeners attach in a mount effect, and its
- * dialog loads on first open, so nothing shows until that load finishes. Cmd+K
- * toggles the palette: a second press while the dialog loads closes it again.
+ * The global command palette: its listeners attach in a mount effect and its
+ * dialog loads on first open, so nothing shows until then. Cmd+K toggles it, so
+ * a second press while the dialog loads closes it again.
  */
 export class CommandPalette {
   constructor(private readonly page: Page) {}

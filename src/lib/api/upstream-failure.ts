@@ -58,21 +58,12 @@ export const upstreamTimeoutMs = {
   /** Override for `genome_feature`: Solr's uncached cross-collection join took 109–125 s for Influenza A; kept under undici's 300 s headers timeout. */
   dataApiGenomeFeature: 150_000,
   /**
-   * Override for `genome_sequence`: the Sequences tab joins every genome of the
-   * taxon through genome(...). On the old Data API host Escherichia's 116k
-   * genomes take 26 s and a 254k-genome taxon 49-55 s. BV-BRC's
-   * Cloudflare answers 524 at 100-125 s and the app's own Cloudflare front has a
-   * default 100 s origin limit, so our own timeout must come first: at 90 s our
-   * JSON 504 reaches the browser instead of Cloudflare's HTML 524. The override
-   * covers every `genome_sequence` read (genome-page tabs, genome browser,
-   * circular viewer, downloads), not only the taxon join; a read of any of them
-   * that outlasts 90 s fails the same way. The newer Data API
-   * (alpha.bv-brc.org/api) answers the Influenza A join in 3-10 s and 400-refuses
-   * a scope above 150,000 genomes with its own `join_too_broad` message, so this
-   * budget is the fallback for hosts that still run the cross-collection join.
+   * Override for `genome_sequence`: the taxon join over every genome takes up to 55 s, and Cloudflare's
+   * 100 s origin limit answers an HTML 524, so our 90 s timeout must fire first and give the browser
+   * our JSON 504 (docs/architecture.md → Backend communication).
    */
   dataApiGenomeSequence: 90_000,
-  /** Override for `protein_structure`: a taxon's Protein Structures tab joins `genome(...)` uncached, which took over the shared 20 s for Viruses (taxon 10239). 60 s is the ticket's figure (DXKBCORE-418), not a measured one. */
+  /** Override for `protein_structure`: a taxon's Protein Structures tab joins `genome(...)` uncached, which took over the shared 20 s for Viruses (taxon 10239). 60 s is a chosen figure, not a measured one. */
   dataApiProteinStructure: 60_000,
   /** The search's optional per-taxon genome counts: past this the results answer without them. */
   dataApiSearchGenomeCounts: 5_000,

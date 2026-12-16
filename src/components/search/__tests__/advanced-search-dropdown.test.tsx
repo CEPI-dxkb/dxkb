@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { dynamicGate, mockPush } = vi.hoisted(() => ({
@@ -108,6 +108,37 @@ describe("AdvancedSearchDropdown", () => {
     expect(firstItem).not.toHaveFocus();
     await user.click(firstItem);
     expect(mockPush).toHaveBeenCalledWith(advancedSearchHref(target.id));
+  });
+
+  it("lists Influenza after the data types, as a link to its own search page (DXKBCORE-451)", async () => {
+    const user = userEvent.setup();
+    render(<AdvancedSearchDropdown />);
+
+    await user.click(screen.getByRole("button", { name: "Advanced Search" }));
+    const menu = await screen.findByRole("menu", undefined, { timeout: 5000 });
+
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      ...advancedSearchTypes.map((type) => type.typeTitle),
+      "Influenza",
+    ]);
+    expect(within(menu).getByRole("menuitem", { name: "Influenza" })).toHaveAttribute(
+      "href",
+      "/advanced-search/influenza",
+    );
+  });
+
+  it("sets Influenza apart from the data types with a separator, since it is a named search, not a type", async () => {
+    const user = userEvent.setup();
+    render(<AdvancedSearchDropdown />);
+
+    await user.click(screen.getByRole("button", { name: "Advanced Search" }));
+    const menu = await screen.findByRole("menu", undefined, { timeout: 5000 });
+
+    const separators = within(menu).getAllByRole("separator");
+    expect(separators).toHaveLength(1);
+    const influenza = within(menu).getByRole("menuitem", { name: "Influenza" });
+    expect(separators[0].compareDocumentPosition(influenza) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("opens on ArrowDown keyboard activation and focuses the first menu item", async () => {

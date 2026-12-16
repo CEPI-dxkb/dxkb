@@ -107,10 +107,9 @@ function readyOf(
 }
 
 /**
- * Priority: a file the run did not deliver (nothing to retry) comes first, then
- * a failed read (retryable), then a file still loading; only when all three
- * texts are in are they parsed and joined. A parse or join failure is
- * `invalid` and carries the parser's message, which names the file and line.
+ * Priority: a file the run did not deliver (nothing to retry), then a failed read (retryable), then
+ * a file still loading; with all three texts in, they are parsed and joined. A parse or join failure
+ * is `invalid`, carrying the parser's message (file and line).
  */
 export function assembleBranch(
   branch: VaxpipeBranch,

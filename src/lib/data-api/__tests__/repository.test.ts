@@ -152,6 +152,48 @@ describe("ServerDataRepository", () => {
     );
   });
 
+  it("asks for 100 facet buckets unless the request names a larger limit", async () => {
+    const requested = captureGets("genome");
+    const repository = new ServerDataRepository({
+      baseUrl: "https://data.test",
+    });
+
+    await repository.collection("genome", {
+      operation: "collection",
+      facets: ["genus"],
+    });
+    await repository.collection("genome", {
+      operation: "collection",
+      facets: ["genus"],
+      facetLimit: 2_000,
+    });
+
+    expect(requested).toHaveLength(2);
+    expect(decodeURIComponent(requested[0].url)).toContain(
+      "facet(genus,(mincount,1),(limit,100))",
+    );
+    expect(decodeURIComponent(requested[1].url)).toContain(
+      "facet(genus,(mincount,1),(limit,2000))",
+    );
+  });
+
+  it("gives every facet of a multi-facet request the named limit", async () => {
+    const requested = captureGets("genome");
+
+    await new ServerDataRepository({
+      baseUrl: "https://data.test",
+    }).collection("genome", {
+      operation: "collection",
+      fields: ["genome_id"],
+      facets: ["genus", "genome_status", "host_name"],
+      facetLimit: 750,
+    });
+
+    expect(requested).toHaveLength(3);
+    for (const request of requested)
+      expect(decodeURIComponent(request.url)).toContain("(limit,750))");
+  });
+
   it("breaks a sort's ties with its next keys, in order, before the id", async () => {
     const requested = captureGets("genome_feature");
 

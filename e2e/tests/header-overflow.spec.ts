@@ -8,7 +8,7 @@ import {
 } from "../fixtures/overrides";
 import { Navbar } from "../pages";
 
-// 768 is the floor in DXKBCORE-376; 1023/1024 is the desktop switch (lg), 1280 the inline
+// 768 is the floor; 1023/1024 is the desktop switch (lg), 1280 the inline
 // search (xl), 1536 a wide desktop where even a signed-in header keeps the full label.
 const widths = [768, 1023, 1024, 1100, 1279, 1280, 1366, 1536];
 // header-height.spec.ts loads the signed-out header at 768, 1023, 1024, 1280 and 1536 and
@@ -21,11 +21,9 @@ const pages = ["/", "/organisms/bacteria"];
 const collapsedAdvancedMaxWidth = 90;
 const fullAdvancedMinWidth = 120;
 
-// The default mocks answer the job summary with no jobs, and the header then shows no job
-// pill. The signed-in specs serve one job of each status (queued, running, completed,
-// failed), so the pill shows all four groups, each with a single-digit count. Real accounts
-// with multi-digit counts get a slightly narrower text field; the 110px floor below leaves
-// headroom for that.
+// The default mocks serve no jobs, so the header shows no job pill; the signed-in specs serve one job
+// per status, so the pill shows four groups with single-digit counts. Multi-digit counts narrow the
+// text field a little, so the 110px floor below leaves headroom.
 const failedJob: MockJob = {
   id: "job-failed",
   app: "GenomeAssembly2",

@@ -144,6 +144,7 @@ Three GitHub Actions CI workflows run automatically on every PR targeting `main`
 
 - **camelCase everywhere** — all variables and constants, including module-level exports. No `SCREAMING_SNAKE_CASE` (except OS-level env var names).
 - **Module-level constants and types** used by a service page belong in that service's `*-form-utils.ts` file, not inline in the component.
+- **Comments only when necessary** — a non-obvious *why* in at most two sentences; never restate the code or narrate history. Details in `AGENTS.md` → Comments.
 - **Do not commit without review** — run the three pre-commit checks above and manually inspect the diff before committing.
 
 ---

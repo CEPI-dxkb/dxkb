@@ -56,10 +56,10 @@ export function stubResizableGeometry(size = 500) {
 }
 
 /**
- * Stubs every element at `size` and reports a resize of each mounted panel group to the library,
- * as a container resize does (no pointer or key, so `onLayoutChanged` gets
- * `isUserInteraction: false`). Call it before `render` to start a test at another size. Needs
- * `stubResizableGeometry` in the file; the size goes back after the test.
+ * Stubs every element at `size` and reports a container resize of each mounted panel group (no
+ * pointer or key, so `onLayoutChanged` gets `isUserInteraction: false`). Call it before `render` to
+ * start a test at another size; it needs `stubResizableGeometry` in the file, and the size goes back
+ * after the test.
  */
 export function resizeResizableGroups(size: number) {
   stubElementSize(size);

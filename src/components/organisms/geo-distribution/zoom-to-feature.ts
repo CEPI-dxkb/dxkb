@@ -137,11 +137,9 @@ export function countryBounds(
   });
 }
 
-// The scale the World layer draws at (WorldCountriesLayer's <NaturalEarth scale>), shared
-// here so the layer and a programmatic zoom use one scale. The translate is not shared:
-// `[width / 2, height / 2]` is written in WorldCountriesLayer and again below, and the
-// click-vs-handle parity tests in choropleth-svg-zoom.test.tsx are what keep the two
-// projections from drifting apart.
+// The World layer's <NaturalEarth scale>, shared so the layer and a programmatic zoom use one scale.
+// The translate `[width / 2, height / 2]` is written in WorldCountriesLayer and again below; the
+// parity tests in choropleth-svg-zoom.test.tsx keep the two projections from drifting.
 export function worldMapScale(width: number, height: number): number {
   return Math.min(width / 6.3, height * 0.29);
 }

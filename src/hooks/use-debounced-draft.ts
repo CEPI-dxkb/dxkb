@@ -5,8 +5,8 @@ import { keywordDebounceMs } from "@/components/filterbar/keyword-search";
 
 /**
  * A draft over a committed value that lives elsewhere (usually the URL), committed after `delayMs` of no typing.
- * A `committed` change from outside replaces the draft; this hook's own write landing does not, so text typed since survives.
- * `flushOnUnmount` commits a pending draft when the owner unmounts before the timer fires (a box in a tab that unmounts when hidden).
+ * A `committed` change from outside replaces the draft, but this hook's own write landing does not, so text typed since survives;
+ * `flushOnUnmount` commits a pending draft when the owner unmounts first.
  */
 export function useDebouncedDraft(
   committed: string,

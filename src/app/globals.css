@@ -89,13 +89,10 @@
   }
 }
 
-/* Declared on a Tabs root whose view switch is pinned over the start of each
-   subview's collection toolbar row (the Interactions tab's Table|Graph pill),
-   so a switch neither moves nor remounts it. The pill reads its width
-   (`w-(--view-switch-width)`); a toolbar laid out `besideViewSwitch`
-   (`GridToolbar`, through `collection-filters/toolbar-layout.tsx`) reserves the
-   inset, the width plus 8px: the pill sits as far in as the row's content, so
-   that is the space between them. */
+/* Declared on a Tabs root whose view switch (the Interactions tab's Table|Graph pill) is
+   pinned over the start of each subview's toolbar row, so switching neither moves nor
+   remounts it. A toolbar laid out `besideViewSwitch` reserves the inset, the pill's width
+   plus 8px. */
 @utility view-switch-host {
   --view-switch-width: 7rem;
   --view-switch-inset: calc(var(--view-switch-width) + --spacing(2));
@@ -214,13 +211,13 @@
   --color-rail-destructive: var(--rail-destructive);
   --color-rail-destructive-hover: var(--rail-destructive-hover);
   --color-rail-destructive-foreground: var(--rail-destructive-foreground);
-  /* The success, teal and violet panel tones (plan §5.1): darker literals in
+  /* The success, teal and violet panel tones: darker literals in
      the light themes, the base colors' literals (in the sRGB gamut) in the
      dark ones. */
   --color-tone-success: var(--tone-success);
   --color-tone-teal: var(--tone-teal);
   --color-tone-violet: var(--tone-violet);
-  /* Workspace file-type chips (plan Task 5.2b): the icon holds 3:1 on its
+  /* Workspace file-type chips: the icon holds 3:1 on its
      own 12% tint over every files row fill; theme-contrast.test.ts checks
      them. */
   --color-file-folder: var(--file-folder);
@@ -256,9 +253,9 @@
   --text-2xs: 0.6875rem;
   --text-3xs: 0.625rem;
 
-  /* Layout spacing scale (DXKBCORE-369). gutter: page side padding;
-     flow: every structural gap (navbar to content, rail to content,
-     header card to content, card to card). Retune the site here. */
+  /* Layout spacing scale: gutter is the page side padding, flow every structural gap
+     (navbar to content, rail to content, header card to content, card to card). Retune
+     the site here. */
   --spacing-gutter: var(--layout-gutter);
   --spacing-flow: 0.75rem;
 }
@@ -340,11 +337,11 @@
   --rail-destructive-hover: oklch(0.52 0.215 27.3);
   --rail-destructive-foreground: oklch(1 0 0);
   /* Panel tones whose base color is under 3:1 as an icon on its own tint
-     here (plan §5.1); theme-contrast.test.ts checks them. */
+     here; theme-contrast.test.ts checks them. */
   --tone-success: oklch(0.54 0.15 149.2);
   --tone-teal: oklch(0.54 0.09 195);
   --tone-violet: oklch(0.57 0.16 310);
-  /* Workspace file-type chips (plan Task 5.2b): one colour per type kind;
+  /* Workspace file-type chips: one colour per type kind;
      the icon holds 3:1 on its own 12% tint over every files row fill, which
      theme-contrast.test.ts checks. */
   --file-folder: oklch(0.51 0.105 75);
@@ -427,13 +424,13 @@
   --rail-destructive: oklch(0.584 0.191 22.2);
   --rail-destructive-hover: oklch(0.53 0.17 22.2);
   --rail-destructive-foreground: oklch(1 0 0);
-  /* Panel tones (plan §5.1): the values of --success and --chart-4 here,
+  /* Panel tones: the values of --success and --chart-4 here,
      and --chart-6 brought into the sRGB gamut (chroma 0.18 to 0.12); they
      hold 3:1 on their tint, which theme-contrast.test.ts checks. */
   --tone-success: oklch(0.792 0.209 151.711);
   --tone-teal: oklch(0.72 0.12 195);
   --tone-violet: oklch(0.68 0.17 310);
-  /* Workspace file-type chips (plan Task 5.2b): one colour per type kind;
+  /* Workspace file-type chips: one colour per type kind;
      the icon holds 3:1 on its own 12% tint over every files row fill, which
      theme-contrast.test.ts checks. */
   --file-folder: oklch(0.8 0.14 80);
@@ -453,11 +450,9 @@
   --graph-surface: color-mix(in oklab, var(--input) 30%, var(--card));
 }
 
-/* Each region's border is a shade of its own fill's colour, moved just far
-   enough in lightness for 3:1 against that fill (darker on a light fill,
-   lighter on a dark one, the no-data fill's always darker), so neighbours in
-   the same step stay apart without a black-and-white line.
-   `geo-border-contrast.test.ts` checks every pair. */
+/* Each region's border is a shade of its own fill, moved just far enough in lightness for
+   3:1 against it (the no-data fill's always darker), so neighbours in the same step stay
+   apart without a black-and-white line. `geo-border-contrast.test.ts` checks every pair. */
 [data-geo-accent] {
   --geo-no-data: oklch(0.785 0 0);
   --geo-border-no-data: oklch(0.495 0 0);
@@ -649,10 +644,9 @@
 }
 
 /*
- * The Graph protein list's rank and interaction count are drawn from data attributes rather than
- * written as text, so a row's visible text is its name alone: an accessible name must contain the
- * visible text (WCAG 2.5.3, axe's label-content-name-mismatch), and the name is the protein's
- * label. The count is also in the row's description (its title).
+ * The Graph protein list draws rank and interaction count from data attributes, not text, so a
+ * row's visible text is its name alone: an accessible name must contain the visible text
+ * (WCAG 2.5.3, axe's label-content-name-mismatch). The count is also in the row's title.
  */
 [data-slot="graph-node-rank"]::before {
   content: attr(data-rank);
@@ -805,10 +799,10 @@
   --grid-open: color-mix(in oklab, var(--foreground) 10%, var(--service-card));
 }
 
-/* bvbrc-light's --background is gray, so the fields' tier is set to white here,
-   as in the other light themes. Its grid overrides: a fainter stripe than the
-   shared mix (which vanished), and grid text mixed toward the foreground so
-   links and muted text keep 4.5:1 on the stripe, selected and hover fills. */
+/* bvbrc-light's --background is gray, so the fields' tier is white here, as in the other
+   light themes. The grid gets a fainter stripe (the shared mix vanished) and text mixed
+   toward the foreground, so links and muted text keep 4.5:1 on the stripe, selected and
+   hover fills. */
 [data-theme="bvbrc-light"] .service-surface {
   --background: oklch(1 0 0);
   --grid-stripe: color-mix(in oklab, var(--foreground) 3%, var(--service-card));
@@ -998,6 +992,14 @@
   word-wrap: break-word;
   word-break: break-word;
   white-space: pre-wrap;
+}
+
+/* `<ServiceTextarea size="compact">`: two rows tall (two 20px lines, the 8px
+   padding and the 1px border). The attribute selector outranks
+   `.service-card-textarea`, whose unlayered `min-h-48` a `min-h-*` utility on
+   the element cannot lower. */
+.service-card-textarea[data-size="compact"] {
+  @apply min-h-14.5;
 }
 
 /* No width here: an unlayered `w-full` would beat every call-site width, so
@@ -1198,12 +1200,10 @@
   @apply border-chart-9/50 bg-chart-9/15 text-foreground;
 }
 
-/* AskClark's side panel pushes the page instead of covering it from `lg` up: while it is open
-   (`data-dock` on the shell names its side), the page's outermost `main` gives up the panel's
-   width on that side, on the same soft-landing curve the panel slides on. The navbar sits outside
-   `main` and keeps its width. Nested `main`s are skipped so the margin is not applied twice.
-   Below `lg` there is no room to give, so the panel overlays the page (at most the viewport wide).
-   `--dock-top` (the navbar's visible bottom) is kept current by `CopilotDockShell` while scrolling. */
+/* From `lg` up the AskClark panel pushes the page: the outermost `main` (nested ones are
+   skipped so the margin is not doubled) gives up the panel's width on the side `data-dock`
+   names. `CopilotDockShell` keeps `--dock-top`, the navbar's visible bottom, current while
+   scrolling. */
 @utility copilot-dock-shell {
   --dock-width: 420px;
   --dock-top: 0px;

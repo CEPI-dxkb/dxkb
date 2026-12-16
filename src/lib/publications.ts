@@ -9,11 +9,10 @@ export interface Publication {
 }
 
 /**
- * The home page's "DXKB Publications", newest first. Copied from the "What's
+ * The home page's "DXKB Publications", newest first, copied from the "What's
  * New" list on the legacy dxkb.org home page (`dxkb-web`'s
  * `public/js/p3/updates.js`), which is hand-edited too; until that site is
- * retired, a new paper goes in both lists. The source carries no dates, so the
- * cards show none.
+ * retired, a new paper goes in both lists.
  */
 export const dxkbPublications: readonly Publication[] = [
   {

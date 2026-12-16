@@ -1,20 +1,16 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * A details panel band's strip: padding, the rule under it, the neutral tint. `PanelBand` and its
- * placeholder share it.
- *
- * The placeholder lives apart from `PanelBand` (`panel-band.tsx`): the pages draw it before their
- * lazy panel's chunk is in, so importing it from the band's module would put `PanelBand`,
- * `PanelChip` and their tone classes back in the Jobs and Workspace first loads.
+ * A details panel band's strip, shared by `PanelBand` and its placeholder. The placeholder lives
+ * apart from `panel-band.tsx` so the Jobs and Workspace first loads do not carry `PanelBand`,
+ * `PanelChip` and their tone classes.
  */
 export const bandFrame =
   "flex shrink-0 flex-col gap-2.5 border-b bg-foreground/5 px-3 pt-2 pb-3";
 
 /**
- * A band's stand-in while a lazy panel's code loads: the same strip, with the emblem, the kicker
- * and a one-line title (and a chip, for a record whose band has chips) as skeletons, so nothing
- * moves when the band arrives. Busy, with no heading, so a focus request waits for the band
+ * A band's stand-in while a lazy panel's code loads, with skeletons in the same strip so nothing
+ * moves when the band arrives. Busy with no heading, so a focus request waits for the band
  * (`ActionPanelShell`); `label` is what a screen reader hears.
  */
 export function PanelBandPlaceholder({

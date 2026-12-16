@@ -16,14 +16,10 @@ export function patricIdGenomeId(patricId: string): string | null {
 }
 
 /**
- * The BRC ID the Compare Region Viewer centers on when the feature carries one,
- * whatever its type: the service answers every PATRIC `fig|` id. A CDS compares
- * across genomes; any other type gets its own neighbourhood only. Nearly all of
- * the ~657,000 RefSeq CDS that carry a BRC ID (657,076 in total) name another
- * genome or carry an id with no numeric genome part (`fig|Dm_GEO12.peg.245`),
- * which the service answers with a row that never names the pinned gene, so
- * those are refused. With a `genome_id` on the record the id is trusted only
- * when its genome part parses and matches; without one a `fig|` id is trusted.
+ * The BRC ID the Compare Region Viewer centers on, whatever the feature's type.
+ * A RefSeq CDS's BRC ID often names another genome or lacks a numeric genome part,
+ * so the service omits the pinned gene; with a `genome_id` the id must parse and
+ * match it (docs/architecture.md → Views & organism landing).
  */
 export function ownCompareRegionPeg(feature: FeatureViewRecord): string | null {
   const peg = feature.patric_id;
@@ -46,14 +42,10 @@ function twinFeatureType(featureType: string | undefined): string | null {
 }
 
 /**
- * Legacy BV-BRC's `redirectToPATRICFeature` looked a non-PATRIC feature's PATRIC
- * counterpart up by sequence, end and strand (the end, not the start, because
- * the two annotations can start a gene at different codons). The type is added
- * so a viral mat_peptide, which shares its end with its polyprotein CDS, finds
- * its own twin. The genome is added when the feature names one, because an
- * accession such as NC_000913 recurs across many genome records and the first
- * row of another genome would pin the wrong gene. Null when the feature is
- * already PATRIC or lacks a location or type.
+ * Finds a non-PATRIC feature's PATRIC counterpart by sequence, end (annotations
+ * can start a gene at different codons) and strand. The type is added so a viral
+ * mat_peptide sharing its end with its polyprotein CDS finds its own twin, and the
+ * genome because an accession recurs across genome records.
  */
 export function compareRegionTwinRql(feature: FeatureViewRecord): string | null {
   if (feature.annotation === "PATRIC") return null;

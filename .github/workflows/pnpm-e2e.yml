@@ -2,13 +2,10 @@ name: Playwright Visual Regression Tests
 
 on:
   pull_request:
-    # Title and description edits (often by bots) change no code and used to
-    # restart the whole matrix. A change of base branch no longer re-triggers
-    # this workflow. Pushing or reopening tests the head branch (the e2e job
-    # checks out sync-linux-snapshots' head sha), so it covers the new base
-    # only once the head branch contains it: merge the base in. A re-run does
-    # not either. Fork PRs, where sync-linux-snapshots is skipped, use the
-    # merge commit (github.sha).
+    # Title and description edits start no run, nor does a base-branch change.
+    # A push, reopen or re-run tests the head sha sync-linux-snapshots checks
+    # out, so it covers a new base only once the head contains it; fork PRs,
+    # where that job is skipped, use the merge commit.
     types:
       - opened
       - synchronize
@@ -65,11 +62,10 @@ jobs:
       - name: Build app
         run: pnpm build
         env:
-          # NEXT_PUBLIC_* vars inline at build time, so the loopback Data API
-          # (mirrored from .env.e2e.test, which is only loaded at server-start and
-          # thus can't reach client bundles) must be baked here for client-side
-          # fetches like the taxonomy tree. Port 3020 is the repo-wide e2e default
-          # (playwright.config.ts, start-webserver.mjs); keep in sync if it changes.
+          # NEXT_PUBLIC_* inlines at build time and .env.e2e.test loads only at
+          # server start, so the loopback Data API is baked here for client fetches
+          # like the taxonomy tree. Keep port 3020 in sync with
+          # playwright.config.ts and start-webserver.mjs.
           NEXT_PUBLIC_DATA_API: "http://127.0.0.1:3020/api/e2e-mock/data"
 
       - name: Set up auth state

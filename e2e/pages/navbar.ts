@@ -113,18 +113,18 @@ export class Navbar {
   }
 
   // Controls in the visible header smaller than `min` px in either direction (WCAG 2.5.8
-  // target size), as "<name> <w>x<h>". It measures every matching control, including clipped or
-  // `inert` ones (the closed mobile search row's submit button reports its full layout size), and
-  // skips only elements of 1px or less in both directions.
+  // target size), as "<name> <w>x<h>". It measures every matching control, even clipped or
+  // `inert` ones (the closed mobile search row's submit button reports its full layout size),
+  // skipping only elements of 1px or less.
   async controlsSmallerThan(min: number): Promise<string[]> {
     return this.header().evaluate(
       (header, args) => {
         const controls = header.querySelectorAll<HTMLElement>(args.selector);
         return Array.from(controls).flatMap((el) => {
           const { width, height } = el.getBoundingClientRect();
-          // Base UI draws a hidden 1px input beside its switches and radios: nothing to operate.
-          // This also drops `display: none` controls (0x0), e.g. the desktop search bar below xl.
-          // A control flex squeezes to nothing (0x40) still counts.
+          // Skips Base UI's hidden 1px inputs beside switches and radios and `display: none` controls
+          // (0x0, e.g. the desktop search bar below xl): nothing to operate. A control flex squeezes
+          // to nothing (0x40) still counts.
           if (width <= 1 && height <= 1) return [];
           if (width >= args.min && height >= args.min) return [];
           const name =

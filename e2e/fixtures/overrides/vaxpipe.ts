@@ -35,13 +35,11 @@ import type {
 import { escapeRegExp } from "../../support/regexp";
 import { e2eUsername } from "./workspace";
 
-// Browser-side mocks for the Vaxpipe run pages. The loopback serves the same
-// runs to the server (`src/lib/e2e-fixtures/gowe-runs.ts`), but Playwright's
-// `page.route()` cannot see those fetches, and the pages read their data from
-// the app's own `/api/vaxpipe/**` routes in the browser. So each body here is
-// the production reducer (`buildRunSnapshot`, `buildRunList`) applied to the
-// raw GoWe records of a fixture run: the browser model cannot drift from what
-// the route would send for it.
+// Browser-side mocks for the Vaxpipe run pages, which read `/api/vaxpipe/**`
+// from the browser (the loopback's server fetches,
+// `src/lib/e2e-fixtures/gowe-runs.ts`, are invisible to `page.route()`). Each
+// body is the production reducer (`buildRunSnapshot`, `buildRunList`) applied
+// to a fixture run's raw GoWe records, so it cannot drift from the route.
 
 export { goweRunIds as vaxpipeRunIds };
 
@@ -104,11 +102,10 @@ export function vaxpipeProgressedSnapshot(
 }
 
 /**
- * The running fixture finished and delivered to the workspace. Its `outputState`
- * is "delivered", so the page goes on to read the run's results (the manifest
- * and the workspace preview of each file): a spec that lets a run reach this
- * snapshot must also install `vaxpipeResultsOverrides` (or
- * `vaxpipe3ft7Overrides`), or those reads are unmocked and fail the test.
+ * The running fixture finished and delivered to the workspace, so the page
+ * reads the run's results (the manifest and each file's workspace preview): a
+ * spec that reaches this snapshot must also install `vaxpipeResultsOverrides`
+ * (or `vaxpipe3ft7Overrides`), or those reads are unmocked and fail.
  */
 export function vaxpipeCompletedSnapshot(
   snapshot = vaxpipeRunSnapshot(goweRunIds.running),
@@ -183,10 +180,9 @@ export const vaxpipeRunsListOverride: JsonOverride = {
 };
 
 // Results mocks live here too, as `vaxpipeResultsOverrides(id)`: the manifest
-// route and the workspace preview reads of the delivered files. A page for a
-// run that is COMPLETED and delivered reads both, so a spec that ends in that
-// state lists them; the RUNNING fixture of `vaxpipeScenarioOverrides` never
-// reads results, so that bundle has none.
+// route and the workspace previews of the delivered files. A COMPLETED,
+// delivered run's page reads both, so a spec ending in that state lists them;
+// `vaxpipeScenarioOverrides`' RUNNING fixture never reads results.
 
 /** One tiny, joinable design branch: one substitution, two models. */
 const resultCsvs = {

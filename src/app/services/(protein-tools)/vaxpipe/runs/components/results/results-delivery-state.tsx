@@ -61,11 +61,11 @@ interface ResultsDeliveryStateProps {
 const noReasonText = "GoWe did not report a reason for the failure.";
 
 /**
- * What stands in for the results while GoWe has not delivered them: still
- * copying (the page keeps polling), too slow (polling stopped, Refresh), or
- * failed (GoWe's own words; the workflow itself may have succeeded). Only an
- * `output_state` of `uploading` claims an upload: a missing one means "unknown"
- * (a GoWe without server-side staging never reports it).
+ * What stands in for results GoWe has not delivered: still copying (polling
+ * continues), too slow (polling stopped, Refresh) or failed (GoWe's words; the
+ * workflow itself may have succeeded). Only an `output_state` of `uploading`
+ * claims an upload; a missing one means "unknown" (GoWe without server-side
+ * staging omits it).
  */
 export function ResultsDeliveryState({
   stage,

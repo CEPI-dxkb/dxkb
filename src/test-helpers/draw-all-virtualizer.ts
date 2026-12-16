@@ -1,14 +1,13 @@
 /**
- * A `@tanstack/react-virtual` mock whose `Virtualizer` draws every item: jsdom
- * lays nothing out (`clientHeight` 0), so the real virtualizer draws none.
- * Items start at the `scrollMargin` passed in, as real ones do, and the scroll
- * calls do nothing. For tests that render a FileTable's rows (through Jobs or
- * Workspace), whose virtualizer (`file-table-virtualizer.ts`) drives
- * TanStack Virtual's `Virtualizer` class:
+ * A `@tanstack/react-virtual` mock whose `Virtualizer` (the class `file-table-virtualizer.ts`
+ * drives) draws every item, because jsdom lays nothing out (`clientHeight` 0) and the real one
+ * draws none. Scroll calls do nothing; install it at the top of the test file, beside `preloadFileTableBody()`:
  *
+ * ```ts
  * vi.mock("@tanstack/react-virtual", async () =>
  *   (await import("@/test-helpers/draw-all-virtualizer")).drawAllVirtualizerMock(),
  * );
+ * ```
  */
 export function drawAllVirtualizerMock() {
   interface Options {

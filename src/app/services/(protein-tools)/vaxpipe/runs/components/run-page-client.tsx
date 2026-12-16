@@ -117,11 +117,10 @@ export function RunPageClient({ id }: { id: string }) {
     { error, hasData: data !== undefined },
     id,
   );
-  // The page's one clock for the results stage: the header, the status line
-  // and the results section all get the stage computed from it below. It
-  // stops at the end of the delivery window, after which nothing on the page
-  // depends on the clock, and catches up at once when a read first shows a
-  // window that is already over (useNow's `stopAt`).
+  // The page's one clock for the results stage, which the header, status line
+  // and results section all compute from. It stops at the end of the delivery
+  // window and catches up at once when a read first shows a window already
+  // over (useNow's `stopAt`).
   const now = useNow(
     awaitsDelivery(data?.run),
     10_000,

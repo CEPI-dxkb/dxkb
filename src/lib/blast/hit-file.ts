@@ -47,11 +47,10 @@ const fileTypes = {
 } as const;
 
 /**
- * The hit table as a Text (tab-separated) or CSV file, written in the browser
- * for the rail's Download tile. The columns and cell rules are
- * `hitTableText`'s (`parse-blast-output.ts`): all 16 columns, or, when `visibleColumnIds` (the table's visible column ids) is
- * given, only the file columns those stand for, in file order. `details` is the
- * Data API lookup by subject id, which the gene and RefSeq locus tag read.
+ * The hit table as a Text or CSV file written in the browser, with the columns
+ * and cell rules of `hitTableText`: all 16, or only the file columns that
+ * `visibleColumnIds` stand for. `details` (the Data API lookup by subject id)
+ * feeds the gene and RefSeq locus tag.
  */
 export function hitTableFile(
   hits: readonly BlastHit[],

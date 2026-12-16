@@ -15,9 +15,8 @@ vi.mock("next/navigation", async () =>
 stubMenuLayout();
 
 /**
- * The Jobs page's own wiring: the filters read and write the URL through the jobs URL state hook.
- * `heldStatuses` stands in for a render that has not caught up with the URL yet (Next applies a
- * History API write in a transition), so the filter keeps showing that pick while the URL moves on.
+ * The Jobs page's wiring of the filters to the URL through the jobs URL state hook.
+ * `heldStatuses` stands in for a render lagging the URL (Next applies History API writes in a transition).
  */
 function JobsFiltersHarness({
   heldStatuses,

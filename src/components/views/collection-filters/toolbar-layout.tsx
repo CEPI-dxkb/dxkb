@@ -3,17 +3,10 @@
 import { createContext, useContext } from "react";
 
 /**
- * How a `CollectionToolbar`, or a bar standing in for one, sits in its page.
- *
- * - `default`: every collection page's own toolbar row, the top strip of its `GridCard`.
- * - `besideViewSwitch`: the row shares its line with a view switch pinned at its start by a
- *   `view-switch-host` ancestor (the Interactions tab's Table|Graph pill). The row reserves the
- *   switch's inset (`GridToolbar besideViewSwitch`), and a collection's action error alert follows
- *   the row rather than leading it, so the switch never covers it.
- *
- * A context rather than a prop: the Interactions Table's toolbar is built three components down
- * (`ResourceChildCollection` -> `ResourceCollection` -> `ResourceFilterBar`), none of which has
- * any other use for it.
+ * How a `CollectionToolbar` sits in its page: `default` is the usual toolbar row, and
+ * `besideViewSwitch` shares its line with a view switch pinned at its start by a
+ * `view-switch-host` ancestor. A context, not a prop: the Interactions Table's toolbar is built
+ * three components down (`ResourceChildCollection` to `ResourceFilterBar`).
  */
 export type CollectionToolbarLayout = "default" | "besideViewSwitch";
 

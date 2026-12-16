@@ -12,12 +12,10 @@ import {
 import { JobsListPage, WorkspacePage } from "../pages";
 
 /**
- * Opening the details panel narrows the table card but must not move its rows: the one-line
- * toolbar folds its controls instead of wrapping (`GridToolbar`'s `oneLine`), so the toolbar keeps
- * its height and the first row keeps its `y` (a row that slides under the pointer turns a
- * double-click into a click on the row above). Pinned at the two window sizes this was decided
- * for. Chromium only: the layout is the same CSS in every engine, and the other engines' font
- * metrics are covered by the journeys that click rows.
+ * Opening the details panel must not move the rows: the one-line toolbar folds its controls
+ * (`GridToolbar`'s `oneLine`) instead of wrapping, because a sliding row turns a double-click into a
+ * click on the row above. Chromium only: the CSS is engine-neutral, and row-clicking journeys
+ * cover other engines' font metrics.
  */
 
 interface Geometry {
@@ -135,10 +133,9 @@ async function placeholderFit(input: Locator): Promise<PlaceholderFit> {
 }
 
 /**
- * The one-line toolbar folds its search to a button under 14rem (`GridSearchInput`), so a toolbar
- * exactly 14rem (224px) wide is the narrowest that draws the box. Neither shell lets a drag take
- * the table card that narrow (Jobs keeps half the row, and stacked the card spans it), so the card
- * is given its width here: the toolbar's, plus the card's two 1px borders.
+ * The one-line toolbar folds its search to a button under 14rem (`GridSearchInput`), so 224px is the narrowest
+ * that draws the box. Neither shell's drag takes the card that narrow, so it is given its width here: the
+ * toolbar's plus the card's two 1px borders.
  */
 async function cardWithToolbar(page: Page, toolbar: number): Promise<void> {
   await page.locator("[data-grid-card]").evaluate((card: HTMLElement, width) => {
@@ -253,9 +250,8 @@ test.describe("the search placeholder fits its box", () => {
     fits["264px toolbar"] = await placeholderFit(workspace.searchInput);
     expect(fits["264px toolbar"].toolbar).toBe(264);
 
-    // A known limit, recorded and not asserted: a 224-263px toolbar draws the box but leaves the
-    // input 60-99px, under the 99.7px "Search this folder" takes. Stacked, the toolbar is the
-    // viewport less 18px (372px at 390px), so only a 242-281px viewport gives it, below the 320px
+    // A known limit, recorded and not asserted: a 224-263px toolbar draws the box but leaves the input under the
+    // 99.7px "Search this folder" takes. Stacked, only a 242-281px viewport gives that toolbar, below the 320px
     // WCAG reflow width (1.4.10), as on Jobs.
     await cardWithToolbar(page, 224);
     await expect(workspace.searchInput).toBeVisible();

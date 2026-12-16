@@ -201,13 +201,9 @@ function WithReason({
 }
 
 /**
- * The table card's top strip: search, Filters (Type), the Hidden files switch and the Type
- * pill, then Columns and the folder actions at the row's end. One line at every width, so the
- * details panel never moves the rows (`GridToolbar`'s `oneLine`). The folder's primary actions
- * fold last: under `@4xl` (56rem, the narrowest card that holds them all with a long Type pill)
- * Hidden files moves into "More actions", which is marked while it is on; under `@3xl` the folder
- * actions show their icons alone; under `@xl` Filters and Columns do too; under `@sm` the folder
- * actions move into "More actions" as well. Refresh is the footer's Updated button.
+ * The table card's top strip, one line at every width so the details panel never moves the rows:
+ * as the card narrows, controls fold into icon-only buttons and "More actions" (Hidden files
+ * first, the folder actions last). Refresh is the footer's Updated button.
  */
 export function WorkspaceToolbar({
   searchQuery,

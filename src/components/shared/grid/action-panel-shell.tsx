@@ -20,27 +20,17 @@ import {
 import { cn } from "@/lib/utils"
 
 /**
- * The rail's width (`ActionRail`'s `w-17`: a 60px tile and 4px of padding a side). The closed
- * detail panel is not that wide: the rail sits in a card (`md:ml-0.5` and a 1px border a side),
- * and the card's `overflow-hidden` clips at its content box. A panel only as wide as the rail
- * leaves the card 4px short, so the tile touches the right border and the count bubble is cut.
- * Side by side the closed size is therefore the rail plus the card's margin and borders. The
- * constants below only copy those classes: change one together with its class (`w-17` in
- * `action-rail.tsx`, `md:ml-0.5` and `border` on the card below), or the rail is clipped again;
- * the e2e test "the closed rail fits its card" fails when they drift. `cardMarginPx` counts the
- * margin at every side-by-side width, which holds only because `md:ml-0.5` applies from 768px
- * and `ResourceWorkspace` stacks exactly below `md`: a side-by-side consumer below `md` needs
- * its own closed size.
+ * Closed side by side, the panel is the rail (`w-17`) plus the card's `md:ml-0.5` and borders, or the
+ * count bubble is clipped; change them together (e2e "the closed rail fits its card"). That margin
+ * starts at `md`, so a side-by-side consumer below `md` needs its own closed size.
  */
 const railWidthPx = 68
 const cardMarginPx = 2
 const cardBordersPx = 2
 const closedWidth = `${String(railWidthPx + cardMarginPx + cardBordersPx)}px`
 /**
- * Stacked, the rail is a row `railHeight` tall (the `h-20` wrapper below), and that is the closed
- * size along the vertical axis. The card has borders but no margin there, so its content box is
- * 2px shorter and the row shrinks to fit (`min-h-0`): the 60px tile and its bubble still fit, with
- * equal gaps above and below.
+ * Stacked, the closed size is the `h-20` rail row; the card's borders take 2px and the row shrinks
+ * to fit (`min-h-0`).
  */
 const railHeight = "80px"
 
@@ -50,10 +40,9 @@ export type PanelOpenChangeReason = "toggle" | "drag"
 const stackedLayoutQuery = "(max-width: 47.999rem)"
 
 /**
- * Whether the window is below `md`, where ResourceWorkspace, the Workspace and Jobs pass
- * `narrowLayout="stack"`. False on the server and the first client render (the side-by-side
- * layout), then the window's answer; false without `matchMedia`. The library computes its
- * geometry in JS and writes it inline, so the orientation and the bounds cannot come from CSS.
+ * Whether the window is below `md`; false on the server and the first client render, then the
+ * window's answer. The resizable library writes its geometry inline from JS, so the orientation and
+ * bounds cannot come from CSS.
  */
 export function useStackedLayout(): boolean {
   const [stacked, setStacked] = useState(false)
@@ -73,15 +62,9 @@ export function useStackedLayout(): boolean {
 }
 
 /**
- * Moves focus to the panel's heading (`PanelBand`'s `data-panel-heading` h2) for a toggle-open or
- * an open request, now if it is drawn, or once it is. A panel still loading (an `aria-busy`
- * placeholder: the cold Jobs chunk, a collection record being read) is waited for; one that
- * settles with no heading (an empty or multi-row panel) drops the request, as do focus moving
- * on from where it was, a key, a pointer press and the cleanup (the panel closing or a newer
- * request). Calls `onSettled` once the request is kept or dropped; returns the cleanup.
- *
- * The listeners are added after the event that raised the request has been dispatched (an
- * effect runs once React has handled it), so that event never drops its own request.
+ * Focuses the panel heading (`data-panel-heading`) once drawn, waiting while the body is `aria-busy`;
+ * focus moving, a key, a pointer press or a heading-less settle drops the request. Call it from an
+ * effect, so its listeners attach after the raising event dispatched and that event never drops its own request.
  */
 function focusHeadingWhenDrawn(
   body: HTMLElement,
@@ -154,10 +137,8 @@ function sizeInPx(size: PanelSize, groupPx: number): number | null {
 
 /**
  * Whether a group `groupPx` wide holds the open panel beside the main panel at `mainMin`. The
- * panel's smallest open size is its minimum capped by its maximum, as the library clamps a size
- * to the minimum and then to the maximum: a 340px minimum in a group whose 60% maximum is 216px
- * opens at 216px. An unmeasured group or an unresolved unit counts as room. Half a pixel of slack
- * covers the library's rounding of shares.
+ * smallest open size is the minimum capped by the maximum, as the library clamps; an unmeasured
+ * group or unresolved unit counts as room, and 0.5px covers share rounding.
  */
 function holdsOpenPanel(
   groupPx: number | null,
@@ -205,13 +186,9 @@ const editableSelector =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 
 /**
- * Escape with focus in the panel's card (its rail or its body) moves focus back to the grid, one
- * level up (plan §8): to the region that holds the cursor row (`data-grid-region`), or to the
- * panel toggle when the main panel has none (the Interactions Graph) or its region cannot take
- * focus. An Escape that moves focus nowhere is left alone. The panel stays as it is and
- * so does the selection; a second Escape, in the grid, clears the selection. Left alone: an Escape
- * a control inside already handled (`defaultPrevented`: a tile's open tooltip), one with a modifier,
- * one in a field, and one from a popup portaled out of the card, which React still bubbles here.
+ * Escape in the panel's card moves focus to the grid's `data-grid-region`, else the panel toggle,
+ * leaving panel and selection alone (docs/architecture.md → Grid surfaces). Skipped when already
+ * handled, modified, in a field, or from a popup portaled out of the card (React still bubbles it here).
  */
 function returnFocusToGrid(
   event: ReactKeyboardEvent<HTMLElement>,
@@ -251,11 +228,9 @@ export interface ActionPanelShellProps {
   /** Controlled open state (Jobs side by side, Workspace). Omit for the uncontrolled rule below. */
   open?: boolean
   /**
-   * Toggle presses and drags that collapse or expand the panel. A controlled owner that keeps
-   * `open` unchanged after a `"drag"` report gets the panel put back to match `open`. So an owner
-   * that follows a drag-close has to update `open` synchronously, inside this callback: one that
-   * sets it in a transition or after an `await` still reads the old `open` when the panel is put
-   * back, and the panel bounces open before closing.
+   * Toggle presses and drags that collapse or expand the panel; a controlled owner that keeps `open`
+   * after a `"drag"` gets the panel put back. Follow a drag-close synchronously here: setting `open`
+   * in a transition or after an `await` makes the panel bounce open before closing.
    */
   onOpenChange?: (open: boolean, reason: PanelOpenChangeReason) => void
   /** Uncontrolled: opens when `panelHasContent` turns true, closes when it turns false (today's ResourceWorkspace rule). */
@@ -279,10 +254,8 @@ export interface ActionPanelShellProps {
   /** The main panel's minimum size (default `"20%"`); Jobs keeps the table at half the row (`"50%"`). */
   mainMinSize?: number | string
   /**
-   * The main panel's minimum while the group is too narrow to hold `mainMinSize` beside the open
-   * panel's minimum (the Workspace's 560px table beside its 340px panel, in a row the docked
-   * copilot chat has narrowed). Decided from the group's own width, never the viewport's. Omit
-   * to apply `mainMinSize` at every width.
+   * The main panel's minimum while the group is too narrow for `mainMinSize` beside the panel's
+   * minimum (the Workspace under a docked chat). Decided from the group's own width, never the viewport's.
    */
   mainMinFallback?: number | string
   /** Today's ids, unchanged: saved layouts and e2e locators key on them. */
@@ -297,25 +270,9 @@ export interface ActionPanelShellProps {
 }
 
 /**
- * The table beside one collapsible detail panel that holds the rail and the panel body. Closed,
- * the panel collapses to the rail's width, so the rail (and the focused toggle, popover state and
- * `finalFocus` refs in its tiles) stays mounted in the same element whether the body shows or not.
- *
- * Focus (plan §8.6): a toggle-open or an `openRequest` moves focus to the panel's heading once it
- * is drawn (`focusHeadingWhenDrawn`); a selection-driven open leaves it in the grid, and Hide
- * leaves it on the toggle, the same still-mounted button. Escape in the card moves it back to the
- * grid (`returnFocusToGrid`), leaving the panel open.
- *
- * A group too narrow for the open panel (its smallest open size, the minimum capped by the
- * maximum, beside the main panel's minimum) shows it closed whatever `open` says, with the toggle
- * disabled and saying why, so the toggle never reads "Hide" beside a panel at the rail's width;
- * the panel opens once the group has room, as the owner asked.
- *
- * "Closed" is `isCollapsed()`, never a share of 0 (the collapsed share is the rail's). Open and
- * close go through the panel handle in a layout effect; a drag or key that collapses or expands
- * the panel is reported as `"drag"`, and only an expanded user resize is saved. Any other layout
- * change leaves `open` alone: a container resize that snaps an open panel to the rail reopens it
- * at its minimum.
+ * The table beside one collapsible panel holding the rail and body; collapsed, it shrinks to the
+ * rail so tile focus and popover state stay mounted. Closed means `isCollapsed()`, never a share of
+ * 0 (contract: docs/architecture.md → Grid surfaces).
  */
 export function ActionPanelShell({
   children,
@@ -352,14 +309,12 @@ export function ActionPanelShell({
     useState(panelHasContent)
   if (previousHasContent !== panelHasContent) {
     setPreviousHasContent(panelHasContent)
-    // A selection opens the panel and clearing it closes the panel, so the table gets its width
-    // back; the toggle can still open the empty state. Kept while controlled too, where it is not
-    // read: an owner that hands over control at a breakpoint (Jobs, below `md`) then finds the
-    // panel matching the selection, not the one it had when it took control.
+    // A selection opens the panel and clearing it closes it. Kept while controlled too, so an owner
+    // that hands over control at a breakpoint (Jobs below `md`) finds the panel matching the selection.
     setUncontrolledOpen(panelHasContent)
   }
   // Bumped by each toggle-open and each open request: the panel's heading takes focus once it is
-  // drawn (plan §8.6). A selection-driven open bumps nothing, so focus stays in the grid.
+  // drawn. A selection-driven open bumps nothing, so focus stays in the grid.
   const [headingRequest, setHeadingRequest] = useState(0)
   const [previousOpenRequest, setPreviousOpenRequest] = useState(openRequest)
   if (previousOpenRequest !== openRequest) {
@@ -470,11 +425,9 @@ export function ActionPanelShell({
       // resize, not expand(): expand() returns to the size before an imperative collapse and
       // falls back to minSize after a user drag-close.
       detail.resize(openSize)
-      // The panel is collapsible, so a size under the midpoint between the rail and minSize
-      // (a small saved share, or one saved on a wider screen) snaps back to the rail; open at
-      // the minimum instead. The same path fixes a panel that registered open at such a size, and
-      // one a container resize collapsed (a share that fit the wider group is under the midpoint
-      // of the narrower one).
+      // The panel is collapsible, so a size under the midpoint between rail and minSize (a small or
+      // wider-screen saved share, or one a container resize collapsed) snaps back to the rail; open
+      // at the minimum instead.
       if (detail.isCollapsed()) detail.resize(minSize)
     }
   }, [
@@ -486,11 +439,9 @@ export function ActionPanelShell({
     layoutMismatches,
   ])
 
-  // A new main minimum (the Workspace's `mainMinFallback` once its row turns out too narrow for
-  // `mainMinSize` beside the panel's minimum) re-registers the main panel, and the group takes the new bound only on
-  // its next commit. Bumped from here, the effect above runs in that commit, after the group's
-  // own effects, so an open panel the old bound left collapsed opens under the new one. A
-  // constant `mainMinSize` never bumps it.
+  // A new main minimum re-registers the main panel, and the group applies it only on its next
+  // commit. Bumping here reruns the effect above in that commit, after the group's effects, so an
+  // open panel the old bound collapsed opens under the new one.
   const appliedMainMinRef = useRef(mainMin)
   useLayoutEffect(() => {
     if (appliedMainMinRef.current === mainMin) return

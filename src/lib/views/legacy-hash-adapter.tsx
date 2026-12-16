@@ -7,11 +7,10 @@ import { clearedFilterValue, rqlNamesField } from "./collection-state";
 
 /**
  * Records a removed PATRIC default (legacy `#filter=false`): `annotation` on
- * the Feature list, `features.annotation` on Genome tabs (the Taxonomy
- * Features tab has none for now, see below).
- * Keys are literals rather than imports so this layout-wide component does not
- * pull Feature field metadata into every bundle. Undefined where DXKB has no
- * such default.
+ * the Feature list, `features.annotation` on Genome tabs, undefined where DXKB
+ * has no such default (the Taxonomy Features tab, see below). Keys are
+ * literals, not imports, so this layout-wide component does not pull Feature
+ * field metadata into every bundle.
  */
 function removedDefaultParam(
   pathname: string,

@@ -150,11 +150,8 @@ function BestMatchSkeleton() {
 }
 
 /**
- * The page's header as one white card, like the data type cards under it:
- * the search ("Results for", the keyword in the `secondary` orange) and its
- * summary, then the best-matching taxon along the card's foot, or its
- * skeleton while the search runs. Without a match (an error, no results) the
- * card holds the search alone.
+ * The page's header card: the search and its summary, then the best-matching taxon along the foot
+ * (a skeleton while loading), or the search alone without a match (an error, no results).
  */
 export function SearchResultsHeader({
   label,

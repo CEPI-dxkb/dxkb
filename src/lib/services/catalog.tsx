@@ -4,11 +4,9 @@ import type { ReactNode } from "react";
 import { serviceDisplayNames } from "./service-names";
 
 /**
- * The heading and summary of every native service page, keyed by its route
- * slug (`/services/<slug>`). The page spreads its entry into `ServiceHeader`
- * and the signed-out preview (`SignedOutServicePreview`) shows the same entry,
- * so the two can never drift apart. Resource links and info popups stay in the
- * pages. `catalog.test.ts` checks this map against the service routes.
+ * The heading and summary of every native service page, keyed by its route slug. The page spreads
+ * its entry into `ServiceHeader` and `SignedOutServicePreview` shows the same one, so the two
+ * cannot drift; `catalog.test.ts` checks the keys against the service routes.
  */
 export interface ServiceCatalogEntry {
   title: string;
@@ -228,9 +226,8 @@ export const serviceCatalog = {
 export type ServiceSlug = keyof typeof serviceCatalog;
 
 /**
- * A service page's browser-tab title, its catalog heading ("BLAST | DXKB",
- * DXKBCORE-408). Service pages are client components, so each route's
- * `layout.tsx` exports this; `catalog.test.ts` checks every route has one.
+ * A service page's browser-tab title, its catalog heading. Service pages are client components,
+ * so each route's `layout.tsx` exports this; `catalog.test.ts` checks every route has one.
  */
 export function serviceMetadata(slug: ServiceSlug): Metadata {
   return { title: serviceCatalog[slug].title };

@@ -98,9 +98,9 @@ export const POST = withAuth(
       upstreamPatches = mergeSettingsPatches(patches, stored.data.settings);
     }
     const result = await updateProfile(userId, token, upstreamPatches);
-    // After the write, never before: a read in between would store the old
-    // profile. Also when the write fails: a timed-out write may have landed.
-    // The refetched GET and the `router.refresh()` layout read must see it.
+    // Forget after the write, never before (a read in between would store the old profile),
+    // and also when it fails: a timed-out write may have landed, and the refetched GET
+    // and `router.refresh()` layout read must see it.
     forgetProfile(token);
     if (result.error) return respondWithUpstreamFailure(result.error);
     return respondWithAck(result);

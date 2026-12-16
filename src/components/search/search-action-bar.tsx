@@ -31,11 +31,10 @@ export interface SearchActionBarProps {
   busyActionIds?: readonly SearchActionId[];
   actionPopovers?: Partial<Record<SearchActionId, ReactNode>>;
   /**
-   * Refs to the buttons that dispatch `onAction`, so a dialog an action opens can
-   * hand focus back to its button on close (`finalFocus`). They attach to the
-   * tile itself, also where it is a popover trigger. A loading tile is
-   * `aria-disabled` and stays focusable, so focus is still on it when the
-   * dialog closes.
+   * Refs to the tile buttons that dispatch `onAction` (the tile itself, also
+   * when it is a popover trigger), so a dialog can return focus to its button
+   * on close (`finalFocus`). A loading tile stays focusable, so focus is still
+   * on it then.
    */
   actionRefs?: Partial<
     Record<SearchActionId, RefObject<HTMLButtonElement | null>>

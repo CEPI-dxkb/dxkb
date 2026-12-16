@@ -3,10 +3,10 @@ import { fetchVaxpipeTaskLog } from "@/lib/vaxpipe/client";
 import type { VaxpipeTaskLog } from "@/lib/vaxpipe/gowe-types";
 
 /**
- * One task's logs, read once it is opened (`enabled`) and a task is chosen.
- * `submissionId` is the submission that owns the task: the child's id for a
- * sub-workflow step (`VaxpipeStepNode.ownerSubmissionId`), not the run's.
- * Never stale: a finished task's log does not change.
+ * One task's logs, read once it is opened and chosen, and never stale because
+ * a finished task's log does not change. `submissionId` is the submission that
+ * owns the task: the child's id for a sub-workflow step
+ * (`VaxpipeStepNode.ownerSubmissionId`), not the run's.
  */
 export function useVaxpipeTaskLog(
   submissionId: string,

@@ -11,7 +11,7 @@ interface PolledQuery {
 const errorCountAtLastSuccess = new WeakMap<PolledQuery, number>();
 
 /**
- * Failed polls in a row for this query: 0 while it is pending or succeeding, else the errors since the last success. TanStack's own `fetchFailureCount` cannot answer this: it counts the retries inside one fetch, restarts at 0 whenever a fetch starts, and so is never above 1 on a query with `retry: false`. Call from a `refetchInterval` function, which TanStack runs on every state change, so a success is always seen.
+ * Failed polls in a row: 0 while pending or succeeding, else the errors since the last success. TanStack's `fetchFailureCount` cannot answer this (it restarts at 0 each fetch); call from a `refetchInterval` function, which runs on every state change, so a success is seen.
  */
 export function failedPollsInARow(query: PolledQuery): number {
   const { status, errorUpdateCount } = query.state;

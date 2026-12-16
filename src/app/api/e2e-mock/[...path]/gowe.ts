@@ -8,15 +8,10 @@ import {
 } from "@/lib/e2e-fixtures/gowe-runs";
 
 /**
- * Loopback for the GoWe workflow server (`GOWE_API_URL`), in GoWe's
- * `{status, request_id, timestamp, data, pagination}` envelope: the workflow
- * list and the submit a Vaxpipe run makes, and the reads and the cancel its run
- * page makes, answered from `src/lib/e2e-fixtures/gowe-runs.ts` (which names
- * each fixture run).
- * Stateless: a cancel answers as GoWe would, and the run it names is unchanged.
- * Any other GoWe path falls through to the route's fail-closed answers; an id
- * GoWe does not know is a GoWe-shaped 404 or 409, which is fixture behaviour
- * rather than a gap, so it carries no `e2e-mock: ` prefix.
+ * Loopback for the GoWe server (`GOWE_API_URL`) in GoWe's response envelope, stateless and answered
+ * from `src/lib/e2e-fixtures/gowe-runs.ts`. Any other path falls through to the route's fail-closed
+ * answers; an id GoWe does not know is a GoWe-shaped 404 or 409 with no `e2e-mock: ` prefix, as
+ * fixture behaviour, not a gap.
  */
 
 const envelopeTimestamp = "2026-12-02T12:00:00Z";

@@ -21,13 +21,10 @@ const sensitiveHeaderNames = new Set([
   "x-api-key",
 ]);
 
-// A Bearer token as a HAR stores it on disk. A header or form param is a
-// `{ name, value }` pair, in either key order, with the keys on separate lines
-// once `sanitizeHar` pretty-prints the file. A JSON body is an escaped string
-// (`\"Authorization\":\"Bearer …\"`), at any depth of escaping. The token must
-// start with an RFC 6750 token character, so a bare `Bearer`, `Bearer ` or a
-// `<token>` placeholder does not count. `bearerJsonKeyPattern` anchors on the
-// key first: a leading `\\*` quantifier is quadratic on large inputs.
+// A Bearer token in a HAR: a header or form `{ name, value }` pair, or a JSON
+// body escaped at any depth. The token must start with an RFC 6750 character,
+// so a `<token>` placeholder is ignored; `bearerJsonKeyPattern` anchors on the
+// key because a leading `\\*` is quadratic.
 const bearerHeaderPairPattern =
   /"name"\s*:\s*"(?:proxy-)?authorization"\s*,\s*"value"\s*:\s*"bearer\s+[\w.~+/-]|"value"\s*:\s*"bearer\s+[\w.~+/-](?:[^"\\]|\\.)*"\s*,\s*"name"\s*:\s*"(?:proxy-)?authorization"/i;
 const bearerJsonKeyPattern =

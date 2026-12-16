@@ -88,9 +88,9 @@ export class TaxonPage {
   }
 
   /**
-   * A Metadata Distributions chart by title. A donut with linked slices is a
-   * group (an img's children are presentational) and one without links is an
-   * img, as `OrganismLandingPage.expectDonut` locates them. Role queries skip
+   * A Metadata Distributions chart by title: a donut with linked slices is a
+   * group (an img's children are presentational), one without links is an img,
+   * as `OrganismLandingPage.expectDonut` locates them. Role queries skip
    * React's hidden `S:n` staging copy.
    */
   metadataChart(title: string): Locator {

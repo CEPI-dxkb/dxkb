@@ -1,7 +1,6 @@
 /**
- * jsdom has no `window.matchMedia`. Stubs it so every query answers `matches`
- * (default false), and returns the stub so a test can assert on it. Call it in
- * `beforeEach`; restore with `vi.unstubAllGlobals()`.
+ * jsdom has no `window.matchMedia`, so this stubs it to answer every query with `matches`
+ * (default false) and returns the stub. Call it in `beforeEach`; restore with `vi.unstubAllGlobals()`.
  */
 export function stubMatchMedia(matches = false) {
   const stub = vi.fn((query: string) => ({

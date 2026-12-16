@@ -49,10 +49,8 @@ export interface BlastTableRow extends Record<string, unknown> {
   gene: string | null;
   refseqLocusTag: string | null;
   /**
-   * The first listed HSP's alignment length, which is the best HSP in BLAST's
-   * output order; 0 for a hit with none. Identity, bit score and E value come
-   * from the best-bit-score HSP (`bestHsp` in the parser), both covers from the
-   * union of every HSP's range, and the alignment dialog shows every HSP.
+   * The first listed HSP's alignment length (BLAST lists the best first), 0 with none. Identity, bit score and E value
+   * come from the best-bit-score HSP (`bestHsp`), both covers from the union of every HSP's range.
    */
   alignLength: number;
   /** Residues of the subject: amino acids for a protein database, nucleotides for a nucleotide one. */
@@ -76,11 +74,8 @@ export const defaultBlastSorting: SortingState = [
 ];
 
 /**
- * Columns that sort largest first on their first press (the best hits on top;
- * a longer alignment or subject is the larger match). Any other column starts
- * A to Z or smallest first: a smaller E value is a better hit. Without this the
- * table picks a direction from the type of its first row's value, which flips
- * with the data (an unknown product is not text).
+ * Columns whose first press sorts largest first; others start A to Z or smallest first (a smaller E value is better).
+ * Without this the table guesses a direction from the first row's value type, which flips with the data.
  */
 const largestFirstColumns = new Set([
   "identityPercent",
@@ -303,12 +298,8 @@ function lookedUpCell(
 }
 
 /**
- * The cells are built once, when the table mounts, so nothing here may read
- * state: a row carries all it needs, and `openAlignment` is a state setter.
- *
- * Column ids stay camelCase, never a Data API field name: `blastActionRows`
- * reads a request for only `feature_id` / `genome_id` as an id request, so a
- * COPY of a column named like one would get feature ids instead of hit rows.
+ * Built once at mount, so nothing here may read state: a row carries all it needs. Ids stay camelCase, never a Data
+ * API field name, or `blastActionRows` takes a COPY of a `feature_id`/`genome_id` column as an id request.
  */
 function createHitColumns(
   openAlignment: (rowKey: string) => void,
@@ -440,10 +431,8 @@ function columnLabelOf(id: string): string {
 }
 
 /**
- * The hit table's saved layout (`useTableLayout("blast-hits")`: localStorage, only the differences from the defaults)
- * and the toolbar's Columns controls over it, as `ResourceCollection` builds them for a collection's
- * `ResourceFilterBar`. The workspace calls it once and hands the result to both the toolbar and the table, so a
- * column hidden, moved or resized in either shows in the other.
+ * The hit table's saved layout and the toolbar's Columns controls over it. Call it once and hand the result to both
+ * the toolbar and the table, so a change in either shows in the other.
  */
 export function useHitTableLayout() {
   const [layout, updateLayout] = useTableLayout(hitTableLayoutKey);
@@ -501,16 +490,9 @@ interface BlastHitsTableProps {
 }
 
 /**
- * The BLAST hits as a sortable, selectable table with a button per row that
- * opens the hit's alignments. Sorting and selection are the owner's state, so
- * the rail and the detail panel see the same rows in the same order. Every hit
- * is one page (the table virtualizes its rows, so a few thousand cost no more
- * than a few dozen), which is why the header checkbox selects every hit. The
- * columns' visibility, order and widths are the saved layout (`tableLayout`),
- * which the toolbar's Columns control also drives; a column drag or resize in
- * the table is written back there. The table fills its parent, which must be a
- * flex column with a bounded height and width; it scrolls inside its own
- * region, both ways.
+ * Sorting and selection are the owner's, so the rail and detail panel share its row order; every hit is one
+ * virtualized page, so the header checkbox selects every hit. The parent must be a flex column of bounded height and
+ * width.
  */
 export function BlastHitsTable({
   rows,

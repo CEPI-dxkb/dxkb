@@ -11,15 +11,11 @@ function exactly(text: string): RegExp {
 }
 
 /**
- * The results of a delivered Vaxpipe run, on the run page
- * (`VaxpipeRunPage.results`): what stands in for them while GoWe copies the
- * files, the consensus table, the per-branch card with its table and charts,
- * the structure panel, Run facts and Downloads.
- *
- * A branch is named as the page labels it ("ESM", "ProteinMPNN", "Interface
- * design"), a mutation by its label ("N2K") or its rank in its branch. Bars
- * and boxes are found by their `aria-label`: Chromium exposes no
- * `graphics-symbol` role, so `getByRole` cannot see them.
+ * The results of a delivered Vaxpipe run on the run page
+ * (`VaxpipeRunPage.results`): the consensus table, per-branch cards (named as
+ * the page labels them), the structure panel, Run facts and Downloads. Bars and
+ * boxes are found by `aria-label`, because Chromium exposes no
+ * `graphics-symbol` role for `getByRole`.
  */
 export class VaxpipeResults {
   readonly page: Page;

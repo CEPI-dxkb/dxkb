@@ -50,10 +50,9 @@ export function useGridToolbarOverflowBelow(): GridToolbarOverflowWidth | null {
 }
 
 /**
- * Controls a one-line toolbar shows inline from its `overflowBelow` width up (or from their own
- * `below`, for primary actions that fold after the rest); under it they hide, and the toolbar's
- * More trigger offers them under the same names. Elsewhere they show. A `name` lets the More
- * menu leave out the items of a control still in the row (`GridToolbarOverflowItems`).
+ * Controls a one-line toolbar shows inline from its `overflowBelow` width (or their own `below`) up;
+ * under it they hide and the More trigger offers them under the same names. A `name` lets the More
+ * menu leave out a control still in the row (`GridToolbarOverflowItems`).
  */
 export function GridToolbarFoldable({
   below,
@@ -101,13 +100,9 @@ interface GridToolbarProps {
    */
   besideViewSwitch?: boolean
   /**
-   * One line of constant height at every card width, for a toolbar beside a details panel (Jobs,
-   * Workspace), so opening or resizing the panel never moves the rows. As the card narrows:
-   * controls in `GridToolbarFoldable` move into the More menu under `overflowBelow`; under `@xl`
-   * (36rem) the labelled triggers show their icons alone and the pills hide (the Filters count
-   * still shows a pick); under `@xs` (20rem) the search's floor drops from 9rem to 6rem and its "/"
-   * hint hides; under 14rem the search folds to a button that opens it over the row. The
-   * collections keep the wrapping row.
+   * One line of constant height at every card width, so opening or resizing a details panel beside
+   * it never moves the rows. As the card narrows, foldables move to the More menu, labels and pills
+   * hide under `@xl`, and under 14rem the search folds to a button.
    */
   oneLine?: boolean
   /**
@@ -211,11 +206,8 @@ function assignRef(
 }
 
 /**
- * The ids an `aria-describedby` lists (a disabled reason's, then the hint's), or `undefined` for
- * none. Kept out of the component: written inline as two ternaries inside a `||` operand
- * (`[a ? x : undefined, b ? y : undefined].filter(Boolean).join(" ") || undefined`), it made the
- * React Compiler skip the whole component ("Unexpected terminal kind 'ternary' for logical test
- * block"); one ternary there compiles.
+ * The ids an `aria-describedby` lists, or `undefined` for none. Kept out of the component because
+ * two ternaries inside a `||` operand make the React Compiler silently skip the whole component.
  */
 function describedByIds(...ids: (string | undefined)[]): string | undefined {
   const present = ids.filter((id) => id !== undefined)

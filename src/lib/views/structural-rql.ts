@@ -24,11 +24,10 @@ export interface StructuralFilterOptions {
 }
 
 /**
- * Builds the clause for `state.filters` only. An explicit `state.rql` is not
- * folded in here: `ResourceCollection` ANDs it with this clause, so a facet
+ * Builds the clause for `state.filters` only: an explicit `state.rql` is not
+ * folded in, because `ResourceCollection` ANDs it with this clause so a facet
  * pick narrows a custom query. Every friendly filter stays beside an rql
- * (`filtersBesideRql` in the collection state); the collection state
- * (`defaultShadowed` / `implicitDefault`) decides only whether a default value
+ * (`filtersBesideRql`); `defaultShadowed` decides only whether a default
  * applies implicitly.
  */
 export function structuralFilterRql(

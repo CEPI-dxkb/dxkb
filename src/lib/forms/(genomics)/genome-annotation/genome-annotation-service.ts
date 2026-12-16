@@ -25,7 +25,7 @@ export const genomeAnnotationService =
         const outputFile =
           typeof rerunData.output_file === "string" ? rerunData.output_file : "";
         // The Output Name is rebuilt from the taxon and label, never kept from the
-        // job: an older job's is the shortened "<last word> <label>" (DXKBCORE-386),
+        // job: an older job's is the shortened "<last word> <label>",
         // and the lookup below can refresh the taxon name.
         const syncOutputName = (taxonName: string) => {
           if (taxonName && myLabel) {

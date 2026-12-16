@@ -22,9 +22,7 @@ const controls: Control[] = [
 ];
 
 /**
- * The canvas gestures, behind a "Controls" button at the canvas's bottom-left so they cost no space
- * until asked for. The button stays put and the list opens above it. Render inside a `relative`
- * canvas wrapper.
+ * The canvas gestures behind a "Controls" button whose list opens above it. Render inside a `relative` canvas wrapper.
  */
 export function GraphControls() {
   const [open, setOpen] = useState(false);

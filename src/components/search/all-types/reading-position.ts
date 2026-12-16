@@ -49,13 +49,9 @@ function docTop(element: HTMLElement, container: HTMLElement): number {
 }
 
 /**
- * Where the page is being read, in px below the scroller's top edge. It sits
- * a quarter of the way down the visible area (at most 240px), so the next card
- * becomes current once it fills most of the screen instead of only when its
- * heading reaches the top. Over the last screen of scrolling it slides down
- * to the bottom edge, so the short cards at the end are reached one by one
- * rather than all on the final pixel. `inset` is the height pinned at the top
- * (the phone bar), which hides that much of the scroller.
+ * The reading line: a quarter of the visible area (at most 240px) below the pinned `inset`, so a
+ * card becomes current once it fills most of the screen. Over the last screen it slides to the
+ * bottom, so the short final cards are reached one by one.
  */
 export function readingLine(container: HTMLElement, inset: number): number {
   const height = container.clientHeight - inset;
@@ -103,10 +99,8 @@ export function readPosition(
 }
 
 /**
- * The track shows only between nodes (each circle's background hides it), so
- * a fill drawn straight from the units would spend part of every section
- * hidden under a circle. This maps it onto the visible gaps: leaving a node
- * at its edge and reaching the next node's edge just as that node becomes
+ * Maps units onto the track's visible gaps (each circle's background hides it under the nodes), so
+ * the fill leaves a node at its edge and reaches the next node's edge just as that node becomes
  * current. `ratio` is a node's radius over the distance between two centres.
  */
 export function visibleFill(units: number, ratio: number): number {

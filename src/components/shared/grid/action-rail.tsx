@@ -62,16 +62,9 @@ export function railBadge(count: number, allResults: boolean): string | null {
 }
 
 /**
- * One square action in the rail. A blocked tile stays focusable (`aria-disabled`)
- * and names its reason as its description and in a tooltip; a tile that can
- * run shows its `hint` there, if it has one. The rest props go to
- * the Button, so `<PopoverTrigger render={<RailTile … />} />` works.
- *
- * The name comes from the tile's content, not `aria-label`: the letter, icon,
- * spinner and bubble are `aria-hidden`, so the name is the label, plus
- * " (N selected)" from a visually hidden span. An `aria-label` would fail axe's
- * label-in-name check, which counts the hidden letter and bubble as visible
- * text ("GGenomes", "Download3").
+ * One square action in the rail; a blocked tile stays focusable (`aria-disabled`) with its reason
+ * as description and tooltip, and rest props go to the Button. Named by its content, never
+ * `aria-label`, which fails axe's label-in-name check by counting the hidden letter and bubble ("GGenomes").
  */
 export function RailTile({
   label,
@@ -148,11 +141,8 @@ export function RailTile({
           </>
         ) : null}
         {badge ? (
-          // `-right-0.5` counts from the padding box, inside the tile's 1 px
-          // transparent border, so the bubble's box ends 1 px past the tile.
-          // The scroll area clips at its padding box and has 4 px of padding
-          // on each side, so that box fits with 3 px to spare; the ring and
-          // shadow paint outside the box and have the same 3 px.
+          // `-right-0.5` counts from the padding box inside the 1 px border, so the bubble ends
+          // 1 px past the tile; the scroll area's 4 px padding leaves 3 px for it, its ring and shadow.
           <span
             aria-hidden
             data-slot="rail-tile-badge"
@@ -251,14 +241,9 @@ export function ActionRail({
           )}
         </Tooltip>
       </div>
-      {/* The scroll area clips at its padding box. Its `px-1` puts the same 4 px
-          on both sides of the 60 px tile (the rail is 68 px, `w-17`), and the
-          bubble's `-right-0.5` fits inside the right one (see RailTile). The
-          scrollbar is hidden, not reserved: the area still scrolls by wheel,
-          touch and keyboard (a focused tile scrolls itself into view). Only
-          the stacked row keeps its themed scrollbar. Firefox makes an
-          overflowing scroll area a Tab stop of its own; `tabIndex={-1}` keeps
-          the first Tab from the toggle on the first tile. */}
+      {/* The scroll area clips at its padding box: `px-1` gives the bubble's `-right-0.5` room
+          (see RailTile), and the scrollbar is hidden, not reserved. Firefox makes an overflowing
+          scroll area a Tab stop; `tabIndex={-1}` keeps the first Tab from the toggle on the first tile. */}
       <div
         role="group"
         aria-label="Actions"

@@ -1,10 +1,7 @@
 /**
- * Which workspace failures mean "the object is not there", as opposed to "the
- * service could not answer". The Workspace reports a missing object as a
- * JSON-RPC error inside an HTTP 500, so only its own wording counts (a bare
- * "not found" also matches "Method not found" and "host not found"); an outage
- * must never read as "missing", or users are told folders were deleted and
- * favorites get overwritten.
+ * The Workspace reports a missing object as a JSON-RPC error inside an HTTP 500, so only its own
+ * wording counts (a bare "not found" also matches "Method not found"). An outage must never read
+ * as missing, or users are told folders were deleted and favorites get overwritten.
  */
 
 import { isUpstreamOutage } from "@/lib/api/query-retry";

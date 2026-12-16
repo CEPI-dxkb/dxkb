@@ -255,8 +255,8 @@ function TimelineCard({ task }: { task: JobListItem }) {
 }
 
 /**
- * What the job asked the scheduler for: CPU cores, Memory and Time limit tiles, then how long it ran against that
- * limit. The scheduler's other options are in the Parameters' Scheduler settings. No card without a request.
+ * What the job asked the scheduler for, and how long it ran against that limit; no card without a request.
+ * The scheduler's other options are in the Parameters pane's Scheduler settings.
  */
 function ResourcesCard({ task }: { task: JobListItem }) {
   const { tiles, limit } = resourceRequest(task);

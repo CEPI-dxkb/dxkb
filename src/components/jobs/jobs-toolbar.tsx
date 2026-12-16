@@ -57,10 +57,9 @@ export function JobsToolbar({
   dateTo,
   onDateFilterChange,
 }: JobsToolbarProps) {
-  // The grid card's top strip: the search, Filters, then the date range and Archived. One line at
-  // every width, so opening the details panel never moves the rows: under @xl Filters and the date
-  // range show their icons alone, and under @sm the Archived switch moves into "More filters",
-  // whose trigger is marked while it is on.
+  // One line at every width so opening the details panel never moves the rows: under @xl Filters and the date
+  // range show icons alone, and under @sm the Archived switch moves into "More filters", whose trigger is
+  // marked while it is on.
   return (
     <GridToolbar
       oneLine

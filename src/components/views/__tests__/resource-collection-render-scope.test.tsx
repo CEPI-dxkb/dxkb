@@ -15,10 +15,9 @@ import { createResourceCollectionResult } from "./fixtures/resource-collection-r
 
 /**
  * The real `ResourceCollection`, `ResourceWorkspace` and `DataTable` under the real preferences
- * provider (plan §7 P5). The preferences are one context, so committing the detail panel's width
- * re-renders every reader of it, `ResourceCollection` among them (`useGridDensity`). Vitest does
- * not run the React Compiler, so that render hands the table new columns and handlers: the rows
- * stay drawn only through `DataTable`'s own row memo (`areBodyRowPropsEqual`).
+ * provider. Committing the panel width re-renders every reader of that one context
+ * (`useGridDensity` included); Vitest skips the React Compiler, so the table gets new columns and
+ * handlers and rows stay drawn only through `DataTable`'s row memo (`areBodyRowPropsEqual`).
  */
 const { useResourceCollection } = vi.hoisted(() => ({
   useResourceCollection: vi.fn<typeof useResourceCollectionHook>(),

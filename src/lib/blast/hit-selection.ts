@@ -73,16 +73,10 @@ function uniqueFeatureRows(
 }
 
 /**
- * Rows for `CollectionSelectionActions.resolveActionRows`, which asks for a
- * list of fields, a row limit and the action's label.
- *
- * - For the id fields (`feature_id`, `genome_id`, alone or together): one row
- *   per unique BV-BRC feature, and an Error naming the limit when the unique
- *   count passes `maxRows`. A selection with no feature gives no rows; the
- *   caller says "none are associated".
- * - For any other field list (COPY): the selected hit rows themselves, every
- *   one of them, because each is a distinct query/subject result; limited by
- *   `maxRows` with the same wording.
+ * Rows for `CollectionSelectionActions.resolveActionRows`: for the id fields
+ * (`feature_id`, `genome_id`), one row per unique BV-BRC feature, throwing when
+ * the unique count passes `maxRows`. Any other field list (COPY) gets every
+ * selected hit row, because each is a distinct query/subject result.
  */
 export function blastActionRows({
   selectedRows,
@@ -109,10 +103,9 @@ export function blastActionRows({
 }
 
 /**
- * Some of `hits` name a BV-BRC feature whose id the lookup, which has a failed
- * request (`lookupFailed`), did not supply. An id action would then run on the
- * other hits alone, so it waits for the lookup's Retry instead: a selection's
- * features are all resolved or the action is blocked, never a silent subset.
+ * True when a failed lookup (`lookupFailed`) left a BV-BRC feature hit without its id.
+ * An id action would otherwise run on a silent subset of the selection, so it
+ * waits for the lookup's Retry.
  */
 export function hasUnresolvedFeatures(
   hits: readonly BlastSelectableHit[],
@@ -125,15 +118,10 @@ export function hasUnresolvedFeatures(
 }
 
 /**
- * Why an id-based action (Services, Group, Features; Copy only while the lookup
- * is pending) cannot run on this selection, or null. The rail's Download tile
- * takes no reason: its Selected counts hits, so a selection with no feature
- * still downloads as a hit table, and the FASTA formats resolve its unique
- * feature ids when asked (`selectedFeatureIds`). `selectionUnresolved` is
- * `hasUnresolvedFeatures` of the selection: a failed lookup blocks the actions
- * even when other selected hits have their feature. The lookup's own Alert
- * shows a failure's real message, so the reason only points at it. An empty
- * selection is null: the rail already disables its actions then.
+ * Why an id-based action (Services, Group, Features; Copy only while loading) cannot
+ * run on this selection, or null. A failed lookup (`selectionUnresolved`) blocks
+ * them even when other selected hits have their feature; Download takes no
+ * reason, since a hit table needs no feature.
  */
 export function featureActionBlockedReason({
   selectedCount,

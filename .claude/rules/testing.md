@@ -139,7 +139,7 @@ Move the offending code into a module-level function the hook calls.
 
 - All variables and constants use `camelCase` — including module-level `const` exports. Do not use `SCREAMING_SNAKE_CASE` for constants (that is a C/Java convention, not TypeScript/JavaScript).
 - The only exceptions are environment variable names (OS convention) and zod schema objects which conventionally use camelCase anyway.
-- Do not use `//eslint-disable` comments, fix the code instead. If you absolutely must use them, add a comment explaining why.
+- Do not use `//eslint-disable` comments, fix the code instead. If you absolutely must use them, end the directive with `-- reason` (one line).
 
 ## Playwright (E2E) Rules
 

@@ -38,12 +38,10 @@ export function railTileName(label: string): RegExp {
 
 /**
  * The action rail (`ActionRail`, `src/components/shared/grid/action-rail.tsx`)
- * inside a collapsible detail panel: the panel toggle on top, then the tiles
- * in their own `role=group` "Actions". Tiles are found inside that group
- * because their sentence-case names repeat elsewhere on the page: the
- * navbar's "Services", the view nav's "Genomes" and "Biosets". A tile the
- * selection blocks stays listed, `aria-disabled`, with its reason as its
- * description.
+ * in a collapsible detail panel: the panel toggle, then the tiles in a
+ * `role=group` "Actions". Find tiles inside that group, since their names
+ * repeat elsewhere (the navbar's "Services", the view nav's "Genomes"); a
+ * blocked tile stays listed, `aria-disabled`, with its reason as description.
  */
 export class ActionRail {
   constructor(readonly page: Page) {}
@@ -71,11 +69,10 @@ export class ActionRail {
   }
 
   /**
-   * The visible labels that do not fit their tile. A label span is
-   * `max-w-full`, so a word wider than the tile's text area overflows it
-   * (`scrollWidth > clientWidth`), and a label that wraps to too many lines
-   * spills past the tile's top or bottom; a soft-hyphenated label shows "-"
-   * where it may break.
+   * The visible labels that do not fit their tile: a label span is
+   * `max-w-full`, so a word wider than the text area overflows it
+   * (`scrollWidth > clientWidth`), and one wrapping to too many lines spills
+   * past the tile's top or bottom.
    */
   async overflowingLabels(): Promise<string[]> {
     await this.page.evaluate(() => document.fonts.ready);
@@ -212,11 +209,10 @@ export class ActionRail {
   }
 
   /**
-   * Where the rail sits in its card, measured against the card's content
-   * box (the card minus its borders, which is what clips the rail) and not
-   * the rail element. Left/right/top/bottom are viewport coordinates; the
-   * bubble is the first count bubble anywhere in the tiles' group (null when there is none),
-   * with its 2 px ring added, since the ring paints outside the box.
+   * Where the rail sits in its card, measured against the card's content box,
+   * which is what clips it, not the rail element. Edges are viewport
+   * coordinates; the bubble is the first count bubble in the tiles' group (null
+   * if none) plus its 2 px ring, which paints outside the box.
    */
   async geometryInCard(): Promise<RailGeometry> {
     await this.page.evaluate(() => document.fonts.ready);

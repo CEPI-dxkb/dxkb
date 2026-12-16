@@ -32,16 +32,9 @@ const notLoaded: LazyModuleLoad<never> = {
 };
 
 /**
- * A module loaded on demand, for a component that draws a stand-in, or nothing, until it arrives
- * rather than a Suspense fallback, which React holds for at least 300 ms once shown.
- * `preload()` starts the load, shared (every call while it runs or after it
- * succeeded gets the same promise, so a preload and the part's own load make
- * one request, and a test that mocks the module sees one), settles when it
- * does and never rejects; a failed load is recorded and dropped, so the next
- * call tries again, and a later success replaces the error for every component
- * drawn with it; while that next load runs, `retrying` is set beside the
- * error. `useLoad()` reads it; on the server, and in a hydrating
- * client's first render, nothing has loaded, so hydration matches.
+ * Loads a module on demand for a part that draws a stand-in, not a Suspense fallback (held at least
+ * 300 ms). `preload()` shares one load, so a preload and the part's own load make one request;
+ * `useLoad()` reads not-loaded on the server and while hydrating, so hydration matches.
  */
 export function lazyModule<Module>(
   load: () => Promise<Module>,

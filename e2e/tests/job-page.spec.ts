@@ -35,10 +35,9 @@ test.describe("ways into the job page", () => {
 });
 
 test.describe("the job page's logs", () => {
-  // A real-browser layout check jsdom cannot make: the log opens at its end by scrolling only its own scroller
-  // (`codemirror-loader.ts`'s scroll handler), never the page around it, and lands on the true last line of a log
-  // CodeMirror draws only in part. The log box (up to 32rem) runs past the bottom of the default 720px viewport, so
-  // `main` has room to scroll and CodeMirror's own scroll would have moved it to bring that line into view.
+  // jsdom has no layout: the log must open at its end by scrolling only its own scroller (`codemirror-loader.ts`),
+  // never the page, and land on the true last line of a partly drawn log. The log box overflows the 720px
+  // viewport, so CodeMirror's own scroll would have moved `main`.
   test("a long log opens at its last line without scrolling the page", async ({
     page,
   }) => {

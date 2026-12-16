@@ -7,12 +7,10 @@ export interface CollectionStateOptions<Sort extends string = string> {
   independentFilters?: readonly string[];
   filterValues?: Readonly<Record<string, readonly string[]>>;
   /**
-   * Every key must also be a `friendlyFilters` entry. A default is omitted from
-   * URLs; once removed, the URL carries `<name>=*` so the removal survives
-   * reload.
-   * Beside an explicit `rql` that names a default's field the default is not
-   * applied implicitly (`defaultShadowed`); an explicit value for that field
-   * still ANDs with the rql like any other filter (`filtersBesideRql`).
+   * Every key must be a `friendlyFilters` entry. A default is omitted from URLs
+   * and a removed one is written as `<name>=*` so it survives reload; beside an
+   * rql naming the field it is not applied implicitly (`defaultShadowed`),
+   * though an explicit value still ANDs with the rql (`filtersBesideRql`).
    */
   defaultFilters?: Readonly<Record<string, readonly string[]>>;
   legacyRqlFilter?: boolean;
@@ -106,11 +104,9 @@ export function rqlNamesField(rql: string, field: string): boolean {
 
 /**
  * An rql that names a default's field (Feature's `eq(annotation,RefSeq)`) keeps
- * the default from applying implicitly, since ANDing it with the rql's own
- * choice could empty the list. Only the implicit default is held back: an
- * explicit value is the user's and still applies, and so is written to the URL
- * even when it equals the default. An independent filter's default always
- * applies.
+ * the default from applying implicitly, since ANDing the two could empty the
+ * list. An explicit value still applies and is written to the URL even when it
+ * equals the default; an independent filter's default always applies.
  */
 function defaultShadowed<Sort extends string>(
   name: string,
@@ -157,9 +153,9 @@ function selectedFilterValues<Sort extends string>(
 
 /**
  * Every friendly filter, a default's included, stays beside an explicit `rql`,
- * so a facet pick ANDs with the query and narrows it instead of replacing it.
- * The rql changes only whether a default applies implicitly
- * (`defaultShadowed`). Clear all still removes the rql and every filter.
+ * so a facet pick ANDs with the query instead of replacing it. The rql only
+ * changes whether a default applies implicitly (`defaultShadowed`); Clear all
+ * still removes both.
  */
 export function filtersBesideRql<Sort extends string>(
   _rql: string | undefined,
@@ -289,23 +285,10 @@ export function serializeCollectionState<Sort extends string>(
 }
 
 /**
- * While an rql names a default's field the default is not applied implicitly
- * (`defaultShadowed`), so a change that moves the rql across that line has to
- * move the default with it, in both directions:
- *
- * - The rql starts naming the field: a stored value equal to the default was
- *   the implicit one (the previous state did not shadow it), so it is dropped.
- *   Left in, it would be written beside the rql as an explicit pick and AND
- *   with the rql's own choice (`eq(annotation,RefSeq)` and `annotation=PATRIC`
- *   match nothing).
- * - The rql stops naming it: the default is restored, since without this the
- *   next state could not tell "never applied" from "removed" and would
- *   serialize the cleared marker.
- *
- * A value the change itself set, a stored value that differs from the default,
- * and any value beside an rql that already named the field (an explicit pick)
- * are left alone. A full-state replacement skips this, since only the caller
- * knows whether the change meant to remove everything.
+ * Crossing `defaultShadowed` moves the default with the rql: naming the field
+ * drops a stored default-equal value (left in, it ANDs with the rql's choice
+ * and empties the list), and ceasing to name it restores the default (else the
+ * cleared marker is written). Callers skip this for Clear all.
  */
 export function withUnshadowedDefaults<Sort extends string>(
   previousRql: string | undefined,
@@ -432,13 +415,9 @@ function sameFilters(
 }
 
 /**
- * While the filters are exactly the view's defaults they are left out, so a
- * default's own facet still counts the values it hides (legacy's annotation
- * facet shows RefSeq beside PATRIC). Beside an rql that names a default's field
- * a value equal to the default is the user's pick, not the default, so it
- * stays in the counts as it does in the list.
- * Independent filters are a scope the view keeps, so they neither touch the
- * defaults nor drop out of the counts.
+ * Filters exactly equal to the view's defaults are left out, so a default's own
+ * facet still counts the values it hides. Beside an rql naming the field, a
+ * value equal to the default is the user's pick and stays counted.
  */
 export function facetCountState<Sort extends string>(
   state: CollectionState<Sort>,

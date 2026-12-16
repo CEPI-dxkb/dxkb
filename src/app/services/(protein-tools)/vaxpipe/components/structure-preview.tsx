@@ -6,10 +6,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { buildWorkspaceStructureSource } from "@/lib/protein-structure-view/source";
 import { cn } from "@/lib/utils";
 
-// The panels are off to start with, so it is just the model; the viewer's own
-// "Toggle Controls Panel" button brings in the structure tools (right) and the
-// sequence (top). The state tree and the log stay out: with all four the model
-// is left a 258px-wide strip in a viewer this size.
+// Panels start hidden so it is just the model; the viewer's "Toggle Controls
+// Panel" button brings in the structure tools and sequence. The state tree and
+// log stay out: with all four the model shrinks to a 258px strip in a viewer
+// this size.
 const layout = {
   showControls: false,
   regionState: {
@@ -45,11 +45,10 @@ const StructureSourceViewer = dynamic(
 );
 
 /**
- * A 3D preview of the chosen workspace PDB: the same Mol* viewer the workspace
- * and protein-structure pages use, with its panels hidden so it is just the
- * model to rotate, zoom and pan. Without a structure it is an empty frame of the
- * same size saying why, so the page does not move when one is chosen; on narrow
- * screens, where it stacks below the fields, that empty frame is left out.
+ * A 3D preview of the chosen workspace PDB in the shared Mol* viewer with its
+ * panels hidden. Without a structure it is an empty frame of the same size
+ * saying why, so the page does not move when one is chosen; on narrow screens
+ * that frame is left out.
  */
 export function StructurePreview({
   path,

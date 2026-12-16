@@ -101,6 +101,7 @@ function parseGetRequest(request: NextRequest): DataApiRequest {
     sort: parseSort(params.get("sort")),
     fields: params.getAll("field"),
     facets: params.getAll("facet"),
+    facetLimit: parsePositiveInteger(params.get("facetLimit")),
   };
 }
 

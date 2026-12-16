@@ -1,9 +1,8 @@
 /**
- * The cepi.net/news page the e2e loopback serves at `/api/e2e-mock/cepi-news`
- * (`CEPI_NEWS_URL` in `.env.e2e.test`), in the hydration-state shape
- * `parseCepiNews` reads. Titles and dates are fixed so the home carousel and
- * /news render the same cards on every run, and no item has an image, so the
- * cards show the local CEPI logo instead of fetching static.cepi.net.
+ * The cepi.net/news page the e2e loopback serves (`CEPI_NEWS_URL` in
+ * `.env.e2e.test`), in the hydration-state shape `parseCepiNews` reads. Titles
+ * and dates are fixed and no item has an image, so cards show the local CEPI
+ * logo instead of fetching static.cepi.net.
  */
 
 interface FixtureNewsItem {

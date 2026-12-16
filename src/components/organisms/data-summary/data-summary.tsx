@@ -83,13 +83,10 @@ export async function DataSummary({
   /** The landing page the tiles' tab links belong to, e.g. `/organisms/bacteria`. */
   pathname: string;
 }) {
-  // The Genomes tile counts like the Taxonomy header, not like the summary's
-  // `count`. A landing page is public, so the counts are anonymous (and
-  // cached). The roots' genome sets are disjoint, so their counts add, and a
-  // root whose count fails rejects the whole row, as a failed summary does.
-  // The PDB count (a slow cross-collection join) is not awaited: its tile
-  // streams in on its own, and a failure there reads as a retrying
-  // Unavailable that carries the reason.
+  // The Genomes tile sums per-root counts like the Taxonomy header (the roots' genome sets are
+  // disjoint; anonymous, cached; a failing root rejects the row), not the summary's `count`. The
+  // slow PDB join is not awaited: its tile streams in on its own, and a failure reads as a retrying
+  // Unavailable.
   const [summary, genomeCounts] = await Promise.all([
     fetchCombinedOrganismSummary(taxonIds),
     Promise.all(taxonIds.map((taxonId) => fetchTaxonGenomeCount(taxonId))),

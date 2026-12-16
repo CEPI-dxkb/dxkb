@@ -120,14 +120,9 @@ export interface DataTableColumn {
   href?: (row: DataTableRow) => string | undefined;
   fallbackValue?: (row: DataTableRow) => unknown;
   /**
-   * What the cell shows in place of the stored value (which sorting, filters
-   * and exports keep using); a nullish result leaves the cell to
-   * `fallbackValue`, or blank. An array result also feeds the `valueHref`
-   * array branch, so return a string. Column auto-sizing
-   * (`computeAutoColumnSizes`) still measures the stored value, so a column
-   * whose cells are all hidden may be a little wide. It may also return a
-   * React element: `formatCellValue` passes it through untouched and the cell
-   * renders it (a column's `href` still wraps it in a link).
+   * What the cell shows instead of the stored value, which sorting, filters, exports and
+   * auto-sizing keep using; nullish falls back to `fallbackValue`. Return a string or React
+   * element, not an array, which would also feed the `valueHref` array branch.
    */
   displayValue?: (row: DataTableRow) => unknown;
   valueHref?: string;
@@ -522,12 +517,9 @@ export interface DataTableProps {
   /** The keyboard cursor's row, drawn with the active-row marker. */
   cursorRowId?: string | null;
   /**
-   * The grid keys pressed on the scroll region (`gridKeyAction`), with the
-   * cursor; the table stops their default action and leaves the rest to the
-   * owner. Set, the region is described by the keys, and the table carries
-   * `aria-rowcount` (`totalItems` plus the header row) and each drawn row its
-   * `aria-rowindex` in the full result set (`pageIndex * pageSize` + its
-   * place + the header), since only a window of one page is in the DOM.
+   * Grid keys pressed on the scroll region (`gridKeyAction`), with the cursor; the table stops
+   * their default. Set, the table also carries `aria-rowcount` and each drawn row its
+   * `aria-rowindex` in the full result set, since only one page's window is in the DOM.
    */
   onKeyAction?: (action: GridKeyAction, cursorRowId: string | null) => void;
   /** Scrolls a row (by page index) into view. */
@@ -836,13 +828,9 @@ function useDataTableContent(
     if (Object.keys(widths).length > 0) onColumnWidthsCommit(widths);
   });
 
-  // The browser does the column stretch, not React: rows are flex rows and a
-  // resting resizable cell is `--col-size` wide with a flex-grow of the same
-  // setting, so spare room is shared in proportion.
-  // Recomputing widths in React cost a ~100 ms commit per frame while the view
-  // rail animates.
-  // The last cell's `last:mr-2` stops the stretch `handleOverhang` short of the
-  // edge, so filling the box exactly does not add a phantom scrollbar.
+  // The browser stretches columns, not React: a resting resizable cell is `--col-size` wide with
+  // the same flex-grow, as recomputing in React cost ~100 ms per frame while the rail animates.
+  // The last cell's `last:mr-2` stops the stretch short of the edge, or it adds a phantom scrollbar.
   const columnSizes: ColumnSizes = {};
   for (const { column } of table.getFlatHeaders()) {
     const dragged = pointerResize?.widths?.[column.id];
@@ -909,7 +897,7 @@ function useDataTableContent(
   const rows = table.getRowModel().rows;
   const rowHeight = gridRowHeightPx[density];
 
-  // Plan §8.1: a screen reader announces "row 412 of 4,436" though the body
+  // A screen reader announces "row 412 of 4,436" though the body
   // holds one virtualized window of one page. Left out while the skeleton or
   // the empty row stands in for the rows.
   const keyHintId = useId();
@@ -1289,16 +1277,14 @@ interface DataTableBodyRowProps extends BodyRowHandlers {
   columnSizes: ColumnSizes;
   columnSignature: string;
   stickyColumnId?: string;
-  /** Its place in the full result set, header included (plan §8.1). */
+  /** Its place in the full result set, header included. */
   ariaRowIndex?: number;
 }
 
 /**
- * A row re-renders only when its data, page index, selection, cursor, position,
- * sticky column, `aria-rowindex` or `columnSignature` changes; it ignores `columnSizes` (a fresh
- * object each render, and only the first paint's fallback widths: the live
- * widths come from the table's variables), the handlers, and `row` (whose
- * output those props already cover).
+ * A row re-renders only when its data, page index, selection, cursor, position, sticky column,
+ * `aria-rowindex` or `columnSignature` changes. It ignores `columnSizes` (a fresh object of
+ * first-paint fallbacks; live widths come from the table's variables), the handlers and `row`.
  */
 function areBodyRowPropsEqual(
   previous: DataTableBodyRowProps,

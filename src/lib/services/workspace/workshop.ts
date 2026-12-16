@@ -1,10 +1,9 @@
 import { encodePathSegment } from "@/lib/url";
 
 /**
- * The one public folder legacy BV-BRC lists as "BV-BRC Workshop" (its file
- * picker's view dropdown, `WorkspaceObjectSelector.js`). The owner is a legacy
- * `@patricbrc.org` account, so this is a literal, never built from the signed-in
- * user's realm. Kept free of component imports so the navbar can use it.
+ * The one public folder legacy BV-BRC lists as "BV-BRC Workshop" in its file picker. Its owner is
+ * a legacy `@patricbrc.org` account, so the path is a literal, never built from the signed-in
+ * user's realm, and this module stays free of component imports for the navbar.
  */
 const workshopOwner = "ARWattam@patricbrc.org";
 const workshopFolderName = "BV-BRC Workshop";

@@ -1,8 +1,8 @@
 /**
- * Opens one destination (a member page or a list) in a new tab, cut off from
- * this page (`opener = null`). A blocked pop-up reports through `onError`
- * instead of failing silently. Call it inside the click: browsers only treat
- * a synchronous `window.open` as user-initiated.
+ * Opens one destination in a new tab cut off from this page (`opener = null`),
+ * reporting a blocked pop-up through `onError` instead of failing silently.
+ * Call it inside the click: browsers only treat a synchronous `window.open` as
+ * user-initiated.
  */
 export function openMemberTab(
   href: string,

@@ -145,6 +145,14 @@ const multipleFields: Partial<Record<DataResource, ReadonlySet<string>>> = {
     "other_segments",
   ]),
 };
+/**
+ * Fields the Data API can count that no view offers as a filter, so their
+ * datafields entry keeps `facet: false` (the Genome list would otherwise grow
+ * a filter for each). The Influenza Search page lists their values.
+ */
+const facetOnlyFields: Partial<Record<DataResource, ReadonlySet<string>>> = {
+  genome: new Set(["subclade", "isolation_source"]),
+};
 const equalityOperators = ["eq", "ne", "in"] as const;
 const orderedOperators = [
   ...equalityOperators,
@@ -197,7 +205,9 @@ export function deriveResourceFields(
           type,
           cardinality,
           sortable: cardinality === "scalar" && metadata?.sortable !== false,
-          facet: metadata?.facet === true,
+          facet:
+            metadata?.facet === true ||
+            facetOnlyFields[resource]?.has(name) === true,
           quote:
             resource === "serology" && name === "test_type"
               ? "never"

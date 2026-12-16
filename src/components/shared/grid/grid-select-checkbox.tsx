@@ -8,11 +8,9 @@ interface GridSelectCheckboxProps {
   /** Called with whether Shift was held, for range selection. */
   onToggle: (shiftKey: boolean) => void
   /**
-   * The file list's reveal (Workspace): the box shows only while its row (`row`) or the table
-   * (`header`) is hovered, a box or row holds the focus, the row is the cursor's or selected, the
-   * table holds any selection (`data-any-selected` on the `group/files` wrapper), or the pointer is
-   * coarse (no hover on a touch screen). Opacity only: the box stays in the tab order and the
-   * accessibility tree. Without it the box always shows.
+   * The Workspace file list's reveal: the box shows only on hover of its `row` or the table
+   * (`header`), focus, cursor, selection, any table selection (`data-any-selected`) or a coarse
+   * pointer. Opacity only, so the box stays in the tab order and accessibility tree.
    */
   reveal?: "row" | "header"
 }

@@ -12,11 +12,10 @@ function Card({
   size?: "default" | "sm"
   variant?: "default" | "panel" | "tile" | "tile-link" | "panel-error" | "raised" | "elevated"
 }) {
-  // `elevated` is the card that overlaps a service hero band (`ServiceHeroBand`), drawn like the Vaxpipe
-  // page's own cards: a border instead of the ring, a larger radius and shadow.
+  // `elevated` is the card overlapping a service hero band (`ServiceHeroBand`).
   // The `tile-link` variant's transparent focus outline is not dead code: forced-colors mode drops the
-  // box-shadow ring and paints the outline in the system colour. It sits on the Card because the Card's
-  // overflow-hidden clips the link's own outline.
+  // box-shadow ring and paints the outline, and it sits on the Card because overflow-hidden clips the
+  // link's own outline.
   return (
     <div
       data-slot="card"

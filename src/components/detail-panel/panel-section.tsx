@@ -83,11 +83,8 @@ function PanelSectionBody({
 }
 
 /**
- * One collapsible part of a details panel: a full-width 32px header (chevron,
- * title, optional meta) over the section's rows, with a rule below. Open state
- * is its own unless `open`/`onOpenChange` are passed. Keyed by title, so a
- * section that replaces another in the same spot mounts with its own
- * `defaultOpen`.
+ * One collapsible part of a details panel, its open state its own unless `open`/`onOpenChange` are
+ * passed. Keyed by title, so a section replacing another in the same spot mounts with its own `defaultOpen`.
  */
 export function PanelSection(props: PanelSectionProps) {
   return <PanelSectionBody key={props.title} {...props} />;

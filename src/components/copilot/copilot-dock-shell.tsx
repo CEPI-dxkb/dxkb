@@ -49,11 +49,9 @@ function followNavbar(shell: HTMLElement): () => void {
 }
 
 /**
- * Wraps the app so the side panel never covers the page from `lg` up: while it is open, the page's
- * `main` gets a margin as wide as the panel on the panel's side (`copilot-dock-shell` in
- * `globals.css`). The docks start under the navbar, so the navbar keeps its full width and its
- * AskClark button; the navbar is not sticky, so the docks' top follows it while the window scrolls.
- * Keep this element free of transforms: the docks inside it are `position: fixed`.
+ * Keeps the open side panel off the page from `lg` up: `main` gets a margin as wide as the panel
+ * (`copilot-dock-shell` in `globals.css`). The docks start under the non-sticky navbar and follow it
+ * on scroll; keep this element free of transforms, since the docks inside are `position: fixed`.
  */
 export function CopilotDockShell({ children }: PropsWithChildren) {
   const copilot = useCopilot();

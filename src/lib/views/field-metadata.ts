@@ -7,11 +7,10 @@ import { fieldNumberFormat } from "@/lib/number-format";
 
 /**
  * Derives columns, detail projection, facets and the URL sort allowlist in one
- * pass, so the table and the URL cannot disagree about what is sortable.
- * `show_in_table` gates column existence (and so sorting), `hidden` only a
- * column's initial visibility, and sortability comes from the resource's
- * derived `ResourceField.sortable`, the same rule `validateSort` enforces. A
- * hidden scalar field stays sortable.
+ * pass, so the table and the URL agree on what is sortable. `show_in_table`
+ * gates column existence (and so sorting), `hidden` only initial visibility,
+ * and sortability is `ResourceField.sortable`, as in `validateSort`: a hidden
+ * scalar field stays sortable.
  */
 export interface FieldMetadataPolicy {
   resource: DataResource;

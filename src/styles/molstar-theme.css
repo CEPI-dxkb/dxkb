@@ -23,11 +23,10 @@
   overflow: hidden;
 }
 
-/* On the element that holds a plugin inside a card that already has a border and
-   rounded corners (the Vaxpipe preview): drops the plugin's own, which would
-   draw a second border and round its corners into the card's header and footer
-   rows. Plain CSS, not a Tailwind utility: utilities sit in a cascade layer and
-   lose to this unlayered sheet whatever their specificity. */
+/* Goes on the element holding a plugin inside a card with its own border and
+   rounded corners (the Vaxpipe preview), dropping the plugin's, which would
+   double them. Plain CSS, not a Tailwind utility: utilities sit in a cascade
+   layer and lose to this unlayered sheet whatever their specificity. */
 .viewer-flush .msp-plugin.msp-plugin .msp-layout-standard {
   border: 0;
   border-radius: 0;

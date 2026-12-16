@@ -100,16 +100,12 @@ export class MsaViewerPage {
   }
 
   /**
-   * Hit-tests a grid of points inside an open popup (corners included, 8 px in
-   * from each edge so the rounded corners still belong to it) and returns how
-   * many of them lie over the viewer host, and every point where something
-   * other than the popup is on top, described with what won.
+   * Hit-tests a grid of points inset 8 px in an open popup (so rounded corners
+   * count) and returns how many lie over the viewer host and every point
+   * something else covers.
    *
-   * `elementFromPoint` skips `pointer-events: none`, and react-msaview draws
-   * its hover layers that way (the tree's z-index 1000 hover canvas, the
-   * hovered-column band over the tracks), so while sampling, every element in
-   * the host is made hit-testable: the hit is then the topmost painted
-   * element, which is the stacking order the user sees.
+   * `elementFromPoint` skips `pointer-events: none`, which react-msaview sets on
+   * its hover layers, so sampling makes the host hit-testable.
    */
   async pointsNotOnPopup(
     popup: Locator,

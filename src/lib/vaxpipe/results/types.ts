@@ -1,10 +1,6 @@
 /**
- * Shapes of the Vaxpipe results library. Browser-safe: no `server-only`
- * imports, so the manifest route, the data hooks and the dashboard share them.
- *
- * The branch ids and labels are declared here, not imported from the service
- * form's schema (`vaxpipe-form-schema.ts`), so this library does not pull zod
- * into the dashboard. `__tests__/types.test.ts` keeps the two in step.
+ * Browser-safe shapes of the Vaxpipe results library (no `server-only` imports).
+ * Branch ids and labels are declared here, not imported from `vaxpipe-form-schema.ts`, so the dashboard does not pull in zod; `__tests__/types.test.ts` keeps the two in step.
  */
 
 export type VaxpipeBranch = "esm" | "pmpnn" | "indes";

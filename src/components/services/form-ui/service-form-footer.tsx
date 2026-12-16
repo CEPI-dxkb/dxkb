@@ -8,10 +8,15 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 interface ServiceFormFooterProps {
-  form: AnyFormApi;
+  /**
+   * The TanStack form whose last failed submission shows above the row. Required,
+   * so a service page cannot drop its submission error by leaving it out; a form
+   * that is not a TanStack form (a search) passes `null` and shows its own errors.
+   */
+  form: AnyFormApi | null;
   onReset: () => void;
-  isSubmitting: boolean;
-  submitDisabled: boolean;
+  isSubmitting?: boolean;
+  submitDisabled?: boolean;
   submitLabel?: string;
   className?: string;
   spinnerClassName?: string;
@@ -24,15 +29,15 @@ interface ServiceFormFooterProps {
 export function ServiceFormFooter({
   form,
   onReset,
-  isSubmitting,
-  submitDisabled,
+  isSubmitting = false,
+  submitDisabled = false,
   submitLabel = "Submit",
   className,
   spinnerClassName,
 }: ServiceFormFooterProps) {
   return (
     <>
-      <ServiceSubmitError form={form} />
+      {form ? <ServiceSubmitError form={form} /> : null}
       <div className={cn("service-form-controls", className)}>
         <Button type="button" variant="outline" onClick={onReset}>
           Reset

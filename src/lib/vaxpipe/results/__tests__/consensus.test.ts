@@ -176,8 +176,8 @@ describe("buildConsensus ordering and aggregation", () => {
   ]);
 
   it("sorts by branch count, then total count, then insertion order", () => {
-    // G7T: 2 branches, total 18. N2K: 2 branches, total 55. Then the singles
-    // by total count: A11V 99, Y9R 20.
+    // G7T: 2 branches, total 18; N2K: 2 branches, total 55; then the singles
+    // by total count (A11V 99, Y9R 20).
     expect(result.map((entry) => entry.label)).toEqual([
       "N2K",
       "G7T",

@@ -1,18 +1,9 @@
 import { useEffect, useState } from "react";
 
 /**
- * The current time in epoch ms, held in state so a component can read it in
- * render (`Date.now()` there would make the render impure). It advances every
- * `intervalMs` only while `active` (a run that is still going); an inactive
- * caller holds the last value and schedules no timer. With `stopAt` (epoch
- * ms) it also stops for good at the first tick at or after that time, which is
- * the last value anything on screen can depend on.
- *
- * A caller that turns active (or gets a new `stopAt`) after `stopAt` has
- * already passed gets the current time once, on a zero-delay timeout, and no
- * interval: its value may be from long before (a page mounted while the run
- * was still going), and without the catch-up it would stay below `stopAt`
- * for good, so whatever reads it would never see the window end.
+ * The current time in epoch ms, in state so render can read it (`Date.now()` there is impure).
+ * It ticks every `intervalMs` while `active` and stops after `stopAt`; a caller that turns active
+ * past `stopAt` gets one catch-up read, or its stale value would never see the window end.
  */
 export function useNow(
   active: boolean,

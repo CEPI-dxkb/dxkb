@@ -55,22 +55,9 @@ interface PickModifiers {
   range: boolean;
 }
 
-// Sigma wires only pointer events, so this list is the keyboard path to a node (and, via the detail
-// panel, its edges). Proteins are ranked by how many interactions they take part in, and the bar
-// behind a row splits that count into verified (indigo) and predicted (grey), as in the legend.
-//
-// A Graph can hold ten thousand proteins, so only the rows in view (and a few past each edge) are
-// drawn: a row is about ten elements, and drawing them all made every redraw of the graph lay out,
-// scroll and walk (an assistive technology, a test's locators) a list nobody reads in full. Each
-// drawn row carries its place in the whole list (`aria-posinset` of `aria-setsize`), so an assistive
-// technology still hears "3 of 10,000". Search reaches every protein.
-//
-// It is a combobox over a listbox: focus stays in the search box and the arrow keys move a cursor
-// (`aria-activedescendant`) over the rows, which Enter picks. The cursor is not the selection: the
-// selection can hold several proteins, and is reported as `aria-selected` on each of them.
-//
-// Clicks select as the data table's rows do: a plain click selects one protein, Cmd/Ctrl-click adds
-// or removes one, and Shift-click selects every protein from the last one clicked to this one.
+// The keyboard path to a node, since Sigma wires only pointer events: a combobox over a virtualized listbox whose rows
+// carry `aria-posinset`/`aria-setsize` because most are not drawn. The cursor (`aria-activedescendant`) is not the
+// selection (docs/architecture.md → Views & organism landing).
 export function GraphNodeList({
   nodes,
   selectedIds,

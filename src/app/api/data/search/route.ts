@@ -50,7 +50,7 @@ function taxonIdsOf(matches: Record<string, unknown>): string[] {
   return [...new Set(ids)];
 }
 
-/** One batched count per taxon hit, so the page's genome figures follow the Taxonomy header's definition instead of the stored `taxonomy.genomes` field. A failure, or no answer within its short budget, leaves the counts out (the page omits the figure) and is logged, never replaced by the stored value; an aborted search still answers as aborted. Only `taxonGenomes:` entries are kept, so the answer cannot replace a type match. */
+/** One batched count per taxon hit, so genome figures follow the Taxonomy header's definition, not the stored `taxonomy.genomes` field. A failure or spent budget leaves the counts out (logged, never replaced by the stored value), and only `taxonGenomes:` entries are kept so it cannot replace a type match. */
 async function taxonGenomeCounts(
   repository: ServerDataRepository,
   matches: Record<string, unknown>,

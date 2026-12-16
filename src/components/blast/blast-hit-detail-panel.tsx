@@ -149,11 +149,8 @@ function countOf(count: number, singular: string, plural: string): string {
 }
 
 /**
- * The detail pane of the BLAST results workspace. One selected hit shows what
- * BLAST found for it (with a button for its alignment) above the subject
- * feature's record, which is read once the hit is selected; several hits show
- * only how many hits and features they are. The BLAST hit section never waits
- * for, or hides behind, the feature read.
+ * One selected hit shows its BLAST fields above the subject feature's record; several show only counts. The BLAST hit
+ * section never waits for, or hides behind, the feature read.
  */
 export function BlastHitDetailPanel({
   selectedHits,

@@ -9,10 +9,9 @@ import { CopilotLayoutMenu } from "./copilot-layout-menu";
 export type CopilotPanelVariant = "sheet" | "floating" | "page";
 
 /**
- * One row. The side panel and the floating window get icon buttons (history, new chat, layout,
- * minimize, close) so the title keeps its room at the window's 320px minimum, and the Beta badge
- * shows only when the header is wider than 24rem. The full page keeps a labelled Chats button,
- * which stands in for its chat list on a phone.
+ * One row: the side panel and floating window get icon buttons so the title keeps its room at the
+ * window's 320px minimum, and the Beta badge shows only above 24rem. The full page keeps a labelled
+ * Chats button, standing in for its chat list on a phone.
  */
 export function CopilotPanelHeader({
   variant,

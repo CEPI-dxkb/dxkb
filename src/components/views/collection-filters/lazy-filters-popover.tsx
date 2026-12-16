@@ -32,10 +32,8 @@ const noFavorites: ReadonlySet<string> = new Set();
 
 /**
  * The Filters menu for a list whose filters are its own few fields (the Jobs list, the
- * Workspace): no favorite stars, no facet reads. The trigger is drawn from the first paint and the
- * popup loads on its first open (preloaded when the pointer or the focus reaches the trigger), so
- * the menu's code stays out of the page's first load. The popup stays mounted after its first
- * open, so a close still plays its exit. The collection pages draw `FiltersMenu` itself.
+ * Workspace): no favorite stars or facet reads. The popup loads on first open (preloaded when the
+ * pointer or focus reaches the trigger) and stays mounted after, so a close still plays its exit.
  */
 export function LazyFiltersPopover({
   menu,

@@ -195,12 +195,9 @@ function firstLineOf(text: string): string {
 }
 
 /**
- * The service appends its server-side stack trace to a JSON-RPC error's
- * message, and repeats the whole thing in `data` (which `errorResponse` sends
- * to the browser as `details`), so both are cut to their first line. This
- * assumes the first line carries the meaning, which holds for this service's
- * errors (message and data both start with it). The original error stays as
- * `cause`, so the trace is still in the server logs.
+ * The service appends its stack trace to a JSON-RPC error's message and repeats it in
+ * `data` (which `errorResponse` sends the browser as `details`), so both are cut to
+ * their first line, which carries the meaning. The original stays as `cause`, so the trace stays in the server logs.
  */
 function withoutServiceTrace(error: unknown): unknown {
   if (!(error instanceof JsonRpcError)) return error;

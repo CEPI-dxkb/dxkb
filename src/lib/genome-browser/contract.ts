@@ -1,6 +1,6 @@
 /**
  * Shared Genome Browser contract; imports nothing so the route, client, tab builders and JBrowse plugin can all use it.
- * Wire shapes and `start`/`end` query params are 0-based half-open (JBrowse); the Data API is 1-based inclusive and only `server.ts` converts. Location strings (`ref:1..100`) are 1-based inclusive.
+ * Wire shapes and `start`/`end` query params are 0-based half-open (JBrowse); the Data API is 1-based inclusive and only `server.ts` converts; location strings (`ref:1..100`) are 1-based inclusive.
  */
 
 export const genomeBrowserAnnotations = ["PATRIC", "RefSeq"] as const;

@@ -157,10 +157,9 @@ function LogBody({
 }) {
   const { lines, omitted } = parsed;
   const listRef = useRef<HTMLOListElement>(null);
-  // A log of 16 lines or fewer is measured once it is drawn whole in an open section, before that
-  // paint; the panel has measured its opening height by then, so one that wraps past 320 px still
-  // eases to the whole list and then snaps to the compacted one. The list stays mounted while
-  // the section is closed, so this runs again when it opens.
+  // A log of 16 lines or fewer is measured once drawn whole in an open section, before paint, so one
+  // wrapping past 320 px eases to the whole list then snaps compact. The list stays mounted while
+  // closed, so this reruns when the section opens.
   useLayoutEffect(() => {
     const list = listRef.current;
     // A list in a hidden panel measures 0: wait for a real height rather than record "short".
@@ -227,11 +226,9 @@ function LogBody({
 }
 
 /**
- * A job's stdout or stderr as one panel section: the title with its line count, copy and expand at the header's
- * right end, and the lines under it, each with a quiet number and a shortened timestamp. The caller owns whether
- * the section is open and reads the log only while it is, so this stays presentational. A log that fits in 320 px
- * is shown whole; a taller one is compacted to its last four lines (a button shows the rest). Past 2,000 lines
- * only the last 2,000 are drawn, with a button that saves the whole log as a text file.
+ * A job's stdout or stderr as a presentational panel section; the caller owns its open state and
+ * reads the log only while open. Taller than 320 px it compacts to its last four lines, and past
+ * 2,000 lines only the last 2,000 draw, with a full-log download.
  */
 export function LogSection({
   title,

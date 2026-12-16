@@ -13,7 +13,7 @@ export function featureDisplayName(feature: FeatureViewRecord): string {
 /** The PATRIC annotation pipeline wrote `"undefined " + feature_type` (and a typo, `"undefind "`) into `product` for millions of non-CDS features, e.g. "undefined gap". */
 const placeholderProduct = /^undefine?d(?=\s|$)\s*(.*?)\s*$/i;
 
-/** INSDC feature keys, current ones and the deprecated ones legacy GenBank data still carries (plus PATRIC's "NonStdRes"). The pipeline's placeholder suffix is the GenBank key it read, which Solr's `feature_type` does not always repeat: "undefined mRNA" and "undefined ncRNA" rows are `misc_RNA` there. Keys are compared lower-cased. */
+/** INSDC feature keys, current and deprecated (plus PATRIC's "NonStdRes"), compared lower-cased. The placeholder suffix is the GenBank key the pipeline read, which Solr's `feature_type` does not always repeat: "undefined mRNA" and "undefined ncRNA" rows are `misc_RNA` there. */
 const placeholderFeatureKeys: ReadonlySet<string> = new Set(
   [
     "-10_signal",
@@ -91,7 +91,7 @@ const placeholderFeatureKeys: ReadonlySet<string> = new Set(
 );
 
 /**
- * The feature's product, or `""` when it is absent or the Data API's "undefined <feature_type>" placeholder, so a caller's `||` fallback (feature type, then ID) can run. The word "undefined" alone is a placeholder, and so is "undefined" followed by one word that is the row's own feature type or an INSDC feature key (`placeholderFeatureKeys`). Any other product that starts with "Undefined" ("Undefined function", "undefined hypothetical protein") is kept.
+ * The feature's product, or `""` when it is absent or the Data API's "undefined <feature_type>" placeholder, so a caller's `||` fallback can run. "undefined" alone, or plus the row's own feature type or an INSDC key (`placeholderFeatureKeys`), is a placeholder; any other product starting with "Undefined" is kept.
  */
 export function cleanFeatureProduct(
   product: unknown,

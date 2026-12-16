@@ -593,9 +593,8 @@ describe("Interactions Table and Graph share the Evidence facet, which has no de
   });
 
   it("sends a hand-edited `*` filter value as a valid clause, with a pill that clears", async () => {
-    // `%2A` is not a literal `*`: the Data API decodes it to Solr's wildcard, so this clause matches
-    // every row that has an evidence value, as the same URL does on any other collection. It is
-    // valid RQL, nothing crashes, and the pill names it so a click restores the bare scope.
+    // `%2A` is not a literal `*`: the Data API decodes it to Solr's wildcard, matching every row with an evidence
+    // value. It is valid RQL, and the pill names it so a click restores the bare scope.
     const user = userEvent.setup();
     window.history.replaceState(null, "", "/genome/1.1?interactions.evidence=*");
     render(<InteractionsSubviewShell rql={scopeRql} />, {
@@ -713,10 +712,8 @@ const countedFacetFields = [
 ];
 
 /**
- * Renders the shell on a fresh cache (so one view's counts cannot serve the other's), opens
- * `view`'s Filters menu, and returns the rql each facet's counts were requested over. A shared
- * cache would hide a difference: equal requests are fetched once, so a Graph that agrees with the
- * Table sends nothing at all.
+ * The rql each facet's counts were requested over in `view`'s Filters menu. A fresh cache each time, because a shared
+ * one fetches equal requests once, so a Graph that agrees with the Table would send nothing.
  */
 async function facetCountRqls(
   user: ReturnType<typeof userEvent.setup>,

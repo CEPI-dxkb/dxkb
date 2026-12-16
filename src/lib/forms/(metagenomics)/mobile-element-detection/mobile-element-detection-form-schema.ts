@@ -62,10 +62,9 @@ export const defaultGenomadValues = {
 } as const;
 
 /**
- * The bounds the legacy form put on its reads-only numbers. They are checked in the reads branch
- * of the refinement, not on the fields: a value typed in Reads mode stays in the form after a switch
- * to Contigs, where nothing but `input_file` is sent and so nothing but `input_file` may block the
- * submit.
+ * The legacy form's bounds on its reads-only numbers, checked in the reads branch of the refinement
+ * rather than on the fields. A value typed in Reads mode survives a switch to Contigs, where only
+ * `input_file` is sent, so only it may block the submit.
  */
 const readsOnlyRanges = [
   { field: "racon_iter", label: "Racon iterations", min: 0, max: 4 },

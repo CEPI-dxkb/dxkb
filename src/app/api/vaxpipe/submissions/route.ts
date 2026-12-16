@@ -36,17 +36,10 @@ function submissionRows(data: unknown): unknown[] | null {
 }
 
 /**
- * The signed-in user's Vaxpipe runs, newest first. GoWe has no owner filter on
- * `GET /submissions`, so a page is read, merged with the next while GoWe says
- * there are more (up to `maxListPages`), and reduced by `buildRunList`;
- * `hasMore` tells the page the list is cut short. A failure on any page fails
- * the list: a shorter list would read as "you have fewer runs".
- *
- * The whole listing shares one `upstreamTimeoutMs.gowe` budget, not one per
- * page (five slow pages would otherwise take minutes). A later page the budget
- * cuts short is not a failure of GoWe's: the route answers with the pages read
- * and `hasMore: true`. The first page has nothing to fall back on, so a first
- * page that does not answer fails the list with the usual "did not respond".
+ * The user's Vaxpipe runs, newest first, merged from pages of `GET /submissions` (GoWe has no
+ * owner filter) under one `upstreamTimeoutMs.gowe` budget. A failed page fails the list, as a
+ * shorter one would read as "you have fewer runs"; a later page the budget cuts short only sets
+ * `hasMore: true`.
  */
 export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
   const cached = getCachedRunsList(userId, token);
@@ -83,10 +76,9 @@ export const GET = withAuth(async (request: NextRequest, { token, userId }) => {
       if (!answered) {
         throw goweFailure("answered a submissions list that is not a list.");
       }
-      // A GoWe that ignores `limit` answers every row at once, and spreading
-      // that many into `push` throws a RangeError (a 500). Keep one page's
-      // worth. It likely ignores `offset` too, so a next page would repeat
-      // these rows: stop here and say the list is cut short.
+      // A GoWe that ignores `limit` answers every row at once, and spreading that many into
+      // `push` throws a RangeError. Keep one page's worth: it likely ignores `offset` too, so a
+      // next page would repeat these rows; stop and say the list is cut short.
       const pageRows = answered.slice(0, listPageSize);
       rows.push(...pageRows);
       if (answered.length > listPageSize) {

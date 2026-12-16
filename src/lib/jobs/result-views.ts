@@ -9,10 +9,9 @@ export interface JobResultViewProps {
 }
 
 /**
- * Holds the page's place while a workspace view's chunk loads. Built with `createElement` because this is a `.ts`
- * module. A `workspace` view is the whole page body and its Frame has no padding, so the placeholder pads itself with
- * `JobWorkspaceShell`'s gutters (`pt-4` and `px-2 sm:px-3 lg:px-4`), and the shell that replaces it starts where it
- * did.
+ * Holds the page's place while a workspace view's chunk loads, padding itself with
+ * `JobWorkspaceShell`'s gutters (the Frame has none) so the shell that replaces it starts where it
+ * did. Built with `createElement` because this is a `.ts` module.
  */
 function WorkspaceViewLoading() {
   return createElement(
@@ -28,13 +27,10 @@ function WorkspaceViewLoading() {
 }
 
 /**
- * How the job page lays out a completed job's result view. `flow`: the view sits in the page's natural flow, between
- * the job's header and its logs (the page grows with its content and `main` scrolls). `workspace`: the view owns the
- * whole page body under the navbar (no header or logs of the page's own) and is handed a definite-height flex column,
- * `main`'s full height, so a view with its own scrolling regions (a table beside a detail panel) can fill it; such a
- * view builds itself from `JobWorkspaceShell` (`src/components/jobs/job-workspace-shell.tsx`), which supplies the
- * job's header, the Logs and Job details views and the page's gutters. Only a completed job gets `workspace`; every
- * other state of the page (loading, waiting, running, failed, cancelled) flows.
+ * How the job page lays out a completed job's result view: `flow` sits between the page's own header
+ * and logs, while `workspace` owns the whole page body in a definite-height flex column and builds
+ * itself from `JobWorkspaceShell`. Only a completed job gets `workspace` (docs/architecture.md → Job
+ * page and result views).
  */
 export type JobResultLayout = "workspace" | "flow";
 
@@ -45,10 +41,9 @@ export interface JobResultViewEntry {
 }
 
 /**
- * The result view each app shows on the job page (`/jobs/<id>`) when its task completes, keyed by app id
- * (`task.app`). An app without an entry gets the "Open results folder" link instead. Each `component` is a
- * `next/dynamic` component created here at module scope (as in
- * `src/components/organisms/taxon-views/lazy-tab-roots.tsx`), so a view's code loads only on its own job page.
+ * The result view each app shows on the job page when its task completes, keyed by `task.app`; an app
+ * without an entry gets the "Open results folder" link. Each `component` is a module-scope
+ * `next/dynamic`, so a view's code loads only on its own job page.
  */
 export const jobResultViews: Partial<Record<string, JobResultViewEntry>> = {
   // BLAST: the job's page as a `JobWorkspaceShell` whose Hits view is a table of hits with each hit's alignments.

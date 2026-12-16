@@ -2,12 +2,10 @@ import "server-only";
 import type { ProfilePatch, UpstreamProfilePatch } from "@/lib/auth/types";
 
 /**
- * A JSON Patch on `/settings` replaces all of it, and other BV-BRC clients
- * share these accounts, so an object is patched with one `add` per key to keep
- * keys another client changed meanwhile.
- * A missing or non-object `settings` cannot be patched inside, so the whole
- * object is written: `add` when missing (RFC 6902 `replace` needs the path),
- * else `replace`; never spread an array or string.
+ * A JSON Patch on `/settings` replaces all of it and other clients share these accounts, so an
+ * object is patched with one `add` per key, keeping keys another client changed. A missing or
+ * non-object `settings` is written whole, never spread: `add` when missing (`replace` needs the
+ * path), else `replace`.
  */
 export function mergeSettingsPatches(
   patches: readonly ProfilePatch[],

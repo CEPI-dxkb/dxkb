@@ -81,10 +81,9 @@ function requestHeaders(init: RequestInit): Headers {
 }
 
 /**
- * `service` is the lower-case phrase failure messages name, so a timeout reads
- * "The BV-BRC authentication service did not respond." rather than a fallback
- * sentence with a suffix glued on. `fetchUpstream` owns the budget and its e2e
- * cap, so a spent budget names no number: under the e2e cap it would be a lie.
+ * `service` is the lower-case phrase failure messages name, so a timeout reads "The BV-BRC
+ * authentication service did not respond" with no glued-on suffix. `fetchUpstream` owns the budget
+ * and its e2e cap, so a spent budget names no number, which would be a lie under the cap.
  */
 async function request(
   input: string,

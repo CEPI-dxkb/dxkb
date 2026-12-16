@@ -3,29 +3,9 @@ import type { JobListItem } from "@/types/workspace";
 import { toLocalDateParam } from "./jobs-url-state";
 
 /**
- * Rows for runs that are not BV-BRC jobs (GoWe runs), merged into the Jobs
- * page's list. The BV-BRC list is paged by the server and the runs are all in
- * the browser, so the page is cut from the merged list, and this module is the
- * contract for that.
- *
- * The merged list is BV-BRC's rows in the server's order with the runs (sorted
- * by `compareJobsBy`) placed between them, a run after any row it ties with.
- * A page is `limit` rows of that list from `offset`, which counts runs and
- * jobs alike. How many runs come before a merged index `s` is read from the R
- * BV-BRC rows before index `s` (R being the number of runs, see `runsBefore`),
- * so a page needs BV-BRC's rows from `offset - R` to `offset + limit`
- * (`jobsWindow`) and no other read, and two pages that meet at `s` count the
- * same runs before it, because they read the same rows.
- *
- * BV-BRC sorts on its own server, and how it orders NULL or empty times and
- * the `app` and `status` strings is not verified. `compareJobsBy` puts a row
- * without the sorted field last in both directions and compares `app` as a
- * lower-case string. Whatever the server does, every BV-BRC row is on exactly
- * one page, in the server's order, and every run is on at least one page. A
- * page holds exactly `limit` rows and each run is on one page only while the
- * server's order agrees with `compareJobsBy`; where BV-BRC returns two
- * neighbouring rows in the other order, a page near them can hold extra BV-BRC
- * rows and no run, and a run can show on two pages (never on none).
+ * GoWe runs merged into the Jobs list: BV-BRC pages on its server and the runs are all in the
+ * browser, so a page is cut from the merged list. Each BV-BRC row stays on exactly one page and each
+ * run on at least one (docs/vaxpipe-gowe-submission.md → On the Jobs page).
  */
 
 // Re-exported from the import-free `job-sort.ts`, which also holds the list route's multi-status comparator.
@@ -123,17 +103,9 @@ export function jobsWindow(
 }
 
 /**
- * How many runs are among the merged list's first `index` rows: the runs `k`
- * (counting from 1, in sorted order) that sort before BV-BRC row `index - k`,
- * which is the row that would follow if `k` runs and `index - k` jobs came
- * first. A row past the end of BV-BRC's list (`totalTasks`) follows every run.
- *
- * When BV-BRC's rows are in `compareJobsBy` order, that test holds for the
- * first few `k` and fails for the rest, so the count is the merge's own. When
- * they are not, the count is still the same for every page that asks, it
- * still grows by at most one per row (so no page is short of BV-BRC rows), and
- * it is 0 at the start and all the runs at the end (so every run is on some
- * page); only that it never shrinks is lost.
+ * Runs among the merged list's first `index` rows: the sorted run `k` counts when it sorts before
+ * BV-BRC row `index - k` (a row past `totalTasks` follows every run). If BV-BRC's rows disagree with
+ * `compare`, the count is the same for every page and grows by at most one per row.
  */
 function runsBefore(
   index: number,

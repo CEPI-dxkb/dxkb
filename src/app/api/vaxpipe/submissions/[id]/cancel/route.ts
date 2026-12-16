@@ -19,9 +19,9 @@ interface RouteParams {
 }
 
 /**
- * Cancels a run. GoWe takes a PUT; the browser sends a POST, like the Jobs
- * kill route. GoWe answers 409 unless the run is PENDING or RUNNING, and 403
- * unless the caller owns it: both keep their status and words.
+ * Cancels a run: GoWe takes a PUT, the browser sends a POST like the Jobs kill route.
+ * GoWe answers 409 unless the run is PENDING or RUNNING and 403 unless the caller owns it;
+ * both keep their status and words.
  */
 export const POST = withAuth<RouteParams>(
   async (request, { token, userId, params }) => {

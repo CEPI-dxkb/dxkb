@@ -12,11 +12,10 @@ export type ResultsStage =
 export const deliveryWindowMs = 15 * 60 * 1000;
 
 /**
- * GoWe marks a run COMPLETED before it copies the outputs to the workspace,
- * then reports `output_state` `uploading` → `delivered` | `upload_failed`
- * (`""` before, and forever without server-side staging). A failed upload
- * flips the run to FAILED with `OUTPUT_STAGING_FAILED` although the science
- * may have succeeded, so that is a delivery failure, not a workflow failure.
+ * GoWe marks a run COMPLETED before it copies the outputs to the workspace, then reports
+ * `output_state` `uploading` → `delivered` | `upload_failed` (`""` before, and forever without
+ * staging). A failed upload flips the run to FAILED with `OUTPUT_STAGING_FAILED`, a delivery
+ * failure and not a workflow one.
  */
 export function resultsStage(
   run: VaxpipeRunSummary | undefined,
@@ -42,13 +41,9 @@ function timestampMs(value: string | null): number {
 }
 
 /**
- * When a COMPLETED run's delivery window ends (epoch ms): `deliveryWindowMs`
- * after `completed_at`. Without one (GoWe left it unset, or sent Go's zero
- * time) the window runs from the latest time the snapshot does know, the
- * creation time plus the run's wall time (or the creation time alone), so a
- * run whose completion time is missing still stops waiting. With no usable
- * time at all it is `-Infinity`: the window counts as over, so nothing polls
- * or ticks for ever.
+ * When a COMPLETED run's delivery window ends (epoch ms): `deliveryWindowMs` after `completed_at`,
+ * or, when that is unset or Go's zero time, after the creation time plus wall time. With no usable
+ * time it is `-Infinity`, so the window counts as over and nothing polls or ticks for ever.
  */
 export function deliveryDeadlineOf(run: VaxpipeRunSummary): number {
   const completedMs = timestampMs(run.completedAt);

@@ -1,15 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "oxlint";
 
-// Generated from the former eslint.config.mjs with `npx @oxlint/migrate --type-aware`,
-// then edited by hand: the rule sets are ESLint's recommended rules,
-// eslint-config-next (core-web-vitals + typescript), eslint-plugin-tailwindcss's
-// recommended rules, @shadcn/lint, and typescript-eslint's strictTypeChecked +
-// stylistic sets. Type-aware rules run on oxlint-tsgolint (TypeScript 7).
-//
-// Not carried over: `@next/next/no-location-assign-relative-destination`
-// (Oxlint has no such rule yet) and react-hooks' `config`/`gating` rules
-// (Oxlint runs the React Compiler rules with fixed options).
+// Not carried over from the ESLint rule sets: `@next/next/no-location-assign-relative-destination` (no Oxlint rule yet) and react-hooks' `config`/`gating` rules (Oxlint fixes the React Compiler options).
 
 // Arbitrary Tailwind values with no scale equivalent, allowed repo-wide.
 const arbitraryValueAllow = [

@@ -10,17 +10,9 @@ export interface ReportBackLink {
 }
 
 /**
- * A job's output lives in a hidden dot-folder (`…/folder/.jobname/`) beside the
- * `job_result` object (`…/folder/jobname`), and the workspace shows the job,
- * with its Report button, at the object's path. A report inside that output
- * links back to the job (the nearest dot-folder, since the job's own parent can
- * be hidden too); any other file links back to its folder.
- *
- * The path cannot tell which view the user came from (their workspace, shared,
- * or `/workspace/public/…`), so the control that opens the report passes that
- * page as `from`, and the link goes there when it is a safe in-app workspace
- * address. The path-derived link is the fallback for a bookmarked or shared
- * report URL. Null when the path has no parent to go back to.
+ * A report in a job's hidden output dot-folder (`…/folder/.jobname/`) links back to the job, any
+ * other file to its folder; the nearest dot-folder counts, since the job's parent can be hidden too.
+ * The path cannot tell which view opened the report, so a safe in-app `from` beats this fallback.
  */
 export function reportBackLink(
   filePath: string,

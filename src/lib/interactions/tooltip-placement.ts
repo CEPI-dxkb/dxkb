@@ -18,11 +18,9 @@ const tooltipHeightBudget = 120;
 const tooltipMinWidth = 120;
 
 /**
- * Where to draw a hover tooltip, in the canvas box's own coordinates. It sits at the pointer's
- * lower right unless that would run past the box (which clips it) and there is more room on the
- * other side of the pointer, in which case it opens up or to the left instead. A CSS translate
- * flips it, so no measurement of the tooltip is needed. Its width is capped to the room on its
- * side of the pointer, so a box narrower than the tooltip wraps the text instead of clipping it.
+ * Where to draw a hover tooltip: at the pointer's lower right, or flipped up or left by a CSS
+ * translate when the box would clip it and the far side has more room. Its width is capped to the
+ * room on its side, so a narrow box wraps the text.
  */
 export function placeTooltip(
   pointer: { x: number; y: number },

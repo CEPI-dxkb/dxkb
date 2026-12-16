@@ -2,12 +2,10 @@ import { rowMedianDelta } from "./box-plot";
 import type { BranchMutationRow, ConsensusRow, VaxpipeBranch } from "./types";
 
 /**
- * Cross-branch consensus: how many independent design methods proposed the
- * same substitution at the same position. A plain count over the per-branch
- * frequency rows; nothing is modelled. Sorted by the number of branches, then
- * by the summed count, then in the order the substitutions were first seen.
- * A branch is counted once per substitution, by its first row.
- * `bestMedianDelta` is the lowest `rowMedianDelta`, the same figure the tables show.
+ * Cross-branch consensus: how many independent design methods proposed the same substitution at the
+ * same position, a plain count over the per-branch frequency rows. Sorted by branch count, then
+ * summed count, then first-seen order; a branch counts once per substitution (its first row), and
+ * `bestMedianDelta` is the lowest `rowMedianDelta`.
  */
 export function buildConsensus(
   branches: { branch: VaxpipeBranch; rows: BranchMutationRow[] }[],

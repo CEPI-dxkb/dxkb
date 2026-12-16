@@ -49,10 +49,9 @@ export interface AppendToIdGroupInput {
 }
 
 /**
- * The start of a file's text, cut at its last line end; when none fits, the
- * bytes as read, ending mid-line. `bytes` is how many bytes were read, before
- * decoding: a byte-order mark the decoder drops counts, and a byte that is not
- * UTF-8 counts once, though it decodes as U+FFFD (three bytes in UTF-8).
+ * The start of a file's text, cut at its last line end; when none fits, the bytes as read, ending
+ * mid-line. `bytes` counts bytes read before decoding, so a byte-order mark the decoder drops
+ * counts, and a non-UTF-8 byte counts once though it decodes as U+FFFD.
  */
 export interface WorkspaceTextStart {
   text: string;

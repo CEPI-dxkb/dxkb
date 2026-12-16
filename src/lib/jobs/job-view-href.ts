@@ -4,12 +4,9 @@ import { getJobResultHref, jobPageHref } from "./formatting";
 import { hasJobResultView } from "./result-views";
 
 /**
- * Where the Jobs list's VIEW, double-click and Enter open a job: the job page while it is active (status and live
- * logs) or when its app has a result view there, otherwise its output folder. `undefined` for a deleted job, or a
- * finished one that records no output location.
- *
- * Kept out of `formatting.ts`, which the navbar's job pill imports on every route, so the result-view registry
- * stays out of that bundle.
+ * Where the Jobs list opens a job: the job page while it is active or when its app has a result
+ * view, else its output folder. Kept out of `formatting.ts`, which the navbar job pill loads on
+ * every route, so the registry stays out of that bundle.
  */
 export function getJobViewHref(job: JobListItem): string | undefined {
   if (job.status === "deleted") return undefined;

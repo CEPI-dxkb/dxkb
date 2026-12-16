@@ -65,10 +65,9 @@ function problemOnly(problem: string | null): VaxpipePdbAnalysis {
 }
 
 /**
- * The reason a picked PDB cannot run (or, when it can, a one-line facts summary).
- * Mirrors the backend's cheap checks; the server stays authoritative and
- * geometry is not checked here. A `truncated` text cannot prove chain counts
- * or lengths, so only the format is checked.
+ * The reason a picked PDB cannot run, or a one-line facts summary when it can. Mirrors the
+ * backend's cheap checks (the server stays authoritative; no geometry), and a `truncated` text
+ * cannot prove chain counts or lengths, so only its format is checked.
  */
 export function analyzeVaxpipePdb(
   text: string,

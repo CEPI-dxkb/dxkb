@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-// Next replaces a literal `NEXT_PUBLIC_DATA_API` member read with its
-// `next build` value in server bundles too, so the Data API base URL would stop
-// following the environment the server starts with (the e2e loopback, a host's
-// own env). Read it through `getOptionalEnv` / `getRequiredEnv` (a keyed read).
-// DXKBCORE-449.
+// Next replaces a literal `NEXT_PUBLIC_DATA_API` member read with its `next build`
+// value in server bundles too, so the Data API base URL would stop following the
+// server's runtime env (the e2e loopback, a host's own env). Read it through
+// `getOptionalEnv` / `getRequiredEnv`, a keyed read.
 const srcDir = resolve(__dirname, "..");
 const literalRead =
   /process\.env(?:\.NEXT_PUBLIC_DATA_API\b|\[\s*["'`]NEXT_PUBLIC_DATA_API["'`]\s*\])/;

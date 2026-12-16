@@ -97,16 +97,9 @@ function boxOf(
 }
 
 /**
- * Join the two halves of one branch's result.
- *
- * `get-mutation-list` takes the top rows of the frequency file in order, so
- * the energy row with `mutation_index` i belongs to frequency rank i. That is
- * an assumption about upstream ordering, so it is checked rather than
- * trusted: the mutation token carries the position and the target residue, and
- * a row that disagrees with the frequency row (or whose samples belong to
- * another mutation) gets a `joinMismatch` and no energy, so a value is never
- * shown against the wrong mutation. `quartilesRecomputed` is true when any row
- * had to be recomputed from the samples.
+ * Energy `mutation_index` i belongs to frequency rank i because `get-mutation-list` takes the file's
+ * top rows in order, an upstream-ordering assumption that is checked. A row whose mutation or samples
+ * disagree gets a `joinMismatch` and no energy, so a value never shows against the wrong mutation.
  */
 export function joinBranch(
   freq: FrequencyRow[],

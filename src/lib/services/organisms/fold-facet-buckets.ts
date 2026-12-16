@@ -11,14 +11,9 @@ interface BucketGroup {
 }
 
 /**
- * Merges buckets whose names differ only in letter case or whitespace.
- *
- * The Data API matches these fields case-insensitively (`string_ci`), so one
- * `eq` on the winning spelling already lists every variant. The group takes
- * the spelling with the largest count (the first one returned on a tie), the
- * counts add up, and the result is re-sorted by merged count; Array#sort is
- * stable, so equal counts keep the order Solr returned. Different words
- * ("Nasal" and "Nasal swab") are deliberately not merged.
+ * Merges buckets whose names differ only in letter case or whitespace; the Data API matches these
+ * `string_ci` fields case-insensitively, so one `eq` on the winning spelling lists every variant.
+ * The group keeps the largest-count spelling; different words ("Nasal", "Nasal swab") stay separate.
  */
 export function foldFacetBuckets(
   buckets: OrganismGenusFacet[],

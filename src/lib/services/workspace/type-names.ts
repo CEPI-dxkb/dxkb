@@ -21,9 +21,9 @@ interface WorkspaceTypeInfo {
 }
 
 /**
- * Every Workspace type the app knows, by id. The key type makes TypeScript reject a missing
- * known type. The grid's Type column, the Type filter and the details panel read these names;
- * the upload and picker dialogs keep their format labels (`knownUploadTypes[*].label`).
+ * Every Workspace type the app knows, by id; the key type makes TypeScript reject a missing known
+ * type. The Type column, Type filter and details panel read these names, while the upload and
+ * picker dialogs keep their own format labels (`knownUploadTypes[*].label`).
  */
 export const workspaceTypeInfo: Readonly<
   Record<

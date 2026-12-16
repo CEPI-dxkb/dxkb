@@ -6,9 +6,9 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${String(port)}`;
 const isCi = Boolean(process.env.CI);
 
 // The wrapper loads .env.e2e.local and .env.e2e.test, then runs `next start`
-// (run `pnpm build` first). The loopback env is required or server components
-// make outbound fetches `page.route()` cannot intercept. `node --env-file` is
-// not usable: it leaks into NODE_OPTIONS, which Next's workers reject.
+// (run `pnpm build` first); without the loopback env, server components make
+// outbound fetches `page.route()` cannot intercept. `node --env-file` is not
+// usable: it leaks into NODE_OPTIONS, which Next's workers reject.
 const webServerCommand = `node e2e/scripts/start-webserver.mjs ${String(port)}`;
 
 // Report and artifact folders live under /.misc; `snapshotDir` and

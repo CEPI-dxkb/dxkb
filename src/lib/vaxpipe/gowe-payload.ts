@@ -19,12 +19,10 @@ export interface GoweSubmissionPayload {
 }
 
 /**
- * The 11 fixed pipeline assets of `cwl/workflows/vaxpipe.cwl`: Rosetta protocol
- * XMLs, resfiles, the symmetry script, `perl_lib` and the ESM2 weights. They are
- * the legacy UI's host paths on the compute machine, because the workflow does
- * not carry them as CWL defaults yet (backend gap C16). GoWe cannot check a path
- * before a run, so a wrong one fails at submit time; a deployment whose paths
- * differ overrides them with `VAXPIPE_GOWE_FIXTURES`.
+ * The 11 fixed pipeline assets of `cwl/workflows/vaxpipe.cwl`, the legacy UI's host paths on the
+ * compute machine because the workflow has no CWL defaults for them yet. GoWe cannot check a path
+ * before a run, so a wrong one fails at submit; a deployment whose paths differ sets
+ * `VAXPIPE_GOWE_FIXTURES`.
  */
 export const defaultVaxpipeFixtures: Record<string, GoweFileInput> = {
   symmetry_script: {

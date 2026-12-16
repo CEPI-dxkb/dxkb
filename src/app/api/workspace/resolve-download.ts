@@ -91,12 +91,9 @@ function jsonRpcErrorMessage(body: string): string | null {
 }
 
 /**
- * Shock answers `{"data":null,"error":["…"],"status":403}`. The summarizer in
- * `describeUpstreamResponse` would print that JSON as it is, so pass on only
- * the first message. An envelope whose `error` list holds no message (empty,
- * or only non-strings and blanks) yields "", so the user sees just the status
- * and never the raw JSON. Any other body (a maintenance page, plain text, JSON
- * that is not this envelope) is left to it unchanged.
+ * Shock answers `{"data":null,"error":["…"],"status":403}`, which `describeUpstreamResponse`
+ * would print as raw JSON, so pass on only the first message. An envelope with no usable
+ * message yields "" (the user sees just the status), and any other body is returned unchanged.
  */
 function shockErrorText(body: string): string {
   try {

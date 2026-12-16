@@ -1,6 +1,6 @@
-// The minimized chat's edge tab: a small button on the left or right window edge. It is dragged
-// along the edge or across to the other one (it snaps to the nearer side), and arrow keys move it.
-// Pure, so the tab component only wires pointer and key events to these.
+// The minimized chat's edge tab, a small button dragged along the left or right window edge (it
+// snaps to the nearer side) or moved by arrow keys. Pure, so the tab component only wires pointer
+// and key events to these.
 
 import { copilotName } from "@/lib/copilot/name";
 import type {

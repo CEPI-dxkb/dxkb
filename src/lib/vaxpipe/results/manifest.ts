@@ -11,18 +11,10 @@ import {
 import { wsLocationToPath } from "./ws-location";
 
 /**
- * Turns a GoWe submission record into the compact manifest the results page
- * needs, or into precise reasons why it cannot (`problems`). Never throws, and
- * never carries the raw `outputs` (about 1 MB a run) to the browser.
- *
- * ## Why the gate is strict
- *
- * A GoWe defect once returned a COMPLETED submission whose `outputs` was
- * silently null, so `state === "COMPLETED"` proves nothing. A run is usable
- * only when each of the three required outputs is a non-empty list of CWL File
- * objects that are non-empty and already delivered to the workspace (`ws://`;
- * GoWe's own file download is never used). Anything short of that is a
- * `problems` entry that the UI shows as an error, never as an empty chart.
+ * Builds the results manifest from a GoWe submission, or `problems` saying why it cannot; never
+ * throws and never ships the raw `outputs` (about 1 MB a run). COMPLETED proves nothing (GoWe once
+ * returned null `outputs`), so each required output must be a non-empty list of delivered (`ws://`)
+ * CWL Files.
  */
 
 const outputSlots = [
@@ -34,10 +26,9 @@ const outputSlots = [
 type SlotField = (typeof outputSlots)[number]["field"];
 
 /**
- * `{branch}_{kind}.csv` at the end of a file name, after `_` or at its start,
- * whatever comes before (`${sample}_`, a renamed sample, nothing). The kind
- * and `.csv` are anchored to the end, so a sample like "esm_a" cannot be read
- * as a branch: the branch is the token right before the kind.
+ * `{branch}_{kind}.csv` at the end of a file name, after `_` or at its start, whatever comes before
+ * (`${sample}_`, a renamed sample, nothing). Anchored to the end, so a sample like "esm_a" is never
+ * read as a branch.
  */
 const outputFileName = new RegExp(
   `(?:^|_)(${branchOrder.join("|")})_(?:frequency|energy_delta_by_mutation|energy_delta_samples)\\.csv$`,
@@ -135,18 +126,9 @@ function branchFromName(basename: string): VaxpipeBranch | null {
 }
 
 /**
- * Assigns a slot's delivered files to the submitted branches: by file name
- * first (`variants` order is the display order, not the list order), then by
- * position in GoWe's list, which `vaxpipe.cwl` orders like `variants`. The
- * first file to claim a branch keeps it, and any other file that lands on it
- * (the same name twice, or an unnamed file whose position is a branch a named
- * one holds) is a `problems` entry, not silently dropped.
- *
- * Position says nothing once the list is not one file per variant: with
- * variants esm, pmpnn, indes and files for esm and indes only, the second
- * file is indes, not ProteinMPNN. So the position fallback runs only when the
- * list is exactly as long as `variants`; otherwise a file whose name does not
- * say its branch is a `problems` entry, never a guess.
+ * Assigns a slot's files to branches by name, then by position in GoWe's list (ordered like
+ * `variants`), but only when it holds one file per variant, since a missing file shifts the rest; an
+ * unnamed file otherwise is a `problems` entry, never a guess.
  */
 function assignToBranches(
   key: string,
@@ -208,12 +190,9 @@ function isPdbPath(path: string): boolean {
 }
 
 /**
- * The structure to draw the substitutions on. The submitted input comes first
- * because it is the file the user recognises; `inputs.structure` is never read
- * (GoWe rewrites it to a staging path). The run's own relaxed pose is the
- * fallback: it is delivered with the other outputs, so it is readable when the
- * submitted file is not a workspace path or not a PDB (`.pdb`/`.ent`), the
- * same check the outputs get.
+ * The structure to draw the substitutions on: the submitted input first, as the file the user
+ * recognises (`inputs.structure` is never read, since GoWe rewrites it to a staging path). The run's
+ * relaxed pose is the fallback when the submitted file is not a workspace path or not a PDB.
  */
 function readStructure(
   submitted: Record<string, unknown> | null,

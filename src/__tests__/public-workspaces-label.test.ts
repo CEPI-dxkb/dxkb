@@ -4,19 +4,8 @@ import { sep } from "node:path";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 
 /**
- * "Public Workspaces" is spelled once, as `publicWorkspacesLabel` in `path-utils.ts`: every crumb,
- * page title, menu entry and message builds from it, so renaming the place is one edit.
- *
- * The scan walks `src` only, so `/.misc` (where the retired design prototype now lives) and the e2e
- * specs are never read. Inside `src` it skips:
- * - the definition itself;
- * - tests (`__tests__`), which read the screen and so keep the literal;
- * - a `prototype` folder: the unified-table prototype lived untracked in
- *   `src/app/(views)/prototype/` before it moved to `/.misc`, and a copy left on a dev machine is
- *   not app copy.
- *
- * `src/lib/e2e-fixtures` is scanned: no fixture carries the name, and since it is the app's label
- * for the place rather than a value the backend sends, a fixture should not need it.
+ * The label is spelled once, as `publicWorkspacesLabel` in `path-utils.ts`, so renaming the place is one edit.
+ * The scan walks `src` and skips the definition, `__tests__` (they read the screen, so keep the literal) and any `prototype` folder (a leftover untracked copy is not app copy).
  */
 const definedIn = "src/lib/services/workspace/path-utils.ts";
 

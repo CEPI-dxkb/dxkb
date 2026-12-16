@@ -21,10 +21,9 @@ export type MsaSource = z.infer<typeof msaSourceSchema>;
 const jobNameInvalidCharacters = /[():/\\]/;
 
 /**
- * The legacy form enables Submit only when a biomolecule is picked, the output
- * folder and job name are set, an MSA is given for the engines that need one,
- * and the ligand lines are valid. Whether the engine fits the inputs is left to
- * the backend preflight, which rejects a mismatch at submit.
+ * As in the legacy form, Submit needs a picked biomolecule, an output folder and job name, an MSA
+ * for the engines that need one, and valid ligand lines. Whether the engine fits the inputs is
+ * left to the backend preflight, which rejects a mismatch at submit.
  */
 export const proteinStructurePredictionFormSchema = z
   .object({

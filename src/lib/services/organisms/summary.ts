@@ -40,16 +40,10 @@ function settleCount(promise: Promise<number>): Promise<CountResult> {
 }
 
 /**
- * `summary_by_taxon` supplies everything but `pdb`; `pdb` is the
- * experimental-structure count the Protein Structures tab shows (a genome
- * join, see `structure-count.ts`), read through the shared cache because the
- * join takes about 23 s for Bacteria. The call resolves as soon as the summary
- * request does and does not wait for the join: `pdb` is a promise the caller
- * hands to the PDB tile, which streams in on its own. It never rejects (a
- * failed or slow join is a `rejected` `CountResult` with its original
- * message), and only a failed summary request rejects the call.
- * `options.signal` cancels only the summary request: the shared count load
- * serves every visitor, so one caller's cancellation cannot stop it.
+ * `pdb` is a promise from the shared structure count, so the call resolves with the summary
+ * request and never rejects for the join: a failure is a `rejected` `CountResult` with its original
+ * message. `options.signal` cancels only the summary request, because the shared load serves every
+ * visitor.
  */
 export async function fetchOrganismSummary(
   taxonId: number,
@@ -95,23 +89,9 @@ function sumCountResults(results: CountResult[]): CountResult {
 }
 
 /**
- * The summary of several taxon roots added together, for a landing page that
- * spans roots no single taxon id covers (All Organisms: cellular organisms and
- * Viruses). `summary_by_taxon` takes one id and no OR expression, so each root
- * is fetched on its own. A root whose summary fails rejects the whole call
- * with its original error: a partial sum would pass for the real count. A
- * root whose structure count fails makes `pdb` that root's failure, for the
- * same reason, while the other fields still sum; `pdb` settles once every
- * root's count has, and the call does not wait for it.
- *
- * The roots' genome sets are disjoint, so the counts add. The unique-name
- * fields overcount by about 2: the placeholder names `""` and `"null"` appear
- * under both roots. `count` is `null` when any root's count is `null`: a total
- * from the other roots alone would pass for the real one. Every other field is
- * `null` only when every root's value is `null`, because the API leaves out a
- * `unique_*` field when it is 1, and `CDS` or `mat_peptide` when it is 0. A
- * root that omits a `unique_*` field therefore makes that sum low by at most 1
- * per omitting root, which is acceptable for the real roots.
+ * Sums roots (All Organisms): `summary_by_taxon` takes one id and no OR. Genome sets are disjoint
+ * so counts add; unique-name fields overcount by about 2 (`""` and `"null"` sit under both roots)
+ * and, because the API omits `unique_*` when it is 1, can run up to 1 low per root.
  */
 export async function fetchCombinedOrganismSummary(
   taxonIds: readonly number[],

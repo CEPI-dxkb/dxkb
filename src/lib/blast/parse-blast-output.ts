@@ -11,13 +11,9 @@ import type {
 const defaultAlignmentWidth = 60;
 
 /**
- * The hit table download's columns, in file order, for the Text and the CSV
- * file alike (`hitTableCells` writes a row in this order; `hitTableText` writes
- * all of them or a subset). Query and Subject ID
- * come first, then legacy BV-BRC's identifying columns (Genome, Genome ID,
- * RefSeq locus tag, Gene, Product), then the BLAST columns the page shows, with
- * the lengths next to each other, and last Hit from and Hit to, which legacy
- * kept as hidden columns and the page does not show.
+ * The hit table download's columns in file order, shared by the Text and CSV
+ * files (`hitTableCells` writes a row in this order). Hit from and Hit to come
+ * last: legacy kept them as hidden columns and the page does not show them.
  */
 export const hitTableColumns = [
   "Query ID",
@@ -88,9 +84,9 @@ function spanOf(from: number, to: number): number {
 }
 
 /**
- * Positions of a sequence that any of `ranges` covers: the union of the ranges (each in either direction, since a
- * reverse strand counts down), merged where they overlap or touch and clipped to `1..length`. This is NCBI's query
- * cover, taken over every HSP of a hit rather than its best one alone.
+ * Positions covered by any of `ranges` (either direction: a reverse strand
+ * counts down), merged where they overlap or touch and clipped to `1..length`.
+ * NCBI's query cover, over every HSP of a hit rather than its best one.
  */
 function coveredPositions(
   ranges: readonly (readonly [number, number])[],
@@ -331,10 +327,10 @@ function countResidues(sequence: string): number {
 }
 
 /**
- * Walks a sequence's coordinates block by block. A range that counts down
- * (reverse strand or negative frame) steps down. A range exactly three times
- * as long as its residue count is a translated sequence (blastx query,
- * tblastn subject): each residue then stands for three positions.
+ * Walks a sequence's coordinates block by block, stepping down for a reverse
+ * strand or negative frame. A range exactly three times its residue count is a
+ * translated sequence (blastx query, tblastn subject), so each residue stands
+ * for three positions.
  */
 interface CoordinateCursor {
   next: number;
@@ -386,11 +382,8 @@ function takeSegment(cursor: CoordinateCursor, text: string): AlignmentSegment {
  *                MKTAYIAKQR
  *     Sbjct  5   MKTAYIAKQR  14
  *
- * Each line is the label, two spaces, the block's first coordinate (padded to
- * the widest first coordinate of the alignment), three spaces, the residues,
- * two spaces and the block's last coordinate. The midline row is indented to
- * the residues and keeps its spaces and "+" untouched. Blocks are separated by
- * one blank line.
+ * First coordinates pad to the alignment's widest. The midline keeps its spaces
+ * and "+" untouched, and blocks are separated by one blank line.
  */
 export function formatAlignment(
   hsp: BlastHsp,
@@ -461,15 +454,10 @@ function csvCell(value: string | number | null): string {
 }
 
 /**
- * One hit's cells, in `hitTableColumns` order. The gene and the RefSeq locus
- * tag are the lookup's (`details`, by subject id) and blank for a subject it
- * did not return. The alignment length and the subject coordinates (Hit from,
- * Hit to) are the first listed HSP's, the same one the table's Alignment
- * length column shows. BLAST lists HSPs best first, so it is usually also the
- * best-scoring one, but the identity, bit score and E value are the
- * best-bit-score HSP's (`bestHsp`), which can be a later one, and the covers
- * count every HSP (`coveredPositions`). The coordinates
- * are as BLAST wrote them, so a reverse-strand hit counts down.
+ * One hit's cells, in `hitTableColumns` order: alignment length and Hit from/to
+ * come from the first listed HSP, identity, bit score and E value from
+ * `bestHsp` (which can be a later one), covers from every HSP. Coordinates are
+ * as BLAST wrote them, so a reverse strand counts down.
  */
 function hitTableCells(
   hit: BlastHit,

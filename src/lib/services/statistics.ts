@@ -165,10 +165,9 @@ function mergeStatistics<K extends string>(
 }
 
 /**
- * One shared stale-while-revalidate cache entry for a list of counts. The
- * loader settles every count, so it throws only for a missing env var, which
- * must not be cached. `name` is unique per list: caches with the same name
- * share state.
+ * One shared stale-while-revalidate cache entry for a list of counts. The loader settles every
+ * count, so it throws only for a missing env var, which must not be cached; `name` must be unique
+ * per list, since caches with the same name share state.
  */
 export function createStatisticsCache<K extends string>(
   name: string,

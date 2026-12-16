@@ -13,9 +13,8 @@ export interface RenderInputs {
 }
 
 /**
- * A node's highlight state. Which flag wins lives in the style rules' order (see
- * `buildSigmaOptions`); this only says which flags hold. A selected node is never dimmed, even
- * when it is absent from the focus (an isolated selected node).
+ * A node's highlight state; which flag wins lives in the style rules' order (`buildSigmaOptions`).
+ * A selected node is never dimmed, even when absent from the focus (an isolated selected node).
  */
 export function nodeStateFor(id: string, inputs: RenderInputs): GraphNodeState {
   const isSelected = inputs.selectedNodeIds.has(id);
@@ -51,10 +50,9 @@ interface PendingRest {
 }
 
 /**
- * What a Sigma instance holds, so a sync writes only what changed. `inputs` are the selection and
- * focus whose items ("members") were last written in full. Every other item holds all flags false
- * except `isDimmed`, which is `restDimmed` for all of them, or unknown (`null`) while a batch that
- * sets it is `pending`.
+ * What a Sigma instance holds, so a sync writes only the difference. `inputs` are the selection and
+ * focus whose members were last written in full; every other item has all flags false except
+ * `isDimmed`, which is `restDimmed`, or `null` (unknown) while a `pending` batch sets it.
  */
 interface AppliedState {
   inputs: RenderInputs;
@@ -91,10 +89,9 @@ function memberIds(
 }
 
 /**
- * Writes the full state of every item that is a member before or after the change: the old and new
- * selection and focus. Only these can change anything but `isDimmed`. A key the graph lacks is
- * skipped, because Sigma throws on its next frame for state set on one (a selection restored from
- * the URL can name a protein the current rows no longer hold).
+ * Writes the full state of every old or new selection and focus member, the only items that can
+ * change beyond `isDimmed`. Skips a key the graph lacks, since Sigma throws on its next frame for
+ * state set on one (a URL-restored selection can name a protein no longer present).
  */
 function writeMembers(
   sigma: GraphSigma,
@@ -155,19 +152,9 @@ function runPending(sigma: GraphSigma, applied: AppliedState): void {
 }
 
 /**
- * Brings Sigma's item state in line with `inputs`, writing only what can have changed. Sigma skips
- * unchanged values and re-evaluates only the items written on its next frame, so no refresh is
- * asked for.
- *
- * A change within one focus mode (a selection replacing another, a Cmd-click) writes only the old
- * and new members. Entering or leaving a focus flips `isDimmed` on every other item, which costs
- * Sigma a style evaluation per item that no state layout avoids (Sigma has no per-layer or global
- * dim, and a graph-state rule would re-evaluate every item on each pan, zoom and hover). That batch
- * is written in the task after the next frame, so the frame that answers the click shows the
- * selection and its focus first. A sync before it lands keeps it when it still dims the same way
- * (it then writes for the latest inputs, so an equal re-sync does not push the dim back a frame),
- * and replaces it otherwise. After a reload (`reloaded`), Sigma holds no state, and everything is
- * written at once: a load is not a click waiting for its answer.
+ * Writes only what a change can affect: a selection within one focus mode rewrites its old and new
+ * members, while entering or leaving a focus dims every other item in a batch after the next frame,
+ * so the click's frame paints first (docs/architecture.md → Views & organism landing).
  */
 export function syncRenderState(
   sigma: GraphSigma,

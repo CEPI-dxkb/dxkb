@@ -15,16 +15,15 @@ import {
 export type Attrs = ReturnType<Graph["getNodeAttributes"]>;
 
 /**
- * No custom graph-level state (react-sigma's default slot type): every highlight is per item, so a
- * pan or zoom re-evaluates nothing. Even the dim stays per item: Sigma re-evaluates every item of
- * a style that reads graph state whenever any graph-state flag changes, and each pan, zoom and
- * hover flips one (`syncRenderState` keeps the dim's cost to a focus change instead).
+ * No graph-level state (react-sigma's default slot type): every highlight, the dim included, is per
+ * item, because Sigma re-evaluates every item of a graph-state style whenever any flag flips, and
+ * each pan, zoom and hover flips one.
  */
 export type GraphLevelState = unknown;
 
 /**
- * Per-node highlight flags, set by `syncRenderState`. Hover is Sigma's built-in `isHovered`.
- * `isPill` marks a lone selected node, whose label stays in the white pill (v3's `highlighted`).
+ * Per-node highlight flags set by `syncRenderState`; hover is Sigma's built-in `isHovered`.
+ * `isPill` marks a lone selected node, whose label stays in the white pill.
  */
 export interface GraphNodeState {
   isSelected: boolean;
@@ -41,10 +40,10 @@ export interface GraphEdgeState {
 }
 
 /**
- * Straight edges only (no self-loop path: a self-interaction draws as a zero-length line, as in
- * v3). Draw order is array order, so every edge sits under every node, and within each kind the
- * base and dimmed items sit under the focus, which sits under the selected and hovered ones.
- * `edges`, `topEdges`, `nodes` and `topNodes` keep the names Sigma's own defaults use.
+ * Straight edges only, so a self-interaction draws as a zero-length line. Depth layers draw in
+ * array order: every edge sits under every node, and base and dimmed items sit under the focus,
+ * under the selected and hovered ones; `edges`, `topEdges`, `nodes` and `topNodes` keep Sigma's
+ * default names.
  */
 export const primitives = {
   edges: { paths: [pathLine()], layers: [layerPlain()] },
@@ -84,11 +83,9 @@ export type GraphSigma = Sigma<
 const pillLabelColor = "#000";
 
 /**
- * The Graph's Sigma options. Highlights are `whenState` rules over the flags above, so Sigma
- * re-evaluates only the items whose state changed (a `when:` function or a reducer would re-run on
- * every pan, zoom and hover), and they reach the exported PNG. Later rules win: dim < focus <
- * hover < selected for edges; for nodes the selected color beats the dim, and hover only lifts
- * and darkens the label. Built once per canvas: `SigmaContainer` rebuilds Sigma, dropping item
+ * Highlights are `whenState` rules (later rules win; see docs/architecture.md → Views & organism
+ * landing), so they reach the exported PNG and Sigma re-evaluates only changed items, not on every
+ * pan, zoom and hover. Build once per canvas: `SigmaContainer` rebuilds Sigma, dropping item
  * state, whenever its `options` differ.
  */
 export function buildSigmaOptions(): GraphSigmaOptions {

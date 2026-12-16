@@ -46,9 +46,12 @@ export async function fetchGenomeSuggestions(
  */
 export const maxGenomeLookupIdsPerRequest = 100;
 
+const maxConcurrentBatches = 4;
+
 /**
- * Reads `ids` in chunks of `size`, all chunks at once, and joins the answers in
- * chunk order. A chunk that fails rejects the whole read: never a partial list.
+ * Reads `ids` in chunks of `size`, a few at a time, and joins the answers in
+ * chunk order. A chunk that fails rejects the whole read, never a partial list,
+ * and no further chunk starts after it.
  */
 async function inBatches<Id, Row>(
   ids: readonly Id[],
@@ -59,7 +62,24 @@ async function inBatches<Id, Row>(
   for (let start = 0; start < ids.length; start += size) {
     batches.push(ids.slice(start, start + size));
   }
-  return (await Promise.all(batches.map((batch) => read(batch)))).flat();
+  const answers: Row[][] = [];
+  let next = 0;
+  let failed = false;
+  async function work(): Promise<void> {
+    while (!failed && next < batches.length) {
+      const index = next++;
+      try {
+        answers[index] = await read(batches[index]);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(maxConcurrentBatches, batches.length) }, work),
+  );
+  return answers.flat();
 }
 
 /**

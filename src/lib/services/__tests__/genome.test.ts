@@ -251,6 +251,47 @@ describe("genome service", () => {
         );
       });
 
+      it("keeps at most four requests in flight for a long lookup", async () => {
+        const genomeIds = genomeIdsOf(1000);
+        let inFlight = 0;
+        let peak = 0;
+        server.use(
+          http.post("/api/services/genome/by-ids", async ({ request }) => {
+            const body = (await request.json()) as { genome_ids?: string[] };
+            inFlight += 1;
+            peak = Math.max(peak, inFlight);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            inFlight -= 1;
+            return HttpResponse.json({
+              results: (body.genome_ids ?? []).map((genomeId) => ({ genome_id: genomeId })),
+            });
+          }),
+        );
+
+        const result = await fetchGenomesByIds(genomeIds);
+
+        expect(result.map((genome) => genome.genome_id)).toEqual(genomeIds);
+        expect(peak).toBe(4);
+      });
+
+      it("starts no further request once one has failed", async () => {
+        let requests = 0;
+        server.use(
+          http.post("/api/services/genome/by-ids", () => {
+            requests += 1;
+            return HttpResponse.json(
+              { error: "BV-BRC genome lookup failed: 503 Service Unavailable" },
+              { status: 503 },
+            );
+          }),
+        );
+
+        await expect(fetchGenomesByIds(genomeIdsOf(1000))).rejects.toThrow(
+          "BV-BRC genome lookup failed: 503 Service Unavailable",
+        );
+        expect(requests).toBe(4);
+      });
+
       it("returns an empty array when the caller aborts", async () => {
         const controller = new AbortController();
         server.use(

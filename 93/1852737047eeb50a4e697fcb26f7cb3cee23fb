@@ -1,0 +1,268 @@
+src/lib/services/workspace/workshop.ts
+  s_4295236e019add::t_f18b76a88f526a 4-6
+src/lib/jobs/kill-recheck.ts
+  s_4295236e019add::t_eae6a63220874c 7-9
+src/lib/jobs/result-views.ts
+  s_4295236e019add::t_d035eb9094a98e 12-14
+  s_4295236e019add::t_0340775a822cad 44-46
+  s_4295236e019add::t_e3d4098a879f8b 30-33
+src/lib/services/catalog.tsx
+  s_4295236e019add::t_37b1cacf317157 7-9
+  s_4295236e019add::t_3d92486ab9a468 229-230
+src/lib/services/workspace/workspace-errors.ts
+  s_4295236e019add::t_80cb403f80bddd 2-4
+src/lib/clipboard.ts
+  s_4295236e019add::t_0900139b6aba3e 6-9
+src/lib/vaxpipe/results/residues.ts
+  s_4295236e019add::t_a6072436251f38 77-78
+  s_4295236e019add::t_2a97e171dfbe6c 111
+  s_4295236e019add::t_a84336c3e9683d 120
+src/lib/vaxpipe/results/branch.ts
+  s_4295236e019add::t_d3de00b2aab735 110-112
+src/app/all-term-search-results.tsx
+  s_4295236e019add::t_b3a5e657c4b6a2 69-70,76-78,100-102,162-165
+src/__tests__/public-workspaces-label.test.ts
+  s_4295236e019add::t_00304f750b2e54 7-8
+src/styles/themes/bvbrc-theme.css
+  s_4295236e019add::t_4287afca913810 68,153
+  s_4295236e019add::t_4a46a0300b0afe 72,159
+src/lib/blast/parse-blast-output.ts
+  s_4295236e019add::t_55c6c40d8d5566 14-16
+  s_4295236e019add::t_22b0e8e4caa1cd 87-89
+  s_4295236e019add::t_f4abeac703a6cd 330-333
+  s_4295236e019add::t_6b3b21ed786a65 457-460
+  s_4295236e019add::t_39fc585a2d2ac3 385-386
+src/lib/auth/server/profile-settings.ts
+  s_4295236e019add::t_4f3b2afc776b86 5-8
+src/lib/interactions/graph-render-config.ts
+  s_4295236e019add::t_c7930a60676f1c 43-44
+  s_4295236e019add::t_3364543d154136 18-20
+  s_4295236e019add::t_6302c96980901b 25-26
+  s_4295236e019add::t_a1918bec954052 88
+  s_4295236e019add::t_4287afca913810 45-46,86-87
+src/lib/services/info/mobile-element-detection.ts
+  s_4295236e019add::t_0971a6d1f45ae6 6-9
+src/lib/auth/server/adapters/bvbrc-identity.ts
+  s_4295236e019add::t_29198149720302 84-86
+src/__tests__/data-api-env-runtime-read.test.ts
+  s_4295236e019add::t_bd8b346ab40421 4-7
+src/lib/auth/server/profile-cache.ts
+  s_4295236e019add::t_34d3f7adb4fbbc 7-9
+  s_4295236e019add::t_f7d1ad1f972d5a 29
+src/lib/blast/hit-details.ts
+  s_4295236e019add::t_7e48c504229ede 49-51
+src/app/api/e2e-mock/[...path]/gowe.ts
+  s_4295236e019add::t_23c4aedcff36e2 11-14
+src/lib/interactions/graph-columns.ts
+  s_4295236e019add::t_4620609e60fe92 2-4
+src/app/globals.css
+  s_4295236e019add::t_1f573bf01ee8f1 92-95
+  s_4295236e019add::t_d0c34c25be7eda 220
+  s_4295236e019add::t_cc8d88893df6ca 647-649
+  s_4295236e019add::t_31304aee79b099 340
+  s_4295236e019add::t_4de00f1251da39 214
+  s_4295236e019add::t_cbef9178fdb8d5 802-805
+  s_4295236e019add::t_04e438d585028a 433
+  s_4295236e019add::t_91b4416ac029e4 453-455
+  s_4295236e019add::t_b6dc0fd780fb5c 1203-1206
+  s_4295236e019add::t_b6141ed516ab5a 256-258
+  s_4295236e019add::t_b446395cf984a3 344
+  s_4295236e019add::t_7a6396e96a2796 427
+src/lib/services/statistics.ts
+  s_4295236e019add::t_a99ffc842105ee 168-170
+src/lib/services/workspace/adapters/parsers.ts
+  s_4295236e019add::t_dd2efface06544 61-63
+src/lib/vaxpipe/results/ws-location.ts
+  s_4295236e019add::t_59bfb76c9a1ee3 2-3
+src/lib/blast/hit-selection.ts
+  s_4295236e019add::t_0a13ad1cbf37e5 106
+  s_4295236e019add::t_3e310756cfdbef 107-108
+  s_4295236e019add::t_ec0dddb2facb80 121
+  s_4295236e019add::t_9ef95ea21616c4 76-79
+  s_4295236e019add::t_e1f7a7bec5d1ae 122-124
+src/lib/vaxpipe/results/box-plot.ts
+  s_4295236e019add::t_2059fedc28876f 48-50
+src/lib/jobs/job-details.ts
+  s_4295236e019add::t_b85eaf8b8359bc 368-370
+playwright.config.ts
+  s_4295236e019add::t_71d8934ee68f1a 9-11
+src/lib/interactions/tooltip-placement.ts
+  s_4295236e019add::t_f9d184462a82aa 21-23
+src/lib/interactions/use-interactions.ts
+  s_4295236e019add::t_3217535b1b52ba 90-92
+  s_4295236e019add::t_ed2df72b01cb37 17-19
+  s_4295236e019add::t_161c4d40df0ffc 117-119
+src/lib/jobs/elapsed-time.ts
+  s_4295236e019add::t_a1ddc4c45a54be 5-7
+src/lib/interactions/graph-theme.ts
+  s_4295236e019add::t_0a71cb355d17c4 33-36
+src/styles/themes/violet-theme.css
+  s_4295236e019add::t_4a46a0300b0afe 72,158
+  s_4295236e019add::t_4287afca913810 68,151
+src/lib/copilot/edge-tab.ts
+  s_4295236e019add::t_36acc72accfd2d 1-3
+src/app/api/auth/profile/route.ts
+  s_4295236e019add::t_21f242a8d368e6 101-103
+src/lib/forms/(genomics)/genome-annotation/genome-annotation-service.ts
+  s_4295236e019add::t_4287afca913810 28
+src/lib/services/quick-access-statistics.ts
+  s_4295236e019add::t_0a86a1b381da2e 22-24
+src/lib/services/workspace/workspace-query-keys.ts
+  s_4295236e019add::t_a3062685712dfc 57-60
+src/lib/services/organisms/fold-facet-buckets.ts
+  s_4295236e019add::t_eb812d74519bd2 14-16
+src/lib/interactions/url-state.ts
+  s_4295236e019add::t_5d11e5bb552dc6 3-5
+  s_4295236e019add::t_f9d184462a82aa 2
+src/app/api/structure/__tests__/route.test.ts
+  s_4295236e019add::t_8f5b2c2dd85d10 205-208
+src/lib/services/organisms/genome-count.ts
+  s_4295236e019add::t_c97f938ac2726b 45-47
+src/lib/vaxpipe/gowe-payload.ts
+  s_4295236e019add::t_617ac4d4304128 22-25
+src/lib/jobs/external-runs.ts
+  s_4295236e019add::t_75e820835a9c22 6-8
+  s_4295236e019add::t_d103444e27b5a2 106-108
+src/lib/services/workspace/page-title.ts
+  s_4295236e019add::t_4287afca913810 2
+src/lib/vaxpipe/results/types.ts
+  s_4295236e019add::t_57e88600b621a0 2-3
+src/lib/vaxpipe/results/parse.ts
+  s_4295236e019add::t_12f766a46631cc 45-47
+  s_4295236e019add::t_b3fc035559142e 21-23
+src/app/api/vaxpipe/submissions/route.ts
+  s_4295236e019add::t_7511c6bc7c93db 79-81
+  s_4295236e019add::t_d8514d3e4fed1e 39-42
+src/lib/interactions/selection-focus.ts
+  s_4295236e019add::t_e8aaae33d92906 10-11
+src/lib/blast/hit-file.ts
+  s_4295236e019add::t_38419890a3c93f 50-53
+src/lib/vaxpipe/results/consensus.ts
+  s_4295236e019add::t_ad8730030e07e8 5-8
+src/lib/vaxpipe/server.ts
+  s_4295236e019add::t_4287afca913810 20
+src/lib/vaxpipe/job-rows.ts
+  s_4295236e019add::t_e4bfd4e38aca9d 22-24
+  s_4295236e019add::t_f1409aba1d6f5b 32-33
+src/app/api/data/search/route.ts
+  s_4295236e019add::t_2426b7118576e0 53
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils.ts
+  s_4295236e019add::t_101f2890fcef3c 53-55
+  s_4295236e019add::t_4287afca913810 16
+  s_4295236e019add::t_21e76630f0b49d 29-31
+  s_4295236e019add::t_4c0e7e6a3936cd 82-84
+src/lib/services/organisms/structure-count.ts
+  s_4295236e019add::t_fe94cded4904be 74-76
+  s_4295236e019add::t_4287afca913810 25-26
+  s_4295236e019add::t_30dbffff49571e 23-24
+  s_4295236e019add::t_cf13632237c1da 64-66
+src/app/(views)/__tests__/views-module-imports.test.ts
+  s_4295236e019add::t_d48fe66b7c40ef 6-9
+src/lib/vaxpipe/results/manifest.ts
+  s_4295236e019add::t_2cdfe4b1b8bef2 129-131
+  s_4295236e019add::t_efe4d6ec2fba0e 193-195
+  s_4295236e019add::t_2e457095e4709a 29-31
+  s_4295236e019add::t_3773ce1ea26c2b 14-17
+src/__tests__/graph-notice-contrast.test.ts
+  s_4295236e019add::t_398270de0f8570 26-27
+src/app/api/e2e-mock/[...path]/route.ts
+  s_4295236e019add::t_18f2a599962d23 1112-1115
+  s_4295236e019add::t_68092fbb2d9018 1219-1222
+  s_4295236e019add::t_ca6699cc94c5fd 1095-1097
+  s_4295236e019add::t_2e363c3a69a31b 962-965
+src/__tests__/classic-zod-imports.test.ts
+  s_4295236e019add::t_46e1ecdfd6e76d 6-8
+src/lib/interactions/graph-render-state.ts
+  s_4295236e019add::t_c8a9de082f1100 155-157
+  s_4295236e019add::t_84004ca5347331 53-55
+  s_4295236e019add::t_88778033fc9549 92-94
+  s_4295236e019add::t_042d93b70b2c9a 16-17
+src/app/api/services/__tests__/upstream-failures.test.ts
+  s_4295236e019add::t_f6e5937457748d 29-31
+src/lib/api/server-user-agent.ts
+  s_4295236e019add::t_a44bd005117e22 2-3
+oxlint.config.mts
+  s_4295236e019add::t_c235aa12c8201c 4
+playwright.a11y.meta.config.ts
+  s_4295236e019add::t_60a6afa5efc332 6-7
+  s_4295236e019add::t_4287afca913810 8-9
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema.ts
+  s_4295236e019add::t_22da5079a920c4 21-23
+src/lib/forms/(genomics)/genome-annotation/genome-annotation-form-utils.ts
+  s_4295236e019add::t_64d58d1e429d5b 49-51
+src/lib/api/poll-backoff.ts
+  s_4295236e019add::t_e70a437c29ee1a 14
+src/lib/api/upstream-failure.ts
+  s_4295236e019add::t_fdccbd61ce294a 61-63
+  s_4295236e019add::t_e42df3461bddb4 66
+src/lib/vaxpipe/results/csv.ts
+  s_4295236e019add::t_ecf3edd3b8aa1d 120-122
+  s_4295236e019add::t_a0dbf2d472fad3 104-107
+  s_4295236e019add::t_765a7cdce1925c 4-7
+src/lib/forms/(structure-prediction)/protein-structure-prediction/protein-structure-prediction-form-schema.ts
+  s_4295236e019add::t_168b48678956e8 24-26
+src/lib/vaxpipe/results-stage.ts
+  s_4295236e019add::t_4807346749b480 15-18
+  s_4295236e019add::t_7cd4a9c03127c7 44-46
+src/lib/services/workspace/report-location.ts
+  s_4295236e019add::t_71518deaeafbbe 13-15
+src/lib/services/workspace/type-names.ts
+  s_4295236e019add::t_fabe0bb2605a5f 24-26
+src/lib/jobs/job-sort.ts
+  s_4295236e019add::t_e6d773d1a85714 62-65
+src/lib/app-service.ts
+  s_4295236e019add::t_eb8ec581697989 124-126
+  s_4295236e019add::t_4287afca913810 53-55
+  s_4295236e019add::t_7180292e905769 221-224
+  s_4295236e019add::t_afeb6aa2fe59d5 84-86
+src/app/api/vaxpipe/submissions/[id]/results/route.ts
+  s_4295236e019add::t_10623289561cee 17-20
+src/lib/vaxpipe/results/__tests__/consensus.test.ts
+  s_4295236e019add::t_68afcf48971113 179-180
+src/app/api/vaxpipe/submissions/[id]/cancel/route.ts
+  s_4295236e019add::t_8a1532dd4b243d 22-24
+src/lib/vaxpipe/results/join.ts
+  s_4295236e019add::t_9922afa1da6750 100-102
+src/lib/auth/server/actions.ts
+  s_4295236e019add::t_9657c8a9407f4a 330-332
+src/lib/api/upstream-outage.ts
+  s_4295236e019add::t_78520e9edcaf4c 59-61
+src/lib/jobs/job-view-href.ts
+  s_4295236e019add::t_65d841e982321d 7-9
+src/app/api/workspace/resolve-download.ts
+  s_4295236e019add::t_bd62202eda7ec0 94-96
+src/lib/services/workspace/workspace-repository.ts
+  s_4295236e019add::t_9cdafef6e1b4bd 52-54
+src/lib/vaxpipe/ids.ts
+  s_4295236e019add::t_1d5b10b5db0403 2-4
+src/lib/services/organisms/summary.ts
+  s_4295236e019add::t_fec13514e216db 92-94
+  s_4295236e019add::t_975070775b1d42 43-46
+src/__tests__/page-titles.test.ts
+  s_4295236e019add::t_465dd93a4607bc 6-8
+src/lib/services/service-definition.ts
+  s_4295236e019add::t_79f61fc6fe6505 53-55
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema.ts
+  s_4295236e019add::t_36d52d1be39c5a 65-67
+src/lib/services/service-names.ts
+  s_4295236e019add::t_09a8622c421eec 2-4
+  s_4295236e019add::t_341fad54436c6c 66-68
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-pdb-check.ts
+  s_4295236e019add::t_57026169695baf 68-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "931852737047eeb50a4e697fcb26f7cb3cee23fb",
+  "prompts": {},
+  "sessions": {
+    "s_4295236e019add": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98f65579-9b5e-4a1c-8e0c-098b224618e3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

@@ -153,9 +153,9 @@ function ExternalValueHarness() {
 }
 
 /**
- * jsdom has no animations, so a closing list unmounts at once. This gives
- * every element an exit animation, from `start()` until `finish()`, so the
- * list stays drawn while it "fades out". `restore()` removes it.
+ * jsdom has no animations, so a closing list unmounts at once; this gives
+ * every element an exit animation from `start()` until `finish()`, keeping the
+ * list drawn while it "fades out". `restore()` removes it.
  */
 function holdExitAnimation() {
   let animating = false;
@@ -489,11 +489,10 @@ describe("ChipMultiSelect", () => {
       expect(box()).toHaveAttribute("aria-expanded", "true");
     });
 
-    // Base UI keeps a highlight on a list position. A pick or a removal moves
-    // no row (a typed query stays), so the highlight stays on the toggled row,
-    // as in a native multi-select; a change of the head rows (the values the
-    // options lack) moves the rows under it, so the highlight is dropped and
-    // the next Enter changes nothing.
+    // Base UI keeps the highlight on a list position, so a pick or removal (no
+    // row moves) leaves it on the toggled row, as in a native multi-select; a
+    // change of the head rows (values the options lack) drops it, and the next
+    // Enter changes nothing.
     describe("keeps the highlight on the toggled row, or drops it when the rows under it change", () => {
       function expectNoHighlight() {
         expect(box()).not.toHaveAttribute("aria-activedescendant");
@@ -1659,10 +1658,9 @@ describe("ChipMultiSelect", () => {
 
 /**
  * jsdom has no layout: the field is `fieldWidth` wide, every chip 60px, the
- * "+N" chip 28px at its widest, the list button's box 28px, the text box
- * styled as `input` says (jsdom computes no Tailwind), and a ResizeObserver
- * reports each element once, after the commit that observed it, as browsers
- * do (or, with `reportSizes: false`, never).
+ * "+N" chip 28px, the list button 28px, the text box styled as `input` says
+ * (jsdom computes no Tailwind), and a ResizeObserver reports each element once
+ * after the commit that observed it (never, with `reportSizes: false`).
  */
 function stubChipGeometry({
   fieldWidth,
@@ -1848,10 +1846,9 @@ describe("ChipMultiSelect with thousands of options in a narrow field", () => {
 });
 
 describe("ChipMultiSelect at its limit in a field just wide enough by min-width alone", () => {
-  // At the limit the box's min-width is 8px, but its 6px + 10px padding is its
-  // real floor (border-box). By min-width the five 60px chips fit in
-  // 337 - 8 - 28 - 1 = 300px; by the padding only 292px are free, so the
-  // fifth chip must collapse into "+1" rather than slide under the box.
+  // At the limit the box's min-width is 8px but its 6px + 10px padding is its
+  // real floor (border-box): by min-width the chips fit in 300px (337 - 8 - 28
+  // - 1), by the padding only 292, so the fifth must collapse into "+1".
   stubChipGeometry({
     fieldWidth: 337,
     input: { minWidth: "8px", paddingLeft: "6px", paddingRight: "10px" },

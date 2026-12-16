@@ -1,18 +1,6 @@
 /**
- * Turns the Influenza Search form state into the RQL of a DXKB list view (legacy
- * spec section 5). Pure: the same state always gives the same result.
- *
- * The genome target is flat RQL on `/genome` (no `genome(...)` wrapper), so every
- * clause is on a genome field and all of them are AND-ed. The protein target is
- * the feature list (`/feature`): the feature's own clauses (type, accession, gene,
- * product, protein length) AND-ed with ONE `genome(and(...))` join that holds
- * every genome filter. The RQL returned is the canonical form `validateRql`
- * writes (encoded values, quoted only when they hold whitespace or a colon), so a
- * bookmarked or shared list URL reads back unchanged.
- *
- * The state is expected to come from `applyFluChange`, as the form's always does:
- * it empties what a data type hides (a protein search has no "Complete genome
- * only" and no segments), so the builder does not read those for protein.
+ * Turns the form state into the RQL of a DXKB list view, in the canonical form `validateRql` writes so a shared list URL reads back unchanged.
+ * The state must come from `applyFluChange`, which empties what a data type hides (a protein search has no "Complete genome only" or segments).
  */
 import { DataApiValidationError } from "@/lib/data-api/resources";
 import { maxRqlDepth, maxRqlInValues, maxRqlLength, validateRql } from "@/lib/data-api/rql";
@@ -48,13 +36,8 @@ function filled(values: readonly string[]): string[] {
 }
 
 /**
- * `field` equals the trimmed `value`; blank gives nothing. `rqlEq` escapes only
- * `, ( )`. A value goes through `encodeURIComponent` first, so a `%`, a quote or
- * a backslash in it (a strain name, an isolation source) is decoded back by the
- * validator instead of breaking the clause. A `*` stays raw, and a `?` (`%3F`)
- * is read as a wildcard upstream: the callers that must not search by wildcard
- * reject both before they get here. The option lists' scopes (`option-lists.ts`)
- * are written the same way, so a value scopes a list exactly as it filters.
+ * `field` equals the trimmed `value`, encoded first so a `%`, quote or backslash in it is decoded back by the validator instead of breaking the clause.
+ * `*` stays raw and `%3F` (a `?`) is an upstream wildcard, so callers that must not search by pattern reject both first.
  */
 export function eqClause(field: string, value: string): string | undefined {
   const text = value.trim();
@@ -114,12 +97,7 @@ function subtypeClause(state: FluSearchState): string | undefined {
 }
 
 /**
- * A free-text value is one exact value. `encodeURIComponent` leaves `*` raw, and
- * the Data API reads it as a wildcard (a lone `*` matches every genome, `A/swine*`
- * is a prefix search). `%3F`, which is what a `?` encodes to, is Solr's
- * single-character wildcard too (`upstreamRql`, `src/lib/data-api/rql.ts`, relies
- * on it), so `A?H5N1` is a pattern search. Either one is an error rather than a
- * silent broader search. The legacy page stripped `*`.
+ * A free-text value is one exact value: `*` stays raw after `encodeURIComponent` and `%3F` (a `?`) is Solr's single-character wildcard, so either is an error rather than a silent broader search (a lone `*` matches every genome).
  */
 function exactTextClause(
   field: string,
@@ -156,10 +134,8 @@ function accessionClause(accessions: readonly string[], errors: ErrorList): stri
 }
 
 /**
- * The shared genome filters, in the legacy order (taxon through passage).
- * `accessions` is `parseAccessions(state.accessions)`, parsed once by the caller,
- * which also needs it. The date clauses are built only when `datesValid` (no
- * `fluDateErrors`): they assume well-formed dates.
+ * The shared genome filters, taxon through passage.
+ * `accessions` is parsed once by the caller, which also needs it; the date clauses are built only when `datesValid`, since they assume well-formed dates.
  */
 function sharedGenomeClauses(
   state: FluSearchState,
@@ -260,13 +236,8 @@ function nestingDepth(rql: string): number {
 }
 
 /**
- * Each change between AND and OR in the rows nests the clause one level deeper,
- * and the validator caps nesting. `enclosingLevels` is how many expressions the
- * clause sits inside, the outermost at the validator's depth 0: 1 on a genome
- * search (the top `and(...)`, there because the taxon clause always is), 3 on a
- * protein search (the top `and(...)`, `genome(...)` and the join's `and(...)`).
- * So its own depth may reach `maxRqlDepth + 1 - enclosingLevels`; deeper is
- * reported here instead of the validator's generic "RQL nesting is too deep."
+ * Each AND/OR change in the rows nests one level deeper, and the validator caps nesting.
+ * `enclosingLevels` is how many expressions the clause sits inside (the outermost is depth 0), so it may nest to `maxRqlDepth + 1 - enclosingLevels`; deeper is reported here, not as the validator's generic message.
  */
 function advancedDepthError(advanced: string | undefined, enclosingLevels: number): string | undefined {
   if (advanced === undefined || nestingDepth(advanced) <= maxRqlDepth + 1 - enclosingLevels) return undefined;
@@ -326,13 +297,8 @@ function buildGenomeSearch(state: FluSearchState): FluSearchResult {
 const proteinFeatureTypes = ["CDS", "mat_peptide"];
 
 /**
- * The protein (feature) search, in the legacy order (legacy spec 5.1): feature
- * type, the feature's own accession, one `genome(...)` join holding every genome
- * filter and the additional criteria (which name genome fields), then gene,
- * product and `aa_length` on the feature. The accessions match both the
- * feature's `accession` and its genome's `genbank_accessions`, as in the legacy
- * page. There is no Complete-status or segment clause: `applyFluChange` empties
- * both for a protein search, and the form hides their controls.
+ * The protein search: the feature's own clauses AND-ed with ONE `genome(...)` join holding every genome filter and the additional criteria, which name genome fields.
+ * Accessions match both the feature's `accession` and its genome's `genbank_accessions`; there is no Complete-status or segment clause because `applyFluChange` empties both for protein.
  */
 function buildProteinSearch(state: FluSearchState): FluSearchResult {
   const errors: ErrorList = fluDateErrors(state);

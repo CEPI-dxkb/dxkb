@@ -385,7 +385,7 @@ describe("theme contrast: grid tokens", () => {
           `${String(theme)} ${where} hover vs stripe`,
         ).toBeGreaterThanOrEqual(1.02);
         // The folder picker's open row (the folder open in the next column) must read apart from
-        // a plain and a striped row (plan Task 5.7: `--grid-hover` sat 1.03 from the stripe).
+        // a plain and a striped row (`--grid-hover` sat 1.03 from the stripe).
         for (const fill of ["--card", "--grid-stripe"]) {
           expect(
             contrast(scope, "--grid-open", fill),
@@ -435,21 +435,13 @@ describe("theme contrast: grid tokens", () => {
 });
 
 /**
- * The panel tones (plan §5.1): a band or `Badge variant="tone"` paints the tone at a small share over the card (or over
- * `--muted`, for a band inside a muted section), keeps its text `--foreground`, and draws its icon or dot in the tone
- * itself. The emblem's border is the tone at a larger share over the card. These shares are the `data-tone` classes of
- * `Badge variant="tone"` (`src/components/ui/badge.tsx`) and of `PanelBand` (`src/components/detail-panel/panel-band.tsx`);
- * the first test below reads them from those files and fails when they drift from this table.
- *
- * Success, teal and violet read from `--tone-*` tokens: `--success` and `--chart-6` are under 3:1 as an icon on their
- * own tint in the light themes (2.0 to 2.8), `--chart-4` is under it on `--muted`, and violet-light's `--chart-4` is
- * yellow. The light themes declare darker literals for them; the dark ones repeat their `--success` and `--chart-4`
- * literals and bring `--chart-6` (chroma 0.18, outside sRGB) into the gamut at chroma 0.12 (violet-dark's `--chart-4`
- * too: 0.265 to 0.24). The destructive border is at 50% because bvbrc-dark's `--destructive` at 40% is 1.35 against
- * its card.
+ * A band or `Badge variant="tone"` paints the tone at a small share over the card, and the first test below reads
+ * these shares from `badge.tsx` and `panel-band.tsx`. Success, teal and violet read `--tone-*` tokens: the light
+ * themes' base colors are under 3:1 as an icon.
  */
 const panelTones = [
   { tone: "success", color: "--tone-success", tint: 0.12, border: 0.4 },
+  // 50%: at 40% bvbrc-dark's `--destructive` is 1.35 against its card.
   { tone: "destructive", color: "--destructive", tint: 0.1, border: 0.5 },
   { tone: "warning", color: "--warning", tint: 0.12, border: 0.45 },
   { tone: "info", color: "--info", tint: 0.1, border: 0.35 },
@@ -471,9 +463,9 @@ const nonTextContrast = 3;
 const emblemBorderContrast = 1.5;
 
 /**
- * The source files whose `data-[tone=…]` classes paint the tones: the tint (`bg-`) and the border (`border-`), each with
- * the modules it takes its resting look from. `PanelBand`'s strip, with the neutral tint, is `bandFrame`, which it
- * imports from its placeholder's module (kept apart so the pages' first loads do not carry the band).
+ * The source files whose `data-[tone=…]` classes paint the tones, each with the modules it takes its resting look from.
+ * `PanelBand`'s strip, with the neutral tint, is `bandFrame`, imported from its placeholder's module (kept apart so
+ * the pages' first loads do not carry the band).
  */
 const panelToneSources: readonly (readonly [
   file: string,
@@ -613,11 +605,9 @@ describe("theme contrast: panel tones", () => {
 });
 
 /**
- * The Jobs footer's status chips (`Button variant="status-chip"`, `button-variants.ts`): the rest tint is the panel tone's
- * (checked above), and a pressed chip paints the tone at a larger share, with the text still `--foreground` and a check in
- * foreground (a resting chip's tone icon is the panel tones' 3:1 check; the tone is under 3:1 on the deeper fill in some
- * themes, so a pressed chip draws its check in `--foreground`, which the text check covers). The footer is `--muted`; the
- * card is checked too, for a chip used elsewhere.
+ * The Jobs footer's status chips rest on the panel tone's tint, and a pressed chip paints a larger share with its text
+ * and check in `--foreground`, since the tone is under 3:1 on the deeper fill in some themes. Checked on the `--muted`
+ * footer and the card.
  */
 const chipPressedFills = [
   { tone: "success", color: "--tone-success", fill: 0.3 },
@@ -687,11 +677,9 @@ describe("theme contrast: status chips", () => {
 });
 
 /**
- * The Workspace file list (plan Task 5.2b): a type chip paints its kind's `--file-*` token at 12% over the row fill and
- * draws the icon in the token itself; the neutral chip paints `--foreground` at 6% and draws the icon in
- * `--grid-muted-foreground`. An owner avatar paints a tone tint (or `--foreground` at 5%) and draws its initial in
- * `--foreground`. A row is `--card` at rest, `--grid-hover` hovered, `--grid-selected` selected and
- * `--grid-selected-stripe` selected and hovered (the list has no stripes). The shares are read from the source files.
+ * The Workspace file list: a type chip draws its icon in its kind's `--file-*` token over a tint of it, the neutral
+ * chip in `--grid-muted-foreground`, and an owner avatar draws its initial in `--foreground` over a tone tint. The tint
+ * shares are read from the source files.
  */
 const fileKinds = [
   "folder",
@@ -701,6 +689,7 @@ const fileKinds = [
   "alignment",
   "structure",
 ] as const;
+// Row fills: rest, hovered, selected, selected and hovered (the list has no stripes).
 const filesFills = [
   "--card",
   "--grid-hover",
@@ -824,10 +813,9 @@ function classesIn(file: string): string[] {
 }
 
 /**
- * The toolbar's active dot (`GridActiveDot`): the mark on the folded search, the More trigger and
- * the Columns trigger. A non-text mark, so its fill holds 3:1 against its ring (`border-background`)
- * and against the card the toolbar sits on. The fills are read from the component: the resting
- * `bg-*` in the light themes and the `dark:bg-*` in the dark ones.
+ * The toolbar's active dot (`GridActiveDot`), a non-text mark: its fill holds 3:1 against its ring
+ * (`border-background`) and the card under the toolbar. The fills are read from the component: the
+ * resting `bg-*` in the light themes, the `dark:bg-*` in the dark ones.
  */
 describe("theme contrast: toolbar active dot", () => {
   const dotFile = "src/components/shared/grid/grid-active-dot.tsx";
@@ -955,11 +943,10 @@ describe("theme contrast: destructive button", () => {
 });
 
 /**
- * `Button variant="field-active"` (a lit chip: the Influenza Search data and
- * virus types, the Jobs date filter's active state) draws its dark-theme text
- * in the link color over a 10% tint of it (`dark:bg-link/10 dark:text-link`).
- * The light themes keep `text-primary` on `bg-primary/5`, which is under 4.5:1
- * in violet-light, as `text-primary` is on that theme's card anywhere.
+ * `Button variant="field-active"` (a lit chip) draws its dark-theme text in the
+ * link color over a 10% tint of it (`dark:bg-link/10 dark:text-link`). The
+ * light themes keep `text-primary` on `bg-primary/5`, which is under 4.5:1 in
+ * violet-light, so only the dark themes are checked.
  */
 const activeFieldTintShare = 0.1;
 

@@ -1,25 +1,6 @@
 /**
- * The fields an Influenza Search "Additional criteria" row can search (legacy
- * spec section 3.6): the searchable genome fields, in the order and with the
- * labels of `src/constants/datafields/genome.ts`. The rows always filter genome
- * metadata, whatever the data type.
- *
- * A field's kind comes from the genome resource's own typing, so every field
- * offered gets a clause `validateRql("genome", …)` accepts: numbers and dates
- * get a range (`gt`/`lt`), everything else an equality. The legacy list differs
- * on purpose: its `----- header -----` entries were selectable (here `group`
- * carries the section), its "collection date" searched `collection_date_dr`
- * (which the validator rejects; `collection_date` is offered instead, matched at
- * the record's own precision like the main form), and several fields it marked
- * numeric are text in the Data API (contig N50, CheckM), where a range is
- * rejected, so they are offered as text.
- *
- * A numeric field is integer unless listed in `decimalFields`: the Data API
- * answers a decimal bound on an integer field (`gt(genome_length,1000.5)`) with
- * HTTP 400, which the validator does not catch, so integer rows take whole
- * numbers only (legacy used `parseInt`). Every numeric field below was classified
- * against the live API (`gt(<field>,1.5)`: 400 means integer); the field-list
- * test pins them, so a new numeric field has to be classified the same way.
+ * The searchable genome fields an Influenza Search "Additional criteria" row offers, in the order and with the labels of `src/constants/datafields/genome.ts`.
+ * A field's kind comes from the genome resource's own typing, so every field offered gets a clause `validateRql("genome", …)` accepts.
  */
 import { genomeFields } from "@/constants/datafields/genome";
 import { getResourceDefinition } from "@/lib/data-api/resources";
@@ -50,7 +31,10 @@ const excludedFields = new Set([
   "sequencing_depth",
 ]);
 
-/** The numeric fields whose values have fractions (live: `gt(gc_content,1.5)` is HTTP 200). */
+/**
+ * Numeric fields with fractions; the rest are integer, because the Data API answers a decimal bound on an integer field with HTTP 400, which the validator misses.
+ * A new numeric field is classified live (`gt(<field>,1.5)`: 400 means integer) and pinned by the field-list test.
+ */
 const decimalFields = new Set(["gc_content"]);
 
 function advancedKind(field: ResourceField): FluAdvancedKind | undefined {

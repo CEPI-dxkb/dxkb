@@ -2,8 +2,38 @@ import {
   downloadBlob,
   formatUserFacingErrorMessage,
   getFirstDefined,
+  isRecord,
   maxUserFacingErrorMessageLength,
+  property,
 } from "@/lib/utils";
+
+describe("isRecord", () => {
+  it("accepts plain and null-prototype objects", () => {
+    expect(isRecord({})).toBe(true);
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord(Object.create(null))).toBe(true);
+  });
+
+  it("rejects null, arrays and primitives", () => {
+    for (const value of [null, undefined, [], [1], "x", 0, true]) {
+      expect(isRecord(value)).toBe(false);
+    }
+  });
+});
+
+describe("property", () => {
+  it("reads an own or inherited key of an object", () => {
+    expect(property({ a: 1 }, "a")).toBe(1);
+    expect(property([1, 2], "length")).toBe(2);
+  });
+
+  it("answers undefined for a missing key or a non-object", () => {
+    expect(property({ a: 1 }, "b")).toBeUndefined();
+    for (const value of [null, undefined, "abc", 5]) {
+      expect(property(value, "length")).toBeUndefined();
+    }
+  });
+});
 
 describe("getFirstDefined", () => {
   it("returns the first non-null/undefined value", () => {

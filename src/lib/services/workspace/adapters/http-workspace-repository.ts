@@ -12,6 +12,7 @@ import type {
   WorkspaceItem,
   WorkspaceReadOptions,
 } from "../domain";
+import { isRecord } from "@/lib/utils";
 import { WorkspaceApiError } from "../domain";
 import { buildEncodedSegmentPath, parsePathSegments } from "../path-utils";
 import {
@@ -65,16 +66,13 @@ function parseIdGroupEntry(raw: unknown): {
   if (typeof type !== "string") {
     throw new Error("Workspace.get returned ID group metadata without a type");
   }
-  if (
-    meta !== undefined &&
-    (typeof meta !== "object" || meta === null || Array.isArray(meta))
-  ) {
+  if (meta !== undefined && !isRecord(meta)) {
     throw new Error("Workspace.get returned invalid ID group metadata");
   }
 
   return {
     type,
-    meta: (meta as Record<string, unknown> | undefined) ?? {},
+    meta: meta ?? {},
     content: parseIdGroupContent(entry[1]),
   };
 }

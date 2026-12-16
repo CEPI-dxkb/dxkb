@@ -3,6 +3,7 @@
  * errors, and unwrapping `{ result, error }`.
  */
 
+import { isRecord } from "@/lib/utils";
 import { WorkspaceApiError } from "../domain";
 
 export interface RpcOptions {
@@ -63,7 +64,7 @@ export async function rpc<T = unknown>({
 
     const rawPayload: unknown = await response.json();
 
-    if (typeof rawPayload !== "object" || rawPayload === null || Array.isArray(rawPayload)) {
+    if (!isRecord(rawPayload)) {
       throw new WorkspaceApiError(
         "Malformed JSON-RPC response: expected an object",
         method,

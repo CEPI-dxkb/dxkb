@@ -1,4 +1,5 @@
 import { guardFormula } from "@/lib/formula-guard";
+import { isRecord } from "@/lib/utils";
 import type { BlastHitDetail } from "./hit-details";
 import type {
   BlastHit,
@@ -43,10 +44,6 @@ export class BlastOutputFormatError extends Error {
     super(message);
     this.name = "BlastOutputFormatError";
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** A finite number, or a numeric string; `fallback` for anything else. */

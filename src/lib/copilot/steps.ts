@@ -1,4 +1,5 @@
 /** Plain checks rather than zod, so the stream's browser bundle stays small. */
+import { isRecord } from "@/lib/utils";
 import type { CopilotCard, CopilotStep } from "./types";
 
 const phases = new Set<CopilotStep["phase"]>([
@@ -9,10 +10,6 @@ const phases = new Set<CopilotStep["phase"]>([
   "note",
 ]);
 const statuses = new Set<CopilotStep["status"]>(["running", "done", "error"]);
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 export function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value : null;

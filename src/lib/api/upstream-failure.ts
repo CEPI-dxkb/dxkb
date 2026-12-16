@@ -4,7 +4,7 @@
  */
 
 import { withBvbrcServerUserAgent } from "@/lib/api/server-user-agent";
-import { noop } from "@/lib/utils";
+import { noop, property } from "@/lib/utils";
 
 export type UpstreamFailureCode =
   | "upstream_timeout"
@@ -124,12 +124,6 @@ function isDecodeErrorCode(code: string | undefined): boolean {
 
 const maxDetailLength = 200;
 const maxScannedBodyLength = 20_000;
-
-function property(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null && key in value
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
 
 // Matched by name: an abort's DOMException can come from another realm (jsdom), where instanceof fails.
 function errorName(error: unknown): string | undefined {

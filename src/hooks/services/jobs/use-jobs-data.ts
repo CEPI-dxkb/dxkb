@@ -5,6 +5,7 @@ import { errorBackoffPollInterval } from "@/lib/api/poll-backoff";
 import type { JobListItem, JobStatus } from "@/types/workspace";
 import { elapsedClockPattern, elapsedTimeSeconds } from "@/lib/jobs/elapsed-time";
 import type { JobStatusGroup } from "@/lib/jobs/status-groups";
+import { isRecord } from "@/lib/utils";
 
 type FieldPath = (string | number)[];
 
@@ -20,10 +21,6 @@ const validJobStatuses = new Set<string>([
   "error",
   "deleted",
 ]);
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function valueType(value: unknown): string {
   if (value === null) return "null";
@@ -144,7 +141,7 @@ function parseOptionalElapsedTime(
 
 function parseOptionalAppSpec(value: unknown, path: FieldPath): void {
   if (value === undefined) return;
-  if (!isPlainObject(value)) {
+  if (!isRecord(value)) {
     fail(`Invalid input: expected object, received ${valueType(value)}`, path);
   }
   expectString(value.id, [...path, "id"]);
@@ -154,7 +151,7 @@ function parseOptionalAppSpec(value: unknown, path: FieldPath): void {
 }
 
 function parseJob(raw: unknown, path: FieldPath): JobListItem {
-  if (!isPlainObject(raw)) {
+  if (!isRecord(raw)) {
     fail(`Invalid input: expected object, received ${valueType(raw)}`, path);
   }
 
@@ -168,7 +165,7 @@ function parseJob(raw: unknown, path: FieldPath): JobListItem {
   const owner = expectOptionalNonEmptyString(raw.owner, [...path, "owner"]);
   const userId = expectOptionalNonEmptyString(raw.user_id, [...path, "user_id"]);
 
-  if (!isPlainObject(raw.parameters)) {
+  if (!isRecord(raw.parameters)) {
     fail(
       `Invalid input: expected object, received ${valueType(raw.parameters)}`,
       [...path, "parameters"],
@@ -214,7 +211,7 @@ function parseJob(raw: unknown, path: FieldPath): JobListItem {
 }
 
 export function parseJobsResponse(data: unknown): UseJobsDataResult {
-  if (!isPlainObject(data)) {
+  if (!isRecord(data)) {
     fail(`Invalid input: expected object, received ${valueType(data)}`, []);
   }
 

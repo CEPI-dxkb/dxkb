@@ -38,6 +38,16 @@ export function getFirstDefined(
   return undefined;
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function property(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null && key in value
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
+}
+
 export function triggerDownload(url: string, filename?: string): void {
   const anchor = document.createElement("a");
   anchor.href = url;

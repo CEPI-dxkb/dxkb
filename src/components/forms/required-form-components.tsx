@@ -16,7 +16,6 @@ export function RequiredFormCardTitle({
   );
 }
 
-import { Label } from "@/components/ui/label";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import { ServiceInfoPopup } from "@/types/services";
 
@@ -43,22 +42,5 @@ export function RequiredFormLabelInfo({
       />
       <span className="text-destructive">*</span>
     </div>
-  );
-}
-
-export function RequiredFormLabel({
-  className,
-  children,
-  htmlFor,
-}: {
-  className?: string;
-  children: React.ReactNode;
-  htmlFor?: string;
-}) {
-  return (
-    <Label htmlFor={htmlFor} variant="required" className={className}>
-      {children}
-      <span className="text-destructive">*</span>
-    </Label>
   );
 }

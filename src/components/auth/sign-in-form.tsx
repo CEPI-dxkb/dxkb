@@ -4,11 +4,10 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { useForm } from "@tanstack/react-form";
 import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
-import { toast } from "sonner";
 import * as z from "@/lib/zod-mini";
 
 import { AuthSubmitError } from "@/components/auth/auth-submit-error";
-import { RequiredFormLabel } from "@/components/forms/required-form-components";
+import { RequiredFormLabel } from "@/components/forms/required-form-label";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -19,6 +18,7 @@ import {
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import { useAuthActions } from "@/lib/auth/provider";
 import { safePostAuthDestination } from "@/lib/auth/redirect";
+import { showToast } from "@/lib/lazy-toast";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 
 const formSchema = z.object({
@@ -79,7 +79,7 @@ export function SignInForm({
       try {
         const destination = safePostAuthDestination(redirectTo);
         await signIn(value);
-        toast.success("Logged in successfully. Welcome to DXKB!", {
+        await showToast("success", "Logged in successfully. Welcome to DXKB!", {
           closeButton: true,
         });
         setDone(true);

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
 import { useAuthActions } from "@/lib/auth/provider";
+import { showToast } from "@/lib/lazy-toast";
 
+import { AuthSubmitError } from "@/components/auth/auth-submit-error";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,9 @@ export function SuLoginDialog({ open, onOpenChange }: SuLoginDialogProps) {
   const [targetUser, setTargetUser] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Only set when the error toast could not be shown (its chunk failed to load).
+  const [inlineError, setInlineError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const { startImpersonation } = useAuthActions();
 
   const handleSubmit = async (e: React.SyntheticEvent) => {
@@ -35,14 +39,20 @@ export function SuLoginDialog({ open, onOpenChange }: SuLoginDialogProps) {
     if (!targetUser.trim() || !password) return;
 
     setIsSubmitting(true);
+    setInlineError("");
+    setAttempt((count) => count + 1);
     await startImpersonation(targetUser.trim(), password)
       .then(() => {
         onOpenChange(false);
         setTargetUser("");
         setPassword("");
       })
-      .catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : "SU login failed");
+      .catch(async (error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : "SU login failed";
+        if (!(await showToast("error", message))) {
+          setInlineError(message);
+        }
       })
       .finally(() => {
         setIsSubmitting(false);
@@ -53,6 +63,7 @@ export function SuLoginDialog({ open, onOpenChange }: SuLoginDialogProps) {
     if (!nextOpen) {
       setTargetUser("");
       setPassword("");
+      setInlineError("");
     }
     onOpenChange(nextOpen);
   };
@@ -92,6 +103,9 @@ export function SuLoginDialog({ open, onOpenChange }: SuLoginDialogProps) {
             }}
             className="space-y-4"
           >
+            {inlineError && (
+              <AuthSubmitError key={attempt} message={inlineError} />
+            )}
             <div className="space-y-2">
               <Label htmlFor="su-target-user">User to Impersonate</Label>
               <Input

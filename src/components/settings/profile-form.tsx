@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
-import { RequiredFormLabel } from "@/components/forms/required-form-components";
+import { RequiredFormLabel } from "@/components/forms/required-form-label";
 import { Label } from "@/components/ui/label";
 
 import { useAuthActions } from "@/lib/auth/provider";

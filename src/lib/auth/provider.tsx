@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import * as authClient from "@/lib/auth/client";
 import { clearAccountCaches } from "@/lib/account-caches";
+import { showToast } from "@/lib/lazy-toast";
 import { formatPrefixedErrorMessage } from "@/lib/utils";
 import type {
   AuthUser,
@@ -13,19 +14,6 @@ import type {
   SigninCredentials,
   SignupCredentials,
 } from "@/lib/auth/types";
-
-/**
- * Lazy-load `sonner` outside any component or hook body so React Compiler
- * compiles `AuthBoundary` and the auth hooks without skipping, while keeping
- * `sonner` out of every route's initial client bundle.
- */
-async function showToast(
-  kind: "success" | "error",
-  message: string,
-): Promise<void> {
-  const { toast } = await import("sonner");
-  toast[kind](message);
-}
 
 const AuthContext = createContext<AuthUser | null | undefined>(undefined);
 

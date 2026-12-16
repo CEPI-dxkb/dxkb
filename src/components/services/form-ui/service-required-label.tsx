@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-import { RequiredFormLabel } from "@/components/forms/required-form-components";
+import { RequiredFormLabel } from "@/components/forms/required-form-label";
 import { cn } from "@/lib/utils";
 
 /**

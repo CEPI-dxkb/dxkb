@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
+import { showToast } from "@/lib/lazy-toast";
 import { server } from "@/test-helpers/msw-server";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
@@ -10,6 +12,11 @@ import { SignInForm } from "../sign-in-form";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/lazy-toast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/lazy-toast")>();
+  return { showToast: vi.fn(actual.showToast) };
+});
 
 // jsdom does not lay out, so it has no scrollIntoView (AuthSubmitError calls it).
 Element.prototype.scrollIntoView = vi.fn();
@@ -134,6 +141,55 @@ describe("SignInForm", () => {
       expect(onSignedIn).toHaveBeenCalledWith("/services/blast?rerun_key=abc");
     });
     expect(screen.getByRole("button", { name: /sign/i })).toBeDisabled();
+  });
+
+  // `sonner` loads on demand, so the welcome toast is awaited before the
+  // caller leaves or unlocks the page; both are read once onSignedIn has run.
+  it("welcomes the user with a toast before onSignedIn runs", async () => {
+    signInSucceeds();
+    const { onSignedIn, user } = renderForm();
+
+    await fillAndSubmit(user);
+
+    await waitFor(() => {
+      expect(onSignedIn).toHaveBeenCalledOnce();
+    });
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+      "Logged in successfully. Welcome to DXKB!",
+      { closeButton: true },
+    );
+  });
+
+  // `showToast` resolves false when the `sonner` chunk cannot load: the
+  // welcome is best effort and must not undo a sign-in that worked.
+  it("still hands off to onSignedIn when the welcome toast cannot load", async () => {
+    signInSucceeds();
+    vi.mocked(showToast).mockResolvedValueOnce(false);
+    const { onSignedIn, user } = renderForm();
+
+    await fillAndSubmit(user);
+
+    await waitFor(() => {
+      expect(onSignedIn).toHaveBeenCalledWith("/services/blast");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows no welcome toast when sign-in fails", async () => {
+    server.use(
+      http.post("*/api/auth/sign-in/email", () =>
+        HttpResponse.json(
+          { error: "Invalid credentials", code: "invalid_credentials" },
+          { status: 401 },
+        ),
+      ),
+    );
+    const { user } = renderForm();
+
+    await fillAndSubmit(user);
+
+    await screen.findByRole("alert");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("never hands an off-site destination to onSignedIn", async () => {

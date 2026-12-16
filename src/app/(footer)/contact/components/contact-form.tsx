@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { toast } from "sonner";
 import { AlertCircle, Mail } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { showToast } from "@/lib/lazy-toast";
 import {
   FieldItem,
   FieldLabel,
@@ -48,7 +48,7 @@ const ContactForm = () => {
           return;
         }
 
-        toast.success("Message sent. We'll be in touch soon.");
+        await showToast("success", "Message sent. We'll be in touch soon.");
         formApi.reset();
       } catch (error) {
         setSubmitError(contactRequestError(error));

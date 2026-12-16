@@ -294,15 +294,10 @@ function percentEncode(value: string): string {
 const dataApiUnsafeValueChars = /%(?:21|27|28|29|7E)/gi;
 
 /**
- * Rewrites canonical RQL for the Data API only. The Data API decodes each
- * value, re-encodes it with `encodeURIComponent` (which leaves `! ' ( ) ~`
- * raw) and parses the result again, so a value holding one of those
- * characters is HTTP 400 however it is encoded (`5'UTR` feature IDs, the
- * `262(1)S` serology sample). Outside quotes, Solr's single-character wildcard
- * `?` matches the character instead. Inside quotes the wildcard is unreliable
- * (a phrase on a tokenized field can match another row), so a quoted value
- * keeps its encoding and its visible error. Browser URLs and URL state keep the
- * real value; only the request leaving the server is rewritten.
+ * Rewrites canonical RQL for the request leaving the server only; browser URLs keep the real value.
+ * The Data API re-encodes values with `encodeURIComponent`, leaving `! ' ( ) ~` raw (a 400), so
+ * they become Solr's `?` wildcard outside quotes; a quoted value keeps its encoding
+ * (docs/architecture.md → Data API gateway contract).
  */
 export function upstreamRql(rql: string): string {
   return rql
@@ -450,18 +445,11 @@ function otherNamesPhrase(keyword: string): string | undefined {
 }
 
 /**
- * Taxonomy's `keyword()` text field holds `taxon_name` but not `other_names`,
- * and a stored name often omits the abbreviation people search by: taxon
- * 2697049 is "Severe acute respiratory syndrome coronavirus 2", and
- * "SARS-CoV-2" is only among its other names. So plain words also match as one
- * phrase in `other_names` (tokenized and case-insensitive, so `SARS CoV 2`
- * finds "SARS-CoV-2"). Text with an operator, a negation, a quoted phrase, a
- * wildcard or a `|` keeps its keyword clause alone, since one phrase of its
- * words would not mean what was typed.
- * The phrase's quotes travel as `%22`, as a keyword phrase's do: the Data API
- * rejects a raw `"` in a POSTed query and misreads one in a GET.
- * The Taxa search card and the `/taxonomy?keyword=` list both build their
- * predicate here, so the card counts the list's rows.
+ * Taxonomy's `keyword()` omits `other_names`, so plain words also match as one
+ * phrase there; any operator, negation, quote, wildcard or `|` keeps the
+ * keyword clause alone.
+ * The phrase's quotes travel as `%22`, as the Data API misreads a raw `"`; the
+ * Taxa card and the list share this predicate.
  */
 export function taxonomyKeywordClause(
   keyword: string,

@@ -36,12 +36,7 @@ function Chips() {
 }
 
 /**
- * violet-light's `--primary` is under 4.5:1 as text on the card and under it as
- * a fill behind `--primary-foreground` (4.01:1, every primary button in that
- * theme), so a lit chip there (`field-active`: 3.73:1, as `theme-contrast.test.ts`
- * notes; a lit preset: `default`) fails with the theme, not with this page. Only
- * those nodes lose the contrast check, only in that theme, until its token is
- * fixed; every other node and rule is still checked.
+ * violet-light's `--primary` is under 4.5:1 as text and as a fill behind `--primary-foreground` (4.01:1), so a lit chip there (`field-active`, 3.73:1; a lit preset, `default`) fails with the theme, not this page. Only those nodes skip the contrast check, in that theme only, until its token is fixed.
  */
 function withoutVioletPrimaryGap(violations: Result[]): Result[] {
   return violations

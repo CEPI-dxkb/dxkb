@@ -7,14 +7,10 @@ export type GenomeGroupHrefResult =
   | { ok: false; message: string };
 
 /**
- * The Genome list scoped to a genome group's members, the React counterpart of
- * BV-BRC's `/view/GenomeGroup/<path>`. It delegates to `genomesHrefFromIds`,
- * the builder the table selection's GENOMES action uses, so both open the same
- * link; the list lands on its Genomes tab by default, not Overview, whose
- * charts read the Data API without the user's token and would miss a group's
- * private genomes. The list's RQL takes explicit ids only (no
- * `GenomeGroup(path)`), capped at `maxRqlInValues`, so an empty or oversized
- * group is a message instead, as is a link too long to open safely.
+ * The Genome list for a genome group's members (BV-BRC's `/view/GenomeGroup/<path>`), built by
+ * `genomesHrefFromIds` and landing on Genomes, not Overview, whose charts read the Data API
+ * anonymously and would miss private genomes. Its RQL takes only explicit ids, capped at
+ * `maxRqlInValues`, so an empty or oversized group is a message.
  */
 export function genomeGroupHref(
   genomeIds: readonly string[],

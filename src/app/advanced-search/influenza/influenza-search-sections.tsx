@@ -43,18 +43,8 @@ export interface FluOptionSectionProps extends FluSectionProps {
   visibility: FluFieldVisibility;
 }
 
-// ---------------------------------------------------------------------------
-// Cards
-// ---------------------------------------------------------------------------
-
 /**
- * One of the form's cards, built like a service form's (`ServiceCardHeader`,
- * `ServiceCardTitle`, `ServiceCardContent`). The title is a `div`, as on every
- * service page, so the outline's level-2 headings stay the Refine Search
- * sections'; the card is a group its title names, so a screen reader still hears
- * where a field sits. `titleAside` sits on the title's line, at its right end,
- * and wraps under the title when the card is too narrow for both (the Search
- * Type card's presets), so it costs the card no height on a wide screen.
+ * One of the form's cards. The title is a `div` as on every service page, so the level-2 headings stay the Refine Search sections', and the card is a group its title names; `titleAside` shares the title's line and wraps under it when the card is narrow.
  */
 export function FluCard({
   id,
@@ -85,10 +75,6 @@ export function FluCard({
     </Card>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Small fields
-// ---------------------------------------------------------------------------
 
 export function CheckboxField({
   id,
@@ -301,10 +287,6 @@ export function FluGeographyFields({ state, onChange, options, visibility }: Flu
   );
 }
 
-// ---------------------------------------------------------------------------
-// Dates
-// ---------------------------------------------------------------------------
-
 const fullDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** The calendar's selected day: only a complete, real `YYYY-MM-DD` names one. */
@@ -355,11 +337,9 @@ export function FluDateField({
       <ServiceLabel htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
         {label}
       </ServiceLabel>
-      {/* The popup is rendered outside InputGroup on purpose. It is portaled,
-          but React still bubbles its events through the component tree, and
-          InputGroupAddon focuses the text box on any click that is not on a
-          button: a click on the calendar's month or year select would move
-          focus away and close the select's list the moment it opens. */}
+      {/* The popup sits outside InputGroup on purpose: React bubbles a portaled popup's events through the tree,
+          and InputGroupAddon focuses the text box on any non-button click, which would close the calendar's
+          month or year select the moment it opens. */}
       <Popover open={open} onOpenChange={setOpen}>
         <InputGroup variant="filled">
           <InputGroupInput
@@ -408,13 +388,7 @@ export function FluDateField({
 const fullCollectionDateLabel = "Full collection dates only (YYYY-MM-DD)";
 
 /**
- * The date row: From, To, Season and the full-dates checkbox as its fourth
- * column. The checkbox item has no label above it, so from `sm` it is pushed
- * down by a label's height and its gap (14px + 8px, `sm:pt-5.5`) and its box is
- * as tall as an input (`sm:h-8`): it stays level with the inputs even when an
- * invalid date adds its hint under them. The visible label is shortened to fit
- * the column; the rest of the wording follows it as screen-reader text, so the
- * accessible name starts with what is shown, and the title holds the full text.
+ * The full-dates checkbox has no label above it, so it is pushed down a label's height plus gap (14px + 8px, `sm:pt-5.5`) and sized as an input (`sm:h-8`) to stay level, even when a date hint shows. A screen-reader suffix keeps the accessible name starting with the visible label.
  */
 export function FluCollectionFields({ state, onChange, options }: FluOptionSectionProps) {
   return (
@@ -469,10 +443,6 @@ export function FluCollectionFields({ state, onChange, options }: FluOptionSecti
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Strain, length, accessions
-// ---------------------------------------------------------------------------
 
 export function FluStrainLengthFields({
   state,
@@ -571,10 +541,6 @@ export function FluAccessionsField({ state, onChange }: FluSectionProps) {
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Search feedback
-// ---------------------------------------------------------------------------
 
 /**
  * Why Search did not run: every message from `buildInfluenzaSearch`, as written.

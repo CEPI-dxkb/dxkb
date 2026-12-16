@@ -28,18 +28,8 @@ import {
   FluStrainLengthFields,
 } from "./influenza-search-sections";
 
-// ---------------------------------------------------------------------------
-// The two kinds of section
-// ---------------------------------------------------------------------------
-
 /**
- * The one collapsible section, "Advanced options" (`influenza-search-advanced.tsx`),
- * in the service forms' look (`ServiceCollapsible`: a bordered box whose tinted bar,
- * title and chevron open it; compare BLAST's "Advanced Options"). The title is a
- * level-2 heading around the bar's button (the disclosure pattern: the heading keeps
- * its level, the button its role), and the panel is a region the button names. A
- * closed panel is unmounted, and its fields still filter with what they hold: the
- * state, not the DOM, is the search.
+ * The collapsible "Advanced options" section in the service forms' look (`ServiceCollapsible`); the heading wraps the trigger button (the disclosure pattern). A closed panel is unmounted, yet its fields still filter with what they hold: the state, not the DOM, is the search.
  */
 export function FluCollapsibleSection({
   title,
@@ -72,16 +62,7 @@ export function FluCollapsibleSection({
 }
 
 /**
- * A section that is always open: the service forms' group heading inside a card
- * (`ServiceLibraryHeader`: a title and a rule), with its fields under it. The
- * title is a native level-2 heading, so the outline reads the same as the
- * collapsible's; the section is a group its title names, as `FluCard` is. The
- * title is `text-base font-semibold` (the step Assembly's advanced-option groups
- * take, `AssemblyAdvancedSection`), one size under the card title and heavier
- * than the 14px `font-medium` field labels beneath it, so only the rule no longer
- * has to say it is a heading; `leading-none` keeps the row as tight as a label's.
- * `help` puts an info button (`FluHelpTip`) beside the title, and describes the
- * group with a screen-reader copy of it (a tooltip is not read with the group).
+ * An always-open group: a `ServiceLibraryHeader` title (a native level-2 heading like the collapsible's, one size under the card title) over its fields. `help` adds an info button plus a screen-reader copy through `aria-describedby`, because a tooltip is not read with the group.
  */
 function FluPlainSection({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   const titleId = useId();
@@ -114,10 +95,6 @@ function FluPlainSection({ title, help, children }: { title: string; help?: stri
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Protein
-// ---------------------------------------------------------------------------
 
 /** Gene and Product: protein searches only (`visibility.proteinSection`). */
 function ProteinFields({ state, onChange, options }: FluOptionSectionProps) {
@@ -159,10 +136,6 @@ function ProteinFields({ state, onChange, options }: FluOptionSectionProps) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Segments
-// ---------------------------------------------------------------------------
-
 /** The segment boxes the form shows: NA only while influenza A or B is selected. */
 function visibleSegments(hasNaSegment: boolean): FluSegment[] {
   return fluSegments.filter((segment) => segment !== "NA" || hasNaSegment);
@@ -199,10 +172,6 @@ function SegmentFields({ state, onChange, visibility }: FluOptionSectionProps) {
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Subtype and classification
-// ---------------------------------------------------------------------------
 
 const hSubtypeHelp =
   "Select up to 5 H subtypes. Selected H values match any one value; H and N filters combine. Full Subtype selections take precedence.";
@@ -375,19 +344,11 @@ function CladeFields({ state, onChange, options, visibility }: FluOptionSectionP
   );
 }
 
-// ---------------------------------------------------------------------------
-// The sections
-// ---------------------------------------------------------------------------
-
 /** The Required Segments hint, kept in the heading's help button. */
 const segmentsHelp = "Genomes must contain all selected segments.";
 
 /**
- * The Strain and Sequence, Protein, Required Segments and Subtype and
- * Classification sections, plain and always open. Strain and Sequence is always
- * there; each other section shows by the form's own visibility
- * (`fluFieldVisibility`), so a data type or virus type that has no use for one
- * leaves it out, and its fields with it.
+ * The plain, always-open Refine sections: Strain and Sequence always shows, and each other section follows `fluFieldVisibility`, so a data type or virus type with no use for it leaves out its fields too.
  */
 export function FluRefineSections(props: FluOptionSectionProps) {
   const { state, onChange, visibility } = props;

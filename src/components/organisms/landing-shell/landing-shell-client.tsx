@@ -207,11 +207,10 @@ export function LandingShellClient({
               </div>
             </div>
           ) : (
-            // Doc-style scroll region. -mr-gutter cancels the row's px-gutter so the
-            // scrollbar rides the viewport edge, and pr-gutter insets the content back
-            // to the header card. -ml-1/pl-1 keep borders and shadows off the left clip
-            // edge without indenting content. py-flow is the only offset from
-            // the header card (a tab root adds none of its own).
+            // Doc-style scroll region: -mr-gutter cancels the row's px-gutter so the
+            // scrollbar rides the viewport edge, pr-gutter insets the content back, and
+            // -ml-1/pl-1 keep left borders and shadows from clipping. py-flow is the
+            // only offset from the header card (a tab root adds none).
             <div
               ref={restoreHistoryScroll}
               data-testid="landing-scroll-region"

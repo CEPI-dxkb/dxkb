@@ -1,8 +1,6 @@
 /**
- * The legacy form's clears and visibility rules (legacy spec sections 3.2 to
- * 3.4), as pure functions over `FluSearchState`. `applyFluChange` merges a patch
- * and enforces every rule on the result, so the same state always normalizes to
- * itself and a field the form hides never reaches the query.
+ * The legacy form's clears and visibility rules, as pure functions over `FluSearchState`.
+ * `applyFluChange` merges a patch and enforces every rule on the result, so the same state always normalizes to itself and a field the form hides never reaches the query.
  */
 import { fluSegments } from "./options";
 import {
@@ -84,10 +82,7 @@ function selectedHNumbers(state: FluSearchState): Set<number> {
 }
 
 /**
- * State applies to the United States only (the State list is scoped to it, see
- * `option-lists.ts`), so the select shows only while a chosen country is the
- * United States, and then only for no continent or North America. The legacy
- * page also showed it while no country was chosen; DXKB does not.
+ * The State list is scoped to the United States (`option-lists.ts`), so the select shows only while a chosen country is the United States, and then only for no continent or North America.
  */
 function stateProvinceVisible(state: FluSearchState): boolean {
   const continent = state.geographicGroup.trim().toLowerCase();
@@ -137,26 +132,8 @@ function withoutUndefined(patch: Partial<FluSearchState>): Partial<FluSearchStat
 }
 
 /**
- * Merges `patch` into `state` and applies the legacy rules:
- *
- * - `virusTypes` is never empty (falls back to A) and stays in A, B, C, D order.
- *   Without A the H, N and Full subtypes and every clade field are empty; without
- *   B the influenza B subtype is empty; NA leaves `segments` unless A or B is on.
- * - Protein empties `segments` and `completeGenome`; any other type empties
- *   `gene` and `product`.
- * - "Complete genome only" on a genome search empties the length range.
- * - A clade field the H restriction hides is emptied, and so is `subclade`
- *   with its row: every clade field, Sub-clade included, goes with the row that
- *   hides it (the legacy form only hid a Sub-clade it kept, which kept
- *   filtering the search with no control to clear it).
- * - `stateProvince` is emptied while the State select is hidden, which is
- *   whenever the United States is not a chosen country (so removing it from the
- *   countries clears the state).
- * - A new `hostGroup` (or `geographicGroup`) empties `hostName` (or
- *   `isolationCountry`), unless the same patch sets them.
- * - Multi-selects hold at most `maxMultiSelect` distinct values.
- *
- * The result shares no array or row object with `state`.
+ * Merges `patch` into `state` and empties every field the form hides or disables, Sub-clade included, which would otherwise filter with no control to clear it.
+ * A new `hostGroup` or `geographicGroup` empties `hostName` or `isolationCountry` unless the same patch sets them; the result shares no array or row object with `state`.
  */
 export function applyFluChange(
   state: FluSearchState,

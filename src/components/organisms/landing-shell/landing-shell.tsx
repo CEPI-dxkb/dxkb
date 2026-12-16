@@ -23,7 +23,7 @@ interface OrganismLandingShellProps {
   header?: LandingHeaderProps;
   /**
    * Availability deltas merged onto `views` in the rail once they resolve
-   * (a data check that disables empty tabs). The active view is still chosen
+   * (a data check that disables empty tabs); the active view is still chosen
    * from `views`. Must not reject.
    */
   streamedAvailability?: Promise<TabAvailabilityMap<OrganismViewKey>>;
@@ -45,10 +45,9 @@ function toNavItems(
 }
 
 /**
- * What the page's table downloads are named after: the page's own name ("Bacteria",
- * a taxon's name, "All Organisms"). Never the bare `taxonId` on All Organisms, which
- * holds only the first of its roots; a taxon page names its taxon "Taxon <id>" when
- * it has no record, so the id is only a fallback for a blank name.
+ * What the page's table downloads are named after: its own name ("Bacteria", a
+ * taxon's name, "All Organisms"). Never the bare `taxonId` on All Organisms, which
+ * holds only the first of its roots; the id is only a fallback for a blank name.
  */
 function organismSubject(config: OrganismLandingConfig): string {
   return config.displayName.trim() || `taxon-${String(config.taxonId)}`;

@@ -76,12 +76,8 @@ function readOf(key: FluOptionKey, result: OptionResult | undefined): ListRead {
 }
 
 /**
- * Whether a Retry the user pressed is still waiting for its answer. TanStack
- * resets a query that never had data to `pending` when it reads again, so the
- * answer is a read that is no longer running whose error is gone or new; until
- * the read starts, the error is still the one the Retry replaces. A read held
- * back while the browser is offline (`isPaused`: not fetching, its error already
- * reset) has no answer either, and goes on running until the browser is back.
+ * Whether a Retry the user pressed still has no answer. TanStack resets a query that never had data to `pending` when it reads again,
+ * so the answer is a read no longer running whose error is gone or new; `isPaused` (offline) counts as running.
  */
 function retryRunning(read: ListRead, rql: string | undefined, pending: PendingRetry | undefined) {
   return (
@@ -126,23 +122,8 @@ function combineOptionResults(results: OptionResult[]): Record<FluOptionKey, Lis
 }
 
 /**
- * The facet-driven option lists of the Influenza Search form (continent,
- * season, subtypes, clades, hosts, countries, ...), read from the Data API
- * through the same-origin gateway.
- *
- * Each list is its own query, so one that fails reports its own error and
- * leaves the others as they are, and its `retry` reads that list only (the
- * error stays, `retrying`, until the read answers). Host reloads when `hostGroup` changes and
- * Country when `geographicGroup` does; State is always scoped to the United
- * States, and no list's scope follows the virus types (they only show or hide
- * lists). A list is read only while the form shows its control
- * (`fluFieldVisibility`): the influenza A subtype and clade lists with their
- * rows, the influenza B subtypes with influenza B, State with the State select
- * (once the United States is a chosen country), Source and Passage with the
- * advanced options, and `gene` and
- * `product` for a protein search; a hidden list reads as empty and not
- * loading. A list loading anew has no options until it arrives (`isLoading`),
- * as in the legacy form, which emptied Host while it reloaded.
+ * The facet-driven option lists of the Influenza Search form, one query per list so a failing list keeps its own error and its `retry` reads that list only.
+ * A list is read only while its control shows (`fluFieldVisibility`); a hidden one is empty, not loading (docs/architecture.md → Influenza Search).
  */
 export function useInfluenzaOptions(state: FluSearchState): FluOptions {
   const visible = fluFieldVisibility(state);
@@ -153,6 +134,7 @@ export function useInfluenzaOptions(state: FluSearchState): FluOptions {
     queries: fluOptionKeys.map((key) => {
       const { resource, request } = requests[key];
       return {
+        // No `placeholderData`: a re-scoped list shows no options until its own arrive, as the legacy form emptied Host while it reloaded.
         queryKey: ["influenza-options", key, request.rql] as const,
         queryFn: ({ signal }: { signal: AbortSignal }) =>
           repository.collection(resource, request, signal),

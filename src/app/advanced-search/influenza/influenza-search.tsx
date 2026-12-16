@@ -28,17 +28,7 @@ import {
 const barClearancePx = 22;
 
 /**
- * Scrolls a field that keyboard focus reached up out from under the pinned
- * Reset/Search bar. The form's scroll padding already does this where the
- * browser applies it to focus scrolling (Chromium); WebKit does not, and only
- * scrolls a field that is outside the viewport, so this covers it. A field
- * taller than the room above the bar is aligned by its top instead.
- *
- * Only a target inside the form's own DOM counts: React bubbles focus from a
- * portaled popup (a Select's options, the calendar) through the form, and
- * scrolling under an open list would move the page with every arrow key. The
- * caller leaves out pointer focus, whose scroll would land the mouse-up on
- * another element and lose the click.
+ * Scrolls a focused field out from under the pinned Reset/Search bar where scroll padding does not apply (WebKit). A target outside the form's own DOM is ignored: React bubbles focus from portaled popups, and scrolling under an open list would move the page with every arrow key.
  */
 function keepClearOfBar(form: HTMLElement, target: EventTarget, bar: HTMLElement | null) {
   if (!bar || !(target instanceof HTMLElement) || !form.contains(target) || bar.contains(target)) return;
@@ -50,13 +40,7 @@ function keepClearOfBar(form: HTMLElement, target: EventTarget, bar: HTMLElement
 }
 
 /**
- * Runs `done` once, when the press that just began ends. A mouse press focuses
- * at its pointerdown, so it ends at its `pointerup`. A touch or pen tap
- * focuses only after its `pointerup` (the compatibility `mousedown` that
- * follows it), so it ends at its `click`. Either ends at `pointercancel` (a
- * scroll gesture takes the pointer over). On the window, so a release outside
- * the form ends it too, and in the capture phase, so a `stopPropagation` below
- * cannot leave the flag standing.
+ * Runs `done` once when the press that just began ends: `pointerup` for a mouse, `click` for touch or pen (focus comes after `pointerup`), or `pointercancel`. Listens on the window in the capture phase, so a release outside the form counts and a `stopPropagation` cannot leave the flag up.
  */
 function afterPress(pointerType: string, done: () => void) {
   const endType = pointerType === "mouse" ? "pointerup" : "click";
@@ -70,11 +54,7 @@ function afterPress(pointerType: string, done: () => void) {
 }
 
 /**
- * The Influenza Search form (a port of the legacy BV-BRC `InfluenzaSearch`):
- * every edit goes through `applyFluChange`, so the state always obeys the
- * legacy clears, and Search opens the DXKB list `buildInfluenzaSearch` names.
- * The state is also kept in the address as `#fluSearch=` (`useInfluenzaHash`),
- * so a bookmark, the legacy page's URL and Back restore the filled form.
+ * The Influenza Search form, ported from the legacy BV-BRC page: every edit goes through `applyFluChange` so the state obeys the legacy clears, and the state lives in the address as `#fluSearch=` (`useInfluenzaHash`) so a bookmark, the legacy URL and Back restore it (docs/architecture.md → Influenza Search).
  */
 export function InfluenzaSearch() {
   const router = useRouter();
@@ -86,10 +66,9 @@ export function InfluenzaSearch() {
   const [failedSearches, setFailedSearches] = useState(0);
   const errorsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  // Set by a press in the form (a popup's too, through React) and cleared by the next focus or key,
-  // or when the press ends (`afterPress`): the focus a press starts comes from the pointer, which
-  // `keepClearOfBar` must not scroll, but a press on something that takes no focus must not leave the
-  // flag up for a keyboard Tab that enters the form later.
+  // Set by a press in the form or its popups, cleared by the next focus, key or press end (`afterPress`).
+  // The focus handler skips `keepClearOfBar` for pointer focus, whose scroll would lose the click;
+  // the press-end reset keeps a focus-less press from muting a later Tab.
   const pointerPressRef = useRef(false);
   useEffect(() => {
     if (failedSearches === 0) return;
@@ -154,13 +133,9 @@ export function InfluenzaSearch() {
         title="Search Influenza Data"
         description="Search influenza genomes and proteins using subtype, host, geography, date, and sequence metadata."
       />
-      {/* While the form is on the page, the document's scroll padding (80px) keeps every
-          focus stop clear of the pinned Reset/Search bar (58px tall at the viewport's
-          bottom): a Tab that lands under the bar scrolls the field above it (WCAG 2.4.11),
-          and so does the focus a failed Search moves to its errors. Scroll padding on the
-          scroller, not scroll margin on the fields: a textarea reveals its caret and
-          ignores its own scroll margin. `keepClearOfBar` does the same for keyboard focus
-          where the browser ignores scroll padding when focus moves (WebKit). */}
+      {/* The form sets 80px of root scroll padding so a focused field clears the 58px pinned Reset/Search bar
+          (WCAG 2.4.11). It is padding, not scroll margin, because a textarea reveals its caret and ignores its
+          own margin; `keepClearOfBar` covers WebKit, which ignores the padding on focus moves. */}
       <form
         onSubmit={handleSubmit}
         onPointerDown={(event) => {

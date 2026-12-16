@@ -45,10 +45,10 @@ export interface SearchableSelectProps {
 }
 
 /**
- * A type-ahead single select for long lists: the box shows the chosen option,
- * typing narrows the list, and the first entry ("Any") or emptying the box
- * clears the choice. Text that matches no pick is dropped when the box is
- * left, so the value is always an option, "Any", or a value restored as is.
+ * A type-ahead single select for long lists: typing narrows the list, and
+ * "Any" or an emptied box clears the choice. Text that matches no pick is
+ * dropped when the box is left, so the value is always an option, "Any", or a
+ * value restored as is.
  */
 export function SearchableSelect({
   id,

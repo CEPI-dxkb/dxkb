@@ -5,11 +5,9 @@ import {
 } from "@/lib/views/collection-state";
 
 /**
- * The URL params the organism tabs own, in a form that crosses the server-to-client
- * boundary: plain strings and a boolean. `OrganismLandingShell` (a Server Component)
- * builds it from every tab's collection options, so the client shell never imports
- * a view module (each `*CollectionOptions` is built from the view's `fields.ts`,
- * which brings its datafields map and zod into the first load).
+ * The URL params the organism tabs own, as plain strings and a boolean so they
+ * cross the server-to-client boundary: the client shell must not import a view
+ * module, whose `fields.ts` brings its datafields map and zod into the first load.
  */
 export interface ManagedParams {
   /** Every tab's `friendlyFilters` names, each once. */
@@ -33,11 +31,10 @@ export function managedParamsFor(
 }
 
 /**
- * Client side: deletes the params the tabs own, so a tab switch leaves none of
- * the leaving tab's state to reactivate in a view that recognizes the same key.
- * "Managed" is still defined by `collectionManagedParamNames` (the shared params,
- * the friendly filters, and `filter` while it holds a legacy rql), which this
- * reads through an options object that has only the two fields it looks at.
+ * Deletes the params the tabs own, so a tab switch leaves none of the leaving
+ * tab's state to reactivate in a view that recognizes the same key. Reads
+ * `collectionManagedParamNames` through an options object with only the two
+ * fields it looks at.
  */
 export function deleteManagedParams(
   params: URLSearchParams,

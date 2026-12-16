@@ -7,7 +7,7 @@ import { expectHydrated } from "./hydration";
 export const influenzaSearchPath = "/advanced-search/influenza";
 const legacyInfluenzaSearchPath = "/searches/InfluenzaSearch";
 
-/** The `fluSearch` payload the ticket's bookmark carries (the legacy page's v1 hash). */
+/** The `fluSearch` payload of a legacy page v1 bookmark. */
 export const ticketFluSearch = {
   version: 1,
   dataType: "genome",
@@ -159,13 +159,7 @@ export class InfluenzaSearchPage {
   }
 
   /**
-   * Types into a multi-select or select and picks the option named `option`.
-   * A single select closes its list after the pick; a multi-select keeps it
-   * open, with the typed text kept and selected (up to 5 values can be
-   * chosen; `fill` replaces that text on the next pick), so a step that goes on to another
-   * control, or looks for a chip or the Search button by role (Base UI hides
-   * the rest of the page from assistive tech while a list is open), calls
-   * `closeList()` first.
+   * Types into a select and picks `option`. A multi-select keeps its list open (typed text stays selected, so `fill` replaces it on the next pick), and Base UI hides the rest of the page from assistive tech meanwhile, so call `closeList()` before moving on or querying by role.
    */
   async pickOption(input: Locator, text: string, option: string): Promise<void> {
     await input.click();
@@ -187,13 +181,7 @@ export class InfluenzaSearchPage {
   }
 
   /**
-   * Waits for the list the search opened (the genome list, or the feature list
-   * for a Protein search) and returns its `rql`, decoded the way the list reads
-   * it. The browser URL carries it readable (`eq(subtype,H5N1)`), so the
-   * assertion is on the address, not on the form. It also waits for the list's
-   * first row (the mocked Data API answers every genome or feature read with
-   * its fixture record), so no read is still in flight when the test ends and
-   * its teardown drops the mocks.
+   * Waits for the genome or feature list the search opened and returns its decoded `rql`, read from the address (readable, `eq(subtype,H5N1)`), not the form. It also waits for the first row, so no read is still in flight when the test ends and its teardown drops the mocks.
    */
   async expectListRql(list: "genome" | "feature" = "genome"): Promise<string> {
     await this.page.waitForURL(list === "genome" ? /\/genome\?rql=/ : /\/feature\?rql=/);

@@ -280,12 +280,9 @@ describe("layout spacing scale", () => {
     expect(source.match(/gap-flow/g) ?? []).toHaveLength(2);
   });
 
-  // The Workspace page: the header card sits on the gutter with the flow offset under the
-  // navbar; the row under it holds the table card and the rail-and-panel card (the
-  // `ActionPanelShell` card), on the gutter both sides and one flow above and below, as the Jobs
-  // row is; the loading skeleton reserves the header card's height for its place and lays out
-  // the same row with the real shell (open or closed as the user left it), so the page does not
-  // jump when it loads.
+  // The Workspace page: the header card sits on the gutter, and the row under it (the table
+  // card beside the `ActionPanelShell` card) sits one flow below it, as the Jobs row does. The
+  // loading skeleton mirrors the row, so the page does not jump.
   it("pins the Workspace header, table row and skeleton call sites", () => {
     const source = read(
       "src/components/workspace/workspace-browser-presentation.tsx",
@@ -371,8 +368,7 @@ describe("layout spacing scale", () => {
   // The Jobs page has no shell: its root (and its loading placeholder, which
   // repeats it) owns the gutter, the offset under the navbar (the jobs layout's
   // `main` has none, since the job page below it sets its own), the flow gap
-  // between the header card and the table, and the bottom offset. Its title is
-  // the shared `PageHeader` card, and the old band above the table is gone.
+  // and the bottom offset.
   it("sits the Jobs page on the gutter and flow tokens, loaded and loading", () => {
     const root = 'className="flex min-h-0 flex-1 flex-col gap-flow px-gutter py-flow"';
     const browser = readSource("src/components/jobs/jobs-browser.tsx");
@@ -385,12 +381,10 @@ describe("layout spacing scale", () => {
     expect(page).not.toContain("space-y-flow px-gutter py-3");
   });
 
-  // A title-only `PageHeader` card is 70px below `sm` and 78px from it (label,
-  // one title line and the card's padding), so each
-  // loading placeholder for it is `h-17.5 sm:h-19.5` and the page does not move when
-  // the header streams in. A details line adds a row (20px, plus its 4px
-  // margin) the placeholder does not carry; a trail shares the label row at `sm`
-  // and up, so it adds none. Retune these with `PageHeader`.
+  // A title-only `PageHeader` card is 70px below `sm` and 78px from it, so each
+  // loading placeholder is `h-17.5 sm:h-19.5` and the page does not move. A
+  // details line adds a row (20px plus its 4px margin) the placeholder does not
+  // carry; retune these with `PageHeader`.
   it.each([
     "src/app/organisms/loading.tsx",
     "src/app/(views)/taxonomy/[taxonId]/loading.tsx",

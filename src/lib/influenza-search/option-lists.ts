@@ -1,13 +1,6 @@
 /**
- * Where each facet-driven option list of the Influenza Search form comes from:
- * the Data API resource and field it counts, the RQL scope, and how its values
- * are cleaned. Pure; `useInfluenzaOptions` runs the requests.
- *
- * The lists do not follow the selected virus types (so toggling A or B does not
- * refetch, and Season shows every season). Two re-scope by a form field, as in
- * the legacy page: Host by Host Group and Country by Continent. State has a fixed
- * scope: the United States, the only country whose states the form searches (the
- * select shows only while the United States is a chosen country).
+ * Where each facet-driven option list of the Influenza Search form comes from: the Data API resource and field it counts, its RQL scope and its cleanup.
+ * Pure; `useInfluenzaOptions` runs the requests.
  */
 import type { CollectionRequest, FacetBucket } from "@/lib/data-api/types";
 import { maxFacetLimit } from "@/lib/data-api/types";
@@ -62,11 +55,8 @@ export interface FluOptionList {
 export type FluOptions = Record<FluOptionKey, FluOptionList>;
 
 /**
- * A record holding `read(key)` for every key (a `FluOptions` when `read` gives
- * lists). Each key is written out, not looped over `fluOptionKeys`
- * (`Object.fromEntries` types its result as a plain string-keyed record, which
- * takes a cast to become one), so a key added to `fluOptionKeys` without a line
- * here fails to compile.
+ * A record holding `read(key)` for every key.
+ * Each key is written out rather than looped over `fluOptionKeys` (`Object.fromEntries` needs a cast), so a key added without a line here fails to compile.
  */
 export function mapFluOptions<T>(read: (key: FluOptionKey) => T): Record<FluOptionKey, T> {
   return {
@@ -108,6 +98,10 @@ interface FluOptionSource {
   clean: (options: readonly FluOption[]) => FluOption[];
 }
 
+/**
+ * Lists ignore the selected virus types, so toggling A or B refetches nothing and Season shows every season.
+ * Host re-scopes by Host Group and Country by Continent; State is fixed to the United States.
+ */
 export const fluOptionSources: Readonly<Record<FluOptionKey, FluOptionSource>> = {
   fullSubtype: { resource: "genome", field: "subtype", scope: "fluA", clean: cleanSubtypeOptions },
   fluBSubtype: { resource: "genome", field: "subtype", scope: "fluB", clean: cleanFacetOptions },
@@ -160,7 +154,7 @@ const proteinScopeClause = rqlAnd(
   "in(feature_type,(CDS,mat_peptide))",
 );
 
-/** The group, or nothing when the form's select is on "Any". */
+/** The group, or nothing when the form's select is on "Any"; `eqClause` writes it, so a value scopes a list exactly as it filters. */
 function withValue(base: string, field: string, value: string): string {
   const clause = eqClause(field, value);
   return clause === undefined ? base : rqlAnd(base, clause);
@@ -195,11 +189,8 @@ export function fluOptionEnabled(key: FluOptionKey, state: FluSearchState): bool
 }
 
 /**
- * Whether the form shows the list's control, so the list is worth a request
- * (`useInfluenzaOptions` reads only these). The legacy page read every list on
- * load (14 facet reads); the others wait until their control appears. `visible`
- * is `fluFieldVisibility(state)`, passed in so a caller asking about every list
- * computes it once.
+ * Whether the form shows the list's control, so the list is worth a request.
+ * `visible` is `fluFieldVisibility(state)`, passed in so a caller asking about every list computes it once.
  */
 export function fluOptionShown(
   key: FluOptionKey,

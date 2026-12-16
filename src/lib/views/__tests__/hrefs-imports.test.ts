@@ -7,11 +7,10 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 const libDir = resolve(__dirname, "..", "..");
 
-// `data-api/rql` pulls zod and the datafields maps. The href builders reach
-// the first load of every page that links to a list view (the workspace
-// browser, `/viewer/msa`), so they take `maxRqlInValues` from `data-api/limits`
-// instead. `views/rql` (the browser-safe `escapeRqlValue`) is a different
-// module and stays allowed.
+// `data-api/rql` pulls zod and the datafields maps into the first load of every
+// page that links to a list view (the workspace browser, `/viewer/msa`), so the
+// href builders take `maxRqlInValues` from `data-api/limits`; `views/rql` (the
+// browser-safe `escapeRqlValue`) stays allowed.
 const dataApiRqlModule = /^@\/lib\/data-api\/rql(?:\.tsx?)?$/;
 
 // `genome-group-href` imports `collection-selection`, so all three must stay

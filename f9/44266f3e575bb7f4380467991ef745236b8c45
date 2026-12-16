@@ -1,0 +1,243 @@
+.github/workflows/pnpm-a11y.yml
+  s_4295236e019add::t_a36752811a7620 5-7
+  s_4295236e019add::t_c49c2868f568da 53-56,115-118,163-166,211-214
+  s_4295236e019add::t_a4e0be96b98e07 29
+  s_4295236e019add::t_e18efc1d0a57be 59-63
+.github/workflows/pnpm-test.yml
+  s_4295236e019add::t_72f5cc5c923a4f 5-7
+src/lib/overview-charts.ts
+  s_4295236e019add::t_7e76fc01598ee6 29
+e2e/tests/resource-collection-density.spec.ts
+  s_4295236e019add::t_0413f84e9012ff 13-14
+src/lib/lazy-module.ts
+  s_4295236e019add::t_54e2665bbc6ad6 35-37
+src/lib/e2e-fixtures/records.ts
+  s_4295236e019add::t_b9cd40a82a3864 1013
+  s_4295236e019add::t_1a124d748f95d3 1002-1005
+  s_4295236e019add::t_5b1f3d4b8233c4 1010-1012
+  s_4295236e019add::t_92a8c948e99395 1014
+e2e/pages/msa-viewer-page.ts
+  s_4295236e019add::t_e0f6a959178048 103-105,107-108
+src/lib/relative-date.ts
+  s_4295236e019add::t_07408a50d16a73 36-37
+  s_4295236e019add::t_96ac77269c3e88 38
+e2e/pages/job-page.ts
+  s_4295236e019add::t_5f303400b4ea24 94-96
+  s_4295236e019add::t_e1c3092612e792 383-385
+  s_4295236e019add::t_063779464ac6c2 25-27
+  s_4295236e019add::t_dc418e6a4c024c 355-357
+  s_4295236e019add::t_31a5ebac2a2d68 206-208
+  s_4295236e019add::t_8fabc0f8f5b6cc 392-394
+  s_4295236e019add::t_d6a5744795cd46 436-438
+  s_4295236e019add::t_00cdd8bef7875f 332-333
+.github/workflows/pnpm-build.yml
+  s_4295236e019add::t_64935f54a58711 5-7
+e2e/pages/vaxpipe-run-page.ts
+  s_4295236e019add::t_f627ccc978fa3f 100-103
+e2e/tests/workspace-rail.spec.ts
+  s_4295236e019add::t_27a9194b161fb1 38-40
+e2e/tests/services/vaxpipe-results.spec.ts
+  s_4295236e019add::t_72d1f30d5f63a7 111
+  s_4295236e019add::t_6a3bc7b5d3e5c0 20-27
+  s_4295236e019add::t_dae926f08843ad 289-290
+  s_4295236e019add::t_9620641849f631 492-494
+  s_4295236e019add::t_292e86ec836ca4 408-410
+.github/workflows/pnpm-lint.yml
+  s_4295236e019add::t_51150138f66489 5-7
+vitest.setup.ts
+  s_4295236e019add::t_c3079a6f730965 16-18
+e2e/tests/resource-collection-selection.spec.ts
+  s_4295236e019add::t_c56193bc1effaa 295-297
+  s_4295236e019add::t_e9f62f0fa9d73c 250-252
+  s_4295236e019add::t_d2e5998e6ec25a 336-338
+  s_4295236e019add::t_3324d05d071b6c 222-224
+  s_4295236e019add::t_93ce536ec557cf 19
+e2e/support/rsc-requests.ts
+  s_4295236e019add::t_78c562d5e13e26 52-54
+  s_4295236e019add::t_4dbaafe8f1c581 4-5,7
+  s_4295236e019add::t_9b69526cfbe206 12-15
+  s_4295236e019add::t_54e2665bbc6ad6 6
+src/lib/number-format.ts
+  s_4295236e019add::t_f518ed242c0f48 2-5
+e2e/scripts/har-overrides.ts
+  s_4295236e019add::t_fee706af8e6777 127-129
+src/test-helpers/codemirror-text.ts
+  s_4295236e019add::t_1c48ffee2e8ba3 56-58
+src/test-helpers/draw-all-virtualizer.ts
+  s_4295236e019add::t_ff70a523a59ac4 2-4,6,10
+e2e/pages/action-rail.ts
+  s_4295236e019add::t_a61cdcbdd6a9d7 72-75
+  s_4295236e019add::t_1d86790bdea2f8 212-215
+  s_4295236e019add::t_0fec4e9dbc9bd6 41-44
+src/lib/formula-guard.ts
+  s_4295236e019add::t_0040b812338377 2-5
+e2e/auth/storage-state.ts
+  s_4295236e019add::t_078ba905b2e979 2-5
+src/lib/shared-cache.ts
+  s_4295236e019add::t_e3b32267a3d861 51-55
+src/test-helpers/file-table-body.ts
+  s_4295236e019add::t_1e016b8e559f34 6-7
+  s_4295236e019add::t_6e951963b7724f 4-5
+e2e/pages/workspace-page.ts
+  s_4295236e019add::t_1cae8fc15e6c53 20-22
+  s_4295236e019add::t_a8521a855d9ef8 198-200
+  s_4295236e019add::t_e6407b631141ad 190-191
+  s_4295236e019add::t_3b74a34060b839 259
+e2e/pages/taxon-interactions-page.ts
+  s_4295236e019add::t_c2815f07028d6d 334-336
+  s_4295236e019add::t_54e2665bbc6ad6 90-92
+  s_4295236e019add::t_6859dfe3c3fcfb 99
+src/lib/table-layout.ts
+  s_4295236e019add::t_54e2665bbc6ad6 145-147
+e2e/fixtures/overrides/vaxpipe.ts
+  s_4295236e019add::t_58d555fa715e27 183-185
+  s_4295236e019add::t_a4c349ba08ff47 105-108
+  s_4295236e019add::t_183308cd7eff77 38-42
+e2e/scripts/record-har.ts
+  s_4295236e019add::t_c44f3cafbb6c6c 24-27
+.github/workflows/e2e-har-refresh.yml
+  s_4295236e019add::t_589ec09a0b5904 4-8
+e2e/fixtures/overrides/interactions.ts
+  s_4295236e019add::t_d1fc9502b6647a 90-93
+e2e/tests/jobs.spec.ts
+  s_4295236e019add::t_2c04622728d362 239-240
+e2e/tests/a11y/deep-tier.spec.ts
+  s_4295236e019add::t_f4253321aeab69 616-618
+e2e/support/tab-history.ts
+  s_4295236e019add::t_8ca59605dcaad1 3-6
+e2e/tests/services/genome-assembly.spec.ts
+  s_4295236e019add::t_5e5bab6b238b8b 116-118
+.github/workflows/pnpm-typecheck.yml
+  s_4295236e019add::t_060a3a8c6ae6ae 5-7
+e2e/tests/taxonomy-map.spec.ts
+  s_4295236e019add::t_357af2d8c3696c 31-33
+  s_4295236e019add::t_a252dfbd31fbb0 72-74
+  s_4295236e019add::t_300b402aadd70b 181-183
+src/test-helpers/upstream-failures.ts
+  s_4295236e019add::t_c454d79e09b788 61-63
+  s_4295236e019add::t_24e904fe93e133 68-70
+e2e/tests/fasta-dialog.spec.ts
+  s_4295236e019add::t_bab35659b67d41 15-17
+src/test-helpers/jsonrpc.ts
+  s_4295236e019add::t_ae064a8b513767 74
+  s_4295236e019add::t_54e2665bbc6ad6 36-38
+  s_4295236e019add::t_8f94f126e228dd 71-73
+e2e/pages/command-palette.ts
+  s_4295236e019add::t_3283adf9f3ca2d 12-14
+e2e/tests/blast-live-view.spec.ts
+  s_4295236e019add::t_a1864ab093c8dd 200
+  s_4295236e019add::t_0559661d6d731b 253-255
+  s_4295236e019add::t_fe449f8f40926c 21-22
+src/test-helpers/resizable.ts
+  s_4295236e019add::t_18c80ff46e05d5 59-62
+src/test-helpers/number-locale.ts
+  s_4295236e019add::t_d53c23a36e0207 2-5
+e2e/pages/vaxpipe-results.ts
+  s_4295236e019add::t_8a9b0ca7858149 14-18
+src/lib/copilot/tuck.ts
+  s_4295236e019add::t_86570debc816ed 1-2
+src/styles/molstar-theme.css
+  s_4295236e019add::t_9c1ff2a0b7ee90 26-29
+e2e/fixtures/overrides/jobs.ts
+  s_4295236e019add::t_fbd60556d6ae3c 363-366
+  s_4295236e019add::t_e0e70cc32f030f 589-591
+  s_4295236e019add::t_4c09216bdf23c2 510-512
+  s_4295236e019add::t_b6e7b96ad61d68 285-287
+  s_4295236e019add::t_8f00d28e22f4db 572-573
+e2e/pages/resource-collection-page.ts
+  s_4295236e019add::t_1cb25810f2cc4c 155-158
+e2e/pages/navbar.ts
+  s_4295236e019add::t_6d7357c90cb9b8 125-127
+  s_4295236e019add::t_3ed4c661cd7aac 116-118
+e2e/pages/taxon-page.ts
+  s_4295236e019add::t_30deaeb7680e63 91-93
+e2e/tests/job-page.spec.ts
+  s_4295236e019add::t_1f4a796289a046 38-40
+src/lib/copilot/focus-composer.ts
+  s_4295236e019add::t_d5745645fd6b4b 1-3
+src/lib/page-title.ts
+  s_4295236e019add::t_ee144288725ed6 2-5
+e2e/tests/table-panel-geometry.spec.ts
+  s_4295236e019add::t_dbfee8810fd179 136-138
+  s_4295236e019add::t_fce1f604adb305 253-254
+  s_4295236e019add::t_354c9bb8829f27 16-17
+  s_4295236e019add::t_54e2665bbc6ad6 15,18
+e2e/tests/taxonomy-disabled-tabs.spec.ts
+  s_4295236e019add::t_2a2bb05e307a5e 15-16
+e2e/tests/header-overflow.spec.ts
+  s_4295236e019add::t_a211465786a8ec 11
+  s_4295236e019add::t_b8c6c4c6cb9828 24-26
+e2e/support/focus-trail.ts
+  s_4295236e019add::t_5d4aadaa1c5035 16-19
+src/lib/e2e-fixtures/cepi-news.ts
+  s_4295236e019add::t_a3a92061129921 2-5
+e2e/fixtures/overrides/collection-pages.ts
+  s_4295236e019add::t_9e0067f928b748 45-48
+src/lib/e2e-fixtures/outages.ts
+  s_4295236e019add::t_3f7fb55c70fd41 2-3
+e2e/fixtures/overrides/compare-region.ts
+  s_4295236e019add::t_0d14c3e0daecf3 24-27
+src/lib/env.ts
+  s_4295236e019add::t_846b3d2fd81c88 10-13
+e2e/fixtures/overrides/workspace.ts
+  s_4295236e019add::t_f6cdcf8b08e719 482-484
+e2e/tests/services/tree-services.spec.ts
+  s_4295236e019add::t_f43111d1ce168d 25-27
+src/test-helpers/match-media.ts
+  s_4295236e019add::t_27849e8f59351e 2-3
+e2e/tests/services/vaxpipe-runs.spec.ts
+  s_4295236e019add::t_c9aa3ec7941815 27-29
+src/lib/fasta-text.ts
+  s_4295236e019add::t_03108ae03d5c44 38-41
+e2e/tests/services/vaxpipe-form.spec.ts
+  s_4295236e019add::t_ba6042d1878f92 12-14
+public/auspice-dark.css
+  s_4295236e019add::t_5deace9fad2057 178-180
+  s_4295236e019add::t_679325fe166a60 2-4
+  s_4295236e019add::t_55f53b2253b1b8 63-65
+  s_4295236e019add::t_70ddca759235dc 86-87
+  s_4295236e019add::t_3975a0be4c5745 281-282
+  s_4295236e019add::t_903e4a8f02ab3b 116-118
+  s_4295236e019add::t_b30496e4dd9579 206-207
+  s_4295236e019add::t_54e2665bbc6ad6 336-338
+  s_4295236e019add::t_64fa2a56157893 104-106,108
+  s_4295236e019add::t_4810a567ee91ab 241-243,245-247
+  s_4295236e019add::t_3a051e2c8e6240 145
+src/test-helpers/virtual-list-layout.ts
+  s_4295236e019add::t_859cbff93b07b8 4-7
+e2e/pages/collection-toolbar.ts
+  s_4295236e019add::t_367748777e63ee 156-159
+.github/workflows/pnpm-e2e.yml
+  s_4295236e019add::t_c929c8c05b03a2 65-68
+  s_4295236e019add::t_54e2665bbc6ad6 5-8
+src/lib/e2e-fixtures/gowe-runs.ts
+  s_4295236e019add::t_67c42a580381b7 2,8,10,12,14,16,18,20,22
+  s_4295236e019add::t_5872bdb08d317a 505
+e2e/tests/resource-collection-facets.spec.ts
+  s_4295236e019add::t_533b8afc365ff6 611-612
+  s_4295236e019add::t_d865af4fb85a3d 342
+  s_4295236e019add::t_bcc2cdcad395cd 13-14
+  s_4295236e019add::t_ae551d100c4813 427-428
+e2e/tests/organisms/interactions.spec.ts
+  s_4295236e019add::t_a9c243de09c5a0 329-331
+  s_4295236e019add::t_734bc24d81b99a 313-315
+  s_4295236e019add::t_5af5dde7425fbe 378-380
+e2e/scripts/start-webserver.mjs
+  s_4295236e019add::t_87468634d412fe 2-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f944266f3e575bb7f4380467991ef745236b8c45",
+  "prompts": {},
+  "sessions": {
+    "s_4295236e019add": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98f65579-9b5e-4a1c-8e0c-098b224618e3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

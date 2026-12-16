@@ -5,10 +5,9 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 const finderDir = resolve(__dirname, "..");
 
-// The results table brings in DataTable (TanStack Table and Virtual, the column
-// controls and the export code); a value import from the page or from the
-// results card puts it back in the route's first load. The card reaches it
-// through `LazyResultsTable`, which mounts it only once a search has started.
+// DataTable (TanStack Table and Virtual, the column controls, the export code)
+// stays out of the route's first load: the page and results card reach it only
+// through `LazyResultsTable`, which mounts it once a search has started.
 const resultsTableModule =
   /^@\/app\/services\/\(genomics\)\/similar-genome-finder\/results-table$/;
 const dataTableModule = /^@\/components\/shared\/data-table(?:-[a-z]+)?$/;

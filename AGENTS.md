@@ -51,6 +51,7 @@ Requires **Node v26** (`nvm use 26`, pinned in `.nvmrc`). `pnpm start` = prod se
 - Never restate the code or its names, narrate history or the change ("used to", "no longer", "now", a ticket or PR id as the explanation), mark sections, write multi-paragraph JSDoc, repeat a signature in `@param`/`@returns`, or leave commented-out code. Edit or delete the comment beside any line you change. No JSDoc is required.
 - Exempt from the cap, but still one line: tool directives (`eslint-disable-next-line … -- reason`, `@ts-expect-error -- reason`, `// @vitest-environment`) and a comment another rule here requires (the reason on a widened `oxlint.config.mts` contract). A temporary workaround may name its ticket only to say when to remove it.
 - An empty block that Oxlint accepts only because of its comment (`catch { /* storage unavailable */ }`) keeps a one-line comment.
+- `src/__tests__/comment-length.test.ts` enforces the cap on every `.ts`, `.tsx`, `.js` (and `.m`/`.c` variants), `.css` and YAML file that git tracks or does not ignore, with no allowlist, so an over-cap comment fails `pnpm test`. `:` and `;` do not end a sentence, and a code span, URL, `e.g.` or file name counts as one word.
 
 ### Error handling
 

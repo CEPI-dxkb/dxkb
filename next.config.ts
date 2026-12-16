@@ -8,18 +8,10 @@ import pkg from "./package.json" with { type: "json" };
 // silently 404).
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 
-// Next's Server Action CSRF check compares the browser's `Origin` with the
-// forwarded host. Behind a reverse proxy that forwards the backend address
-// instead of the public one, the two differ and every Server Action (sign-out
-// included) is rejected. The fix for that belongs in the proxy
-// (`X-Forwarded-Host: <public host>`); as a safety net, this deployment's own
-// public host, from `APP_BASE_URL` (the origin it already declares to the
-// BV-BRC services, `getAppBaseUrl`), is always accepted. Next loads `.env`
-// before this file, and the list is baked in at build time (the standalone
-// server serializes this config), so `APP_BASE_URL` must be set where
-// `next build` runs, not only where the server starts. Only an http(s) value
-// counts, as in `getAppBaseUrl`: `allowedOrigins` compares hosts alone, so
-// `ftp://other.example` would otherwise admit `other.example`.
+// Behind a proxy that forwards the backend host, Next's Server Action CSRF check
+// rejects every action (the real fix is `X-Forwarded-Host`), so the
+// `APP_BASE_URL` host is also accepted. It is baked in at build time, so
+// `APP_BASE_URL` must be set where `next build` runs.
 function appBaseHost(): string[] {
   const configured = process.env.APP_BASE_URL;
   if (!configured) return [];
@@ -30,6 +22,8 @@ function appBaseHost(): string[] {
     // `getAppBaseUrl` reports a malformed value where it is used.
     return [];
   }
+  // Only an http(s) value counts: `allowedOrigins` compares hosts alone, so
+  // `ftp://other.example` would admit `other.example`.
   return url.protocol === "http:" || url.protocol === "https:" ? [url.host] : [];
 }
 
@@ -74,13 +68,11 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // Legacy BV-BRC search pages that DXKB ports. `/searches/InfluenzaSearch`
-  // (alpha build) keeps its bookmarks in the URL fragment (`#fluSearch=...`);
-  // a 3xx whose `Location` has no fragment keeps the request's (RFC 9110
-  // 10.2.2; Fetch "HTTP-redirect fetch"), so the bookmark reaches the new page.
-  // Next matches a redirect source case-insensitively and strictly, and drops a
-  // trailing slash with its own internal redirect ahead of these, so one entry
-  // covers `/searches/influenzasearch/` as well (`next-config-redirects.test.ts`).
+  // A 3xx whose `Location` has no fragment keeps the request's (RFC 9110
+  // 10.2.2), so a legacy `/searches/InfluenzaSearch` bookmark (`#fluSearch=...`)
+  // reaches the new page. One entry covers other cases and a trailing slash,
+  // since Next matches sources case-insensitively and drops the slash itself
+  // (`next-config-redirects.test.ts`).
   redirects() {
     return [
       {
@@ -125,13 +117,10 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // The hosts `/_next/image` may fetch, one per image the app renders:
-  // CEPI news (`cepiImageBase`, src/lib/cepi-news.ts; /news and the home
-  // carousel) and the /news fallback items (src/app/(footer)/news/page.tsx).
-  // An unlisted host is answered with a 400 in production, and
-  // `NewsCardImage` then shows the CEPI logo; add a host here when one of
-  // those lists gains it. Never `hostname: "*"`: it turns
-  // the optimiser into a public image proxy and cache.
+  // One host per remote image source the app renders (CEPI news in
+  // `src/lib/cepi-news.ts`, the /news fallbacks); an unlisted host is a 400 in
+  // production and `NewsCardImage` shows the CEPI logo. Never `hostname: "*"`:
+  // it turns the optimiser into a public image proxy.
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [25, 50, 75, 80, 90, 100],

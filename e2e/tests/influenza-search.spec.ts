@@ -108,7 +108,7 @@ test.describe("Influenza Search", () => {
   test.describe("legacy bookmark", () => {
     const ticketPayload = JSON.stringify(ticketFluSearch);
     const bookmarks = [
-      // The hash as the ticket pastes it, and as a browser or a chat client leaves it.
+      // The hash as pasted, and as a browser or a chat client leaves it.
       { name: "as pasted", hash: `#fluSearch=${ticketPayload}` },
       {
         name: "percent-encoded",
@@ -239,10 +239,8 @@ test.describe("Influenza Search", () => {
       await page.keyboard.press("Tab");
       await expect(form.optionList).toBeHidden();
       await expect(form.hostGroup).not.toBeFocused();
-      // Focus moved on to the next control, not stuck in the box or lost to the
-      // body. The Host label's help button is a tab stop in Chromium, Firefox
-      // and WebKit on Linux, but not in macOS Safari (its default skips
-      // buttons), so the next stop is the help button or the Host box itself.
+      // Focus moved on, not stuck in the box or lost to the body. The Host help button is a tab stop
+      // everywhere but macOS Safari (its default skips buttons), so the next stop is it or the Host box.
       const isActive = (element: Element) => element === document.activeElement;
       await expect
         .poll(async () => (await form.helpButton("Host").evaluate(isActive)) || (await form.host.evaluate(isActive)))

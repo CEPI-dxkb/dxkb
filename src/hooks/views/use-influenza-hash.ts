@@ -22,13 +22,8 @@ function readFluHash(): { state: FluSearchState; notice: string | null } | null 
 }
 
 /**
- * Writes `state` as the `fluSearch` param of the address (keeping the path, the
- * query and the other hash params) with `replaceState`, so typing adds no
- * history entry. Returns the notice to show (the state is too large for an
- * address, or the browser refused the write; `null` when it was written) and
- * whether the browser `refused` it, which leaves the address as it was, so the
- * state is not in step with it and a later save must try again.
- * The default state removes the param. Browser only.
+ * Writes `state` as the `fluSearch` hash param with `replaceState`, so typing adds no history entry.
+ * Returns the notice to show and whether the browser `refused`, which leaves the address as it was, so a later save must try again.
  */
 function writeFluHash(state: FluSearchState): { notice: string | null; refused: boolean } {
   const { hash, tooLarge } = serializeFluHash(state, window.location.hash);
@@ -48,38 +43,8 @@ function writeFluHash(state: FluSearchState): { notice: string | null; refused: 
 }
 
 /**
- * Keeps the Influenza Search form and the `#fluSearch=` bookmark of the address
- * in step (the legacy page's `fluSearch` v1 hash, restored from a bookmark, the
- * ticket's URL or the old page's address):
- *
- * - Once after mount, the address is read and `onRestore` receives its state
- *   (and `onNotice` the note for a bookmark that could not be restored in
- *   full). It is never read while rendering (the server has no address, so the
- *   first render is always the default form), and what it holds is kept even
- *   when an option list lacks it.
- * - While the form stays mounted it follows the address the same way when the
- *   document's fragment changes under it (`hashchange`, `popstate`: another
- *   bookmark pasted into the address bar, Back or Forward between hash
- *   entries). `replaceState` fires neither, so every event is external. The
- *   write pending then was made against another entry and is dropped; the
- *   restore goes through the same normalizer and writes nothing back. An
- *   address with no valid `fluSearch` (an unrelated anchor, or a bookmark that
- *   does not parse) leaves the form as it is and writes nothing by itself, but
- *   the address no longer holds the form's state: the next `saveNow` writes it
- *   (Search, so Back returns to the form), whatever it was last in step with.
- * - Every later change of `state` is written after `fluHashDebounceMs` of calm.
- *   The restore itself writes nothing, and a form never edited leaves the
- *   address as it found it. Each write calls `onNotice` with its outcome: the
- *   state does not fit an address, the browser refused, or `null`, which also
- *   drops the restore's note.
- * - The returned `saveNow(state)` writes at once (before Search navigates away,
- *   so Back returns to the filled form). A write the browser refuses leaves the
- *   state out of step with the address, so the next `saveNow` tries it again.
- *   A write left pending when the form unmounts is dropped, never flushed: by
- *   then the address may already be another page's.
- *
- * The form owns the notice and the state, so both callbacks are the form's:
- * `onNotice` must be stable (a state setter), as the write depends on it.
+ * Keeps the Influenza Search form and the `#fluSearch=` bookmark in step: restores once after mount and on `hashchange`/`popstate`, writes later changes after `fluHashDebounceMs` of calm.
+ * `saveNow` writes at once, before Search navigates; `onNotice` must be stable (docs/architecture.md → Influenza Search).
  */
 export function useInfluenzaHash(
   state: FluSearchState,
@@ -92,14 +57,12 @@ export function useInfluenzaHash(
   },
 ): (state: FluSearchState) => void {
   // The state the address holds, or was just given: a render with it writes nothing.
-  // `null` once the address holds no search of the form's (it moved to an unrelated
-  // anchor or a bookmark that does not parse): no state is then in step with it, so
-  // Search writes the form's again, and nothing is written until then or an edit.
+  // `null` once the address holds no search of the form's (an unrelated anchor, or a
+  // bookmark that does not parse): Search then writes the form's state again.
   const syncedRef = useRef<FluSearchState | null>(state);
 
-  // The address is an external system the server never sees, so reading it is an
-  // effect's job (after mount, and again on `hashchange` and `popstate`, below);
-  // the form's own setters take what it holds.
+  // The server never sees the address, so reading it is an effect's job (after mount,
+  // and on `hashchange` and `popstate` below), never a render's.
   const applyRestored = useEffectEvent((restored: { state: FluSearchState; notice: string | null }) => {
     onNotice(restored.notice);
     onRestore(restored.state);
@@ -126,6 +89,7 @@ export function useInfluenzaHash(
     syncedRef.current = restored.state;
     applyRestored(restored);
   });
+  // `replaceState` fires neither event, so every one is an external change.
   useEffect(() => {
     const follow = () => {
       followAddress();
@@ -156,6 +120,7 @@ export function useInfluenzaHash(
       saveNow(state);
     }, fluHashDebounceMs);
     pendingWriteRef.current = timeout;
+    // The cleanup drops a pending write, never flushes it: on unmount the address may already be another page's.
     return () => {
       clearTimeout(timeout);
       if (pendingWriteRef.current === timeout) pendingWriteRef.current = null;

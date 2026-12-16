@@ -1,19 +1,6 @@
 /**
- * The Influenza Search bookmark: the legacy page's `fluSearch` v1 hash param
- * (legacy spec section 7), read and written as pure functions over
- * `FluSearchState`. The hash is `#fluSearch=<URL-encoded JSON>`, and the JSON is
- *
- *   { version: 1, dataType, virusTypes, fields, accessions, advanced, showAdvanced }
- *
- * where `fields` holds only the non-empty values, under the legacy flat key
- * names (`seqLengthFrom`/`seqLengthTo` for `lengthFrom`/`lengthTo`, one `segXX`
- * checkbox per segment). A bookmark from the legacy page, and the hash the
- * ticket quotes, restore here; what this module writes restores there too.
- *
- * Reading is defensive: a hash is user input, so every value is coerced to the
- * type its field has and what does not fit is dropped, never thrown. What is
- * left goes through `applyFluChange`, so a restored state obeys the same rules
- * as an edited one.
+ * The `#fluSearch=<URL-encoded JSON>` v1 bookmark of the legacy page, whose `fields` keep its key names so bookmarks restore both ways.
+ * Reading is defensive: a hash is user input, so a value that does not fit its field is dropped, never thrown, and the rest goes through `applyFluChange`.
  */
 import { z } from "zod";
 
@@ -69,10 +56,6 @@ const fluSearchParam = "fluSearch";
 /** The legacy page's internal "come back to this search" id; a write drops it. */
 const fluReturnParam = "fluReturn";
 
-// ---------------------------------------------------------------------------
-// The legacy `fields` keys
-// ---------------------------------------------------------------------------
-
 type TextStateKey =
   | "hostGroup"
   | "geographicGroup"
@@ -125,9 +108,8 @@ function flag(state: FlagStateKey): FieldSpec {
 }
 
 /**
- * Every key the page writes, in the legacy control order (the order of the
- * ticket's hash). The legacy `reference` and `sequenceStatus` keys are not here:
- * the page offers neither, so a bookmark that carries them restores without.
+ * Every key the page writes, in the legacy control order.
+ * The legacy `reference` and `sequenceStatus` keys are not here: the page offers neither, so a bookmark that carries them restores without.
  */
 const fieldSpecs: readonly FieldSpec[] = [
   flag("excludeDeprecated"),
@@ -162,10 +144,6 @@ const fieldSpecs: readonly FieldSpec[] = [
   text("isolationSource"),
   text("passage"),
 ];
-
-// ---------------------------------------------------------------------------
-// The JSON payload
-// ---------------------------------------------------------------------------
 
 interface AdvancedPayloadRow {
   op: FluAdvancedOperator;
@@ -237,10 +215,6 @@ export function isDefaultFluState(state: FluSearchState): boolean {
   return JSON.stringify(toPayload(state)) === defaultPayloadJson;
 }
 
-// ---------------------------------------------------------------------------
-// Reading
-// ---------------------------------------------------------------------------
-
 const advancedOperators = ["AND", "OR", "NOT"] as const satisfies readonly FluAdvancedOperator[];
 const advancedKinds = ["str", "numeric", "date"] as const satisfies readonly FluAdvancedKind[];
 
@@ -283,13 +257,8 @@ interface RestoredRow {
 }
 
 /**
- * Rows that name no offered column are dropped. A row always takes its field's
- * kind (a bookmarked type that differs, as for the legacy numeric Contig N50 and
- * CheckM fields that are text here, would leave a row the form draws as one kind
- * and Search refuses as the other). Its values come across only from a range
- * that names one value (From equal to To) into a text field; any other
- * mismatch starts the row empty, since a bound is not an equality and a text
- * value is not a range.
+ * A row takes its field's kind, or the form would draw one kind and Search refuse the other.
+ * Values come across only from a one-value range (From equal to To) into a text field; any other mismatch starts the row empty.
  */
 function restoredRow(entry: unknown): RestoredRow | undefined {
   const parsed = advancedRowSchema.safeParse(entry);
@@ -415,21 +384,14 @@ export function parseFluHash(hash: string): { state: FluSearchState; notice?: st
   return notice === "" ? { state } : { state, notice };
 }
 
-// ---------------------------------------------------------------------------
-// Writing
-// ---------------------------------------------------------------------------
-
 function hashOf(params: URLSearchParams): string {
   const query = toQueryString(params);
   return query === "" ? "" : `#${query}`;
 }
 
 /**
- * The hash to write for `state`, keeping the other params of `currentHash` and
- * dropping `fluReturn`. It is `""` when nothing is left to write, else it starts
- * with `#`. The default state writes no `fluSearch`. A state whose hash would be
- * longer than `maxFluHashLength` is not written either: `tooLarge` is true and
- * `hash` is `currentHash` without `fluSearch`.
+ * The hash to write for `state`, keeping the other params of `currentHash` and dropping `fluReturn`; `""` when nothing is left.
+ * The default state, and one whose hash would exceed `maxFluHashLength` (`tooLarge`), writes no `fluSearch`.
  */
 export function serializeFluHash(
   state: FluSearchState,

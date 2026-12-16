@@ -43,10 +43,10 @@ export function trailingLoadMore(shownCount: number, total: number): SelectOptio
 }
 
 /**
- * How many matches a list renders: a page (`optionDisplayCap`) to start with,
- * a page more for each "Load more". The caller resets it (to one page) when
- * the query changes (a multi-select pick keeps the query, and the page), or the list opens or closes,
- * so a new search starts short.
+ * How many matches a list renders: one page (`optionDisplayCap`), plus one per
+ * "Load more". The caller resets it when the query changes or the list opens or
+ * closes (a multi-select pick keeps the query and page), so a new search starts
+ * short.
  */
 export function useDisplayCap() {
   const [cap, setCap] = useState(optionDisplayCap);
@@ -78,13 +78,11 @@ export interface OptionListChoices {
 }
 
 /**
- * The popup both select controls share: the matching options (each with its
- * count), a message when there are none, and, when only the first matches are
- * rendered, a last "Load more" entry (with how many are left) that renders the
- * next page without closing the list or choosing anything. The root must have
- * `items` set to the shown options plus `trailingLoadMore(...)`.
- * With `choices` (a multi-select) each item starts with a check box, carries
- * `aria-checked`, and the list opens with a summary line.
+ * The popup both select controls share: the matching options, and a last "Load
+ * more" entry that renders the next page without closing the list or choosing
+ * anything. The root's `items` must be the shown options plus
+ * `trailingLoadMore(...)`; `choices` (a multi-select) adds check boxes and a
+ * summary line.
  */
 export function OptionListPopup({
   query,
@@ -185,9 +183,9 @@ export function OptionListPopup({
 
 /**
  * The help text (read with the input, never shown here: the caller shows it
- * as a tooltip on the label) and a list error, shown under the control in the
- * destructive color with the original message. With `onRetry` the error is a
- * compact alert with a Retry button, as every other client error state is.
+ * as a tooltip on the label) and a list error under the control, with the
+ * original message. With `onRetry` the error is a compact alert with a Retry
+ * button.
  */
 export function ControlMessages({
   id,

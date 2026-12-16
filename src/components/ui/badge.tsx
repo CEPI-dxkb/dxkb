@@ -23,22 +23,20 @@ const badgeVariants = cva(
         count:
           "bg-secondary font-semibold text-secondary-foreground [a]:hover:bg-secondary-hover",
         // A chip that is itself a button (`render={<button />}`), as
-        // ChipMultiSelect's chips (each removes itself) and its "+N" chip: it
-        // needs a hover and a disabled look of its own. It animates only its
-        // colors and focus ring: ChipMultiSelect hides a chip that no longer
-        // fits as `invisible absolute`, and the base's `transition-all` would
-        // keep it visible for 150ms, drawn over the first chip.
+        // ChipMultiSelect's chips and "+N" chip, with its own hover and disabled
+        // look. It animates only colors and focus ring, since the base's
+        // `transition-all` would keep a chip hidden as `invisible absolute`
+        // visible for 150ms.
         removable:
           "max-w-full bg-secondary text-secondary-foreground transition-[color,background-color,border-color,box-shadow,opacity] hover:bg-secondary-hover disabled:opacity-50",
         // The count bubble on a rail tile. The ring matches the card the rail
         // sits on, so the bubble reads as cut out of the tile's corner.
         "selection-count":
           "bg-primary text-primary-foreground shadow-sm ring-2 ring-card",
-        // A panel tone chip (`PanelChip`): the `data-tone` tint and border
-        // from plan §5.1, neutral without one. The text stays foreground, so
-        // the tint never carries the contrast; theme-contrast.test.ts checks
-        // these shares, and panel-band.tsx repeats them for the band. It never
-        // grows past its container: `PanelChip` truncates a long value.
+        // A panel tone chip (`PanelChip`): the `data-tone` tint and border,
+        // neutral without one. The text stays foreground so the tint never
+        // carries the contrast; theme-contrast.test.ts checks these shares, and
+        // panel-band.tsx repeats them for the band.
         tone: "max-w-full border-border bg-foreground/5 text-foreground data-[tone=destructive]:border-destructive/50 data-[tone=destructive]:bg-destructive/10 data-[tone=info]:border-info/35 data-[tone=info]:bg-info/10 data-[tone=success]:border-tone-success/40 data-[tone=success]:bg-tone-success/12 data-[tone=teal]:border-tone-teal/45 data-[tone=teal]:bg-tone-teal/12 data-[tone=violet]:border-tone-violet/45 data-[tone=violet]:bg-tone-violet/12 data-[tone=warning]:border-warning/45 data-[tone=warning]:bg-warning/12",
       },
       size: {

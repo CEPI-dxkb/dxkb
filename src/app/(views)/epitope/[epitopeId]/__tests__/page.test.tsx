@@ -136,7 +136,7 @@ describe("Epitope member route", () => {
         searchParams: Promise.resolve({ tab: "assays" }),
       }),
     );
-    expect(screen.getByTestId("resource-child")).toHaveAttribute(
+    expect(await screen.findByTestId("resource-child")).toHaveAttribute(
       "data-resource",
       "epitope_assay",
     );

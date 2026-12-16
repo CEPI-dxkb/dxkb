@@ -29,7 +29,7 @@ jobs:
   # One job per spec file, for parallel CI runtime.
   a11y-routes-sweep:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.1-jammy
+    container: mcr.microsoft.com/playwright:v1.66.0-jammy
 
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +91,7 @@ jobs:
 
   a11y-deep-tier:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.1-jammy
+    container: mcr.microsoft.com/playwright:v1.66.0-jammy
 
     steps:
       - uses: actions/checkout@v4
@@ -139,7 +139,7 @@ jobs:
 
   a11y-keyboard:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.1-jammy
+    container: mcr.microsoft.com/playwright:v1.66.0-jammy
 
     steps:
       - uses: actions/checkout@v4
@@ -187,7 +187,7 @@ jobs:
 
   a11y-tripwire:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.1-jammy
+    container: mcr.microsoft.com/playwright:v1.66.0-jammy
 
     steps:
       - uses: actions/checkout@v4
@@ -235,7 +235,7 @@ jobs:
 
   a11y-primitives:
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.64.1-jammy
+    container: mcr.microsoft.com/playwright:v1.66.0-jammy
 
     steps:
       - uses: actions/checkout@v4

@@ -13,23 +13,36 @@ describe("Toaster (src/components/ui/sonner.tsx)", () => {
     toast.dismiss();
   });
 
-  it("loads sonner dynamically without a static value import", () => {
+  it("imports the Toaster from the sonner package, with no dynamic import of its own", () => {
     const filePath = resolve(__dirname, "../sonner.tsx");
+    const source = readFileSync(filePath, "utf8");
+    expect(valueImportsMatching(source, dirname(filePath), /^sonner$/)).toEqual(
+      ["sonner"],
+    );
+    expect(
+      valueImportsMatching(source, dirname(filePath), /^next\/dynamic$/),
+    ).toEqual([]);
+    expect(source).not.toMatch(/import\(\s*["']sonner["']\s*\)/);
+  });
+
+  it("is the Toaster the deferred inner component mounts", () => {
+    const filePath = resolve(__dirname, "../../deferred-toaster-inner.tsx");
     const source = readFileSync(filePath, "utf8");
     expect(valueImportsMatching(source, dirname(filePath), /^sonner$/)).toEqual(
       [],
     );
-    expect(source).toContain('import("sonner")');
-    expect(source).toContain("ssr: false");
+    expect(
+      valueImportsMatching(source, dirname(filePath), /\/ui\/sonner$/),
+    ).toEqual(["@/components/ui/sonner"]);
   });
 
-  it("renders toasts once the deferred Sonner chunk mounts", async () => {
+  it("renders a toast", async () => {
     render(<Toaster />);
 
     act(() => {
-      toast.success("Deferred toast ready");
+      toast.success("Toast ready");
     });
 
-    expect(await screen.findByText("Deferred toast ready")).toBeInTheDocument();
+    expect(await screen.findByText("Toast ready")).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import { useWorkspaceDialog } from "@/contexts/workspace-dialog-context";
+import { useDeleteFolderCheck } from "@/hooks/services/workspace/use-delete-folder-check";
 import type { WorkspaceActionId } from "./workspace-action-bar";
 import {
   LazyCopyToDialog,
@@ -76,6 +77,11 @@ export function WorkspaceDialogs({
     dispatch,
   } = useWorkspaceDialog();
   const activeType = activeDialog?.type;
+  // The folder check starts with the dialog's open, while its code may still be loading.
+  const deleteFolderCheck = useDeleteFolderCheck(
+    opened.delete?.items ?? [],
+    activeType === "delete" && !isDialogLoading,
+  );
 
   const closeDialog = (open: boolean) => {
     if (!open) dispatch({ type: "CLOSE" });
@@ -150,7 +156,7 @@ export function WorkspaceDialogs({
           onOpenChange={closeDialog}
           isDeleting={activeType === "delete" && isDialogLoading}
           pendingDeleteSelection={opened.delete.items}
-          nonEmptyFolderPathsInDelete={opened.delete.nonEmptyPaths}
+          folderCheck={deleteFolderCheck}
           onConfirmDelete={() => {
             void onConfirmDelete();
           }}

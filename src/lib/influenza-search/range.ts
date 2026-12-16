@@ -1,17 +1,8 @@
 import { escapeRqlValue, rqlAnd } from "@/lib/views/rql";
 
 /**
- * An inclusive range on `field`, as RQL.
- *
- * The Data API inverts the ordered operators: `gt` and `lt` are INCLUSIVE and
- * `ge` and `le` are EXCLUSIVE (verified on int, Solr string and Solr date fields;
- * `gt(lo)` with `lt(hi)` matches the API's own inclusive `between(lo,hi)`). So the
- * lower bound is `gt` and the upper bound is `lt`. If BV-BRC ever fixes the
- * inversion, this is the one place to change.
- *
- * A missing bound writes no clause, never `*`: `validateRql` accepts `*` only for
- * `eq` and `ne`. A bound is an RQL value, already percent-encoded where it needs
- * to be (a datetime's `:` as `%3A`); only `, ( )` are escaped here.
+ * An inclusive range on `field`, as RQL: the Data API inverts the ordered operators (`gt`/`lt` inclusive, `ge`/`le` exclusive), so the lower bound is `gt` and the upper `lt`.
+ * A missing bound writes no clause, never `*`, which `validateRql` accepts only for `eq` and `ne`.
  */
 export function rangeClause(field: string, lo?: string, hi?: string): string | undefined {
   const clauses = rangeBounds(field, lo, hi);
@@ -19,8 +10,8 @@ export function rangeClause(field: string, lo?: string, hi?: string): string | u
 }
 
 /**
- * `rangeClause`'s bound clauses, not yet AND-ed (zero, one or two), for a caller
- * that ANDs them into a clause of its own (the collection-date branches).
+ * `rangeClause`'s bound clauses, not yet AND-ed (zero, one or two), for a caller that ANDs them into a clause of its own.
+ * A bound arrives already percent-encoded (a datetime's `:` as `%3A`); only `, ( )` are escaped here.
  */
 export function rangeBounds(field: string, lo?: string, hi?: string): string[] {
   const clauses: string[] = [];

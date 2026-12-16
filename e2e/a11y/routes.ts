@@ -449,9 +449,9 @@ export const routes: RouteEntry[] = [
     path: "/jobs/job-blast",
     pages: ["jobs/[id]/page.tsx"],
     needsBlastJob: true,
-    // The Hits view is mounted whichever view is shown (its section is `hidden` on the others), and its names lookup
-    // answers last: the genome, product, gene and locus tag cells show skeletons until then. The skeletons of the
-    // Logs view (which mounts when first shown) are not waited for: its variant waits for the log text itself.
+    // The Hits view is mounted whichever view is shown (`hidden` on the others) and its names lookup answers last,
+    // so the genome, product, gene and locus tag cells show skeletons until then. The Logs view's skeletons are not
+    // waited for: its variant waits for the log text.
     settle: {
       skeletonSelector: 'section[aria-label="Hits"] [data-slot="skeleton"]',
     },

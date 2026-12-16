@@ -326,11 +326,10 @@ function normalizeRows(payload: unknown): unknown[] {
 }
 
 /**
- * The query's full match count from the Data API's `Content-Range: items <start>-<end>/<total>`
- * (sent on every JSON read), or `undefined` when the header is missing, names no count (`/*`), or
- * cannot count the rows it came with (below `offset + rowCount`). Stricter than
- * `parseContentRangeTotal` in `./taxonomy-tree`: the Interactions Graph decides from this count
- * whether it left rows out, so a header it cannot trust must read as "unknown", never as a number.
+ * The query's full match count from the Data API's `Content-Range: items <start>-<end>/<total>`,
+ * or `undefined` when the header is missing, names no count or undercounts the rows it came with.
+ * Stricter than `parseContentRangeTotal`: the Interactions Graph decides from this whether it left
+ * rows out, so an untrusted header must read as "unknown".
  */
 function contentRangeTotal(
   header: string | null,
@@ -688,7 +687,7 @@ export class ServerDataRepository {
   }
 
   /**
-   * Streams the upstream response unbuffered. An empty body is a 404, not an
+   * Streams the upstream response unbuffered; an empty body is a 404, not an
    * empty file, because the native transport saves whatever it is sent.
    * `request` must have passed `validateDownloadRequest`.
    */

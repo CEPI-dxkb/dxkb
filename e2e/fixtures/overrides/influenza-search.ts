@@ -6,10 +6,7 @@ import {
 import { genomeFeatureRecord, genomeRecord } from "@/lib/e2e-fixtures/records";
 
 /**
- * The ids of the first row of the list a search opens: the genome, and the
- * feature a Protein search lists, which the mocked Data API answers every read
- * with. A spec or page object names a row from here, not by literal, so a
- * change to the fixture records moves it along.
+ * The ids of the first row of the list a search opens (a genome, or the feature a Protein search lists); the mocked Data API answers every read with it. Specs name a row from here, not by literal, so a fixture change moves it along.
  */
 export const influenzaListRowIds = {
   genome: genomeRecord.genome_id,

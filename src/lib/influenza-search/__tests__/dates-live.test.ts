@@ -1,14 +1,7 @@
 // @vitest-environment node
 /**
- * Live check against the real Data API, skipped unless `INFLUENZA_LIVE_API=1`
- * (the default run never touches the network: MSW is strict there). Run it with
- *
- *   INFLUENZA_LIVE_API=1 npx vitest run src/lib/influenza-search/__tests__/dates-live.test.ts
- *
- * It asserts the Data API accepts the ticket search (the "H5N1 Outbreak 2024"
- * preset) and still finds a plausible number of genomes. The count is not pinned:
- * it moves when BV-BRC loads new genomes (16,063 on 2026-12-10, the figure the
- * legacy page showed for the ticket).
+ * Live check, skipped unless `INFLUENZA_LIVE_API=1` (the default run stays offline): `INFLUENZA_LIVE_API=1 npx vitest run src/lib/influenza-search/__tests__/dates-live.test.ts`.
+ * It asserts the Data API accepts the "H5N1 Outbreak 2024" preset and finds a plausible, unpinned number of genomes.
  */
 import { http, passthrough } from "msw";
 

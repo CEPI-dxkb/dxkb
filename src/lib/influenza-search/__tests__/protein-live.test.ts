@@ -1,14 +1,7 @@
 // @vitest-environment node
 /**
- * Live check against the real Data API, skipped unless `INFLUENZA_LIVE_API=1`
- * (the default run never touches the network: MSW is strict there). Run it with
- *
- *   INFLUENZA_LIVE_API=1 npx vitest run src/lib/influenza-search/__tests__/protein-live.test.ts
- *
- * It asserts the ticket search (the "H5N1 Outbreak 2024" preset) as a Protein
- * search is accepted by the feature endpoint and finds features. The count is not
- * pinned: it moves when BV-BRC loads new genomes, and the protein search drops the
- * preset's "Complete genome only" (a genome-only filter).
+ * Live check, skipped unless `INFLUENZA_LIVE_API=1` (the default run stays offline): `INFLUENZA_LIVE_API=1 npx vitest run src/lib/influenza-search/__tests__/protein-live.test.ts`.
+ * It asserts the feature endpoint accepts the "H5N1 Outbreak 2024" preset as a Protein search, which drops its genome-only "Complete genome only", and finds features; the count is unpinned.
  */
 import { http, passthrough } from "msw";
 

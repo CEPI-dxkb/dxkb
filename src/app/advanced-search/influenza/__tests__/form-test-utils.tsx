@@ -35,12 +35,7 @@ export function optionValue(key: FluOptionKey): string {
 }
 
 /**
- * Every list settled, with one value of its own (its count is 1). The lists in
- * `failing` also carry the error of a read the Data API did not answer, and the
- * lists in `retrying` report a Retry that has no answer yet. The page's tests mock
- * `useInfluenzaOptions` with this; the hook has its own MSW tests
- * (`use-influenza-options.test.tsx`). A failed list shows an alert, so only a test of
- * that asks for one: the Search errors are the one other alert on the page.
+ * Every list settled with one value; lists in `failing` carry a Data API error and lists in `retrying` a Retry with no answer yet. A failed list shows an alert, so only a test of that asks for one: the Search errors are the page's one other alert.
  */
 export function distinctOptions({
   failing = [],
@@ -124,11 +119,7 @@ export async function listedOptions(user: ReturnType<typeof userEvent.setup>, co
 }
 
 /**
- * Closes the open option list with Escape, as a keyboard user does. A pick in a
- * multi-select leaves its list open (up to 5 values can be chosen), and Base UI
- * hides the rest of the page from assistive tech meanwhile, so a step that
- * goes on to the Search or Reset button closes it first. (A single select
- * closes by itself after a pick.)
+ * Closes the open option list with Escape. A multi-select pick leaves its list open and Base UI hides the rest of the page from assistive tech meanwhile, so a step that goes on to the Search or Reset button closes it first; a single select closes itself.
  */
 export async function closeList(user: ReturnType<typeof userEvent.setup>) {
   await user.keyboard("{Escape}");

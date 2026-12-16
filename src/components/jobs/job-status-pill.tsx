@@ -43,9 +43,9 @@ import {
 } from "@/lib/jobs/constants";
 import {
   addExternalRunStatusCounts,
-  compareJobsBy,
   mergeRecentJobs,
 } from "@/lib/jobs/external-runs";
+import { compareJobsBy } from "@/lib/jobs/job-sort";
 import { CirclePlaySpinner } from "@/lib/jobs/icons";
 import { getJobResultHref, getOutputFile } from "@/lib/jobs/formatting";
 import { serviceDisplayName } from "@/lib/services/service-names";

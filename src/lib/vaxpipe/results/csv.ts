@@ -100,16 +100,6 @@ function readRecords(text: string): CsvRecord[] {
   return records;
 }
 
-/**
- * RFC 4180-ish: quoted fields keep commas and newlines, a leading BOM is dropped, blank lines are
- * skipped and cells are returned as written. Throws the unexported `CsvSyntaxError` for an
- * unterminated quote or text after a closing quote (`"5"0`), which `readTableRows` turns into a
- * `ResultsParseError` naming the file.
- */
-export function parseCsv(text: string): string[][] {
-  return readRecords(text).map((record) => record.fields);
-}
-
 export interface TableRow {
   /** 1-based physical line in the file, for error messages. */
   line: number;
@@ -187,17 +177,6 @@ export function readTableRows(
     });
     return { line: record.line, cells };
   });
-}
-
-export function readTable(
-  text: string,
-  file: string,
-  requiredColumns: readonly string[],
-  optionalColumns: readonly string[] = [],
-): Record<string, string>[] {
-  return readTableRows(text, file, requiredColumns, optionalColumns).map(
-    (row) => row.cells,
-  );
 }
 
 function cellError(

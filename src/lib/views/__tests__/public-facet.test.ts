@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { booleanFilterValues } from "@/lib/data-api";
 import { featureCollectionOptions } from "@/lib/feature-view";
 import { featureMetadata } from "@/lib/feature-view/fields";
-import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view";
+import { genomeAmrCollectionProfile } from "@/lib/genome-amr-view/profile";
 import { genomeMetadata } from "@/lib/genome-view/fields";
 import { genomeCollectionOptions } from "@/lib/genome-view/query";
 import { strainMetadata } from "@/lib/strain-view/fields";

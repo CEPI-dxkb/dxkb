@@ -19,16 +19,12 @@ const cepiOrigin = "https://cepi.net";
 function cepiNewsUrl(): string {
   return process.env.CEPI_NEWS_URL ?? `${cepiOrigin}/news`;
 }
-// cepi.net writes its 800x600 derivative as `.jpg` whatever the source
-// extension, so a `.jpeg` or `.png` source is requested as `.jpg` (see
-// `toImageUrl`). Only certain sizes exist: 800x600 as `.jpg`, 1024x600 and
-// 1440x810 as `.webp`; any other size (400x300, 1200x900, ...) is a 404.
+// cepi.net serves the 800x600 derivative only as `.jpg`, whatever the source extension.
+// Other sizes such as 400x300 or 1200x900 404.
 const cepiImageBase = "https://static.cepi.net/images/800x600";
 const fetchTimeoutMs = 5000;
-// Matches the shared cache's one-hour fresh window below. Both layers serve
-// stale data while they revalidate, so a renamed article slug on cepi.net
-// reaches the page within an hour or two, not a day.
-const revalidateSeconds = 3600;
+// Also the shared cache's `freshMs`; the layers stack, so a renamed slug can take up to about twelve hours to show.
+const revalidateSeconds = 6 * 60 * 60;
 const rewrittenImageExtension = /\.(?:jpeg|png)$/i;
 
 const itemStart = '{"id":[0,"';
@@ -59,8 +55,6 @@ function imageSrc(obj: string): string | undefined {
 
 function toImageUrl(src: string | undefined): string {
   if (!src) return "";
-  // The hydration `image.src` keeps the original extension, but only the `.jpg`
-  // derivative exists at 800x600: `.jpeg` and `.png` sources 404 as written.
   const jpgSrc = src.replace(rewrittenImageExtension, ".jpg");
   // Filenames contain spaces and parentheses; encodeURI keeps the path separators.
   return `${cepiImageBase}${encodeURI(jpgSrc)}`;
@@ -112,7 +106,7 @@ export function parseCepiNews(html: string, limit = 4): CepiNewsItem[] {
 
 /**
  * Server-only; never throws. The cepi.net fetch stays in Next's data cache for
- * an hour (`revalidate`); `/news` and the home carousel read through
+ * six hours (`revalidate`); `/news` and the home carousel read through
  * `getSharedCepiNews`.
  */
 export async function fetchCepiNews(limit = 4): Promise<CepiNewsItem[]> {
@@ -141,14 +135,14 @@ export async function fetchCepiNews(limit = 4): Promise<CepiNewsItem[]> {
 }
 
 // `fetchCepiNews` never throws, so a failure is an empty list, retried after
-// 5 min; a failed refresh keeps the list it already had for another hour.
+// 5 min; a failed refresh keeps the list it already had for another six hours.
 const cepiNewsCache = createSharedCache<number, CepiNewsItem[]>({
   name: "cepi-news",
   load: async (limit, previous) => {
     const items = await fetchCepiNews(limit);
     return items.length === 0 && previous && previous.length > 0 ? previous : items;
   },
-  freshMs: (items) => (items.length > 0 ? 60 * 60 * 1000 : 5 * 60 * 1000),
+  freshMs: (items) => (items.length > 0 ? revalidateSeconds * 1000 : 5 * 60 * 1000),
   retryMs: 5 * 60 * 1000,
 });
 

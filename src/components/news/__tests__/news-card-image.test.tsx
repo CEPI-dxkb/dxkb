@@ -3,10 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NewsCardImage } from "../news-card-image";
 
-// The global `next/image` mock spreads every prop onto an <img>, so `fill` and
-// `preload` would reach the DOM as unknown attributes and make React warn.
-// This one turns them into data attributes and passes the rest through, so
-// `onError` still fires from `fireEvent.error`.
+// The global `next/image` mock spreads `fill` and `preload` onto the <img>, which makes React warn.
+// This one maps them to data attributes.
 vi.mock("next/image", async () => {
   const { createElement } = await import("react");
   return {
@@ -33,8 +31,7 @@ const cepiImage =
 const otherImage =
   "https://static.cepi.net/images/800x600/2026-11/Lab%20team.jpg";
 
-// The image has alt="", so its role is "presentation" and `getByRole("img")`
-// cannot find it.
+// alt="" gives the image role "presentation", so `getByRole("img")` cannot find it.
 const findImage = (container: HTMLElement): HTMLImageElement => {
   const image = container.querySelector("img");
   if (!image) throw new Error("NewsCardImage rendered no <img>");
@@ -43,8 +40,7 @@ const findImage = (container: HTMLElement): HTMLImageElement => {
 
 describe("NewsCardImage", () => {
   afterEach(() => {
-    // React reports a bad prop or a state update during render through
-    // console.error, which vitest.setup.ts silences with a spy.
+    // vitest.setup.ts spies on console.error, so this catches React warnings.
     expect(console.error).not.toHaveBeenCalled();
   });
 

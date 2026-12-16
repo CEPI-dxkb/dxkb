@@ -54,8 +54,6 @@ describe("parseCepiNews", () => {
   });
 
   describe("image extension", () => {
-    // cepi.net publishes the 800x600 derivative only as .jpg, whatever the
-    // source extension; the hydration `image.src` keeps the original one.
     function newsItemWithImage(src: string | null): string {
       const image = src === null ? "" : `"image":[0,{"src":[0,"${src}"],"alt":[0,"alt"]}],`;
       return `<script>[0,{"id":[0,"900"],"title":[0,"Story"],"url":[0,"/story"],"summary":[0,"Summary."],${image}"date":[0,"2026-12-01"],"contentType":[0,"news"]}]</script>`;
@@ -119,6 +117,7 @@ describe("parseCepiNews", () => {
 
 describe("getSharedCepiNews", () => {
   const newsUrl = "https://cepi.net/news";
+  const sixHoursMs = 6 * 60 * 60 * 1000;
 
   afterEach(() => {
     vi.useRealTimers();
@@ -158,6 +157,23 @@ describe("getSharedCepiNews", () => {
     expect(requests()).toBe(2);
   });
 
+  it("serves a good list from memory for six hours, then refreshes it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const requests = serveNews(() => HttpResponse.html(fixture));
+
+    expect(await getSharedCepiNews(3)).toHaveLength(3);
+    vi.setSystemTime(Date.now() + sixHoursMs - 60 * 1000);
+    expect(await getSharedCepiNews(3)).toHaveLength(3);
+    await settleBackgroundWork();
+    expect(requests()).toBe(1);
+
+    vi.setSystemTime(Date.now() + 2 * 60 * 1000);
+    expect(await getSharedCepiNews(3)).toHaveLength(3);
+    await vi.waitFor(() => {
+      expect(requests()).toBe(2);
+    });
+  });
+
   it("keeps a good list over a failed refresh", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     let healthy = true;
@@ -168,7 +184,7 @@ describe("getSharedCepiNews", () => {
     const first = await getSharedCepiNews(3);
     expect(first).toHaveLength(3);
     healthy = false;
-    vi.setSystemTime(Date.now() + 61 * 60 * 1000);
+    vi.setSystemTime(Date.now() + sixHoursMs + 60 * 1000);
     await getSharedCepiNews(3);
     await vi.waitFor(() => {
       expect(requests()).toBe(2);
@@ -234,9 +250,8 @@ describe("fetchCepiNews logging", () => {
 });
 
 describe("fetchCepiNews cache window", () => {
-  it("keeps the cepi.net fetch in Next's data cache for an hour, so a renamed slug shows within it", async () => {
+  it("keeps the cepi.net fetch in Next's data cache for six hours", async () => {
     server.use(http.get("https://cepi.net/news", () => HttpResponse.html(fixture)));
-    // A bare spy calls through to the real fetch, so MSW still answers.
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
     try {
@@ -244,7 +259,7 @@ describe("fetchCepiNews cache window", () => {
 
       expect(fetchSpy).toHaveBeenCalledWith(
         "https://cepi.net/news",
-        expect.objectContaining({ next: { revalidate: 3600 } }),
+        expect.objectContaining({ next: { revalidate: 21_600 } }),
       );
     } finally {
       fetchSpy.mockRestore();

@@ -1,0 +1,32 @@
+src/components/news/__tests__/news-card-image.test.tsx
+  s_c60cdc693be7cf::t_f4c29967c579d7 6-7,34,43
+src/lib/cepi-news.ts
+  s_c60cdc693be7cf::t_ab6a491c8df444 109
+  s_c60cdc693be7cf::t_f4c29967c579d7 22-23,26
+  s_c60cdc693be7cf::t_3f65696ec24df7 27
+  s_c60cdc693be7cf::t_c5abbdd665e985 138,145
+docs/architecture.md
+  s_c60cdc693be7cf::t_f55729103f3d7f 97
+src/lib/__tests__/cepi-news.test.ts
+  s_c60cdc693be7cf::t_06efe1f306f571 160-176
+  s_c60cdc693be7cf::t_69053c81b899b3 262
+  s_c60cdc693be7cf::t_06b43cbfa3b92b 120
+  s_c60cdc693be7cf::t_8794a03f040331 187
+  s_c60cdc693be7cf::t_c06ed4c0278e6c 253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aae2145baac50fcbca7b8b68dea0e16c0d3138f4",
+  "prompts": {},
+  "sessions": {
+    "s_c60cdc693be7cf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6faa4ab6-46c5-4ece-9f3c-873db432c26b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

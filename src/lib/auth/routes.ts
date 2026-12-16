@@ -1,3 +1,5 @@
+import { encodeQueryComponent } from "@/lib/url";
+
 export const protectedPageRequestHeader = "x-dxkb-request-path";
 
 const protectedPagePrefixes = [
@@ -21,4 +23,8 @@ export function isProtectedPagePath(path: string): boolean {
   return protectedPagePrefixes.some((prefix) =>
     isPathOrDescendant(path, prefix),
   );
+}
+
+export function signInHref(destination: string): string {
+  return `/sign-in?redirect=${encodeQueryComponent(destination)}`;
 }

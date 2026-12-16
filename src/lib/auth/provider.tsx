@@ -61,7 +61,6 @@ export function useAuth() {
     isVerified: !!user && user.email_verified !== false,
     isAdmin: user?.roles?.includes("admin") ?? false,
     isImpersonating: user?.isImpersonating ?? false,
-    originalUsername: user?.originalUsername ?? null,
     isSessionUnverified: user?.sessionUnverified ?? false,
   };
 }

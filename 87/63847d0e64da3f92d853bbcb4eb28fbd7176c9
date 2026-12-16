@@ -1,0 +1,37 @@
+src/app/(footer)/contact/components/__tests__/contact-form.test.tsx
+  s_5cb1ef55dbb503::t_1d2ee4808a2930 6,20-23,114-131
+  s_5cb1ef55dbb503::t_0c12a73e4bb1e3 132-133
+src/app/(auth)/sign-up/__tests__/sign-up-view.test.tsx
+  s_5cb1ef55dbb503::t_1d2ee4808a2930 6,16-19,225-235
+  s_5cb1ef55dbb503::t_2426ea59001441 236-237
+src/components/auth/su-login-dialog.tsx
+  s_5cb1ef55dbb503::t_18d236dce60faf 8,31-33,42-43,51-55,66,106-108
+src/components/auth/__tests__/sign-in-form.test.tsx
+  s_5cb1ef55dbb503::t_1d2ee4808a2930 6,16-19,163-175
+  s_5cb1ef55dbb503::t_306958c278660a 176-177
+src/lib/lazy-toast.ts
+  s_5cb1ef55dbb503::t_71291a4c6093df 12-18,24-30,36
+src/components/auth/__tests__/su-login-dialog.test.tsx
+  s_5cb1ef55dbb503::t_1d2ee4808a2930 4-5,12-18,67-104
+  s_5cb1ef55dbb503::t_a34c3fa8f68cdc 105
+src/lib/__tests__/lazy-toast-load-failure.test.ts
+  s_5cb1ef55dbb503::t_1d2ee4808a2930 1-15
+src/lib/__tests__/lazy-toast.test.ts
+  s_5cb1ef55dbb503::t_1d2ee4808a2930 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8763847d0e64da3f92d853bbcb4eb28fbd7176c9",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

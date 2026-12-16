@@ -5,10 +5,9 @@ import { valueImportsMatching } from "@/test-helpers/static-imports";
 
 const shellDir = resolve(__dirname, "..");
 
-// The client shell reaches no view's collection options: each `*CollectionOptions`
-// is built from its view's `fields.ts`, which imports the datafields map and zod,
-// so a value import here puts every view back in the first load of every taxon
-// and organism page. The Server Component hands the shell its managed params.
+// The client shell imports no view's collection options: each is built from the
+// view's `fields.ts`, which brings the datafields map and zod into every taxon and
+// organism page's first load. The Server Component hands the shell its managed params.
 const viewModule =
   /^@\/components\/organisms\/landing-shell\/organism-tab-collection-options$|^@\/lib\/[a-z0-9-]+-view(?:\/|$)/;
 

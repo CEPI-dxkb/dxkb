@@ -25,13 +25,9 @@ function jobApiUrl(jobId: string): string {
 }
 
 /**
- * Read as text (`apiGetText`), never parsed: a log whose whole body happens to be JSON must keep its exact
- * spelling, or the line numbers and folds the viewer draws would not match the file.
- *
- * A 404 is an empty log, not a failure: the job service answers 404 for `task_info/<id>/stdout|stderr` while the
- * log file does not exist, which is every job that has not written to that stream yet (queued, just started, or
- * one with no error output). A job id that does not exist is reported by the status query beside it; every other
- * status stays an error with its real message.
+ * Read as text, never parsed, so a JSON-bodied log keeps its exact spelling and line numbers. A 404 is an
+ * empty log, because the service answers 404 until the job writes to that stream (a missing job surfaces
+ * through the status query); other statuses stay errors.
  */
 async function fetchJobOutputText(url: string): Promise<string> {
   try {

@@ -77,14 +77,10 @@ function pollRateOf(state: PolledRun["state"]): PollRate | false {
 }
 
 /**
- * How long until the run is read again, or `false` to stop. A module-level
- * function so it can read the clock (a component must not) and be tested on
- * its own. TanStack re-runs it on every state change of the query.
- *
- * The failure back-off counts failed polls in a row by `failedPollsInARow`,
- * not by `state.fetchFailureCount`: with `retry: false` the latter is 0 or 1,
- * because it restarts at 0 whenever a fetch starts. It adds one base interval
- * per failed poll, so the delivery poll backs off from 20 s too, up to 60 s.
+ * How long until the run is read again, or `false` to stop; module-level so it
+ * can read the clock and be tested alone. The back-off counts failed polls with
+ * `failedPollsInARow`, not `state.fetchFailureCount`, which restarts at 0 on
+ * every fetch; each failed poll adds one base interval.
  */
 export function vaxpipeRunRefetchInterval(query: PolledRun): number | false {
   // Read first, on every call, so a success is recorded whatever is returned below.
@@ -95,10 +91,10 @@ export function vaxpipeRunRefetchInterval(query: PolledRun): number | false {
 }
 
 /**
- * Whether a tab that comes back is read at once: only a run that is still
- * being read on the interval. A finished run is final, and each read carries
- * GoWe's roughly 1 MB of `outputs`, so a window focus does not re-read it
- * (the page's Refresh does, once its delivery window is over).
+ * Whether a tab that comes back is read at once: only a run still being
+ * polled. A finished run is final and each read carries GoWe's roughly 1 MB of
+ * `outputs`, so a focus does not re-read it (Refresh does, once its delivery
+ * window is over).
  */
 export function vaxpipeRunRefetchOnFocus(
   query: Pick<PolledRun, "state">,

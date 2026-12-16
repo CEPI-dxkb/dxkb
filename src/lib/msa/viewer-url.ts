@@ -34,11 +34,10 @@ export function derivedTreePath(alignmentPath: string): string | null {
 }
 
 /**
- * Whether a workspace path holds a `.` or `..` segment (after the trimming
- * `parsePathSegments` does). `encodePathSegment` leaves such a segment as it
- * is, so `fetch` would resolve it and lift a preview read out of
- * `/api/workspace/preview/` onto any same-origin `/api/*` path. A name that
- * merely contains dots (`.Ftsl`, `a..b.afa`) is not one.
+ * Whether a workspace path holds a `.` or `..` segment; a name that merely
+ * contains dots (`.Ftsl`, `a..b.afa`) is not one. `encodePathSegment` leaves such a segment
+ * as it is, so `fetch` would resolve it and lift a preview read out of
+ * `/api/workspace/preview/` onto any same-origin `/api/*` path.
  */
 export function hasDotSegment(path: string): boolean {
   return parsePathSegments(path).some(

@@ -4,12 +4,9 @@ import { downloadNonceCookie, type DownloadRequest } from "./downloads";
 import type { DataResource } from "./types";
 
 /**
- * Native download: a hidden form POSTs to the gateway into a hidden iframe, so
- * the browser streams the file to disk.
- * A form cannot read its response, so the `dxkb-download` nonce cookie signals
- * start and an error answered as text into the iframe signals failure.
- * Neither arriving within 30 s is not an error: a slow upstream may still start
- * the file, so the promise resolves quietly.
+ * Native download: a hidden form POSTs into a hidden iframe, so the browser streams to disk.
+ * A form cannot read its response, so a nonce cookie signals start and error text in the iframe
+ * signals failure; neither within 30 s resolves quietly, as a slow upstream may still start.
  */
 
 export interface NativeDownloadOptions {

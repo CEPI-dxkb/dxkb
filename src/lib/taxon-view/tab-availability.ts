@@ -99,8 +99,8 @@ async function loadTabAvailability(taxonId: number): Promise<TabAvailability> {
 
 // Public data that changes with the nightly loads, read anonymously because
 // every visitor shares the result. An outage (including the 5 s budget running
-// out) is cached for the retry window so visitors do not each wait for it; a
-// malformed payload parses to `unknown` per tab and is not an error.
+// out) is cached for the retry window so visitors do not each wait; a
+// malformed payload parses to `unknown` per tab.
 const tabAvailabilityCache = createSharedCache<number, TabAvailability>({
   name: "taxon-tab-availability",
   load: (taxonId) => loadTabAvailability(taxonId),
@@ -118,13 +118,10 @@ const tabAvailabilityCache = createSharedCache<number, TabAvailability>({
 });
 
 /**
- * A taxon's per-tab availability, or `null` when the read failed: the caller
- * then leaves every tab enabled. Never rejects, so a stream of it cannot break
- * the page. An outage is logged once by the loader; any other failure (a kept
- * 401/403/404/429, a missing `NEXT_PUBLIC_DATA_API`, a bug) is logged here,
- * because the cache does not cache it and logs a non-cacheable failure only on
- * a background refresh, so the feature would otherwise switch off without a
- * trace.
+ * A taxon's per-tab availability, or `null` when the read failed (tabs stay
+ * enabled); never rejects, so streaming it cannot break the page. An outage is
+ * logged once by the loader; any other failure is logged here, since the cache
+ * logs a non-cacheable one only on a background refresh.
  */
 export async function getSharedTabAvailability(
   taxonId: number,

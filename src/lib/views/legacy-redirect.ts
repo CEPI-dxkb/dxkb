@@ -133,13 +133,11 @@ function escapeValueCommas(rql: string): string {
 }
 
 /**
- * Next re-serializes the raw query form-encoded before the proxy runs
- * (`?eq(a,b)` arrives as `?eq%28a%2Cb%29=`), so a raw RQL fragment is a key
- * with an empty value, split at its first `=`. `%` and `&` are re-escaped so
- * the mapper's `&` split and `decodeURIComponent` read the original text.
- * `escapeValueCommas` restores commas where operator arity proves they belong
- * to a value; inside an `in` list both readings are valid, so they stay
- * members.
+ * Next form-encodes the raw query before the proxy runs (`?eq(a,b)` arrives as
+ * `?eq%28a%2Cb%29=`), so an RQL fragment is a key with an empty value; `%` and
+ * `&` are re-escaped to survive the mapper's `&` split and `decodeURIComponent`.
+ * `escapeValueCommas` restores commas that operator arity proves belong to a
+ * value.
  */
 export function legacySearchFromParams(params: URLSearchParams): string {
   const parts: string[] = [];

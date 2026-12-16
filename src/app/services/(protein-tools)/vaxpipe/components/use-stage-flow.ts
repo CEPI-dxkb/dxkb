@@ -121,10 +121,9 @@ export function useStageFlow(page: VaxpipePageState, resetCount: number) {
       ...blockerTarget(id, valid[id], run),
     });
   }
-  // Only a verdict (taken, or the check failed) is a blocker. While the check
-  // is under way the field's own "Checking name availability..." line says so,
-  // and while a run is being submitted `readiness.ready` is false only because
-  // the form is busy: listing either made this box pop up and vanish again.
+  // Only a verdict (taken, or the check failed) is a blocker. While checking,
+  // the field's own line says so, and while submitting `readiness.ready` is
+  // false only because the form is busy: listing either made this box flicker.
   if (
     blockers.length === 0 &&
     !page.isOutputNameValid &&

@@ -26,8 +26,8 @@ export type JobsUrlStatePatch =
   | ((live: JobsUrlState) => Partial<JobsUrlState>);
 
 /**
- * Jobs list state owned by the URL, written with the native History API. `history: "coalesce"` writes share one entry: the first pushes, later ones replace it while it is current; any other write or Back/Forward ends the run.
- * A patch that depends on the current value (a Status toggle) is a function: it is applied to the live URL, so two toggles made before the first renders both count.
+ * URL-owned Jobs list state, written with the History API: `history: "coalesce"` writes share one entry (the first pushes, later ones replace it) until another write or Back/Forward ends the run.
+ * A Status toggle's patch is a function of the live URL, so two toggles before a render both count.
  */
 export function useJobsUrlState() {
   const searchParams = useSearchParams();

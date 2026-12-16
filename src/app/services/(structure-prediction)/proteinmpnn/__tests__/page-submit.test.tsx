@@ -217,11 +217,9 @@ describe("ProteinMPNN submit", () => {
     expect(await screen.findByText("Invalid PDB ID")).toBeInTheDocument();
     expect(pdbId).toHaveAttribute("aria-invalid", "true");
 
-    // Submit is also disabled for as long as the name check is pending or in flight, whatever the id.
-    // Wait for the check's verdict (the Workspace was asked and the "Checking" line is gone), so
-    // that only the invalid id can still be holding Submit back. The debounce can fire while the
-    // name is still being typed and ask about a shorter name first, so the final path is checked
-    // for as the last one asked, not as the only one.
+    // Wait for the name check's verdict (the Workspace was asked and the "Checking" line is gone),
+    // so only the invalid id can still hold Submit back. The debounce may ask about a shorter
+    // name first, so the final path must be the last asked, not the only one.
     await waitFor(() => {
       expect(workspaceGetPaths).toContain(finalPath);
       expect(workspaceGetPaths.at(-1)).toBe(finalPath);

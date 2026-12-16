@@ -19,10 +19,9 @@ import { fileName, methodMeta, num } from "./vaxpipe-run";
 import type { Stage } from "./vaxpipe-stages";
 
 /**
- * The last step, in two columns: output and licence on the left; on the right a
- * plain-rows recap of the run (each row shows whether that step has been walked
- * through and jumps back to it), whatever is still missing before Submit, and a
- * note on what a run costs. Submit itself is the footer's button.
+ * The last step: output and licence on the left, and on the right a recap whose
+ * rows jump back to their step, what is still missing before Submit, and a note
+ * on what a run costs. Submit itself is the footer's button.
  */
 export function ReviewStep({ flow }: { flow: StageFlow }) {
   const { page, run, complete, select } = flow;

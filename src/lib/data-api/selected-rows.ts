@@ -4,9 +4,9 @@ import { maxSelectedRows } from "./limits";
 
 /**
  * Reads rows by id through the `selected` operation, in batches the gateway
- * accepts, and returns them in `ids` order. The id field is always requested,
- * since the order is restored from it. A `selected` read carries no scope,
- * keyword or filters: it is exactly the rows named.
+ * accepts, and returns them in `ids` order (the id field is always requested to
+ * restore it). A `selected` read carries no scope, keyword or filters: it is
+ * exactly the rows named.
  */
 export async function fetchSelectedRows(
   repository: DataRepository,

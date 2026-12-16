@@ -107,13 +107,10 @@ function nameKey(choice: ViralTreeChoice): string {
 }
 
 /**
- * Pairs one bucket's trees across viewers. Same names pair first, so a lone
- * Auspice "HA 500" joins Archaeopteryx "HA 500", not the bucket's first HA
- * tree. A bucket holding one tree per viewer pairs them even when the names
- * differ, because the viewers can name one tree differently ("All
- * concatenated" / "H3N2 all concatenated"). Other leftovers get their own
- * rows: pairing them by position could put one tree's Open button on another
- * tree's row.
+ * Pairs one bucket's trees across viewers: same names first (a lone Auspice
+ * "HA 500" joins Archaeopteryx "HA 500"), then a bucket with one tree per viewer
+ * pairs them despite differing names. Leftovers get their own rows, since pairing
+ * by position could put one tree's Open button on another's row.
  */
 function pairBucket(
   archaeopteryx: ViralTreeChoice[],

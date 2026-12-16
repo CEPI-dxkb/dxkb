@@ -57,12 +57,10 @@ function filterParts(
 }
 
 /**
- * The name a table download is saved under, without the `-selected` suffix or
- * the extension: `<label>[_<subject>][_<filters>][_<keyword>][_query]`.
- * A part that would carry the base past `maxBaseLength` is skipped whole (never
- * cut in half), so a label of up to `maxBaseLength` characters always survives
- * and later, shorter parts still fit; a longer label is cut at `maxBaseLength`,
- * possibly mid-part.
+ * The table download's name without the `-selected` suffix or extension:
+ * `<label>[_<subject>][_<filters>][_<keyword>][_query]`. A part that would pass
+ * `maxBaseLength` is skipped whole, never cut, so later shorter parts still
+ * fit; only a label longer than the cap is cut, possibly mid-part.
  */
 export function collectionDownloadFileNameBase(input: DownloadNameInput): string {
   const label = slugPart(input.label) || "download";

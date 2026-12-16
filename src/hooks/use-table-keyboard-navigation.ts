@@ -22,12 +22,8 @@ export interface UseTableKeyboardNavigationOptions<T> {
   /** Esc. The cursor reaching a leading or parent row leaves the selection alone. */
   onClearSelection?: () => void;
   /**
-   * The grid model (plan §8.3): the arrows and Home/End select the row they
-   * reach alone (`onSelect`), Shift extends the selection from the anchor to
-   * it (this callback), Ctrl/⌘ moves the cursor alone (`setCursorIndex`),
-   * Space toggles the cursor row, Esc clears the selection and Ctrl/⌘+A
-   * selects every item. A key from a checkbox, button, link or field inside
-   * the table is left to it (`gridKeyAction`).
+   * Shift with an arrow or Home/End extends the selection from the anchor to this item.
+   * A key from a checkbox, button, link or field inside the table is left to it (`gridKeyAction`).
    */
   onExtend: (fromAnchorTo: T) => void;
   /**
@@ -104,9 +100,8 @@ export function useTableKeyboardNavigation<T>({
   };
 
   /**
-   * Moves the cursor onto a special row, off the items. A special row holds
-   * the cursor, never the selection, so the selection stays as it is (Esc
-   * clears it). False when `nextVirtual` is an item.
+   * Moves the cursor onto a special row, which holds the cursor but never the
+   * selection, so the selection stays as it is; false when `nextVirtual` is an item.
    */
   const focusSpecialRow = (nextVirtual: number) => {
     if (!hasSpecialRows || nextVirtual >= firstItemRow) return false;

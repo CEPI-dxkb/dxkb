@@ -1,9 +1,8 @@
 /**
- * The one relative order of every view-tab label, across every rail: the
- * taxon pages and organism landings, the genome and feature records, and the
- * genome list. A rail shows the labels it has in this order, so a view sits
- * in the same relative place wherever it appears. `rail-order.test.ts`
- * checks each rail against it; a new view adds its label here.
+ * The one relative order of every view-tab label across every rail (taxon and
+ * organism pages, genome and feature records, the genome list): a rail shows
+ * its labels in this order. `rail-order.test.ts` checks each rail against it; a
+ * new view adds its label here.
  */
 export const railViewOrder = [
   "Overview",

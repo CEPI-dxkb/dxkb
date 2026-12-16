@@ -232,12 +232,10 @@ interface ResultsBranchCardProps {
 }
 
 /**
- * One tab per design branch that has rows, in the order given: its top
- * mutations as a table (the frequency chart's text alternative), the frequency
- * of all of them as a bar chart and the spread of their ΔREU as a box plot.
- * Table and charts pick the same mutation; the pick is cleared when the shown
- * branch changes, by a tab or by a fallback, since a pick belongs to one branch.
- * A branch with nothing to show is the shell's own alert, not a tab here.
+ * One tab per design branch that has rows: a top-mutations table (the bar
+ * chart's text alternative), a frequency bar chart and a ΔREU box plot, all
+ * picking the same mutation. The pick clears when the shown branch changes, by
+ * tab or fallback.
  */
 export function ResultsBranchCard({
   branches,

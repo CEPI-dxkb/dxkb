@@ -14,8 +14,8 @@ export type TableLayoutPatch =
   | ((current: TableLayout) => Partial<TableLayout>);
 
 /**
- * One table's saved layout; empty during server render and hydration. `update` merges a patch into what is stored now, and unknown stored fields are written back untouched.
- * Tables sharing a `tableKey` must show the same columns and defaults, since a field is rewritten whole from the writer's defaults.
+ * One table's saved layout; empty during server render and hydration. `update` merges a patch into what is stored now, writing unknown fields back untouched;
+ * tables sharing a `tableKey` must show the same columns and defaults, since a field is rewritten whole from the writer's defaults.
  */
 export function useTableLayout(
   tableKey: string,

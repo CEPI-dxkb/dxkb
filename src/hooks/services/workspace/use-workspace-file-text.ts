@@ -12,12 +12,9 @@ function fileName(path: string): string {
 }
 
 /**
- * A workspace file's whole text through `/api/workspace/preview`, which cuts a
- * read at `previewMaxBytes`, with the number of bytes read (before decoding).
- * A cut read is an error, never a shorter text: a caller that parses what it
- * gets would otherwise show a partial table as if it were the whole file. A
- * module-level function, so a hook with its own query (one that also checks
- * the size it expects against `bytes`) can share the read.
+ * A workspace file's whole text through `/api/workspace/preview`, with the
+ * bytes read (before decoding). A cut read is an error, never a shorter text,
+ * or a caller that parses it would show a partial table as the whole file.
  */
 export async function readWorkspaceFile(
   repository: Pick<WorkspaceRepository, "readTextStart">,
@@ -45,12 +42,10 @@ export async function readWorkspaceFileText(
 }
 
 /**
- * The text of a workspace file, read once and kept for five minutes. `path` is
- * the full workspace path ("/user@realm/home/…"); a `null` path or `enabled:
- * false` reads nothing. Fails with the preview route's own message, or with
- * "<name> is larger than 10 MB and was not loaded in full". Its key is outside
- * the workspace root (`workspaceFileTextKey`), so `invalidateWorkspace` does not
- * read a big file again.
+ * The text of a workspace file, read once and kept for five minutes; `path` is
+ * the full workspace path, and a `null` path or `enabled: false` reads nothing.
+ * Its key is outside the workspace root (`workspaceFileTextKey`), so
+ * `invalidateWorkspace` does not read a big file again.
  */
 export function useWorkspaceFileText(
   path: string | null,

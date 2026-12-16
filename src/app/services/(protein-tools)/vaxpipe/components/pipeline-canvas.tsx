@@ -146,8 +146,6 @@ function WirePill({
   );
 }
 
-// ------------------------------------------------------------------- canvas
-
 function Node({
   n,
   title,
@@ -314,8 +312,6 @@ interface CanvasProps {
   nstruct: StepperProps;
 }
 
-// --------------------------------------------------------------- the backdrop
-
 /** Row positions (percent of the canvas height) of the three method lanes. */
 const laneRows = [16.67, 50, 83.33] as const;
 
@@ -345,9 +341,8 @@ function DotBackdrop() {
 
 /**
  * The wires of the wide canvas, in percentage space so they line up with its
- * five-column grid whatever its width. Nodes sit on top and are opaque, so
- * wires are drawn centre to centre. Rendered inside the grid's own box, so the
- * canvas padding around it does not move them.
+ * five-column grid at any width. Drawn centre to centre under opaque nodes,
+ * inside the grid's own box so canvas padding does not move them.
  */
 function CanvasWires({
   variants,
@@ -438,16 +433,13 @@ function CanvasWires({
   );
 }
 
-// ------------------------------------------------------------------- canvas
-
 /** From this width the canvas is the wide one; it is Tailwind's `xl`. */
 const wideQuery = "(min-width: 80rem)";
 
 /**
- * The pipeline. From `xl` it is five columns with the multipliers on the wires;
- * below that it is a grid of self-contained cards (`NarrowCanvas`) with each
- * multiplier inside the card it feeds. Once the window is known only one of
- * the two is rendered, so every control exists once.
+ * The pipeline: five columns with the multipliers on the wires from `xl`, and
+ * self-contained cards (`NarrowCanvas`) below. Once the window is known only
+ * one is rendered, so every control exists once.
  */
 export function PipelineCanvas({
   flow,
@@ -768,11 +760,9 @@ function CardStepper({
 }
 
 /**
- * Below `xl` there is no room for wires, so every step is a card of its own:
- * stacked on a phone, a 2-up grid on a tablet, and on a laptop-width window two
- * rows (structure → lanes, then consensus → energy → output). The three
- * multipliers sit at the foot of the card they feed, and the three methods
- * are pills that wrap instead of three tall rows.
+ * Below `xl` there is no room for wires, so each step is its own card, with
+ * the multipliers at the foot of the card they feed and the methods as
+ * wrapping pills.
  */
 function NarrowCanvas({
   flow,

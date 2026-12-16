@@ -10,13 +10,8 @@ import type { DownloadOptionsDialogProps } from "./download-options-dialog";
 import type { EditTypeDialogProps } from "./edit-type-dialog";
 import type { UploadDialogProps } from "./upload-dialog";
 
-// The Workspace's dialogs load on first open: a static import would put the copy dialog (with its
-// folder browser), the download, type, delete, upload and create dialogs in the Workspace route's
-// first-load chunk. `WorkspaceDialogs` mounts each one only after its first open and keeps it, so a
-// close still plays its exit; the rail tile or toolbar button that opens one preloads its chunk on
-// hover and focus. Drawn without Suspense (`LazyDialog`), so a dialog paints in the commit its
-// code lands in, and a failed load opens a failure dialog with a Retry rather than reaching the
-// route's error boundary.
+// The Workspace's dialogs load on first open: a static import would put them in the route's
+// first-load chunk. `WorkspaceDialogs` keeps each mounted after its first open, so a close still plays its exit.
 const dialogs = {
   copy: lazyModule(() => import("./copy-to-dialog")),
   editType: lazyModule(() => import("./edit-type-dialog")),

@@ -7,7 +7,6 @@ import { CheckIcon, MinusIcon } from "lucide-react"
 
 // Local edit: the unchecked border is `muted-foreground` because the light
 // theme's `--input` is nearly white (WCAG 1.4.11 needs 3:1).
-// Indeterminate (`aria-checked="mixed"`) fills like checked and draws a minus.
 // The box is a <span>, which `:disabled` never matches, so its cursor and
 // dimming key on `data-disabled:`.
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {

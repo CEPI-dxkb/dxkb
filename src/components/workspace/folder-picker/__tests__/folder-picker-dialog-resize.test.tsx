@@ -322,9 +322,9 @@ describe("resizable picker dialog", () => {
       }
     });
 
-    // The pointer travels from (800, 500); the dialog starts at 1280 x 672. Each side moves
-    // by twice the travel, because the dialog stays centred. One growing drag per direction;
-    // the sign math is covered by folder-picker-layout.test.ts.
+    // The pointer travels from (800, 500) and the dialog starts at 1280 x 672; each side moves twice the travel
+    // because the dialog stays centred. One growing drag per direction, with the sign math covered by
+    // folder-picker-layout.test.ts.
     const drags: readonly {
       direction: PointerHandle;
       to: readonly [x: number, y: number];

@@ -843,6 +843,7 @@ The following patterns are explicitly forbidden. CI does not catch all of them â
 | Hard-coding colors (`text-gray-600`, `bg-blue-500`) | Use semantic tokens (`text-muted-foreground`, `bg-primary`) |
 | Using `SCREAMING_SNAKE_CASE` for constants | Use `camelCase` |
 | Adding `//eslint-disable` comments | Fix the underlying lint issue |
+| Comments that restate the code, narrate history, or run past two sentences | Delete them; keep only a non-obvious *why*, in at most two sentences (AGENTS.md â†’ Comments) |
 | Using a non-null assertion (`!`) in tests | Use `expect.objectContaining()` |
 | Writing generic error messages (`"An error occurred"`) | Preserve the original error message; condense only if excessively long |
 | Mocking `fetch` with `vi.mock()` in tests | Use MSW to intercept at the network level |

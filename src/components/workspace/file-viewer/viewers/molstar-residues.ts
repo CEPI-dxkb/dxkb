@@ -90,13 +90,9 @@ async function removeMarkerComponents(plugin: PluginContext): Promise<void> {
 }
 
 /**
- * Marks residues of the structure the plugin shows: removes the previous
- * markers, then draws all of `markers` as one coral ball-and-stick component.
- * Every marker is looked up on its own chain only, so a homodimer's other
- * chain stays unmarked. `focus` is also selected (Mol*'s selection tint, a
- * stronger mark than the coral) and the camera moves to it; without one the
- * selection is cleared and the camera stays. No text labels are drawn: Mol*'s
- * hover tooltip names a residue, and the page lists them as text.
+ * Replaces the plugin's markers with `markers` as one coral component, each on its own chain so a homodimer's
+ * other chain stays unmarked. `focus` is also selected and the camera moves to it (without one the selection
+ * clears); no text labels are drawn, since Mol*'s hover tooltip names a residue.
  */
 export function applyResidueMarkers(
   plugin: PluginContext,

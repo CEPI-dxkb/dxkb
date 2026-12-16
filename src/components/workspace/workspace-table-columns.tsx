@@ -169,7 +169,7 @@ interface WorkspaceColumnsOptions {
   navigation: WorkspaceNavigationInput;
   /**
    * When the listing was fetched (the directory query's `dataUpdatedAt`): the Created column
-   * reads relative to it. Unset, it shows full dates. Never `Date.now()` during render.
+   * reads relative to it, or shows full dates when unset. Never `Date.now()` during render.
    */
   listedAt: number | undefined;
   /**

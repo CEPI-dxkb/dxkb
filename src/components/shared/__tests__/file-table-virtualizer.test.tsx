@@ -267,10 +267,8 @@ describe("FileTable with the real virtualizer", () => {
     }
   });
 
-  // The Reorder handle is a keyboard control (its arrows move the column); a pointer drags the
-  // whole cell. A surface over the handle takes the pointer in the cell's free area, so the handle
-  // is no pointer target beside the sort pill (axe "target-size"), and blocks a touch there from
-  // scrolling the table, which the pill and the cell's ancestors leave to the browser.
+  // The Reorder handle is a keyboard control; a surface over it takes the pointer, so it is no target
+  // beside the sort pill (axe "target-size"), and blocks touch scrolling, which the pill leaves to the browser.
   it("covers the Reorder handle with the drag surface, which blocks touch scrolling where the sort pill does not", () => {
     renderTable(jobs(3));
 

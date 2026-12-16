@@ -415,10 +415,9 @@ function useWorkspaceBrowser({
     ? () => { favoriteMutate(homeFolderPath); }
     : undefined;
 
-  // The table takes focus back after a selection change and after navigation, but never from
-  // the details panel: the toggle or an Enter-opened preview moves focus to its heading, and an
-  // Enter that also changed the selection would otherwise lose it 50 ms later. Nor from a control
-  // the user moved to within those 50 ms (a Tab to the toolbar).
+  // The table takes focus back after a selection change, but never from the details panel (a toggle
+  // or an Enter-opened preview moves focus to its heading, which this 50 ms timer would steal back)
+  // nor from a control the user tabbed to meanwhile.
   useEffect(() => {
     if (selectedItems.length === 0) return;
     const focusAtSelection = document.activeElement;

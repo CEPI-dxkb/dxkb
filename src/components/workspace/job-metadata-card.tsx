@@ -41,12 +41,9 @@ interface JobMetadataCardProps {
 }
 
 /**
- * The MSA viewer's URL for a job's alignment; null for any other app, or when the alignment cannot be located.
- * An MSA job's is read from the output folder it was submitted with. A ProteinMPNN job's file is named after the
- * PDB, so it is read from the files the job recorded. The tree is not passed: the viewer derives the same
- * `_fasttree.nwk` itself (only for an `.afa` alignment, so a ProteinMPNN `.fasta` has none), and a derived tree that
- * is missing (too few sequences for FastTree) is a muted note there, where an explicit `?tree=` would make it a
- * destructive alert.
+ * MSA viewer URL for a job's alignment (MSA: its output folder; ProteinMPNN: its recorded files), else null.
+ * No `?tree=` is passed: the viewer derives the tree, and a missing derived tree is a muted note there, not the
+ * destructive alert an explicit `?tree=` gives.
  */
 function alignmentViewerHref(
   appId: string | undefined,
@@ -79,9 +76,8 @@ export function JobMetadataCard({
       (entry) => typeof entry[0] === "string" && entry[0].endsWith(".html"),
     );
   const reportPath = isReportJob ? findReportPath(resolvedJobMeta) : null;
-  // The in-app report page, not the bare `/api/workspace/view/…` file (DXKBCORE-412).
-  // `pathname` is this job's page, so the report's Back returns here, in the same
-  // view (own, shared or public workspace) the user is browsing.
+  // The in-app report page, not the bare `/api/workspace/view/…` file. `pathname` is this job's
+  // page, so the report's Back returns here, in the same view (own, shared or public) the user is browsing.
   const pathname = usePathname();
   const reportUrl = reportPath
     ? getReportViewerUrl(reportPath, pathname)
@@ -95,7 +91,7 @@ export function JobMetadataCard({
   const elapsed = meta?.elapsed_time ?? taskData?.elapsed_time;
   const parameters = meta?.parameters ?? {};
   // The app id's display name, never the backend's `app.label` description
-  // ("Perform homology searches"): one name per service (DXKBCORE-409).
+  // ("Perform homology searches").
   const appName = appId ? serviceDisplayName(appId, parameters) : null;
   const appLabel = appName ?? resolvedJobMeta.name;
   // The job page shows this app's results (a BLAST hit table), so offer it when the task is known.

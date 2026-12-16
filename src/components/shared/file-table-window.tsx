@@ -16,11 +16,9 @@ import { lazyModule } from "@/lib/lazy-module";
 import type { FileTableFeatures } from "./file-table";
 
 /**
- * The window of rows a FileTable body draws, and the body that draws it. The
- * virtualizer (`file-table-virtualizer.ts`, with TanStack Virtual) is not in a
- * route's first load: its chunk starts loading when a FileTable mounts, and
- * until it arrives the body draws the first rows through the same caller body,
- * context and spacers. Nothing here imports the virtualizer statically.
+ * The window of rows a FileTable body draws, and the body that draws it. The virtualizer chunk
+ * loads when a FileTable mounts, so nothing here imports it statically; until it arrives the body
+ * draws the first rows through the same caller body, context and spacers.
  */
 
 /** A data row the body draws, by its index into `useFileTableBody().rows`. */
@@ -93,30 +91,24 @@ export interface FileTableWindowEngine {
 }
 
 /**
- * The virtualizer's module. The server never loads it, and a hydrating client
- * renders what the server did before it switches, so the first client render
- * matches the server's HTML whatever has loaded by then. A failed load (a
- * deploy replaced the chunk, the network dropped) leaves every row drawn, as
- * FileTable did before it was virtualized, until a later FileTable mount loads
- * it; then every body drawn switches.
+ * The virtualizer's module; a hydrating client renders the server's plain rows before it switches,
+ * so the first render matches the server HTML. A failed load (a replaced chunk after a deploy, a
+ * dropped network) draws every row until a later FileTable mount loads it.
  */
 const virtualizerModule = lazyModule(() => import("./file-table-virtualizer"));
 
 /**
- * Starts loading the virtualizer, once (FileTable calls it as it mounts). A
- * FileTable mounted after it has loaded virtualizes from its first render. The
- * promise settles when the load does, and never rejects.
+ * Starts loading the virtualizer once (FileTable calls it on mount), so a later FileTable
+ * virtualizes from its first render. The promise settles with the load and never rejects.
  */
 export function preloadFileTableVirtualizer(): Promise<void> {
   return virtualizerModule.preload();
 }
 
 /**
- * Rows the body draws before the virtualizer loads: more than the tallest
- * viewport holds (100 compact rows are 2,600 px, comfortable ones 3,200 px,
- * the file list's 3,600 px),
- * so its first paint already shows every row in view, while a 1,000-row page
- * does not become 1,000 rows of DOM for the moment the chunk takes to arrive.
+ * More rows than the tallest viewport holds (100 compact rows are 2,600 px, file-list rows
+ * 3,600 px), so the first paint shows every row in view without making a 1,000-row page 1,000 rows
+ * of DOM while the chunk loads.
  */
 const plainBodyRowLimit = 100;
 
@@ -176,20 +168,9 @@ function countRender(count: number) {
 }
 
 /**
- * FileTable's body. Until the virtualizer's chunk is in it draws the first
- * `plainBodyRowLimit` rows at the top of the list, between the same spacers
- * (no top one, a bottom one for the rest), so the list is as tall as it will
- * be; then the virtualizer draws the window in view. It is one component with
- * the same hooks throughout, so the switch keeps the caller's rows that stay
- * in the window as the same elements (a click or double-click in progress
- * keeps its target, a focused control its focus), keeps the scroll position
- * (the virtualizer starts at the region's offset and size), and replays a
- * scroll to a row the plain body did not draw. The cursor and selection are
- * the owner's state, so they carry over.
- *
- * Not compiled: the virtualizer is a mutable object read during render (a
- * scroll tick re-renders this body and the window's consumers, never the
- * compiled FileTable or its header), as `useVirtualizer` is.
+ * Draws the first `plainBodyRowLimit` rows until the virtualizer's chunk is in, then the window in
+ * view, with the same hooks throughout so the switch keeps row elements (click targets, focus) and
+ * the scroll position. Not compiled: the virtualizer is a mutable object read during render.
  */
 export function FileTableWindowBody<T extends RowData>({
   rows,

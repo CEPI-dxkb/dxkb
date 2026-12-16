@@ -43,14 +43,9 @@ function FactSeparator() {
 }
 
 /**
- * The record header of a job page, drawn as a taxon page's (`TaxonBreadcrumb` in `EntityViewShell`'s header card):
- * the small "Job View" label, then one breadcrumb line whose last crumb is the job's output name, in the secondary
- * colour. The status badge and the job's facts sit after it (small and muted, as the taxon header puts its genome
- * count), and the card's end holds the page's one action, the output folder, then the guide icon (`PageHelpButton`).
- * The "Jobs" crumb is the way back, so there is no Back button.
- *
- * `facts` are the app's own facts about the job (BLAST's program), shown after the job id. `guideUrl` is the app's
- * quick reference, which the icon opens; without one the icon is not drawn.
+ * The job page's record header, drawn like a taxon page's (`TaxonBreadcrumb` in `EntityViewShell`'s header card);
+ * the "Jobs" crumb is the way back, so there is no Back button. `facts` (BLAST's program) follow the job id, and
+ * the guide icon is drawn only with a `guideUrl`.
  */
 export function JobWorkspaceHeader({
   task,

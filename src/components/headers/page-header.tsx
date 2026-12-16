@@ -13,13 +13,13 @@ export interface PageHeaderProps {
   meta?: ReactNode;
   /** Muted fact line under the title (a record id, "kind | detail" spans). */
   details?: ReactNode;
-  /** One-sentence description under the title (DXKBCORE-398). */
+  /** One-sentence description under the title. */
   description?: ReactNode;
   /** A small icon right after the title (services pass their ⓘ popup). The page guide's (i) is not this: it is `help`. */
   info?: ReactNode;
   /** Right-hand actions while the title keeps 16rem beside them; otherwise (always below sm) they take their own row under the title, left-aligned, and wrap among themselves. */
   actions?: ReactNode;
-  /** The page guide's (i) (`PageHelpButton compact`, DXKBCORE-399), right after the entity type in the label row, centred on its line; the card's far right end is easy to miss. */
+  /** The page guide's (i) (`PageHelpButton compact`), right after the entity type in the label row, centred on its line; the card's far right end is easy to miss. */
   help?: ReactNode;
   /** "card" is the bordered card the view shells use; "plain" has no frame (services). */
   variant?: "card" | "plain";
@@ -31,9 +31,8 @@ export interface PageHeaderCrumb {
 }
 
 /**
- * The ancestor trail, drawn in the label row after the entity type: `TAXON VIEW | A » B » C »`. It ends in a `»`
- * that leads down to the title, which reads as the last item of the path. Renders its own nav, or nothing for an
- * empty trail.
+ * The ancestor trail in the label row after the entity type, ending in a `»` that leads down to the
+ * title. Renders its own nav, or nothing for an empty trail.
  */
 export function PageHeaderCrumbs({
   items,

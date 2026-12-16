@@ -71,11 +71,10 @@ const tableCaptionVariants = cva("mt-4 text-sm text-muted-foreground", {
   variants: {
     variant: {
       default: "",
-      // A caption is as wide as its table, so in a table that scrolls sideways
-      // it is centred across the whole width, mostly off screen. This one
-      // starts at the left edge, in line with the cells' text (the span's
-      // `ml-2`), and stays there (`left-2`) while the table scrolls under it.
-      // For a short caption: it does not wrap at the scroller's width.
+      // A caption is as wide as its table, so in a sideways-scrolling one it
+      // centres mostly off screen. This variant starts at the left edge, aligned
+      // with the cells' text (span `ml-2`), and stays there (`left-2`) while the
+      // table scrolls; it does not wrap, so keep it short.
       "sticky-start": "text-left",
     },
   },
@@ -89,11 +88,10 @@ const tableDividerVariants = {
   "divider-strong": "border-r border-foreground/20",
 }
 
-// `info`, not `primary`: dark themes keep a dark primary that the tint would
+// `info`, not `primary`: dark themes keep a dark primary the tint would
 // swallow. The sorted tint is mixed into the muted fill rather than laid over
-// it, so it stays opaque: a sticky header cell (the first column) never shows
-// the scrolled headers through it. Mixed in sRGB, it paints the same colour as
-// `bg-info/12` over `bg-muted`.
+// it, so it stays opaque and a sticky first-column header never shows scrolled
+// headers through it; mixed `in_srgb` it matches `bg-info/12` over `bg-muted`.
 const dividerStrongMuted =
   "border-r border-b border-foreground/20 bg-muted aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=ascending]:shadow-[inset_0_-2px_0_var(--color-info)] aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_12%,var(--color-muted))] aria-[sort=descending]:shadow-[inset_0_-2px_0_var(--color-info)] dark:aria-[sort=ascending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))] dark:aria-[sort=descending]:bg-[color-mix(in_srgb,var(--color-info)_18%,var(--color-muted))]"
 
@@ -105,17 +103,10 @@ const tableHeadVariants = cva(
         default: "",
         ...tableDividerVariants,
         "divider-strong-muted": dividerStrongMuted,
-        // The FileTable grid look's header (Jobs): `divider-strong-muted` in a
-        // collapsed-border table whose header cells are positioned (`relative`
-        // or `sticky`, for their handles; every call site positions the cell).
-        // Firefox and WebKit paint a collapsed border under a positioned
-        // cell's background, so the cell draws its column rule itself: an
-        // `::after` over the transparent border, 1px past the padding edge and
-        // through the header's bottom rule, the pixels Chromium paints the
-        // border on. `z-1` lifts it over the next cell's background. The rule
-        // is opaque: Chromium leaves the border's strip unfilled and blends its
-        // 20% over the card, while the other two would blend a translucent rule
-        // over the muted fill, so the mix gives one gray in all three engines.
+        // The FileTable grid header (Jobs) needs a positioned cell: Firefox and
+        // WebKit paint a collapsed border under its background, so the cell draws
+        // an opaque `::after` rule (`z-1` over the next cell's fill), since a
+        // translucent one blends differently per engine.
         grid: `${dividerStrongMuted} border-r-transparent after:pointer-events-none after:absolute after:top-0 after:-right-px after:-bottom-px after:z-1 after:w-px after:bg-[color-mix(in_srgb,var(--foreground)_20%,var(--card))]`,
         // The Workspace file list's quiet header: muted 12px labels on the card,
         // a hairline under the row, no column rule and no sorted tint (the sort

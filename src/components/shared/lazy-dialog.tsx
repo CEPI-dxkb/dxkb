@@ -35,12 +35,10 @@ interface LazyDialogProps<Module> {
 }
 
 /**
- * A dialog whose code loads on its first open, drawn without Suspense: React holds a Suspense
- * fallback for at least 300 ms once shown, so a `next/dynamic` dialog paints that long after its
- * code is in. Mounted on the first open and kept, so a close plays its exit. Every open starts the
- * load again if it failed; until the code is in nothing shows (the control that opened it spins,
- * `useDialogModulePending`), and a failed load opens a small dialog in its place with the reason
- * and a Retry, so the page and its selection stay.
+ * A dialog whose code loads on its first open, drawn without Suspense: React holds a shown
+ * fallback for at least 300 ms, so a `next/dynamic` dialog would paint late. Mounted on first
+ * open and kept, so a close plays its exit (failure dialog and retry: docs/architecture.md → Grid
+ * surfaces).
  */
 export function LazyDialog<Module>({
   dialog,

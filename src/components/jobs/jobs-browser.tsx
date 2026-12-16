@@ -112,10 +112,9 @@ const summaryErrorFallback = "The job summary could not be loaded.";
 const runsErrorFallback = "The Vaxpipe runs could not be loaded.";
 
 /**
- * Below `md` the details panel stacks under the list, full width, as on the Workspace and the
- * collections (the Workspace's stacked sizes). Its own panel id gives the library's layout cache a
- * key of its own, so the stacked split never strands the side-by-side one, and it is never saved
- * (the group is not resizable there).
+ * Below `md` the details panel stacks under the list, as on the Workspace and the collections.
+ * Its own panel id keeps the library's layout cache from stranding the side-by-side split, and
+ * it is never saved because the group is not resizable there.
  */
 const stackedPanel = {
   id: "jobs-details-stacked",
@@ -216,13 +215,9 @@ interface JobDataRowProps extends JobRowHandlers {
 }
 
 /**
- * A row redraws only when its job object, its place (on the page or in the whole list), its
- * selection, the cursor on it or the visible columns change, so a poll that brought no change
- * redraws no cell (structural sharing keeps an unchanged job's object, and `useVaxpipeRunJobs` an
- * unchanged run's row). It ignores `row`, a new object whenever the table gets new data (every
- * poll), whose cells the job and `columnOrder` already decide (`renderJobCell`; widths live on the
- * header row), and the handlers, which `JobsTableBody` keeps for its life while they call the
- * latest ones.
+ * A row redraws only when its job (kept by structural sharing, and by `useVaxpipeRunJobs` for runs), place,
+ * selection, cursor or columns change, so a quiet poll redraws nothing. It ignores `row` (new every poll) and the
+ * handlers, which `JobsTableBody` keeps while they call the latest ones.
  */
 function areJobRowPropsEqual(
   previous: JobDataRowProps,
@@ -338,7 +333,7 @@ function JobsTableBody({
   filtered: boolean;
   /** The list failed: an empty table says so, never "No jobs found". */
   failed: boolean;
-  /** The first row's `aria-rowindex` in the whole list (plan §8.1); unset, rows carry none. */
+  /** The first row's `aria-rowindex` in the whole list; unset, rows carry none. */
   firstRowIndex: number | undefined;
 }) {
   const { rows, colSpan, columnOrder } = useFileTableBody<JobListItem>();
@@ -405,10 +400,9 @@ function useJobsBrowser() {
     page: requestedPage,
     pageSize,
   } = listState;
-  // The server filters BV-BRC's jobs by these statuses, and the runs are filtered here by the same
-  // ones. A filter spanning several backend statuses pages only through its cap's rows, so a page
-  // past them (a typed address) shows the cap's last page instead of the route's refusal; the
-  // address keeps the page it asked for, as it does for any page past the total.
+  // Runs are filtered here by the statuses the server uses for BV-BRC's jobs. A filter spanning several backend
+  // statuses pages only through its cap's rows, so a typed page past them shows the cap's last page, not the
+  // route's refusal, and the address keeps the page it asked for.
   const rawStatuses = rawStatusesFor(statuses);
   const readCap = readCapFor(rawStatuses);
   const page = readCap
@@ -420,9 +414,8 @@ function useJobsBrowser() {
   const [cursorId, setCursorId] = useState<string | null>(null);
   const anchorIdRef = useRef<string | null>(null);
   const tableRef = useRef<FileTableHandle>(null);
-  // Side by side, the panel opens by default and stays until the toggle (or a drag down to the
-  // rail) closes it. Stacked below `md`, the shell's own rule runs instead: closed at mount, a
-  // selection opens it and clearing the selection closes it; this state is left as it was.
+  // Side by side, the panel opens by default until the toggle or a drag to the rail closes it. Below `md` the
+  // shell's own rule runs instead (closed at mount, open while something is selected), and this state is left as it was.
   const [panelOpen, setPanelOpen] = useState(true);
   const stacked = useStackedLayout();
   const [panelLayout, setPanelLayout] = useUiPreference("jobsPanelLayout");
@@ -658,11 +651,9 @@ function useJobsBrowser() {
     dateFrom !== undefined ||
     dateTo !== undefined;
 
-  // Plan §8.1: the key hint the region names in `aria-describedby`, the table's row count and the
-  // first row's index, header first. Left out while the skeleton, an empty row or another read's
-  // rows (`isPlaceholderData`: placed for another page, not at this page's offset) stand in for
-  // the rows; a total the page outruns (a list that grew since it was counted) is raised to the
-  // rows drawn.
+  // The ARIA row count and first-row index (header first), left out while the skeleton, an empty row or another
+  // read's rows (`isPlaceholderData`) stand in. A total the page outruns, because the list grew since it was
+  // counted, is raised to the rows drawn.
   const keyHintId = useId();
   const indexesRows =
     listStatus !== "loading" && !isPlaceholderData && filteredJobs.length > 0;

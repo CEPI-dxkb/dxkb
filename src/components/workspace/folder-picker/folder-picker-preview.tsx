@@ -91,9 +91,8 @@ export function FolderPickerInfo({
     const hints = target.kind === "object" ? filePlaceHints : placeHints;
     return (
       <PaneFrame label="Info">
-        {/* Scrolls rather than spilling onto the footer in the shortest dialog. The hint block
-           takes the space above the actions and centres in it, so short content stays centred
-           and tall content grows the block and scrolls from the top. `md:mr-2` keeps the
+        {/* Scrolls rather than spilling onto the footer in the shortest dialog; the hint block centres in the
+           space above the actions and grows, then scrolls from the top, when tall. `md:mr-2` keeps the
            scrollbar off the dialog width separator, the popup's last 8px. */}
         <div
           key={place}

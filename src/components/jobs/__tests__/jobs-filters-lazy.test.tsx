@@ -15,10 +15,8 @@ stubMenuLayout();
 
 const jobsDir = resolve(__dirname, "..");
 
-// Counts the loads of the Filters menu's module. Each test starts with a fresh
-// module registry and a fresh mock (`vi.mock` would keep its first result for
-// the whole file), so a load in one test is not carried into the next. A load
-// fails while `failing` is set, as a chunk a stale tab asks for after a deploy does.
+// Counts loads of the Filters menu module; each test gets a fresh registry because `vi.mock` would keep its
+// first result for the file. `failing` fails a load, like a stale tab's chunk after a deploy.
 const filtersMenuLoads = { count: 0, failing: false };
 
 let JobsFilters: typeof import("../jobs-filters").JobsFilters;

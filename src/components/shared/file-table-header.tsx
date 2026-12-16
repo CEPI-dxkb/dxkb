@@ -88,12 +88,9 @@ export function DraggableTableHeader<T extends RowData>({
     // eslint-disable-next-line shadcn/require-static-classes -- column classes come from TanStack column meta, authored as static strings in the column definitions
     meta?.className ?? "",
     "group/th w-(--col-size) max-w-(--col-size) min-w-(--col-size) whitespace-nowrap",
-    // A sticky cell is its own handles' containing block. It stacks above the
-    // other cells' resize handles (`z-10`), which would otherwise catch the
-    // pointer as a scrolled column's edge passes beneath it. The other cells
-    // take no z-index at rest: a positioned cell with one is a stacking
-    // context, so the next cell's opaque background would paint over this
-    // cell's half of the resize handle.
+    // A sticky cell holds its own handles and stacks above other cells' resize handles (`z-10`),
+    // which would catch the pointer as a scrolled column passes beneath. Other cells take no
+    // z-index at rest, or the next cell's opaque background paints over half of this cell's resize handle.
     sticky ? "sticky left-0 z-20" : "relative",
     isDragging && "z-20 opacity-80",
   );
@@ -152,17 +149,9 @@ export function DraggableTableHeader<T extends RowData>({
           )}
         />
       )}
-      {/* The whole cell drags (a drag needs a movement, so a press on the sort
-          pill still sorts); the keyboard moves the column from the handle
-          under the label, a sibling of the pill, so that neither control sits
-          inside the other. The cell takes its name from the pill or the label
-          alone (`aria-labelledby`), so the handle's "Reorder … column" is not
-          read with every cell of the column. The handle is a keyboard control:
-          the drag surface over it takes the pointer in the cell's free area, so
-          the handle is no second pointer target beside the pill (axe
-          "target-size": the strip the pill left uncovered was under 24 px in
-          narrow columns), and only the surface stops a touch from scrolling the
-          table. */}
+      {/* The whole cell drags (a press on the pill still sorts); the keyboard reorders from a
+          handle beside the pill, and the cell is named by the pill or label alone. A drag surface
+          over the handle keeps it off the pointer (axe "target-size") and blocks touch scrolling. */}
       <div
         draggable
         onDragStart={(event) => {

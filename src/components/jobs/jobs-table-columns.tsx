@@ -11,10 +11,8 @@ import type {
 export const jobsSelectColumnId = "select";
 
 /**
- * Module-level, so every render hands the table the same column definitions. No column reads the
- * sort state. They carry no `cell`: `JobDataRow` draws each cell through `renderJobCell`
- * (`jobs-table-cells.tsx`), from the job and the column id alone, so a row the poll left unchanged
- * can skip its render.
+ * Module-level so every render hands the table the same definitions; they carry no `cell` because `JobDataRow`
+ * draws each through `renderJobCell` (`jobs-table-cells.tsx`), which lets an unchanged row skip a poll's render.
  */
 const jobsColumns: ColumnDef<FileTableFeatures, JobListItem>[] = [
   {

@@ -1,0 +1,215 @@
+src/hooks/services/use-pick-check.ts
+  s_4295236e019add::t_1a910c1ee5fbdd 26-27
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_4295236e019add::t_aafbce73178a4f 251-252
+  s_4295236e019add::t_7f6244777aaeb1 75
+  s_4295236e019add::t_abdb7d32997f75 314
+  s_4295236e019add::t_68d81a0f8957b3 229
+src/lib/genome-view/value-links.ts
+  s_4295236e019add::t_c3cfc50246985a 25-26
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-structure-panel.tsx
+  s_4295236e019add::t_ce4a28ddf00f0e 9-12
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_4295236e019add::t_c3f895a582773b 60-63
+  s_4295236e019add::t_62496803407295 105-108
+src/lib/views/legacy-redirect.ts
+  s_4295236e019add::t_eaecaf2ee1b405 136-138
+  s_4295236e019add::t_b7d18425d8ec20 139-140
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel-model.ts
+  s_4295236e019add::t_6378bb0ad49822 42-45
+  s_4295236e019add::t_2fb6a9c1f661f9 78-80
+src/hooks/services/jobs/use-jobs-summary.ts
+  s_4295236e019add::t_faa5bc3a473dee 90-91
+src/lib/data-api/server-repository.ts
+  s_4295236e019add::t_ed96527efe051c 12-13
+  s_4295236e019add::t_28ed9c586c4b7a 14
+src/lib/views/legacy-hash-adapter.tsx
+  s_4295236e019add::t_ed8658e85c26c6 10-13
+src/lib/grid/__tests__/band-tones.test.ts
+  s_4295236e019add::t_8f7c2ba6916369 5
+  s_4295236e019add::t_86e5884da25587 6
+src/lib/views/structural-rql.ts
+  s_4295236e019add::t_16b93051af26dd 27-28,30
+src/app/services/(protein-tools)/vaxpipe/components/use-stage-flow.ts
+  s_4295236e019add::t_61719adb4b8ba7 124-126
+src/lib/grid/cursor.ts
+  s_4295236e019add::t_1714e778a0c1a4 28-31
+src/hooks/services/vaxpipe/use-vaxpipe-run-jobs.ts
+  s_4295236e019add::t_252ec9c1b031db 36
+  s_4295236e019add::t_1e7b074121c12a 29-31
+  s_4295236e019add::t_691c247ed50533 28
+src/app/services/(protein-tools)/vaxpipe/components/structure-preview.tsx
+  s_4295236e019add::t_8bf0e1b8669a2b 48-51
+  s_4295236e019add::t_4a30b68f0df71e 9-12
+src/lib/views/rail-order.ts
+  s_4295236e019add::t_4d9e95ce8c79c0 2-5
+src/app/services/(metagenomics)/mobile-element-detection/use-mobile-element-detection-controller.ts
+  s_4295236e019add::t_c80eb4f09fe35b 101-102
+  s_4295236e019add::t_32972493d3b068 99-100
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_4295236e019add::t_560cdfb3fda4ee 65
+  s_4295236e019add::t_53c33f4d903c8d 162
+  s_4295236e019add::t_a80eecabce9a05 189
+src/lib/data-api/keyword-terms.ts
+  s_4295236e019add::t_6003adf18f840b 20
+src/hooks/services/jobs/use-job-detail.ts
+  s_4295236e019add::t_aec94ad395b5d2 28-30
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_4295236e019add::t_7a7fe4cdbf3f6a 29-31
+src/lib/feature-view/query.ts
+  s_4295236e019add::t_2a6b9029d39bf0 52-53
+  s_4295236e019add::t_a9ef6b1fae099f 50-51
+src/lib/views/resource-singular-labels.ts
+  s_4295236e019add::t_dec4bb04591ed2 4-7
+src/hooks/use-table-keyboard-navigation.ts
+  s_4295236e019add::t_9d4d626a2b5896 103-104
+  s_4295236e019add::t_280e29bca6fabc 25-26
+src/lib/data-api/server-policy.ts
+  s_4295236e019add::t_97f6d75b2e488b 59,61-62
+  s_4295236e019add::t_e352e93ca833c8 60
+src/lib/views/field-metadata.ts
+  s_4295236e019add::t_aae39035ab5267 10-13
+src/lib/views/child-collection-state.ts
+  s_4295236e019add::t_bf96835543cfb0 130
+  s_4295236e019add::t_4fcd633c64389b 12-13
+  s_4295236e019add::t_75203025149314 14-15
+  s_4295236e019add::t_8dfea16d186d1b 131-133
+src/lib/search/all-types-query.ts
+  s_4295236e019add::t_782830d2279fd0 197
+src/lib/msa/viewer-url.ts
+  s_4295236e019add::t_09cd3d7d6516ff 37-40
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/structure-panel.tsx
+  s_4295236e019add::t_d5148bd4112ed6 361,364
+src/lib/phylogeny/viral-facets.ts
+  s_4295236e019add::t_69429baa068a32 110-113
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_4295236e019add::t_924d5469c2ba89 22-24
+src/lib/views/collection-state.ts
+  s_4295236e019add::t_958325394c77ab 288-291
+  s_4295236e019add::t_757fff2dc101f9 107-109
+  s_4295236e019add::t_28b885aac66508 156-158
+  s_4295236e019add::t_557358222c802c 418-420
+  s_4295236e019add::t_1c84e19ea4fa97 10-13
+src/hooks/use-now.ts
+  s_4295236e019add::t_241ac234321eb1 4-6
+src/lib/feature-view/compare-region-peg-server.ts
+  s_4295236e019add::t_0a0036cf1c4093 28-30
+src/lib/feature-view/display.ts
+  s_4295236e019add::t_1a28bd2721ac13 16
+  s_4295236e019add::t_e95561e53bcf9a 94
+src/lib/genome-browser/contract.ts
+  s_4295236e019add::t_242d7b9610cd05 3
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-branch-card.tsx
+  s_4295236e019add::t_3b573d43b4a2e8 235-238
+src/lib/ui-preferences/schemas.ts
+  s_4295236e019add::t_fec88241231e79 43
+  s_4295236e019add::t_613dd9821e7d9e 44-46
+src/lib/genome-view/query.ts
+  s_4295236e019add::t_1c6620d79ddad1 104-105
+  s_4295236e019add::t_e2f19afdbec3ba 35
+src/hooks/services/jobs/use-jobs-url-state.ts
+  s_4295236e019add::t_11f3695bf4a949 29-30
+src/lib/views/child-resources.ts
+  s_4295236e019add::t_96ff193b7f2ba2 18-19
+  s_4295236e019add::t_c1765672f776e6 99-100
+  s_4295236e019add::t_9b80b1c0833fa6 120-121
+  s_4295236e019add::t_4cd09f1f2a66c1 219
+  s_4295236e019add::t_62f5817224d6ed 117-119
+  s_4295236e019add::t_a4483d582b9463 14-17
+  s_4295236e019add::t_e3f7c975bf74cd 215-217
+  s_4295236e019add::t_be04cac7f8d108 97-98
+src/lib/compare-region/server.ts
+  s_4295236e019add::t_519a0e0b7dec45 198-200
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/lazy-results-charts.tsx
+  s_4295236e019add::t_a73cb505a741ba 11-13
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-client.tsx
+  s_4295236e019add::t_46ed62c19b9f2b 120-123
+src/hooks/services/vaxpipe/use-vaxpipe-run.ts
+  s_4295236e019add::t_870ef842e5d4cc 94-97
+  s_4295236e019add::t_22b83ff94b3b0f 80-83
+src/hooks/use-media-query.ts
+  s_4295236e019add::t_25ac86f0e96d75 7-9
+  s_4295236e019add::t_d17258bb23a0c8 26-28
+src/lib/data-api/download-transport.ts
+  s_4295236e019add::t_7ef11523d6c61a 7-9
+src/app/services/(structure-prediction)/protein-structure-prediction/use-protein-structure-prediction-page.ts
+  s_4295236e019add::t_be0e6f6c9cba79 77-80
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_4295236e019add::t_12b79c51eacfde 15-17
+  s_4295236e019add::t_f015046db952fe 45-48
+src/lib/compare-region/contract.ts
+  s_4295236e019add::t_25b9d0fefeb76e 146-148
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_4295236e019add::t_39ea819bff29ee 91-94
+src/lib/feature-view/compare-region-peg.ts
+  s_4295236e019add::t_b3479d0691310b 45-48
+  s_4295236e019add::t_55e6c71405ee3c 21-22
+  s_4295236e019add::t_832d9b39dcfe8c 19-20
+src/hooks/services/vaxpipe/use-vaxpipe-results.ts
+  s_4295236e019add::t_4351e2a3da31ca 57-60
+  s_4295236e019add::t_4d8a7b696856b2 166-169
+src/hooks/use-debounced-draft.ts
+  s_4295236e019add::t_84142dbab0db18 8-9
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_4295236e019add::t_849979b9b22830 220-222
+src/hooks/services/vaxpipe/use-vaxpipe-task-log.ts
+  s_4295236e019add::t_513c14b81c2a47 6-9
+src/lib/search/all-types-search.ts
+  s_4295236e019add::t_46db62113359c4 651-652
+src/lib/msa/protein-mpnn-alignment.ts
+  s_4295236e019add::t_cb594ba9db6c74 6,8-10
+src/lib/data-api/selected-rows.ts
+  s_4295236e019add::t_f38d5c594e1ea2 7-9
+src/app/services/(protein-tools)/vaxpipe/components/pipeline-canvas.tsx
+  s_4295236e019add::t_0de9c2b8452ff1 440-442
+  s_4295236e019add::t_788f30c9ce5065 763-765
+  s_4295236e019add::t_3a6285d7f2ff0e 344-345
+src/hooks/use-table-layout.ts
+  s_4295236e019add::t_de3588e355b134 17-18
+src/app/services/(protein-tools)/vaxpipe/use-vaxpipe-page.ts
+  s_4295236e019add::t_52b0f0af75d833 29-32
+src/lib/grid/band-tones.ts
+  s_4295236e019add::t_9d47aa435de424 6
+  s_4295236e019add::t_9be6d54b693141 25-27
+src/lib/grid/density.ts
+  s_4295236e019add::t_48262837ed03aa 11-14
+src/lib/taxon-view/tab-availability.ts
+  s_4295236e019add::t_a55e1d5d65bbb3 102-103
+  s_4295236e019add::t_2bf52d5e7b1734 121-124
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot-section.tsx
+  s_4295236e019add::t_81e1d3b1794e9d 114-117
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/results-delivery-state.tsx
+  s_4295236e019add::t_a570844916caab 64-68
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-page-utils.ts
+  s_4295236e019add::t_72b4933eb0dce5 48-51
+src/lib/msa/legacy-url.ts
+  s_4295236e019add::t_bd35edb9eeee87 14
+  s_4295236e019add::t_cc6af34ec818c8 12-13
+src/lib/views/route-params.ts
+  s_4295236e019add::t_fe7b29aab62a4d 6-8
+src/app/services/(protein-tools)/vaxpipe/runs/components/runs-table.tsx
+  s_4295236e019add::t_9d9ed6429859da 30-31
+src/lib/views/compound-sample-page.ts
+  s_4295236e019add::t_a0ed291513f66a 26
+  s_4295236e019add::t_b8494292fedc9c 27-29
+src/lib/views/download-name.ts
+  s_4295236e019add::t_085a921763732a 60-63
+src/lib/publications.ts
+  s_4295236e019add::t_7a1f56abd8c236 12,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e632d71c3bfdfa296d492aeabc95d61bdde9c1d3",
+  "prompts": {},
+  "sessions": {
+    "s_4295236e019add": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98f65579-9b5e-4a1c-8e0c-098b224618e3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

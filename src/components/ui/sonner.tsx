@@ -1,14 +1,15 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
+import { Toaster as Sonner } from "sonner"
 import type { ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-const Sonner = dynamic(
-  () => import("sonner").then((mod) => mod.Toaster),
-  { ssr: false },
-)
+// A static import on purpose: `DeferredToasterInner` is the only mount and
+// `DeferredToaster` already loads it after hydration, so the chunk is deferred
+// without a lazy wrapper here. `showToast` (`src/lib/lazy-toast.ts`) reaches the
+// Toaster's store through a dynamic import of the package, so this wrapper must
+// use the package's own `Toaster`, not a second sonner build.
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme()

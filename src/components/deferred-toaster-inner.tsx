@@ -1,7 +1,7 @@
 "use client";
 
-import { Toaster } from "sonner";
 import { ErrorToastDefaults } from "@/components/error-toast-defaults";
+import { Toaster } from "@/components/ui/sonner";
 
 export function DeferredToasterInner() {
   return (

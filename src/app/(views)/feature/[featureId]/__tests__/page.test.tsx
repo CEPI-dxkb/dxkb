@@ -63,8 +63,11 @@ function ResourceChildCollection({
   );
 }
 
-vi.mock("@/components/views/resource-child-collection", () => ({
-  ResourceChildCollection,
+// The member page reaches the table through its lazy wrapper. jsdom cannot finish loading a lazy
+// root while the page's `use(lineage)` is pending (the render never retries), and
+// `lazy-tab-roots.test.tsx` covers the loading, so the wrapper stands in the table itself.
+vi.mock("@/components/organisms/taxon-views/lazy-tab-roots", () => ({
+  LazyResourceChildCollection: ResourceChildCollection,
 }));
 
 vi.mock("@/components/compare-region", () => ({

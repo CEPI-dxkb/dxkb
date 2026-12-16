@@ -8,24 +8,29 @@ import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-key
 
 /**
  * What the Delete dialog knows about the selected folders' contents. Only `empty` lets a delete go
- * without the acknowledgment: `checking` keeps Delete disabled, and `unknown` (a listing failed)
- * requires the acknowledgment beside the failure and its Retry.
+ * without the acknowledgment, `unknown` (a listing failed) requires it beside the failure and its
+ * Retry, and Delete stays disabled until `settled` (no listing pending, refetching or paused).
  */
-export type DeleteFolderCheck =
+export type DeleteFolderCheck = { settled: boolean } & (
   | { status: "empty" | "checking" | "nonEmpty" }
   | {
       status: "unknown";
       error: unknown;
       retrying: boolean;
       retry: () => void;
-    };
+    }
+);
 
 function combineFolderChecks(
   results: UseQueryResult<WorkspaceItem[]>[],
 ): DeleteFolderCheck {
+  const settled = !results.some(
+    (result) => result.isPending || result.isFetching || result.isPaused,
+  );
   const failed = results.filter((result) => result.isError);
   if (failed.length > 0) {
     return {
+      settled,
       status: "unknown",
       error: failed[0].error,
       retrying: failed.some((result) => result.isFetching),
@@ -35,14 +40,12 @@ function combineFolderChecks(
     };
   }
   if (results.some((result) => (result.data?.length ?? 0) > 0)) {
-    return { status: "nonEmpty" };
+    return { settled, status: "nonEmpty" };
   }
   // A listing held from an earlier open is refetched on every open, and is not trusted to say
   // "empty" until the fresh answer is in.
-  if (results.some((result) => result.isPending || result.isFetching)) {
-    return { status: "checking" };
-  }
-  return { status: "empty" };
+  if (!settled) return { settled, status: "checking" };
+  return { settled, status: "empty" };
 }
 
 /**

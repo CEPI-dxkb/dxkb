@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { HttpResponse } from "msw";
+import { onlineManager } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
 import { jsonRpcHandler, type JsonRpcCall } from "@/test-helpers/jsonrpc";
 import { createQueryClientHarness } from "@/test-helpers/react";
@@ -56,7 +57,7 @@ describe("useDeleteFolderCheck", () => {
       { wrapper: createQueryClientHarness().wrapper },
     );
 
-    expect(result.current).toEqual({ status: "empty" });
+    expect(result.current).toEqual({ settled: true, status: "empty" });
     await settleBackgroundWork();
     expect(calls).toHaveLength(0);
   });
@@ -79,9 +80,9 @@ describe("useDeleteFolderCheck", () => {
       { wrapper: createQueryClientHarness().wrapper },
     );
 
-    expect(result.current).toEqual({ status: "checking" });
+    expect(result.current).toEqual({ settled: false, status: "checking" });
     await waitFor(() => {
-      expect(result.current).toEqual({ status: "nonEmpty" });
+      expect(result.current).toEqual({ settled: true, status: "nonEmpty" });
     });
     expect(listedPaths(calls).sort()).toEqual([
       "/alice@bvbrc/home/empty",
@@ -119,7 +120,7 @@ describe("useDeleteFolderCheck", () => {
       if (result.current.status === "unknown") result.current.retry();
     });
     await waitFor(() => {
-      expect(result.current).toEqual({ status: "nonEmpty" });
+      expect(result.current).toEqual({ settled: true, status: "nonEmpty" });
     });
     expect(listedPaths(calls).filter((path) => path.endsWith("/gone"))).toHaveLength(2);
     expect(listedPaths(calls).filter((path) => path.endsWith("/full"))).toHaveLength(1);
@@ -139,19 +140,82 @@ describe("useDeleteFolderCheck", () => {
       ({ enabled }: { enabled: boolean }) => useDeleteFolderCheck(items, enabled),
       { wrapper, initialProps: { enabled: false } },
     );
-    expect(result.current).toEqual({ status: "empty" });
+    expect(result.current).toEqual({ settled: true, status: "empty" });
     await settleBackgroundWork();
     expect(calls).toHaveLength(0);
 
     rerender({ enabled: true });
-    expect(result.current).toEqual({ status: "checking" });
+    expect(result.current).toEqual({ settled: false, status: "checking" });
     await waitFor(() => {
-      expect(result.current).toEqual({ status: "nonEmpty" });
+      expect(result.current).toEqual({ settled: true, status: "nonEmpty" });
     });
 
     rerender({ enabled: false });
-    expect(result.current).toEqual({ status: "nonEmpty" });
+    expect(result.current).toEqual({ settled: true, status: "nonEmpty" });
     await settleBackgroundWork();
     expect(calls).toHaveLength(1);
+  });
+
+  it("stays unsettled while another folder's listing is pending, even once one holds something", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post(workspaceUrl, async ({ request }) => {
+        const body = (await request.json()) as { id: number; params: { paths: string[] }[] };
+        const path = body.params[0].paths[0];
+        if (path.endsWith("/slow")) await gate;
+        const names = path.endsWith("/full") ? ["a.fa"] : [];
+        return HttpResponse.json({
+          id: body.id,
+          jsonrpc: "2.0",
+          result: [{ [path]: names.map((name) => lsTuple(name, path)) }],
+        });
+      }),
+    );
+
+    const { result } = renderHook(
+      () => useDeleteFolderCheck([item("full", "folder"), item("slow", "folder")], true),
+      { wrapper: createQueryClientHarness().wrapper },
+    );
+
+    await waitFor(() => {
+      expect(result.current.status).toBe("nonEmpty");
+    });
+    expect(result.current.settled).toBe(false);
+
+    release();
+    await waitFor(() => {
+      expect(result.current).toEqual({ settled: true, status: "nonEmpty" });
+    });
+  });
+
+  it("does not take a paused refetch of a cached 'empty' for a fresh answer", async () => {
+    const { handler } = jsonRpcHandler(workspaceUrl, {
+      "Workspace.ls": lsFrom({ "/alice@bvbrc/home/project": [] }),
+    });
+    server.use(handler);
+    const { queryClient, wrapper } = createQueryClientHarness();
+    queryClient.setQueryData(workspaceQueryKeys.listPath("/alice@bvbrc/home/project"), []);
+
+    onlineManager.setOnline(false);
+    try {
+      const { result } = renderHook(
+        () => useDeleteFolderCheck([item("project", "folder")], true),
+        { wrapper },
+      );
+      await settleBackgroundWork();
+      expect(result.current).toEqual({ settled: false, status: "checking" });
+
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+      await waitFor(() => {
+        expect(result.current).toEqual({ settled: true, status: "empty" });
+      });
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

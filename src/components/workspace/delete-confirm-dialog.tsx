@@ -57,10 +57,11 @@ export function DeleteConfirmDialog({
     pendingDeleteSelection.length === 1
       ? `${deleteTargetLabel} is`
       : "the selected folders are";
-  const checking = folderCheck.status === "checking";
+  const checking = !folderCheck.settled && folderCheck.status !== "unknown";
   const requiresAcknowledgment =
     folderCheck.status === "nonEmpty" || folderCheck.status === "unknown";
-  const canDelete = !checking && (!requiresAcknowledgment || acknowledgeChecked);
+  const canDelete =
+    folderCheck.settled && (!requiresAcknowledgment || acknowledgeChecked);
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>

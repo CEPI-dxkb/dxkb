@@ -1,11 +1,6 @@
 /**
- * The date clauses and the "Additional criteria" rows of the Influenza Search
- * (legacy spec sections 5.4 and 5.8), and their validation.
- *
- * The clause functions assume valid input: `buildInfluenzaSearch` reports
- * `fluDateErrors(state)` and builds no clause while there are any. A form date is
- * `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; a From bound stands for the first day of its
- * period and a To bound for the last.
+ * The date clauses and "Additional criteria" rows of the Influenza Search, and their validation.
+ * The clause functions assume valid input (`buildInfluenzaSearch` builds no clause while `fluDateErrors(state)` reports any), and a From bound stands for the first day of its period, a To bound for the last.
  */
 import { formatInteger } from "@/lib/number-format";
 import { escapeRqlValue, rqlAnd, rqlAnyOf } from "@/lib/views/rql";
@@ -78,16 +73,9 @@ function dayText({ year, month, day }: Day): string {
   return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
 }
 
-// ---------------------------------------------------------------------------
-// Collection date
-// ---------------------------------------------------------------------------
-
 /**
- * `collection_date` is a Solr string holding `YYYY`, `YYYY-MM` or `YYYY-MM-DD`,
- * compared as text. These Solr regexes, `encodeURIComponent`-ed and unquoted (a
- * quoted regex matches nothing), pick out one precision each. The full-date one
- * is the legacy `fullCollectionDatePattern`: its alternatives are expanded so it
- * has no parentheses, which the Data API would reject in a value.
+ * `collection_date` is a Solr string compared as text, so one `encodeURIComponent`-ed regex per precision picks the records out; unquoted, because a quoted regex matches nothing.
+ * The full-date one has no parentheses (its alternatives are expanded), which the Data API rejects in a value.
  */
 const fullDatePattern = encodeURIComponent(
   "/[0-9]{4}-0[1-9]-0[1-9]|[0-9]{4}-0[1-9]-[12][0-9]|[0-9]{4}-0[1-9]-3[01]|[0-9]{4}-1[0-2]-0[1-9]|[0-9]{4}-1[0-2]-[12][0-9]|[0-9]{4}-1[0-2]-3[01]/",
@@ -153,16 +141,8 @@ function fullDateBound(day: Day | undefined): Bound | undefined {
 }
 
 /**
- * Collected From / To (legacy `_buildCollectionDateQuery`): a record matches when
- * it lies wholly inside the interval at its own precision. A full date must be
- * inside it; a `YYYY-MM` record's whole month must be (so From 2024-01-15 starts
- * the month branch at 2024-02); a `YYYY` record's whole year must be. The three
- * branches are OR-ed, a branch whose rounded interval is empty is left out, and a
- * missing bound leaves that end open. `fullOnly` ("Full collection dates only")
- * keeps the full-date branch alone, and without dates matches every full date.
- *
- * Ranges go through `rangeBounds` (`gt`/`lt`, inclusive on this API). The ticket
- * range 2024-01-01..2026-12-31 gives the live-verified 16,063 genomes.
+ * Collected From / To: a record matches when it lies wholly inside the interval at its own precision, so From 2024-01-15 starts the month branch at 2024-02.
+ * The branches are OR-ed, one whose rounded interval is empty is left out, and `fullOnly` keeps the full-date branch alone.
  */
 export function collectionDateClause(
   from: string,
@@ -180,15 +160,9 @@ export function collectionDateClause(
   return branches.length === 0 ? undefined : rqlAnyOf(branches);
 }
 
-// ---------------------------------------------------------------------------
-// Solr date fields (completion_date, date_inserted, date_modified)
-// ---------------------------------------------------------------------------
-
 /**
- * An inclusive range on a Solr date field, from the start of From's first day
- * to the end of To's last day. A bare date on such a field is HTTP 400 (and the
- * validator lets it through), so a bound is always a full ISO instant, its
- * colons percent-encoded as the validator's canonical form writes them.
+ * An inclusive range on a Solr date field, From's first day to To's last day.
+ * A bare date there is HTTP 400 and the validator misses it, so a bound is a full ISO instant, its colons percent-encoded as the validator writes them.
  */
 function instantRangeClause(field: string, from: string, to: string): string | undefined {
   const lower = from === "" ? undefined : firstDay(from);
@@ -204,10 +178,6 @@ function instantRangeClause(field: string, from: string, to: string): string | u
 export function submissionDateClause(from: string, to: string): string | undefined {
   return instantRangeClause("completion_date", from, to);
 }
-
-// ---------------------------------------------------------------------------
-// Additional criteria rows
-// ---------------------------------------------------------------------------
 
 function rowText(value: string | undefined): string {
   return value?.trim() ?? "";
@@ -252,15 +222,8 @@ function operandOf(row: FluAdvancedRow, clause: string): string {
 }
 
 /**
- * The "Additional criteria" rows as one clause (legacy `SearchBase` rows, with
- * the single-argument `or()` bug fixed). Empty rows are skipped. A NOT row is
- * negated on its own, the first filled row included (legacy negated each row
- * alone); the first filled row's AND or OR has nothing to join, so it changes
- * nothing. The rest combine strictly left to right: each row joins everything
- * before it with AND (`and(acc,row)`), OR (`or(acc,row)`) or NOT
- * (`and(acc,not(row))`). A run of the same operator is written as one
- * `and(...)` / `or(...)`, which reads the same and nests less (the validator
- * caps nesting).
+ * The "Additional criteria" rows as one clause, combined left to right: each row joins everything before it, and NOT negates that row alone, the first filled row included.
+ * A run of one operator is written as one `and(...)`/`or(...)` because the validator caps nesting.
  */
 export function advancedRowsClause(rows: readonly FluAdvancedRow[]): string | undefined {
   let operator: "and" | "or" | undefined;
@@ -283,10 +246,6 @@ export function advancedRowsClause(rows: readonly FluAdvancedRow[]): string | un
   if (operands.length === 0) return undefined;
   return operator === undefined ? operands[0] : `${operator}(${operands.join(",")})`;
 }
-
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
 
 function dateFormatError(label: string): string {
   return `${label} must be YYYY, YYYY-MM or YYYY-MM-DD.`;
@@ -372,10 +331,7 @@ function advancedRowErrors(row: FluAdvancedRow, rowNumber: number): string[] {
 }
 
 /**
- * Why the dates or the additional criteria cannot be searched. Also validates
- * the "Additional criteria" rows. The order: the Collected pair (malformed From,
- * malformed To, From after To), then the Submitted pair likewise, then each
- * non-empty row's problems by its position in `state.advanced`.
+ * Why the dates or the additional criteria rows cannot be searched, in order: the Collected pair (malformed From, malformed To, From after To), the Submitted pair likewise, then each non-empty row by its position in `state.advanced`.
  */
 export function fluDateErrors(state: FluSearchState): string[] {
   return [

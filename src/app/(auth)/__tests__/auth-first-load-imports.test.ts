@@ -3,17 +3,10 @@ import { dirname, resolve } from "node:path";
 
 import { valueImportsMatching } from "@/test-helpers/static-imports";
 
-// The sign-in, sign-up, forgot-password and contact pages are first visits for
-// many people, so their first load carries only what the page draws:
-// - `sonner` loads on the first toast (`showToast` in `src/lib/lazy-toast.ts`),
-//   not in the page's chunk; the Toaster is already deferred in the root layout.
-// - the field labels come from `required-form-label.tsx`, not from
-//   `required-form-components.tsx`, which also pulls in the service card title
-//   and the info-popup dialog.
-// - the sign-in and sign-up views take `redirectTo`, `prompt` and the
-//   cross-link href as props from their server pages, so they need neither
-//   `useSearchParams` nor `sign-in-prompt` (whose `serviceItems` table is the
-//   whole navbar's service list).
+// First visits to sign-in, sign-up, forgot-password and contact keep `sonner`, the
+// service card title and the navbar's `serviceItems` table out of the first load:
+// toasts go through `showToast`, labels come from `required-form-label.tsx`, and
+// the sign-in and sign-up views take their redirect props from the server page.
 const srcDir = resolve(__dirname, "../../..");
 
 function valueImports(file: string, target: RegExp): string[] {

@@ -130,12 +130,10 @@ interface State {
 }
 
 /**
- * The inline error under a control (`ControlMessages`: `<id>-error`). bvbrc-dark
- * reuses the light themes' `--destructive` (src/styles/themes/bvbrc-theme.css),
- * which is 3.2:1 on its dark card, so every destructive text in that theme
- * fails, not just this one. Only these nodes lose the contrast check there, and
- * only in that theme, until the theme token is fixed; every other node and every
- * other rule is still checked in that state.
+ * The inline error under a control (`ControlMessages`: `<id>-error`): bvbrc-dark
+ * reuses the light themes' `--destructive`, 3.2:1 on its dark card, so its
+ * destructive text fails contrast. Only these nodes lose that check, and only in
+ * that theme, until the token is fixed.
  */
 const errorMessageTargets = new Set(["#host-error", "#source-error"]);
 

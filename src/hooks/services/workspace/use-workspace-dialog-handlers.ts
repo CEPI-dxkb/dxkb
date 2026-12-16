@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import { WorkspaceApiError } from "@/lib/services/workspace/domain";
 import {
-  getFolderPathsFromItems,
-  getNonEmptyFolderPaths,
   ensureDestinationWriteAccess,
   namedObjectConfirmation,
 } from "@/lib/services/workspace/helpers";
@@ -47,21 +44,6 @@ export function useWorkspaceDialogHandlers(options: UseWorkspaceDialogHandlersOp
   const { state, dispatch } = useWorkspaceDialog();
   const { activeDialog } = state;
   const queryClient = useQueryClient();
-
-  const deleteItems = activeDialog?.type === "delete" ? activeDialog.items : null;
-  useEffect(() => {
-    if (!deleteItems) return;
-    const folderPaths = getFolderPathsFromItems(deleteItems);
-    if (folderPaths.length === 0) return;
-    const controller = new AbortController();
-    const listFolder = (p: string) => repository.listDirectory({ path: p, silent: true });
-    void getNonEmptyFolderPaths(folderPaths, listFolder, {
-      signal: controller.signal,
-    })
-      .then((paths) => { dispatch({ type: "SET_DELETE_NON_EMPTY_PATHS", paths }); })
-      .catch(() => { /* abort errors ignored */ });
-    return () => { controller.abort(); };
-  }, [deleteItems, repository, dispatch]);
 
   const deleteMutation = useMutation({
     mutationFn: async (items: WorkspaceItem[]) => {

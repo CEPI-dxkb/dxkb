@@ -187,6 +187,7 @@ describe("Similar Genome Finder results", () => {
         "Genome names could not be loaded",
       );
     });
-    expect(screen.getByText("83332.12")).toBeInTheDocument();
+    // The table's code loads on the first search, so its rows can land after the alert.
+    expect(await screen.findByText("83332.12")).toBeInTheDocument();
   });
 });

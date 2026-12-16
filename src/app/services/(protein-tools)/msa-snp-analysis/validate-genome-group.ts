@@ -39,7 +39,7 @@ export async function validateGenomeGroup(
   path: string,
   { maxGenomes, maxGenomeLength }: ValidateGenomeGroupOptions,
 ): Promise<GenomeGroupValidationResult> {
-  // Read the id list directly: fetchGenomeGroupMembers() goes through a by-ids route capped at 100 rows.
+  // Validation needs only the ids: reading the group's members would fetch every genome row first.
   const genomeIds = await getGenomeIdsFromGroup(path);
   if (genomeIds.length === 0) return { status: "empty" };
   if (genomeIds.length > maxGenomes) {

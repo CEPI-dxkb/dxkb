@@ -77,6 +77,35 @@ describe("useGenomeGroupOptions", () => {
     expect(byIdsBodies).toEqual([{ genome_ids: ["1.1", "2.2"] }]);
   });
 
+  // The by-ids route answers with at most 100 rows per call, so a larger group
+  // must be read in several requests to list every member.
+  it("lists every genome of a group larger than one by-ids request", async () => {
+    const genomeIds = Array.from({ length: 250 }, (_, index) => `${String(index + 1)}.1`);
+    server.use(
+      http.post(workspaceUrl, () => groupAnswer(genomeIds)),
+      http.post(byIdsUrl, async ({ request }) => {
+        const body = (await request.json()) as { genome_ids: string[] };
+        return HttpResponse.json({
+          results: body.genome_ids.slice(0, 100).map((genomeId) => ({
+            genome_id: genomeId,
+            genome_name: `Genome ${genomeId}`,
+          })),
+        });
+      }),
+    );
+
+    const { result } = renderHook(
+      () => useGenomeGroupOptions("/user/home/big-group"),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+    expect(result.current.error).toBeNull();
+    expect(result.current.options.map((genome) => genome.genome_id)).toEqual(
+      genomeIds,
+    );
+  });
+
   it("returns empty array and skips fetchGenomesByIds when group has no genome IDs", async () => {
     const { byIdsBodies } = serveGroup(() => groupAnswer([]));
 

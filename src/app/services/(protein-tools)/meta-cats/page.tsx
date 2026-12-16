@@ -78,8 +78,11 @@ import { metaCatsService } from "@/lib/forms/(protein-tools)/meta-cats/meta-cats
 import { fetchFeaturesFromGroup } from "@/lib/services/feature";
 import { fetchGenomesByIds, type GenomeSummary } from "@/lib/services/genome";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
-import { MetaCatsGroupsGrid } from "./meta-cats-groups-grid";
-import { MetaCatsInputSection } from "./meta-cats-input-sections";
+import { LazyMetaCatsGroupsGrid } from "./lazy-meta-cats-groups-grid";
+import {
+  MetaCatsGroupsGridEmpty,
+  MetaCatsInputSection,
+} from "./meta-cats-input-sections";
 
 const emptyAutoGroups: NonNullable<MetaCatsFormData["auto_groups"]> = [];
 const emptyFeatureGroups: string[] = [];
@@ -737,11 +740,15 @@ function useMetaCATSPage() {
                       </span>
                     </div>
 
-                    <MetaCatsGroupsGrid
-                      rows={autoGroups}
-                      rowSelection={gridSelection}
-                      onRowSelectionChange={setGridSelection}
-                    />
+                    {autoGroups.length > 0 ? (
+                      <LazyMetaCatsGroupsGrid
+                        rows={autoGroups}
+                        rowSelection={gridSelection}
+                        onRowSelectionChange={setGridSelection}
+                      />
+                    ) : (
+                      <MetaCatsGroupsGridEmpty />
+                    )}
 
                     <div className="flex justify-end">
                       <Button

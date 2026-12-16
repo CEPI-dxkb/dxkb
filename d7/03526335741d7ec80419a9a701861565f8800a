@@ -1,0 +1,19 @@
+src/components/views/__tests__/resource-child-collection.test.tsx
+  s_5cb1ef55dbb503::t_2f8b432257cb0e 1021,1036-1038
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d703526335741d7ec80419a9a701861565f8800a",
+  "prompts": {},
+  "sessions": {
+    "s_5cb1ef55dbb503": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bade7ca-42ce-45ba-8ea1-43a8f6160d42",
+        "model": "unknown"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

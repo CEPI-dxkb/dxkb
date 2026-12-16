@@ -565,6 +565,6 @@ Separate cookies keep unrelated keys independent across tabs, and nuqs would put
 
 - `src/types/workspace.ts` — Job/RPC types
 - `src/types/workspace-browser.ts` — `WorkspaceBrowserItem`, `SortField`, etc.
-- `src/types/services.ts`, `src/types/filters.ts` — service form + filter types
+- `src/types/services.ts` — service form types
 - `src/lib/auth/types.ts` — `AuthUser`, `UserProfile`, credential types
 - `src/lib/views/view-types.ts`, `src/components/organisms/types.ts` — view + organism landing config types

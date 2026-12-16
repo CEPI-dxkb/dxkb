@@ -40,7 +40,31 @@ export async function fetchGenomeSuggestions(
 }
 
 /**
- * Looks genomes up by ID; `fields` adds genome fields to the default summary.
+ * Maximum genome ids per `by-ids` request: the route answers with at most this
+ * many rows (`limit(Math.min(ids.length, 100))`), so a longer list would come
+ * back cut short without an error.
+ */
+export const maxGenomeLookupIdsPerRequest = 100;
+
+/**
+ * Reads `ids` in chunks of `size`, all chunks at once, and joins the answers in
+ * chunk order. A chunk that fails rejects the whole read: never a partial list.
+ */
+async function inBatches<Id, Row>(
+  ids: readonly Id[],
+  size: number,
+  read: (batch: Id[]) => Promise<Row[]>,
+): Promise<Row[]> {
+  const batches: Id[][] = [];
+  for (let start = 0; start < ids.length; start += size) {
+    batches.push(ids.slice(start, start + size));
+  }
+  return (await Promise.all(batches.map((batch) => read(batch)))).flat();
+}
+
+/**
+ * Looks genomes up by ID, in as many requests as the list needs; `fields` adds
+ * genome fields to the default summary.
  */
 export async function fetchGenomesByIds(
   genomeIds: string[],
@@ -51,14 +75,20 @@ export async function fetchGenomesByIds(
   const uniqueIds = Array.from(new Set(genomeIds));
 
   try {
-    const data = await apiCall<{ results: GenomeSummary[] }>(
-      "/api/services/genome/by-ids",
-      options.fields?.length
-        ? { genome_ids: uniqueIds, fields: options.fields }
-        : { genome_ids: uniqueIds },
-      { signal: options.signal },
+    return await inBatches(
+      uniqueIds,
+      maxGenomeLookupIdsPerRequest,
+      async (batch) => {
+        const data = await apiCall<{ results: GenomeSummary[] }>(
+          "/api/services/genome/by-ids",
+          options.fields?.length
+            ? { genome_ids: batch, fields: options.fields }
+            : { genome_ids: batch },
+          { signal: options.signal },
+        );
+        return Array.isArray(data.results) ? data.results : [];
+      },
     );
-    return Array.isArray(data.results) ? data.results : [];
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       return [];
@@ -349,30 +379,25 @@ export async function validateViralGenomes(
   const uniqueIds = Array.from(new Set(genomeIds));
 
   try {
-    const batchCount = Math.ceil(
-      uniqueIds.length / maxViralValidationIdsPerRequest,
-    );
-    const batches = await Promise.all(
-      Array.from({ length: batchCount }, (_, index) =>
-        // `apiCall` gives undefined for an empty body, so a missing list or
-        // entry counts as missing metadata, not a TypeError.
-        apiCall<{ results?: unknown } | null | undefined>(
-          "/api/services/genome/validate-viral",
-          {
-            genome_ids: uniqueIds.slice(
-              index * maxViralValidationIdsPerRequest,
-              (index + 1) * maxViralValidationIdsPerRequest,
-            ),
-          },
-          { signal },
-        ),
-      ),
-    );
-    const results = batches
-      .flatMap((batch): unknown[] =>
-        Array.isArray(batch?.results) ? batch.results : [],
+    const results = (
+      await inBatches(
+        uniqueIds,
+        maxViralValidationIdsPerRequest,
+        async (batch): Promise<unknown[]> => {
+          // `apiCall` gives undefined for an empty body, so a missing list or
+          // entry counts as missing metadata, not a TypeError.
+          const response = await apiCall<
+            { results?: unknown } | null | undefined
+          >(
+            "/api/services/genome/validate-viral",
+            { genome_ids: batch },
+            { signal },
+          );
+          const rows = response?.results;
+          return Array.isArray(rows) ? (rows as unknown[]) : [];
+        },
       )
-      .filter(isViralGenomeValidationResult);
+    ).filter(isViralGenomeValidationResult);
 
     const errors: ViralGenomeValidationErrors = {};
     let allValid = true;

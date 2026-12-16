@@ -10,13 +10,8 @@ import { fluVirusTypes, type FluDataType, type FluVirusType } from "@/lib/influe
 
 import type { FluSectionProps } from "./influenza-search-sections";
 
-// The Search Type card's three sets of chips each select differently, and each
-// reads differently at a glance:
-// - Presets, zero or one: round shortcut pills; the lit one is filled
-//   like a primary button (not `secondary`: violet-light paints that the card's
-//   own color) and ends in an X, since pressing it again clears the form.
-// - Data Type, exactly one: a radio group of choice chips, each with a radio dot.
-// - Virus Type, one or more: choice chips, each with a checkbox square.
+// Presets pick zero or one (round pills), Data Type exactly one (radio chips), Virus Type one or more (checkbox chips).
+// The lit preset is filled like a primary button, not `secondary`, which violet-light paints the card's own color; pressing it again clears the form.
 
 /** A row of chips named by the label above it; `role` is the row's own (group, radiogroup). */
 function ChipRow({
@@ -49,11 +44,7 @@ function ChipRow({
 const presetLabelId = "flu-preset-label";
 
 /**
- * The legacy "Predefined search" chips, labelled "Presets"; the page owns which
- * one is lit. They sit on the Search Type card's title line, so the label is
- * beside them rather than above, centred on the chips, and wraps with them. The
- * `mb-0!` beats `.service-card-label`'s unlayered `mb-2`, which only a label
- * above a field wants.
+ * The legacy "Predefined search" chips, labelled "Presets"; the page owns which one is lit. The label sits beside the chips on the card's title line, so `mb-0!` beats `.service-card-label`'s unlayered `mb-2`.
  */
 export function FluPresetChips({
   activePreset,
@@ -93,7 +84,7 @@ export function FluPresetChips({
   );
 }
 
-/** Segment / Sequence is left out until DXKB has a sequence list to open (decision D2). */
+/** Segment / Sequence is left out until DXKB has a sequence list to open. */
 const dataTypeChoices: readonly { value: FluDataType; label: string }[] = [
   { value: "genome", label: "Genome / Strain" },
   { value: "protein", label: "Protein" },

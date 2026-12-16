@@ -86,12 +86,10 @@ export const buttonVariants = cva(
         rail: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
         "rail-destructive":
           "bg-rail-destructive text-rail-destructive-foreground hover:bg-rail-destructive-hover focus-visible:ring-destructive/40 data-disabled:cursor-not-allowed data-disabled:border-border data-disabled:bg-background data-disabled:text-muted-foreground data-disabled:hover:bg-background",
-        // A toggle chip in a grid footer (the Jobs status counts). `data-tone` tints the rest state;
-        // `aria-pressed` deepens it, and the stacked selector outranks the rest one;
-        // `hover:not-aria-pressed:` outranks the tone's border, so hover shows on a toned chip. A
-        // pressed chip gets no hover border: it already draws its strongest border, so hover keeps
-        // it. Pairs with `size="chip"`: without it the chip renders as an `h-8 rounded-lg` button.
-        // The text stays `text-foreground` on every fill (`theme-contrast.test.ts`, "status chips").
+        // A toggle chip in a grid footer (the Jobs status counts): `data-tone` tints it,
+        // `aria-pressed` deepens it, and `hover:not-aria-pressed:` outranks the tone's border so
+        // hover shows on a toned chip. Pairs with `size="chip"`, or it renders as an `h-8 rounded-lg`
+        // button; the text stays `text-foreground` on every fill (`theme-contrast.test.ts`).
         "status-chip":
           "border-foreground/15 bg-foreground/5 text-foreground hover:not-aria-pressed:border-foreground/40 aria-pressed:border-foreground/50 aria-pressed:bg-foreground/15 aria-pressed:font-semibold aria-pressed:shadow-xs data-[tone=destructive]:border-destructive/35 data-[tone=destructive]:bg-destructive/10 aria-pressed:data-[tone=destructive]:border-destructive aria-pressed:data-[tone=destructive]:bg-destructive/25 data-[tone=info]:border-info/35 data-[tone=info]:bg-info/10 aria-pressed:data-[tone=info]:border-info aria-pressed:data-[tone=info]:bg-info/25 data-[tone=success]:border-tone-success/40 data-[tone=success]:bg-tone-success/12 aria-pressed:data-[tone=success]:border-tone-success aria-pressed:data-[tone=success]:bg-tone-success/30 data-[tone=warning]:border-warning/45 data-[tone=warning]:bg-warning/12 aria-pressed:data-[tone=warning]:border-warning aria-pressed:data-[tone=warning]:bg-warning/30",
         banner:
@@ -127,10 +125,9 @@ export const buttonVariants = cva(
         // label goes in `<span data-label>`, which turns `sr-only` so it stays the accessible name.
         foldable:
           "size-8 gap-1.5 rounded text-xs *:data-label:sr-only @3xl:w-auto @3xl:px-2 @3xl:*:data-label:not-sr-only",
-        // The rail tile: a 60 px square. `relative` anchors the count bubble.
-        // `px-0.5` leaves a 54 px text area inside the 1 px border, which holds
-        // the widest one-word label ("Download", 53 px in the macOS system
-        // font); a longer word needs a `labelBreak` (see `RailTile`).
+        // The rail tile: a 60 px square, `relative` to anchor the count bubble. `px-0.5`
+        // leaves a 54 px text area, which holds the widest one-word label ("Download",
+        // 53 px in the macOS system font); a longer word needs a `labelBreak` (see `RailTile`).
         tile: "relative size-15 flex-col gap-1 rounded-lg px-0.5 text-2xs leading-tight font-medium whitespace-normal [&_svg:not([class*='size-'])]:size-5",
         // The action rail's panel toggle (the tiles are `variant="rail"` with `size="tile"`).
         "rail-toggle":

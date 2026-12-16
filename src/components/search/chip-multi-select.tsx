@@ -59,12 +59,10 @@ interface FocusRequest {
   /** How many values there were when it was asked for; any other length than this or `count` drops the request. */
   from: number;
   /**
-   * Null for a removal from outside the list (a chip's button, Backspace),
-   * which returns focus to the box. After a press in the list, the typed text
-   * then: focus is left where it is (the user may have moved on to another
-   * field before the frame), and the text is selected, so the next character
-   * typed starts a new search, only while the box still has focus and holds
-   * exactly that text (typing may have gone on before the frame).
+   * Null for a removal from outside the list, which refocuses the box. After a
+   * press in the list, the typed text: it is selected, so the next character
+   * starts a new search, only while the box still has focus and holds exactly
+   * that text.
    */
   selectText: string | null;
 }
@@ -121,12 +119,10 @@ function inputFloor(input: HTMLInputElement): number {
 }
 
 /**
- * How many of the chips in `list` fit on the field's row beside the text box
- * (at its narrowest) and the list button. Hidden chips stay laid out
- * (absolutely, invisible), so every chip can be measured. The "+N" chip is
- * reserved at the width of an unseen copy that reads "+<number of chips>", the
- * widest it can be, whether or not it is drawn, so the answer depends only on
- * the chips and the field, never on what the previous measurement drew.
+ * How many chips in `list` fit on the field's row beside the text box (at its
+ * narrowest) and the list button. The "+N" chip is always reserved at its
+ * widest, measured on an unseen copy, so the answer never depends on what the
+ * last measurement drew.
  */
 function measureVisibleChips(
   field: HTMLElement,
@@ -148,15 +144,10 @@ function measureVisibleChips(
 }
 
 /**
- * A type-ahead multi-select drawn as one fixed-height field: the chosen values
- * are chips inside it, before the text box, so choosing never adds a row. The
- * chips that do not fit collapse into a "+N" chip that opens the list, which
- * shows the options in their own order under a "2 of 5 selected" line, each
- * chosen one checked where it is (pressing it removes it, and no row moves).
- * Pressing a chip (or Backspace in the empty box) removes it. At `max` the
- * unchecked options are disabled and a note says why. Values missing from
- * `options` (a restored bookmark, a list still loading) are kept, shown as
- * they are, and head the list, checked.
+ * A type-ahead multi-select drawn as one fixed-height field: chosen values are
+ * chips before the text box, so choosing never adds a row; chips that do not
+ * fit collapse into a "+N" chip. The list keeps its option order, each chosen
+ * one checked in place.
  */
 export function ChipMultiSelect({
   id,
@@ -229,20 +220,16 @@ export function ChipMultiSelect({
     };
   }, [focusRequest, chips.length]);
 
-  // Measures the row in the commit that changes the chips, before the browser
-  // paints, so a new set of chips is never painted spilling under the text box
-  // and then refitted; then again whenever the field or a chip changes size,
-  // where `flushSync` commits the fit before that frame is painted. The field
-  // is `contain-inline-size`, so its width never follows the chips drawn in it
-  // (it would otherwise grow with them in the form's flex row, and each pass
-  // would measure a field the last pass had stretched), and the fit hides or
-  // shows chips without changing any observed size, so one pass settles it.
-  // Without a ResizeObserver there is no layout engine (jsdom) to measure.
+  // Measures before paint when the chips change, so a new set is never painted
+  // spilling under the text box, and again on each resize through `flushSync`.
+  // The field is `contain-inline-size` (or it would grow with its chips) and a fit
+  // changes no observed size, so one pass settles it.
   useLayoutEffect(() => {
     const field = fieldRef.current;
     const chipsBox = chipsBoxRef.current;
     const list = chipsRef.current;
     const trigger = triggerRef.current;
+    // jsdom has no ResizeObserver (and no layout) to measure with.
     if (!field || !chipsBox || !list || !trigger || typeof ResizeObserver === "undefined") return;
     const update = () => {
       const count = measureVisibleChips(field, chipsBox, list, trigger);
@@ -286,21 +273,10 @@ export function ChipMultiSelect({
   );
 
   /*
-   * Base UI keeps an open list's highlight on a position, not on an option. A
-   * pick or a removal moves no row (a chosen option is checked in place), but
-   * a change of the head rows does: removing a value the options lack, or the
-   * options arriving (a list that finishes loading, a list re-scoped) with a
-   * value that then moves from the head into its place. Every row under the
-   * head moves, so the highlight would sit on another option and the next
-   * Enter would toggle that one. So when the head changes while the list is
-   * open, the list is committed once with no items, which drops the highlight
-   * (Base UI clears one past the end of its items in a layout effect), as
-   * typing does; the layout effect below then lists the options again, with
-   * none highlighted, before the browser paints. That empty commit writes no
-   * empty message into the list's live region (`quietEmpty`). It remounts
-   * the rows, and any layout read while the list is empty clamps its scroll
-   * to the top: the chips' measuring does so whenever the chips change too
-   * (a removal), so a list scrolled deep then goes back to the top.
+   * Base UI keeps the highlight on a position, so when the head rows change the
+   * next Enter would toggle another option. Committing the list once with no
+   * items drops it (relisted in the layout effect below, before paint), at the
+   * cost of resetting a scrolled list to the top.
    */
   const headKey = unlistedValues.join("\u0000");
   const [shownHeadKey, setShownHeadKey] = useState(headKey);
@@ -327,10 +303,9 @@ export function ChipMultiSelect({
   const summary = listSummary(chips.length, max);
 
   /**
-   * A press in the list (a click, or Enter on the highlighted row) checks or
-   * unchecks that option. The typed text stays, so the list keeps its rows,
-   * its page and its highlight, and the next Enter toggles the same row again;
-   * the text is then selected, so the next character typed starts a new search.
+   * A press in the list checks or unchecks that option. The typed text stays
+   * (so the list keeps its rows, page and highlight) and is then selected, so
+   * the next character starts a new search.
    */
   function pick(next: string) {
     if (!next) return;
@@ -378,16 +353,11 @@ export function ChipMultiSelect({
         }}
         open={listOpen}
         onOpenChange={(next, details) => {
-          // Base UI closes the list after a press on an item (a click, or Enter
-          // on the highlighted one), which suits a single value. Up to `max`
-          // can be chosen here, so a pick or a removal keeps it open; Escape,
-          // Tab, an outside press and the buttons still close it. The veto
-          // skips `changeOpen` too, so a pick keeps the typed text and the
-          // Load more page. Base UI also closes on Enter with nothing
-          // highlighted ("none"), to let a form submit; the box's own Enter
-          // handler keeps the form from submitting while the list is open,
-          // so that close is vetoed too: such an Enter changes nothing, and
-          // the typed text stays.
+          // Base UI closes the list on an item press and on Enter with nothing
+          // highlighted ("none"), which suits one value; here both closes are
+          // vetoed, skipping `changeOpen`, so a pick keeps the typed text and
+          // Load more page. The box's Enter handler already stops the form
+          // submitting.
           if (!next && (details.reason === "item-press" || details.reason === "none")) {
             details.cancel();
             return;

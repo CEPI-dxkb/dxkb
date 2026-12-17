@@ -44,6 +44,12 @@ export const buttonVariants = cva(
         // under 4.5:1 on the navbar blue.
         "inverse-outline":
           "border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white aria-expanded:bg-white/20 aria-expanded:text-white dark:hover:bg-muted/50 dark:aria-expanded:bg-muted/50",
+        // The header's Sign In and Sign Up links, which use unmerged `buttonVariants` output, so each
+        // states its whole look (`theme-contrast.test.ts`, "the header's Sign In and Sign Up buttons").
+        "navbar-ghost": "text-white hover:bg-black/30 aria-expanded:bg-black/40",
+        // `grid-open`, a neutral gray: `muted` and `grid-hover` paint under 1.1:1 against the
+        // background in bvbrc-dark or violet-light.
+        "navbar-solid": "bg-background text-foreground hover:bg-grid-open",
         floating:
           "border-background/10 bg-foreground text-background shadow-2xl hover:bg-foreground/90",
         pager:

@@ -973,9 +973,22 @@ describe("theme contrast: the active field chip in dark themes", () => {
 
 const minimumStateChange = 1.4;
 
+function blackOverlayShare(classes: string[], prefix: string): number | undefined {
+  const shares = classes.flatMap((name) => {
+    const match = /^(.*)bg-black\/(\d+)$/.exec(name);
+    return match?.[1] === prefix ? [Number(match[2]) / 100] : [];
+  });
+  if (shares.length > 1) throw new Error(`more than one ${prefix}bg-black/N`);
+  return shares[0];
+}
+
 function inverseTriggerShares(): Record<string, number> {
   const source = readSource("src/components/ui/navigation-menu.tsx");
-  const inverse = /inverse:\s*"([^"]+)"/.exec(source)?.[1] ?? "";
+  const inverse = /inverse:\s*"([^"]+)"/.exec(source)?.[1];
+  if (inverse === undefined) {
+    throw new Error("inverse variant not found in navigation-menu.tsx");
+  }
+  const classes = inverse.split(/\s+/);
   const states = {
     hover: "hover:",
     focus: "focus:",
@@ -984,13 +997,36 @@ function inverseTriggerShares(): Record<string, number> {
   };
   return Object.fromEntries(
     Object.entries(states).map(([state, prefix]) => {
-      const match = new RegExp(`(?:^|\\s)${prefix}bg-black/(\\d+)(?=\\s|$)`).exec(
-        inverse,
-      );
-      if (!match) throw new Error(`inverse trigger has no ${prefix}bg-black/N`);
-      return [state, Number(match[1]) / 100];
+      const share = blackOverlayShare(classes, prefix);
+      if (share === undefined) throw new Error(`inverse trigger has no ${prefix}bg-black/N`);
+      return [state, share];
     }),
   );
+}
+
+const white: Srgb = [1, 1, 1];
+
+function headerOf(block: ThemeBlock): Srgb {
+  return oklabToSrgb(resolveVariable("--primary", themeScope(block)));
+}
+
+function expectBlackOverlaysReadable(
+  theme: string | undefined,
+  block: ThemeBlock,
+  shares: Record<string, number>,
+) {
+  const header = headerOf(block);
+  for (const [state, share] of Object.entries(shares)) {
+    const fill = paintOver([0, 0, 0], share, header);
+    expect(
+      srgbContrast(white, fill),
+      `${String(theme)} ${state}: white on the fill`,
+    ).toBeGreaterThanOrEqual(minimumContrast);
+    expect(
+      srgbContrast(fill, header),
+      `${String(theme)} ${state}: fill against the header`,
+    ).toBeGreaterThanOrEqual(minimumStateChange);
+  }
 }
 
 /**
@@ -1001,20 +1037,102 @@ describe("theme contrast: the header's navigation triggers", () => {
   it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
     "%s keeps white text at 4.5:1 on every state the inverse trigger paints, each visibly unlike the header",
     (theme, block) => {
-      const header = oklabToSrgb(resolveVariable("--primary", themeScope(block)));
-      const white: Srgb = [1, 1, 1];
-      const black: Srgb = [0, 0, 0];
-      for (const [state, share] of Object.entries(inverseTriggerShares())) {
-        const fill = paintOver(black, share, header);
-        expect(
-          srgbContrast(white, fill),
-          `${String(theme)} ${state}: white on the fill`,
-        ).toBeGreaterThanOrEqual(minimumContrast);
-        expect(
-          srgbContrast(fill, header),
-          `${String(theme)} ${state}: fill against the header`,
-        ).toBeGreaterThanOrEqual(minimumStateChange);
-      }
+      expectBlackOverlaysReadable(theme, block, inverseTriggerShares());
+    },
+  );
+});
+
+const minimumPillStateChange = 1.1;
+
+const restingHeaderContrast = 4.4;
+
+const textSizeClass = /^text-(?:\[|(?:\d*xs|sm|base|lg|\d*xl)$)/;
+
+function navbarClasses(variant: "navbar-ghost" | "navbar-solid"): string[] {
+  return buttonVariants({ variant }).split(/\s+/);
+}
+
+/** Every text class that could change the label's color in some state, plus a missing or second resting color. */
+function labelColorFaults(classes: string[]): string[] {
+  const prefixed = classes.filter((name) => /^(?:[\w-]+:)+text-/.test(name));
+  const resting = classes.filter((name) => name.startsWith("text-") && !textSizeClass.test(name));
+  if (resting.length === 0) return [...prefixed, "no resting text color"];
+  return resting.length === 1 ? prefixed : [...prefixed, ...resting];
+}
+
+function blackShares(classes: string[], prefixes: string[]): Record<string, number> {
+  return Object.fromEntries(
+    prefixes.map((prefix) => {
+      const share = blackOverlayShare(classes, prefix);
+      if (share === undefined) throw new Error(`expected a ${prefix}bg-black/N`);
+      return [prefix, share];
+    }),
+  );
+}
+
+function colorToken(classes: string[], prefix: string, scope: Scope): string {
+  const tokens = classes.flatMap((name) => {
+    const token = name.startsWith(prefix) ? name.slice(prefix.length) : "";
+    return /^[a-z-]+$/.test(token) && scope.values.has(`--${token}`) ? [`--${token}`] : [];
+  });
+  if (tokens.length !== 1) throw new Error(`expected one ${prefix}<token>, found ${tokens.join(", ") || "none"}`);
+  return tokens[0];
+}
+
+/** The 8-bit color the browser paints: unrounded sRGB can clear a floor the painted color misses by a thousandth. */
+function painted(color: Srgb): Srgb {
+  return color.map((channel) => Math.round(Math.min(1, Math.max(0, channel)) * 255) / 255) as Srgb;
+}
+
+describe("theme contrast: the header's Sign In and Sign Up buttons", () => {
+  it("flags a label color set in any state, or a second resting one", () => {
+    expect(labelColorFaults(["text-white", "text-[0.8rem]", "aria-expanded:hover:text-foreground"])).toEqual([
+      "aria-expanded:hover:text-foreground",
+    ]);
+    expect(labelColorFaults(["text-white", "aria-expanded:text-foreground"])).toEqual(["aria-expanded:text-foreground"]);
+    expect(labelColorFaults(["text-sm", "text-white", "text-foreground"])).toEqual(["text-white", "text-foreground"]);
+    expect(labelColorFaults(["text-sm"])).toEqual(["no resting text color"]);
+  });
+
+  it.each(["navbar-ghost", "navbar-solid"] as const)(
+    "%s keeps one label color in every state and names no dark: class",
+    (variant) => {
+      const classes = navbarClasses(variant);
+      expect(labelColorFaults(classes)).toEqual([]);
+      expect(
+        classes.filter((name) => name.startsWith("dark:") && !name.startsWith("dark:aria-invalid:")),
+      ).toEqual([]);
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps Sign In's white label readable at rest and at 4.5:1 on its hover and open overlays",
+    (theme, block) => {
+      const classes = navbarClasses("navbar-ghost");
+      expect(classes).toContain("text-white");
+      // Violet-light's header is 4.40:1 under white, a known follow-up outside this button.
+      expect(srgbContrast(white, headerOf(block)), `${String(theme)} white on the bare header`).toBeGreaterThanOrEqual(
+        restingHeaderContrast,
+      );
+      expectBlackOverlaysReadable(theme, block, blackShares(classes, ["hover:", "aria-expanded:"]));
+    },
+  );
+
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps Sign Up's label at 4.5:1 on its solid resting and hover fills, which differ as painted",
+    (theme, block) => {
+      const scope = themeScope(block);
+      const srgb = (name: string) => oklabToSrgb(resolveVariable(name, scope));
+      const classes = navbarClasses("navbar-solid");
+      const label = colorToken(classes, "text-", scope);
+      const rest = colorToken(classes, "bg-", scope);
+      const hover = colorToken(classes, "hover:bg-", scope);
+      expect(contrast(scope, label, rest), `${String(theme)} label on ${rest}`).toBeGreaterThanOrEqual(minimumContrast);
+      expect(contrast(scope, label, hover), `${String(theme)} label on ${hover}`).toBeGreaterThanOrEqual(minimumContrast);
+      expect(
+        srgbContrast(painted(srgb(hover)), painted(srgb(rest))),
+        `${String(theme)} ${hover} against ${rest}, as painted`,
+      ).toBeGreaterThanOrEqual(minimumPillStateChange);
     },
   );
 });

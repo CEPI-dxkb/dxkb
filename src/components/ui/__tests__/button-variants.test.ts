@@ -62,3 +62,39 @@ describe("buttonVariants outline-foreground", () => {
     for (const name of outline) expect(keeping, `outline's ${name}`).toContain(name);
   });
 });
+
+describe("buttonVariants navbar-ghost / navbar-solid", () => {
+  // `buttonVariants` output is not tailwind-merged, so a call site's color classes fight the
+  // variant's own; the header's Sign In and Sign Up take their whole look from these.
+  it("draws Sign In as a white label over black hover and open overlays", () => {
+    const classes = buttonVariants({ variant: "navbar-ghost", size: "sm" }).split(/\s+/);
+
+    expect(classes).toEqual(
+      expect.arrayContaining(["text-white", "hover:bg-black/30", "aria-expanded:bg-black/40"]),
+    );
+    expect(classes.filter((name) => /hover:text-(?:secondary|primary|foreground)$/.test(name))).toEqual([]);
+    expect(classes.filter((name) => name.includes("bg-muted"))).toEqual([]);
+  });
+
+  it("draws Sign Up as a solid pill whose label stays the foreground on rest and hover", () => {
+    const classes = buttonVariants({ variant: "navbar-solid", size: "sm" }).split(/\s+/);
+
+    expect(classes).toEqual(
+      expect.arrayContaining(["bg-background", "text-foreground", "hover:bg-grid-open"]),
+    );
+    expect(classes.filter((name) => /hover:text-/.test(name))).toEqual([]);
+    expect(classes.filter((name) => name.includes("bg-input"))).toEqual([]);
+  });
+
+  // Unmerged, the base's `border-transparent` outranks `border-border` in the stylesheet.
+  it("sets each color once per state, since nothing merges a duplicate away", () => {
+    for (const variant of ["navbar-ghost", "navbar-solid"] as const) {
+      const classes = buttonVariants({ variant, size: "sm" }).split(/\s+/);
+      const colorKeys = classes.flatMap((name) => {
+        const match = /^((?:[\w-]+:)*)(bg|text|border)-(?!clip-|\[|sm$|xs$)/.exec(name);
+        return match ? [`${match[1]}${match[2]}`] : [];
+      });
+      expect(colorKeys.filter((key, index) => colorKeys.indexOf(key) !== index), variant).toEqual([]);
+    }
+  });
+});

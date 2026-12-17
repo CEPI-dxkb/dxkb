@@ -14,10 +14,8 @@ import {
   isPickerItemInteractive,
   isPickerItemNavigable,
   isSelectableOutputFolder,
-  lastSegment,
   listingSourceFor,
   locationForView,
-  pathSegments,
   pickerCommitState,
   pickerHomePath,
   pickerPathLabel,
@@ -104,18 +102,6 @@ describe("viewLabel", () => {
       "Favorites",
       "Recently Used",
     ]);
-  });
-});
-
-describe("pathSegments", () => {
-  it("ignores leading, trailing and repeated slashes", () => {
-    expect(pathSegments("//alice@bvbrc//home/a/")).toEqual([
-      "alice@bvbrc",
-      "home",
-      "a",
-    ]);
-    expect(pathSegments("")).toEqual([]);
-    expect(pathSegments("/")).toEqual([]);
   });
 });
 
@@ -713,13 +699,6 @@ describe("what a picker of some types is called", () => {
     expect(pickerTypePhrase(["genome_group", "contigs"])).toBe(
       "Genome group or Contigs files",
     );
-  });
-});
-
-describe("lastSegment", () => {
-  it("names a path by its last segment", () => {
-    expect(lastSegment(`${home}/Experiments/`)).toBe("Experiments");
-    expect(lastSegment("/")).toBe("");
   });
 });
 

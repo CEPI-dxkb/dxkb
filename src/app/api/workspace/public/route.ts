@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readAuthSession } from "@/lib/auth/server/route";
-import {
-  fetchUpstream,
-  upstreamServices,
-  upstreamTimeoutMs,
-} from "@/lib/api/upstream-failure";
+import { upstreamServices } from "@/lib/api/upstream-failure";
 import { upstreamFailureResponse } from "@/lib/api/upstream-route";
 import { workspaceErrorReply } from "@/lib/api/workspace-proxy-error";
-import { getRequiredEnv } from "@/lib/env";
+import { postWorkspaceRpc } from "@/lib/services/workspace/server-rpc";
 
 const allowedMethods = new Set(["Workspace.ls", "Workspace.get"]);
 
@@ -33,30 +29,7 @@ export async function POST(request: NextRequest) {
 
     const authToken = (await readAuthSession())?.token;
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/jsonrpc+json",
-    };
-    if (authToken) {
-      headers["Authorization"] = authToken;
-    }
-
-    const response = await fetchUpstream(
-      getRequiredEnv("WORKSPACE_API_URL"),
-      {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          id: 1,
-          method,
-          params,
-          jsonrpc: "2.0",
-        }),
-      },
-      {
-        service: upstreamServices.workspace,
-        timeoutMs: upstreamTimeoutMs.workspace,
-      },
-    );
+    const response = await postWorkspaceRpc(method, params, authToken);
 
     if (!response.ok) {
       return await workspaceErrorReply(response, "Public workspace API error");

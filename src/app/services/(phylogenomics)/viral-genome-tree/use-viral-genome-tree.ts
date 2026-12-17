@@ -23,6 +23,7 @@ import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import * as ViralGenomeTree from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema";
 import * as ViralGenomeTreeUtils from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-utils";
 import { viralGenomeTreeService } from "@/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-service";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 // Outside the hook so the add handler's `try` holds no ternary, which would
 // make the React Compiler skip the whole hook.
@@ -305,7 +306,7 @@ export function useViralGenomeTree() {
     (sequence) => ({
       id: `${sequence.type}:${sequence.filename}`,
       name: ViralGenomeTreeUtils.getDisplayName(
-        sequence.filename.split("/").pop() || sequence.filename,
+        lastSegment(sequence.filename) || sequence.filename,
       ),
       path: sequence.filename,
       typeLabel: ViralGenomeTreeUtils.getSequenceTypeLabel(sequence.type),

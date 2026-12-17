@@ -3,6 +3,7 @@ import type {
   ComparisonItem,
   ComparisonItemType,
 } from "./proteome-comparison-form-schema";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export function createComparisonItemId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -30,7 +31,7 @@ export function createGenomeComparisonItem(
 }
 
 export function createFastaComparisonItem(path: string): ComparisonItem {
-  const name = path.split("/").pop() || path;
+  const name = lastSegment(path) || path;
   return {
     id: createComparisonItemId(),
     name,
@@ -40,7 +41,7 @@ export function createFastaComparisonItem(path: string): ComparisonItem {
 }
 
 export function createFeatureGroupComparisonItem(path: string): ComparisonItem {
-  const name = path.split("/").pop() || path;
+  const name = lastSegment(path) || path;
   return {
     id: createComparisonItemId(),
     name,
@@ -53,7 +54,7 @@ export function createGenomeGroupComparisonItem(
   path: string,
   genomeIds: string[]
 ): ComparisonItem {
-  const name = path.split("/").pop() || path;
+  const name = lastSegment(path) || path;
   return {
     id: createComparisonItemId(),
     name,

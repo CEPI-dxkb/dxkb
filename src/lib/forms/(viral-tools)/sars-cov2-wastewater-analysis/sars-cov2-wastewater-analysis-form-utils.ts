@@ -5,6 +5,7 @@ import {
   getSingleLibraryName,
 } from "@/lib/forms/tanstack-library-selection";
 import type { Library } from "@/types/services";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export interface ToastLike {
   error: (message: string, opts?: { description?: string }) => void;
@@ -21,7 +22,7 @@ export function sanitizeSampleId(value: string): string {
 }
 
 export function getDefaultSampleIdFromPath(path: string): string {
-  const filename = path.split("/").pop() ?? "";
+  const filename = lastSegment(path);
   const base = filename.split(".")[0] ?? path;
   return sanitizeSampleId(base);
 }

@@ -11,6 +11,7 @@ import {
   readRouteParamSegments,
   type RouteParamSource,
 } from "@/lib/views/route-params";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 interface ReportPageProps {
   params: Promise<{ path?: string[] }>;
@@ -28,16 +29,12 @@ function reportFilePath(
   return readRouteParamSegments(path ?? [], source).join("/");
 }
 
-function fileNameOf(filePath: string): string {
-  return filePath.split("/").filter(Boolean).pop() ?? filePath;
-}
-
 /** "Job_report.html | Report | DXKB" (DXKBCORE-408). */
 export async function generateMetadata({
   params,
 }: Pick<ReportPageProps, "params">): Promise<Metadata> {
   const filePath = reportFilePath((await params).path, "metadata");
-  return { title: filePath ? `${fileNameOf(filePath)} | Report` : "Report" };
+  return { title: filePath ? `${lastSegment(filePath) || filePath} | Report` : "Report" };
 }
 
 /**
@@ -63,7 +60,7 @@ export default async function ReportViewerPage({
     );
   }
 
-  const fileName = fileNameOf(filePath);
+  const fileName = lastSegment(filePath) || filePath;
   const back = reportBackLink(filePath, from);
 
   return (

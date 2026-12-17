@@ -19,6 +19,7 @@ import {
   createIdGroupContent,
   parseIdGroupContent,
 } from "../id-group";
+import { lastSegment, withWorkspaceRealm } from "../path-utils";
 import { assertNoProtectedFolders } from "../protected-folders";
 import type {
   AppendToIdGroupInput,
@@ -194,7 +195,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       const normalized = normalize(path);
       const parent = normalize(path.slice(0, path.lastIndexOf("/")) || "/");
       const siblings = this.directories[parent] ?? [];
-      const name = normalized.split("/").filter(Boolean).pop() ?? "";
+      const name = lastSegment(normalized);
       const fixtureIndex = siblings.findIndex((f) => f.name === name);
       const fixture = fixtureIndex >= 0 ? siblings[fixtureIndex] : null;
       const object = fixture
@@ -237,7 +238,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
             normalized.slice(0, normalized.lastIndexOf("/")) || "/",
           );
           const siblings = this.directories[parent] ?? [];
-          const name = normalized.split("/").filter(Boolean).pop() ?? "";
+          const name = lastSegment(normalized);
           const index = siblings.findIndex((item) => item.name === name);
           const fixture = index >= 0 ? siblings[index] : null;
           return fixture
@@ -269,7 +270,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       const parent = normalize(
         normalized.slice(0, normalized.lastIndexOf("/")) || "/",
       );
-      const name = normalized.split("/").filter(Boolean).pop() ?? "";
+      const name = lastSegment(normalized);
       const children = this.directories[parent] ?? [];
       if (!children.find((c) => c.name === name)) {
         children.push({ name, type: "folder" });
@@ -312,7 +313,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       const parent = normalize(
         normalized.slice(0, normalized.lastIndexOf("/")) || "/",
       );
-      const name = normalized.split("/").filter(Boolean).pop() ?? "";
+      const name = lastSegment(normalized);
       const children = this.directories[parent] ?? [];
       const existing = children.findIndex((c) => c.name === name);
       if (existing >= 0 && !input.overwrite) {
@@ -374,7 +375,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       const parent = normalize(
         normalized.slice(0, normalized.lastIndexOf("/")) || "/",
       );
-      const name = normalized.split("/").filter(Boolean).pop() ?? "";
+      const name = lastSegment(normalized);
       const children = this.directories[parent] ?? [];
       const index = children.findIndex((item) => item.name === name);
       if (index < 0) {
@@ -401,7 +402,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
         const parent = normalize(
           normalized.slice(0, normalized.lastIndexOf("/")) || "/",
         );
-        const name = normalized.split("/").filter(Boolean).pop() ?? "";
+        const name = lastSegment(normalized);
         if (parent in this.directories) {
           this.directories[parent] = this.directories[parent].filter(
             (c) => c.name !== name,
@@ -426,7 +427,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
         const destParent = normalize(
           destNormalized.slice(0, destNormalized.lastIndexOf("/")) || "/",
         );
-        const destName = destNormalized.split("/").filter(Boolean).pop() ?? "";
+        const destName = lastSegment(destNormalized);
         const destSiblings = this.directories[destParent] ?? [];
         if (destSiblings.some((c) => c.name === destName)) {
           throw new WorkspaceApiError(
@@ -438,7 +439,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
         const srcParent = normalize(
           srcNormalized.slice(0, srcNormalized.lastIndexOf("/")) || "/",
         );
-        const srcName = srcNormalized.split("/").filter(Boolean).pop() ?? "";
+        const srcName = lastSegment(srcNormalized);
         const srcSiblings = this.directories[srcParent] ?? [];
         const source = srcSiblings.find((c) => c.name === srcName);
         if (!source) continue;
@@ -485,7 +486,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       const parent = normalize(
         normalized.slice(0, normalized.lastIndexOf("/")) || "/",
       );
-      const name = normalized.split("/").filter(Boolean).pop() ?? "";
+      const name = lastSegment(normalized);
       const children = this.directories[parent] ?? [];
       const idx = children.findIndex((c) => c.name === name);
       if (idx >= 0) {
@@ -523,7 +524,7 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       const parent = normalize(
         normalized.slice(0, normalized.lastIndexOf("/")) || "/",
       );
-      const name = normalized.split("/").filter(Boolean).pop() ?? "";
+      const name = lastSegment(normalized);
       const fixture = (this.directories[parent] ?? []).find(
         (item) => item.name === name,
       );
@@ -570,10 +571,9 @@ export class InMemoryWorkspaceRepository implements WorkspaceRepository {
       this.calls.push({ method: "searchObjects", input });
       this.throwIfConfigured("searchObjects");
       const path = input.path ?? "/home/";
-      const userSegment = input.username.includes("@")
-        ? input.username
-        : `${input.username}@bvbrc`;
-      const rootPath = normalize(`/${userSegment}${path}`);
+      const rootPath = normalize(
+        `/${withWorkspaceRealm(input.username)}${path}`,
+      );
 
       const results: WorkspaceItem[] = [];
       const seen = new Set<string>();

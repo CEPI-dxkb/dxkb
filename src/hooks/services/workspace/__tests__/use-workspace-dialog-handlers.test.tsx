@@ -331,17 +331,18 @@ describe("useWorkspaceDialogHandlers", () => {
     });
   });
 
-  it("handleEditTypeConfirm calls repository.updateObjectType", async () => {
+  it("handleEditTypeConfirm calls repository.updateObjectType, then names the type and closes", async () => {
     const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt", type: "contigs" });
     mockActiveDialog.value = { type: "editType", item };
     const repo = new InMemoryWorkspaceRepository();
+    const options = defaultOptions();
 
     const { result } = renderHook(
-      () => useWorkspaceDialogHandlers(defaultOptions()),
+      () => useWorkspaceDialogHandlers(options),
       { wrapper: makeWrapper(repo) },
     );
-    await act(async () => {
-      await result.current.handleEditTypeConfirm("csv");
+    act(() => {
+      result.current.handleEditTypeConfirm("csv");
     });
 
     await waitFor(() => {
@@ -352,6 +353,36 @@ describe("useWorkspaceDialogHandlers", () => {
         newType: "csv",
       });
     });
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Object type updated", {
+        description: "data.txt is now CSV table.",
+      });
+    });
+    expect(options.clearSelection).toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "CLOSE" });
+  });
+
+  it("handleEditTypeConfirm says why the type did not change", async () => {
+    const item = makeItem({ name: "data.txt", path: "/testuser/home/data.txt", type: "contigs" });
+    mockActiveDialog.value = { type: "editType", item };
+    const repo = new InMemoryWorkspaceRepository({
+      errors: { updateObjectType: new Error("Object is locked by another job") },
+    });
+
+    const { result } = renderHook(
+      () => useWorkspaceDialogHandlers(defaultOptions()),
+      { wrapper: makeWrapper(repo) },
+    );
+    act(() => {
+      result.current.handleEditTypeConfirm("csv");
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Failed to update object type", {
+        description: "Object is locked by another job",
+      });
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("copy onError with overwrite error code -32603 shows 'Can not overwrite'", async () => {

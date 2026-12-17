@@ -6,10 +6,7 @@ import { previewMaxBytes } from "@/components/workspace/file-viewer/file-viewer-
 import { useWorkspaceRepository } from "@/contexts/workspace-repository-context";
 import { workspaceFileTextKey } from "@/lib/services/workspace/workspace-query-keys";
 import type { WorkspaceRepository } from "@/lib/services/workspace/workspace-repository";
-
-function fileName(path: string): string {
-  return path.split("/").filter(Boolean).pop() ?? path;
-}
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /**
  * A workspace file's whole text through `/api/workspace/preview`, with the
@@ -27,7 +24,7 @@ export async function readWorkspaceFile(
   if (truncated) {
     const limit = String(previewMaxBytes / (1024 * 1024));
     throw new Error(
-      `${fileName(path)} is larger than ${limit} MB and was not loaded in full`,
+      `${lastSegment(path) || path} is larger than ${limit} MB and was not loaded in full`,
     );
   }
   return { text, bytes };

@@ -1,8 +1,8 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { SvgViewer } from "../svg-viewer";
 
-vi.mock("../text-viewer", () => ({
-  TextViewer: vi.fn(() => <div data-testid="text-viewer" />),
+vi.mock("../codemirror-viewer", () => ({
+  CodeMirrorViewer: vi.fn(() => <div data-testid="codemirror-viewer" />),
 }));
 
 vi.mock("../zoomable-image", () => ({
@@ -17,13 +17,13 @@ describe("SvgViewer", () => {
   it("defaults to image mode", () => {
     render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
     expect(screen.getByTestId("zoomable-image")).toBeInTheDocument();
-    expect(screen.queryByTestId("text-viewer")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("codemirror-viewer")).not.toBeInTheDocument();
   });
 
   it("switches back to image mode when Image button is clicked", () => {
     render(<SvgViewer filePath="/user/diagram.svg" fileName="diagram.svg" />);
     fireEvent.click(screen.getByText("Code"));
-    expect(screen.getByTestId("text-viewer")).toBeInTheDocument();
+    expect(screen.getByTestId("codemirror-viewer")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Image"));
     expect(screen.getByTestId("zoomable-image")).toBeInTheDocument();
   });

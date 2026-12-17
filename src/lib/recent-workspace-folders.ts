@@ -1,4 +1,5 @@
 import { readStorageItem, writeStorageItem } from "./browser-storage";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export interface RecentFolder {
   path: string;
@@ -10,9 +11,7 @@ export const recentWorkspaceFoldersStorageKey =
 const maxItems = 5;
 
 export function getWorkspaceFolderDisplayName(path: string): string {
-  const trimmed = path.replace(/\/+$/, "");
-  const lastSlash = trimmed.lastIndexOf("/");
-  return lastSlash === -1 ? trimmed : trimmed.slice(lastSlash + 1);
+  return lastSegment(path);
 }
 
 /** Parse the stored list, optionally keeping one user's entries. Pure: safe in render. */

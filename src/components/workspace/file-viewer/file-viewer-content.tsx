@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { Spinner } from "@/components/ui/spinner";
 import { resolveViewer, iframeNeedsScripts } from "./file-viewer-registry";
-import { TextViewer } from "./viewers/text-viewer";
+import { CodeMirrorViewer } from "./viewers/codemirror-viewer";
 import { JsonViewer } from "./viewers/json-viewer";
 import { ImageViewer } from "./viewers/image-viewer";
 import { SvgViewer } from "./viewers/svg-viewer";
@@ -36,7 +36,7 @@ export function FileViewerContent({ item }: FileViewerContentProps) {
   switch (category) {
     case "text":
       return (
-        <TextViewer
+        <CodeMirrorViewer
           filePath={item.path}
           fileName={item.name}
           fileSize={item.size}

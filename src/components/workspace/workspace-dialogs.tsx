@@ -6,8 +6,7 @@ import { useDeleteFolderCheck } from "@/hooks/services/workspace/use-delete-fold
 import type { WorkspaceActionId } from "./workspace-action-bar";
 import {
   LazyCopyToDialog,
-  LazyCreateFolderDialog,
-  LazyCreateWorkspaceDialog,
+  LazyCreateNamedDialog,
   LazyDeleteConfirmDialog,
   LazyDownloadOptionsDialog,
   LazyEditTypeDialog,
@@ -50,7 +49,7 @@ interface WorkspaceDialogsProps {
   onCopyConfirm: (destPath: string) => Promise<void>;
   onCreateFolder: (name: string) => Promise<void>;
   onCreateWorkspace: (name: string) => Promise<void>;
-  onEditTypeConfirm: (newType: string) => Promise<void>;
+  onEditTypeConfirm: (newType: string) => void;
   onRefetch: () => void;
   tileRefs: WorkspaceDialogTiles;
 }
@@ -109,23 +108,24 @@ export function WorkspaceDialogs({
           onOpenChange={closeDialog}
           item={opened.editType.item}
           onConfirm={onEditTypeConfirm}
-          isUpdating={activeType === "editType" && isDialogLoading}
           finalFocus={tileRefs.editType}
         />
       )}
       {opened.createFolder && (
-        <LazyCreateFolderDialog
+        <LazyCreateNamedDialog
+          noun="Folder"
           open={activeType === "createFolder"}
           onOpenChange={closeDialog}
-          onCreateFolder={onCreateFolder}
+          onCreate={onCreateFolder}
           isCreating={activeType === "createFolder" && isDialogLoading}
         />
       )}
       {opened.createWorkspace && (
-        <LazyCreateWorkspaceDialog
+        <LazyCreateNamedDialog
+          noun="Workspace"
           open={activeType === "createWorkspace"}
           onOpenChange={closeDialog}
-          onCreateWorkspace={onCreateWorkspace}
+          onCreate={onCreateWorkspace}
           isCreating={activeType === "createWorkspace" && isDialogLoading}
         />
       )}

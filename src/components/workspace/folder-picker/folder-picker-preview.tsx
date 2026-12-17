@@ -21,11 +21,13 @@ import {
   formatOwner,
 } from "@/lib/services/workspace/helpers";
 import { normalizePath } from "@/lib/services/workspace/mini-browser-items";
-import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
 import {
-  isHiddenPickerItem,
   lastSegment,
   pathSegments,
+  publicWorkspacesLabel,
+} from "@/lib/services/workspace/path-utils";
+import {
+  isHiddenPickerItem,
   pickerPathLabel,
   pickerTypeLabel,
   viewLabel,

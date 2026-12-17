@@ -24,7 +24,6 @@ import { cn } from "@/lib/utils";
 import type { StageFlow } from "./use-stage-flow";
 import { clamp, OligomerRing, StepBadge } from "./vaxpipe-fields";
 import {
-  fileName,
   methodMeta,
   num,
   setField,
@@ -32,6 +31,7 @@ import {
   type Run,
 } from "./vaxpipe-run";
 import type { Stage } from "./vaxpipe-stages";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 /** The − / number / + pill, used on the wires at `xl` and inside the cards below it. */
 function StepperControl({
@@ -208,7 +208,7 @@ function StructureBody({
       />
       <div className="min-w-0">
         <p className="truncate font-medium">
-          {structure.path ? fileName(structure.path) : "No structure"}
+          {structure.path ? lastSegment(structure.path) : "No structure"}
         </p>
         <p className="text-sm text-muted-foreground">
           {structure.facts

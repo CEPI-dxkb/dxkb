@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { AnyFormApi } from "@tanstack/react-form";
 import type { Library } from "@/types/services";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 export interface BaseLibraryItem {
   _id: string;
@@ -66,11 +67,11 @@ export function getPairedLibraryId(read1: string, read2: string): string {
 }
 
 export function getPairedLibraryName(read1: string, read2: string): string {
-  return `P(${read1.split("/").pop() ?? ""}, ${read2.split("/").pop() ?? ""})`;
+  return `P(${lastSegment(read1)}, ${lastSegment(read2)})`;
 }
 
 export function getSingleLibraryName(read: string): string {
-  return `S(${read.split("/").pop() ?? ""})`;
+  return `S(${lastSegment(read)})`;
 }
 
 export function findNewSraLibraries(

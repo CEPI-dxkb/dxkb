@@ -82,6 +82,7 @@ import {
   MetaCatsGroupsGridEmpty,
   MetaCatsInputSection,
 } from "./meta-cats-input-sections";
+import { lastSegment } from "@/lib/services/workspace/path-utils";
 
 const emptyAutoGroups: NonNullable<MetaCatsFormData["auto_groups"]> = [];
 const emptyFeatureGroups: string[] = [];
@@ -828,7 +829,7 @@ function useMetaCATSPage() {
                       title=""
                       items={featureGroups.map((path) => ({
                         id: path,
-                        name: path.split("/").pop() || path,
+                        name: lastSegment(path) || path,
                         type: "file",
                       }))}
                       onRemove={handleRemoveFeatureGroup}

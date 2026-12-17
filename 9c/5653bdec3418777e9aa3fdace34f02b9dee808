@@ -1,0 +1,25 @@
+docs/architecture.md
+  s_ef0ec5edbb86cd::t_586c7c740e520e 524
+e2e/pages/navbar.ts
+  s_ef0ec5edbb86cd::t_05b9651adddad6 168,173
+e2e/tests/header-hover-contrast.spec.ts
+  s_ef0ec5edbb86cd::t_5127ff1d321ef5 84
+src/__tests__/theme-contrast.test.ts
+  s_ef0ec5edbb86cd::t_44d6f2203f29ad 997-998
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c5653bdec3418777e9aa3fdace34f02b9dee808",
+  "prompts": {},
+  "sessions": {
+    "s_ef0ec5edbb86cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f63a83d-5703-466c-90ca-bac19b3c6469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

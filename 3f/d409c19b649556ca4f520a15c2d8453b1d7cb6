@@ -1,0 +1,171 @@
+AGENTS.md
+  s_f5bc8975cfd981::t_2e3d80508fc818 137
+docs/architecture.md
+  s_f5bc8975cfd981::t_0ee3bfc0683c4e 34,48,179,251,374,382,400,439,524,554
+src/app/(auth)/sign-up/__tests__/sign-up-view.test.tsx
+  s_f5bc8975cfd981::t_1a07a305b25a4b 91-138
+src/app/(auth)/sign-up/sign-up-fields.tsx
+  s_f5bc8975cfd981::t_c5be5f8966cc88 3-5,8,23,26-30,32,35-39,41-70,75-82,88-94,100-107,113-120,126-133,139-145,151-157,175,190,197-210,220-233
+src/app/(auth)/sign-up/sign-up-view.tsx
+  s_f5bc8975cfd981::t_2ed18eb298be15 84
+src/app/(footer)/citations/page.tsx
+  s_f5bc8975cfd981::t_317173c2fcdfc4 4,31,61,80,87,107,112
+src/app/(footer)/contact/components/contact-form.tsx
+  s_f5bc8975cfd981::t_c94f31fc0f4548 13,78
+src/app/(footer)/help/components/contact-us.tsx
+  s_f5bc8975cfd981::t_c21b83316ebe34 6,31,52
+src/app/(footer)/help/components/help-faqs.tsx
+  s_f5bc8975cfd981::t_a53d6f55c21a58 10,25,42,56,60,64,81,108
+src/app/(footer)/help/components/help-topics.tsx
+  s_f5bc8975cfd981::t_09f20257b6e098 13,116,121
+src/app/(footer)/publications/__tests__/page.test.tsx
+  s_f5bc8975cfd981::t_31ab3a2544470e 1-27
+src/app/(footer)/publications/page.tsx
+  s_f5bc8975cfd981::t_d88990900d36ab 4-7,10-11,27,40,51,69
+src/app/services/(protein-tools)/vaxpipe/components/attention.tsx
+  s_f5bc8975cfd981::t_17da1619048068 4,51
+src/app/services/(protein-tools)/vaxpipe/components/pipeline-canvas.tsx
+  s_f5bc8975cfd981::t_9910bae5b7ef2b 11,456
+src/app/services/(protein-tools)/vaxpipe/components/use-stage-flow.ts
+  s_f5bc8975cfd981::t_3d9364169c1e24 4,274
+src/app/viewer/msa/[[...path]]/msa-viewer.tsx
+  s_f5bc8975cfd981::t_fb2c145b0da1ba 4,21,135-140
+src/app/viewer/msa/[[...path]]/page.tsx
+  s_f5bc8975cfd981::t_1c6106d909450f 3,15
+src/app/viewer/msa/layout.tsx
+  s_f5bc8975cfd981::t_f4512cbdd6a6cb 1,11
+src/app/viewer/report/[[...path]]/page.tsx
+  s_f5bc8975cfd981::t_ec97e29de5d93a 6,71-76,85-87
+src/app/viewer/report/layout.tsx
+  s_f5bc8975cfd981::t_5bb80687501e45 1,11
+src/app/viewer/structure/[[...path]]/__tests__/page.test.tsx
+  s_f5bc8975cfd981::t_f8337876a8527f 83-86
+src/app/viewer/structure/[[...path]]/page.tsx
+  s_f5bc8975cfd981::t_28851780605114 3,15
+src/app/viewer/structure/[[...path]]/structure-viewer.tsx
+  s_f5bc8975cfd981::t_7a00d19b55f5d3 3,5,38-42
+src/app/viewer/structure/layout.tsx
+  s_f5bc8975cfd981::t_f5bac1e5fa6a4b 1,11
+src/components/auth/__tests__/sign-in-form.test.tsx
+  s_f5bc8975cfd981::t_328c67d6ef8a3d 99-110
+src/components/auth/sign-in-form.tsx
+  s_f5bc8975cfd981::t_4f75e6e1107918 6,17,153-167
+src/components/circular-viewer/circular-viewer-figure.tsx
+  s_f5bc8975cfd981::t_be350343f401a3 15,84
+src/components/compare-region/use-chart-pointer.ts
+  s_f5bc8975cfd981::t_0c8684f80abc8b 14,64
+src/components/footers/footer-page-link.ts
+  s_f5bc8975cfd981::t_1c0749d1861749 1-5
+src/components/genome-browser/genome-browser-view.tsx
+  s_f5bc8975cfd981::t_ed888e52400e93 10
+src/components/interactions/graph-detail-parts.tsx
+  s_f5bc8975cfd981::t_b101bc194a190c 21-24
+src/components/interactions/graph-edge-panel.tsx
+  s_f5bc8975cfd981::t_46018b0b51cf0c 23,169
+src/components/interactions/graph-node-panel.tsx
+  s_f5bc8975cfd981::t_26f360da26ea71 24,221
+src/components/jobs/job-details-parameters.tsx
+  s_f5bc8975cfd981::t_7b52e1c09dcd1d 5,21,24,367-375
+src/components/jobs/job-logs-view.tsx
+  s_f5bc8975cfd981::t_1274cd35ef93f8 3,12,19,145-152
+src/components/jobs/text-pane-actions.tsx
+  s_f5bc8975cfd981::t_f407bf20a71d49 1-75
+src/components/msa/__tests__/msa-panel.test.tsx
+  s_f5bc8975cfd981::t_630988062d03dc 4,62
+src/components/msa/msa-panel.tsx
+  s_f5bc8975cfd981::t_d51b7332ece054 11
+src/components/navbars/desktop-navbar.tsx
+  s_f5bc8975cfd981::t_e64f57df90bba7 36-40,148
+src/components/navbars/mobile-nav-sheet.tsx
+  s_f5bc8975cfd981::t_b647e89df08719 10,33
+src/components/navbars/mobile-navbar.tsx
+  s_f5bc8975cfd981::t_9c19eb32f75fec 4,9-13,22,45
+src/components/navbars/navbar-widgets.tsx
+  s_f5bc8975cfd981::t_3be8709421bb2b 1-32
+src/components/navbars/workspace-dropdown-content.tsx
+  s_f5bc8975cfd981::t_58c4bcec0e9de0 14,29
+src/components/organisms/geo-distribution/choropleth-svg.tsx
+  s_f5bc8975cfd981::t_15c4f2e32c70d1 16
+src/components/organisms/metadata-distributions/donut-chart.tsx
+  s_f5bc8975cfd981::t_b0a9e202dc8b44 13
+src/components/publications/__tests__/home-publications.test.tsx
+  s_f5bc8975cfd981::t_f4870a1c9722cd 36-38
+src/components/search/advanced-search-dropdown.tsx
+  s_f5bc8975cfd981::t_1af3a2c5e3d7d7 15,120
+src/components/search/all-types/reading-position.ts
+  s_f5bc8975cfd981::t_ef29daf4d58605 7
+src/components/search/all-types/use-reading-position.ts
+  s_f5bc8975cfd981::t_a265e1846953c9 10
+src/components/search/lazy-popup-trigger.ts
+  s_f5bc8975cfd981::t_28964b12030b0a 1-43
+src/components/search/search-bar.tsx
+  s_f5bc8975cfd981::t_e307b836b62bf7 29,135
+src/components/services/single-genome-selector.tsx
+  s_f5bc8975cfd981::t_4259c44efa22bb 7
+src/components/settings/password-input.tsx
+  s_f5bc8975cfd981::t_75de56735be0fa 3,15,24-26,31,39-41,46,49,57,59-61
+src/components/shared/__tests__/anchored-suggestion-portal.test.tsx
+  s_f5bc8975cfd981::t_0e6a981024532a 1-2,4,45,66-90,97,101,113,126,128-136,144,146-152,160,163,165-175,185,213-260
+src/components/shared/__tests__/column-resize.test.ts
+  s_f5bc8975cfd981::t_067ddbdfce9e6f 1-2,4,8,13,16-17,418-534
+src/components/shared/anchored-suggestion-portal.tsx
+  s_f5bc8975cfd981::t_63b7f715c63560 12,19-24,28-29,35-68,74-79,84-92,110,113,115-120,123-127
+src/components/shared/column-resize.ts
+  s_f5bc8975cfd981::t_cca6e7819252e6 9-11,237-301
+src/components/shared/data-table.tsx
+  s_f5bc8975cfd981::t_26604d244cd83f 62,847-855,857-867
+src/components/shared/file-table.tsx
+  s_f5bc8975cfd981::t_544a7f45c5860c 44-45,817-827,829-834
+src/components/shared/grid/action-panel-shell.tsx
+  s_f5bc8975cfd981::t_de10afb1cbf1b4 20,44-45,49
+src/components/viewer/__tests__/viewer-top-bar.test.tsx
+  s_f5bc8975cfd981::t_6f58e0c0bc76cf 1-86
+src/components/viewer/viewer-shell.tsx
+  s_f5bc8975cfd981::t_2eadb643d59b26 1-14
+src/components/viewer/viewer-title.ts
+  s_f5bc8975cfd981::t_31a45ab3118416 1-12
+src/components/viewer/viewer-top-bar.tsx
+  s_f5bc8975cfd981::t_26365c757a053f 1-71
+src/components/workspace/__tests__/workspace-object-selector-view.test.tsx
+  s_f5bc8975cfd981::t_8655c3529f1aed 1,6-8,10,13-40,42,45-52,73-75,92,97,104,106,111-126
+src/components/workspace/folder-picker/folder-picker-motion.ts
+  s_f5bc8975cfd981::t_9fabff3f0ab50e 7-8
+src/components/workspace/workspace-browser.tsx
+  s_f5bc8975cfd981::t_cf8f952abd2aa9 57,180
+src/components/workspace/workspace-object-selector-view.tsx
+  s_f5bc8975cfd981::t_128047740ad2cb 19,108-118,130,207-208,275
+src/hooks/__tests__/use-applied-theme.test.tsx
+  s_f5bc8975cfd981::t_f235bed568fd22 2
+src/hooks/services/workspace/use-workspace-picker-listing.ts
+  s_f5bc8975cfd981::t_3ca68496299bff 7,47
+src/hooks/use-pressed-last.ts
+  s_f5bc8975cfd981::t_89ce1bc30c460c 1-23
+src/lib/__tests__/publications.test.ts
+  s_f5bc8975cfd981::t_71d004ef9376da 1-49
+src/lib/__tests__/reduced-motion.test.ts
+  s_f5bc8975cfd981::t_9eb0c31d3aa72f 1-24
+src/lib/copilot/tuck.ts
+  s_f5bc8975cfd981::t_a5b66031c3b3fc 4-5,43
+src/lib/publications.ts
+  s_f5bc8975cfd981::t_4838382ceac386 1,9-16,20-22,26-29,31-35,44-47,51-53,55-59,65-76
+src/lib/reduced-motion.ts
+  s_f5bc8975cfd981::t_653e1dfd27aa03 1-8
+src/lib/services/workspace/favorites-query.ts
+  s_f5bc8975cfd981::t_ba2b4d88d125e0 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3fd409c19b649556ca4f520a15c2d8453b1d7cb6",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

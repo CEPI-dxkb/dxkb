@@ -1,10 +1,9 @@
 "use client";
 
 import { useFrustrampnnPage } from "./use-frustrampnn-page";
-import { FieldItem, FieldErrors } from "@/components/ui/tanstack-form";
+import { FieldErrors } from "@/components/ui/tanstack-form";
 import { fieldErrorMessage } from "@/components/ui/field-error-message";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,16 +11,14 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
-import { RadioGroupItem } from "@/components/ui/radio-group";
 
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
-import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { RcsbEntryIdInput } from "@/components/services/rcsb-entry-id-input";
+import { PdbStructureSourceFields } from "@/components/services/pdb-structure-source-field";
 import {
   ServiceCardContent,
   ServiceCardHeader,
@@ -29,7 +26,6 @@ import {
 } from "@/components/services/form-ui/service-card";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
 import { ServiceLabel } from "@/components/services/form-ui/service-label";
-import { ServiceRadioGroup } from "@/components/services/form-ui/service-radio-group";
 import { ServiceSelectTrigger } from "@/components/services/form-ui/service-select";
 import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { ServiceFieldItem } from "@/components/services/form-ui/service-field";
@@ -40,19 +36,12 @@ import {
   frustrampnnProteinSelectionInfo,
 } from "@/lib/services/info/frustrampnn";
 
-import {
-  frustrampnnWeightOptions,
-  pdbSourceSchema,
-} from "@/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema";
-
-import type { WorkspaceObject } from "@/lib/services/workspace/types";
+import { frustrampnnWeightOptions } from "@/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema";
 
 export default function FrustrampnnPage() {
   const {
     form,
-    pdbSource,
     isPdbIdUnknown,
-    handlePdbSourceChange,
     handleReset,
     setIsOutputNameValid,
     isSubmitting,
@@ -89,110 +78,18 @@ export default function FrustrampnnPage() {
               </RequiredFormCardTitle>
             </ServiceCardHeader>
             <ServiceCardContent>
-              <form.Field name="pdb_source">
-                {(field) => (
-                  <FieldItem>
-                    <ServiceRadioGroup
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        const source = pdbSourceSchema.safeParse(value);
-                        if (source.success) handlePdbSourceChange(source.data);
-                      }}
-                    >
-                      <div className="service-radio-group-item">
-                        <RadioGroupItem
-                          value="pdb_id"
-                          id="frustrampnn-pdb-id-source"
-                        />
-                        <Label htmlFor="frustrampnn-pdb-id-source">
-                          Precomputed Structures
-                        </Label>
-                      </div>
-                      <div className="service-radio-group-item">
-                        <RadioGroupItem
-                          value="pdb_file"
-                          id="frustrampnn-pdb-file-source"
-                        />
-                        <Label htmlFor="frustrampnn-pdb-file-source">
-                          Upload a PDB File
-                        </Label>
-                      </div>
-                    </ServiceRadioGroup>
-                    <FieldErrors field={field} />
-                  </FieldItem>
-                )}
-              </form.Field>
-
-              {pdbSource === "pdb_id" && (
-                <form.Field name="pdb_id">
-                  {(field) => {
-                    const error =
-                      fieldErrorMessage(field) ??
-                      (isPdbIdUnknown
-                        ? "Invalid PDB ID: it is not in the RCSB entry list."
-                        : null);
-                    return (
-                      <FieldItem className="mt-4">
-                        <ServiceLabel htmlFor="frustrampnn-pdb-id">
-                          PDB ID
-                        </ServiceLabel>
-                        <div className="w-full md:w-1/2">
-                          <RcsbEntryIdInput
-                            id="frustrampnn-pdb-id"
-                            label="PDB ID"
-                            placeholder="PDB ID, for example 1UBQ"
-                            value={field.state.value}
-                            onValueChange={field.handleChange}
-                            onBlur={() => {
-                              field.handleChange(
-                                field.state.value.trim().toUpperCase(),
-                              );
-                              field.handleBlur();
-                            }}
-                            invalid={error !== null}
-                            describedBy={`frustrampnn-pdb-id-hint${error ? " frustrampnn-pdb-id-error" : ""}`}
-                          />
-                        </div>
-                        <p
-                          id="frustrampnn-pdb-id-hint"
-                          className="text-xs text-muted-foreground"
-                        >
-                          A 4-character RCSB Protein Data Bank ID. Pick one
-                          from the list, or type to narrow it; Page Up and Page
-                          Down change pages.
-                        </p>
-                        {error && (
-                          <p
-                            id="frustrampnn-pdb-id-error"
-                            className="text-sm text-destructive"
-                          >
-                            {error}
-                          </p>
-                        )}
-                      </FieldItem>
-                    );
-                  }}
-                </form.Field>
-              )}
-
-              {pdbSource === "pdb_file" && (
-                <form.Field name="pdb">
-                  {(field) => (
-                    <FieldItem className="mt-4">
-                      <WorkspaceObjectSelector
-                        preset="pdb"
-                        placeholder="Select or upload a PDB file to your workspace."
-                        value={field.state.value}
-                        invalid={fieldErrorMessage(field) !== null}
-                        onObjectSelect={(object: WorkspaceObject) => {
-                          field.handleChange(object.path);
-                        }}
-                      />
-                      <FieldErrors field={field} />
-                    </FieldItem>
-                  )}
-                </form.Field>
-              )}
+              <PdbStructureSourceFields
+                form={form}
+                fileField="pdb"
+                idPrefix="frustrampnn"
+                sourceLabels={{
+                  pdbId: "Precomputed Structures",
+                  pdbFile: "Upload a PDB File",
+                }}
+                isPdbIdUnknown={isPdbIdUnknown}
+                pdbIdPlaceholder="PDB ID, for example 1UBQ"
+                filePlaceholder="Select or upload a PDB file to your workspace."
+              />
             </ServiceCardContent>
           </Card>
         </div>
@@ -299,7 +196,6 @@ export default function FrustrampnnPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

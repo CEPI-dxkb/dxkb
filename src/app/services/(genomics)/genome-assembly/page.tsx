@@ -4,12 +4,10 @@ import { useEffect, useReducer, useRef } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
-import { ServiceSubmitError } from "@/components/services/form-ui/service-submit-error";
+import { ServiceFormFooter } from "@/components/services/form-ui/service-form-footer";
 import { genomeAssemblyInfo } from "@/lib/services/info/genome-assembly";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
 import {
@@ -132,26 +130,14 @@ export default function GenomeAssemblyPage() {
           libraries={selectedLibraries}
           onRemove={removeLibrary}
         />
-        <ServiceSubmitError form={form} />
-        <div className="service-form-controls md:col-span-12">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={reset}
-            >
-              Reset
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                runtime.isSubmitting || !canSubmit || !state.isOutputNameValid
-              }
-            >
-              {runtime.isSubmitting ? <Spinner /> : null}Assemble
-            </Button>
-          </div>
-        </div>
+        <ServiceFormFooter
+          form={form}
+          onReset={reset}
+          isSubmitting={runtime.isSubmitting}
+          submitDisabled={!canSubmit || !state.isOutputNameValid}
+          submitLabel="Assemble"
+          className="md:col-span-12"
+        />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />
     </section>

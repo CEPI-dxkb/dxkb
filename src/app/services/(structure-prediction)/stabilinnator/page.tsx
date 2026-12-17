@@ -223,7 +223,6 @@ export default function StabilinnatorPage() {
             onReset={handleReset}
             isSubmitting={isSubmitting}
             submitDisabled={!canSubmit}
-            spinnerClassName="mr-2 size-4"
           />
         </div>
       </form>

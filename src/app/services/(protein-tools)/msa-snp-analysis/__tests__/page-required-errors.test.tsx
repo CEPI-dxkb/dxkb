@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   validateGenomeGroup: vi.fn(),
 }));
 
-vi.mock("../validate-genome-group", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../validate-genome-group")>()),
+vi.mock("@/lib/services/genome-group-validation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/services/genome-group-validation")>()),
   validateGenomeGroup: mocks.validateGenomeGroup,
 }));
 

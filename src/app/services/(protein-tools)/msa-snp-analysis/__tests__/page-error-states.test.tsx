@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { server } from "@/test-helpers/msw-server";
 import MSAandSNPAnalysisPage from "../page";
-import type { GenomeGroupValidationResult } from "../validate-genome-group";
+import type { GenomeGroupValidationResult } from "@/lib/services/genome-group-validation";
 
 const mocks = vi.hoisted(() => ({
   validateGenomeGroup: vi.fn(),
@@ -15,8 +15,8 @@ const mocks = vi.hoisted(() => ({
   featureOptionsError: null as string | null,
 }));
 
-vi.mock("../validate-genome-group", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../validate-genome-group")>()),
+vi.mock("@/lib/services/genome-group-validation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/services/genome-group-validation")>()),
   validateGenomeGroup: mocks.validateGenomeGroup,
 }));
 

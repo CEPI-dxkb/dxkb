@@ -1,5 +1,6 @@
 import type { GenomeAssemblyFormData } from "./genome-assembly-form-schema";
 import {
+  assemblyRecipeOptions,
   calculateGenomeSize,
   genomeSizeDisplay,
   genomeSizeUnitOptions,
@@ -8,17 +9,17 @@ import {
   type GenomeSizeDisplay,
 } from "@/lib/forms/assembly-params";
 
-export const genomeAssemblyRecipes = [
-  { value: "auto", label: "Auto" },
-  { value: "unicycler", label: "Unicycler" },
-  { value: "spades", label: "SPAdes" },
-  { value: "canu", label: "Canu" },
-  { value: "meta-spades", label: "metaSPAdes" },
-  { value: "plasmid-spades", label: "plasmidSPAdes" },
-  { value: "single-cell", label: "MDA (single-cell)" },
-  { value: "flye", label: "Flye" },
-  { value: "megahit", label: "MegaHit" },
-];
+export const genomeAssemblyRecipes = assemblyRecipeOptions([
+  "auto",
+  "unicycler",
+  "spades",
+  "canu",
+  "meta-spades",
+  "plasmid-spades",
+  "single-cell",
+  "flye",
+  "megahit",
+]);
 
 export {
   calculateGenomeSize,

@@ -3,7 +3,27 @@ import {
   formatUserFacingErrorMessage,
   getFirstDefined,
   maxUserFacingErrorMessageLength,
+  truncateMiddle,
 } from "@/lib/utils";
+
+describe("truncateMiddle", () => {
+  it("returns names at the limit unchanged", () => {
+    const exactName = "a".repeat(36);
+    expect(truncateMiddle(exactName)).toBe(exactName);
+  });
+
+  it("keeps the first and last 16 characters around an ellipsis", () => {
+    const longName =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const result = truncateMiddle(longName);
+    expect(result).toBe("ABCDEFGHIJKLMNOP...uvwxyz0123456789");
+    expect(result.length).toBeLessThanOrEqual(36);
+  });
+
+  it("scales the kept edges with a custom limit", () => {
+    expect(truncateMiddle("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 10)).toBe("ABC...XYZ");
+  });
+});
 
 describe("getFirstDefined", () => {
   it("returns the first non-null/undefined value", () => {

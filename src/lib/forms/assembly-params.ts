@@ -36,6 +36,25 @@ export const assemblyAdvancedShape = {
   min_contig_cov: z.number().min(0).max(100000).optional(),
 };
 
+const assemblyRecipeLabels = {
+  auto: "Auto",
+  unicycler: "Unicycler",
+  spades: "SPAdes",
+  canu: "Canu",
+  "meta-spades": "metaSPAdes",
+  "plasmid-spades": "plasmidSPAdes",
+  "single-cell": "MDA (single-cell)",
+  flye: "Flye",
+  "meta-flye": "metaFlye",
+  megahit: "MegaHit",
+} as const;
+
+type AssemblyRecipe = keyof typeof assemblyRecipeLabels;
+
+export function assemblyRecipeOptions(values: readonly AssemblyRecipe[]) {
+  return values.map((value) => ({ value, label: assemblyRecipeLabels[value] }));
+}
+
 export type AssemblyLibrariesValues = z.infer<
   z.ZodObject<typeof assemblyLibrariesShape>
 >;

@@ -48,7 +48,7 @@ import {
   getGenomeIdsFromGroup,
   fetchGenomesByIds,
 } from "@/lib/services/genome";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { formatUserFacingErrorMessage, truncateMiddle } from "@/lib/utils";
 import {
   proteomeComparisonFormSchema,
   defaultProteomeComparisonFormValues,
@@ -56,11 +56,9 @@ import {
   type ComparisonItem,
 } from "@/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-form-schema";
 import {
-  getProteomeComparisonDisplayName,
   createGenomeComparisonItem,
-  createFastaComparisonItem,
-  createFeatureGroupComparisonItem,
-  createGenomeGroupComparisonItem,
+  createPathComparisonItem,
+  pathItemMessages,
   isDuplicateComparisonItem,
   getComparisonItemTypeLabel,
   countTotalComparisonGenomes,
@@ -68,6 +66,13 @@ import {
   validateGenomeGroupAddition,
 } from "@/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-form-utils";
 import { proteomeComparisonService } from "@/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-service";
+
+function toastMaxGenomes() {
+  toast.error("Maximum genomes reached", {
+    description: `Maximum of ${String(maxComparisonGenomes)} comparison genomes allowed.`,
+    closeButton: true,
+  });
+}
 
 function useProteomeComparisonPage() {
   const [selectedCompGenomeId, setSelectedCompGenomeId] = useState<string>("");
@@ -135,10 +140,7 @@ function useProteomeComparisonPage() {
     }
 
     if (totalGenomeCount >= maxComparisonGenomes) {
-      toast.error("Maximum genomes reached", {
-        description: `Maximum of ${String(maxComparisonGenomes)} comparison genomes allowed.`,
-        closeButton: true,
-      });
+      toastMaxGenomes();
       return;
     }
 
@@ -178,10 +180,7 @@ function useProteomeComparisonPage() {
 
     const latestItems = form.state.values.comparison_items;
     if (countTotalComparisonGenomes(latestItems) >= maxComparisonGenomes) {
-      toast.error("Maximum genomes reached", {
-        description: `Maximum of ${String(maxComparisonGenomes)} comparison genomes allowed.`,
-        closeButton: true,
-      });
+      toastMaxGenomes();
       return;
     }
 
@@ -194,70 +193,50 @@ function useProteomeComparisonPage() {
     setSelectedCompGenomeId("");
   }
 
-  function handleAddCompFasta() {
-    if (!selectedCompFasta?.path) {
-      toast.error("No FASTA file selected", {
-        description: "Please select a protein FASTA file before adding.",
+  function addPathItem(
+    object: WorkspaceObject | null,
+    type: "fasta" | "feature_group",
+    clear: () => void,
+  ) {
+    const messages = pathItemMessages[type];
+    if (!object?.path) {
+      toast.error(messages.missing.title, {
+        description: messages.missing.description,
         closeButton: true,
       });
       return;
     }
 
     if (totalGenomeCount >= maxComparisonGenomes) {
-      toast.error("Maximum genomes reached", {
-        description: `Maximum of ${String(maxComparisonGenomes)} comparison genomes allowed.`,
-        closeButton: true,
-      });
+      toastMaxGenomes();
       return;
     }
 
     const currentItems = form.state.values.comparison_items;
-    const newItem = createFastaComparisonItem(selectedCompFasta.path);
+    const newItem = createPathComparisonItem(object.path, type);
 
     if (isDuplicateComparisonItem(currentItems, newItem)) {
-      toast.error("Duplicate file", {
-        description: "This FASTA file is already in the comparison list.",
+      toast.error(messages.duplicate.title, {
+        description: messages.duplicate.description,
         closeButton: true,
       });
       return;
     }
 
     form.setFieldValue("comparison_items", [...currentItems, newItem]);
-    setSelectedCompFasta(null);
+    clear();
+  }
+
+  function handleAddCompFasta() {
+    addPathItem(selectedCompFasta, "fasta", () => {
+      setSelectedCompFasta(null);
+    });
   }
 
   function handleAddCompFeatureGroup() {
-    if (!selectedCompFeatureGroup?.path) {
-      toast.error("No feature group selected", {
-        description: "Please select a feature group before adding.",
-        closeButton: true,
-      });
-      return;
-    }
-
-    if (totalGenomeCount >= maxComparisonGenomes) {
-      toast.error("Maximum genomes reached", {
-        description: `Maximum of ${String(maxComparisonGenomes)} comparison genomes allowed.`,
-        closeButton: true,
-      });
-      return;
-    }
-
-    const currentItems = form.state.values.comparison_items;
-    const newItem = createFeatureGroupComparisonItem(
-      selectedCompFeatureGroup.path,
-    );
-
-    if (isDuplicateComparisonItem(currentItems, newItem)) {
-      toast.error("Duplicate feature group", {
-        description: "This feature group is already in the comparison list.",
-        closeButton: true,
-      });
-      return;
-    }
-
-    form.setFieldValue("comparison_items", [...currentItems, newItem]);
-    setSelectedCompFeatureGroup(null);
+    addPathItem(selectedCompFeatureGroup, "feature_group", () => {
+      setSelectedCompFeatureGroup(null);
+    });
   }
 
   async function handleAddCompGenomeGroup() {
@@ -308,8 +287,9 @@ function useProteomeComparisonPage() {
         return;
       }
 
-      const newItem = createGenomeGroupComparisonItem(
+      const newItem = createPathComparisonItem(
         selectedCompGenomeGroup.path,
+        "genome_group",
         genomeIds,
       );
 
@@ -702,7 +682,7 @@ function useProteomeComparisonPage() {
                     title="Selected Genome Table"
                     items={comparisonItems.map((item: ComparisonItem) => ({
                       id: item.id,
-                      name: getProteomeComparisonDisplayName(item.name),
+                      name: truncateMiddle(item.name),
                       type: getComparisonItemTypeLabel(item.type),
                       description:
                         item.type === "genome_group" && item.genome_ids
@@ -738,7 +718,6 @@ function useProteomeComparisonPage() {
           onReset={handleReset}
           isSubmitting={isSubmitting}
           submitDisabled={!canSubmit || !isOutputNameValid}
-          spinnerClassName="mr-2 size-4"
         />
       </form>
 

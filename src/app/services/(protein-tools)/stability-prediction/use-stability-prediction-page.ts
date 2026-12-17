@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
-import { useRcsbEntryIds } from "@/hooks/services/use-rcsb-entry-ids";
+import { usePdbIdUnknown } from "@/hooks/services/use-rcsb-entry-ids";
 import { useServiceRuntime } from "@/hooks/services/use-service-runtime";
-import { entryIdSet } from "@/lib/rcsb/entry-ids";
 import {
   defaultStabilityPredictionFormValues,
   stabilityPredictionFormSchema,
@@ -24,14 +23,7 @@ export function useStabilityPredictionPage() {
   );
   const pdbId = useSelector(form.store, (state) => state.values.pdb_id);
   const mode = useSelector(form.store, (state) => state.values.mode);
-  // Legacy accepts only IDs RCSB lists. A list that did not load decides
-  // nothing, so the format check alone applies (the field says so).
-  const { ids: rcsbEntryIds } = useRcsbEntryIds();
-  const isPdbIdUnknown =
-    pdbSource === "pdb_id" &&
-    rcsbEntryIds !== undefined &&
-    pdbId.trim().length === 4 &&
-    !entryIdSet(rcsbEntryIds).has(pdbId.trim().toUpperCase());
+  const isPdbIdUnknown = usePdbIdUnknown(pdbSource, pdbId);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
   // `canSubmit` is true before the form has validated once, and legacy keeps
   // Submit off until the structure and output are chosen, so the schema gates it too.
@@ -53,7 +45,6 @@ export function useStabilityPredictionPage() {
 
   return {
     form,
-    pdbSource,
     mode,
     // Distance only bounds the two residues of a double mutant.
     isDistanceApplicable: mode !== "single",

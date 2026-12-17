@@ -289,7 +289,6 @@ export default function SarsCov2GenomeAnalysisPage() {
           isSubmitting={runtime.isSubmitting}
           submitDisabled={!canSubmit || !state.isOutputNameValid}
           className="col-span-full"
-          spinnerClassName="mr-2 size-4"
         />
       </form>
       <JobParamsDialog {...runtime.jobParamsDialogProps} />

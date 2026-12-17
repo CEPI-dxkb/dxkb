@@ -1,4 +1,7 @@
-import { transformGenomeAssemblyParams } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
+import {
+  genomeAssemblyRecipes,
+  transformGenomeAssemblyParams,
+} from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
 
 describe("transformGenomeAssemblyParams", () => {
   const baseData = {
@@ -102,5 +105,25 @@ describe("transformGenomeAssemblyParams", () => {
     expect(result).not.toHaveProperty("pilon_iter");
     expect(result).not.toHaveProperty("min_contig_len");
     expect(result).not.toHaveProperty("min_contig_cov");
+  });
+});
+
+describe("genomeAssemblyRecipes", () => {
+  it("offers the nine assembly strategies, without metaFlye", () => {
+    expect(genomeAssemblyRecipes.map((recipe) => recipe.value)).toEqual([
+      "auto",
+      "unicycler",
+      "spades",
+      "canu",
+      "meta-spades",
+      "plasmid-spades",
+      "single-cell",
+      "flye",
+      "megahit",
+    ]);
+    expect(genomeAssemblyRecipes).toContainEqual({
+      value: "single-cell",
+      label: "MDA (single-cell)",
+    });
   });
 });

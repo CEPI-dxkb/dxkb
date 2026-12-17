@@ -3,6 +3,7 @@ import {
   assemblyAdvancedShape,
   assemblyLibrariesShape,
   assemblyLibraryExtra,
+  assemblyRecipeOptions,
   calculateGenomeSize,
   genomeSizeDisplay,
   mapAssemblyLibrary,
@@ -18,6 +19,16 @@ describe("assembly shapes", () => {
     expect(schema.safeParse({ racon_iter: 5 }).success).toBe(false);
     expect(schema.safeParse({ min_contig_len: 99 }).success).toBe(false);
     expect(schema.safeParse({ racon_iter: 0, pilon_iter: 4 }).success).toBe(true);
+  });
+});
+
+describe("assemblyRecipeOptions", () => {
+  it("pairs each recipe value with its label, in the order given", () => {
+    expect(assemblyRecipeOptions(["auto", "meta-flye", "single-cell"])).toEqual([
+      { value: "auto", label: "Auto" },
+      { value: "meta-flye", label: "metaFlye" },
+      { value: "single-cell", label: "MDA (single-cell)" },
+    ]);
   });
 });
 

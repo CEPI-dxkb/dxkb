@@ -1,0 +1,155 @@
+docs/architecture.md
+  s_f5bc8975cfd981::t_98525a58427cc3 224,472,475,488
+src/app/services/(genomics)/genome-alignment/page.tsx
+  s_f5bc8975cfd981::t_ad620aec2cbf5e 12,207-212
+src/app/services/(genomics)/genome-annotation/page.tsx
+  s_f5bc8975cfd981::t_dfa5dde8d5ffd7 10,71-79
+src/app/services/(genomics)/genome-assembly/page.tsx
+  s_f5bc8975cfd981::t_1a6ca87e7046e1 10,133-140
+src/app/services/(genomics)/variation-analysis/page.tsx
+  s_f5bc8975cfd981::t_1f2f13983b22fc 6,42-48
+src/app/services/(phylogenomics)/viral-genome-tree/__tests__/use-viral-genome-tree-add-inputs.test.ts
+  s_f5bc8975cfd981::t_3b2574612630eb 6-7,813-831
+src/app/services/(phylogenomics)/viral-genome-tree/page.tsx
+  s_f5bc8975cfd981::t_cc733095868e64 7-11,23,42-47
+src/app/services/(phylogenomics)/viral-genome-tree/use-viral-genome-tree.ts
+  s_f5bc8975cfd981::t_a9594e0b3441da 18-21,23,25-29,38-48,147,154,165,169-170,175,183,193,199,234,241,246,255,264,294,298
+src/app/services/(protein-tools)/gene-protein-tree/gene-protein-tree-input.tsx
+  s_f5bc8975cfd981::t_9c963d5fa724fa 23-24,122
+src/app/services/(protein-tools)/gene-protein-tree/page.tsx
+  s_f5bc8975cfd981::t_ed7422fdc32293 7-10,22-23,42-47
+src/app/services/(protein-tools)/gene-protein-tree/use-gene-protein-tree.ts
+  s_f5bc8975cfd981::t_c0108e0ba79d64 24,28-30,179,189
+src/app/services/(protein-tools)/meta-cats/page.tsx
+  s_f5bc8975cfd981::t_8c97832f7e8a8b 183-184,210
+src/app/services/(protein-tools)/msa-snp-analysis/__tests__/page-error-states.test.tsx
+  s_f5bc8975cfd981::t_f517747ef75712 10,18-19
+src/app/services/(protein-tools)/msa-snp-analysis/__tests__/page-required-errors.test.tsx
+  s_f5bc8975cfd981::t_8168085804838d 16-17
+src/app/services/(protein-tools)/msa-snp-analysis/msa-snp-analysis-cards.tsx
+  s_f5bc8975cfd981::t_2efd9139973097 2,4,7-16,21-22,76-167
+src/app/services/(protein-tools)/msa-snp-analysis/page.tsx
+  s_f5bc8975cfd981::t_15aae4eda9cd93 29-32,50-53,63,80-96,333,387-396,691,699,809-836,842-868,879,887
+src/app/services/(protein-tools)/proteome-comparison/page.tsx
+  s_f5bc8975cfd981::t_a7e8eb10b0fae5 51,60-61,70-76,143,183,196-204,211,216,219-220,227,230-234,236-239,290,292,685
+src/app/services/(protein-tools)/stability-prediction/__tests__/page.test.tsx
+  s_f5bc8975cfd981::t_e86398a1eddd89 138,148
+src/app/services/(protein-tools)/stability-prediction/page.tsx
+  s_f5bc8975cfd981::t_bdc5d267e92c66 21,37,89-99
+src/app/services/(protein-tools)/stability-prediction/use-stability-prediction-page.ts
+  s_f5bc8975cfd981::t_673b9d5d70f7ee 4,26
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/chart-parts.tsx
+  s_f5bc8975cfd981::t_c7a64f694c7597 3-4,7,91-142
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/delta-box-plot.tsx
+  s_f5bc8975cfd981::t_37331e529fbc3a 20,377-383
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/frequency-bar-chart.tsx
+  s_f5bc8975cfd981::t_8e7ecc16f5a9c9 18,210-216
+src/app/services/(structure-prediction)/frustrampnn/__tests__/page.test.tsx
+  s_f5bc8975cfd981::t_a825dbc0560dba 12,162-166
+src/app/services/(structure-prediction)/frustrampnn/page.tsx
+  s_f5bc8975cfd981::t_c0c35ab405aa94 4,21,39,81-92
+src/app/services/(structure-prediction)/frustrampnn/use-frustrampnn-page.ts
+  s_f5bc8975cfd981::t_5a1c8887be3ff6 4,22
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-source-swap.test.tsx
+  s_f5bc8975cfd981::t_2ae6c358b8a7cf 56
+src/app/services/(structure-prediction)/proteinmpnn/__tests__/page-submit.test.tsx
+  s_f5bc8975cfd981::t_35b4e3c087d889 217,251,256-305
+src/app/services/(structure-prediction)/proteinmpnn/page.tsx
+  s_f5bc8975cfd981::t_42faf97c7af7a8 23,50,79,88-105
+src/app/services/(structure-prediction)/proteinmpnn/use-proteinmpnn-page.ts
+  s_f5bc8975cfd981::t_632c782ca921b9 4,25-26,43,49
+src/app/services/(viral-tools)/influenza-ha-subtype/page.tsx
+  s_f5bc8975cfd981::t_e4b5063a62eee4 23-26,144,147,152-157
+src/components/services/fasta-textarea.tsx
+  s_f5bc8975cfd981::t_25c4335ed33de7 58,61,87-88,90-133,139-142,144,147,160
+src/components/services/form-ui/__tests__/service-form-footer.test.tsx
+  s_f5bc8975cfd981::t_7ac79972af65fa 64,66
+src/components/services/form-ui/service-form-footer.tsx
+  s_f5bc8975cfd981::t_5b362af0333195 44
+src/components/services/gene-tree/gene-tree-parameters.tsx
+  s_f5bc8975cfd981::t_41cd2d009c596b 3,16,27-31,37-63,65-67,69,112,135,149-153,178,199-228
+src/components/services/pdb-structure-source-field.tsx
+  s_f5bc8975cfd981::t_3b30c08841e41b 3-8,12,14-74,77-168,171-181,183,187-189,191
+src/hooks/services/use-rcsb-entry-ids.ts
+  s_f5bc8975cfd981::t_59f1a13298b6bf 4-5,28-42
+src/hooks/services/vaxpipe/use-vaxpipe-runs.ts
+  s_f5bc8975cfd981::t_5caaae4c10fd2f 5,15,29,41
+src/lib/__tests__/utils.test.ts
+  s_f5bc8975cfd981::t_b13c325d54fb33 6,9-27
+src/lib/forms/(genomics)/genome-assembly/__tests__/genome-assembly-form-utils.test.ts
+  s_f5bc8975cfd981::t_e59397644225ff 1-4,110-129
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils.ts
+  s_f5bc8975cfd981::t_8d4051d885ba29 3,12-22
+src/lib/forms/(metagenomics)/mobile-element-detection/__tests__/mobile-element-detection-form-schema.test.ts
+  s_f5bc8975cfd981::t_e30e9b8ebc31d1 277,287-290
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-utils.ts
+  s_f5bc8975cfd981::t_16dbcc03c96492 2,17-19
+src/lib/forms/(phylogenomics)/viral-genome-tree/__tests__/viral-genome-tree-form-schema.test.ts
+  s_f5bc8975cfd981::t_83bee9e83b92c5 1,81-86
+src/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-schema.ts
+  s_f5bc8975cfd981::t_64df8ff636b4cb 2-6,22-23,26
+src/lib/forms/(phylogenomics)/viral-genome-tree/viral-genome-tree-form-utils.ts
+  s_f5bc8975cfd981::t_05cf79bb139cb6 1-4,20
+src/lib/forms/(protein-tools)/gene-protein-tree/__tests__/gene-protein-tree-form-schema.test.ts
+  s_f5bc8975cfd981::t_860ed1a7eadc77 1,106-114
+src/lib/forms/(protein-tools)/gene-protein-tree/gene-protein-tree-form-schema.ts
+  s_f5bc8975cfd981::t_adc00a282533f3 2-7,28-29,49-52
+src/lib/forms/(protein-tools)/proteome-comparison/__tests__/proteome-comparison-form-utils.test.ts
+  s_f5bc8975cfd981::t_60fad7de330f25 3,32-50,52-56
+src/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-form-utils.ts
+  s_f5bc8975cfd981::t_a03ebaa740776e 26,28-29,33,35-36,40-62
+src/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-service.ts
+  s_f5bc8975cfd981::t_be9ffc94e62807 11,87,97
+src/lib/forms/(protein-tools)/stability-prediction/__tests__/stability-prediction-form-schema.test.ts
+  s_f5bc8975cfd981::t_555a5adc99a9e3 83,98-99,122
+src/lib/forms/(protein-tools)/stability-prediction/stability-prediction-form-schema.ts
+  s_f5bc8975cfd981::t_e71e813086e4c0 3-6,45
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-form-schema.ts
+  s_f5bc8975cfd981::t_8619591907c758 3-6,37
+src/lib/forms/(structure-prediction)/frustrampnn/frustrampnn-service.ts
+  s_f5bc8975cfd981::t_7f6e8a20a079c8 5
+src/lib/forms/(structure-prediction)/proteinmpnn/__tests__/proteinmpnn-form-schema.test.ts
+  s_f5bc8975cfd981::t_4ec7202927b605 44-48
+src/lib/forms/(structure-prediction)/proteinmpnn/proteinmpnn-form-schema.ts
+  s_f5bc8975cfd981::t_04a2df6bed5f21 2-5,28,58
+src/lib/forms/__tests__/assembly-params.test.ts
+  s_f5bc8975cfd981::t_d9695030a6baf4 6,25-34
+src/lib/forms/assembly-params.ts
+  s_f5bc8975cfd981::t_a0a845e564f4a1 39-57
+src/lib/forms/gene-tree/__tests__/gene-tree-shared.test.ts
+  s_f5bc8975cfd981::t_93fde111162989 1-58
+src/lib/forms/gene-tree/gene-tree-shared.ts
+  s_f5bc8975cfd981::t_11c11dcb142be9 1-69
+src/lib/forms/pdb-structure-source.ts
+  s_f5bc8975cfd981::t_75bea617f8fbf5 1-44
+src/lib/services/__tests__/genome-group-validation.test.ts
+  s_f5bc8975cfd981::t_e619a3ae3af020 7,44,49-69,175,180-184,190-193
+src/lib/services/genome-group-validation.ts
+  s_f5bc8975cfd981::t_5cc72ccdc7bdd1 10,25,33,44-45
+src/lib/utils.ts
+  s_f5bc8975cfd981::t_db76dd41840045 30-36
+src/lib/vaxpipe/__tests__/runs-list-cache.test.ts
+  s_f5bc8975cfd981::t_496dcde0acccd8 9,11
+src/lib/vaxpipe/client.ts
+  s_f5bc8975cfd981::t_37641eb2f96e80 12,54-55
+src/lib/vaxpipe/gowe-types.ts
+  s_f5bc8975cfd981::t_60c54a2145c4a3 186-190
+src/lib/vaxpipe/runs-list-cache.ts
+  s_f5bc8975cfd981::t_e38fbc8277d34e 4,16,53,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a60c5dcb1dc78c80280ae31413836d145c5282c3",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

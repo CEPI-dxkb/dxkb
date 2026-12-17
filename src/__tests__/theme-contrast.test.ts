@@ -970,3 +970,51 @@ describe("theme contrast: the active field chip in dark themes", () => {
     },
   );
 });
+
+const minimumStateChange = 1.4;
+
+function inverseTriggerShares(): Record<string, number> {
+  const source = readSource("src/components/ui/navigation-menu.tsx");
+  const inverse = /inverse:\s*"([^"]+)"/.exec(source)?.[1] ?? "";
+  const states = {
+    hover: "hover:",
+    focus: "focus:",
+    open: "data-popup-open:",
+    openHover: "data-popup-open:hover:",
+  };
+  return Object.fromEntries(
+    Object.entries(states).map(([state, prefix]) => {
+      const match = new RegExp(`(?:^|\\s)${prefix}bg-black/(\\d+)(?=\\s|$)`).exec(
+        inverse,
+      );
+      if (!match) throw new Error(`inverse trigger has no ${prefix}bg-black/N`);
+      return [state, Number(match[1]) / 100];
+    }),
+  );
+}
+
+/**
+ * The header's Browse, Services, Workspace and Resources triggers sit on `bg-primary` under
+ * `text-white`. A white overlay cannot hold 4.5:1 in violet-light, whose header is 4.40:1 at rest.
+ */
+describe("theme contrast: the header's navigation triggers", () => {
+  it.each(themeBlocks.map((block) => [themeOf(block), block] as const))(
+    "%s keeps white text at 4.5:1 on every state the inverse trigger paints, each visibly unlike the header",
+    (theme, block) => {
+      const header = oklabToSrgb(resolveVariable("--primary", themeScope(block)));
+      const white: Srgb = [1, 1, 1];
+      const black: Srgb = [0, 0, 0];
+      for (const [state, share] of Object.entries(inverseTriggerShares())) {
+        const fill = paintOver(black, share, header);
+        expect(
+          srgbContrast(white, fill),
+          `${String(theme)} ${state}: white on the fill`,
+        ).toBeGreaterThanOrEqual(minimumContrast);
+        expect(
+          srgbContrast(fill, header),
+          `${String(theme)} ${state}: fill against the header`,
+        ).toBeGreaterThanOrEqual(minimumStateChange);
+      }
+    },
+  );
+});

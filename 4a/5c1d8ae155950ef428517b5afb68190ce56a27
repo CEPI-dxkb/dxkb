@@ -1,0 +1,151 @@
+docs/architecture.md
+  s_f5bc8975cfd981::t_3a1edf00073bc0 353,367,416
+e2e/fixtures/hars/jobs-lifecycle.har
+  s_f5bc8975cfd981::t_772ebcf6c5696b 596
+e2e/tests/jobs-lifecycle.spec.ts
+  s_f5bc8975cfd981::t_a6773074b94287 248
+src/app/(views)/serology/[sampleId]/serology-overview.tsx
+  s_f5bc8975cfd981::t_68739a4b43835e 4-5,37
+src/app/(views)/surveillance/[sampleId]/surveillance-overview.tsx
+  s_f5bc8975cfd981::t_1e6744b4fb4509 8,58
+src/app/api/services/app-service/jobs/summary/__tests__/route.test.ts
+  s_f5bc8975cfd981::t_c9a347a565bb58 83,86,101
+src/components/jobs/__tests__/jobs-table-cells.test.tsx
+  s_f5bc8975cfd981::t_b9b0f9f808ef05 1,3,47-54
+src/components/jobs/job-status-badge.tsx
+  s_f5bc8975cfd981::t_7350ea9a55f622 5,20,27,30,57
+src/components/jobs/job-status-pill.tsx
+  s_f5bc8975cfd981::t_b90a5e054acdfd 39,384,400
+src/components/jobs/jobs-detail-panel.tsx
+  s_f5bc8975cfd981::t_615f364d242cf8 19,182,206
+src/components/jobs/jobs-table-cells.tsx
+  s_f5bc8975cfd981::t_8d4fa85ae1f777 4,9,12,14
+src/components/organisms/taxon-views/__tests__/scope.test.ts
+  s_f5bc8975cfd981::t_c69c4dc76d2810 5,67-83
+src/components/organisms/taxon-views/amr-phenotypes.tsx
+  s_f5bc8975cfd981::t_759d16e610f3d4 2,14
+src/components/organisms/taxon-views/features.tsx
+  s_f5bc8975cfd981::t_1d6fdb561146df 6,15
+src/components/organisms/taxon-views/protein-structures.tsx
+  s_f5bc8975cfd981::t_09864fb40fbcda 2,12
+src/components/organisms/taxon-views/scope.ts
+  s_f5bc8975cfd981::t_8c81462a7d6537 4,48-52
+src/components/organisms/taxon-views/sequences.tsx
+  s_f5bc8975cfd981::t_d824bca661a25d 2,12
+src/hooks/services/jobs/__tests__/use-jobs-data.test.tsx
+  s_f5bc8975cfd981::t_92a464e4fb434a 8
+src/hooks/services/jobs/__tests__/use-jobs-summary.test.tsx
+  s_f5bc8975cfd981::t_cdf9a0cfefcff5 239,249
+src/hooks/services/jobs/use-job-detail.ts
+  s_f5bc8975cfd981::t_94b113a76d2c74 7,43
+src/hooks/services/jobs/use-jobs-data.ts
+  s_f5bc8975cfd981::t_8cc0ae64e12b32 5,7
+src/hooks/services/jobs/use-jobs-summary.ts
+  s_f5bc8975cfd981::t_0ad5f8e323bf33 59,63,69
+src/lib/__tests__/app-service.test.ts
+  s_f5bc8975cfd981::t_6671ef7f6dc714 446-467
+src/lib/app-service.ts
+  s_f5bc8975cfd981::t_a04cb0a23e89ec 66,431-433
+src/lib/circular-viewer/server.ts
+  s_f5bc8975cfd981::t_83fc6a34de3d92 14
+src/lib/compare-region/server.ts
+  s_f5bc8975cfd981::t_e660eb2318fba2 10
+src/lib/data-api/__tests__/limits-errors.test.ts
+  s_f5bc8975cfd981::t_435d585cc926ef 13,18,31-46
+src/lib/data-api/limits.ts
+  s_f5bc8975cfd981::t_296c14bd178cb4 2,11-17
+src/lib/data-api/schemas.ts
+  s_f5bc8975cfd981::t_4f6a6eb0e14c55 3-4,32,187
+src/lib/epitope-view/id.ts
+  s_f5bc8975cfd981::t_4df3cb1a587ec8 1-3
+src/lib/epitope-view/query.ts
+  s_f5bc8975cfd981::t_24928d47afd98e 1-4,6,25-29
+src/lib/epitope-view/tabs.ts
+  s_f5bc8975cfd981::t_891d072913385d 2,4,7-10
+src/lib/experiment-view/id.ts
+  s_f5bc8975cfd981::t_35d2dc907c9593 1-4,7
+src/lib/experiment-view/query.ts
+  s_f5bc8975cfd981::t_afe9f565682df3 1,3-5,7,31-35
+src/lib/experiment-view/schema.ts
+  s_f5bc8975cfd981::t_2d7ab49f0b1f18 2-5,12-13
+src/lib/experiment-view/tabs.ts
+  s_f5bc8975cfd981::t_e9a2d574dc29d0 2,4,7,13,19
+src/lib/feature-view/id.ts
+  s_f5bc8975cfd981::t_4feda7271d664a 1-3
+src/lib/feature-view/server.ts
+  s_f5bc8975cfd981::t_4e934eb2652ded 3-4
+src/lib/feature-view/tabs.ts
+  s_f5bc8975cfd981::t_a2f1d23b27972f 3,15,33
+src/lib/genome-browser/server.ts
+  s_f5bc8975cfd981::t_b2015de5efb004 9
+src/lib/genome-view/query.ts
+  s_f5bc8975cfd981::t_4437baf7800789 16-18,20,78-82
+src/lib/genome-view/tabs.ts
+  s_f5bc8975cfd981::t_12eea3fcd4f48d 3,6,123-128
+src/lib/jobs/__tests__/constants.test.ts
+  s_f5bc8975cfd981::t_2364976000f4c8 1-29
+src/lib/jobs/__tests__/status-groups.test.ts
+  s_f5bc8975cfd981::t_f370c16fee96f0 2,4,9,14-31
+src/lib/jobs/constants.ts
+  s_f5bc8975cfd981::t_fcefc887800f41 3,10,13-19,56-62,65
+src/lib/jobs/status-groups.ts
+  s_f5bc8975cfd981::t_117efb11e1c04a 17-30,38-47
+src/lib/protein-feature-view/query.ts
+  s_f5bc8975cfd981::t_7471d740ad3d99 1-3,5,26-30
+src/lib/protein-structure-view/query.ts
+  s_f5bc8975cfd981::t_2c6c803cca24cd 1-3,5,28-32
+src/lib/serology-view/helpers.ts
+  s_f5bc8975cfd981::t_f691e424b1c9a7 1,3
+src/lib/serology-view/index.ts
+  s_f5bc8975cfd981::t_a67a46182da253 1
+src/lib/serology-view/query.ts
+  s_f5bc8975cfd981::t_c9592e008fa97f 1-3,5,21-25
+src/lib/strain-view/id.ts
+  s_f5bc8975cfd981::t_cf7a4ded4a838a 1-3
+src/lib/strain-view/query.ts
+  s_f5bc8975cfd981::t_f000daa4d9fb87 1-4,6,26-30
+src/lib/surveillance-view/__tests__/surveillance-view.test.ts
+  s_f5bc8975cfd981::t_38072b72e4ef8c 45
+src/lib/surveillance-view/helpers.ts
+  s_f5bc8975cfd981::t_55e05e7dfd5124 1,3
+src/lib/surveillance-view/index.ts
+  s_f5bc8975cfd981::t_ae84942f2ba48f 1
+src/lib/surveillance-view/query.ts
+  s_f5bc8975cfd981::t_669a064a3d577d 1-3,5,21-25
+src/lib/taxonomy-view/id.ts
+  s_f5bc8975cfd981::t_f63e72dcfc77db 1-2,4
+src/lib/taxonomy-view/query.ts
+  s_f5bc8975cfd981::t_4d675fdc7c7dec 1-3,5,22-26
+src/lib/views/__tests__/compound-sample.test.ts
+  s_f5bc8975cfd981::t_2c2eb5febf514d 1,101-115
+src/lib/views/__tests__/parse-resource-collection-state.test.ts
+  s_f5bc8975cfd981::t_e1670e870be9ca 1-48
+src/lib/views/__tests__/search-params.test.ts
+  s_f5bc8975cfd981::t_80432d033bb85f 1-5,47-73
+src/lib/views/compound-sample.ts
+  s_f5bc8975cfd981::t_a26231f980456e 16-28
+src/lib/views/hrefs.ts
+  s_f5bc8975cfd981::t_a87fadfd1a6cf8 2,27
+src/lib/views/parse-resource-collection-state.ts
+  s_f5bc8975cfd981::t_02480cd2151aea 1-20
+src/lib/views/search-params.ts
+  s_f5bc8975cfd981::t_5f0ff80f623f59 12-22
+src/types/workspace.ts
+  s_f5bc8975cfd981::t_4dd1923789982f 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a5c1d8ae155950ef428517b5afb68190ce56a27",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

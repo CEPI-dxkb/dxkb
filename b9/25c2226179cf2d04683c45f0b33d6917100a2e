@@ -1,0 +1,26 @@
+e2e/pages/navbar.ts
+  s_ef0ec5edbb86cd::t_fa9d24d5b02e23 166-167,169-172,175,183,187-225
+  s_ef0ec5edbb86cd::t_4ed96cf6addb53 176-180,182,184-186
+  s_ef0ec5edbb86cd::t_7c9c8f8b76770c 174,181
+  s_ef0ec5edbb86cd::t_586c7c740e520e 168,173
+e2e/tests/header-hover-contrast.spec.ts
+  s_ef0ec5edbb86cd::t_bb6498b6e7fc18 1-29,35-59,61-65,85-108
+  s_ef0ec5edbb86cd::t_586c7c740e520e 84
+  s_ef0ec5edbb86cd::t_4ed96cf6addb53 30-34,60,66-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b925c2226179cf2d04683c45f0b33d6917100a2e",
+  "prompts": {},
+  "sessions": {
+    "s_ef0ec5edbb86cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f63a83d-5703-466c-90ca-bac19b3c6469",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

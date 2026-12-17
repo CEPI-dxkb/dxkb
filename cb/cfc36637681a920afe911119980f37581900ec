@@ -1,0 +1,151 @@
+AGENTS.md
+  s_f5bc8975cfd981::t_de7af45e94f60a 135
+docs/architecture.md
+  s_f5bc8975cfd981::t_33e3393fa0dab6 246
+src/app/advanced-search/[type]/epitope-search.tsx
+  s_f5bc8975cfd981::t_40f5c1dcc188b5 17,55,58
+src/app/api/data/search/route.ts
+  s_f5bc8975cfd981::t_99a1cffd8397d0 25,86,90
+src/app/api/vaxpipe/submissions/route.ts
+  s_f5bc8975cfd981::t_403e708c2c03b6 7
+src/app/services/(protein-tools)/vaxpipe/__tests__/page-flow.test.tsx
+  s_f5bc8975cfd981::t_640362f0615f8d 15,152-219
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_f5bc8975cfd981::t_96e32eb1c70d68 4,90
+src/app/services/(protein-tools)/vaxpipe/runs/components/results/run-facts-card.tsx
+  s_f5bc8975cfd981::t_58ac72f3eda66a 5
+src/app/services/(protein-tools)/vaxpipe/runs/components/run-header.tsx
+  s_f5bc8975cfd981::t_07616626e8e752 7
+src/app/services/(protein-tools)/vaxpipe/runs/components/task-log-viewer.tsx
+  s_f5bc8975cfd981::t_57b4347d398c96 3
+src/components/blast/load-blast-result.ts
+  s_f5bc8975cfd981::t_9b961c07b230fe 10
+src/components/copilot/__tests__/copilot-message.test.tsx
+  s_f5bc8975cfd981::t_01e11b9e06ae1c 2,266-324
+src/components/copilot/copilot-message.tsx
+  s_f5bc8975cfd981::t_e3de8b282bafd9 16,289,340
+src/components/jobs/job-details-parameters.tsx
+  s_f5bc8975cfd981::t_e55c8762073166 23
+src/components/organisms/taxon-views/scope.ts
+  s_f5bc8975cfd981::t_4c784f984c2c72 3,28
+src/components/shared/__tests__/copy-text-button.test.tsx
+  s_f5bc8975cfd981::t_4c0e1e74dbeec8 91
+src/components/shared/__tests__/data-table-rendering.test.tsx
+  s_f5bc8975cfd981::t_c4b73f2adb1be3 1448,1453-1455,1459,1462-1467,1522-1599
+src/components/shared/copy-text-button.tsx
+  s_f5bc8975cfd981::t_b39725c3f7289f 8,22,38
+src/components/shared/data-table-controls.tsx
+  s_f5bc8975cfd981::t_d2eb035ba23ed4 3-7,12,23,41
+src/components/shared/data-table.tsx
+  s_f5bc8975cfd981::t_eae5ad25eee185 1007
+src/components/shared/use-data-table-download.ts
+  s_f5bc8975cfd981::t_aef5436a1cc09c 2-7,13,24,40,63,100-105
+src/components/views/__tests__/resource-export.test.ts
+  s_f5bc8975cfd981::t_2dfa7933d68d54 102,107-109,113,119-120,124-127,153-170
+src/components/views/experiment-bioset-collection.tsx
+  s_f5bc8975cfd981::t_95a5be7a7d7a54 19,59
+src/components/views/resource-collection.tsx
+  s_f5bc8975cfd981::t_0cb5ab58f5918f 44,317,322,330
+src/components/views/resource-export.ts
+  s_f5bc8975cfd981::t_d72f16c8c00e51 3,65,69-70
+src/hooks/services/jobs/__tests__/use-jobs-data.test.tsx
+  s_f5bc8975cfd981::t_3d3fec749fa607 8,39
+src/hooks/services/jobs/use-jobs-data.ts
+  s_f5bc8975cfd981::t_8cb2b8402d4749 5-9,12,16,137,147,161,207
+src/hooks/services/jobs/use-jobs-url-state.ts
+  s_f5bc8975cfd981::t_eeea696597d4c4 11
+src/hooks/views/__tests__/use-resource-collection.test.ts
+  s_f5bc8975cfd981::t_79b26668bc0ad1 80-109
+src/hooks/views/use-child-collection-url-state.ts
+  s_f5bc8975cfd981::t_83ba6b24f936ad 14
+src/hooks/views/use-resource-collection.ts
+  s_f5bc8975cfd981::t_61cd21c24ede27 7,58,103
+src/lib/__tests__/url.test.ts
+  s_f5bc8975cfd981::t_3a3c5caa1f1824 6,142-166
+src/lib/__tests__/utils.test.ts
+  s_f5bc8975cfd981::t_cc050f9192572a 2-3,8,10,13-71
+src/lib/api/upstream-failure.ts
+  s_f5bc8975cfd981::t_3e8fa28683e5c4 7
+src/lib/auth/server/adapters/bvbrc-identity.ts
+  s_f5bc8975cfd981::t_4182c96a05268f 19
+src/lib/auth/server/profile-settings.ts
+  s_f5bc8975cfd981::t_639b84965abfa0 3,17
+src/lib/blast/parse-blast-output.ts
+  s_f5bc8975cfd981::t_503860b0f40200 2
+src/lib/copilot/cards.ts
+  s_f5bc8975cfd981::t_8be09ee75c8d4f 1-2
+src/lib/copilot/plan.ts
+  s_f5bc8975cfd981::t_67e0488ad07afd 5-6
+src/lib/copilot/server.ts
+  s_f5bc8975cfd981::t_9ead34da55677a 17-18
+src/lib/copilot/steps.ts
+  s_f5bc8975cfd981::t_a80bad1293f1e3 2
+src/lib/copilot/turn.ts
+  s_f5bc8975cfd981::t_bf6f82cb148d47 11
+src/lib/data-api/repository.ts
+  s_f5bc8975cfd981::t_dd332da351040d 12,139,149
+src/lib/data-api/rql.ts
+  s_f5bc8975cfd981::t_5149e1641cac7b 1,464
+src/lib/experiment-view/query.ts
+  s_f5bc8975cfd981::t_4371a545f11502 8-13,57,61,106
+src/lib/feature-view/query.ts
+  s_f5bc8975cfd981::t_b102de288a33b3 17-21,133,145
+src/lib/forms/(protein-tools)/meta-cats/meta-cats-form-utils.ts
+  s_f5bc8975cfd981::t_85ec06278333c1 3,267
+src/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-form-utils.ts
+  s_f5bc8975cfd981::t_06cd70b7d21350 1,19,29,39,52
+src/lib/forms/tanstack-library-selection.ts
+  s_f5bc8975cfd981::t_406f3b32069eed 3
+src/lib/jobs/job-details.ts
+  s_f5bc8975cfd981::t_f1fe73f155a9b6 2
+src/lib/protein-structure-view/scope.ts
+  s_f5bc8975cfd981::t_cd61bc710ce903 3,32
+src/lib/services/organisms/genome-scope.ts
+  s_f5bc8975cfd981::t_d3a8bb2f2c7d56 1-2,25
+src/lib/services/organisms/phylogeny.ts
+  s_f5bc8975cfd981::t_6a57e216e2084b 8
+src/lib/services/workspace/adapters/http-workspace-repository.ts
+  s_f5bc8975cfd981::t_3b1bc624c76e78 6,69,75
+src/lib/services/workspace/adapters/rpc.ts
+  s_f5bc8975cfd981::t_7d04167ac5291c 6,67
+src/lib/services/workspace/id-group.ts
+  s_f5bc8975cfd981::t_59779bc68eec3e 1-2
+src/lib/services/workspace/validation.ts
+  s_f5bc8975cfd981::t_d6c621c22beb60 1
+src/lib/services/workspace/workspace-errors.ts
+  s_f5bc8975cfd981::t_00b6886f20ea02 9
+src/lib/url.ts
+  s_f5bc8975cfd981::t_8978195955bd33 65-74
+src/lib/utils.ts
+  s_f5bc8975cfd981::t_399d43e7b38519 46-67
+src/lib/vaxpipe/gowe-http.ts
+  s_f5bc8975cfd981::t_8e8edbdb83e889 12
+src/lib/vaxpipe/gowe-types.ts
+  s_f5bc8975cfd981::t_752d194670a811 8,53
+src/lib/vaxpipe/server.ts
+  s_f5bc8975cfd981::t_41fa8816e59078 5,7
+src/lib/views/__tests__/rql.test.ts
+  s_f5bc8975cfd981::t_a86d549f2a944c 1-8,34-69
+src/lib/views/compound-sample.ts
+  s_f5bc8975cfd981::t_9f5a04f1257e6a 3,38
+src/lib/views/rql.ts
+  s_f5bc8975cfd981::t_842616c30f09de 38-43
+src/types/workspace.ts
+  s_f5bc8975cfd981::t_8461918371a267 19-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cbcfc36637681a920afe911119980f37581900ec",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

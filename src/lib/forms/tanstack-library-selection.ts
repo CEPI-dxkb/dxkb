@@ -1,6 +1,33 @@
 import { useState, useEffect, useRef } from "react";
 import type { AnyFormApi } from "@tanstack/react-form";
+import type { toast as sonnerToast } from "sonner";
 import type { Library } from "@/types/services";
+
+export const duplicatePairedLibraryMessage =
+  "This paired library has already been added";
+export const duplicateSingleLibraryMessage =
+  "This single library has already been added";
+
+export function libraryErrorToast(
+  message: string,
+  toast: Pick<typeof sonnerToast, "error">,
+): void {
+  if (
+    message === duplicatePairedLibraryMessage ||
+    message === duplicateSingleLibraryMessage
+  ) {
+    toast.error("Duplicate library", { description: message });
+    return;
+  }
+  toast.error(message);
+}
+
+export function singleLibraryDuplicateMatcher(
+  library: Library,
+  read: string,
+): boolean {
+  return library.id === read && library.type === "single";
+}
 
 export interface BaseLibraryItem {
   _id: string;
@@ -71,6 +98,45 @@ export function getPairedLibraryName(read1: string, read2: string): string {
 
 export function getSingleLibraryName(read: string): string {
   return `S(${read.split("/").pop() ?? ""})`;
+}
+
+export function pairedLibrary(
+  read1: string,
+  read2: string,
+  extra?: Partial<Library>,
+): Library {
+  return {
+    id: getPairedLibraryId(read1, read2),
+    name: getPairedLibraryName(read1, read2),
+    type: "paired",
+    files: [read1, read2],
+    ...extra,
+  };
+}
+
+export function singleLibrary(
+  read: string,
+  extra?: Partial<Library>,
+): Library {
+  return {
+    id: read,
+    name: getSingleLibraryName(read),
+    type: "single",
+    files: [read],
+    ...extra,
+  };
+}
+
+export function pairedLibraryBuilder(
+  extra?: Partial<Library>,
+): AddPairedLibraryOptions["buildLibrary"] {
+  return (read1, read2) => ({ library: pairedLibrary(read1, read2, extra) });
+}
+
+export function singleLibraryBuilder(
+  extra?: Partial<Library>,
+): AddSingleLibraryOptions["buildLibrary"] {
+  return (read) => ({ library: singleLibrary(read, extra) });
 }
 
 export function findNewSraLibraries(
@@ -168,8 +234,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
     const isDuplicate = selectedLibraries.some((lib) => lib.id === libraryId);
     if (isDuplicate) {
       options.onError?.(
-        options.duplicateMessage ??
-          "This paired library has already been added",
+        options.duplicateMessage ?? duplicatePairedLibraryMessage,
       );
       return;
     }
@@ -201,8 +266,7 @@ export function useTanstackLibrarySelection<LibraryItem, SrrItem = string>(
     );
     if (isDuplicate) {
       options.onError?.(
-        options.duplicateMessage ??
-          "This single library has already been added",
+        options.duplicateMessage ?? duplicateSingleLibraryMessage,
       );
       return;
     }

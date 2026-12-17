@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Spinner } from "@/components/ui/spinner";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import { GenomeNameSelector } from "@/components/services/genome-name-selector";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { SelectedGenomesTable } from "@/components/services/selected-genomes-table";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
@@ -222,10 +222,6 @@ export function AlignmentParameters({
     form.store,
     (state) => state.values.manual_seed_weight,
   );
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   return (
     <Card>
       <ServiceCardHeader>
@@ -239,33 +235,11 @@ export function AlignmentParameters({
         </ServiceCardTitle>
       </ServiceCardHeader>
       <ServiceCardContent className="space-y-6">
-        <form.Field name="output_path">
-          {(field) => (
-            <FieldItem>
-              <OutputFolder
-                required
-                value={field.state.value}
-                onChange={field.handleChange}
-              />
-              <FieldErrors field={field} />
-            </FieldItem>
-          )}
-        </form.Field>
-        <form.Field name="output_file">
-          {(field) => (
-            <FieldItem>
-              <OutputFolder
-                variant="name"
-                required
-                value={field.state.value}
-                onChange={field.handleChange}
-                outputFolderPath={outputPath}
-                onValidationChange={onOutputNameValidationChange}
-              />
-              <FieldErrors field={field} />
-            </FieldItem>
-          )}
-        </form.Field>
+        <ServiceFormOutputFields
+          form={form}
+          className="space-y-6"
+          onOutputNameValidationChange={onOutputNameValidationChange}
+        />
         <ServiceCollapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
           <ServiceCollapsibleTrigger>
             Advanced Options

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { X } from "lucide-react";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { SingleGenomeSelector } from "@/components/services/single-genome-selector";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import {
@@ -45,33 +45,11 @@ export function FastqOutputCard({ page }: { page: Page }) {
         </RequiredFormCardTitle>
       </ServiceCardHeader>
       <ServiceCardContent>
-        <page.form.Field name="output_path">
-          {(field) => (
-            <FieldItem className="w-full">
-              <OutputFolder
-                required
-                value={field.state.value}
-                onChange={field.handleChange}
-              />
-              <FieldErrors field={field} />
-            </FieldItem>
-          )}
-        </page.form.Field>
-        <page.form.Field name="output_file">
-          {(field) => (
-            <FieldItem className="w-full">
-              <OutputFolder
-                variant="name"
-                required
-                value={field.state.value}
-                onChange={field.handleChange}
-                outputFolderPath={page.outputPath}
-                onValidationChange={page.setIsOutputNameValid}
-              />
-              <FieldErrors field={field} />
-            </FieldItem>
-          )}
-        </page.form.Field>
+        <ServiceFormOutputFields
+          form={page.form}
+          className="space-y-6"
+          onOutputNameValidationChange={page.setIsOutputNameValid}
+        />
       </ServiceCardContent>
     </Card>
   );

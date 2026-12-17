@@ -1,8 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
-import OutputFolder from "@/components/services/output-folder";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import {
   ServiceCardContent,
   ServiceCardHeader,
@@ -15,40 +14,18 @@ export function PrimerOutputSection({
 }: {
   controller: PrimerDesignController;
 }) {
-  const { form, outputPath, setIsOutputNameValid } = controller;
+  const { form, setIsOutputNameValid } = controller;
   return (
     <Card>
       <ServiceCardHeader>
         <ServiceCardTitle>Output</ServiceCardTitle>
       </ServiceCardHeader>
       <ServiceCardContent>
-        <form.Field name="output_path">
-          {(field) => (
-            <FieldItem>
-              <OutputFolder
-                required
-                value={field.state.value}
-                onChange={field.handleChange}
-              />
-              <FieldErrors field={field} />
-            </FieldItem>
-          )}
-        </form.Field>
-        <form.Field name="output_file">
-          {(field) => (
-            <FieldItem>
-              <OutputFolder
-                variant="name"
-                required
-                value={field.state.value}
-                onChange={field.handleChange}
-                outputFolderPath={outputPath}
-                onValidationChange={setIsOutputNameValid}
-              />
-              <FieldErrors field={field} />
-            </FieldItem>
-          )}
-        </form.Field>
+        <ServiceFormOutputFields
+          form={form}
+          className="space-y-6"
+          onOutputNameValidationChange={setIsOutputNameValid}
+        />
       </ServiceCardContent>
     </Card>
   );

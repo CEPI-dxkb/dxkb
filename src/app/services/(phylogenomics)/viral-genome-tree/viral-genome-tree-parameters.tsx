@@ -13,7 +13,7 @@ import {
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
 import { TreeThresholdSelect } from "@/components/services/tree-threshold-select";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import {
   ServiceCardContent,
@@ -128,27 +128,10 @@ export function ViralGenomeTreeParameters({
                 </FieldItem>
               )}
             </form.Field>
-            <form.Field name="output_path">
-              {(outputPathField) => (
-                <form.Field name="output_file">
-                  {(outputNameField) => (
-                    <ServiceOutputFields
-                      outputPath={{
-                        value: outputPathField.state.value,
-                        onChange: outputPathField.handleChange,
-                        errors: <FieldErrors field={outputPathField} />,
-                      }}
-                      outputName={{
-                        value: outputNameField.state.value,
-                        onChange: outputNameField.handleChange,
-                        errors: <FieldErrors field={outputNameField} />,
-                      }}
-                      onOutputNameValidationChange={setIsOutputNameValid}
-                    />
-                  )}
-                </form.Field>
-              )}
-            </form.Field>
+            <ServiceFormOutputFields
+              form={form}
+              onOutputNameValidationChange={setIsOutputNameValid}
+            />
           </div>
         </ServiceCardContent>
       </Card>

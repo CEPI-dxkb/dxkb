@@ -16,7 +16,7 @@ import {
   proteomeComparisonReferenceGenome,
 } from "@/lib/services/info/proteome-comparison";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
 import { WorkspaceObject } from "@/lib/services/workspace/types";
@@ -384,27 +384,10 @@ function useProteomeComparisonPage() {
 
               <ServiceCardContent>
                 <div className="space-y-4">
-                  <form.Field name="output_path">
-                    {(outputPathField) => (
-                      <form.Field name="output_file">
-                        {(outputNameField) => (
-                          <ServiceOutputFields
-                            outputPath={{
-                              value: outputPathField.state.value,
-                              onChange: outputPathField.handleChange,
-                              errors: <FieldErrors field={outputPathField} />,
-                            }}
-                            outputName={{
-                              value: outputNameField.state.value,
-                              onChange: outputNameField.handleChange,
-                              errors: <FieldErrors field={outputNameField} />,
-                            }}
-                            onOutputNameValidationChange={setIsOutputNameValid}
-                          />
-                        )}
-                      </form.Field>
-                    )}
-                  </form.Field>
+                  <ServiceFormOutputFields
+                    form={form}
+                    onOutputNameValidationChange={setIsOutputNameValid}
+                  />
 
                   <ServiceCollapsible
                     open={showAdvancedParams}

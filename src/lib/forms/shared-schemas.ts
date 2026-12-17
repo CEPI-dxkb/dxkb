@@ -40,6 +40,23 @@ export const libraryWithAssemblyOptionsSchema = baseLibrarySchema.extend({
 });
 export type LibraryWithAssemblyOptions = z.infer<typeof libraryWithAssemblyOptionsSchema>;
 
+export const missingLibraryMessage =
+  "At least one library (paired, single, or SRA) must be provided";
+
+export function hasReadLibrary(data: {
+  paired_end_libs?: readonly unknown[];
+  single_end_libs?: readonly unknown[];
+  srr_ids?: readonly unknown[];
+  srr_libs?: readonly unknown[];
+}): boolean {
+  return [
+    data.paired_end_libs,
+    data.single_end_libs,
+    data.srr_ids,
+    data.srr_libs,
+  ].some((libraries) => (libraries?.length ?? 0) > 0);
+}
+
 export const libraryTypeLabels: Record<string, string> = {
   paired: "Paired Read",
   single: "Single Read",

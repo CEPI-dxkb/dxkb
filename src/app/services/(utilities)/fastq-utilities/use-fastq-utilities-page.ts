@@ -7,7 +7,6 @@ import {
   defaultFastqUtilitiesFormValues,
   fastqUtilitiesFormSchema,
   maxPipelineActions,
-  type LibraryItem,
   type PipelineAction,
   type PipelineActionItem,
   type Platform,
@@ -19,10 +18,13 @@ import {
   removePipelineActionItem,
 } from "@/lib/forms/(utilities)/fastq-utilities/fastq-utilities-form-utils";
 import { fastqUtilitiesService } from "@/lib/forms/(utilities)/fastq-utilities/fastq-utilities-service";
+import type { LibraryWithPlatform } from "@/lib/forms/shared-schemas";
 import {
   buildBaseLibraryItem,
-  getPairedLibraryName,
-  getSingleLibraryName,
+  libraryErrorToast,
+  pairedLibraryBuilder,
+  singleLibraryBuilder,
+  singleLibraryDuplicateMatcher,
   useTanstackLibrarySelection,
 } from "@/lib/forms/tanstack-library-selection";
 
@@ -54,13 +56,9 @@ export function useFastqUtilitiesPage() {
     validators: { onChange: fastqUtilitiesFormSchema },
     onSubmit: async ({ value }) => runtime.submitFormData(value),
   });
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const recipe = useSelector(form.store, (state) => state.values.recipe);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
-  const selection = useTanstackLibrarySelection<LibraryItem>({
+  const selection = useTanstackLibrarySelection<LibraryWithPlatform>({
     form,
     mapLibraryToItem: (library) => ({
       ...buildBaseLibraryItem(library),
@@ -114,27 +112,14 @@ export function useFastqUtilitiesPage() {
     },
   });
 
-  function handleLibraryError(message: string) {
-    if (
-      message === "This paired library has already been added" ||
-      message === "This single library has already been added"
-    ) {
-      toast.error("Duplicate library", { description: message });
-    } else toast.error(message);
-  }
   function handlePairedLibraryAdd() {
     selection.addPairedLibrary({
       read1: pageState.pairedRead1,
       read2: pageState.pairedRead2,
-      buildLibrary: (read1, read2, id) => ({
-        library: {
-          id,
-          name: getPairedLibraryName(read1, read2),
-          type: "paired",
-          files: [read1, read2],
-        },
-      }),
-      onError: handleLibraryError,
+      buildLibrary: pairedLibraryBuilder(),
+      onError: (message) => {
+        libraryErrorToast(message, toast);
+      },
       onAfterAdd: () => {
         setPageState("pairedRead1")(null);
         setPageState("pairedRead2")(null);
@@ -144,18 +129,11 @@ export function useFastqUtilitiesPage() {
   function handleSingleLibraryAdd() {
     selection.addSingleLibrary({
       read: pageState.singleRead,
-      buildLibrary: (read) => ({
-        library: {
-          id: read,
-          name: getSingleLibraryName(read),
-          type: "single",
-          files: [read],
-          platform: pageState.singlePlatform,
-        },
-      }),
-      duplicateMatcher: (library, read) =>
-        library.id === read && library.type === "single",
-      onError: handleLibraryError,
+      buildLibrary: singleLibraryBuilder({ platform: pageState.singlePlatform }),
+      duplicateMatcher: singleLibraryDuplicateMatcher,
+      onError: (message) => {
+        libraryErrorToast(message, toast);
+      },
       onAfterAdd: () => {
         setPageState("singleRead")(null);
       },
@@ -201,7 +179,6 @@ export function useFastqUtilitiesPage() {
     ...pageState,
     ...selection,
     form,
-    outputPath,
     alignSelected: isAlignSelected(recipe),
     setPairedRead1: setPageState("pairedRead1"),
     setPairedRead2: setPageState("pairedRead2"),

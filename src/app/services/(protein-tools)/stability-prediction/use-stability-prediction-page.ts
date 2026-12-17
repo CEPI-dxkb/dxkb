@@ -18,10 +18,6 @@ export function useStabilityPredictionPage() {
     validators: { onChange: stabilityPredictionFormSchema },
     onSubmit: async ({ value }) => runtime.submitFormData(value),
   });
-  const outputPath = useSelector(
-    form.store,
-    (state) => state.values.output_path,
-  );
   const pdbSource = useSelector(
     form.store,
     (state) => state.values.pdb_source,
@@ -57,7 +53,6 @@ export function useStabilityPredictionPage() {
 
   return {
     form,
-    outputPath,
     pdbSource,
     mode,
     // Distance only bounds the two residues of a double mutant.

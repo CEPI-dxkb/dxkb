@@ -1,13 +1,14 @@
 "use client";
 
 import { format } from "date-fns";
-import { CalendarIcon, CircleAlert, HelpCircle } from "lucide-react";
+import { CalendarIcon, CircleAlert } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 
 import { ChipMultiSelect } from "@/components/search/chip-multi-select";
 import type { SelectOption } from "@/components/search/option-filter";
 import { SearchableSelect } from "@/components/search/searchable-select";
 import { ServiceCardContent, ServiceCardHeader, ServiceCardTitle } from "@/components/services/form-ui/service-card";
+import { ServiceHelpTip } from "@/components/services/form-ui/service-help-tip";
 import { ServiceInput, ServiceTextarea } from "@/components/services/form-ui/service-input";
 import { ServiceHelpLabel, ServiceLabel } from "@/components/services/form-ui/service-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -23,7 +24,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { FieldItem } from "@/components/ui/tanstack-form";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { isValidFluDate } from "@/lib/influenza-search/dates";
 import type { FluFieldVisibility } from "@/lib/influenza-search/normalize";
 import type { FluOptionList, FluOptions } from "@/lib/influenza-search/option-lists";
@@ -112,29 +112,9 @@ export function FluExcludeDeprecated({ state, onChange }: FluSectionProps) {
 }
 
 /**
- * An info button named "<name> help": the help text opens as a tooltip on hover
- * and on keyboard focus (the button is a tab stop). The 16px icon sits in a 14px
- * box (`-my-px`), the height of the plain labels, so the fields in a row line up.
- */
-export function FluHelpTip({ name, help }: { name: string; help: string }) {
-  return (
-    <span className="-my-px flex">
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger type="button" aria-label={`${name} help`}>
-            <HelpCircle className="service-card-tooltip-icon" aria-hidden="true" />
-          </TooltipTrigger>
-          <TooltipContent className="max-w-sm">{help}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </span>
-  );
-}
-
-/**
- * A label with its info button (`FluHelpTip`). The legacy form kept the help in
- * a tooltip on the label too; the control also reads it through its own
- * `aria-describedby` (see `FluMultiSelectField`).
+ * A label with its info button. The control also reads the help through its own
+ * `aria-describedby` (see `FluMultiSelectField`); `-my-px` keeps the 16px icon in
+ * the 14px height of a plain label, so the fields in a row line up.
  */
 export function FluHelpLabel({
   htmlFor,
@@ -146,7 +126,14 @@ export function FluHelpLabel({
   children: string;
 }) {
   return (
-    <ServiceHelpLabel htmlFor={htmlFor} info={<FluHelpTip name={children} help={help} />}>
+    <ServiceHelpLabel
+      htmlFor={htmlFor}
+      info={
+        <ServiceHelpTip label={children} className="-my-px">
+          {help}
+        </ServiceHelpTip>
+      }
+    >
       {children}
     </ServiceHelpLabel>
   );

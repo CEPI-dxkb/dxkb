@@ -3,7 +3,6 @@ import {
   calculateGenomeSize,
   genomeSizeDisplay,
   genomeSizeUnitOptions,
-  rerunAssemblyAdvancedOptions,
   transformAssemblyAdvanced,
   transformAssemblyLibraries,
   type GenomeSizeDisplay,
@@ -39,5 +38,3 @@ export function transformGenomeAssemblyParams(
     ...transformAssemblyAdvanced(data),
   };
 }
-
-export const rerunGenomeAssemblyAdvancedOptions = rerunAssemblyAdvancedOptions;

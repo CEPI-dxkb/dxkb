@@ -21,7 +21,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ChevronDown } from "lucide-react";
 import { DialogInfoPopup } from "@/components/services/dialog-info-popup";
-import { ServiceOutputFields } from "@/components/services/service-output-fields";
+import { ServiceFormOutputFields } from "@/components/services/service-output-fields";
 import { FieldErrorDetails } from "@/components/services/field-error-details";
 import { RequiredFormCardTitle } from "@/components/forms/required-form-components";
 import { WorkspaceObjectSelector } from "@/components/workspace/workspace-object-selector";
@@ -1138,29 +1138,10 @@ function useMSAandSNPAnalysisPage() {
                 </ServiceCollapsible>
               )}
 
-              <form.Field name="output_path">
-                {(outputPathField) => (
-                  <form.Field name="output_file">
-                    {(outputNameField) => (
-                      <ServiceOutputFields
-                        outputPath={{
-                          value: outputPathField.state.value,
-                          onChange: outputPathField.handleChange,
-                          errors: <FieldErrors field={outputPathField} />,
-                          invalid: fieldErrorMessage(outputPathField) !== null,
-                        }}
-                        outputName={{
-                          value: outputNameField.state.value,
-                          onChange: outputNameField.handleChange,
-                          errors: <FieldErrors field={outputNameField} />,
-                          invalid: fieldErrorMessage(outputNameField) !== null,
-                        }}
-                        onOutputNameValidationChange={setIsOutputNameValid}
-                      />
-                    )}
-                  </form.Field>
-                )}
-              </form.Field>
+              <ServiceFormOutputFields
+                form={form}
+                onOutputNameValidationChange={setIsOutputNameValid}
+              />
             </div>
         </MsaParametersCard>
 

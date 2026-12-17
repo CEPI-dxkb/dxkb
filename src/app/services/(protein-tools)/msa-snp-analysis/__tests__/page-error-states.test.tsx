@@ -58,42 +58,26 @@ vi.mock("@/components/forms/required-form-components", () => ({
   ),
 }));
 
-interface OutputBinding {
-  value: string;
-  onChange: (value: string) => void;
-  errors?: ReactNode;
-  invalid?: boolean;
-}
-
-vi.mock("@/components/services/service-output-fields", () => ({
-  ServiceOutputFields: ({
-    outputPath,
-    outputName,
+vi.mock("@/components/services/output-folder", () => ({
+  default: ({
+    variant,
+    value,
+    onChange,
+    invalid,
   }: {
-    outputPath: OutputBinding;
-    outputName: OutputBinding;
+    variant?: "name";
+    value: string;
+    onChange: (value: string) => void;
+    invalid?: boolean;
   }) => (
-    <div>
-      {[
-        ["Output folder", outputPath],
-        ["Output name", outputName],
-      ].map(([label, binding]) => {
-        const { value, onChange, errors, invalid } = binding as OutputBinding;
-        return (
-          <div key={label as string}>
-            <input
-              aria-label={label as string}
-              aria-invalid={invalid || undefined}
-              value={value}
-              onChange={(e) => {
-                onChange(e.target.value);
-              }}
-            />
-            {errors}
-          </div>
-        );
-      })}
-    </div>
+    <input
+      aria-label={variant === "name" ? "Output name" : "Output folder"}
+      aria-invalid={invalid || undefined}
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+    />
   ),
 }));
 

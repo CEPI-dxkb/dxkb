@@ -1,7 +1,4 @@
-import {
-  transformGenomeAssemblyParams,
-  rerunGenomeAssemblyAdvancedOptions,
-} from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
+import { transformGenomeAssemblyParams } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
 
 describe("transformGenomeAssemblyParams", () => {
   const baseData = {
@@ -105,49 +102,5 @@ describe("transformGenomeAssemblyParams", () => {
     expect(result).not.toHaveProperty("pilon_iter");
     expect(result).not.toHaveProperty("min_contig_len");
     expect(result).not.toHaveProperty("min_contig_cov");
-  });
-});
-
-describe("rerunGenomeAssemblyAdvancedOptions", () => {
-  it("restores every advanced option the job ran with", () => {
-    expect(
-      rerunGenomeAssemblyAdvancedOptions({
-        genome_size: 4600000,
-        target_depth: 250,
-        trim: false,
-        normalize: true,
-        filtlong: false,
-        racon_iter: 3,
-        pilon_iter: 1,
-        min_contig_len: 500,
-        min_contig_cov: 10,
-      }),
-    ).toEqual({
-      values: {
-        genome_size: 4600000,
-        target_depth: 250,
-        trim: false,
-        normalize: true,
-        filtlong: false,
-        racon_iter: 3,
-        pilon_iter: 1,
-        min_contig_len: 500,
-        min_contig_cov: 10,
-      },
-      genomeSize: { count: 4600, unit: "K" },
-    });
-  });
-
-  it("leaves out options the job did not set or set to nonsense", () => {
-    expect(
-      rerunGenomeAssemblyAdvancedOptions({
-        output_file: "x",
-        genome_size: 0,
-        target_depth: "lots",
-        min_contig_len: null,
-        racon_iter: "",
-        pilon_iter: "  ",
-      }),
-    ).toEqual({ values: {} });
   });
 });

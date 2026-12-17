@@ -1,11 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 
 import { ApiCallError } from "@/lib/api/types";
 import type { ResultsManifest } from "@/lib/vaxpipe/results/types";
 import { server } from "@/test-helpers/msw-server";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import {
@@ -27,18 +29,6 @@ const manifest: ResultsManifest = {
   parameters: [],
 };
 
-function newQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
-}
-
-function createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
-  };
-}
-
 describe("useVaxpipeResultsManifest", () => {
   it("reads the manifest from the results route of the submission", async () => {
     let path = "";
@@ -51,7 +41,7 @@ describe("useVaxpipeResultsManifest", () => {
 
     const { result } = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
 
     await waitFor(() => {
@@ -72,7 +62,7 @@ describe("useVaxpipeResultsManifest", () => {
 
     const { result } = renderHook(
       () => useVaxpipeResultsManifest("sub_root", false),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
 
     expect(result.current.fetchStatus).toBe("idle");
@@ -92,7 +82,7 @@ describe("useVaxpipeResultsManifest", () => {
 
     const { result } = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
 
     await waitFor(() => {
@@ -114,8 +104,7 @@ describe("useVaxpipeResultsManifest", () => {
       }),
     );
     vi.useFakeTimers({ toFake: ["Date"] });
-    const queryClient = newQueryClient();
-    const wrapper = createWrapper(queryClient);
+    const { queryClient, wrapper } = createQueryClientHarness();
 
     const first = renderHook(
       () => useVaxpipeResultsManifest("sub_root", true),

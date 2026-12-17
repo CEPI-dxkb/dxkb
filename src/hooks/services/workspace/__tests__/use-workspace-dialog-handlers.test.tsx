@@ -1,6 +1,7 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { toast } from "sonner";
 import { ensureDestinationWriteAccess } from "@/lib/services/workspace/helpers";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
@@ -73,9 +74,7 @@ function defaultOptions(
 }
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient } = createQueryClientHarness();
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentProps } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { stubMatchMediaSwitch } from "@/test-helpers/match-media";
 import {
   panelShares,
   pressOnSeparator,
@@ -30,36 +31,6 @@ stubResizableGeometry(800);
 afterEach(() => {
   vi.restoreAllMocks();
 });
-
-function mockViewport(initiallyNarrow = false) {
-  const listeners = new Set<() => void>();
-  const state = { matches: initiallyNarrow };
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: vi.fn(() => ({
-      get matches() {
-        return state.matches;
-      },
-      media: "(max-width: 47.999rem)",
-      onchange: null,
-      addEventListener: (_event: string, listener: () => void) => {
-        listeners.add(listener);
-      },
-      removeEventListener: (_event: string, listener: () => void) => {
-        listeners.delete(listener);
-      },
-      dispatchEvent: () => true,
-    })),
-  });
-  return {
-    crossBreakpoint(narrow: boolean) {
-      act(() => {
-        state.matches = narrow;
-        for (const listener of [...listeners]) listener();
-      });
-    },
-  };
-}
 
 function panelGroup() {
   return document.querySelector("[data-group]") as HTMLElement;
@@ -153,7 +124,7 @@ function duplicateIds(container: HTMLElement) {
 
 describe("ResourceWorkspace layout", () => {
   it("renders a 70/30 side-by-side split the user can actually resize", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     renderWorkspace();
 
     expect(screen.getByText("Table").closest("[data-layout]")).toHaveAttribute(
@@ -174,7 +145,7 @@ describe("ResourceWorkspace layout", () => {
   });
 
   it("renders a 55/45 stacked split that refuses to resize when narrow", () => {
-    mockViewport(true);
+    stubMatchMediaSwitch(true);
     renderWorkspace();
 
     const workspace = screen.getByText("Table").closest("[data-layout]");
@@ -202,7 +173,7 @@ describe("ResourceWorkspace layout", () => {
   });
 
   it("opens side by side at the remembered width", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     render(
       <ResourceWorkspace
         actionBar={<span>Actions</span>}
@@ -216,7 +187,7 @@ describe("ResourceWorkspace layout", () => {
   });
 
   it("remembers a side-by-side resize but never the stacked split", () => {
-    const viewport = mockViewport(false);
+    const viewport = stubMatchMediaSwitch(false);
     const cookieSpy = vi.spyOn(document, "cookie", "set");
     render(
       <ResourceWorkspace
@@ -232,7 +203,7 @@ describe("ResourceWorkspace layout", () => {
       expect.stringContaining("dxkb-resource-detail-panel-size=35;"),
     );
     cookieSpy.mockClear();
-    viewport.crossBreakpoint(true);
+    viewport.setMatches(true);
     expect(
       cookieSpy.mock.calls.some(([value]) =>
         value.startsWith("dxkb-resource-detail-panel-size="),
@@ -241,7 +212,7 @@ describe("ResourceWorkspace layout", () => {
   });
 
   it("frames the rail and the open panel as one card, and the rail alone when it closes", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     renderWorkspace();
 
     // The tab sits inset in the shell's fill region, so no edge is left open.
@@ -264,7 +235,7 @@ describe("ResourceWorkspace layout", () => {
   });
 
   it("stacks the rail above the body in the same card when narrow", () => {
-    mockViewport(true);
+    stubMatchMediaSwitch(true);
     renderWorkspace();
 
     const card = screen
@@ -279,7 +250,7 @@ describe("ResourceWorkspace layout", () => {
   });
 
   it("removes the details region when the side panel is no longer available", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     const { rerender } = renderWorkspace();
 
     rerender(
@@ -302,7 +273,7 @@ describe("ResourceWorkspace layout", () => {
 
 describe("ResourceWorkspace panel toggle", () => {
   it("opens and closes an empty-state panel while nothing is selected", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     renderWorkspace(false);
 
     expect(screen.queryByText("Select a row to view details")).not.toBeInTheDocument();
@@ -319,7 +290,7 @@ describe("ResourceWorkspace panel toggle", () => {
   });
 
   it("uses the caller's empty-state message", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     render(
       <ResourceWorkspace
         hasSidePanel={false}
@@ -337,7 +308,7 @@ describe("ResourceWorkspace panel toggle", () => {
   });
 
   it("swaps the empty state for details when a selection arrives", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     const { rerender } = renderWorkspace(false);
     fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(screen.getByText("Select a row to view details")).toBeInTheDocument();
@@ -367,7 +338,7 @@ describe("ResourceWorkspace slot mounting", () => {
   ])(
     "keeps one instance of every slot, and the right split, across a $name transition and back",
     ({ start, then }) => {
-      const viewport = mockViewport(start);
+      const viewport = stubMatchMediaSwitch(start);
       const probes = createSlotProbes();
 
       const { container } = renderProbedWorkspace(probes);
@@ -380,7 +351,7 @@ describe("ResourceWorkspace slot mounting", () => {
       typeInto("Details local state", "accordion-open");
 
       for (const narrow of [then, start]) {
-        viewport.crossBreakpoint(narrow);
+        viewport.setMatches(narrow);
 
         expect(
           screen.getByText("Table").closest("[data-layout]"),
@@ -411,39 +382,39 @@ describe("ResourceWorkspace slot mounting", () => {
   );
 
   it("restores a resize the user made when the layout returns, without remounting", () => {
-    const viewport = mockViewport(false);
+    const viewport = stubMatchMediaSwitch(false);
     const probes = createSlotProbes();
 
     renderProbedWorkspace(probes);
     pressOnSeparator("ArrowLeft");
     expect(panelShares()).toStrictEqual(["65", "35"]);
 
-    viewport.crossBreakpoint(true);
+    viewport.setMatches(true);
     expect(panelShares()).toStrictEqual(["55", "45"]);
-    viewport.crossBreakpoint(false);
+    viewport.setMatches(false);
     expect(panelShares()).toStrictEqual(["65", "35"]);
-    viewport.crossBreakpoint(true);
+    viewport.setMatches(true);
     expect(panelShares()).toStrictEqual(["55", "45"]);
     expect(probes.counts()).toStrictEqual({ mounts: 3, cleanups: 0 });
   });
 
   it("stays closed across the breakpoint, even where the other layout was cached open", () => {
-    const viewport = mockViewport(false);
+    const viewport = stubMatchMediaSwitch(false);
     renderWorkspace();
     // Both layouts are registered open first, so each id has a cached open split.
-    viewport.crossBreakpoint(true);
-    viewport.crossBreakpoint(false);
+    viewport.setMatches(true);
+    viewport.setMatches(false);
     fireEvent.click(screen.getByRole("button", { name: "Hide details panel" }));
     expect(panelShares()).toStrictEqual(["95.5", "4.5"]);
 
-    viewport.crossBreakpoint(true);
+    viewport.setMatches(true);
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
     // Stacked, the closed rail is the 80px row, along the vertical axis.
     expect(panelShares()).toStrictEqual(["95", "5"]);
     fireEvent.click(screen.getByRole("button", { name: "Show details panel" }));
     expect(panelShares()).toStrictEqual(["55", "45"]);
 
-    viewport.crossBreakpoint(false);
+    viewport.setMatches(false);
     expect(screen.getByText("Details")).toBeInTheDocument();
     expect(panelShares()).toStrictEqual(["70", "30"]);
   });
@@ -454,7 +425,7 @@ describe("ResourceWorkspace slot mounting", () => {
   ])(
     "renders no hidden duplicate of any slot or control when $name",
     ({ narrow }) => {
-      mockViewport(narrow);
+      stubMatchMediaSwitch(narrow);
       const { container } = renderWorkspace();
 
       // `hidden: true`: rendering both layouts and hiding one is the wrong fix,
@@ -478,7 +449,7 @@ describe("ResourceWorkspace slot mounting", () => {
   );
 
   it("drops the action rail without remounting the table column's toolbar", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     const probes = createSlotProbes();
     // A collection's toolbar sits in its card, in `children`.
     const workspace = (hasActionRail: boolean) => (
@@ -519,7 +490,7 @@ describe("ResourceWorkspace slot mounting", () => {
   });
 
   it("keeps the detail panel's id unique when two workspaces are mounted at once", () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     const { container } = render(
       <>
         <ResourceWorkspace
@@ -579,7 +550,7 @@ describe("ResourceWorkspace with a collection's InfoPanel (plan §8.6)", () => {
   }
 
   it("moves focus from the grid to the record's heading once it has loaded, after Enter asked for it", async () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     const { rerender } = render(
       <Collection selected={false} loaded={false} openRequest={0} />,
       { wrapper: createUiPreferencesWrapper() },
@@ -601,7 +572,7 @@ describe("ResourceWorkspace with a collection's InfoPanel (plan §8.6)", () => {
   });
 
   it("leaves focus in the grid when a click selects the row (no open request)", async () => {
-    mockViewport(false);
+    stubMatchMediaSwitch(false);
     const { rerender } = render(
       <Collection selected={false} loaded={false} openRequest={0} />,
       { wrapper: createUiPreferencesWrapper() },

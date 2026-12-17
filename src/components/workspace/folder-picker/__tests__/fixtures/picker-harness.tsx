@@ -23,6 +23,7 @@ import type {
   UploadNodeRequest,
   UploadNodeResult,
 } from "@/lib/services/workspace/workspace-repository";
+import { stubMatchMedia } from "@/test-helpers/match-media";
 import { createQueryClientWrapper } from "@/test-helpers/react";
 
 export const pickerUser = { id: "alice", realm: "bvbrc" };
@@ -37,11 +38,8 @@ export function stubPickerBrowserApis() {
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.setPointerCapture = vi.fn();
   Element.prototype.releasePointerCapture = vi.fn();
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: () => ({ matches: true }),
-  });
   beforeEach(() => {
+    stubMatchMedia(true);
     writeStorageItem(pickerLayoutKey, null);
   });
 }

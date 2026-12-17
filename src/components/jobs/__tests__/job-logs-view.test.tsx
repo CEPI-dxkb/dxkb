@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -11,7 +11,10 @@ import {
   codeMirrorView,
   findCodeMirrorText,
 } from "@/test-helpers/codemirror-text";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { JobLogsView } from "../job-logs-view";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -97,9 +100,7 @@ describe("JobLogsView", () => {
 
   it("refreshes an output cached before the view opened, which may predate the job's last lines", async () => {
     // The Jobs panel cached it for 60 s.
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     queryClient.setQueryData(["job-output", "123", "stdout"], "cached line\n");
     serveLogs("fresh line\n");
     render(

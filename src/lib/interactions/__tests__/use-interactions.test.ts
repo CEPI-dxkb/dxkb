@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createElement } from "react";
@@ -11,7 +11,10 @@ import {
   mockNextRequest,
 } from "@/test-helpers/api-route-helpers";
 import { server } from "@/test-helpers/msw-server";
-import { createQueryClientWrapper } from "@/test-helpers/react";
+import {
+  createQueryClientHarness,
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 
 import {
   interactionsGraphFields,
@@ -303,9 +306,7 @@ describe("useInteractions with a row selection", () => {
 
   function renderSelection(
     selection: { ids: readonly string[]; version: number },
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    }),
+    queryClient = createQueryClientHarness().queryClient,
   ) {
     const hook = renderHook(
       () => useInteractions(scopeRql, "groEL", selection),

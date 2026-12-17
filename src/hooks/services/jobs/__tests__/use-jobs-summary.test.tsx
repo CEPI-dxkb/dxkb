@@ -7,14 +7,12 @@ import {
 } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test-helpers/msw-server";
-import { nextRefetchInterval } from "@/test-helpers/react";
+import { createQueryClientHarness, nextRefetchInterval } from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 import { clearAccountCaches } from "@/lib/account-caches";
 import { markJobSubmitted } from "@/lib/jobs/recent-submit";
 
-function createWrapper(queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false } },
-})) {
+function createWrapper(queryClient = createQueryClientHarness().queryClient) {
   function Wrapper({ children }: { children: React.ReactNode }) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
   }
@@ -93,9 +91,7 @@ describe("useJobsSummary", () => {
         HttpResponse.json({ error: "JSON-RPC call failed: fetch failed" }, { status: 500 }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
 
     const { result } = renderHook(() => useJobsSummary(false), {
       wrapper: createWrapper(queryClient),
@@ -112,9 +108,7 @@ describe("useJobsSummary", () => {
         HttpResponse.json({ taskSummary: { running: 1 }, appSummary: {} }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
 
     const { result } = renderHook(() => useJobsSummary(false), {
       wrapper: createWrapper(queryClient),
@@ -131,9 +125,7 @@ describe("useJobsSummary", () => {
         HttpResponse.json({ taskSummary: { init: 1 }, appSummary: {} }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
 
     const { result } = renderHook(() => useJobsSummary(false), {
       wrapper: createWrapper(queryClient),
@@ -152,9 +144,7 @@ describe("useJobsSummary", () => {
         HttpResponse.json({ taskSummary: { completed: 4 }, appSummary: {} }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(() => useJobsSummary(false), {
       wrapper: createWrapper(queryClient),
     });
@@ -177,9 +167,7 @@ describe("useJobsSummary", () => {
         HttpResponse.json({ taskSummary: {}, appSummary: {} }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(
       () => useJobsSummary(false, { poll: false }),
       { wrapper: createWrapper(queryClient) },
@@ -196,9 +184,7 @@ describe("useJobsSummary", () => {
         HttpResponse.json({ error: "JSON-RPC call failed: fetch failed" }, { status: 500 }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(() => useJobsSummary(false), {
       wrapper: createWrapper(queryClient),
     });
@@ -288,9 +274,7 @@ describe("useJobsTaskSummary", () => {
         HttpResponse.json({ summary: { running: 1 } }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(() => useJobsTaskSummary(false), {
       wrapper: createWrapper(queryClient),
     });
@@ -378,9 +362,7 @@ describe("useJobsTaskSummary sharing the Jobs page's summary", () => {
         return HttpResponse.json({ summary: { running: 2 } });
       }),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const { result } = renderHook(
       () => useJobsTaskSummary(false, { sharedWithJobsPage: true }),
       { wrapper: createWrapper(queryClient) },

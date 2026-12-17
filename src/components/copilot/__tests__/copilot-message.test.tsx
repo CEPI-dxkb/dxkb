@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { copilotQueryKeys } from "@/lib/copilot/client";
 import type { CopilotMessage, CopilotSessionDetail } from "@/lib/copilot/types";
 import { server } from "@/test-helpers/msw-server";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { CopilotAssistantMessage } from "../copilot-message";
 
 function message(id: string): CopilotMessage {
@@ -35,9 +36,7 @@ function ratingOf(queryClient: QueryClient, id: string) {
 describe("RatingButtons", () => {
   it("reverts only the failed message's rating", async () => {
     const user = userEvent.setup();
-    const queryClient = new QueryClient({
-      defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const messages = [message("A"), message("B")];
     queryClient.setQueryData<CopilotSessionDetail>(copilotQueryKeys.session("s1"), {
       sessionId: "s1",
@@ -94,9 +93,7 @@ describe("RatingButtons", () => {
     onTestFinished(() => {
       toastError.mockRestore();
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const messages = [message("A")];
     queryClient.setQueryData<CopilotSessionDetail>(copilotQueryKeys.session("s1"), {
       sessionId: "s1",
@@ -150,9 +147,7 @@ describe("RatingButtons", () => {
     onTestFinished(() => {
       toastError.mockRestore();
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const messages = [message("A")];
     queryClient.setQueryData<CopilotSessionDetail>(copilotQueryKeys.session("s1"), {
       sessionId: "s1",
@@ -215,9 +210,7 @@ describe("RatingButtons", () => {
     onTestFinished(() => {
       toastError.mockRestore();
     });
-    const queryClient = new QueryClient({
-      defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
-    });
+    const { queryClient } = createQueryClientHarness();
     const messages = [message("A")];
     queryClient.setQueryData<CopilotSessionDetail>(copilotQueryKeys.session("s1"), {
       sessionId: "s1",

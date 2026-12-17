@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 
 import type { VaxpipeTaskLog } from "@/lib/vaxpipe/gowe-types";
 import { server } from "@/test-helpers/msw-server";
+import {
+  createQueryClientWrapper,
+} from "@/test-helpers/react";
 import { settleBackgroundWork } from "@/test-helpers/settle";
 
 import { useVaxpipeTaskLog } from "../use-vaxpipe-task-log";
@@ -18,18 +19,6 @@ const log: VaxpipeTaskLog = {
   stdoutTruncated: false,
   stderrTruncated: true,
 };
-
-function createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
-  };
-}
-
-function newQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
-}
 
 describe("useVaxpipeTaskLog", () => {
   it("reads the log from the submission that owns the task", async () => {
@@ -46,7 +35,7 @@ describe("useVaxpipeTaskLog", () => {
 
     const { result } = renderHook(
       () => useVaxpipeTaskLog("sub_child", "task_1", true),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
 
     await waitFor(() => {
@@ -59,7 +48,7 @@ describe("useVaxpipeTaskLog", () => {
   it("does not read until opened", () => {
     const { result } = renderHook(
       () => useVaxpipeTaskLog("sub_child", "task_1", false),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
 
     expect(result.current.fetchStatus).toBe("idle");
@@ -69,7 +58,7 @@ describe("useVaxpipeTaskLog", () => {
   it("does not read without a task id, even when opened", () => {
     const { result } = renderHook(
       () => useVaxpipeTaskLog("sub_child", null, true),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
 
     expect(result.current.fetchStatus).toBe("idle");
@@ -83,8 +72,7 @@ describe("useVaxpipeTaskLog", () => {
           HttpResponse.json({ ...log, taskId: String(params.taskId) }),
       ),
     );
-    const queryClient = newQueryClient();
-    const wrapper = createWrapper(queryClient);
+    const wrapper = createQueryClientWrapper();
 
     const first = renderHook(
       () => useVaxpipeTaskLog("sub_child", "task_1", true),
@@ -111,8 +99,7 @@ describe("useVaxpipeTaskLog", () => {
         return HttpResponse.json(log);
       }),
     );
-    const queryClient = newQueryClient();
-    const wrapper = createWrapper(queryClient);
+    const wrapper = createQueryClientWrapper();
 
     const first = renderHook(
       () => useVaxpipeTaskLog("sub_child", "task_1", true),
@@ -146,7 +133,7 @@ describe("useVaxpipeTaskLog", () => {
     );
     const { result } = renderHook(
       () => useVaxpipeTaskLog("sub_root", "task_9", true),
-      { wrapper: createWrapper(newQueryClient()) },
+      { wrapper: createQueryClientWrapper() },
     );
     await waitFor(() => {
       expect(result.current.isError).toBe(true);

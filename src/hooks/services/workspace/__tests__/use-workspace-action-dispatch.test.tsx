@@ -5,8 +5,9 @@ import { server } from "@/test-helpers/msw-server";
 import { jsonRpcHandler } from "@/test-helpers/jsonrpc";
 import { workspaceObjectNotFound } from "@/test-helpers/workspace-responses";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import type { WorkspaceItem } from "@/lib/services/workspace/domain";
 import { InMemoryWorkspaceRepository } from "@/lib/services/workspace/adapters/in-memory-workspace-repository";
 import { WorkspaceRepositoryProvider } from "@/contexts/workspace-repository-context";
@@ -15,12 +16,7 @@ import { useWorkspaceActionDispatch } from "@/hooks/services/workspace/use-works
 import { msaViewerHref } from "@/lib/msa/viewer-url";
 
 function makeWrapper(repo: InMemoryWorkspaceRepository) {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
+  const { queryClient } = createQueryClientHarness();
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -73,12 +69,7 @@ describe("useWorkspaceActionDispatch", () => {
     return {
       currentUser: "user@bvbrc",
       myWorkspaceRoot: "/user@bvbrc/home",
-      queryClient: new QueryClient({
-        defaultOptions: {
-          queries: { retry: false },
-          mutations: { retry: false },
-        },
-      }),
+      queryClient: createQueryClientHarness().queryClient,
       items: [] as WorkspaceItem[],
     };
   }

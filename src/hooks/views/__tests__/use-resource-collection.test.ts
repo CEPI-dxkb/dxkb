@@ -4,6 +4,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { DataRepository } from "@/lib/data-api";
 import type { CollectionState } from "@/lib/views/collection-state";
@@ -44,9 +45,7 @@ function repository() {
 }
 
 function sharedClientWrapper() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const { queryClient: client } = createQueryClientHarness();
   return function SharedClientWrapper({ children }: { children: ReactNode }) {
     return createElement(QueryClientProvider, { client }, children);
   };
@@ -247,9 +246,7 @@ describe("useResourceCollection", () => {
         pageSize: request.pageSize ?? 200,
       }),
     );
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient: client } = createQueryClientHarness();
     const queryWrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client }, children);
     const { result, rerender } = renderHook(
@@ -368,9 +365,7 @@ describe("useResourceCollection", () => {
               pageSize: request.pageSize ?? resourceCollectionPageSize,
             }),
     );
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient: client } = createQueryClientHarness();
     const queryWrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client }, children);
     const { rerender } = renderHook(
@@ -650,9 +645,7 @@ describe("useResourceCollection", () => {
             : { genome_id: "100.1", genome_name: "Projected detail" },
         }),
     );
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    const { queryClient: client } = createQueryClientHarness();
     const queryWrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client }, children);
 

@@ -1,12 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import type { Violation } from "./gate";
-
-// WCAG 2.1AA (blocking tier) + best-practice + 2.2AA (warn tier);
-// experimental excluded.
-export const coreTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-export const extraTags = ["best-practice", "wcag22aa"];
-export const allAxeTags = [...coreTags, ...extraTags];
+import { allAxeTags, type Violation } from "./gate";
 
 /**
  * Vendor subtrees excluded from every scan; their wrapper must still carry an

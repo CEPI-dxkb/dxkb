@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { server } from "@/test-helpers/msw-server";
 import { settleBackgroundWork } from "@/test-helpers/settle";
+import { createQueryClientHarness } from "@/test-helpers/react";
 import { useJobsSummary } from "@/hooks/services/jobs/use-jobs-summary";
 
 const { mockAuth, pathname } = vi.hoisted(() => ({
@@ -64,7 +65,7 @@ describe("job pill beside the Jobs page summary", () => {
 
   it("reads the page's summary instead of polling a second key", async () => {
     const seen = trackSummaryRequests();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { queryClient } = createQueryClientHarness();
     const page = mountPageAndPill(queryClient);
 
     await waitFor(() => {
@@ -85,7 +86,7 @@ describe("job pill beside the Jobs page summary", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     try {
       const seen = trackSummaryRequests();
-      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { queryClient } = createQueryClientHarness();
       mountPageAndPill(queryClient);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(100);

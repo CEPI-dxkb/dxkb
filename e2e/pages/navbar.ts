@@ -165,12 +165,12 @@ export class Navbar {
 
   topLevelTrigger(name: string): Locator {
     return this.header()
-      .getByRole("button", { name })
+      .getByRole("button", { name, exact: true })
       .filter({ visible: true })
       .first();
   }
 
-  // `transition-all` is 150ms; getComputedStyle reports the old fill until it ends.
+  // `transition-all` is 150ms; getComputedStyle reports an in-between fill until it ends.
   // A hover that also opens the menu cancels and restarts it, so waits repeat and ignore cancellations.
   async settle(control: Locator): Promise<void> {
     const settled = await control.evaluate(async (el) => {

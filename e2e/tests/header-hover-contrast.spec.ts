@@ -81,7 +81,7 @@ test.describe("header hover contrast (desktop, signed out)", () => {
           await page.keyboard.press("Enter");
         }
         await expect(trigger).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
-      }).toPass();
+      }).toPass({ timeout: 10_000 });
       await navbar.settle(trigger);
       const open = await navbar.paintedColors(trigger);
       expect(contrastOf(open.text, open.fill), `${name} open`).toBeGreaterThanOrEqual(minimumContrast);

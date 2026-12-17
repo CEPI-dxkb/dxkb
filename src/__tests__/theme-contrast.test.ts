@@ -988,20 +988,14 @@ function inverseTriggerShares(): Record<string, number> {
   if (inverse === undefined) {
     throw new Error("inverse variant not found in navigation-menu.tsx");
   }
-  const classes = inverse.split(/\s+/);
   const states = {
     hover: "hover:",
     focus: "focus:",
     open: "data-popup-open:",
     openHover: "data-popup-open:hover:",
   };
-  return Object.fromEntries(
-    Object.entries(states).map(([state, prefix]) => {
-      const share = blackOverlayShare(classes, prefix);
-      if (share === undefined) throw new Error(`inverse trigger has no ${prefix}bg-black/N`);
-      return [state, share];
-    }),
-  );
+  const shares = blackShares(inverse.split(/\s+/), Object.values(states));
+  return Object.fromEntries(Object.entries(states).map(([state, prefix]) => [state, shares[prefix]]));
 }
 
 const white: Srgb = [1, 1, 1];

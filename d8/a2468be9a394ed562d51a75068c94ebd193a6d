@@ -1,0 +1,171 @@
+docs/architecture.md
+  s_f5bc8975cfd981::t_bb6d742cd6a328 457,474-475,480,488
+src/app/advanced-search/influenza/influenza-search-refine.tsx
+  s_f5bc8975cfd981::t_3462cbe2e5b200 12,87-89
+src/app/advanced-search/influenza/influenza-search-sections.tsx
+  s_f5bc8975cfd981::t_b8baffb4fbf506 4,11,115-117,129-136
+src/app/services/(genomics)/blast/blast-parameters.tsx
+  s_f5bc8975cfd981::t_dd5bb9ce6b5718 4,107-111
+src/app/services/(genomics)/genome-alignment/genome-alignment-sections.tsx
+  s_f5bc8975cfd981::t_62d2daf7499094 12,238-242
+src/app/services/(genomics)/genome-annotation/genome-annotation-parameters.tsx
+  s_f5bc8975cfd981::t_07df7ce1636793 13,24,121-124,200-205
+src/app/services/(genomics)/genome-assembly/assembly-sections.tsx
+  s_f5bc8975cfd981::t_b4e5d84be87b75 3,14,163-165,216-222
+src/app/services/(genomics)/genome-assembly/page.tsx
+  s_f5bc8975cfd981::t_5757f638d07719 21-24,74
+src/app/services/(genomics)/primer-design/primer-advanced-section.tsx
+  s_f5bc8975cfd981::t_70f861daff1756 3,14,116,119,138,141,152,154
+src/app/services/(genomics)/primer-design/primer-options-section.tsx
+  s_f5bc8975cfd981::t_5e435fe7154ea2 8,69,73,91,95,127
+src/app/services/(genomics)/primer-design/primer-output-section.tsx
+  s_f5bc8975cfd981::t_47e72a58220388 4,17,24-28
+src/app/services/(genomics)/variation-analysis/library-input-section.tsx
+  s_f5bc8975cfd981::t_d84b6e1056ccd9 54
+src/app/services/(genomics)/variation-analysis/parameters-section.tsx
+  s_f5bc8975cfd981::t_414c2cf2d7b349 12,36,120-124
+src/app/services/(genomics)/variation-analysis/selected-libraries-section.tsx
+  s_f5bc8975cfd981::t_6a5e38e0c135d1 11,28-30
+src/app/services/(genomics)/variation-analysis/use-variation-analysis-form.ts
+  s_f5bc8975cfd981::t_b7fe3dbe93d573 16-17,78,90
+src/app/services/(metagenomics)/metagenomic-binning/metagenomic-binning-input-cards.tsx
+  s_f5bc8975cfd981::t_bd4131db5f0ea0 109
+src/app/services/(metagenomics)/metagenomic-binning/metagenomic-binning-parameters-card.tsx
+  s_f5bc8975cfd981::t_46a95883881b78 7,41,157-160
+src/app/services/(metagenomics)/metagenomic-binning/use-metagenomic-binning-controller.ts
+  s_f5bc8975cfd981::t_16db0b44975c7b 14,17-18,45,91,103
+src/app/services/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-cards.tsx
+  s_f5bc8975cfd981::t_a2e2ffa90e6565 6,79,112,259-262
+src/app/services/(metagenomics)/metagenomic-read-mapping/use-metagenomic-read-mapping-controller.ts
+  s_f5bc8975cfd981::t_54d2fb40051647 13,16-17,47,80,92
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-input-cards.tsx
+  s_f5bc8975cfd981::t_281e8b7bfedd8a 134
+src/app/services/(metagenomics)/mobile-element-detection/mobile-element-detection-parameters-card.tsx
+  s_f5bc8975cfd981::t_48fceb40720f98 11,80-86
+src/app/services/(metagenomics)/taxonomic-classification/taxonomic-classification-parameters-card.tsx
+  s_f5bc8975cfd981::t_f8cb06dd50b176 6,20,159-162,353-356
+src/app/services/(metagenomics)/taxonomic-classification/use-taxonomic-classification-controller.ts
+  s_f5bc8975cfd981::t_d969b730e7a5cf 28,31-32,95,165-168,189-192
+src/app/services/(phylogenomics)/viral-genome-tree/viral-genome-tree-parameters.tsx
+  s_f5bc8975cfd981::t_bcc241a1f5d759 16,131-134
+src/app/services/(protein-tools)/gene-protein-tree/gene-protein-tree-parameters.tsx
+  s_f5bc8975cfd981::t_5d58037daa3526 16,132-135
+src/app/services/(protein-tools)/meta-cats/__tests__/page-group-names.test.tsx
+  s_f5bc8975cfd981::t_b47ef0c730632e 53
+src/app/services/(protein-tools)/meta-cats/page.tsx
+  s_f5bc8975cfd981::t_c467558de6fade 30,456-459
+src/app/services/(protein-tools)/msa-snp-analysis/__tests__/page-error-states.test.tsx
+  s_f5bc8975cfd981::t_0238f659a15026 61-66,68-71,73-80
+src/app/services/(protein-tools)/msa-snp-analysis/__tests__/page-required-errors.test.tsx
+  s_f5bc8975cfd981::t_6f29747ad73fab 55-59,61-63,65-71
+src/app/services/(protein-tools)/msa-snp-analysis/page.tsx
+  s_f5bc8975cfd981::t_d85e1b42aca745 24,1141-1144
+src/app/services/(protein-tools)/proteome-comparison/page.tsx
+  s_f5bc8975cfd981::t_f85947a95ffd59 19,387-390
+src/app/services/(protein-tools)/stability-prediction/page.tsx
+  s_f5bc8975cfd981::t_d7532cc087c7d8 21,411-416
+src/app/services/(structure-prediction)/frustrampnn/page.tsx
+  s_f5bc8975cfd981::t_96b9aa326eead3 20,287-291
+src/app/services/(structure-prediction)/protein-structure-prediction/page.tsx
+  s_f5bc8975cfd981::t_77ffdf7b124365 18,28,160,167,193,196,222,225,384,388,421-425
+src/app/services/(structure-prediction)/proteinmpnn/page.tsx
+  s_f5bc8975cfd981::t_599c3fdd1d9dbe 21,32,254-258,484-488
+src/app/services/(structure-prediction)/stabilinnator/page.tsx
+  s_f5bc8975cfd981::t_4ea954c56169fd 18,211-215
+src/app/services/(utilities)/fastq-utilities/fastq-parameters.tsx
+  s_f5bc8975cfd981::t_0adaa9daafe918 13,48-52
+src/app/services/(utilities)/fastq-utilities/use-fastq-utilities-page.ts
+  s_f5bc8975cfd981::t_19464e81fb127a 21,24-27,61,119-122,132-136
+src/app/services/(viral-tools)/influenza-ha-subtype/page.tsx
+  s_f5bc8975cfd981::t_9ad70c67701c8e 15,268-272
+src/app/services/(viral-tools)/sars-cov2-genome-analysis/page.tsx
+  s_f5bc8975cfd981::t_9480ac9773561f 40,45-47,166-168,170,181,184
+src/app/services/(viral-tools)/sars-cov2-genome-analysis/sars-genome-parameters.tsx
+  s_f5bc8975cfd981::t_746ae5bc44df28 13,22,99-104,206-212
+src/app/services/(viral-tools)/sars-cov2-wastewater-analysis/page.tsx
+  s_f5bc8975cfd981::t_af02facc41c794 36-39,172-174,176,189-191,194
+src/app/services/(viral-tools)/sars-cov2-wastewater-analysis/wastewater-parameters.tsx
+  s_f5bc8975cfd981::t_6fd64113a7ec19 11,72-77
+src/app/services/(viral-tools)/subspecies-classification/page.tsx
+  s_f5bc8975cfd981::t_be934d44e6c360 22,247-252
+src/app/services/(viral-tools)/viral-assembly/page.tsx
+  s_f5bc8975cfd981::t_e4a2ea955b7f1b 21,375-380
+src/app/services/(viral-tools)/viral-assembly/use-viral-assembly-page.ts
+  s_f5bc8975cfd981::t_afb603b0df0a11 19-20,75-77,105-110
+src/components/services/__tests__/read-library-input-section.test.tsx
+  s_f5bc8975cfd981::t_033de3740b9473 3,24-29,36-38,125-153
+src/components/services/__tests__/service-output-fields.test.tsx
+  s_f5bc8975cfd981::t_dccc61ddb53dff 1-6,17,21,35,162-262
+src/components/services/assembly/use-assembly-libraries.ts
+  s_f5bc8975cfd981::t_3736a7644680b3 6-7,46-49,60
+src/components/services/form-ui/__tests__/service-help-tip.test.tsx
+  s_f5bc8975cfd981::t_e5d55a712d2938 1-35
+src/components/services/form-ui/service-help-tip.tsx
+  s_f5bc8975cfd981::t_9caaaed66c65b3 1-35
+src/components/services/output-folder.tsx
+  s_f5bc8975cfd981::t_7612f214bbbbbf 8,122-124
+src/components/services/read-library-input-section.tsx
+  s_f5bc8975cfd981::t_bdbd3ef2640d11 3,10,21-23,35-37,85-89
+src/components/services/selected-items-table.tsx
+  s_f5bc8975cfd981::t_6916e08a0da9d6 4,69
+src/components/services/selected-libraries-card.tsx
+  s_f5bc8975cfd981::t_f4334ff0fab030 9,34-36
+src/components/services/service-output-fields.tsx
+  s_f5bc8975cfd981::t_557b93f7fba5d2 4,6-7,22-23,33,52-53,80-143
+src/lib/forms/(genomics)/genome-assembly/__tests__/genome-assembly-form-utils.test.ts
+  s_f5bc8975cfd981::t_bf45b2378b0901 1
+src/lib/forms/(genomics)/genome-assembly/genome-assembly-form-schema.ts
+  s_f5bc8975cfd981::t_8b1d8b04958963 8-9,24
+src/lib/forms/(genomics)/variation-analysis/variation-analysis-form-schema.ts
+  s_f5bc8975cfd981::t_7cd9223a308735 3-4,38-41
+src/lib/forms/(metagenomics)/metagenomic-binning/metagenomic-binning-form-schema.ts
+  s_f5bc8975cfd981::t_cd9aca90ab684e 3,22-23,40-45
+src/lib/forms/(metagenomics)/metagenomic-read-mapping/metagenomic-read-mapping-form-schema.ts
+  s_f5bc8975cfd981::t_6b2bc281532dd9 3,11-12,24,27
+src/lib/forms/(metagenomics)/mobile-element-detection/mobile-element-detection-form-schema.ts
+  s_f5bc8975cfd981::t_e9d06fdf8ff99b 8,123
+src/lib/forms/(metagenomics)/taxonomic-classification/taxonomic-classification-form-schema.ts
+  s_f5bc8975cfd981::t_5fa0b65dc74c6b 3-7,51-52,71,74
+src/lib/forms/(utilities)/fastq-utilities/fastq-utilities-form-schema.ts
+  s_f5bc8975cfd981::t_6e9f5d011d98f7 4,6,34-35,46,49
+src/lib/forms/(viral-tools)/sars-cov2-genome-analysis/__tests__/sars-cov2-genome-analysis-form-utils.test.ts
+  s_f5bc8975cfd981::t_eb7923b8aaec0f 4,191,193,205
+src/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-form-schema.ts
+  s_f5bc8975cfd981::t_a4cdbc65e42072 3-7,136,139
+src/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-form-utils.ts
+  s_f5bc8975cfd981::t_5d42c1059078c2 5-8,10,12-18
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/__tests__/sars-cov2-wastewater-analysis-form-utils.test.ts
+  s_f5bc8975cfd981::t_6353b0e574fa35 81-86,88-89
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/sars-cov2-wastewater-analysis-form-schema.ts
+  s_f5bc8975cfd981::t_a5156501f8330f 3-7,99,102
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/sars-cov2-wastewater-analysis-form-utils.ts
+  s_f5bc8975cfd981::t_6bc426254e1241 34-35
+src/lib/forms/__tests__/assembly-params.test.ts
+  s_f5bc8975cfd981::t_1be2ffa87b74d9 79-107
+src/lib/forms/__tests__/shared-schemas.test.ts
+  s_f5bc8975cfd981::t_97ca1114b4d173 4,27-37
+src/lib/forms/__tests__/tanstack-library-selection.test.ts
+  s_f5bc8975cfd981::t_63697f338512bb 8-9,11-16,45-157
+src/lib/forms/shared-schemas.ts
+  s_f5bc8975cfd981::t_96f1fe5dbc7d67 43-59
+src/lib/forms/tanstack-library-selection.ts
+  s_f5bc8975cfd981::t_c8093ee2082082 3,6-31,103-141,237,269
+src/lib/rerun-utility.ts
+  s_f5bc8975cfd981::t_7465ebaeb55b76 4-5,145,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d8a2468be9a394ed562d51a75068c94ebd193a6d",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

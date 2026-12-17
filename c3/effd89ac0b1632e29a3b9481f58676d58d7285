@@ -1,0 +1,22 @@
+e2e/pages/protein-structure-page.ts
+  s_aeca7ffc9a7343::t_0a5bb7465fc55b 71-74
+  s_aeca7ffc9a7343::t_a4b463c7aca12d 92
+  s_aeca7ffc9a7343::t_0c1c54ddf175bb 77-91
+  s_aeca7ffc9a7343::t_551b1e83f27d1d 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3effd89ac0b1632e29a3b9481f58676d58d7285",
+  "prompts": {},
+  "sessions": {
+    "s_aeca7ffc9a7343": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22d56472-a561-4e94-a420-8dcf664e04fb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

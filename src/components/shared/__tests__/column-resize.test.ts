@@ -1,12 +1,19 @@
+import { fireEvent } from "@testing-library/react";
+import type React from "react";
 import {
+  columnResizeStart,
   columnScale,
   columnWidthSettings,
   distributeWidths,
+  followColumnResize,
   resizeColumns,
   resizedColumnWidths,
   stretchedColumnWidths,
   type ColumnResizeStart,
+  type ResizableColumn,
 } from "../column-resize";
+
+Element.prototype.setPointerCapture = vi.fn();
 
 function start(
   index: number,
@@ -406,5 +413,122 @@ describe("resizedColumnWidths with tight bounds on the columns after the edge", 
       expect(current).toBeGreaterThanOrEqual(previousEdge - 1e-9);
       previousEdge = current;
     }
+  });
+});
+
+function column(
+  id: string,
+  size: number,
+  options: { canResize?: boolean; minSize?: number; maxSize?: number } = {},
+): ResizableColumn {
+  const { canResize = true, ...bounds } = options;
+  return {
+    id,
+    getSize: () => size,
+    getCanResize: () => canResize,
+    columnDef: bounds,
+  };
+}
+
+describe("columnResizeStart", () => {
+  const columns = [
+    column("select", 32, { canResize: false }),
+    column("name", 200, { minSize: 80, maxSize: 600 }),
+    column("size", 100),
+  ];
+
+  it("reads sizes, bounds and fixed columns, with the default bounds", () => {
+    expect(columnResizeStart(columns, "name", 640)).toEqual({
+      columnIds: ["select", "name", "size"],
+      sizes: [32, 200, 100],
+      minSizes: [40, 80, 40],
+      maxSizes: [1000, 600, 1000],
+      fixed: [true, false, false],
+      index: 1,
+      containerWidth: 640,
+    });
+  });
+
+  it("is undefined for a column that is not in the list", () => {
+    expect(columnResizeStart(columns, "owner", 640)).toBeUndefined();
+  });
+});
+
+describe("followColumnResize", () => {
+  function press(handle: HTMLElement, init: Partial<PointerEventInit> = {}) {
+    const native = new PointerEvent("pointerdown", {
+      pointerId: 1,
+      button: 0,
+      pointerType: "mouse",
+      isPrimary: true,
+      clientX: 100,
+      ...init,
+    });
+    return {
+      nativeEvent: native,
+      currentTarget: handle,
+      pointerId: native.pointerId,
+      pointerType: native.pointerType,
+      isPrimary: native.isPrimary,
+      button: native.button,
+      clientX: native.clientX,
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+    } as unknown as React.PointerEvent<HTMLElement>;
+  }
+
+  function handlers() {
+    return { onPreview: vi.fn(), onCommit: vi.fn(), onEnd: vi.fn() };
+  }
+
+  it("previews each move and commits the settings on release", () => {
+    const handle = document.createElement("div");
+    const spies = handlers();
+    const s = start(0, 200);
+    expect(followColumnResize(press(handle), s, spies)).toBe(true);
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 110 });
+    const grown = { name: 110, size: 45, owner: 45 };
+    expect(spies.onPreview).toHaveBeenCalledWith({
+      widths: grown,
+      settings: grown,
+    });
+    expect(spies.onCommit).not.toHaveBeenCalled();
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(spies.onCommit).toHaveBeenCalledWith({
+      name: 110,
+      size: 45,
+      owner: 45,
+    });
+    expect(spies.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends without committing when the drag is cancelled", () => {
+    const handle = document.createElement("div");
+    const spies = handlers();
+    followColumnResize(press(handle), start(0, 200), spies);
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 130 });
+    fireEvent.pointerCancel(handle, { pointerId: 1 });
+    expect(spies.onCommit).not.toHaveBeenCalled();
+    expect(spies.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("commits nothing when the pointer never moved", () => {
+    const handle = document.createElement("div");
+    const spies = handlers();
+    followColumnResize(press(handle), start(0, 200), spies);
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(spies.onPreview).not.toHaveBeenCalled();
+    expect(spies.onCommit).not.toHaveBeenCalled();
+    expect(spies.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("is false and silent for a secondary mouse button", () => {
+    const spies = handlers();
+    const handle = document.createElement("div");
+    expect(
+      followColumnResize(press(handle, { button: 2 }), start(0, 200), spies),
+    ).toBe(false);
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(spies.onEnd).not.toHaveBeenCalled();
   });
 });

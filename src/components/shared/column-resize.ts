@@ -6,6 +6,9 @@
  * within their bounds.
  */
 
+import type React from "react";
+import { followPointer } from "./pointer-drag";
+
 export interface ColumnResizeStart {
   columnIds: string[];
   sizes: number[];
@@ -230,4 +233,69 @@ export function resizeColumns(
     widths: stretchedColumnWidths(saved, start.containerWidth, start.fixed),
     settings,
   };
+}
+
+export interface ResizableColumn {
+  id: string;
+  getSize(): number;
+  getCanResize(): boolean;
+  columnDef: { minSize?: number; maxSize?: number };
+}
+
+export interface ColumnResizePreview {
+  widths: Record<string, number>;
+  settings: Record<string, number>;
+}
+
+export function columnResizeStart(
+  columns: readonly ResizableColumn[],
+  columnId: string,
+  containerWidth: number,
+): ColumnResizeStart | undefined {
+  const index = columns.findIndex((column) => column.id === columnId);
+  if (index === -1) return undefined;
+  return {
+    columnIds: columns.map((column) => column.id),
+    sizes: columns.map((column) => column.getSize()),
+    minSizes: columns.map((column) => column.columnDef.minSize ?? 40),
+    maxSizes: columns.map((column) => column.columnDef.maxSize ?? 1000),
+    fixed: columns.map((column) => !column.getCanResize()),
+    index,
+    containerWidth,
+  };
+}
+
+export function followColumnResize(
+  event: React.PointerEvent<HTMLElement>,
+  start: ColumnResizeStart,
+  handlers: {
+    onPreview: (preview: ColumnResizePreview) => void;
+    onCommit: (settings: Record<string, number>) => void;
+    onEnd: () => void;
+  },
+): boolean {
+  const startX = event.clientX;
+  let settings: Record<string, number> = {};
+  return followPointer(event, {
+    onMove: (clientX) => {
+      const next = resizeColumns(start, clientX - startX);
+      settings = next.settings;
+      handlers.onPreview({
+        widths: Object.fromEntries(
+          start.columnIds.map((id, i) => [id, next.widths[i]]),
+        ),
+        settings: Object.fromEntries(
+          start.columnIds.map((id, i) => [id, settings[id] ?? start.sizes[i]]),
+        ),
+      });
+    },
+    onEnd: (released) => {
+      // A fixed column has no setting (`columnWidthSettings`), so dragging the
+      // select column saves nothing.
+      if (released && Object.keys(settings).length > 0) {
+        handlers.onCommit(settings);
+      }
+      handlers.onEnd();
+    },
+  });
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Dna, LifeBuoy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { footerPageLinkClass } from "@/components/footers/footer-page-link";
 import {
   Card,
   CardContent,
@@ -10,9 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-const linkClassName =
-  "text-primary underline dark:text-link dark:hover:text-foreground";
 
 interface ContactOption {
   title: string;
@@ -30,7 +28,7 @@ const contactOptions: ContactOption[] = [
     body: (
       <>
         Email{" "}
-        <a href="mailto:help@dxkb.org" className={linkClassName}>
+        <a href="mailto:help@dxkb.org" className={footerPageLinkClass}>
           help@dxkb.org
         </a>{" "}
         or use the contact form. For a problem, include the page address, what
@@ -51,7 +49,7 @@ const contactOptions: ContactOption[] = [
       <>
         DXKB is built on BV-BRC. Questions about its data, annotations or
         analysis methods can also go to{" "}
-        <a href="mailto:help@bv-brc.org" className={linkClassName}>
+        <a href="mailto:help@bv-brc.org" className={footerPageLinkClass}>
           help@bv-brc.org
         </a>
         .

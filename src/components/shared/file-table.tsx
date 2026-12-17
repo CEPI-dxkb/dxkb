@@ -41,11 +41,10 @@ import {
 import { useTableLayout } from "@/hooks/use-table-layout";
 import type { CollectionColumnControls } from "@/components/views/collection-filters/types";
 import {
-  resizeColumns,
+  columnResizeStart,
+  followColumnResize,
   stretchedColumnWidths,
-  type ColumnResizeStart,
 } from "./column-resize";
-import { followPointer } from "./pointer-drag";
 import { DraggableTableHeader, getColumnLabel } from "./file-table-header";
 import {
   FileTableWindowBody,
@@ -815,45 +814,24 @@ function FileTableInner<T extends RowData>(
         .filter((cell) => getComputedStyle(cell).display !== "none")
         .map((cell) => cell.dataset.columnId),
     );
-    const leafColumns = table
-      .getVisibleLeafColumns()
-      .filter((column) => rendered.has(column.id));
-    const index = leafColumns.findIndex((column) => column.id === columnId);
-    if (index === -1) return;
-    const start: ColumnResizeStart = {
-      columnIds: leafColumns.map((column) => column.id),
-      sizes: leafColumns.map((column) => column.getSize()),
-      minSizes: leafColumns.map((column) => column.columnDef.minSize ?? 40),
-      maxSizes: leafColumns.map((column) => column.columnDef.maxSize ?? 1000),
-      fixed: leafColumns.map((column) => !column.getCanResize()),
-      index,
-      containerWidth: scrollElement?.clientWidth ?? 0,
-    };
-    const startX = event.clientX;
-    let settings: Record<string, number> = {};
-    const started = followPointer(event, {
-      onMove: (clientX) => {
-        const next = resizeColumns(start, clientX - startX);
-        settings = next.settings;
-        setPointerResize({
-          columnId,
-          widths: Object.fromEntries(
-            start.columnIds.map((id, i) => [id, next.widths[i]]),
-          ),
-          settings: Object.fromEntries(
-            start.columnIds.map((id, i) => [id, settings[id] ?? start.sizes[i]]),
-          ),
-        });
+    const start = columnResizeStart(
+      table
+        .getVisibleLeafColumns()
+        .filter((column) => rendered.has(column.id)),
+      columnId,
+      scrollElement?.clientWidth ?? 0,
+    );
+    if (!start) return;
+    const started = followColumnResize(event, start, {
+      onPreview: (preview) => {
+        setPointerResize({ columnId, ...preview });
       },
-      onEnd: (released) => {
-        // A fixed column has no setting (`columnWidthSettings`), so the select
-        // column saves nothing.
-        if (released && Object.keys(settings).length > 0) {
-          const committed = settings;
-          updateTableLayout((current) => ({
-            widths: { ...current.widths, ...committed },
-          }));
-        }
+      onCommit: (committed) => {
+        updateTableLayout((current) => ({
+          widths: { ...current.widths, ...committed },
+        }));
+      },
+      onEnd: () => {
         setPointerResize(null);
       },
     });

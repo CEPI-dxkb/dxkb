@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Separator } from "@/components/ui/separator";
+import { ViewerTopBar } from "@/components/viewer/viewer-top-bar";
 import { iframeNeedsScripts } from "@/components/workspace/file-viewer/file-viewer-registry";
 import { IframeViewer } from "@/components/workspace/file-viewer/viewers/iframe-viewer";
 import { reportBackLink } from "@/lib/services/workspace/report-location";
@@ -68,9 +68,12 @@ export default async function ReportViewerPage({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-4 py-2">
-        {back && (
-          <>
+      <ViewerTopBar
+        icon={<FileText className="size-4" aria-hidden="true" />}
+        title={fileName}
+        titleAttr={filePath}
+        back={
+          back ? (
             <Link
               href={back.href}
               className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -79,21 +82,9 @@ export default async function ReportViewerPage({
               {back.kind === "job" ? "Back to job" : "Back to folder"}
               <span className="sr-only">: {back.name}</span>
             </Link>
-            <Separator orientation="vertical" className="h-5" />
-          </>
-        )}
-        <h1 className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <FileText
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <span className="truncate" title={filePath}>
-            {fileName}
-          </span>
-        </h1>
-      </div>
-
-      <Separator />
+          ) : null
+        }
+      />
 
       <div className="relative min-h-0 flex-1">
         <IframeViewer

@@ -11,8 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useRecentWorkspaceFolders } from "@/hooks/use-recent-workspace-folders";
-import { loadFavorites } from "@/lib/services/workspace/favorites";
-import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
+import { workspaceFavoritesQuery } from "@/lib/services/workspace/favorites-query";
 import { getWorkspaceFolderDisplayName } from "@/lib/recent-workspace-folders";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { buildFolderHref, resolveWorkspaceHref } from "./workspace-nav-utils";
@@ -27,10 +26,8 @@ export function WorkspaceDropdownContent({
   wsUsername,
 }: WorkspaceDropdownContentProps) {
   const favorites = useQuery({
-    queryKey: workspaceQueryKeys.favorites(wsUsername),
-    queryFn: () => loadFavorites(wsUsername),
+    ...workspaceFavoritesQuery(wsUsername),
     enabled: isAuthenticated && !!wsUsername,
-    staleTime: 2 * 60 * 1000,
   });
   const favoritePaths = favorites.data ?? [];
   const favoritesRetry = useRetryKeepingError(favorites, wsUsername);

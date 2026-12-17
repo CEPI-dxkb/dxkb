@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { facetDisplayLabel } from "@/components/organisms/facet-label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { cn } from "@/lib/utils";
 import {
   chartColors as sharedChartColors,
@@ -111,14 +112,6 @@ function cubicBezier(
 }
 
 const arcEase = cubicBezier(0.22, 1, 0.36, 1);
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 interface ProgressAnimation {
   stop: () => void;

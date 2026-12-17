@@ -68,16 +68,6 @@ function useWorkspaceObjectSelector({
   const selectedObjectRef = React.useRef<WorkspaceObject | null>(null);
   const [displayName, setDisplayName] = React.useState<string>("");
   const [highlightedIndex, setHighlightedIndex] = React.useState(-1);
-  const [dropdownPosition, setDropdownPosition] = React.useState<{
-    openUpward: boolean;
-    maxHeight: number;
-  }>({ openUpward: false, maxHeight: 640 });
-  const [dropdownRect, setDropdownRect] = React.useState<{
-    top: number;
-    left: number;
-    width: number;
-    bottom?: number;
-  } | null>(null);
   const inputRef = React.useRef<HTMLDivElement>(null);
   const inputElementRef = React.useRef<HTMLInputElement | null>(null);
   const dropdownRef = React.useRef<HTMLDivElement | null>(null);
@@ -227,67 +217,6 @@ function useWorkspaceObjectSelector({
     }
   }, [highlightedIndex]);
 
-  const updateDropdownLayout = React.useEffectEvent(() => {
-    if (!showDropdown || !inputRef.current) return;
-    const rect = inputRef.current.getBoundingClientRect();
-    const viewportHeight = window.innerHeight;
-    const spaceBelow = viewportHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    const preferredHeight = 640;
-    const minHeight = 288;
-    const gap = 4;
-    const maxHeightUpward = 360;
-
-    let openUpward = false;
-    let maxHeight = preferredHeight;
-
-    if (spaceBelow >= minHeight) {
-      openUpward = false;
-      maxHeight = Math.min(spaceBelow - gap - 20, preferredHeight);
-      maxHeight = Math.max(maxHeight, minHeight);
-    } else if (spaceAbove >= minHeight) {
-      openUpward = true;
-      maxHeight = Math.min(spaceAbove - gap - 20, maxHeightUpward);
-      maxHeight = Math.max(maxHeight, minHeight);
-    } else {
-      openUpward = false;
-      maxHeight = Math.max(spaceBelow - 20, minHeight);
-    }
-
-    setDropdownPosition({ openUpward, maxHeight });
-    setDropdownRect({
-      top: openUpward ? rect.top - maxHeight - gap : rect.bottom + gap,
-      left: rect.left,
-      width: rect.width,
-      ...(openUpward && { bottom: viewportHeight - (rect.top - gap) }),
-    });
-  });
-
-  React.useEffect(() => {
-    if (showDropdown && inputRef.current) {
-      const raf = requestAnimationFrame(() => {
-        updateDropdownLayout();
-      });
-      return () => {
-        cancelAnimationFrame(raf);
-      };
-    }
-    setDropdownRect(null);
-  }, [showDropdown]);
-
-  React.useEffect(() => {
-    if (!showDropdown) return;
-    const handleUpdate = () => {
-      updateDropdownLayout();
-    };
-    window.addEventListener("scroll", handleUpdate, true);
-    window.addEventListener("resize", handleUpdate);
-    return () => {
-      window.removeEventListener("scroll", handleUpdate, true);
-      window.removeEventListener("resize", handleUpdate);
-    };
-  }, [showDropdown]);
-
   const candidateObjects = isManualTrigger ? objects : filteredObjects;
   const displayObjects = filter
     ? candidateObjects.filter(filter)
@@ -401,10 +330,6 @@ function useWorkspaceObjectSelector({
         error={error}
         showDropdown={showDropdown}
         highlightedIndex={highlightedIndex}
-        dropdownLayout={{
-          ...dropdownPosition,
-          rect: dropdownRect,
-        }}
         inputRef={inputRef}
         inputElementRef={inputElementRef}
         dropdownRef={dropdownRef}

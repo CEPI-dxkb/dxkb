@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { useAppliedTheme } from "../use-applied-theme";
+import { useAppliedTheme } from "@/hooks/use-applied-theme";
 
 function setTheme(value: string | null) {
   if (value === null) document.documentElement.removeAttribute("data-theme");

@@ -3,11 +3,9 @@
 import {
   useId,
   type ChangeEvent,
-  type CSSProperties,
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   AlertCircle,
   ChevronDown,
@@ -18,6 +16,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ServiceInput } from "@/components/services/form-ui/service-input";
+import { AnchoredSuggestionPortal } from "@/components/shared/anchored-suggestion-portal";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +33,6 @@ export function WorkspaceObjectSelectorView({
   error,
   showDropdown,
   highlightedIndex,
-  dropdownLayout,
   listboxId,
   inputRef,
   inputElementRef,
@@ -53,7 +51,6 @@ export function WorkspaceObjectSelectorView({
   const resolvedListboxId = listboxId ?? generatedListboxId;
   const hasActiveOption =
     showDropdown &&
-    dropdownLayout.rect !== null &&
     !loading &&
     !error &&
     highlightedIndex >= 0 &&
@@ -108,21 +105,29 @@ export function WorkspaceObjectSelectorView({
               className={`size-4 transition-transform ${showDropdown ? "rotate-180" : ""}`}
             />
           </Button>
-          {showDropdown && (
+          <AnchoredSuggestionPortal
+            anchorRef={inputRef}
+            dropdownRef={dropdownRef}
+            open={showDropdown}
+            preferredHeight={640}
+            minHeight={288}
+            maxUpwardHeight={360}
+            layer="dialog"
+            id={resolvedListboxId}
+            role="listbox"
+          >
             <WorkspaceObjectDropdown
               objects={objects}
               loading={loading}
               error={error}
               searchQuery={searchQuery}
               highlightedIndex={highlightedIndex}
-              dropdownLayout={dropdownLayout}
-              dropdownRef={dropdownRef}
               itemRefs={itemRefs}
               onObjectClick={onObjectClick}
               onObjectHighlight={onObjectHighlight}
               listboxId={resolvedListboxId}
             />
-          )}
+          </AnchoredSuggestionPortal>
         </div>
         {browse ? (
           <Button
@@ -144,12 +149,6 @@ export function WorkspaceObjectSelectorView({
   );
 }
 
-interface DropdownLayout {
-  openUpward: boolean;
-  maxHeight: number;
-  rect: { top: number; left: number; width: number; bottom?: number } | null;
-}
-
 interface WorkspaceObjectSelectorViewProps {
   id?: string;
   className?: string;
@@ -163,7 +162,6 @@ interface WorkspaceObjectSelectorViewProps {
   error: string | null;
   showDropdown: boolean;
   highlightedIndex: number;
-  dropdownLayout: DropdownLayout;
   listboxId?: string;
   inputRef: RefObject<HTMLDivElement | null>;
   inputElementRef: RefObject<HTMLInputElement | null>;
@@ -191,8 +189,6 @@ function WorkspaceObjectDropdown({
   error,
   searchQuery,
   highlightedIndex,
-  dropdownLayout,
-  dropdownRef,
   itemRefs,
   onObjectClick,
   onObjectHighlight,
@@ -204,37 +200,12 @@ function WorkspaceObjectDropdown({
   | "error"
   | "searchQuery"
   | "highlightedIndex"
-  | "dropdownLayout"
-  | "dropdownRef"
   | "itemRefs"
   | "onObjectClick"
   | "onObjectHighlight"
 > & { listboxId: string }) {
-  const { rect, openUpward, maxHeight } = dropdownLayout;
-  if (!rect || typeof document === "undefined") return null;
-
-  // z-50 is the dialog tier: the list mounts after any open dialog, so it stacks above the
-  // dialog's backdrop and popup.
-  return createPortal(
-    <div
-      id={listboxId}
-      ref={dropdownRef}
-      role="listbox"
-      className={cn(
-        "fixed left-(--dropdown-left) z-50 max-h-(--dropdown-max-height) w-(--dropdown-width) scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent overflow-y-auto rounded-md border bg-popover shadow-md hover:scrollbar-thumb-muted-foreground/40 dark:scrollbar-thumb-muted-foreground/30 dark:hover:scrollbar-thumb-muted-foreground/50",
-        openUpward ? "top-auto bottom-(--dropdown-bottom)" : "top-(--dropdown-top)",
-      )}
-      style={
-        {
-          "--dropdown-top": `${String(rect.top)}px`,
-          "--dropdown-bottom":
-            rect.bottom === undefined ? undefined : `${String(rect.bottom)}px`,
-          "--dropdown-left": `${String(rect.left)}px`,
-          "--dropdown-width": `${String(rect.width)}px`,
-          "--dropdown-max-height": `${String(maxHeight)}px`,
-        } as CSSProperties
-      }
-    >
+  return (
+    <>
       {error ? (
         <div className="p-4">
           <Alert variant="destructive">
@@ -301,7 +272,6 @@ function WorkspaceObjectDropdown({
             : "No objects found"}
         </p>
       )}
-    </div>,
-    document.body,
+    </>
   );
 }

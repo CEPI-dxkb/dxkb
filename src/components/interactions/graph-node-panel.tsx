@@ -21,6 +21,7 @@ import {
   EvidenceSwatch,
   FocusAction,
   MaybeLink,
+  clip,
   featureLinkHref,
   genomeLinkHref,
 } from "./graph-detail-parts";
@@ -34,10 +35,6 @@ const centreY = height / 2;
 const ringX = 60;
 const ringY = 78;
 const listLimit = 40;
-
-function clip(text: string, max = 11): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
 
 interface GraphNodePanelProps {
   node: GNode;
@@ -221,7 +218,7 @@ export function GraphNodePanel({
                   textAnchor={anchor}
                   fontWeight={active ? 700 : 400}
                 >
-                  {clip(nodeLabel(partner.node))}
+                  {clip(nodeLabel(partner.node), 11)}
                 </text>
               </g>
             );

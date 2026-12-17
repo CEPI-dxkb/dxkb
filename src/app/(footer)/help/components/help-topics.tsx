@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { publicWorkspacesLabel } from "@/lib/services/workspace/path-utils";
+import { footerPageHoverLinkClass } from "@/components/footers/footer-page-link";
 
 interface HelpLink {
   name: string;
@@ -88,9 +89,6 @@ const helpTopics: HelpTopic[] = [
   },
 ];
 
-const linkClassName =
-  "text-primary hover:underline dark:text-link dark:hover:text-foreground";
-
 const HelpTopics = () => {
   return (
     <section className="py-12">
@@ -115,12 +113,12 @@ const HelpTopics = () => {
                           href={link.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className={linkClassName}
+                          className={footerPageHoverLinkClass}
                         >
                           {link.name}
                         </a>
                       ) : (
-                        <Link href={link.href} className={linkClassName}>
+                        <Link href={link.href} className={footerPageHoverLinkClass}>
                           {link.name}
                         </Link>
                       )}

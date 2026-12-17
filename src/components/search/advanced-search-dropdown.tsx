@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import {
   createContext,
   useContext,
-  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -13,6 +12,7 @@ import {
 } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { usePendingOpenDismissal } from "@/components/search/lazy-popup-trigger";
 
 interface AdvancedSearchDropdownProps {
   className?: string;
@@ -117,51 +117,7 @@ function AdvancedSearchLoadingButton({
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!pendingOpen) return;
-
-    if (
-      document.activeElement === null ||
-      document.activeElement === document.body
-    ) {
-      buttonRef.current?.focus({ preventScroll: true });
-    }
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onCancel();
-      }
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        buttonRef.current &&
-        event.target instanceof Node &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        onCancel();
-      }
-    };
-
-    const handleFocusIn = (event: FocusEvent) => {
-      if (
-        buttonRef.current &&
-        event.target instanceof Node &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        onCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("focusin", handleFocusIn);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("focusin", handleFocusIn);
-    };
-  }, [pendingOpen, onCancel]);
+  usePendingOpenDismissal(buttonRef, pendingOpen, onCancel);
 
   return (
     <AdvancedSearchTriggerButton

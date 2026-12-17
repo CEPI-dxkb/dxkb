@@ -4,6 +4,7 @@ import {
   barNodeRadius,
   columnNodeRatio,
 } from "@/components/search/all-types/timeline-node";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /** The DOM id of a data type's card, the target of a timeline jump. */
 export function sectionAnchorId(id: string): string {
@@ -34,10 +35,6 @@ export interface Jump {
   distance: number;
   position: number;
   down: boolean;
-}
-
-export function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function docTop(element: HTMLElement, container: HTMLElement): number {

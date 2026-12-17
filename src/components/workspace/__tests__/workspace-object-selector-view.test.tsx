@@ -1,51 +1,54 @@
-import { createRef, type RefObject } from "react";
+import { createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { WorkspaceObjectSelectorView } from "../workspace-object-selector-view";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";
 
-function renderView(
-  objects: WorkspaceObject[],
-  overrides: Partial<
-    React.ComponentProps<typeof WorkspaceObjectSelectorView>
-  > = {},
-) {
+type ViewProps = React.ComponentProps<typeof WorkspaceObjectSelectorView>;
+
+function renderView(objects: WorkspaceObject[], overrides: Partial<ViewProps> = {}) {
   const onObjectClick = vi.fn();
-  const itemRefs = { current: [] } as RefObject<(HTMLButtonElement | null)[]>;
+  const inputRef = createRef<HTMLDivElement>();
   const consoleError = vi.mocked(console.error);
   consoleError.mockClear();
+  let props: ViewProps = {
+    placeholder: "Search workspace objects",
+    validationError: null,
+    inputValue: "",
+    searchQuery: "",
+    objects,
+    loading: false,
+    error: null,
+    showDropdown: false,
+    highlightedIndex: -1,
+    inputRef,
+    inputElementRef: createRef<HTMLInputElement>(),
+    dropdownRef: createRef<HTMLDivElement>(),
+    itemRefs: { current: [] },
+    onInputChange: vi.fn(),
+    onInputFocus: vi.fn(),
+    onInputKeyDown: vi.fn(),
+    onToggleDropdown: vi.fn(),
+    onObjectClick,
+    onObjectHighlight: vi.fn(),
+  };
+  // The anchor ref attaches after the portal's mount layout effect, so the list opens on a rerender as in the app.
+  const renderResult = render(<WorkspaceObjectSelectorView {...props} />);
+  const setProps = (next: Partial<ViewProps>) => {
+    props = { ...props, ...next };
+    renderResult.rerender(<WorkspaceObjectSelectorView {...props} />);
+  };
+  setProps({ showDropdown: true, ...overrides });
 
-  const renderResult = render(
-    <WorkspaceObjectSelectorView
-      placeholder="Search workspace objects"
-      validationError={null}
-      inputValue=""
-      searchQuery=""
-      objects={objects}
-      loading={false}
-      error={null}
-      showDropdown
-      highlightedIndex={-1}
-      dropdownLayout={{
-        openUpward: false,
-        maxHeight: 640,
-        rect: { top: 20, left: 20, width: 400 },
-      }}
-      inputRef={createRef<HTMLDivElement>()}
-      inputElementRef={createRef<HTMLInputElement>()}
-      dropdownRef={createRef<HTMLDivElement>()}
-      itemRefs={itemRefs}
-      onInputChange={vi.fn()}
-      onInputFocus={vi.fn()}
-      onInputKeyDown={vi.fn()}
-      onToggleDropdown={vi.fn()}
-      onObjectClick={onObjectClick}
-      onObjectHighlight={vi.fn()}
-      {...overrides}
-    />,
-  );
-
-  return { consoleError, onObjectClick, ...renderResult };
+  return { consoleError, onObjectClick, inputRef, setProps, ...renderResult };
 }
+
+const readsObject = {
+  id: "object-id",
+  name: "reads.fq",
+  path: "/alice@bvbrc/home/reads.fq",
+  type: "reads",
+  isDirectory: false,
+} satisfies WorkspaceObject;
 
 describe("WorkspaceObjectSelectorView", () => {
   it("renders and selects distinct paths that share a backend id without key errors", () => {
@@ -67,7 +70,9 @@ describe("WorkspaceObjectSelectorView", () => {
     ] satisfies WorkspaceObject[];
     const { consoleError, onObjectClick } = renderView(objects);
 
-    expect(screen.getByRole("listbox")).toHaveClass("z-50");
+    const listbox = screen.getByRole("listbox");
+    expect(listbox).toHaveClass("z-50");
+    expect(listbox.style.getPropertyValue("--dropdown-max-height")).toBe("640px");
     expect(screen.getByRole("option", { name: /first\.fq/i })).toBeVisible();
     expect(screen.getByRole("option", { name: /second\.fq/i })).toBeVisible();
     fireEvent.click(screen.getByRole("option", { name: /second\.fq/i }));
@@ -84,58 +89,39 @@ describe("WorkspaceObjectSelectorView", () => {
   });
 
   it("keeps option focus on the combobox and exposes only a rendered active option", () => {
-    const objects = [
-      {
-        id: "object-id",
-        name: "reads.fq",
-        path: "/alice@bvbrc/home/reads.fq",
-        type: "reads",
-        isDirectory: false,
-      },
-    ] satisfies WorkspaceObject[];
-    const { rerender } = renderView(objects, {
+    const { setProps } = renderView([readsObject], {
       listboxId: "workspace-listbox",
       highlightedIndex: 0,
     });
 
+    expect(screen.getByRole("listbox")).toHaveAttribute("id", "workspace-listbox");
     expect(screen.getByRole("option")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByRole("combobox")).toHaveAttribute(
       "aria-activedescendant",
       "workspace-listbox-option-0",
     );
 
-    rerender(
-      <WorkspaceObjectSelectorView
-        placeholder="Search workspace objects"
-        validationError={null}
-        inputValue=""
-        searchQuery=""
-        objects={objects}
-        loading={false}
-        error={null}
-        showDropdown={false}
-        highlightedIndex={0}
-        dropdownLayout={{
-          openUpward: false,
-          maxHeight: 640,
-          rect: { top: 20, left: 20, width: 400 },
-        }}
-        listboxId="workspace-listbox"
-        inputRef={createRef<HTMLDivElement>()}
-        inputElementRef={createRef<HTMLInputElement>()}
-        dropdownRef={createRef<HTMLDivElement>()}
-        itemRefs={{ current: [] }}
-        onInputChange={vi.fn()}
-        onInputFocus={vi.fn()}
-        onInputKeyDown={vi.fn()}
-        onToggleDropdown={vi.fn()}
-        onObjectClick={vi.fn()}
-        onObjectHighlight={vi.fn()}
-      />,
-    );
+    setProps({ showDropdown: false });
 
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox")).not.toHaveAttribute(
       "aria-activedescendant",
     );
+  });
+
+  it("opens upward against the input with the upward cap when the space below is short", () => {
+    const { inputRef, setProps } = renderView([readsObject], { showDropdown: false });
+    const anchor = inputRef.current;
+    if (!anchor) throw new Error("input anchor not mounted");
+    vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 10, y: window.innerHeight - 100, width: 300, height: 40 }),
+    );
+
+    setProps({ showDropdown: true });
+
+    const listbox = screen.getByRole("listbox");
+    expect(listbox).toHaveClass("bottom-(--dropdown-bottom)");
+    expect(listbox.style.getPropertyValue("--dropdown-bottom")).toBe("104px");
+    expect(listbox.style.getPropertyValue("--dropdown-max-height")).toBe("360px");
   });
 });

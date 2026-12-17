@@ -2,10 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, Copy, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { ChevronRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
 import {
@@ -21,10 +18,10 @@ import {
   type ScalarValue,
   type SchedulerRow,
 } from "@/lib/jobs/job-details";
-import { cn, downloadBlob } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
-import { copyText } from "@/lib/clipboard";
 import { PathText } from "./job-details-facts";
+import { TextPaneActions } from "./text-pane-actions";
 
 type ParametersMode = "readable" | "json";
 
@@ -343,7 +340,6 @@ function ReadableParameters({ task }: { task: JobListItem }) {
  * JSON, Wrap lines on JSON, Copy and Download of the JSON).
  */
 export function JobDetailsParameters({ task }: { task: JobListItem }) {
-  const wrapId = useId();
   const [mode, setMode] = useState<ParametersMode>("readable");
   const [wrap, setWrap] = useState(true);
   const json = JSON.stringify(task.parameters, null, 2);
@@ -368,48 +364,15 @@ export function JobDetailsParameters({ task }: { task: JobListItem }) {
             </TabsList>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
-            {mode === "json" ? (
-              <div className="flex items-center gap-2">
-                <Switch
-                  id={wrapId}
-                  size="sm"
-                  checked={wrap}
-                  onCheckedChange={setWrap}
-                />
-                <Label htmlFor={wrapId} variant="caption">
-                  Wrap lines
-                </Label>
-              </div>
-            ) : null}
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!hasParameters}
-                onClick={() => {
-                  copyText("Parameters", json);
-                }}
-              >
-                <Copy data-icon="inline-start" aria-hidden="true" />
-                Copy
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!hasParameters}
-                onClick={() => {
-                  downloadBlob(
-                    new Blob([json], { type: "application/json" }),
-                    `job-${task.id}-parameters.json`,
-                  );
-                }}
-              >
-                <Download data-icon="inline-start" aria-hidden="true" />
-                Download
-              </Button>
-            </div>
+            <TextPaneActions
+              wrap={wrap}
+              onWrapChange={setWrap}
+              showWrap={mode === "json"}
+              text={hasParameters ? json : undefined}
+              copyLabel="Parameters"
+              fileName={`job-${task.id}-parameters.json`}
+              mimeType="application/json"
+            />
           </div>
         </div>
         <TabsContent value="readable" className="flex min-h-0 flex-1 flex-col">

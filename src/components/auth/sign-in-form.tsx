@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useForm } from "@tanstack/react-form";
-import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
+import { Loader2, Lock, User } from "lucide-react";
 import * as z from "@/lib/zod-mini";
 
 import { AuthSubmitError } from "@/components/auth/auth-submit-error";
@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { PasswordInput } from "@/components/settings/password-input";
 import { FieldErrors, FieldItem } from "@/components/ui/tanstack-form";
 import { useAuthActions } from "@/lib/auth/provider";
 import { safePostAuthDestination } from "@/lib/auth/redirect";
@@ -59,7 +59,6 @@ export function SignInForm({
 }: SignInFormProps) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [showPassword, setShowPassword] = useState(false);
   // Stays true once sign-in worked: the page is about to change, so the button must not re-arm.
   const [done, setDone] = useState(false);
   const { signIn } = useAuthActions();
@@ -151,41 +150,21 @@ export function SignInForm({
                   </Link>
                 </p>
               </div>
-              <InputGroup variant={fieldVariant}>
-                <InputGroupInput
-                  id={passwordId}
-                  name={field.name}
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Enter your password"
-                  value={field.state.value}
-                  onChange={(e) => {
-                    field.handleChange(e.target.value);
-                  }}
-                  onBlur={field.handleBlur}
-                  required
-                />
-                <InputGroupAddon align="inline-start">
-                  <Lock />
-                </InputGroupAddon>
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    size="icon-xs"
-                    onClick={() => {
-                      setShowPassword(!showPassword);
-                    }}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" />
-                    ) : (
-                      <Eye className="size-4" />
-                    )}
-                    <span className="sr-only">
-                      {showPassword ? "Hide password" : "Show password"}
-                    </span>
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
+              <PasswordInput
+                id={passwordId}
+                name={field.name}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={field.state.value}
+                onChange={(e) => {
+                  field.handleChange(e.target.value);
+                }}
+                onBlur={field.handleBlur}
+                label="password"
+                required
+                variant={fieldVariant}
+                leadingIcon={<Lock />}
+              />
               <FieldErrors field={field} />
             </FieldItem>
           )}

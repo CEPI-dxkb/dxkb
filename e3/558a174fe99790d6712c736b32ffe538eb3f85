@@ -1,0 +1,163 @@
+docs/architecture.md
+  s_f5bc8975cfd981::t_2ca962bb023826 39,96,244,260,276,297
+src/app/api/data/[resource]/download/__tests__/route.test.ts
+  s_f5bc8975cfd981::t_2c5e2ffc2778c6 117,162
+src/app/api/data/[resource]/download/route.ts
+  s_f5bc8975cfd981::t_906771da991e40 2,122
+src/app/api/services/workspace/route.ts
+  s_f5bc8975cfd981::t_942f5d7b3dcc15 3,6,13,20
+src/app/api/workspace/public/route.ts
+  s_f5bc8975cfd981::t_c0540fb728bb60 3,6,32
+src/app/api/workspace/resolve-download.ts
+  s_f5bc8975cfd981::t_133c1bc37a5954 12,14-18,73,140-143
+src/app/services/(phylogenomics)/viral-genome-tree/use-viral-genome-tree.ts
+  s_f5bc8975cfd981::t_c26e8d6c52387f 26,309
+src/app/services/(protein-tools)/gene-protein-tree/gene-protein-tree-input.tsx
+  s_f5bc8975cfd981::t_09e0c4f1ebe103 28,126
+src/app/services/(protein-tools)/meta-cats/page.tsx
+  s_f5bc8975cfd981::t_25e75fa4bb03a9 85,832
+src/app/services/(protein-tools)/vaxpipe/components/pipeline-canvas.tsx
+  s_f5bc8975cfd981::t_95f4e8f25eb56d 34,211
+src/app/services/(protein-tools)/vaxpipe/components/review-step.tsx
+  s_f5bc8975cfd981::t_574fcbae985d00 18,20,46,85
+src/app/viewer/msa/[[...path]]/msa-viewer.tsx
+  s_f5bc8975cfd981::t_a6e438ed99bf35 36,140
+src/app/viewer/report/[[...path]]/page.tsx
+  s_f5bc8975cfd981::t_87043aeff951c6 14,37,63
+src/app/workspace/home/[[...path]]/page.tsx
+  s_f5bc8975cfd981::t_251ace685e00c0 1,9
+src/app/workspace/shared/[[...path]]/page.tsx
+  s_f5bc8975cfd981::t_62eef723ac0b44 1,9
+src/components/compare-region/compare-region-command-bar.tsx
+  s_f5bc8975cfd981::t_301bb2ae46dd09 29
+src/components/workspace/__tests__/create-dialogs-failure.test.tsx
+  s_f5bc8975cfd981::t_d4bef777d1fc2a 6,68-69,72,75-76,79,149-170
+src/components/workspace/__tests__/delete-confirm-folder-check.test.tsx
+  s_f5bc8975cfd981::t_31428dd7fa490e 77
+src/components/workspace/__tests__/edit-type-dialog.test.tsx
+  s_f5bc8975cfd981::t_f944eea35f10c9 1-52
+src/components/workspace/__tests__/workspace-dialogs-lazy-imports.test.ts
+  s_f5bc8975cfd981::t_bd29e68ad07b7e 12
+src/components/workspace/__tests__/workspace-dialogs.test.tsx
+  s_f5bc8975cfd981::t_7b1508e69c2238 173
+src/components/workspace/create-named-dialog.tsx
+  s_f5bc8975cfd981::t_87946e09246903 16-17,20-21,26-27,29,31-32,34,37,41,47,52-53,57,61,63,66-67,69,72,109,117,119-120,122,124
+src/components/workspace/edit-type-dialog.tsx
+  s_f5bc8975cfd981::t_e1db00c06b2eb7 21,27,40,42,44,46-47,50-51,64,75-81,101,104
+src/components/workspace/file-viewer/file-viewer-content.tsx
+  s_f5bc8975cfd981::t_cb9340401d0eef 7,39
+src/components/workspace/file-viewer/viewers/__tests__/svg-viewer.test.tsx
+  s_f5bc8975cfd981::t_edcfe1e244d0ab 4-5,20,26
+src/components/workspace/file-viewer/viewers/iframe-viewer.tsx
+  s_f5bc8975cfd981::t_2fbbbc0760218e 4,19
+src/components/workspace/file-viewer/viewers/svg-viewer.tsx
+  s_f5bc8975cfd981::t_02be2a12b118bc 8,47
+src/components/workspace/folder-picker/folder-picker-dialog.tsx
+  s_f5bc8975cfd981::t_c3d03566b53243 29
+src/components/workspace/folder-picker/folder-picker-preview.tsx
+  s_f5bc8975cfd981::t_222b7c179c0498 27-30
+src/components/workspace/lazy-workspace-dialogs.tsx
+  s_f5bc8975cfd981::t_815d777bc2686e 6,14-15,19-20,56,59,62,64
+src/components/workspace/workspace-browser.tsx
+  s_f5bc8975cfd981::t_a9bdce1c949fc7 12,321
+src/components/workspace/workspace-dialogs.tsx
+  s_f5bc8975cfd981::t_ebab600d8adfa4 9,52,115-116,119,124-125,128
+src/components/workspace/workspace-file-table.tsx
+  s_f5bc8975cfd981::t_8009b0b17114d7 26,193,267,320,335,356,421
+src/components/workspace/workspace-job-action-bar.tsx
+  s_f5bc8975cfd981::t_f0b4911f9a5ffb 3,43,90
+src/components/workspace/workspace-object-selector.tsx
+  s_f5bc8975cfd981::t_77d9814595ee1f 14-17,23,319
+src/components/workspace/workspace-panel.tsx
+  s_f5bc8975cfd981::t_ce14f87702aeb1 29,41-44,333-334,340,342-344
+src/hooks/services/workspace/__tests__/use-workspace-dialog-handlers.test.tsx
+  s_f5bc8975cfd981::t_a62d652debea83 334,338,341,344-345,356-385
+src/hooks/services/workspace/use-shared-with-user.ts
+  s_f5bc8975cfd981::t_a0832bc371383e 6,57
+src/hooks/services/workspace/use-update-object-type.ts
+  s_f5bc8975cfd981::t_6061072075fc9d 1-40
+src/hooks/services/workspace/use-workspace-dialog-handlers.ts
+  s_f5bc8975cfd981::t_a6b7f900197f91 21,171-173,266-267,269-270,278
+src/hooks/services/workspace/use-workspace-directory.ts
+  s_f5bc8975cfd981::t_645ac7504a21ed 8-11,57,85-87
+src/hooks/services/workspace/use-workspace-file-text.ts
+  s_f5bc8975cfd981::t_303cd709eb605f 9,27
+src/hooks/services/workspace/use-workspace-filtered-items.ts
+  s_f5bc8975cfd981::t_a01d99005514c0 7,11
+src/hooks/services/workspace/use-workspace-selection.ts
+  s_f5bc8975cfd981::t_2a984821e83657 8,60,65,74,123
+src/lib/api/__tests__/content-disposition.test.ts
+  s_f5bc8975cfd981::t_78b41c892958d2 1-42
+src/lib/api/content-disposition.ts
+  s_f5bc8975cfd981::t_b4429055fc80ff 1-10,12
+src/lib/forms/(protein-tools)/proteome-comparison/proteome-comparison-form-utils.ts
+  s_f5bc8975cfd981::t_a8851f068d91fe 6,34,44,57
+src/lib/forms/(protein-tools)/vaxpipe/vaxpipe-form-utils.ts
+  s_f5bc8975cfd981::t_8e2cb083392911 15,115
+src/lib/forms/(viral-tools)/sars-cov2-wastewater-analysis/sars-cov2-wastewater-analysis-form-utils.ts
+  s_f5bc8975cfd981::t_5b5a89dcd7bb26 8,25
+src/lib/forms/service-library-rules.ts
+  s_f5bc8975cfd981::t_5c3a431677ceb6 7,16
+src/lib/forms/tanstack-library-selection.ts
+  s_f5bc8975cfd981::t_cfe6c9dd6c9710 4,70,74
+src/lib/protein-structure-view/mode.ts
+  s_f5bc8975cfd981::t_b839a9e21f83b8 3,145
+src/lib/protein-structure-view/source.ts
+  s_f5bc8975cfd981::t_6f827d1bce2c18 6,48,76
+src/lib/recent-workspace-folders.ts
+  s_f5bc8975cfd981::t_74b857051cc69f 2,14
+src/lib/services/workspace/__tests__/path-utils.test.ts
+  s_f5bc8975cfd981::t_4c14e7365aa660 9,11,17,20,559-613
+src/lib/services/workspace/__tests__/server-rpc.test.ts
+  s_f5bc8975cfd981::t_25f29a25a868e6 1-55
+src/lib/services/workspace/__tests__/type-names.test.ts
+  s_f5bc8975cfd981::t_b4ad4639bb0a62 11,43-67
+src/lib/services/workspace/adapters/http-workspace-repository.ts
+  s_f5bc8975cfd981::t_941c6b104f3a6e 16-20,328
+src/lib/services/workspace/adapters/in-memory-workspace-repository.ts
+  s_f5bc8975cfd981::t_5a54bad43f1597 22,198,241,273,316,378,405,430,442,489,527,574-576
+src/lib/services/workspace/adapters/parsers.ts
+  s_f5bc8975cfd981::t_ade67e125863d6 3,70
+src/lib/services/workspace/helpers.ts
+  s_f5bc8975cfd981::t_4d20f04a25e7e2 2,70,282
+src/lib/services/workspace/own-workspace-redirect.ts
+  s_f5bc8975cfd981::t_2301c56ebf658f 1-25
+src/lib/services/workspace/path-utils.ts
+  s_f5bc8975cfd981::t_4197876cba1f66 6,56-67,69
+src/lib/services/workspace/picker-views.ts
+  s_f5bc8975cfd981::t_70d8d45e2ff48e 11-16
+src/lib/services/workspace/realm.ts
+  s_f5bc8975cfd981::t_25102441abaa9c 1-6,9,12
+src/lib/services/workspace/server-rpc.ts
+  s_f5bc8975cfd981::t_5dc93e59c64e99 26-48,52
+src/lib/services/workspace/type-names.ts
+  s_f5bc8975cfd981::t_ae8a632e33e746 1,110-133
+src/lib/services/workspace/workspace-errors.ts
+  s_f5bc8975cfd981::t_3a57c75fad6bc5 61
+src/lib/vaxpipe/gowe-payload.ts
+  s_f5bc8975cfd981::t_641855abfc8fa0 4,137
+src/lib/vaxpipe/results/manifest.ts
+  s_f5bc8975cfd981::t_33b6248d0ce222 12,98
+src/lib/vaxpipe/run-list.ts
+  s_f5bc8975cfd981::t_e0bfde7a9a3a71 9,19
+src/lib/workspace/__tests__/table-selection.test.ts
+  s_f5bc8975cfd981::t_1e07b12bd1608e 2,6,8,12,16,20,24,43,73,81,88,95,105,112
+src/lib/workspace/table-selection.ts
+  s_f5bc8975cfd981::t_3a8f4e85dd57f4 3,26,37,43,55,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3558a174fe99790d6712c736b32ffe538eb3f85",
+  "prompts": {},
+  "sessions": {
+    "s_f5bc8975cfd981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2189c685-6cfd-4f32-94f5-4e3cc7cc6d16",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Chris Escobar <chrescobar@uchicago.edu>"
+    }
+  }
+}

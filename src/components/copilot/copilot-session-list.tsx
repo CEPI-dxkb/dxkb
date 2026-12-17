@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -221,21 +221,14 @@ export function CopilotSessionList({
   if (sessions.isError) {
     return (
       <div className="p-2">
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden />
-          <AlertDescription>
-            <p>{sessions.error.message}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void sessions.refetch();
-              }}
-            >
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          error={sessions.error}
+          fallback="The chats could not be loaded."
+          retrying={sessions.isFetching}
+          onRetry={() => {
+            void sessions.refetch();
+          }}
+        />
       </div>
     );
   }

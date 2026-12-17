@@ -61,6 +61,9 @@ export const activeJobStatuses: readonly string[] = [
   ...runningJobStatuses,
 ];
 
+export const outputErrorFallback =
+  "The job service did not return this output.";
+
 /** Sum a status-count summary over a group of statuses; a missing key counts 0. */
 export function sumStatusCounts(
   summary: Readonly<Record<string, number | undefined>> | undefined,

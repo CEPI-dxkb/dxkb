@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResourceChildCollection } from "@/components/views/resource-child-collection";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { DataRepository } from "@/lib/data-api";
 import { keywordQuery } from "@/lib/data-api/keyword-terms";
@@ -14,7 +14,6 @@ import {
   experimentCollectionScopeRql,
   maxBiosetScopeExperiments,
 } from "@/lib/experiment-view";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { CollectionState } from "@/lib/views/collection-state";
 
 const repository = new DataRepository();
@@ -88,21 +87,13 @@ export function ExperimentBiosetCollection({
   if (scopeRetry.error) {
     return (
       <div className="p-4">
-        <Alert variant="destructive">
-          <AlertTitle>Could not load biosets</AlertTitle>
-          <AlertDescription>
-            <p>
-              {formatUserFacingErrorMessage(
-                scopeRetry.error,
-                genericScopeErrorMessage,
-              )}
-            </p>
-            <QueryRetryButton
-              retrying={scopeRetry.retrying}
-              onRetry={scopeRetry.retry}
-            />
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          title="Could not load biosets"
+          error={scopeRetry.error}
+          fallback={genericScopeErrorMessage}
+          retrying={scopeRetry.retrying}
+          onRetry={scopeRetry.retry}
+        />
       </div>
     );
   }

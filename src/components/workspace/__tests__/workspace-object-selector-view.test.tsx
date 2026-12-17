@@ -138,4 +138,26 @@ describe("WorkspaceObjectSelectorView", () => {
       "aria-activedescendant",
     );
   });
+  it("says why the list failed to load and offers a Retry that asks again", () => {
+    const onRetry = vi.fn();
+    renderView([], { error: "Gateway timeout", onRetry });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to load workspace objects: Gateway timeout",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("announces the loading state, and says nothing matched for an empty list", () => {
+    const { unmount } = renderView([], { loading: true });
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    unmount();
+
+    renderView([], { searchQuery: "zzz" });
+    expect(
+      screen.getByText("No objects found matching your search"),
+    ).toBeInTheDocument();
+  });
 });

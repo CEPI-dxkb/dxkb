@@ -10,11 +10,10 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import type { DeleteFolderCheck } from "@/hooks/services/workspace/use-delete-folder-check";
 import { workspaceErrorMessage } from "@/lib/services/workspace/workspace-errors";
 
@@ -84,22 +83,16 @@ export function DeleteConfirmDialog({
           </p>
         )}
         {folderCheck.status === "unknown" && (
-          <Alert variant="destructive" size="sm">
-            <AlertTitle>Couldn&apos;t check whether {folderSubject} empty</AlertTitle>
-            <AlertDescription>
-              <p>
-                {workspaceErrorMessage(
-                  folderCheck.error,
-                  "The workspace service returned an error.",
-                )}
-              </p>
-              <QueryRetryButton
-                variant="outline-foreground"
-                retrying={folderCheck.retrying}
-                onRetry={folderCheck.retry}
-              />
-            </AlertDescription>
-          </Alert>
+          <RetryAlert
+            size="sm"
+            title={`Couldn't check whether ${folderSubject} empty`}
+            message={workspaceErrorMessage(
+              folderCheck.error,
+              "The workspace service returned an error.",
+            )}
+            retrying={folderCheck.retrying}
+            onRetry={folderCheck.retry}
+          />
         )}
         {requiresAcknowledgment && (
           <div className="flex items-center gap-2">

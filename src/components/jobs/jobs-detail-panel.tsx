@@ -17,7 +17,11 @@ import { LogSection } from "@/components/detail-panel/log-section";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import { activeJobStatuses, statusConfig } from "@/lib/jobs/constants";
+import {
+  activeJobStatuses,
+  outputErrorFallback,
+  statusConfig,
+} from "@/lib/jobs/constants";
 import {
   formatDuration,
   getOutputFile,
@@ -31,8 +35,6 @@ import { serviceDisplayName } from "@/lib/services/service-names";
 import { formatDate } from "@/lib/services/workspace/helpers";
 import { formatUserFacingErrorMessage } from "@/lib/utils";
 import type { JobListItem } from "@/types/workspace";
-
-const outputErrorFallback = "The job service did not return this output.";
 
 /** One output stream of a BV-BRC job. It reads the log only while its section is open. */
 function JobOutputSection({

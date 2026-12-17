@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoPanel } from "@/components/detail-panel/info-panel";
-import { QueryRetryButton } from "./query-retry-button";
 import { useCollectionToolbarLayout } from "./collection-filters/toolbar-layout";
 import {
   ResourceFilterBar,
@@ -843,18 +843,13 @@ export function ResourceCollection<Row extends DataTableRow>({
   );
 
   const collectionAlert = collectionError ? (
-    <Alert variant="destructive" aria-busy={rowsRetrying || undefined}>
-      <AlertTitle>Could not load {profile.label.toLowerCase()}</AlertTitle>
-      <AlertDescription>
-        <p>
-          {formatUserFacingErrorMessage(
-            collectionError,
-            genericCollectionErrorMessage,
-          )}
-        </p>
-        <QueryRetryButton retrying={rowsRetrying} onRetry={rowsRetry.retry} />
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      title={`Could not load ${profile.label.toLowerCase()}`}
+      error={collectionError}
+      fallback={genericCollectionErrorMessage}
+      retrying={rowsRetrying}
+      onRetry={rowsRetry.retry}
+    />
   ) : null;
   const belowToolbarAction = toolbarLayout.actionErrorBelowToolbar
     ? actionAlert

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import {
   AutocompleteContent,
   AutocompleteEmpty,
@@ -12,7 +12,6 @@ import {
   AutocompleteStatus,
 } from "@/components/ui/autocomplete";
 import { optionDisplayCap, optionLabel, type SelectOption } from "@/components/search/option-filter";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { formatInteger } from "@/lib/number-format";
 
 /** The placeholder and list message while the options load. */
@@ -211,12 +210,14 @@ export function ControlMessages({
         </span>
       )}
       {error && onRetry && (
-        <Alert variant="destructive" size="sm" className="mt-2">
-          <AlertDescription>
-            <p id={ids.error}>{error}</p>
-            <QueryRetryButton retrying={retrying} onRetry={onRetry} size="xs" variant="outline-foreground" />
-          </AlertDescription>
-        </Alert>
+        <RetryAlert
+          size="sm"
+          retrySize="xs"
+          className="mt-2"
+          message={<span id={ids.error}>{error}</span>}
+          retrying={retrying}
+          onRetry={onRetry}
+        />
       )}
       {error && !onRetry && (
         <p id={ids.error} className="mt-2 text-xs text-destructive">

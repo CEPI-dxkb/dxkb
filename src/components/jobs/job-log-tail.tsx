@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import {
   Collapsible,
   CollapsibleContent,
@@ -11,10 +11,9 @@ import {
 } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CodeMirrorText } from "@/components/workspace/file-viewer/viewers/codemirror-text";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { useJobOutput } from "@/hooks/services/jobs/use-job-detail";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
+import { outputErrorFallback } from "@/lib/jobs/constants";
 
 export type OutputType = "stdout" | "stderr";
 
@@ -38,6 +37,24 @@ export const outputLabels: Record<OutputType, string> = {
   stdout: "Standard output",
   stderr: "Error output",
 };
+
+export function JobOutputError({
+  outputType,
+  retry,
+}: {
+  outputType: OutputType;
+  retry: { error: unknown; retrying: boolean; retry: () => void };
+}) {
+  return (
+    <RetryAlert
+      title={`Could not load the ${outputLabels[outputType].toLowerCase()}`}
+      error={retry.error}
+      fallback={outputErrorFallback}
+      retrying={retry.retrying}
+      onRetry={retry.retry}
+    />
+  );
+}
 
 /**
  * The number of the line that holds `text[index]`, counting line breaks as CodeMirror does (`\n`, `\r\n` and a lone
@@ -178,21 +195,7 @@ function LogSection({
   let body: ReactNode;
   if (outputRetry.error) {
     body = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load the {label.toLowerCase()}</AlertTitle>
-        <AlertDescription>
-          <p>
-            {formatUserFacingErrorMessage(
-              outputRetry.error,
-              "The job service did not return this output.",
-            )}
-          </p>
-          <QueryRetryButton
-            retrying={outputRetry.retrying}
-            onRetry={outputRetry.retry}
-          />
-        </AlertDescription>
-      </Alert>
+      <JobOutputError outputType={outputType} retry={outputRetry} />
     );
   } else if (output.data === undefined) {
     body = (

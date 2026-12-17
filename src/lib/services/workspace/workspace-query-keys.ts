@@ -62,6 +62,10 @@ export const workspaceQueryKeys = {
 export const workspaceFileTextKey = (path: string) =>
   ["workspace-file-text", path] as const;
 
+/** The CSV viewer's parsed preview of a file (its first 5 MB), under `workspaceFileTextKey` so both leave the workspace root alone. */
+export const workspaceCsvPreviewKey = (path: string) =>
+  [...workspaceFileTextKey(path), "csv-preview"] as const;
+
 /**
  * Invalidates everything under the workspace root; pass a more specific key for
  * narrow invalidations.

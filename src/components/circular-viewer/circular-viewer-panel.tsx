@@ -4,17 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { RetryAlert } from "@/components/errors/retry-alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { useRetryKeepingError } from "@/components/views/use-retry-keeping-error";
 import { circularViewerQueryKeys, loadContigs } from "@/lib/circular-viewer/client";
 import { maxContigs } from "@/lib/circular-viewer/contract";
 import { buildGenomeLayout } from "@/lib/circular-viewer/layout";
 import { initialTrackState, trackReducer } from "@/lib/circular-viewer/track-state";
 import { exportSvgFigure } from "@/lib/svg-figure-export";
-import { formatUserFacingErrorMessage } from "@/lib/utils";
 import { CircularViewerFigure } from "./circular-viewer-figure";
 import { CircularViewerTrackList } from "./circular-viewer-track-list";
 import { CustomTrackForm } from "./custom-track-form";
@@ -60,13 +58,13 @@ export function CircularViewerPanel({ genomeId }: CircularViewerPanelProps) {
 
   if (loadRetry.error) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load the Circular Viewer</AlertTitle>
-        <AlertDescription>
-          <p>{formatUserFacingErrorMessage(loadRetry.error, "Failed to load this genome's sequences.")}</p>
-          <QueryRetryButton retrying={loadRetry.retrying} onRetry={loadRetry.retry} />
-        </AlertDescription>
-      </Alert>
+      <RetryAlert
+        title="Could not load the Circular Viewer"
+        error={loadRetry.error}
+        fallback="Failed to load this genome's sequences."
+        retrying={loadRetry.retrying}
+        onRetry={loadRetry.retry}
+      />
     );
   }
   if (contigs.data === undefined) return <Skeleton className="h-96" />;

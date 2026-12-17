@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { Loader2Icon } from "lucide-react";
 
-import { LookupErrorAlert } from "@/components/services/lookup-error-alert";
+import { SuggestionListStatus } from "@/components/shared/suggestion-list-status";
 import type { TaxonomyItem } from "@/types";
 
 interface TaxonomySuggestionContentProps {
@@ -27,50 +26,35 @@ export function TaxonomySuggestionContent({
   renderSecondary,
   onSelect,
 }: TaxonomySuggestionContentProps) {
-  if (error) {
-    return (
-      <div className="p-2">
-        <LookupErrorAlert message={error} onRetry={onRetry} />
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-4">
-        <Loader2Icon className="mr-2 size-4 animate-spin" />
-        <span className="text-sm text-muted-foreground">Searching...</span>
-      </div>
-    );
-  }
-
-  if (results.length === 0) {
-    return (
-      <p className="py-4 text-center text-sm text-muted-foreground">
-        {emptyMessage}
-      </p>
-    );
-  }
-
-  return results.map((item) => (
-    <button
-      type="button"
-      key={item.taxon_id}
-      className="flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent"
-      onClick={() => {
-        onSelect(item);
-      }}
+  return (
+    <SuggestionListStatus
+      loading={loading}
+      error={error}
+      onRetry={onRetry}
+      empty={results.length === 0}
+      emptyMessage={emptyMessage}
     >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">
-          {renderPrimary(item)}
-        </span>
-        {renderSecondary && (
-          <span className="block truncate text-xs text-muted-foreground">
-            {renderSecondary(item)}
+      {results.map((item) => (
+        <button
+          type="button"
+          key={item.taxon_id}
+          className="flex w-full cursor-pointer items-center justify-between p-2 text-left hover:bg-accent"
+          onClick={() => {
+            onSelect(item);
+          }}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">
+              {renderPrimary(item)}
+            </span>
+            {renderSecondary && (
+              <span className="block truncate text-xs text-muted-foreground">
+                {renderSecondary(item)}
+              </span>
+            )}
           </span>
-        )}
-      </span>
-    </button>
-  ));
+        </button>
+      ))}
+    </SuggestionListStatus>
+  );
 }

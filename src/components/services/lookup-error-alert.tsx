@@ -1,7 +1,4 @@
-import { CircleAlert } from "lucide-react";
-
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { RetryAlert } from "@/components/errors/retry-alert";
 
 interface LookupErrorAlertProps {
   message: string;
@@ -14,26 +11,12 @@ interface LookupErrorAlertProps {
  */
 export function LookupErrorAlert({ message, onRetry }: LookupErrorAlertProps) {
   return (
-    <Alert variant="destructive" size="sm">
-      <CircleAlert aria-hidden />
-      <AlertDescription>
-        <p>{message}</p>
-        {onRetry ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            // Keeps focus in the field so the suggestion list stays open to
-            // show what the retry finds.
-            onMouseDown={(event) => {
-              event.preventDefault();
-            }}
-            onClick={onRetry}
-          >
-            Retry
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <RetryAlert
+      size="sm"
+      retrySize="xs"
+      keepFocus
+      message={message}
+      onRetry={onRetry}
+    />
   );
 }

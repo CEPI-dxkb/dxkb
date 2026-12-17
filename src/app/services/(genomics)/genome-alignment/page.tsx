@@ -6,6 +6,7 @@ import { CircleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { QueryRetryButton } from "@/components/views/query-retry-button";
 import { ServiceHeader } from "@/components/services/service-header";
 import { serviceCatalog } from "@/lib/services/catalog";
 import { JobParamsDialog } from "@/components/services/job-params-dialog";
@@ -182,18 +183,13 @@ export default function GenomeAlignmentServicePage() {
                   : "Remove any that no longer exist before you submit."}
               </p>
               {unverified.error ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isVerifying}
-                  onClick={() => {
+                <QueryRetryButton
+                  variant="outline-foreground"
+                  retrying={isVerifying}
+                  onRetry={() => {
                     restoreGenomes(genomesRef.current.map((genome) => genome.genome_id));
                   }}
-                >
-                  {isVerifying ? <Spinner /> : null}
-                  Retry
-                </Button>
+                />
               ) : null}
             </AlertDescription>
           </Alert>

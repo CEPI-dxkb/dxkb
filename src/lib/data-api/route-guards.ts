@@ -1,6 +1,13 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { readSession } from "@/lib/auth/server/session";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import type { ServerDataRepository } from "./repository";
+import {
+  dataApiErrorResponse,
+  dataApiNotConfiguredMessage,
+} from "./route-errors";
+import { resolveServerDataRepository } from "./server-policy";
 
 /**
  * Admission checks shared by the Data API routes, so a rate-limited or
@@ -38,6 +45,106 @@ export function rateLimitedResponse(
       },
     },
   );
+}
+
+/** `Vary: Cookie` stays on both branches: a private response becomes shareable once the caller signs out. */
+export async function anonymousCacheHeaders(
+  publicValue = "public, max-age=300, s-maxage=3600",
+  allowPublic = true,
+): Promise<Record<string, string>> {
+  const publicCache =
+    allowPublic &&
+    process.env.E2E_MOCK_ENABLED !== "1" &&
+    !(await readSession());
+  return {
+    "Cache-Control": publicCache ? publicValue : "private, no-store",
+    Vary: "Cookie",
+  };
+}
+
+interface DataOperationRouteSpec<Operation extends string> {
+  label: string;
+  unsupportedLabel?: string;
+  rateLimitLabel?: string;
+  scope: string;
+  operations: readonly Operation[];
+  rateLimits: Record<Operation, number>;
+  read: (
+    operation: Operation,
+    request: NextRequest,
+    repository: () => Promise<ServerDataRepository>,
+  ) => Promise<unknown>;
+}
+
+interface OperationRouteContext {
+  params: Promise<{ operation: string }>;
+}
+
+export function dataOperationRoute<Operation extends string>({
+  label,
+  unsupportedLabel = label.toLowerCase(),
+  rateLimitLabel = label,
+  scope,
+  operations,
+  rateLimits,
+  read,
+}: DataOperationRouteSpec<Operation>): (
+  request: NextRequest,
+  context: OperationRouteContext,
+) => Promise<NextResponse> {
+  const isOperation = (value: string): value is Operation =>
+    (operations as readonly string[]).includes(value);
+
+  // `readScope: "query"` keeps Next's data cache off; anonymous answers stay cacheable over HTTP.
+  async function repository(): Promise<ServerDataRepository> {
+    const resolved = await resolveServerDataRepository({
+      readScope: "query",
+      notConfigured: {
+        message: dataApiNotConfiguredMessage,
+        log: `${label} route is not configured: set NEXT_PUBLIC_DATA_API.`,
+      },
+    });
+    return resolved.repository;
+  }
+
+  async function answer(
+    request: NextRequest,
+    context: OperationRouteContext,
+  ): Promise<NextResponse> {
+    const { operation } = await context.params;
+    if (!isOperation(operation)) {
+      return NextResponse.json(
+        {
+          error: `Unsupported ${unsupportedLabel} operation: ${operation}`,
+          code: "not_found",
+        },
+        { status: 404 },
+      );
+    }
+    const blocked = rateLimitedResponse(request, {
+      scope,
+      bucket: operation,
+      max: rateLimits[operation],
+      windowMs: 60_000,
+      message: `Too many ${rateLimitLabel} requests. Please try again shortly.`,
+    });
+    if (blocked) return blocked;
+    try {
+      const data = await read(operation, request, repository);
+      return NextResponse.json(data, { headers: await anonymousCacheHeaders() });
+    } catch (error) {
+      return dataApiErrorResponse(error);
+    }
+  }
+
+  return async (request, context) => {
+    const response = await answer(request, context);
+    if (!response.headers.has("Cache-Control")) {
+      response.headers.set("Cache-Control", "private, no-store");
+      response.headers.set("Vary", "Cookie");
+    }
+    return response;
+  };
 }
 
 /**

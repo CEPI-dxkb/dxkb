@@ -3,8 +3,7 @@
  * The panel and the JBrowse adapters share these caches, so regions the panel loaded are what `getRegions` returns.
  */
 import { registerAccountCacheClear } from "@/lib/account-caches";
-import { httpFailure } from "@/lib/data-api/route-failure-client";
-import { toQueryString } from "@/lib/url";
+import { getOperationJson } from "@/lib/data-api/route-failure-client";
 import { BoundedCache } from "./bounded-cache";
 import { loadChunks } from "./chunks";
 import {
@@ -30,19 +29,6 @@ export const genomeBrowserQueryKeys = {
     [...genomeBrowserQueryKeys.all, "regions", genomeId] as const,
 };
 
-async function getJson<T>(
-  operation: string,
-  query: Record<string, string>,
-  subject: string,
-): Promise<T> {
-  const response = await fetch(
-    `${genomeBrowserBasePath}/${operation}?${toQueryString(new URLSearchParams(query))}`,
-    { credentials: "include" },
-  );
-  if (!response.ok) throw await httpFailure(response, subject);
-  return (await response.json()) as T;
-}
-
 const regionsCache = new BoundedCache<Promise<GenomeBrowserRegion[]>>({
   maxWeight: 20,
 });
@@ -65,7 +51,8 @@ export function loadGenomeBrowserRegions(
 ): Promise<GenomeBrowserRegion[]> {
   const cached = regionsCache.get(genomeId);
   if (cached) return cached;
-  const loading = getJson<GenomeBrowserRegionsResult>(
+  const loading = getOperationJson<GenomeBrowserRegionsResult>(
+    genomeBrowserBasePath,
     "regions",
     { genomeId },
     `Genome Browser sequences of ${genomeId}`,
@@ -96,7 +83,8 @@ export async function loadGenomeBrowserFeatures(
     start,
     end,
     fetchSpan: async (spanStart, spanEnd) => {
-      const result = await getJson<GenomeBrowserFeaturesResult>(
+      const result = await getOperationJson<GenomeBrowserFeaturesResult>(
+        genomeBrowserBasePath,
         "features",
         {
           genomeId: track.genomeId,
@@ -141,7 +129,8 @@ export async function loadGenomeBrowserSequence(
     start,
     end,
     fetchSpan: (spanStart, spanEnd) =>
-      getJson<GenomeBrowserSequenceResult>(
+      getOperationJson<GenomeBrowserSequenceResult>(
+        genomeBrowserBasePath,
         "sequence",
         {
           genomeId: sequence.genomeId,

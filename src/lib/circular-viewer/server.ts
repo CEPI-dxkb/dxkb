@@ -5,13 +5,13 @@ import "server-only";
  * in them is a validated genome id, an allowlist entry, percent-encoded keyword
  * text, or a `patric_id` that `patricIdPattern` accepts.
  */
-import { asInteger } from "@/lib/genome-browser/contract";
 import { DataApiError, type ServerDataRepository } from "@/lib/data-api/repository";
 import { DataApiValidationError } from "@/lib/data-api/resources";
+import { parseGenomeIdParam, requiredParam } from "@/lib/data-api/operation-params";
+import { rowDecimal, rowInteger, rowText } from "@/lib/data-api/row-values";
 import { keywordClauses } from "@/lib/data-api/rql";
 import { maxSelectedRows } from "@/lib/data-api/validation";
 import { cleanFeatureProduct } from "@/lib/feature-view/display";
-import { isGenomeId } from "@/lib/genome-view/schema";
 import {
   customFeatureTypes,
   customStrands,
@@ -38,33 +38,15 @@ import {
 } from "./contract";
 import { gcWindows } from "./gc";
 
-function requiredParam(params: URLSearchParams, name: string): string {
-  const value = params.get(name);
-  if (value === null || value === "") {
-    throw new DataApiValidationError(`${name} is required.`);
-  }
-  return value;
-}
-
-function parseGenomeId(params: URLSearchParams): string {
-  const value = requiredParam(params, "genomeId");
-  if (!isGenomeId(value)) {
-    throw new DataApiValidationError(
-      "genomeId must be a genome id such as 83332.12.",
-    );
-  }
-  return value;
-}
-
 export function parseGenomeQuery(params: URLSearchParams): { genomeId: string } {
-  return { genomeId: parseGenomeId(params) };
+  return { genomeId: parseGenomeIdParam(params) };
 }
 
 export function parseTrackQuery(params: URLSearchParams): {
   genomeId: string;
   preset: PresetTrackId;
 } {
-  const genomeId = parseGenomeId(params);
+  const genomeId = parseGenomeIdParam(params);
   const preset = requiredParam(params, "preset");
   if (!isPresetTrackId(preset)) {
     throw new DataApiValidationError(
@@ -77,7 +59,7 @@ export function parseTrackQuery(params: URLSearchParams): {
 export function parseCustomQuery(
   params: URLSearchParams,
 ): { genomeId: string } & CustomTrackQuery {
-  const genomeId = parseGenomeId(params);
+  const genomeId = parseGenomeIdParam(params);
   const type = requiredParam(params, "type");
   if (!isCustomFeatureType(type)) {
     throw new DataApiValidationError(
@@ -194,15 +176,6 @@ export function patricIdFeaturesClause(genomeId: string, patricIds: readonly str
   return `and(eq(genome_id,${genomeId}),in(patric_id,(${values})))&select(${featureFields.join(",")})`;
 }
 
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() !== "" ? value : undefined;
-}
-
-function decimal(value: unknown): number | undefined {
-  const number = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
-  return typeof number === "number" && Number.isFinite(number) ? number : undefined;
-}
-
 function assignDefined(target: object, optional: Record<string, unknown>): void {
   for (const [key, value] of Object.entries(optional)) {
     if (value !== undefined) Object.assign(target, { [key]: value });
@@ -210,10 +183,10 @@ function assignDefined(target: object, optional: Record<string, unknown>): void 
 }
 
 export function toCircularFeature(row: Record<string, unknown>): CircularFeature | null {
-  const featureId = text(row.feature_id);
-  const accession = text(row.accession);
-  const start = asInteger(row.start);
-  const end = asInteger(row.end);
+  const featureId = rowText(row.feature_id);
+  const accession = rowText(row.accession);
+  const start = rowInteger(row.start);
+  const end = rowInteger(row.end);
   if (
     featureId === undefined ||
     accession === undefined ||
@@ -230,16 +203,16 @@ export function toCircularFeature(row: Record<string, unknown>): CircularFeature
     start,
     end,
     strand: row.strand === "+" || row.strand === "-" ? row.strand : null,
-    featureType: text(row.feature_type) ?? "feature",
+    featureType: rowText(row.feature_type) ?? "feature",
   };
   const optional = {
-    patricId: text(row.patric_id),
+    patricId: rowText(row.patric_id),
     product: cleanFeatureProduct(row.product, row.feature_type) || undefined,
-    gene: text(row.gene),
-    refseqLocusTag: text(row.refseq_locus_tag),
-    proteinId: text(row.protein_id),
-    naLength: asInteger(row.na_length),
-    aaLength: asInteger(row.aa_length),
+    gene: rowText(row.gene),
+    refseqLocusTag: rowText(row.refseq_locus_tag),
+    proteinId: rowText(row.protein_id),
+    naLength: rowInteger(row.na_length),
+    aaLength: rowInteger(row.aa_length),
   };
   assignDefined(feature, optional);
   return feature;
@@ -251,13 +224,13 @@ export function toCircularContig(
 ): CircularContig {
   const contig: CircularContig = {
     accession,
-    sequenceId: text(row.sequence_id) ?? accession,
+    sequenceId: rowText(row.sequence_id) ?? accession,
     length,
   };
   const optional = {
-    gcContent: decimal(row.gc_content),
-    topology: text(row.topology),
-    sequenceType: text(row.sequence_type),
+    gcContent: rowDecimal(row.gc_content),
+    topology: rowText(row.topology),
+    sequenceType: rowText(row.sequence_type),
   };
   assignDefined(contig, optional);
   return contig;
@@ -276,7 +249,7 @@ function byPosition(a: CircularFeature, b: CircularFeature): number {
 }
 
 function malformedSequence(genomeId: string, row: Record<string, unknown>, problem: string): DataApiError {
-  const sequenceId = text(row.sequence_id) ?? "(no sequence_id)";
+  const sequenceId = rowText(row.sequence_id) ?? "(no sequence_id)";
   return new DataApiError(
     `Malformed genome_sequence response for genome ${genomeId}, sequence_id ${sequenceId}: ${problem}.`,
     502,
@@ -292,9 +265,9 @@ function contigRow(
   genomeId: string,
   row: Record<string, unknown>,
 ): { accession: string; length: number } | undefined {
-  const accession = text(row.accession);
+  const accession = rowText(row.accession);
   if (accession === undefined) throw malformedSequence(genomeId, row, "no accession");
-  const length = asInteger(row.length);
+  const length = rowInteger(row.length);
   if (length === undefined || length < 0) {
     const problem =
       row.length === undefined || row.length === null
@@ -378,14 +351,14 @@ async function readSpecialtyGenes(
       signal,
     );
     for (const row of rows) {
-      const id = text(row.id);
+      const id = rowText(row.id);
       if (id !== undefined) {
         if (rowIds.has(id)) continue;
         rowIds.add(id);
       }
       unread += 1;
-      const patricId = text(row.patric_id);
-      const featureId = text(row.feature_id);
+      const patricId = rowText(row.patric_id);
+      const featureId = rowText(row.feature_id);
       const key = patricId ?? featureId;
       if (key === undefined) continue;
       const gene = genes.get(key);
@@ -520,7 +493,7 @@ export async function readGc(
   const genomeLength = contigs.reduce((sum, contig) => sum + contig.length, 0);
   if (genomeLength > limit) throw genomeTooLong(genomeId, genomeLength, limit);
   const emptyAccessions = new Set(
-    lengths.rows.flatMap((row) => (asInteger(row.length) === 0 ? [text(row.accession) ?? ""] : [])),
+    lengths.rows.flatMap((row) => (rowInteger(row.length) === 0 ? [rowText(row.accession) ?? ""] : [])),
   );
   if (gcReadsInFlight >= maxGcReads) {
     throw new DataApiError(
@@ -539,7 +512,7 @@ export async function readGc(
       signal,
     );
     const sequences = rows.flatMap((row) => {
-      const accession = text(row.accession);
+      const accession = rowText(row.accession);
       if (accession === undefined) throw malformedSequence(genomeId, row, "no accession");
       if (typeof row.sequence !== "string") {
         throw malformedSequence(genomeId, row, `sequence of type ${row.sequence === null ? "null" : typeof row.sequence}, not a string`);

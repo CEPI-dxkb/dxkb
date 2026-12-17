@@ -1,7 +1,8 @@
 /**
- * Shared Genome Browser contract; imports nothing so the route, client, tab builders and JBrowse plugin can all use it.
+ * Shared Genome Browser contract with no server imports, so the route, client, tab builders and JBrowse plugin can all use it.
  * Wire shapes and `start`/`end` query params are 0-based half-open (JBrowse); the Data API is 1-based inclusive and only `server.ts` converts; location strings (`ref:1..100`) are 1-based inclusive.
  */
+import { rowInteger } from "@/lib/data-api/row-values";
 
 export const genomeBrowserAnnotations = ["PATRIC", "RefSeq"] as const;
 export type GenomeBrowserAnnotation = (typeof genomeBrowserAnnotations)[number];
@@ -122,22 +123,14 @@ export function genomeDefaultLocation(
   );
 }
 
-export function asInteger(value: unknown): number | undefined {
-  const number =
-    typeof value === "string" && value.trim() !== "" ? Number(value) : value;
-  return typeof number === "number" && Number.isInteger(number)
-    ? number
-    : undefined;
-}
-
 /** Legacy Feature View framing: 3 kb either side, the left flank clamped at base 1. */
 export function featureBrowserFocus(feature: {
   accession?: string;
   start?: string | number;
   end?: string | number;
 }): GenomeBrowserFocus | null {
-  const start = asInteger(feature.start);
-  const end = asInteger(feature.end);
+  const start = rowInteger(feature.start);
+  const end = rowInteger(feature.end);
   if (!feature.accession || start === undefined || end === undefined) {
     return null;
   }

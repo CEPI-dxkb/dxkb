@@ -20,7 +20,13 @@ const categories = [
 
 describe("FeaturedOrganismCategoriesGrid", () => {
   it("renders organism links within their categories", () => {
-    render(<FeaturedOrganismCategoriesGrid categories={categories} />);
+    render(
+      <FeaturedOrganismCategoriesGrid
+        categories={categories}
+        title="Featured Organisms"
+        subtitle="Curated organism groups."
+      />,
+    );
 
     const inCategory = (title: string) => {
       const heading = screen.getByRole("heading", { level: 3, name: title });

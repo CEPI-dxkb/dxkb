@@ -185,6 +185,23 @@ describe("HttpWorkspaceRepository", () => {
     });
   });
 
+  it.each([
+    ["a string", "Permission denied"],
+    ["an object", { message: "Permission denied", code: -32603 }],
+  ])("keeps the reason of an error answered as %s with HTTP 200", async (_label, error) => {
+    server.use(
+      http.post("/api/services/workspace", () =>
+        HttpResponse.json({ id: 1, jsonrpc: "2.0", error }),
+      ),
+    );
+
+    await expect(repository.listDirectory({ path: "/p" })).rejects.toMatchObject({
+      name: "WorkspaceApiError",
+      message: "Permission denied",
+      method: "Workspace.ls",
+    });
+  });
+
   it("rejects a read answer with neither result nor error", async () => {
     server.use(
       http.post("/api/services/workspace", () =>

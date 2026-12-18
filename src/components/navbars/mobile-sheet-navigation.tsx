@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import {
   BookOpen,
-  Bug,
   ChevronDown,
+  Database,
   FlaskConical,
   FolderOpen,
 } from "lucide-react";
@@ -41,12 +41,12 @@ interface MobileSheetNavigationProps {
   wsUsername: string;
 }
 
-const browseGroups = [
+const dataGroups = [
   { title: "Viruses", items: featuredVirusItems },
   { title: "Organisms", items: browseOrganismItems },
   { title: "Data types", items: dataTypeItems },
 ];
-const totalBrowseItems = browseGroups.reduce(
+const totalDataItems = dataGroups.reduce(
   (count, group) => count + group.items.length,
   0,
 );
@@ -118,12 +118,12 @@ export function MobileSheetNavigation({
 
       <nav className="flex flex-col pb-6">
         <Collapsible>
-          <SectionTrigger icon={Bug} count={totalBrowseItems}>
-            Browse
+          <SectionTrigger icon={Database} count={totalDataItems}>
+            Data
           </SectionTrigger>
           <CollapsibleContent className="*:data-[slot=collapsible-divider]:hidden">
             <div className="flex flex-col px-5 pt-2 pb-3">
-              {browseGroups.map((group) => (
+              {dataGroups.map((group) => (
                 <Fragment key={group.title}>
                   <MobileSubSectionLabel>{group.title}</MobileSubSectionLabel>
                   {group.items.map((item) => (

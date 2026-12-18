@@ -955,7 +955,7 @@ function expectBlackOverlaysReadable(
 }
 
 /**
- * The header's Browse, Services, Workspace and Resources triggers sit on `bg-primary` under
+ * The header's Data, Services, Workspace and Resources triggers sit on `bg-primary` under
  * `text-white`. A white overlay cannot hold 4.5:1 in violet-light, whose header is 4.40:1 at rest.
  */
 describe("theme contrast: the header's navigation triggers", () => {

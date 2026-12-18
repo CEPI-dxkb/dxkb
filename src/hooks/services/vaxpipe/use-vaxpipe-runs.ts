@@ -5,8 +5,6 @@ import {
   type VaxpipeRunListItem,
 } from "@/lib/vaxpipe/gowe-types";
 
-export { vaxpipeRunsKey };
-
 /** The list is refreshed this often while any run on it is still going. */
 export const vaxpipeRunsPollMs = 30_000;
 

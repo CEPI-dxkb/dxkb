@@ -6,10 +6,8 @@ import {
   primerOptions,
   primerVersionOptions,
   defaultPrimerVersion,
-  type Primers,
 } from "@/lib/forms/(viral-tools)/sars-cov2-genome-analysis/sars-cov2-genome-analysis-form-schema";
 
-export type { Primers };
 export { primerOptions, primerVersionOptions, defaultPrimerVersion };
 
 // Library with sample_id and optional sample_level_date for wastewater (no platform — legacy has no platform selector)

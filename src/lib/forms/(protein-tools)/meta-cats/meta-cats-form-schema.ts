@@ -29,8 +29,6 @@ export const metadataOptions = [
   { value: "subtype", label: "Subtype" },
 ] as const;
 
-export type MetadataOption = (typeof metadataOptions)[number]["value"];
-
 export const autoGroupItemSchema = z.object({
   id: z.string(),
   patric_id: z.string(),

@@ -10,9 +10,9 @@ export {
   genomeDownloadTsv,
 } from "@/lib/e2e-fixtures/downloads";
 
-export const downloadRoutePattern = /\/api\/data\/[^/?#]+\/download(?:\?|$)/;
+const downloadRoutePattern = /\/api\/data\/[^/?#]+\/download(?:\?|$)/;
 
-export const fastaRoutePattern = /\/api\/data\/[^/?#]+\/fasta(?:\?|$)/;
+const fastaRoutePattern = /\/api\/data\/[^/?#]+\/fasta(?:\?|$)/;
 
 /**
  * Lets a download POST through to the real gateway route so the server builds

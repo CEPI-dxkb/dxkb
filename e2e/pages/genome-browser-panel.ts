@@ -181,12 +181,12 @@ export class GenomeBrowserPanelPage {
   }
 }
 
-export interface ThemeSurfaces {
+interface ThemeSurfaces {
   background: string;
   card: string;
 }
 
-export class GenomeBrowserDataRequests {
+class GenomeBrowserDataRequests {
   private readonly requests: URL[] = [];
 
   constructor(page: Page) {

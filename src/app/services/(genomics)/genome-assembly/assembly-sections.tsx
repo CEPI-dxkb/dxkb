@@ -32,10 +32,8 @@ import type {
   AssemblyAction,
   AssemblyUiState,
 } from "@/components/services/assembly/assembly-ui-state";
-import {
-  genomeAssemblyParameters,
-  readInputFileInfo,
-} from "@/lib/services/info/genome-assembly";
+import { readInputFileInfo } from "@/lib/services/info/common";
+import { genomeAssemblyParameters } from "@/lib/services/info/genome-assembly";
 import { genomeAssemblyRecipes } from "@/lib/forms/(genomics)/genome-assembly/genome-assembly-form-utils";
 import type { Library } from "@/types/services";
 import type { WorkspaceObject } from "@/lib/services/workspace/types";

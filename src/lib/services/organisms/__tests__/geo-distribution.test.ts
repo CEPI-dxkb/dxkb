@@ -3,9 +3,11 @@ import { http, HttpResponse } from "msw";
 import {
   compactGeoDistribution,
   expandGeoDistribution,
+  geoTooltipBreakdownLimit,
+} from "@/components/organisms/geo-distribution/compact-geo";
+import {
   fetchOrganismGeoDetails,
   fetchOrganismGeoDistribution,
-  geoTooltipBreakdownLimit,
 } from "@/lib/services/organisms/geo-distribution";
 import { server } from "@/test-helpers/msw-server";
 

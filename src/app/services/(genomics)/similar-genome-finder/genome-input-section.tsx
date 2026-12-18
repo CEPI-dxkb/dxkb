@@ -49,7 +49,6 @@ export function GenomeInputSection({
               </ServiceFieldLabel>
               <SingleGenomeSelector
                 id={field.name}
-                placeholder="e.g. Mycobacterium tuberculosis H37Rv"
                 value={field.state.value}
                 onChange={(value) => {
                   field.handleChange(value);

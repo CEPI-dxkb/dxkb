@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import {
   type ListPermissionsResult,
   type WorkspaceItem,
 } from "@/lib/services/workspace/domain";
+import { workspaceQueryKeys } from "@/lib/services/workspace/workspace-query-keys";
 import type { UserSearchHit } from "@/lib/users/user-search";
 import { InMemoryWorkspaceRepository } from "@/test-helpers/in-memory-workspace-repository";
 import { server } from "@/test-helpers/msw-server";
@@ -64,7 +65,7 @@ function renderDialog({
   item?: WorkspaceItem;
 } = {}) {
   const onOpenChange = vi.fn();
-  const { wrapper: QueryWrapper } = createQueryClientHarness();
+  const { queryClient, wrapper: QueryWrapper } = createQueryClientHarness();
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <AuthBoundary
@@ -80,10 +81,16 @@ function renderDialog({
       </AuthBoundary>
     );
   }
-  render(<ShareDialog open onOpenChange={onOpenChange} item={item} />, {
-    wrapper: Wrapper,
-  });
-  return { repository, onOpenChange };
+  const view = render(
+    <ShareDialog open onOpenChange={onOpenChange} item={item} />,
+    { wrapper: Wrapper },
+  );
+  const setOpen = (open: boolean) => {
+    view.rerender(
+      <ShareDialog open={open} onOpenChange={onOpenChange} item={item} />,
+    );
+  };
+  return { repository, onOpenChange, queryClient, setOpen };
 }
 
 function setPermissionCalls(repository: InMemoryWorkspaceRepository) {
@@ -92,7 +99,9 @@ function setPermissionCalls(repository: InMemoryWorkspaceRepository) {
 
 async function findMember(name: string) {
   const list = await screen.findByRole("list", { name: "People with access" });
-  return within(list).getByRole("listitem", { name });
+  const row = within(list).getByText(name, { exact: true }).closest("li");
+  if (!row) throw new Error(`No row for ${name}`);
+  return row;
 }
 
 function saveButton() {
@@ -123,9 +132,7 @@ describe("ShareDialog", () => {
       within(bob).getByRole("combobox", { name: "Permission for bob" }),
     ).toHaveTextContent("Can edit");
     // The owner is drawn from the item, never as an editable member.
-    expect(screen.getByRole("listitem", { name: "me" })).toHaveTextContent(
-      "Owner",
-    );
+    expect(await findMember("me")).toHaveTextContent("Owner");
     expect(
       screen.getByRole("switch", { name: "Publicly readable" }),
     ).not.toBeChecked();
@@ -448,6 +455,132 @@ describe("ShareDialog", () => {
 
     expect(await findMember("amy@patricbrc.org")).toBeInTheDocument();
     expect(box).toHaveFocus();
+  });
+
+  it("keeps the form and the edits when a refresh fails, with a notice", async () => {
+    class FlakyRepository extends InMemoryWorkspaceRepository {
+      failReads = false;
+      override listPermissions(paths: string[]) {
+        if (this.failReads) {
+          return Promise.reject(
+            new WorkspaceApiError("BV-BRC API error: 500", "Workspace.list_permissions", {
+              message: "_ERROR_Workspace unavailable_ERROR_",
+            }),
+          );
+        }
+        return super.listPermissions(paths);
+      }
+    }
+    const repository = new FlakyRepository({ permissions: seeded });
+    const user = userEvent.setup();
+    const { queryClient } = renderDialog({ repository });
+    await findMember("bob");
+    await user.click(screen.getByRole("switch", { name: "Publicly readable" }));
+
+    repository.failReads = true;
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: workspaceQueryKeys.all }),
+    );
+
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Sharing could not be refreshed");
+    expect(notice).toHaveTextContent("Workspace unavailable");
+    expect(await findMember("bob")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Publicly readable" })).toBeChecked();
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it("focuses the search box once sharing is drawn, and leaves focus alone while it loads", async () => {
+    let release: () => void = () => undefined;
+    class HeldReadRepository extends InMemoryWorkspaceRepository {
+      held = true;
+      override listPermissions(paths: string[]) {
+        if (!this.held) return super.listPermissions(paths);
+        this.held = false;
+        return new Promise<Awaited<ReturnType<InMemoryWorkspaceRepository["listPermissions"]>>>(
+          (resolve) => {
+            release = () => {
+              resolve(seeded);
+            };
+          },
+        );
+      }
+    }
+    const { setOpen } = renderDialog({
+      repository: new HeldReadRepository({ permissions: seeded }),
+    });
+    const dialog = screen.getByRole("dialog", { name: "Share Project" });
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    await waitFor(() => {
+      expect(cancel).toHaveFocus();
+    });
+
+    act(() => {
+      release();
+    });
+    await findMember("bob");
+    expect(cancel).toHaveFocus();
+
+    setOpen(false);
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    setOpen(true);
+
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Add people" })).toHaveFocus();
+    });
+  });
+
+  it("never offers the signed-in user, even when they are neither the owner nor listed", async () => {
+    answerSearch([
+      { id: "me", realm: "bvbrc", firstName: "Me", lastName: "Myself" },
+      amy,
+    ]);
+    const user = userEvent.setup();
+    renderDialog({
+      item: { ...workspace, path: "/olga@bvbrc/Lab", name: "Lab", ownerId: "olga@bvbrc", permissions: { user: "a" } },
+      repository: new InMemoryWorkspaceRepository({
+        permissions: {
+          "/olga@bvbrc/Lab": [
+            ["bob@bvbrc", "r"],
+            ["global_permission", "n"],
+          ],
+        },
+      }),
+    });
+    await findMember("bob");
+
+    const box = screen.getByRole("combobox", { name: "Add people" });
+    await user.click(box);
+    await user.type(box, "me");
+
+    const option = await screen.findByRole("option", { name: /amy/ });
+    expect(screen.getAllByRole("option")).toEqual([option]);
+    expect(screen.queryByRole("option", { name: /Myself/ })).toBeNull();
+  });
+
+  it("drops the save failure once the sharing is edited again", async () => {
+    const user = userEvent.setup();
+    renderDialog({
+      repository: new InMemoryWorkspaceRepository({
+        permissions: seeded,
+        errors: {
+          setPermissions: new WorkspaceApiError("BV-BRC API error: 500", "Workspace.set_permissions", {
+            message: "_ERROR_Input permissions x invalid!_ERROR_",
+          }),
+        },
+      }),
+    });
+    await findMember("bob");
+    const publicSwitch = screen.getByRole("switch", { name: "Publicly readable" });
+    await user.click(publicSwitch);
+    await user.click(saveButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Input permissions x invalid!");
+
+    await user.click(publicSwitch);
+
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("draws nothing for an item that is not a workspace", () => {

@@ -196,15 +196,21 @@ interface ShareFormProps {
   save: (changes: ShareChanges) => Promise<void>;
   isPending: boolean;
   onClose: () => void;
+  searchRef: RefObject<HTMLInputElement | null>;
 }
 
 // State lives inside the form so closing the dialog unmounts it and a reopen starts fresh.
-function ShareForm({ item, save, isPending, onClose }: ShareFormProps) {
+function ShareForm({
+  item,
+  save,
+  isPending,
+  onClose,
+  searchRef,
+}: ShareFormProps) {
   const repository = useWorkspaceRepository("authenticated");
   const { user } = useAuth();
   const publicId = useId();
   const publicHintId = useId();
-  const searchRef = useRef<HTMLInputElement>(null);
   const permissions = useQuery({
     queryKey: workspaceQueryKeys.permissions([item.path]),
     queryFn: () => repository.listPermissions([item.path]),
@@ -230,6 +236,7 @@ function ShareForm({ item, save, isPending, onClose }: ShareFormProps) {
   const update = (next: (current: ShareDraft) => ShareDraft) => {
     if (!saved || !draft) return;
     setEdit({ saved, draft: next(draft) });
+    setSaveError(null);
   };
 
   const addMember = (member: string) => {
@@ -274,9 +281,14 @@ function ShareForm({ item, save, isPending, onClose }: ShareFormProps) {
     <>
       <DialogTitle>Share {item.name}</DialogTitle>
       <div className="grid gap-4 py-2">
-        {permissions.error ? (
+        {permissions.error && (
           <RetryAlert
-            title="Sharing could not be read"
+            title={
+              draft === undefined
+                ? "Sharing could not be read"
+                : "Sharing could not be refreshed"
+            }
+            size={draft === undefined ? "default" : "sm"}
             message={workspaceErrorMessage(
               permissions.error,
               "The Workspace did not answer.",
@@ -286,14 +298,16 @@ function ShareForm({ item, save, isPending, onClose }: ShareFormProps) {
               void permissions.refetch();
             }}
           />
-        ) : draft === undefined ? (
+        )}
+        {draft === undefined && !permissions.error && (
           <div role="status" aria-label="Loading who has access" className="grid gap-2">
             <Skeleton className="h-9 w-full" />
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-5 w-2/3" />
           </div>
-        ) : (
+        )}
+        {draft !== undefined && (
           <>
             <UserPicker
               excluded={excluded}
@@ -378,6 +392,7 @@ export function ShareDialog({
   finalFocus,
 }: ShareDialogProps) {
   const { save, isPending } = useShareWorkspace(item.path);
+  const searchRef = useRef<HTMLInputElement>(null);
   if (shareBlockedReason([item]) !== null) return null;
   return (
     <Dialog
@@ -387,9 +402,15 @@ export function ShareDialog({
         if (next || !isPending) onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-lg" finalFocus={finalFocus}>
+      <DialogContent
+        className="sm:max-w-lg"
+        finalFocus={finalFocus}
+        // The search box exists only once sharing has loaded; until then the default first control.
+        initialFocus={() => searchRef.current ?? true}
+      >
         <ShareForm
           item={item}
+          searchRef={searchRef}
           save={save}
           isPending={isPending}
           onClose={() => {

@@ -67,7 +67,6 @@ export function ShareMembersList({
         className="grid divide-y rounded-lg border"
       >
         <li
-          aria-label={owner}
           className="flex min-h-11 items-center gap-2 px-3 py-1.5 text-sm"
         >
           <span className="min-w-0 flex-1 truncate" title={ownerId}>
@@ -80,7 +79,6 @@ export function ShareMembersList({
           return (
             <li
               key={member.user}
-              aria-label={name}
               className="flex min-h-11 items-center gap-2 px-3 py-1.5 text-sm"
             >
               <span className="min-w-0 flex-1 truncate" title={member.user}>
